@@ -320,7 +320,7 @@ def test_pipeline_prepare_data_and_orchestration_hooks(tmp_path):
     cfg = normalize_pipeline_config({
         "output_root": str(tmp_path / "run"),
         "data": {"physical_n_per_type": 2, "max_train_rows": 2, "max_auxiliary": 4},
-        "eval": {"baseline_before_stage1": False},
+        "eval": {"baseline_before_stage1": False, "max_cases": 3, "max_new_tokens": 5},
     })
     bundle = prepare_data(cfg, repo_root=ROOT, output_dir=tmp_path / "run" / "data")
     assert bundle["manifest"]["prompt_variants"] == 589
@@ -334,6 +334,9 @@ def test_pipeline_prepare_data_and_orchestration_hooks(tmp_path):
     def fake_stage(name):
         def fn(stage_cfg, data_bundle):
             assert "baseline_metrics" not in stage_cfg, "trainer-only metrics leaked into stage config"
+            if name in ("sft", "grpo"):
+                assert stage_cfg["max_eval_cases"] == 3
+                assert stage_cfg["eval_max_new_tokens"] == 5
             calls.append((name, stage_cfg["output_dir"], len(data_bundle["sft_samples"])))
             ckpt = tmp_path / f"{name}_ckpt"
             ckpt.mkdir(parents=True, exist_ok=True)
@@ -390,6 +393,13 @@ def test_three_stage_colab_notebook_all_config_first_cell_and_syntax():
         assert f'"{stage}":' in first
     assert "lora_rank" in first and "kl_coef" in first and "regression_gate" in first
     assert "hf_repo_id" in first and "resume_from" in first
+    # Smoke mode must actually exercise baseline/train eval and regression gates.
+    assert "RUN_BASELINE_EVAL = True" in first
+    assert '"eval_every": 2 if NOTEBOOK_MODE == "smoke" else 25' in first
+    assert '"eval_every": 1 if NOTEBOOK_MODE == "smoke" else 5' in first
+    assert '"eval_every": 2 if NOTEBOOK_MODE == "smoke" else 64' in first
+    assert '"max_cases": 4 if NOTEBOOK_MODE == "smoke" else 64' in first
+    assert '"overall_accuracy": 0.75' in first
     blob = "\n".join("".join(c["source"]) for c in code_cells)
     assert "Qwen/Qwen3.5-0.8B" in blob
     assert "gabrielbosse1/zion-agent-qwen35-training" in blob

@@ -640,3 +640,15 @@ either not tested, tested only with mocks, or found infeasible on the target har
   checks; pt-BR variants are curated paraphrases + fixed Portuguese templates, not a
   certified translation benchmark. RL reward shaping is bounded/verifier-gated with
   reward-hacking and KL/regression gates, not a formal safety proof.
+
+## PC real-model smoke verification (2026-12-22)
+
+The full notebook smoke configuration (baseline eval + SFT + GRPO + RL + eval/regression
+gates + export) was executed locally with real `Qwen/Qwen3.5-0.8B` weights on the PC's
+8 GB AMD Radeon GPU (ROCm 6.4, torch 2.9.1+rocm, transformers 5.27.1): it completed in
+218.4 s with 4-case baseline/SFT/GRPO evaluations and RL evaluation on `rebot_b601_rs`
+(7-dim) + `franka_emika_panda` (8-dim), all regression gates `ok`. Hub kernelization is
+disabled by default (`use_kernels=False`) because it requires triton on ROCm; the reference
+PyTorch FLA path is slower. Full production-length training (120 SFT steps / 30 GRPO steps /
+256 RL steps) was not run on the PC; T4/A100 timings and peak VRAM for production remain
+unmeasured. Full T4 training and HF upload were not executed.

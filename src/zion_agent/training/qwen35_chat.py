@@ -76,8 +76,27 @@ def _strip_schema_descriptions(value: Any, *, max_depth: int = 8, depth: int = 0
     return value
 
 
+def _ultra_compact_schema(value: Any, *, max_depth: int = 8, depth: int = 0) -> Any:
+    """Keep only type/property/required/enum/items information from a JSON schema."""
+    if depth > max_depth:
+        return value
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for k, v in value.items():
+            if k == "properties" and isinstance(v, dict):
+                out[k] = {pk: _ultra_compact_schema(pv, max_depth=max_depth, depth=depth + 1)
+                          for pk, pv in v.items()}
+            elif k in ("type", "required", "enum", "items", "anyOf", "oneOf"):
+                out[k] = _ultra_compact_schema(v, max_depth=max_depth, depth=depth + 1)
+        return out
+    if isinstance(value, list):
+        return [_ultra_compact_schema(v, max_depth=max_depth, depth=depth + 1) for v in value]
+    return value
+
+
 def normalize_tool_schema(tool: dict[str, Any], *, max_description_chars: int = 220,
-                          strip_param_descriptions: bool = False) -> dict[str, Any] | None:
+                          strip_param_descriptions: bool = False,
+                          ultra_compact: bool = False) -> dict[str, Any] | None:
     """Convert a harness tool definition to compact OpenAI/Qwen function schema."""
     if not isinstance(tool, dict):
         return None
@@ -105,18 +124,22 @@ def normalize_tool_schema(tool: dict[str, Any], *, max_description_chars: int = 
     params = _compact_schema_value(params, max_desc=max_description_chars if max_description_chars and max_description_chars > 0 else 10_000)
     if strip_param_descriptions:
         params = _strip_schema_descriptions(params)
+    if ultra_compact:
+        params = _ultra_compact_schema(params)
     return {"type": "function", "function": {"name": name, "description": desc, "parameters": params}}
 
 
 def normalize_tool_list(tools: Iterable[dict[str, Any]] | None, *,
                         max_description_chars: int = 220,
-                        strip_param_descriptions: bool = False) -> list[dict[str, Any]]:
+                        strip_param_descriptions: bool = False,
+                        ultra_compact: bool = False) -> list[dict[str, Any]]:
     """Normalize/deduplicate a tool list preserving order."""
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for tool in tools or []:
         norm = normalize_tool_schema(tool, max_description_chars=max_description_chars,
-                                     strip_param_descriptions=strip_param_descriptions)
+                                     strip_param_descriptions=strip_param_descriptions,
+                                     ultra_compact=ultra_compact)
         if norm is None:
             continue
         name = norm["function"]["name"]
@@ -129,7 +152,8 @@ def normalize_tool_list(tools: Iterable[dict[str, Any]] | None, *,
 
 def select_relevant_tools(tools: Iterable[dict[str, Any]], used_names: Iterable[str] = (),
                           *, max_tools: int = 16, max_description_chars: int = 140,
-                          strip_param_descriptions: bool = True) -> list[dict[str, Any]]:
+                          strip_param_descriptions: bool = True,
+                          ultra_compact: bool = False) -> list[dict[str, Any]]:
     """Keep used tools plus a compact core robotics/observation tool set.
 
     Sending all 76 full tool schemas costs ~25k tokens in the Qwen3.5 template;
@@ -139,17 +163,19 @@ def select_relevant_tools(tools: Iterable[dict[str, Any]], used_names: Iterable[
     """
     core = [
         "get_robot_capabilities", "get_robot_state", "get_tcp_pose",
-        "get_image", "get_depth_map", "get_camera_intrinsics", "localize_object", "inspect_multiview",
-        "solve_ik", "check_collision", "plan_trajectory",
+        "get_image", "get_depth_map", "localize_object",
+        "solve_ik", "check_collision",
         "move_to_pose", "move_linear", "move_relative", "move_to_joints", "set_gripper",
-        "grasp_object", "verify_grasp", "get_force_telemetry", "get_effort",
+        "grasp_object", "verify_grasp", "get_force_telemetry",
+        "inspect_multiview", "plan_trajectory", "get_camera_intrinsics", "get_effort",
         "get_joint_positions", "move_joint", "move_ready", "move_home",
         "open_gripper", "close_gripper", "assess_grip_stability", "stop_motion",
         "emergency_stop", "release_emergency_stop", "wait_until",
     ]
     by_name: dict[str, dict[str, Any]] = {}
     for tool in normalize_tool_list(tools, max_description_chars=max_description_chars,
-                                    strip_param_descriptions=strip_param_descriptions):
+                                    strip_param_descriptions=strip_param_descriptions,
+                                    ultra_compact=ultra_compact):
         by_name[tool["function"]["name"]] = tool
     ordered_names: list[str] = []
     for name in list(used_names) + core:

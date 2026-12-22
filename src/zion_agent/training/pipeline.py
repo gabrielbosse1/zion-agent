@@ -262,6 +262,22 @@ def _model_source_from_checkpoint(ckpt: str | Path) -> str | None:
     return None
 
 
+def _release_stage_memory(trainer: Any = None) -> None:
+    """Drop trainer references and return cached GPU memory between stages."""
+    try:
+        del trainer
+    except Exception:
+        pass
+    try:
+        import gc
+        gc.collect()
+        import torch
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+
+
 def run_pipeline(
     config: dict[str, Any],
     *,
@@ -320,12 +336,10 @@ def run_pipeline(
                                           temperature=0.0)
             baseline_metrics = evaluate_suite(eval_cases, gen, max_cases=int(eval_cfg.get("max_cases", 64)))
         finally:
-            try:
-                loaded.model.cpu()
-            except Exception:
-                pass
             del loaded
             try:
+                import gc
+                gc.collect()
                 import torch
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
@@ -343,6 +357,8 @@ def run_pipeline(
         sft_cfg = dict(cfg["sft"])
         sft_cfg.update({"output_dir": str(run_dir / "stage1_sft"), "seed": int(cfg["seed"]),
                         "regression_thresholds": thresholds,
+                        "max_eval_cases": int(eval_cfg.get("max_cases", sft_cfg.get("max_eval_cases", 64))),
+                        "eval_max_new_tokens": int(eval_cfg.get("max_new_tokens", sft_cfg.get("eval_max_new_tokens", 64))),
                         "image_base_dir": sft_cfg.get("image_base_dir") or bundle.get("image_base_dir", "")})
         if hooks.get("sft"):
             sft_res = hooks["sft"](sft_cfg, bundle)
@@ -356,6 +372,7 @@ def run_pipeline(
                 bundle["sft_samples"], model_id=model_id, revision=revision,
                 local_files_only=local_files_only,
             )
+        _release_stage_memory(locals().get("trainer"))
         result["stages"]["sft"] = {k: v for k, v in sft_res.items() if k != "history"}
         result["checkpoints"]["sft"] = sft_res.get("final_checkpoint")
         stage_adapter_state = _adapter_state_from_checkpoint(sft_res.get("final_checkpoint", "")) if sft_res.get(
@@ -370,7 +387,9 @@ def run_pipeline(
         grpo_cfg = dict(cfg["grpo"])
         grpo_baseline = baseline_metrics or result["stages"].get("sft", {})
         grpo_cfg.update({"output_dir": str(run_dir / "stage2_grpo"), "seed": int(cfg["seed"]),
-                         "regression_thresholds": thresholds})
+                         "regression_thresholds": thresholds,
+                         "max_eval_cases": int(eval_cfg.get("max_cases", grpo_cfg.get("max_eval_cases", 48))),
+                         "eval_max_new_tokens": int(eval_cfg.get("max_new_tokens", grpo_cfg.get("eval_max_new_tokens", 64)))})
         if hooks.get("grpo"):
             grpo_res = hooks["grpo"](grpo_cfg, bundle)
         else:
@@ -387,6 +406,7 @@ def run_pipeline(
                 existing_adapter_state=stage_adapter_state,
                 local_files_only=local_files_only,
             )
+        _release_stage_memory(locals().get("trainer"))
         result["stages"]["grpo"] = {k: v for k, v in grpo_res.items() if k != "history"}
         result["checkpoints"]["grpo"] = grpo_res.get("final_checkpoint")
         if grpo_res.get("final_checkpoint"):
@@ -416,6 +436,7 @@ def run_pipeline(
                 existing_adapter_state=stage_adapter_state,
                 local_files_only=local_files_only,
             )
+        _release_stage_memory(locals().get("trainer"))
         result["stages"]["rl"] = {k: v for k, v in rl_res.items() if k != "history"}
         result["checkpoints"]["rl"] = rl_res.get("final_checkpoint")
         if rl_res.get("stopped_early"):

@@ -336,7 +336,7 @@ physical-reasoning datasets, research/reproducibility docs):
 `notebooks/train_qwen35_robotics_three_stage_colab.ipynb` (the legacy notebook path is
 upgraded to the same content); all user-configurable values are in the first cell,
 credentials come from Colab Secrets, and MuJoCo Menagerie is never cloned (sparse fetch
-infrastructure only). Research/design notes: `docs/training/three_stage_pipeline_research.md`.
+infrastructure only). Research/design notes: `docs/training/three_stage_pipeline_research.md`. The full smoke configuration (baseline eval + SFT + GRPO + RL + eval/regression gates + export) was verified end-to-end with real `Qwen/Qwen3.5-0.8B` weights on the PC's 8 GB AMD Radeon GPU in 218.4 s; smoke mode keeps real evaluation and regression gates (4 eval cases, 16 tokens).
 
 ## Status in one paragraph
 

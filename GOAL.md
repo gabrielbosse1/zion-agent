@@ -545,3 +545,35 @@ discrete actor/critic head and text-summarized observations, not a full continuo
 The public source repository is `https://github.com/gabrielbosse1/zion-agent` (no GitHub
 token needed in the notebook; only `HF_TOKEN` is required for Hugging Face access/upload);
 public repo artifacts were validated by `scripts/validate_public_artifacts.py` (`ok=true`).
+
+## 2026-12-22 PC end-to-end smoke verification (Qwen3.5-0.8B, AMD RX 6600M 8 GB)
+
+After restoring real baseline/training evaluation and regression gates in smoke mode
+(`RUN_BASELINE_EVAL=True`, SFT/GRPO/RL eval at the smoke end steps, 4 eval cases,
+`max_new_tokens=16`, heterogeneous RL eval robots), the **full notebook smoke config** was
+executed locally on the PC GPU with the real `Qwen/Qwen3.5-0.8B` weights (revision
+`2fc06364…`, cached locally):
+
+* Hardware: AMD Radeon Graphics (RX 6600M, gfx1032 via ROCm 6.4), 8 GB VRAM, 15 GB RAM,
+  `.venv-ai` torch 2.9.1+rocm, transformers 5.27.1.
+* **Result: `PIPELINE OK in 218.4 s`** — baseline eval (4 cases, 0 errors), Stage 1 SFT
+  2 steps + eval at step 2 (gate ok), Stage 2 GRPO 1 step (pick_place, production tool env,
+  reference KL, Stage-1 replay) + eval (gate ok), Stage 3 PPO 2 steps + eval across
+  `rebot_b601_rs` (7-dim) and `franka_emika_panda` (8-dim) (gate ok), and final artifact
+  export (`adapter_state.pt`, `heads.pt`, processor, metrics/configs).
+* Fixes found/verified by running the real model on the PC:
+  * disabled optional hub kernelization by default (`use_kernels=False`) because it requires
+    triton on ROCm and caused a load failure;
+  * replaced full-sequence float32 LM loss with target-masked `logits_to_keep` cross entropy
+    for SFT and Stage-2/3 replay (fits 8 GB VRAM and speeds steps substantially);
+  * GRPO generation temporarily disables gradient checkpointing / enables KV cache, and
+    tool schemas use ultra-compact schema mode (18 essential tools, prompt 3409 tokens vs
+    5529) so 8 GB VRAM generation fits;
+  * Stage-3 heterogeneous action dimensions (7 vs 8) are handled by max-dim codec + per-env
+    bin slicing;
+  * evaluation disables/re-enables gradient checkpointing around generation so `use_cache`
+    works without the incompatibility warning;
+  * pipeline releases trainer/GPU memory between stages and propagates `eval.max_cases` /
+    `eval.max_new_tokens` into stage configs.
+* Full base `.venv` tests pass after these changes (2 skips are optional torch-only tests in
+  the base env).

@@ -62,8 +62,8 @@ class GRPOConfig:
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     max_turns: int = 8
     max_new_tokens: int = 192
-    max_prompt_tokens: int = 6144
-    max_tools: int = 20
+    max_prompt_tokens: int = 4096
+    max_tools: int = 18
     learning_rate: float = 2e-5
     weight_decay: float = 0.01
     grad_clip: float = 1.0
@@ -80,6 +80,7 @@ class GRPOConfig:
     eval_every: int = 5
     log_every: int = 1
     max_eval_cases: int = 48
+    eval_max_new_tokens: int = 64
     enable_thinking: bool = False
     randomize_objects: bool = True
     randomization_m: float = 0.015
@@ -225,11 +226,27 @@ def _generate_text(loaded: LoadedQwen35, prompt_text: str, *, max_new_tokens: in
     else:
         kwargs.update(do_sample=False)
     was_training = model.training
+    gc_was = bool(getattr(model, "is_gradient_checkpointing", False))
+    old_use_cache = getattr(getattr(model, "config", None), "use_cache", None)
     model.eval()
     try:
+        if gc_was:
+            try:
+                model.gradient_checkpointing_disable()
+            except Exception:
+                pass
+        if getattr(model, "config", None) is not None:
+            model.config.use_cache = True
         with torch.no_grad():
             gen = model.generate(input_ids=input_ids, attention_mask=attention, **kwargs)
     finally:
+        if getattr(model, "config", None) is not None and old_use_cache is not None:
+            model.config.use_cache = old_use_cache
+        if gc_was:
+            try:
+                model.gradient_checkpointing_enable()
+            except Exception:
+                pass
         if was_training:
             model.train()
     new_ids = gen[0, input_ids.shape[1]:].tolist()
@@ -311,7 +328,8 @@ def collect_grpo_rollout(
     )
     messages = _prompt_messages(reset)
     tools = select_relevant_tools(reset.get("tools") or [], [], max_tools=max_tools,
-                                  max_description_chars=120, strip_param_descriptions=True)
+                                  max_description_chars=60, strip_param_descriptions=True,
+                                  ultra_compact=True)
     tool_trace: list[dict[str, Any]] = []
     segments: list[dict[str, Any]] = []
     generated_texts: list[str] = []
@@ -583,8 +601,8 @@ class GRPOTrainer:
             batch = collator([replay_samples[idx]])
             batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items() if k != "_unlocated"}
             try:
-                out = model(**{k: batch[k] for k in ("input_ids", "attention_mask", "labels") if k in batch})
-                rl = out.loss
+                from .stage_sft import _forward_loss
+                rl, _, _ = _forward_loss(model, batch)
                 if rl is not None and torch.isfinite(rl):
                     (self.config.replay_weight * rl).backward()
                     replay_loss_val = float(rl.detach().cpu().item())
@@ -717,7 +735,7 @@ class GRPOTrainer:
                         if self.eval_fn is None:
                             from .evaluation import make_qwen35_generate_fn
                             from .evaluation import evaluate_suite
-                            gen = make_qwen35_generate_fn(self.loaded, max_new_tokens=64, temperature=0.0)
+                            gen = make_qwen35_generate_fn(self.loaded, max_new_tokens=self.config.eval_max_new_tokens, temperature=0.0)
                             model.eval()
                             metrics = evaluate_suite(self.eval_cases, gen, max_cases=self.config.max_eval_cases)
                             model.train()

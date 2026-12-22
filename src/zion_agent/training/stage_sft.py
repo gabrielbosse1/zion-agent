@@ -81,6 +81,7 @@ class SFTConfig:
     regression_gate: bool = True
     regression_thresholds: dict[str, float] = field(default_factory=dict)
     max_eval_cases: int = 64
+    eval_max_new_tokens: int = 64
     include_images: bool = False
     image_base_dir: str = ""
     gradient_checkpointing: bool = True
@@ -130,6 +131,74 @@ def _forward_batch(model: Any, batch: dict[str, Any]) -> Any:
         raise SFTTrainingError("forward_failed", f"Model forward rejected batch keys: {exc}") from exc
 
 
+def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
+    """Compute SFT loss projecting lm_head only on trainable target positions.
+
+    Qwen3.5's vocabulary is ~248k tokens, so materialising logits for every
+    position and upcasting them to float32 for cross-entropy is both slow and
+    memory-heavy (it OOMed an 8 GB GPU at ~1.1k tokens).  ``logits_to_keep``
+    accepts a boolean mask and slices hidden states before the LM head; we use
+    it to compute the exact masked-target cross entropy with a fraction of the
+    logits memory.
+    """
+    kwargs: dict[str, Any] = {}
+    for key, value in batch.items():
+        if key.startswith("_"):
+            continue
+        if key in ("input_ids", "attention_mask", "labels", "pixel_values", "image_grid_thw",
+                   "mm_token_type_ids", "token_type_ids", "pixel_attention_mask"):
+            kwargs[key] = value
+    if "labels" not in kwargs:
+        raise SFTTrainingError("missing_labels", "Collator batch has no labels tensor.")
+    labels = kwargs.pop("labels")
+    if labels is None:
+        raise SFTTrainingError("missing_labels", "Collator batch has no labels tensor.")
+    try:
+        import torch
+        import torch.nn.functional as F
+    except Exception as exc:  # pragma: no cover
+        raise SFTTrainingError("torch_missing", "PyTorch is required for SFT training.") from exc
+    valid = labels.ne(-100)
+    target_mask = valid.clone()
+    if target_mask.shape[1] > 0:
+        target_mask[:, 0] = False
+    if not bool(target_mask.any()):
+        raise SFTTrainingError("no_target_tokens", "Batch contains no trainable target tokens.")
+    keep = torch.zeros_like(valid, dtype=torch.bool)
+    if keep.shape[1] > 1:
+        keep[:, :-1] = target_mask[:, 1:]
+    targets = labels[target_mask]
+    try:
+        out = model(**kwargs, logits_to_keep=keep)
+        logits = getattr(out, "logits", None)
+        if logits is None or logits.ndim != 2 or logits.shape[0] != targets.shape[0]:
+            raise TypeError("logits_to_keep boolean mask not supported by this model forward")
+        loss = F.cross_entropy(logits.float(), targets, reduction="mean")
+        entropy = None
+        try:
+            sel = logits[: min(16, logits.shape[0])].float()
+            logp = torch.log_softmax(sel, dim=-1)
+            entropy = -(logp.exp() * logp).sum(dim=-1).mean().detach()
+        except Exception:
+            entropy = None
+        return loss, entropy, logits
+    except (TypeError, ValueError):
+        # Fallback for models/wrappers that do not support boolean logits_to_keep.
+        kwargs["labels"] = labels
+        out = model(**kwargs)
+        loss = getattr(out, "loss", None)
+        if loss is None:
+            raise SFTTrainingError("missing_loss", "Model forward returned no loss.")
+        entropy = None
+        try:
+            logits = out.logits
+            probs = torch.softmax(logits[:, :-1, :].float(), dim=-1)
+            entropy = -(probs * torch.log(probs.clamp_min(1e-9))).sum(dim=-1).mean().detach()
+        except Exception:
+            entropy = None
+        return loss, entropy, getattr(out, "logits", None)
+
+
 def _decode_sample_target(tokenizer: Any, sample: dict[str, Any], max_chars: int = 500) -> str:
     msgs = sample.get("messages") or []
     assistant = [m for m in msgs if str(m.get("role")) == "assistant"]
@@ -165,7 +234,7 @@ class SFTTrainer:
         self.eval_cases = list(eval_cases or [])
         self.baseline_metrics = dict(baseline_metrics or {})
         self.eval_fn = eval_fn or (lambda loaded, cases, max_cases: _eval_with_real_model(
-            loaded, cases, max_cases=max_cases))
+            loaded, cases, max_new_tokens=self.config.eval_max_new_tokens, max_cases=max_cases))
         self.output_dir = Path(self.config.output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.history: list[dict[str, Any]] = []
@@ -324,8 +393,7 @@ class SFTTrainer:
             batch_samples = [samples[i] for i in idxs]
             batch = collator(batch_samples)
             batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items() if k != "_unlocated"}
-            out = _forward_batch(model, batch)
-            loss = out.loss
+            loss, ent_tensor, _logits = _forward_loss(model, batch)
             if loss is None or not torch.isfinite(loss):
                 raise SFTTrainingError("non_finite_loss", f"Non-finite SFT loss at step {self.global_step}.")
             (loss / accum).backward()
@@ -340,14 +408,11 @@ class SFTTrainer:
             self._optimizer.zero_grad(set_to_none=True)
             lrs.append(lr)
             grad_norms.append(float(grad_norm.detach().cpu().item() if hasattr(grad_norm, "detach") else grad_norm))
-            # Token-level entropy proxy from logits when available.
-            try:
-                logits = out.logits.detach()
-                probs = torch.softmax(logits[:, :-1, :].float(), dim=-1)
-                ent = -(probs * torch.log(probs.clamp_min(1e-9))).sum(dim=-1).mean()
-                entropy_values.append(float(ent.cpu().item()))
-            except Exception:
-                pass
+            if ent_tensor is not None:
+                try:
+                    entropy_values.append(float(ent_tensor.cpu().item()))
+                except Exception:
+                    pass
             entry = {
                 "step": self.global_step,
                 "loss": round(sum(losses[-accum:]) / max(1, len(losses[-accum:])), 5),

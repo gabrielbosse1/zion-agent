@@ -171,6 +171,7 @@ def load_qwen35_model(
     device_map: str | None = "auto",
     local_files_only: bool = False,
     trust_remote_code: bool = False,
+    use_kernels: bool = False,
     gradient_checkpointing: bool = True,
     lora_seed: int = 3407,
     existing_adapter_state: dict[str, Any] | None = None,
@@ -237,6 +238,9 @@ def load_qwen35_model(
         "revision": revision,
         "trust_remote_code": bool(trust_remote_code),
         "local_files_only": bool(local_files_only),
+        # Hub kernelization (FLA/triton) is optional and fails on ROCm/CPU without
+        # triton; the reference PyTorch implementation is used unless explicitly enabled.
+        "use_kernels": bool(use_kernels),
     }
     if quant_config is not None:
         kwargs["quantization_config"] = quant_config
@@ -254,6 +258,7 @@ def load_qwen35_model(
         # Compatibility with older transformers keyword name.
         if "dtype" in kwargs:
             kwargs["torch_dtype"] = kwargs.pop("dtype")
+            kwargs.pop("use_kernels", None)
             model = _AutoModel.from_pretrained(model_id, **kwargs)
         else:
             raise

@@ -339,8 +339,14 @@ def make_qwen35_generate_fn(
         device = next(model.parameters()).device
         inputs = {k: v.to(device) for k, v in inputs.items()}
         old_use_cache = getattr(getattr(model, "config", None), "use_cache", None)
+        gc_was = bool(getattr(model, "is_gradient_checkpointing", False))
         try:
-            if old_use_cache is False and getattr(model, "config", None) is not None:
+            if gc_was:
+                try:
+                    model.gradient_checkpointing_disable()
+                except Exception:
+                    pass
+            if getattr(model, "config", None) is not None:
                 model.config.use_cache = True
             with torch.no_grad():
                 kwargs = dict(max_new_tokens=int(max_new_tokens), pad_token_id=tokenizer.pad_token_id,
@@ -353,6 +359,11 @@ def make_qwen35_generate_fn(
         finally:
             if old_use_cache is not None and getattr(model, "config", None) is not None:
                 model.config.use_cache = old_use_cache
+            if gc_was:
+                try:
+                    model.gradient_checkpointing_enable()
+                except Exception:
+                    pass
         completion = gen[0, inputs["input_ids"].shape[1]:]
         return tokenizer.decode(completion, skip_special_tokens=True).strip()
 

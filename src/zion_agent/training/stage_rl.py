@@ -483,10 +483,12 @@ class GeneralRLTrainer:
             if was_training:
                 self.loaded.model.train()
         usable = [r for r in results if r.get("available")]
+        success_rate = round(float(np.mean([r["success_rate"] for r in usable])), 4) if usable else 0.0
         return {
             "environments": results,
             "mean_reward": round(float(np.mean([r["mean_reward"] for r in usable])), 4) if usable else 0.0,
-            "success_rate": round(float(np.mean([r["success_rate"] for r in usable])), 4) if usable else 0.0,
+            "success_rate": success_rate,
+            "task_success_rate": success_rate,
             "available_envs": len(usable),
             "requested_envs": len(env_configs),
         }
@@ -693,10 +695,11 @@ class GeneralRLTrainer:
                     sample = self.replay_samples[(self.global_step // n_steps) % len(self.replay_samples)]
                     batch = collator([sample])
                     batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items() if k != "_unlocated"}
-                    out = self.loaded.model(**{k: batch[k] for k in ("input_ids", "attention_mask", "labels") if k in batch})
-                    if out.loss is not None and torch.isfinite(out.loss):
-                        (self.config.replay_weight * out.loss).backward()
-                        replay_loss_val = float(out.loss.detach().cpu().item())
+                    from .stage_sft import _forward_loss
+                    rl_loss, _, _ = _forward_loss(self.loaded.model, batch)
+                    if rl_loss is not None and torch.isfinite(rl_loss):
+                        (self.config.replay_weight * rl_loss).backward()
+                        replay_loss_val = float(rl_loss.detach().cpu().item())
                 gn = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
                 grad_norm = float(gn.detach().cpu().item() if hasattr(gn, "detach") else gn)
                 self._optimizer.step()
