@@ -1,0 +1,213 @@
+"""Verifiable GRPO rewards for MuJoCo rollouts (no model self-claims).
+
+Reward components are computed from recorded evidence only:
+
+* ``tool_schema_validity`` – valid tool calls / total (registry validation trace),
+* ``task_success`` – independent post-attempt verifier success,
+* ``independent_verification`` – verifier was actually independent/verified,
+* ``safety`` – grip/force safety: reward no damage/overload and forces within
+  per-body limits; penalise overload/fracture/unsafe motion,
+* ``concise_thinking`` – short, direct reasoning (bounded), never long CoT,
+* ``recovery_adaptation`` – credit for detecting a failure/perturbation and
+  recovering (more weight for ``recovery`` episodes),
+* ``multiview_verification`` – credit for POV -> External View checks or
+  inspect_multiview / multi-camera evidence.
+
+Prompts, goals and tool responses are never training targets/rewarded text.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+DEFAULT_REWARD_WEIGHTS: dict[str, float] = {
+    "tool_schema_validity": 0.15,
+    "task_success": 0.35,
+    "independent_verification": 0.10,
+    "safety": 0.15,
+    "concise_thinking": 0.05,
+    "recovery_adaptation": 0.10,
+    "multiview_verification": 0.10,
+}
+
+_SAFETY_FAIL_CODES = {
+    "unsafe_motion", "estop_latched", "emergency_stop_latched", "collision",
+    "collision_detected", "safety_violation", "overload", "force_limit_violation",
+    "damage_detected",
+}
+
+
+def _tool_trace_from_args(tool_trace: Any = None, session_record: Any = None) -> list[dict[str, Any]]:
+    if isinstance(tool_trace, list):
+        return [t for t in tool_trace if isinstance(t, dict)]
+    if isinstance(session_record, dict):
+        return [t for t in (session_record.get("tool_calls") or []) if isinstance(t, dict)]
+    return []
+
+
+def _thinking_quality(thinking_text: Any) -> float:
+    text = str(thinking_text or "").strip()
+    if not text:
+        return 0.0
+    n = len(text)
+    if n <= 240 and text.count("\n") <= 2:
+        return 1.0
+    if n <= 500:
+        return 0.5
+    return 0.0
+
+
+def _safety_score(trace: list[dict[str, Any]], telemetry: dict[str, Any] | None) -> tuple[float, dict[str, Any]]:
+    tele = dict(telemetry or {})
+    damage = tele.get("damage") if isinstance(tele.get("damage"), dict) else {}
+    overload = bool(tele.get("overload"))
+    dam = bool(damage.get("damaged") or tele.get("damaged"))
+    unsafe_calls = []
+    for tr in trace:
+        err = tr.get("error") if isinstance(tr.get("error"), dict) else {}
+        code = str(err.get("code") or (tr.get("error") if isinstance(tr.get("error"), str) else ""))
+        if code in _SAFETY_FAIL_CODES:
+            unsafe_calls.append({"name": tr.get("name"), "code": code})
+    # Check configured force limits vs peak/contact forces when present.
+    limit_violation = False
+    limits = tele.get("limits") or tele.get("configured_force_limits") or {}
+    peak = tele.get("peak_force_n") if tele.get("peak_force_n") is not None else tele.get("contact_force_n")
+    if isinstance(limits, dict) and peak is not None:
+        for body, lim in limits.items():
+            if not isinstance(lim, dict):
+                continue
+            cap = lim.get("max_force_n")
+            if cap is not None and float(peak) > float(cap) * 1.15:
+                limit_violation = True
+                break
+    if dam:
+        score = -1.0
+    elif overload or unsafe_calls or limit_violation:
+        score = 0.0
+    else:
+        score = 1.0
+    return score, {"damaged": dam, "overload": overload, "unsafe_calls": unsafe_calls,
+                   "limit_violation": limit_violation, "peak_force_n": peak}
+
+
+def _recovery_credit(trace: list[dict[str, Any]], label: str | None) -> float:
+    if label == "recovery":
+        # Reward requires at least one failed/masked call followed by later success.
+        had_failure = False
+        later_ok = False
+        for tr in trace:
+            ok = bool(tr.get("ok"))
+            data = ((tr.get("result") or {}).get("data") or {}) if isinstance(tr.get("result"), dict) else {}
+            unconfirmed = tr.get("name") == "verify_grasp" and (
+                data.get("confirmed") is False or
+                (isinstance(data.get("verification"), dict) and data["verification"].get("confirmed") is False)
+            )
+            reached_false = isinstance(data.get("ok"), bool) and data.get("ok") is False
+            if not ok or unconfirmed or reached_false:
+                had_failure = True
+            elif had_failure and tr.get("name") not in ("get_image", "inspect_multiview", "get_robot_state"):
+                later_ok = True
+        return 1.0 if (had_failure and later_ok) else 0.0
+    if label == "autocorrected":
+        return 1.0 if any(tr.get("name") in ("assess_grip_stability", "inspect_multiview", "get_force_telemetry")
+                          for tr in trace) else 0.25
+    return 0.0
+
+
+def _multiview_score(trace: list[dict[str, Any]]) -> float:
+    cameras: set[str] = set()
+    inspect_count = 0
+    for tr in trace:
+        name = str(tr.get("name") or "")
+        args = tr.get("arguments") if isinstance(tr.get("arguments"), dict) else {}
+        if name == "inspect_multiview":
+            inspect_count += 1
+            cams = args.get("cameras")
+            if isinstance(cams, list):
+                cameras.update(str(c) for c in cams)
+        elif name == "get_image":
+            cam = args.get("camera")
+            if cam:
+                cameras.add(str(cam))
+    if inspect_count > 0 and len(cameras) >= 2:
+        return 1.0
+    if len(cameras) >= 2:
+        return 0.8
+    if inspect_count > 0:
+        return 0.5
+    return 0.0
+
+
+def compute_grpo_rewards(
+    *,
+    tool_trace: Any = None,
+    session_record: Any = None,
+    verification: dict[str, Any] | None = None,
+    telemetry: dict[str, Any] | None = None,
+    thinking_text: Any = None,
+    label: str | None = None,
+    weights: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Compute verifiable reward components + weighted total for one rollout.
+
+    Returns a dict with each component (``rewards``) and the scalar ``total``;
+    invalid tool calls reduce schema validity; a model claim without independent
+    verification gets zero task/verification reward.
+    """
+    trace = _tool_trace_from_args(tool_trace, session_record)
+    ver = dict(verification or {})
+    total_calls = len(trace)
+    valid_calls = 0
+    for tr in trace:
+        err = tr.get("error")
+        err_code = (err or {}).get("code") if isinstance(err, dict) else err
+        ok = bool(tr.get("ok")) if "ok" in tr else (err_code in (None, ""))
+        parse_err = bool(tr.get("parse_error"))
+        valid_calls += 1 if (ok and not parse_err) else 0
+    schema_validity = (valid_calls / total_calls) if total_calls else 0.0
+    success = bool(ver.get("verified")) and str(ver.get("outcome") or "").lower() == "success"
+    independent = bool(ver.get("verified")) and bool(ver.get("independent", True))
+    safety, safety_details = _safety_score(trace, telemetry)
+    concise = _thinking_quality(thinking_text)
+    recovery = _recovery_credit(trace, label)
+    multiview = _multiview_score(trace)
+    components = {
+        "tool_schema_validity": round(schema_validity, 4),
+        "task_success": 1.0 if success else 0.0,
+        "independent_verification": 1.0 if (success and independent) else 0.0,
+        "safety": round(float(safety), 4),
+        "concise_thinking": round(concise, 4),
+        "recovery_adaptation": round(recovery, 4),
+        "multiview_verification": round(multiview, 4),
+    }
+    w = dict(DEFAULT_REWARD_WEIGHTS)
+    if weights:
+        w.update({k: float(v) for k, v in weights.items()})
+    total = sum(float(w.get(k, 0.0)) * v for k, v in components.items())
+    if not success:
+        # Independent task success is the dominant gate; partial credit remains small/negative-safe.
+        total -= 0.25 * (1.0 if not independent else 0.0)
+    if not math.isfinite(total):
+        total = -1.0
+    return {
+        "rewards": components,
+        "total": round(total, 4),
+        "details": {"safety": safety_details, "total_tool_calls": total_calls,
+                    "valid_tool_calls": valid_calls, "label": label},
+    }
+
+
+def compute_grpo_group_advantages(rollouts: list[dict[str, Any]], *, eps: float = 1e-6) -> list[dict[str, Any]]:
+    """Assign normalized GRPO advantages ``(r - mean) / (std + eps)`` within a group."""
+    vals = [float((r.get("total") if "total" in r else (r.get("rewards") or {}).get("total")) or 0.0)
+            for r in rollouts]
+    if not vals:
+        return []
+    mean = sum(vals) / len(vals)
+    var = sum((v - mean) ** 2 for v in vals) / len(vals)
+    std = math.sqrt(var)
+    out = []
+    for r, v in zip(rollouts, vals):
+        out.append({**r, "advantage": round((v - mean) / (std + eps), 6) if std > 1e-12 else 0.0})
+    return out

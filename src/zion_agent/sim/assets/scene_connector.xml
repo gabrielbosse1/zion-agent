@@ -1,0 +1,978 @@
+<mujoco model="rebot_rs_connector_scene">
+  <!-- Connector manipulation scene: ReBot Arm B601-RS in a complete network server lab with a detailed rack cabinet, patch panel and cable tray. The server front panel has genuinely recessed RJ45 ports with gold contacts, shield frames, latch notches and LEDs; the plug/cable body has detailed housing, latch, contacts, boot and jacket bands. -->
+  <include file="rebot_rs/mjcf/rs_arm_light.xml" />
+  <compiler angle="radian" meshdir="rebot_rs/meshes" texturedir="../../../../library" />
+  <option timestep="0.001" iterations="100" solver="Newton" integrator="Euler" />
+  <contact>
+    <exclude body1="world" body2="link1" />
+    <exclude body1="base_link" body2="link1" />
+    <exclude body1="link1" body2="link2" />
+    <exclude body1="link2" body2="link3" />
+    <exclude body1="link2" body2="link5" />
+    <exclude body1="link3" body2="link4" />
+    <exclude body1="link3" body2="link5" />
+    <exclude body1="link4" body2="link5" />
+    <exclude body1="link5" body2="link6" />
+    <exclude body1="gripper_left" body2="gripper_right" />
+  </contact>
+  <statistic center="0 0 1.3275" extent="4.056" />
+  <visual>
+    <headlight diffuse="0.22 0.23 0.25" ambient="0.22 0.23 0.25" specular="0.12 0.12 0.13" />
+    <rgba haze="0.86 0.91 0.95 0.22" />
+    <global azimuth="130" elevation="-22" />
+    <quality shadowsize="4096" />
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.72 0.84 0.95" rgb2="0.30 0.36 0.42" width="512" height="3072" />
+    <texture type="2d" name="rtex_room_wall" file="textures/grey_plaster/albedo.png" />
+    <material name="room_wall" texture="rtex_room_wall" rgba="0.64 0.64 0.62 1" texrepeat="3.25 1.84375" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.03" />
+    <texture type="2d" name="rtex_room_floor" file="textures/floor_tiles_02/albedo.png" />
+    <material name="room_floor" texture="rtex_room_floor" rgba="0.68 0.68 0.66 1" texrepeat="5.2 4.6" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.08" />
+    <texture type="2d" name="rtex_room_ceiling" file="textures/ceiling_tiles/albedo.png" />
+    <material name="room_ceiling" texture="rtex_room_ceiling" rgba="0.62 0.63 0.64 1" texrepeat="1 1" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="room_trim" rgba="0.87 0.87 0.85 1" metallic="0" roughness="0.72" reflectance="0.03" />
+    <material name="room_window_frame" rgba="0.79 0.8 0.81 1" specular="0.6" shininess="0.55" metallic="1" roughness="0.32" />
+    <material name="room_window_glass" rgba="0.58 0.74 0.88 0.28" metallic="0" roughness="0.72" reflectance="0.25" />
+    <material name="room_board" rgba="0.92 0.93 0.92 1" metallic="0" roughness="0.72" reflectance="0.18" />
+    <material name="room_board_frame" rgba="0.2 0.2 0.21 1" specular="0.6" shininess="0.55" metallic="1" roughness="0.32" />
+    <material name="room_light_panel" rgba="1 0.99 0.94 1" metallic="0" roughness="0.72" specular="0.05" shininess="0.0" emission="0.85" />
+    <material name="room_door" rgba="0.86 0.86 0.84 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <texture type="2d" name="rtex_env_wood_cabinet" file="textures/fine_grained_wood/albedo.png" />
+    <material name="env_wood_cabinet" texture="rtex_env_wood_cabinet" rgba="0.66 0.52 0.36 1" texrepeat="1.2 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.05" />
+    <texture type="2d" name="rtex_env_wood_dark" file="textures/plywood/albedo.png" />
+    <material name="env_wood_dark" texture="rtex_env_wood_dark" rgba="0.36 0.25 0.16 1" texrepeat="1.2 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.04" />
+    <texture type="2d" name="rtex_env_counter" file="textures/brushed_metal/albedo.png" />
+    <material name="env_counter" texture="rtex_env_counter" rgba="0.74 0.75 0.76 1" texrepeat="1.5 1.5" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.14" />
+    <texture type="2d" name="rtex_env_lab_top" file="textures/esd_mat_dark/albedo.png" />
+    <material name="env_lab_top" texture="rtex_env_lab_top" rgba="0.2 0.24 0.27 1" texrepeat="1.2 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.06" />
+    <texture type="2d" name="rtex_env_metal" file="textures/brushed_metal/albedo.png" />
+    <material name="env_metal" texture="rtex_env_metal" rgba="0.56 0.58 0.6 1" texrepeat="1.5 1.5" specular="0.62" shininess="0.5" metallic="1" roughness="0.32" reflectance="0.18" />
+    <material name="env_plastic_dark" rgba="0.07 0.075 0.085 1" metallic="0" roughness="0.72" reflectance="0.04" />
+    <material name="env_plastic_grey" rgba="0.44 0.46 0.48 1" metallic="0" roughness="0.72" reflectance="0.04" />
+    <material name="env_plastic_white" rgba="0.92 0.92 0.9 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_cardboard" rgba="0.62 0.47 0.3 1" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="env_bin_blue" rgba="0.1 0.3 0.58 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_bin_green" rgba="0.12 0.38 0.22 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_book_red" rgba="0.54 0.12 0.12 1" metallic="0" roughness="0.72" />
+    <material name="env_book_blue" rgba="0.12 0.22 0.46 1" metallic="0" roughness="0.72" />
+    <material name="env_book_green" rgba="0.14 0.38 0.22 1" metallic="0" roughness="0.72" />
+    <material name="env_book_yellow" rgba="0.78 0.62 0.14 1" metallic="0" roughness="0.72" />
+    <material name="env_paper" rgba="0.9 0.9 0.87 1" metallic="0" roughness="0.72" />
+    <material name="env_plant" rgba="0.16 0.42 0.2 1" metallic="0" roughness="0.72" reflectance="0.03" />
+    <material name="env_plant_dark" rgba="0.09 0.26 0.12 1" metallic="0" roughness="0.72" reflectance="0.03" />
+    <material name="env_pot" rgba="0.62 0.34 0.22 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_cloth" rgba="0.32 0.42 0.52 1" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="env_outlet" rgba="0.93 0.93 0.91 1" metallic="0" roughness="0.72" reflectance="0.06" />
+    <material name="env_outlet_dark" rgba="0.03 0.03 0.035 1" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="env_conduit" rgba="0.68 0.69 0.7 1" specular="0.6" shininess="0.55" metallic="1" roughness="0.32" />
+    <texture type="2d" name="rtex_env_poster_blueprint" file="textures/poster_blueprint/albedo.png" />
+    <material name="env_poster_blueprint" texture="rtex_env_poster_blueprint" rgba="0.9 0.94 0.98 1" texrepeat="1 1" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.04" />
+    <texture type="2d" name="rtex_env_sign_safety" file="textures/sign_safety/albedo.png" />
+    <material name="env_sign_safety" texture="rtex_env_sign_safety" rgba="0.95 0.95 0.92 1" texrepeat="1 1" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.04" />
+    <material name="env_clock_face" rgba="0.94 0.94 0.92 1" metallic="0" roughness="0.72" />
+    <material name="env_clock_rim" rgba="0.12 0.12 0.13 1" metallic="0" roughness="0.72" />
+    <material name="env_clock_hand" rgba="0.04 0.04 0.04 1" metallic="0" roughness="0.72" />
+    <texture type="2d" name="rtex_env_rug" file="textures/woven_rug/albedo.png" />
+    <material name="env_rug" texture="rtex_env_rug" rgba="0.62 0.55 0.47 1" texrepeat="1.4 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.01" />
+    <texture type="2d" name="atex_app_work_top" file="textures/white_laminate/albedo.png" />
+    <material name="app_work_top" texture="atex_app_work_top" texrepeat="2 2" specular="0.28" shininess="0.25" reflectance="0.06" />
+    <texture type="2d" name="atex_app_cabinet" file="textures/fine_grained_wood/albedo.png" />
+    <material name="app_cabinet" texture="atex_app_cabinet" texrepeat="1.5 1.5" specular="0.22" shininess="0.22" reflectance="0.04" />
+    <texture type="2d" name="atex_app_cabinet_dark" file="textures/plywood/albedo.png" />
+    <material name="app_cabinet_dark" texture="atex_app_cabinet_dark" texrepeat="1.5 1.5" specular="0.22" shininess="0.22" reflectance="0.04" />
+    <texture type="2d" name="atex_app_metal" file="textures/brushed_metal/albedo.png" />
+    <material name="app_metal" texture="atex_app_metal" texrepeat="2 2" specular="0.55" shininess="0.45" reflectance="0.16" />
+    <material name="app_metal_dark" rgba="0.22 0.23 0.25 1" specular="0.5" shininess="0.4" reflectance="0.08" metallic="0.5" roughness="0.42" />
+    <material name="app_black" rgba="0.045 0.047 0.052 1" specular="0.35" shininess="0.3" metallic="0.2" roughness="0.5" />
+    <material name="app_port_dark" rgba="0.008 0.008 0.01 1" specular="0.08" shininess="0.1" />
+    <material name="app_gold" rgba="0.86 0.68 0.24 1" specular="0.65" shininess="0.5" metallic="0.9" roughness="0.28" />
+    <material name="app_led_green" rgba="0.1 0.95 0.25 1" emission="0.85" />
+    <material name="app_led_amber" rgba="0.95 0.62 0.08 1" emission="0.85" />
+    <material name="app_led_red" rgba="0.95 0.1 0.08 1" emission="0.85" />
+    <material name="app_plug_shell" rgba="0.03 0.28 0.96 1" specular="0.5" shininess="0.45" metallic="0.05" roughness="0.35" />
+    <material name="app_plug_blue" rgba="0.05 0.48 1.0 1" specular="0.45" shininess="0.4" roughness="0.32" />
+    <material name="app_cable" rgba="0.02 0.16 0.46 1" specular="0.22" shininess="0.2" />
+    <material name="app_sever_body" rgba="0.17 0.18 0.2 1" specular="0.45" shininess="0.38" reflectance="0.08" metallic="0.45" roughness="0.45" />
+    <material name="app_sever_face" rgba="0.11 0.12 0.14 1" specular="0.35" shininess="0.3" metallic="0.35" roughness="0.48" />
+    <material name="app_label" rgba="0.93 0.93 0.91 1" specular="0.2" shininess="0.2" />
+    <material name="app_rubber" rgba="0.025 0.025 0.028 1" roughness="0.9" />
+    <texture type="2d" name="atex_app_esd" file="textures/esd_mat_blue/albedo.png" />
+    <material name="app_esd" texture="atex_app_esd" texrepeat="3 3" specular="0.2" shininess="0.2" reflectance="0.04" />
+    <material name="app_hazard_yellow" rgba="0.9 0.72 0.06 1" roughness="0.6" />
+    <material name="app_hazard_black" rgba="0.04 0.04 0.04 1" roughness="0.6" />
+    <material name="app_bin_blue" rgba="0.1 0.3 0.62 1" roughness="0.55" />
+    <material name="app_bin_red" rgba="0.66 0.1 0.1 1" roughness="0.55" />
+    <material name="app_bin_yellow" rgba="0.88 0.68 0.08 1" roughness="0.55" />
+    <material name="app_bin_green" rgba="0.12 0.46 0.2 1" roughness="0.55" />
+    <material name="app_cardboard" rgba="0.66 0.5 0.33 1" roughness="0.85" />
+    <material name="app_paper" rgba="0.92 0.92 0.89 1" roughness="0.7" />
+    <material name="app_screen" rgba="0.02 0.03 0.045 1" specular="0.6" shininess="0.5" reflectance="0.22" />
+    <material name="app_steel" rgba="0.58 0.61 0.64 1" specular="0.6" shininess="0.5" metallic="0.8" roughness="0.3" />
+    <material name="app_copper" rgba="0.74 0.44 0.2 1" specular="0.6" shininess="0.45" metallic="0.8" roughness="0.32" />
+    <material name="app_fiber_yellow" rgba="0.92 0.78 0.1 1" roughness="0.5" />
+    <material name="app_fiber_aqua" rgba="0.12 0.72 0.72 1" roughness="0.5" />
+    <material name="app_cable_grey" rgba="0.26 0.28 0.31 1" roughness="0.75" />
+    <material name="app_red" rgba="0.86 0.07 0.05 1" specular="0.35" shininess="0.35" roughness="0.4" />
+    <material name="app_blue" rgba="0.03 0.4 0.9 1" specular="0.32" shininess="0.32" roughness="0.4" />
+    <material name="app_yellow" rgba="0.98 0.7 0.04 1" specular="0.3" shininess="0.3" roughness="0.42" />
+    <material name="app_zone_red" rgba="0.86 0.07 0.05 0.86" specular="0.15" shininess="0.2" />
+    <material name="app_zone_blue" rgba="0.03 0.4 0.9 0.86" specular="0.15" shininess="0.2" />
+    <material name="app_zone_yellow" rgba="0.98 0.7 0.04 0.86" specular="0.15" shininess="0.2" />
+  </asset>
+  <worldbody>
+    <geom name="room_floor" type="box" size="2.72 2.42 0.05" pos="0 0 -0.05" material="room_floor" group="0" contype="1" conaffinity="1" castshadow="false" friction="0.9 0.01 0.001" />
+    <geom name="room_ceiling" type="box" size="2.72 2.42 0.05" pos="0 0 3" material="room_ceiling" group="0" contype="1" conaffinity="1" castshadow="false" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_front_0" size="0.245 0.06 1.475" pos="-2.355 -2.36 1.475" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_front_1" size="0.46 0.06 0.445" pos="-1.65 -2.36 2.505" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_front_2" size="1.895 0.06 1.475" pos="0.705 -2.36 1.475" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_front_2" size="0.245 0.009 0.0375" pos="-2.355 -2.291 0.0375" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_front_end" size="1.895 0.009 0.0375" pos="0.705 -2.291 0.0375" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_back_0" size="1.4375 0.06 1.475" pos="-1.1625 2.36 1.475" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_back_1" size="0.675 0.06 0.475" pos="0.95 2.36 0.475" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_back_2" size="0.675 0.06 0.425" pos="0.95 2.36 2.525" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_back_3" size="0.4875 0.06 1.475" pos="2.1125 2.36 1.475" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_back_end" size="2.6 0.009 0.0375" pos="0 2.291 0.0375" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_left_0" size="0.06 2.3 1.475" pos="-2.66 0 1.475" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_left_end" size="0.009 2.3 0.0375" pos="-2.591 0 0.0375" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_right_0" size="0.06 2.3 1.475" pos="2.66 0 1.475" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_right_end" size="0.009 2.3 0.0375" pos="2.591 0 0.0375" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="door_jamb_front_0_-1.65" size="0.035 0.075 1.065" pos="-2.145 -2.375 1.065" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="door_jamb_front_1_-1.65" size="0.035 0.075 1.065" pos="-1.155 -2.375 1.065" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="door_head_front_-1.65" size="0.53 0.075 0.035" pos="-1.65 -2.375 2.095" />
+    <geom type="box" material="room_door" group="0" contype="1" conaffinity="1" castshadow="false" name="door_leaf_front_-1.65" size="0.4416 0.0175 1.015" pos="-2.6216 -2.2375 1.025" />
+    <geom type="box" material="room_window_glass" group="1" contype="0" conaffinity="0" castshadow="false" name="window_glass_back_0.95" size="0.675 0.006 0.575" pos="0.95 2.306 1.525" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_vframe_back_0_0.95" size="0.0225 0.07 0.62" pos="0.2525 2.37 1.525" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_vframe_back_1_0.95" size="0.0225 0.07 0.62" pos="1.6475 2.37 1.525" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_hframe_back_0_0.95" size="0.6975 0.07 0.0225" pos="0.95 2.37 0.9275" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_hframe_back_1_0.95" size="0.6975 0.07 0.0225" pos="0.95 2.37 2.1225" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_mullion_back_0.95" size="0.014 0.0675 0.575" pos="0.95 2.3675 1.525" />
+    <geom name="env_ceilbar_x_1" type="box" size="0.014 2.3 0.009" pos="-1.73333 0 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_2" type="box" size="0.014 2.3 0.009" pos="-0.866667 0 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_3" type="box" size="0.014 2.3 0.009" pos="0 0 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_4" type="box" size="0.014 2.3 0.009" pos="0.866667 0 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_5" type="box" size="0.014 2.3 0.009" pos="1.73333 0 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_1" type="box" size="2.6 0.014 0.009" pos="0 -1.53333 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_2" type="box" size="2.6 0.014 0.009" pos="0 -0.766667 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_3" type="box" size="2.6 0.014 0.009" pos="0 0 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_4" type="box" size="2.6 0.014 0.009" pos="0 0.766667 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_5" type="box" size="2.6 0.014 0.009" pos="0 1.53333 2.932" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rug" type="box" size="1.092 0.966 0.003" pos="0.38 0 0.004" material="env_rug" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_front_37" type="box" size="0.175 0.011 0.0225" pos="-2.375 -2.277 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_front_38" type="box" size="1.825 0.011 0.0225" pos="0.725 -2.277 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_back_39" type="box" size="0.4175 0.011 0.0225" pos="2.1325 2.277 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_left_40" type="box" size="0.011 2.25 0.0225" pos="-2.577 -9.02056e-17 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_right_41" type="box" size="0.011 2.25 0.0225" pos="2.577 -9.02056e-17 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_frame" type="box" size="0.18 0.009 0.09" pos="0.715 -2.283 2.38" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_grille" type="box" size="0.16 0.008 0.07" pos="0.715 -2.28 2.38" material="env_plastic_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_0" type="box" size="0.15 0.005 0.006" pos="0.715 -2.275 2.328" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_1" type="box" size="0.15 0.005 0.006" pos="0.715 -2.275 2.354" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_2" type="box" size="0.15 0.005 0.006" pos="0.715 -2.275 2.38" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_3" type="box" size="0.15 0.005 0.006" pos="0.715 -2.275 2.406" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_4" type="box" size="0.15 0.005 0.006" pos="0.715 -2.275 2.432" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_plate" type="box" size="0.0575 0.007 0.0425" pos="-1.365 2.299 0.62" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_face_0" type="box" size="0.025 0.002 0.03" pos="-1.393 2.29 0.62" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_face_0c" type="box" size="0.022 0.0015 0.027" pos="-1.393 2.288 0.62" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_slot_0_0" type="box" size="0.003 0.0015 0.011" pos="-1.403 2.2865 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_slot_0_1" type="box" size="0.003 0.0015 0.011" pos="-1.383 2.2865 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_gnd_0" type="box" size="0.006 0.0015 0.007" pos="-1.393 2.2865 0.605" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_screw_0" type="box" size="0.004 0.002 0.004" pos="-1.393 2.29 0.663" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_face_1" type="box" size="0.025 0.002 0.03" pos="-1.337 2.29 0.62" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_face_1c" type="box" size="0.022 0.0015 0.027" pos="-1.337 2.288 0.62" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_slot_1_0" type="box" size="0.003 0.0015 0.011" pos="-1.347 2.2865 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_slot_1_1" type="box" size="0.003 0.0015 0.011" pos="-1.327 2.2865 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_gnd_1" type="box" size="0.006 0.0015 0.007" pos="-1.337 2.2865 0.605" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_screw_1" type="box" size="0.004 0.002 0.004" pos="-1.337 2.29 0.663" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_conduit" type="box" size="0.011 0.011 1.14" pos="0.095 2.285 1.81" material="env_conduit" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_clip_0" type="box" size="0.0225 0.015 0.011" pos="0.095 2.279 0.74" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_clip_1" type="box" size="0.0225 0.015 0.011" pos="0.095 2.279 1.38333" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_clip_2" type="box" size="0.0225 0.015 0.011" pos="0.095 2.279 2.02667" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_jbox" type="box" size="0.065 0.0275 0.065" pos="0.095 2.2625 1.24" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_jbox_lid" type="box" size="0.05 0.006 0.05" pos="0.095 2.264 1.24" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_switch" type="box" size="0.0375 0.006 0.0575" pos="-1.28 2.298 0.64" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_0_switch_rocker" type="box" size="0.014 0.005 0.025" pos="-1.28 2.285 0.64" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_plate" type="box" size="0.007 0.0575 0.0425" pos="-2.599 -0.262 0.62" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_face_0" type="box" size="0.002 0.025 0.03" pos="-2.59 -0.29 0.62" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_face_0c" type="box" size="0.0015 0.022 0.027" pos="-2.588 -0.29 0.62" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_slot_0_0" type="box" size="0.0015 0.003 0.011" pos="-2.5865 -0.3 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_slot_0_1" type="box" size="0.0015 0.003 0.011" pos="-2.5865 -0.28 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_gnd_0" type="box" size="0.0015 0.006 0.007" pos="-2.5865 -0.29 0.605" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_screw_0" type="box" size="0.002 0.004 0.004" pos="-2.59 -0.29 0.663" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_face_1" type="box" size="0.002 0.025 0.03" pos="-2.59 -0.234 0.62" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_face_1c" type="box" size="0.0015 0.022 0.027" pos="-2.588 -0.234 0.62" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_slot_1_0" type="box" size="0.0015 0.003 0.011" pos="-2.5865 -0.244 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_slot_1_1" type="box" size="0.0015 0.003 0.011" pos="-2.5865 -0.224 0.626" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_gnd_1" type="box" size="0.0015 0.006 0.007" pos="-2.5865 -0.234 0.605" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_screw_1" type="box" size="0.002 0.004 0.004" pos="-2.59 -0.234 0.663" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_conduit" type="box" size="0.011 0.011 1.14" pos="-2.585 2.14 1.81" material="env_conduit" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_clip_0" type="box" size="0.015 0.0225 0.011" pos="-2.579 2.14 0.74" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_clip_1" type="box" size="0.015 0.0225 0.011" pos="-2.579 2.14 1.38333" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_clip_2" type="box" size="0.015 0.0225 0.011" pos="-2.579 2.14 2.02667" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_jbox" type="box" size="0.0275 0.065 0.065" pos="-2.5625 2.14 1.24" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_jbox_lid" type="box" size="0.006 0.05 0.05" pos="-2.564 2.14 1.24" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_switch" type="box" size="0.006 0.0375 0.0575" pos="-2.598 -0.177 0.64" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_left_1_switch_rocker" type="box" size="0.005 0.014 0.025" pos="-2.585 -0.177 0.64" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_poster_left_frame" type="box" size="0.011 0.3825 0.2925" pos="-2.597 0 1.51714" material="env_clock_rim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_poster_left_art" type="box" size="0.005 0.36 0.27" pos="-2.581 0 1.51714" material="env_sign_safety" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_poster_left_plate" type="box" size="0.004 0.09 0.014" pos="-2.59 0 1.20214" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_rim" type="cylinder" size="0.145 0.012" pos="-0.63 -2.284 2.02" quat="0.707107 0.707107 0 0" material="env_clock_rim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_face" type="cylinder" size="0.130 0.006" pos="-0.63 -2.27 2.02" quat="0.707107 0.707107 0 0" material="env_clock_face" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_hand_h" type="box" size="0.035 0.002 0.006" pos="-0.6 -2.262 2.03" material="env_clock_hand" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_hand_m" type="box" size="0.006 0.002 0.05" pos="-0.63 -2.26 2.065" material="env_clock_hand" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_pin" type="cylinder" size="0.012 0.004" pos="-0.63 -2.27 2.02" quat="0.707107 0.707107 0 0" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_frame" type="box" size="0.555 0.011 0.37" pos="-1.1925 2.297 1.5" material="env_wood_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_face" type="box" size="0.525 0.005 0.34" pos="-1.1925 2.283 1.5" material="env_wood_cabinet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_note_0" type="box" size="0.065 0.002 0.08" pos="-1.539 2.278 1.44" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_pin_0" type="box" size="0.008 0.004 0.008" pos="-1.539 2.27 1.505" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_note_1" type="box" size="0.065 0.002 0.08" pos="-1.308 2.278 1.6196" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_pin_1" type="box" size="0.008 0.004 0.008" pos="-1.308 2.27 1.6846" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_note_2" type="box" size="0.065 0.002 0.08" pos="-1.077 2.278 1.47462" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_pin_2" type="box" size="0.008 0.004 0.008" pos="-1.077 2.27 1.53962" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_note_3" type="box" size="0.065 0.002 0.08" pos="-0.846 2.278 1.41923" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_board_back_pin_3" type="box" size="0.008 0.004 0.008" pos="-0.846 2.27 1.48423" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_body" type="box" size="0.601746 0.2 0.44" pos="2.385 0.273582 0.44" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_top" type="box" size="0.626746 0.22 0.02" pos="2.385 0.273582 0.9" material="env_lab_top" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_plinth" type="box" size="0.565642 0.176 0.035" pos="2.385 0.273582 0.035" material="env_clock_rim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_col" type="box" size="0.601746 0.2 0.46" pos="2.385 0.273582 0.46" material="env_metal" group="3" contype="1" conaffinity="1" castshadow="false" />
+    <geom name="env_cabinet_1_door_0" type="box" size="0.009 0.291873 0.38" pos="2.579 -0.0242914 0.465" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_handle_0" type="box" size="0.05 0.011 0.011" pos="2.547 -0.0242914 0.5808" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_door_1" type="box" size="0.009 0.291873 0.38" pos="2.579 0.571455 0.465" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_handle_1" type="box" size="0.05 0.011 0.011" pos="2.547 0.571455 0.5808" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_binder_0" type="box" size="0.035 0.12 0.125" pos="2.5532 -0.0546022 1.045" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_binderlabel_0" type="box" size="0.0355 0.06 0.02" pos="2.5532 -0.0546022 1.08" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_binder_1" type="box" size="0.035 0.12 0.125" pos="2.58983 0.260687 1.045" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_binderlabel_1" type="box" size="0.0355 0.06 0.02" pos="2.58983 0.260687 1.08" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_binder_2" type="box" size="0.035 0.12 0.125" pos="2.52 0.626981 1.045" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_binderlabel_2" type="box" size="0.0355 0.06 0.02" pos="2.52 0.626981 1.08" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_board" type="box" size="0.5 0.11 0.0175" pos="0.745 -2.11 1.6225" material="env_wood_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_0" type="box" size="0.0125 0.0175 0.09" pos="0.335 -2.2225 1.5225" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_h_0" type="box" size="0.0125 0.0825 0.0125" pos="0.335 -2.1375 1.6005" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_1" type="box" size="0.0125 0.0175 0.09" pos="1.155 -2.2225 1.5225" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_h_1" type="box" size="0.0125 0.0825 0.0125" pos="1.155 -2.1375 1.6005" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_0_0" type="box" size="0.015 0.08 0.1" pos="0.336 -2.179 1.7425" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_0_1" type="box" size="0.015 0.08 0.1" pos="0.37 -2.179 1.7425" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_0_2" type="box" size="0.015 0.08 0.1" pos="0.404 -2.179 1.7425" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_box_1" type="box" size="0.1 0.075 0.085" pos="0.62 -2.179 1.7275" material="env_cardboard" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_boxlabel_1" type="box" size="0.06 0.045 0.025" pos="0.62 -2.179 1.7375" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bin_2" type="box" size="0.08 0.07 0.07" pos="0.87 -2.179 1.7125" material="env_bin_green" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_binlabel_2" type="box" size="0.05 0.05 0.0175" pos="0.87 -2.179 1.7175" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_3_0" type="box" size="0.015 0.08 0.1" pos="1.086 -2.179 1.7425" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_3_1" type="box" size="0.015 0.08 0.1" pos="1.12 -2.179 1.7425" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_3_2" type="box" size="0.015 0.08 0.1" pos="1.154 -2.179 1.7425" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_body" type="box" size="0.660463 0.2 0.44" pos="-2.385 -1.1533 0.44" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_top" type="box" size="0.685463 0.22 0.02" pos="-2.385 -1.1533 0.9" material="env_lab_top" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_plinth" type="box" size="0.620835 0.176 0.035" pos="-2.385 -1.1533 0.035" material="env_clock_rim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_col" type="box" size="0.660463 0.2 0.46" pos="-2.385 -1.1533 0.46" material="env_metal" group="3" contype="1" conaffinity="1" castshadow="false" />
+    <geom name="env_cabinet_3_door_0" type="box" size="0.009 0.212154 0.38" pos="-2.579 -1.58961 0.465" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_handle_0" type="box" size="0.05 0.011 0.011" pos="-2.547 -1.58961 0.5808" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_door_1" type="box" size="0.009 0.212154 0.38" pos="-2.579 -1.1533 0.465" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_handle_1" type="box" size="0.05 0.011 0.011" pos="-2.547 -1.1533 0.5808" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_door_2" type="box" size="0.009 0.212154 0.38" pos="-2.579 -0.716988 0.465" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_handle_2" type="box" size="0.05 0.011 0.011" pos="-2.547 -0.716988 0.5808" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_book_0_0" type="box" size="0.015 0.075 0.105" pos="-2.54911 -1.50678 1.025" material="env_book_green" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_book_0_1" type="box" size="0.015 0.075 0.105" pos="-2.51711 -1.50678 1.025" material="env_book_yellow" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_book_0_2" type="box" size="0.015 0.075 0.105" pos="-2.48511 -1.50678 1.025" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_book_0_3" type="box" size="0.015 0.075 0.105" pos="-2.45311 -1.50678 1.025" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_binder_1" type="box" size="0.035 0.12 0.125" pos="-2.53671 -1.1486 1.045" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_binderlabel_1" type="box" size="0.0355 0.06 0.02" pos="-2.53671 -1.1486 1.08" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_bin_2" type="box" size="0.1 0.08 0.07" pos="-2.57141 -0.806086 0.99" material="env_bin_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_3_binrim_2" type="box" size="0.11 0.09 0.006" pos="-2.57141 -0.806086 1.06" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_pot" type="cylinder" size="0.16 0.14" pos="2.32 -2.02 0.16" material="env_pot" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_pot_rim" type="box" size="0.17 0.17 0.02" pos="2.32 -2.02 0.305" material="env_wood_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_stem" type="cylinder" size="0.028 0.36" pos="2.32 -2.02 0.66" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_leaf_0" type="box" size="0.15 0.055 0.011" pos="2.45 -2.02 0.72" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_leaf_1" type="box" size="0.15 0.055 0.011" pos="2.41192 -1.92808 0.83" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.923880 0 0 0.382683" />
+    <geom name="env_plant_leaf_2" type="box" size="0.15 0.055 0.011" pos="2.32 -1.89 0.94" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.707107 0 0 0.707107" />
+    <geom name="env_plant_leaf_3" type="box" size="0.15 0.055 0.011" pos="2.22808 -1.92808 0.72" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.382683 0 0 0.923880" />
+    <geom name="env_plant_leaf_4" type="box" size="0.15 0.055 0.011" pos="2.19 -2.02 0.83" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="env_plant_leaf_5" type="box" size="0.15 0.055 0.011" pos="2.22808 -2.11192 0.94" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="-0.382683 0 0 0.923880" />
+    <geom name="env_plant_leaf_6" type="box" size="0.15 0.055 0.011" pos="2.32 -2.15 0.72" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" quat="-0.707107 0 0 0.707107" />
+    <geom name="env_plant_leaf_7" type="box" size="0.15 0.055 0.011" pos="2.41192 -2.11192 0.83" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="-0.923880 0 0 0.382683" />
+    <geom name="env_bin_body" type="cylinder" size="0.13 0.22" pos="-2.38 0 0.22" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_bin_rim" type="cylinder" size="0.145 0.02" pos="-2.38 0 0.445" material="env_plastic_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_0" type="box" size="0.31 0.19 0.009" pos="-0.52 -0.7 2.905" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_1" type="box" size="0.31 0.19 0.009" pos="1.28 -0.7 2.905" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_2" type="box" size="0.31 0.19 0.009" pos="-0.52 0.7 2.905" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_3" type="box" size="0.31 0.19 0.009" pos="1.28 0.7 2.905" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <light pos="0.38 0 1.38" dir="0 0 -1" cutoff="82" exponent="1.4" diffuse="0.68 0.71 0.75" specular="0.20 0.21 0.23" ambient="0.06 0.06 0.07" attenuation="0.85 0.06 0" castshadow="true" />
+    <light pos="2.184 -1.932 2.71" dir="-0.48 0.55 -0.66" directional="true" diffuse="0.30 0.35 0.43" specular="0.05 0.06 0.08" ambient="0.04 0.05 0.06" castshadow="false" />
+    <light pos="-2.184 1.932 2.55" dir="0.48 -0.46 -0.72" directional="true" diffuse="0.16 0.17 0.19" specular="0.06 0.06 0.07" ambient="0.03 0.03 0.035" castshadow="false" />
+    <geom name="app_robot_mount_plate" type="box" size="0.2 0.2 0.006" pos="0 0 0.006" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_robot_mount_bolt_0" type="cylinder" size="0.012 0.004" pos="-0.16 -0.16 0.015" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_robot_mount_bolt_1" type="cylinder" size="0.012 0.004" pos="0.16 -0.16 0.015" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_robot_mount_bolt_2" type="cylinder" size="0.012 0.004" pos="-0.16 0.16 0.015" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_robot_mount_bolt_3" type="cylinder" size="0.012 0.004" pos="0.16 0.16 0.015" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_0" type="box" size="0.05 0.0225 0.002" pos="-0.33 -0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_0" type="box" size="0.05 0.0225 0.002" pos="-0.33 0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_1" type="box" size="0.05 0.0225 0.002" pos="-0.23 -0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_1" type="box" size="0.05 0.0225 0.002" pos="-0.23 0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_2" type="box" size="0.05 0.0225 0.002" pos="-0.13 -0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_2" type="box" size="0.05 0.0225 0.002" pos="-0.13 0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_3" type="box" size="0.05 0.0225 0.002" pos="-0.03 -0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_3" type="box" size="0.05 0.0225 0.002" pos="-0.03 0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_4" type="box" size="0.05 0.0225 0.002" pos="0.07 -0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_4" type="box" size="0.05 0.0225 0.002" pos="0.07 0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_5" type="box" size="0.05 0.0225 0.002" pos="0.17 -0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_5" type="box" size="0.05 0.0225 0.002" pos="0.17 0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_6" type="box" size="0.05 0.0225 0.002" pos="0.27 -0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_6" type="box" size="0.05 0.0225 0.002" pos="0.27 0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_7" type="box" size="0.05 0.0225 0.002" pos="0.37 -0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_7" type="box" size="0.05 0.0225 0.002" pos="0.37 0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_8" type="box" size="0.05 0.0225 0.002" pos="0.47 -0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_8" type="box" size="0.05 0.0225 0.002" pos="0.47 0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_9" type="box" size="0.05 0.0225 0.002" pos="0.57 -0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_9" type="box" size="0.05 0.0225 0.002" pos="0.57 0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_10" type="box" size="0.05 0.0225 0.002" pos="0.67 -0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_10" type="box" size="0.05 0.0225 0.002" pos="0.67 0.58 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_front_11" type="box" size="0.05 0.0225 0.002" pos="0.77 -0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_back_11" type="box" size="0.05 0.0225 0.002" pos="0.77 0.58 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_0" type="box" size="0.0225 0.0725 0.002" pos="-0.38 -0.5075 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_0" type="box" size="0.0225 0.0725 0.002" pos="0.82 -0.5075 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_1" type="box" size="0.0225 0.0725 0.002" pos="-0.38 -0.3625 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_1" type="box" size="0.0225 0.0725 0.002" pos="0.82 -0.3625 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_2" type="box" size="0.0225 0.0725 0.002" pos="-0.38 -0.2175 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_2" type="box" size="0.0225 0.0725 0.002" pos="0.82 -0.2175 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_3" type="box" size="0.0225 0.0725 0.002" pos="-0.38 -0.0725 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_3" type="box" size="0.0225 0.0725 0.002" pos="0.82 -0.0725 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_4" type="box" size="0.0225 0.0725 0.002" pos="-0.38 0.0725 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_4" type="box" size="0.0225 0.0725 0.002" pos="0.82 0.0725 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_5" type="box" size="0.0225 0.0725 0.002" pos="-0.38 0.2175 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_5" type="box" size="0.0225 0.0725 0.002" pos="0.82 0.2175 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_6" type="box" size="0.0225 0.0725 0.002" pos="-0.38 0.3625 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_6" type="box" size="0.0225 0.0725 0.002" pos="0.82 0.3625 0.0025" material="app_hazard_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_left_7" type="box" size="0.0225 0.0725 0.002" pos="-0.38 0.5075 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_hazard_right_7" type="box" size="0.0225 0.0725 0.002" pos="0.82 0.5075 0.0025" material="app_hazard_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_body" type="box" size="0.23 0.43 0.027" pos="0.38 0 0.043" material="app_cabinet" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_top_band" type="box" size="0.235 0.435 0.003" pos="0.38 0 0.0725" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_bottom" type="box" size="0.23 0.43 0.004" pos="0.38 0 0.015" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_drawer_0" type="box" size="0.003 0.405 0.0065" pos="0.148 0 0.032" material="app_cabinet" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_drawer_line_0" type="box" size="0.0015 0.4 0.001" pos="0.144 0 0.025" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_handle_0" type="box" size="0.004 0.08 0.0035" pos="0.136 0 0.033" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_drawer_1" type="box" size="0.003 0.405 0.0065" pos="0.148 0 0.048" material="app_cabinet" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_drawer_line_1" type="box" size="0.0015 0.4 0.001" pos="0.144 0 0.041" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_handle_1" type="box" size="0.004 0.08 0.0035" pos="0.136 0 0.049" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_drawer_2" type="box" size="0.003 0.405 0.0065" pos="0.148 0 0.064" material="app_cabinet" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_drawer_line_2" type="box" size="0.0015 0.4 0.001" pos="0.144 0 0.057" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_handle_2" type="box" size="0.004 0.08 0.0035" pos="0.136 0 0.065" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_caster_0" type="cylinder" size="0.024 0.006" pos="0.195 -0.37 0.012" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_cart_caster_mount_0" type="box" size="0.015 0.018 0.005" pos="0.195 -0.37 0.023" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_caster_1" type="cylinder" size="0.024 0.006" pos="0.565 -0.37 0.012" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_cart_caster_mount_1" type="box" size="0.015 0.018 0.005" pos="0.565 -0.37 0.023" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_caster_2" type="cylinder" size="0.024 0.006" pos="0.195 0.37 0.012" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_cart_caster_mount_2" type="box" size="0.015 0.018 0.005" pos="0.195 0.37 0.023" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_caster_3" type="cylinder" size="0.024 0.006" pos="0.565 0.37 0.012" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_cart_caster_mount_3" type="box" size="0.015 0.018 0.005" pos="0.565 0.37 0.023" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_top_edge_l" type="box" size="0.004 0.432 0.017" pos="0.15 0 0.091" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_top_edge_r" type="box" size="0.004 0.432 0.017" pos="0.61 0 0.091" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_top_edge_a" type="box" size="0.232 0.004 0.017" pos="0.38 -0.43 0.091" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_top_edge_b" type="box" size="0.232 0.004 0.017" pos="0.38 0.43 0.091" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_grommet" type="cylinder" size="0.022 0.0015" pos="0.51 -0.35 0.1008" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cart_grommet_inner" type="cylinder" size="0.014 0.0015" pos="0.51 -0.35 0.1012" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_esd_mat" type="box" size="0.2375 0.4325 0.0008" pos="0.38 0 0.1012" material="app_esd" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_mat_edge_a" type="box" size="0.2375 0.004 0.001" pos="0.38 -0.4325 0.1012" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_mat_edge_b" type="box" size="0.2375 0.004 0.001" pos="0.38 0.4325 0.1012" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_mat_snap" type="cylinder" size="0.009 0.001" pos="0.155 0.35 0.1022" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_rack_base" type="box" size="0.32 0.28 0.045" pos="0.35 1.78 0.045" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_top" type="box" size="0.32 0.28 0.03" pos="0.35 1.78 2.02" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_post_0" type="box" size="0.0275 0.0275 0.99" pos="0.06 1.54 1.03" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_caster_0" type="cylinder" size="0.045 0.0175" pos="0.09 1.58 0.045" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_post_1" type="box" size="0.0275 0.0275 0.99" pos="0.64 1.54 1.03" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_caster_1" type="cylinder" size="0.045 0.0175" pos="0.61 1.58 0.045" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_post_2" type="box" size="0.0275 0.0275 0.99" pos="0.06 2.02 1.03" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_caster_2" type="cylinder" size="0.045 0.0175" pos="0.09 1.98 0.045" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_post_3" type="box" size="0.0275 0.0275 0.99" pos="0.64 2.02 1.03" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_caster_3" type="cylinder" size="0.045 0.0175" pos="0.61 1.98 0.045" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_shelf_0" type="box" size="0.29 0.26 0.012" pos="0.35 1.78 0.24" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_shelf_1" type="box" size="0.29 0.26 0.012" pos="0.35 1.78 0.58" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_shelf_2" type="box" size="0.29 0.26 0.012" pos="0.35 1.78 0.92" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_shelf_3" type="box" size="0.29 0.26 0.012" pos="0.35 1.78 1.26" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_shelf_4" type="box" size="0.29 0.26 0.012" pos="0.35 1.78 1.6" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_shelf_5" type="box" size="0.29 0.26 0.012" pos="0.35 1.78 1.86" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_body" type="box" size="0.28 0.19 0.07" pos="0.35 1.78 0.33" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_face" type="box" size="0.2744 0.006 0.0644" pos="0.35 1.51 0.33" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_led_0" type="box" size="0.004 0.002 0.0025" pos="0.5516 1.502 0.372" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_led_1" type="box" size="0.004 0.002 0.0025" pos="0.5216 1.502 0.372" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_led_2" type="box" size="0.004 0.002 0.0025" pos="0.4916 1.502 0.372" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_led_3" type="box" size="0.004 0.002 0.0025" pos="0.4616 1.502 0.372" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_led_4" type="box" size="0.004 0.002 0.0025" pos="0.4316 1.502 0.372" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_vent_0" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.288" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_vent_1" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.3034" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_vent_2" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.3188" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_vent_3" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.3342" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_vent_4" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.3496" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_vent_5" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.365" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_ear_-1" type="box" size="0.012 0.006 0.0644" pos="0.058 1.514 0.33" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_ups_ear_1" type="box" size="0.012 0.006 0.0644" pos="0.642 1.514 0.33" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_body" type="box" size="0.28 0.19 0.044" pos="0.35 1.78 0.5" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_face" type="box" size="0.2744 0.006 0.04048" pos="0.35 1.51 0.5" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_0" type="box" size="0.007 0.002 0.007" pos="0.1862 1.504 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_rim_0" type="box" size="0.009 0.002 0.009" pos="0.1862 1.506 0.5" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_cav_0" type="box" size="0.005 0.0015 0.005" pos="0.1862 1.5025 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_led_0" type="box" size="0.0015 0.0015 0.0015" pos="0.21896 1.502 0.52816" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_1" type="box" size="0.007 0.002 0.007" pos="0.2954 1.504 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_rim_1" type="box" size="0.009 0.002 0.009" pos="0.2954 1.506 0.5" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_cav_1" type="box" size="0.005 0.0015 0.005" pos="0.2954 1.5025 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_led_1" type="box" size="0.0015 0.0015 0.0015" pos="0.32816 1.502 0.52816" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_2" type="box" size="0.007 0.002 0.007" pos="0.4046 1.504 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_rim_2" type="box" size="0.009 0.002 0.009" pos="0.4046 1.506 0.5" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_cav_2" type="box" size="0.005 0.0015 0.005" pos="0.4046 1.5025 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_led_2" type="box" size="0.0015 0.0015 0.0015" pos="0.43736 1.502 0.52816" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_3" type="box" size="0.007 0.002 0.007" pos="0.5138 1.504 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_rim_3" type="box" size="0.009 0.002 0.009" pos="0.5138 1.506 0.5" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_cav_3" type="box" size="0.005 0.0015 0.005" pos="0.5138 1.5025 0.5" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_port_led_3" type="box" size="0.0015 0.0015 0.0015" pos="0.54656 1.502 0.52816" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_led_0" type="box" size="0.004 0.002 0.0025" pos="0.5516 1.502 0.5264" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_led_1" type="box" size="0.004 0.002 0.0025" pos="0.5216 1.502 0.5264" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_led_2" type="box" size="0.004 0.002 0.0025" pos="0.4916 1.502 0.5264" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_led_3" type="box" size="0.004 0.002 0.0025" pos="0.4616 1.502 0.5264" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_vent_0" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.4736" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_vent_1" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.48328" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_vent_2" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.49296" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_vent_3" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.50264" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_vent_4" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.51232" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_vent_5" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.522" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_ear_-1" type="box" size="0.012 0.006 0.04048" pos="0.058 1.514 0.5" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_server_ear_1" type="box" size="0.012 0.006 0.04048" pos="0.642 1.514 0.5" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_body" type="box" size="0.28 0.19 0.03" pos="0.35 1.78 0.62" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_face" type="box" size="0.2744 0.006 0.0276" pos="0.35 1.51 0.62" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_0" type="box" size="0.0055 0.002 0.007" pos="0.1498 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_0" type="box" size="0.00675 0.002 0.009" pos="0.1498 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_0" type="box" size="0.004 0.0015 0.005" pos="0.1498 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_0" type="box" size="0.0015 0.0015 0.0015" pos="0.16072 1.502 0.6392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_1" type="box" size="0.0055 0.002 0.007" pos="0.1862 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_1" type="box" size="0.00675 0.002 0.009" pos="0.1862 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_1" type="box" size="0.004 0.0015 0.005" pos="0.1862 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_1" type="box" size="0.0015 0.0015 0.0015" pos="0.19712 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_2" type="box" size="0.0055 0.002 0.007" pos="0.2226 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_2" type="box" size="0.00675 0.002 0.009" pos="0.2226 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_2" type="box" size="0.004 0.0015 0.005" pos="0.2226 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_2" type="box" size="0.0015 0.0015 0.0015" pos="0.23352 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_3" type="box" size="0.0055 0.002 0.007" pos="0.259 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_3" type="box" size="0.00675 0.002 0.009" pos="0.259 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_3" type="box" size="0.004 0.0015 0.005" pos="0.259 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_3" type="box" size="0.0015 0.0015 0.0015" pos="0.26992 1.502 0.6392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_4" type="box" size="0.0055 0.002 0.007" pos="0.2954 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_4" type="box" size="0.00675 0.002 0.009" pos="0.2954 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_4" type="box" size="0.004 0.0015 0.005" pos="0.2954 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_4" type="box" size="0.0015 0.0015 0.0015" pos="0.30632 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_5" type="box" size="0.0055 0.002 0.007" pos="0.3318 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_5" type="box" size="0.00675 0.002 0.009" pos="0.3318 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_5" type="box" size="0.004 0.0015 0.005" pos="0.3318 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_5" type="box" size="0.0015 0.0015 0.0015" pos="0.34272 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_6" type="box" size="0.0055 0.002 0.007" pos="0.3682 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_6" type="box" size="0.00675 0.002 0.009" pos="0.3682 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_6" type="box" size="0.004 0.0015 0.005" pos="0.3682 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_6" type="box" size="0.0015 0.0015 0.0015" pos="0.37912 1.502 0.6392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_7" type="box" size="0.0055 0.002 0.007" pos="0.4046 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_7" type="box" size="0.00675 0.002 0.009" pos="0.4046 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_7" type="box" size="0.004 0.0015 0.005" pos="0.4046 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_7" type="box" size="0.0015 0.0015 0.0015" pos="0.41552 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_8" type="box" size="0.0055 0.002 0.007" pos="0.441 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_8" type="box" size="0.00675 0.002 0.009" pos="0.441 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_8" type="box" size="0.004 0.0015 0.005" pos="0.441 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_8" type="box" size="0.0015 0.0015 0.0015" pos="0.45192 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_9" type="box" size="0.0055 0.002 0.007" pos="0.4774 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_9" type="box" size="0.00675 0.002 0.009" pos="0.4774 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_9" type="box" size="0.004 0.0015 0.005" pos="0.4774 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_9" type="box" size="0.0015 0.0015 0.0015" pos="0.48832 1.502 0.6392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_10" type="box" size="0.0055 0.002 0.007" pos="0.5138 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_10" type="box" size="0.00675 0.002 0.009" pos="0.5138 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_10" type="box" size="0.004 0.0015 0.005" pos="0.5138 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_10" type="box" size="0.0015 0.0015 0.0015" pos="0.52472 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_11" type="box" size="0.0055 0.002 0.007" pos="0.5502 1.504 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_rim_11" type="box" size="0.00675 0.002 0.009" pos="0.5502 1.506 0.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_cav_11" type="box" size="0.004 0.0015 0.005" pos="0.5502 1.5025 0.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_port_led_11" type="box" size="0.0015 0.0015 0.0015" pos="0.56112 1.502 0.6392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_led_0" type="box" size="0.004 0.002 0.0025" pos="0.5516 1.502 0.638" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_led_1" type="box" size="0.004 0.002 0.0025" pos="0.5216 1.502 0.638" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_ear_-1" type="box" size="0.012 0.006 0.0276" pos="0.058 1.514 0.62" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_ear_1" type="box" size="0.012 0.006 0.0276" pos="0.642 1.514 0.62" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_body" type="box" size="0.28 0.19 0.03" pos="0.35 1.78 0.72" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_face" type="box" size="0.2744 0.006 0.0276" pos="0.35 1.51 0.72" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_0" type="box" size="0.0055 0.002 0.007" pos="0.14525 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_0" type="box" size="0.00675 0.002 0.009" pos="0.14525 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_0" type="box" size="0.004 0.0015 0.005" pos="0.14525 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_0" type="box" size="0.0015 0.0015 0.0015" pos="0.15344 1.502 0.7392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_1" type="box" size="0.0055 0.002 0.007" pos="0.17255 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_1" type="box" size="0.00675 0.002 0.009" pos="0.17255 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_1" type="box" size="0.004 0.0015 0.005" pos="0.17255 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_1" type="box" size="0.0015 0.0015 0.0015" pos="0.18074 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_2" type="box" size="0.0055 0.002 0.007" pos="0.19985 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_2" type="box" size="0.00675 0.002 0.009" pos="0.19985 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_2" type="box" size="0.004 0.0015 0.005" pos="0.19985 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_2" type="box" size="0.0015 0.0015 0.0015" pos="0.20804 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_3" type="box" size="0.0055 0.002 0.007" pos="0.22715 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_3" type="box" size="0.00675 0.002 0.009" pos="0.22715 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_3" type="box" size="0.004 0.0015 0.005" pos="0.22715 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_3" type="box" size="0.0015 0.0015 0.0015" pos="0.23534 1.502 0.7392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_4" type="box" size="0.0055 0.002 0.007" pos="0.25445 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_4" type="box" size="0.00675 0.002 0.009" pos="0.25445 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_4" type="box" size="0.004 0.0015 0.005" pos="0.25445 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_4" type="box" size="0.0015 0.0015 0.0015" pos="0.26264 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_5" type="box" size="0.0055 0.002 0.007" pos="0.28175 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_5" type="box" size="0.00675 0.002 0.009" pos="0.28175 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_5" type="box" size="0.004 0.0015 0.005" pos="0.28175 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_5" type="box" size="0.0015 0.0015 0.0015" pos="0.28994 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_6" type="box" size="0.0055 0.002 0.007" pos="0.30905 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_6" type="box" size="0.00675 0.002 0.009" pos="0.30905 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_6" type="box" size="0.004 0.0015 0.005" pos="0.30905 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_6" type="box" size="0.0015 0.0015 0.0015" pos="0.31724 1.502 0.7392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_7" type="box" size="0.0055 0.002 0.007" pos="0.33635 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_7" type="box" size="0.00675 0.002 0.009" pos="0.33635 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_7" type="box" size="0.004 0.0015 0.005" pos="0.33635 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_7" type="box" size="0.0015 0.0015 0.0015" pos="0.34454 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_8" type="box" size="0.0055 0.002 0.007" pos="0.36365 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_8" type="box" size="0.00675 0.002 0.009" pos="0.36365 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_8" type="box" size="0.004 0.0015 0.005" pos="0.36365 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_8" type="box" size="0.0015 0.0015 0.0015" pos="0.37184 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_9" type="box" size="0.0055 0.002 0.007" pos="0.39095 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_9" type="box" size="0.00675 0.002 0.009" pos="0.39095 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_9" type="box" size="0.004 0.0015 0.005" pos="0.39095 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_9" type="box" size="0.0015 0.0015 0.0015" pos="0.39914 1.502 0.7392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_10" type="box" size="0.0055 0.002 0.007" pos="0.41825 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_10" type="box" size="0.00675 0.002 0.009" pos="0.41825 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_10" type="box" size="0.004 0.0015 0.005" pos="0.41825 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_10" type="box" size="0.0015 0.0015 0.0015" pos="0.42644 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_11" type="box" size="0.0055 0.002 0.007" pos="0.44555 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_11" type="box" size="0.00675 0.002 0.009" pos="0.44555 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_11" type="box" size="0.004 0.0015 0.005" pos="0.44555 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_11" type="box" size="0.0015 0.0015 0.0015" pos="0.45374 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_12" type="box" size="0.0055 0.002 0.007" pos="0.47285 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_12" type="box" size="0.00675 0.002 0.009" pos="0.47285 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_12" type="box" size="0.004 0.0015 0.005" pos="0.47285 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_12" type="box" size="0.0015 0.0015 0.0015" pos="0.48104 1.502 0.7392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_13" type="box" size="0.0055 0.002 0.007" pos="0.50015 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_13" type="box" size="0.00675 0.002 0.009" pos="0.50015 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_13" type="box" size="0.004 0.0015 0.005" pos="0.50015 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_13" type="box" size="0.0015 0.0015 0.0015" pos="0.50834 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_14" type="box" size="0.0055 0.002 0.007" pos="0.52745 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_14" type="box" size="0.00675 0.002 0.009" pos="0.52745 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_14" type="box" size="0.004 0.0015 0.005" pos="0.52745 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_14" type="box" size="0.0015 0.0015 0.0015" pos="0.53564 1.502 0.7392" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_15" type="box" size="0.0055 0.002 0.007" pos="0.55475 1.504 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_rim_15" type="box" size="0.00675 0.002 0.009" pos="0.55475 1.506 0.72" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_cav_15" type="box" size="0.004 0.0015 0.005" pos="0.55475 1.5025 0.72" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_port_led_15" type="box" size="0.0015 0.0015 0.0015" pos="0.56294 1.502 0.7392" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_led_0" type="box" size="0.004 0.002 0.0025" pos="0.5516 1.502 0.738" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_led_1" type="box" size="0.004 0.002 0.0025" pos="0.5216 1.502 0.738" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_led_2" type="box" size="0.004 0.002 0.0025" pos="0.4916 1.502 0.738" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_led_3" type="box" size="0.004 0.002 0.0025" pos="0.4616 1.502 0.738" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_ear_-1" type="box" size="0.012 0.006 0.0276" pos="0.058 1.514 0.72" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_switch_ear_1" type="box" size="0.012 0.006 0.0276" pos="0.642 1.514 0.72" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_body" type="box" size="0.28 0.19 0.031" pos="0.35 1.78 1" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_face" type="box" size="0.2744 0.006 0.02852" pos="0.35 1.51 1" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_0" type="box" size="0.007 0.002 0.007" pos="0.1862 1.504 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_rim_0" type="box" size="0.009 0.002 0.009" pos="0.1862 1.506 1" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_cav_0" type="box" size="0.005 0.0015 0.005" pos="0.1862 1.5025 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_led_0" type="box" size="0.0015 0.0015 0.0015" pos="0.21896 1.502 1.01984" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_1" type="box" size="0.007 0.002 0.007" pos="0.2954 1.504 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_rim_1" type="box" size="0.009 0.002 0.009" pos="0.2954 1.506 1" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_cav_1" type="box" size="0.005 0.0015 0.005" pos="0.2954 1.5025 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_led_1" type="box" size="0.0015 0.0015 0.0015" pos="0.32816 1.502 1.01984" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_2" type="box" size="0.007 0.002 0.007" pos="0.4046 1.504 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_rim_2" type="box" size="0.009 0.002 0.009" pos="0.4046 1.506 1" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_cav_2" type="box" size="0.005 0.0015 0.005" pos="0.4046 1.5025 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_led_2" type="box" size="0.0015 0.0015 0.0015" pos="0.43736 1.502 1.01984" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_3" type="box" size="0.007 0.002 0.007" pos="0.5138 1.504 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_rim_3" type="box" size="0.009 0.002 0.009" pos="0.5138 1.506 1" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_cav_3" type="box" size="0.005 0.0015 0.005" pos="0.5138 1.5025 1" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_port_led_3" type="box" size="0.0015 0.0015 0.0015" pos="0.54656 1.502 1.01984" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_led_0" type="box" size="0.004 0.002 0.0025" pos="0.5516 1.502 1.0186" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_led_1" type="box" size="0.004 0.002 0.0025" pos="0.5216 1.502 1.0186" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_led_2" type="box" size="0.004 0.002 0.0025" pos="0.4916 1.502 1.0186" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_led_3" type="box" size="0.004 0.002 0.0025" pos="0.4616 1.502 1.0186" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_led_4" type="box" size="0.004 0.002 0.0025" pos="0.4316 1.502 1.0186" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_vent_0" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.9814" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_vent_1" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.98822" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_vent_2" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 0.99504" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_vent_3" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.00186" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_vent_4" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.00868" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_vent_5" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.0155" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_ear_-1" type="box" size="0.012 0.006 0.02852" pos="0.058 1.514 1" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_router_ear_1" type="box" size="0.012 0.006 0.02852" pos="0.642 1.514 1" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_body" type="box" size="0.28 0.19 0.04" pos="0.35 1.78 1.3" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_face" type="box" size="0.2744 0.006 0.0368" pos="0.35 1.51 1.3" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_0" type="box" size="0.007 0.002 0.007" pos="0.1589 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_0" type="box" size="0.009 0.002 0.009" pos="0.1589 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_0" type="box" size="0.005 0.0015 0.005" pos="0.1589 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_0" type="box" size="0.0015 0.0015 0.0015" pos="0.17528 1.502 1.3256" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_1" type="box" size="0.007 0.002 0.007" pos="0.2135 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_1" type="box" size="0.009 0.002 0.009" pos="0.2135 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_1" type="box" size="0.005 0.0015 0.005" pos="0.2135 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_1" type="box" size="0.0015 0.0015 0.0015" pos="0.22988 1.502 1.3256" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_2" type="box" size="0.007 0.002 0.007" pos="0.2681 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_2" type="box" size="0.009 0.002 0.009" pos="0.2681 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_2" type="box" size="0.005 0.0015 0.005" pos="0.2681 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_2" type="box" size="0.0015 0.0015 0.0015" pos="0.28448 1.502 1.3256" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_3" type="box" size="0.007 0.002 0.007" pos="0.3227 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_3" type="box" size="0.009 0.002 0.009" pos="0.3227 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_3" type="box" size="0.005 0.0015 0.005" pos="0.3227 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_3" type="box" size="0.0015 0.0015 0.0015" pos="0.33908 1.502 1.3256" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_4" type="box" size="0.007 0.002 0.007" pos="0.3773 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_4" type="box" size="0.009 0.002 0.009" pos="0.3773 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_4" type="box" size="0.005 0.0015 0.005" pos="0.3773 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_4" type="box" size="0.0015 0.0015 0.0015" pos="0.39368 1.502 1.3256" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_5" type="box" size="0.007 0.002 0.007" pos="0.4319 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_5" type="box" size="0.009 0.002 0.009" pos="0.4319 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_5" type="box" size="0.005 0.0015 0.005" pos="0.4319 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_5" type="box" size="0.0015 0.0015 0.0015" pos="0.44828 1.502 1.3256" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_6" type="box" size="0.007 0.002 0.007" pos="0.4865 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_6" type="box" size="0.009 0.002 0.009" pos="0.4865 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_6" type="box" size="0.005 0.0015 0.005" pos="0.4865 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_6" type="box" size="0.0015 0.0015 0.0015" pos="0.50288 1.502 1.3256" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_7" type="box" size="0.007 0.002 0.007" pos="0.5411 1.504 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_rim_7" type="box" size="0.009 0.002 0.009" pos="0.5411 1.506 1.3" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_cav_7" type="box" size="0.005 0.0015 0.005" pos="0.5411 1.5025 1.3" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_port_led_7" type="box" size="0.0015 0.0015 0.0015" pos="0.55748 1.502 1.3256" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_led_0" type="box" size="0.004 0.002 0.0025" pos="0.5516 1.502 1.324" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_led_1" type="box" size="0.004 0.002 0.0025" pos="0.5216 1.502 1.324" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_vent_0" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.276" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_vent_1" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.2848" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_vent_2" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.2936" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_vent_3" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.3024" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_vent_4" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.3112" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_vent_5" type="box" size="0.0784 0.0015 0.002" pos="0.434 1.503 1.32" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_ear_-1" type="box" size="0.012 0.006 0.0368" pos="0.058 1.514 1.3" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_pdu_ear_1" type="box" size="0.012 0.006 0.0368" pos="0.642 1.514 1.3" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="app_rack_patch_cable_a_0" type="cylinder" size="0.006 0.05" pos="0.15 1.48 0.61" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_patch_cable_b_0" type="cylinder" size="0.006 0.05" pos="0.15 1.47 0.67" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_rack_patch_cable_a_1" type="cylinder" size="0.006 0.05" pos="0.23 1.48 0.61" material="app_fiber_aqua" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_patch_cable_b_1" type="cylinder" size="0.006 0.05" pos="0.23 1.47 0.67" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_rack_patch_cable_a_2" type="cylinder" size="0.006 0.05" pos="0.31 1.48 0.61" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_patch_cable_b_2" type="cylinder" size="0.006 0.05" pos="0.31 1.47 0.67" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_rack_patch_cable_a_3" type="cylinder" size="0.006 0.05" pos="0.39 1.48 0.61" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_patch_cable_b_3" type="cylinder" size="0.006 0.05" pos="0.39 1.47 0.67" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_rack_patch_cable_a_4" type="cylinder" size="0.006 0.05" pos="0.47 1.48 0.61" material="app_fiber_aqua" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_patch_cable_b_4" type="cylinder" size="0.006 0.05" pos="0.47 1.47 0.67" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_rack_patch_cable_a_5" type="cylinder" size="0.006 0.05" pos="0.55 1.48 0.61" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_rack_patch_cable_b_5" type="cylinder" size="0.006 0.05" pos="0.55 1.47 0.67" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_network_board" type="box" size="0.0175 0.775 0.425" pos="-2.42 0.65 1.42" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_network_panel" type="box" size="0.0175 0.675 0.08" pos="-2.37 0.65 1.62" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_0" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.05 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_0" type="box" size="0.01 0.042 0.05" pos="-2.33 0.05 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_0" type="box" size="0.009 0.025 0.03" pos="-2.31 0.05 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_0" type="box" size="0.004 0.035 0.016" pos="-2.36 0.05 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_1" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.16 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_1" type="box" size="0.01 0.042 0.05" pos="-2.33 0.16 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_1" type="box" size="0.009 0.025 0.03" pos="-2.31 0.16 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_1" type="box" size="0.004 0.035 0.016" pos="-2.36 0.16 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_2" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.27 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_2" type="box" size="0.01 0.042 0.05" pos="-2.33 0.27 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_2" type="box" size="0.009 0.025 0.03" pos="-2.31 0.27 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_2" type="box" size="0.004 0.035 0.016" pos="-2.36 0.27 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_3" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.38 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_3" type="box" size="0.01 0.042 0.05" pos="-2.33 0.38 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_3" type="box" size="0.009 0.025 0.03" pos="-2.31 0.38 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_3" type="box" size="0.004 0.035 0.016" pos="-2.36 0.38 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_4" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.49 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_4" type="box" size="0.01 0.042 0.05" pos="-2.33 0.49 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_4" type="box" size="0.009 0.025 0.03" pos="-2.31 0.49 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_4" type="box" size="0.004 0.035 0.016" pos="-2.36 0.49 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_5" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.6 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_5" type="box" size="0.01 0.042 0.05" pos="-2.33 0.6 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_5" type="box" size="0.009 0.025 0.03" pos="-2.31 0.6 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_5" type="box" size="0.004 0.035 0.016" pos="-2.36 0.6 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_6" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.71 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_6" type="box" size="0.01 0.042 0.05" pos="-2.33 0.71 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_6" type="box" size="0.009 0.025 0.03" pos="-2.31 0.71 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_6" type="box" size="0.004 0.035 0.016" pos="-2.36 0.71 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_7" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.82 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_7" type="box" size="0.01 0.042 0.05" pos="-2.33 0.82 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_7" type="box" size="0.009 0.025 0.03" pos="-2.31 0.82 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_7" type="box" size="0.004 0.035 0.016" pos="-2.36 0.82 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_8" type="box" size="0.0125 0.035 0.0425" pos="-2.34 0.93 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_8" type="box" size="0.01 0.042 0.05" pos="-2.33 0.93 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_8" type="box" size="0.009 0.025 0.03" pos="-2.31 0.93 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_8" type="box" size="0.004 0.035 0.016" pos="-2.36 0.93 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_9" type="box" size="0.0125 0.035 0.0425" pos="-2.34 1.04 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_9" type="box" size="0.01 0.042 0.05" pos="-2.33 1.04 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_9" type="box" size="0.009 0.025 0.03" pos="-2.31 1.04 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_9" type="box" size="0.004 0.035 0.016" pos="-2.36 1.04 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_10" type="box" size="0.0125 0.035 0.0425" pos="-2.34 1.15 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_10" type="box" size="0.01 0.042 0.05" pos="-2.33 1.15 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_10" type="box" size="0.009 0.025 0.03" pos="-2.31 1.15 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_10" type="box" size="0.004 0.035 0.016" pos="-2.36 1.15 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_port_11" type="box" size="0.0125 0.035 0.0425" pos="-2.34 1.26 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_rim_11" type="box" size="0.01 0.042 0.05" pos="-2.33 1.26 1.62" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_cav_11" type="box" size="0.009 0.025 0.03" pos="-2.31 1.26 1.62" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_patch_label_11" type="box" size="0.004 0.035 0.016" pos="-2.36 1.26 1.52" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_wall_cable_hoop_0" type="cylinder" size="0.055 0.0125" pos="-2.32 -0.05 1.15" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_wall_cable_loop_0" type="cylinder" size="0.012 0.11" pos="-2.3 -0.05 1.05" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0.707107 0 0" />
+    <geom name="app_wall_cable_hoop_1" type="cylinder" size="0.055 0.0125" pos="-2.32 0.15 1.15" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_wall_cable_loop_1" type="cylinder" size="0.012 0.11" pos="-2.3 0.15 1.05" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0.707107 0 0" />
+    <geom name="app_wall_cable_hoop_2" type="cylinder" size="0.055 0.0125" pos="-2.32 0.35 1.15" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_wall_cable_loop_2" type="cylinder" size="0.012 0.11" pos="-2.3 0.35 1.05" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0.707107 0 0" />
+    <geom name="app_wall_cable_hoop_3" type="cylinder" size="0.055 0.0125" pos="-2.32 0.55 1.15" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_wall_cable_loop_3" type="cylinder" size="0.012 0.11" pos="-2.3 0.55 1.05" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0.707107 0 0" />
+    <geom name="app_wall_cable_hoop_4" type="cylinder" size="0.055 0.0125" pos="-2.32 0.75 1.15" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_wall_cable_loop_4" type="cylinder" size="0.012 0.11" pos="-2.3 0.75 1.05" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0.707107 0 0" />
+    <geom name="app_cable_tray" type="box" size="2.2 0.1 0.0175" pos="0 2.08 2.48" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cable_tray_rib_0" type="box" size="0.0175 0.11 0.015" pos="-1.8 2.08 2.502" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cable_tray_rib_1" type="box" size="0.0175 0.11 0.015" pos="-0.9 2.08 2.502" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cable_tray_rib_2" type="box" size="0.0175 0.11 0.015" pos="0 2.08 2.502" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cable_tray_rib_3" type="box" size="0.0175 0.11 0.015" pos="0.9 2.08 2.502" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_cable_tray_rib_4" type="box" size="0.0175 0.11 0.015" pos="1.8 2.08 2.502" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_tray_cable_0" type="cylinder" size="0.016 2.1" pos="0 1.98 2.44" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_tray_cable_1" type="cylinder" size="0.016 2.1" pos="0 2.02 2.44" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_tray_cable_2" type="cylinder" size="0.016 2.1" pos="0 2.06 2.44" material="app_fiber_aqua" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_tray_cable_3" type="cylinder" size="0.016 2.1" pos="0 2.1 2.44" material="app_cable_grey" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_floor_reel_0" type="cylinder" size="0.2 0.1" pos="-1.55 1.45 0.13" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_flange_a_0" type="cylinder" size="0.225 0.012" pos="-1.55 1.45 0.012" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_flange_b_0" type="cylinder" size="0.225 0.012" pos="-1.55 1.45 0.248" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_hub_0" type="cylinder" size="0.05 0.13" pos="-1.55 1.45 0.13" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_1" type="cylinder" size="0.2 0.1" pos="-1.15 1.62 0.13" material="app_fiber_yellow" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_flange_a_1" type="cylinder" size="0.225 0.012" pos="-1.15 1.62 0.012" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_flange_b_1" type="cylinder" size="0.225 0.012" pos="-1.15 1.62 0.248" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_hub_1" type="cylinder" size="0.05 0.13" pos="-1.15 1.62 0.13" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_2" type="cylinder" size="0.2 0.1" pos="-1.75 1.15 0.13" material="app_cable_grey" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_flange_a_2" type="cylinder" size="0.225 0.012" pos="-1.75 1.15 0.012" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_flange_b_2" type="cylinder" size="0.225 0.012" pos="-1.75 1.15 0.248" material="app_cabinet_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_floor_reel_hub_2" type="cylinder" size="0.05 0.13" pos="-1.75 1.15 0.13" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_a" type="box" size="0.25 0.21 0.16" pos="-1.75 0.55 0.16" material="app_cardboard" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_b" type="box" size="0.19 0.16 0.03" pos="-1.72 0.53 0.35" material="app_cardboard" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_label" type="box" size="0.12 0.003 0.045" pos="-1.75 0.338 0.17" material="app_label" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_tape_0" type="box" size="0.0125 0.215 0.0015" pos="-1.57 0.55 0.323" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_tape_1" type="box" size="0.0125 0.215 0.0015" pos="-1.51 0.55 0.323" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_tape_2" type="box" size="0.0125 0.215 0.0015" pos="-1.45 0.55 0.323" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_tape_3" type="box" size="0.0125 0.215 0.0015" pos="-1.39 0.55 0.323" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_tape_4" type="box" size="0.0125 0.215 0.0015" pos="-1.33 0.55 0.323" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_connector_spare_box_tape_5" type="box" size="0.0125 0.215 0.0015" pos="-1.27 0.55 0.323" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_lamp_base" type="cylinder" size="0.075 0.007" pos="0.3 0.55 0.108" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_lamp_arm_lower" type="cylinder" size="0.012 0.15" pos="0.3 0.6 0.185" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    <geom name="app_lamp_arm_upper" type="cylinder" size="0.012 0.18" pos="0.18 0.5 0.38" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_lamp_head" type="cylinder" size="0.075 0.045" pos="0.02 0.48 0.37" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <geom name="app_lamp_glow" type="cylinder" size="0.06 0.003" pos="0.02 0.48 0.326" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    <camera name="overhead_rgb" mode="fixed" pos="0.34 0 0.82" xyaxes="1 0 0 0 1 0" fovy="50" />
+    <body name="task_table" pos="0.38 0 0.085">
+      <geom name="task_table_geom" type="box" size="0.25 0.45 0.015" material="app_work_top" friction="1.8 0.02 0.002" solref="0.003 1" solimp="0.98 0.995 0.0005" />
+    </body>
+    <body name="server" pos="0.50 -0.04 0.10">
+      <geom name="server_body_col_back" type="box" pos="0.047 0 0.085" size="0.033 0.16 0.085" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_body_col_top" type="box" pos="0.0045 0 0.14335" size="0.0095 0.16 0.02665" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_body_col_bottom" type="box" pos="0.0045 0 0.05165" size="0.0095 0.16 0.05165" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_body_col_div_0" type="box" pos="0.0045 -0.1496 0.11" size="0.0095 0.0104 0.0067" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_body_col_div_1" type="box" pos="0.0045 -0.1 0.11" size="0.0095 0.0208 0.0067" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_body_col_div_2" type="box" pos="0.0045 -0.04 0.11" size="0.0095 0.0208 0.0067" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_body_col_div_3" type="box" pos="0.0045 0.02 0.11" size="0.0095 0.0208 0.0067" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_body_col_div_4" type="box" pos="0.0045 0.1096 0.11" size="0.0095 0.0504 0.0067" material="app_sever_body" group="3" contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" />
+      <geom name="server_port_0_funnel_t" type="box" pos="-0.0104575 -0.13 0.123965" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 0.282808 0.000000" />
+      <geom name="server_port_0_funnel_b" type="box" pos="-0.0104575 -0.13 0.096035" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 -0.282808 0.000000" />
+      <geom name="server_port_0_funnel_r" type="box" pos="-0.0103161 -0.112895 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 -0.367738" />
+      <geom name="server_port_0_funnel_l" type="box" pos="-0.0103161 -0.147105 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 0.367738" />
+      <geom name="server_port_1_funnel_t" type="box" pos="-0.0104575 -0.07 0.123965" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 0.282808 0.000000" />
+      <geom name="server_port_1_funnel_b" type="box" pos="-0.0104575 -0.07 0.096035" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 -0.282808 0.000000" />
+      <geom name="server_port_1_funnel_r" type="box" pos="-0.0103161 -0.0528955 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 -0.367738" />
+      <geom name="server_port_1_funnel_l" type="box" pos="-0.0103161 -0.0871045 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 0.367738" />
+      <geom name="server_port_2_funnel_t" type="box" pos="-0.0104575 -0.01 0.123965" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 0.282808 0.000000" />
+      <geom name="server_port_2_funnel_b" type="box" pos="-0.0104575 -0.01 0.096035" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 -0.282808 0.000000" />
+      <geom name="server_port_2_funnel_r" type="box" pos="-0.0103161 0.00710454 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 -0.367738" />
+      <geom name="server_port_2_funnel_l" type="box" pos="-0.0103161 -0.0271045 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 0.367738" />
+      <geom name="server_port_3_funnel_t" type="box" pos="-0.0104575 0.05 0.123965" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 0.282808 0.000000" />
+      <geom name="server_port_3_funnel_b" type="box" pos="-0.0104575 0.05 0.096035" size="0.00714252 0.022 0.001" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.959177 0.000000 -0.282808 0.000000" />
+      <geom name="server_port_3_funnel_r" type="box" pos="-0.0103161 0.0671045 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 -0.367738" />
+      <geom name="server_port_3_funnel_l" type="box" pos="-0.0103161 0.0328955 0.11" size="0.00822439 0.001 0.017" material="app_metal" group="3" contype="1" conaffinity="1" friction="0.7 0.02 0.002" solref="0.002 1" solimp="0.99 0.995 0.0005" quat="0.929929 0.000000 0.000000 0.367738" />
+      <geom name="server_top_panel" type="box" size="0.039 0.158 0.003" pos="0.04 0 0.171" material="app_sever_body" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_bottom_panel" type="box" size="0.039 0.158 0.003" pos="0.04 0 0.003" material="app_sever_body" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_side_panel_l" type="box" size="0.039 0.003 0.084" pos="0.04 0.158 0.087" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_side_panel_r" type="box" size="0.039 0.003 0.084" pos="0.04 -0.158 0.087" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_rear_panel" type="box" size="0.003 0.155 0.08" pos="0.079 0 0.087" material="app_sever_body" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_top" type="box" size="0.003 0.156 0.02815" pos="0.001 0 0.14485" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_bottom" type="box" size="0.003 0.156 0.05015" pos="0.001 0 0.05015" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_bridge_0" type="box" size="0.003 0.0065 0.009" pos="0.001 -0.1495 0.11" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_bridge_1" type="box" size="0.003 0.017 0.009" pos="0.001 -0.1 0.11" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_bridge_2" type="box" size="0.003 0.017 0.009" pos="0.001 -0.04 0.11" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_bridge_3" type="box" size="0.003 0.017 0.009" pos="0.001 0.02 0.11" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_bridge_4" type="box" size="0.003 0.02 0.009" pos="0.001 0.083 0.11" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_left_end" type="box" size="0.003 0.0055 0.031" pos="0.001 -0.1505 0.11" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_face_right_end" type="box" size="0.003 0.0285 0.031" pos="0.001 0.1315 0.11" material="app_sever_face" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_bezel_top" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 -0.13 0.1208" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_bezel_bot" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 -0.13 0.0992" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_bezel_l" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 -0.1448 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_bezel_r" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 -0.1152 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_cavity_back" type="box" size="0.0007 0.0125 0.0085" pos="0.0055 -0.13 0.11" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_cav_wall_0" type="box" size="0.002 0.013 0.0007" pos="0.003 -0.13 0.119" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_cav_wall_1" type="box" size="0.002 0.013 0.0007" pos="0.003 -0.13 0.101" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_cav_wall_2" type="box" size="0.002 0.0007 0.009" pos="0.003 -0.143 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_cav_wall_3" type="box" size="0.002 0.0007 0.009" pos="0.003 -0.117 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_0" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.13819 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_1" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.13585 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_2" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.13351 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_3" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.13117 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_4" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.12883 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_5" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.12649 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_6" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.12415 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_pin_7" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.12181 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_latch_notch" type="box" size="0.001 0.00442 0.00144" pos="0.0045 -0.13 0.11648" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_shield_tab_-1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 -0.13806 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_shield_tab_1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 -0.12194 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_led_ring_g" type="box" size="0.001 0.00225 0.00175" pos="-0.003 -0.1378 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_led_g" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 -0.1378 0.1235" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_led_ring_a" type="box" size="0.001 0.00225 0.00175" pos="-0.003 -0.1222 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_0_led_a" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 -0.1222 0.1235" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_bezel_top" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 -0.07 0.1208" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_bezel_bot" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 -0.07 0.0992" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_bezel_l" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 -0.0848 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_bezel_r" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 -0.0552 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_cavity_back" type="box" size="0.0007 0.0125 0.0085" pos="0.0055 -0.07 0.11" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_cav_wall_0" type="box" size="0.002 0.013 0.0007" pos="0.003 -0.07 0.119" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_cav_wall_1" type="box" size="0.002 0.013 0.0007" pos="0.003 -0.07 0.101" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_cav_wall_2" type="box" size="0.002 0.0007 0.009" pos="0.003 -0.083 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_cav_wall_3" type="box" size="0.002 0.0007 0.009" pos="0.003 -0.057 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_0" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.07819 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_1" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.07585 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_2" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.07351 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_3" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.07117 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_4" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.06883 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_5" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.06649 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_6" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.06415 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_pin_7" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.06181 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_latch_notch" type="box" size="0.001 0.00442 0.00144" pos="0.0045 -0.07 0.11648" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_shield_tab_-1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 -0.07806 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_shield_tab_1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 -0.06194 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_led_ring_g" type="box" size="0.001 0.00225 0.00175" pos="-0.003 -0.0778 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_led_g" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 -0.0778 0.1235" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_led_ring_a" type="box" size="0.001 0.00225 0.00175" pos="-0.003 -0.0622 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_1_led_a" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 -0.0622 0.1235" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_bezel_top" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 -0.01 0.1208" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_bezel_bot" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 -0.01 0.0992" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_bezel_l" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 -0.0248 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_bezel_r" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 0.0048 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_cavity_back" type="box" size="0.0007 0.0125 0.0085" pos="0.0055 -0.01 0.11" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_cav_wall_0" type="box" size="0.002 0.013 0.0007" pos="0.003 -0.01 0.119" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_cav_wall_1" type="box" size="0.002 0.013 0.0007" pos="0.003 -0.01 0.101" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_cav_wall_2" type="box" size="0.002 0.0007 0.009" pos="0.003 -0.023 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_cav_wall_3" type="box" size="0.002 0.0007 0.009" pos="0.003 0.003 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_0" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.01819 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_1" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.01585 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_2" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.01351 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_3" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.01117 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_4" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.00883 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_5" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.00649 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_6" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.00415 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_pin_7" type="box" size="0.003 0.00055 0.00075" pos="0.0065 -0.00181 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_latch_notch" type="box" size="0.001 0.00442 0.00144" pos="0.0045 -0.01 0.11648" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_shield_tab_-1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 -0.01806 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_shield_tab_1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 -0.00194 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_led_ring_g" type="box" size="0.001 0.00225 0.00175" pos="-0.003 -0.0178 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_led_g" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 -0.0178 0.1235" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_led_ring_a" type="box" size="0.001 0.00225 0.00175" pos="-0.003 -0.0022 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_2_led_a" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 -0.0022 0.1235" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_bezel_top" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 0.05 0.1208" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_bezel_bot" type="box" size="0.0015 0.016 0.0011" pos="-0.0035 0.05 0.0992" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_bezel_l" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 0.0352 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_bezel_r" type="box" size="0.0015 0.0011 0.0101" pos="-0.0035 0.0648 0.11" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_cavity_back" type="box" size="0.0007 0.0125 0.0085" pos="0.0055 0.05 0.11" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_cav_wall_0" type="box" size="0.002 0.013 0.0007" pos="0.003 0.05 0.119" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_cav_wall_1" type="box" size="0.002 0.013 0.0007" pos="0.003 0.05 0.101" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_cav_wall_2" type="box" size="0.002 0.0007 0.009" pos="0.003 0.037 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_cav_wall_3" type="box" size="0.002 0.0007 0.009" pos="0.003 0.063 0.11" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_0" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.04181 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_1" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.04415 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_2" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.04649 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_3" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.04883 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_4" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.05117 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_5" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.05351 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_6" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.05585 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_pin_7" type="box" size="0.003 0.00055 0.00075" pos="0.0065 0.05819 0.1046" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_latch_notch" type="box" size="0.001 0.00442 0.00144" pos="0.0045 0.05 0.11648" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_shield_tab_-1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 0.04194 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_shield_tab_1" type="box" size="0.001 0.00208 0.0018" pos="0.0055 0.05806 0.11144" material="app_metal" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_led_ring_g" type="box" size="0.001 0.00225 0.00175" pos="-0.003 0.0422 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_led_g" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 0.0422 0.1235" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_led_ring_a" type="box" size="0.001 0.00225 0.00175" pos="-0.003 0.0578 0.1235" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_port_3_led_a" type="box" size="0.0008 0.0016 0.0012" pos="-0.0042 0.0578 0.1235" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_strip" type="box" size="0.001 0.13 0.004" pos="-0.0025 0 0.146" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_led_0" type="box" size="0.0008 0.003 0.002" pos="-0.0038 -0.11 0.146" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_led_1" type="box" size="0.0008 0.003 0.002" pos="-0.0038 -0.074 0.146" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_led_2" type="box" size="0.0008 0.003 0.002" pos="-0.0038 -0.038 0.146" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_led_3" type="box" size="0.0008 0.003 0.002" pos="-0.0038 -0.002 0.146" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_led_4" type="box" size="0.0008 0.003 0.002" pos="-0.0038 0.034 0.146" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_led_5" type="box" size="0.0008 0.003 0.002" pos="-0.0038 0.07 0.146" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_status_led_6" type="box" size="0.0008 0.003 0.002" pos="-0.0038 0.106 0.146" material="app_led_amber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_power_button" type="cylinder" size="0.01 0.002" pos="-0.0035 0.138 0.128" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+      <geom name="server_power_led" type="cylinder" size="0.0035 0.001" pos="-0.005 0.125 0.128" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+      <geom name="server_badge" type="box" size="0.001 0.01 0.004" pos="-0.003 0.138 0.108" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_model_text" type="box" size="0.001 0.05 0.0035" pos="-0.003 0 0.15" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_bay_0" type="box" size="0.003 0.034 0.02" pos="-0.003 -0.105 0.033" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_latch_0" type="box" size="0.003 0.005 0.016" pos="-0.007 -0.08324 0.033" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_led_0" type="box" size="0.0015 0.002 0.0015" pos="-0.007 -0.12948 0.04" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_0_0" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.105 0.023" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_0_1" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.105 0.029" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_0_2" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.105 0.035" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_0_3" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.105 0.041" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_bay_1" type="box" size="0.003 0.034 0.02" pos="-0.003 -0.03 0.033" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_latch_1" type="box" size="0.003 0.005 0.016" pos="-0.007 -0.00824 0.033" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_led_1" type="box" size="0.0015 0.002 0.0015" pos="-0.007 -0.05448 0.04" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_1_0" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.03 0.023" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_1_1" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.03 0.029" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_1_2" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.03 0.035" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_1_3" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 -0.03 0.041" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_bay_2" type="box" size="0.003 0.034 0.02" pos="-0.003 0.045 0.033" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_latch_2" type="box" size="0.003 0.005 0.016" pos="-0.007 0.06676 0.033" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_led_2" type="box" size="0.0015 0.002 0.0015" pos="-0.007 0.02052 0.04" material="app_led_green" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_2_0" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 0.045 0.023" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_2_1" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 0.045 0.029" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_2_2" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 0.045 0.035" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_drive_vent_2_3" type="box" size="0.001 0.02448 0.0011" pos="-0.0065 0.045 0.041" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_0" type="box" size="0.029 0.0045 0.0009" pos="0.04 -0.115 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_1" type="box" size="0.029 0.0045 0.0009" pos="0.04 -0.093 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_2" type="box" size="0.029 0.0045 0.0009" pos="0.04 -0.071 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_3" type="box" size="0.029 0.0045 0.0009" pos="0.04 -0.049 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_4" type="box" size="0.029 0.0045 0.0009" pos="0.04 -0.027 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_5" type="box" size="0.029 0.0045 0.0009" pos="0.04 -0.005 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_6" type="box" size="0.029 0.0045 0.0009" pos="0.04 0.017 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_7" type="box" size="0.029 0.0045 0.0009" pos="0.04 0.039 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_8" type="box" size="0.029 0.0045 0.0009" pos="0.04 0.061 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_9" type="box" size="0.029 0.0045 0.0009" pos="0.04 0.083 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_top_vent_10" type="box" size="0.029 0.0045 0.0009" pos="0.04 0.105 0.1745" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_rail_-1" type="box" size="0.036 0.004 0.007" pos="0.042 -0.158 0.155" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_rail_1" type="box" size="0.036 0.004 0.007" pos="0.042 0.158 0.155" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_foot_0" type="cylinder" size="0.012 0.003" pos="0.015 -0.13 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_foot_1" type="cylinder" size="0.012 0.003" pos="0.065 -0.13 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_foot_2" type="cylinder" size="0.012 0.003" pos="0.015 0.13 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_foot_3" type="cylinder" size="0.012 0.003" pos="0.065 0.13 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="server_rear_fan_ring" type="cylinder" size="0.045 0.002" pos="0.083 0.03 0.1" material="app_black" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+      <geom name="server_rear_fan_hub" type="cylinder" size="0.012 0.003" pos="0.084 0.03 0.1" material="app_metal_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+    </body>
+    <body name="ethernet_plug" pos="0.30 -0.16 0.112" quat="0 0 0 1">
+      <freejoint name="ethernet_plug_freejoint" />
+      <inertial pos="0.004 0 0" mass="0.025" diaginertia="1.5e-6 2.0e-6 2.0e-6" />
+      <geom name="plug_body_col" type="box" pos="0.004 0 0" size="0.012 0.0095 0.008" material="app_plug_shell" mass="0.016" friction="2.0 0.05 0.01" solref="0.002 1" solimp="0.99 0.995 0.0005" group="3" contype="1" conaffinity="1" />
+      <geom name="plug_tip_col" type="box" pos="-0.015 0 0" size="0.007 0.008 0.0055" material="app_plug_shell" mass="0.004" friction="2.0 0.05 0.01" solref="0.002 1" solimp="0.99 0.995 0.0005" group="3" contype="1" conaffinity="1" />
+      <geom name="plug_body_visual_a" type="box" size="0.012 0.0095 0.008" pos="0.004 0 0" material="app_plug_shell" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_body_top_stripe" type="box" size="0.007 0.005 0.00045" pos="0.002 0 0.0082" material="app_plug_blue" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_tip" type="box" size="0.007 0.008 0.0055" pos="-0.015 0 0" material="app_plug_blue" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_shield_lip" type="box" size="0.0006 0.008 0.0055" pos="-0.022 0 0" material="app_steel" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_0" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 -0.006 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_0" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 -0.006 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_1" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 -0.00428571 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_1" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 -0.00428571 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_2" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 -0.00257143 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_2" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 -0.00257143 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_3" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 -0.000857143 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_3" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 -0.000857143 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_4" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 0.000857143 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_4" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 0.000857143 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_5" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 0.00257143 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_5" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 0.00257143 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_6" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 0.00428571 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_6" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 0.00428571 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_7" type="box" size="0.002 0.00055 0.0004" pos="-0.0195 0.006 0.0052" material="app_gold" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_contact_groove_7" type="box" size="0.00175 0.00025 0.0003" pos="-0.0175 0.006 0.0057" material="app_port_dark" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_latch_arm" type="box" size="0.01 0.004 0.0011" pos="-0.001 0 0.0092" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_latch_hook" type="box" size="0.0025 0.005 0.0015" pos="-0.011 0 0.009" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_latch_hinge" type="box" size="0.0025 0.005 0.002" pos="0.01 0 0.0075" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_boot" type="box" size="0.008 0.0075 0.0065" pos="0.024 0 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="plug_boot_rib_0" type="cylinder" size="0.008 0.00175" pos="0.026 0 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+      <geom name="plug_boot_rib_1" type="cylinder" size="0.0074 0.00175" pos="0.03 0 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+      <geom name="plug_boot_rib_2" type="cylinder" size="0.0068 0.00175" pos="0.034 0 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+      <geom name="plug_boot_rib_3" type="cylinder" size="0.0062 0.00175" pos="0.038 0 0" material="app_rubber" group="1" contype="0" conaffinity="0" density="0" castshadow="false" quat="0.707107 0 0.707107 0" />
+      <geom name="cable_seg_1" type="capsule" fromto="0.036 0 0 0.12 0.11 -0.006" size="0.0035" material="app_cable" mass="0.002" friction="1.5 0.05 0.01" />
+      <geom name="cable_seg_2" type="capsule" fromto="0.12 0.11 -0.006 0.16 0.16 -0.006" size="0.0035" material="app_cable" mass="0.002" friction="1.5 0.05 0.01" />
+      <geom name="cable_jacket_band_0" type="box" size="0.005 0.0035 0.0035" pos="0.052 0.022 -0.006" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="cable_jacket_band_1" type="box" size="0.005 0.0035 0.0035" pos="0.078 0.055 -0.006" material="app_plug_blue" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="cable_jacket_band_2" type="box" size="0.005 0.0035 0.0035" pos="0.104 0.088 -0.006" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="cable_jacket_band_3" type="box" size="0.005 0.0035 0.0035" pos="0.134 0.134 -0.006" material="app_plug_blue" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+      <geom name="cable_jacket_band_4" type="box" size="0.005 0.0035 0.0035" pos="0.146 0.15 -0.006" material="app_cable" group="1" contype="0" conaffinity="0" density="0" castshadow="false" />
+    </body>
+  </worldbody>
+</mujoco>

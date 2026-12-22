@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zion_agent"
+version = "0.1.0"
+description = "Open-source, provider-independent agentic robotics harness (Stage 1 foundation)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "psutil>=5.9",
+    "pydantic>=2.6",
+    "PyYAML>=6.0",
+    "PyQt6>=6.6",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+sim = ["mujoco>=3.1"]
+hardware = ["motorbridge>=0.6.1", "pyrealsense2>=2.55"]
+dev = ["pytest>=8.0", "pytest-qt>=4.4"]
+# Heavy AI inference dependencies live in a SEPARATE environment (.venv-ai).
+# See requirements-ai.txt and docs/models.md. They are intentionally not part
+# of the base application install so the 8 GB target stays lightweight.
+ai = ["torch>=2.5", "transformers>=5.0", "safetensors", "huggingface_hub"]
+
+[project.scripts]
+zion_agent = "zion_agent.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+zion_agent = [
+    "sim/assets/rebot_rs/mjcf/*.xml",
+    "sim/assets/rebot_rs/mjcf/*.md",
+    "sim/assets/rebot_rs/mjcf/licenses/*",
+    "sim/assets/rebot_rs/meshes/shared/*",
+    "sim/assets/rebot_rs/meshes/visual/*",
+    "sim/assets/rebot_rs/meshes/mujoco_collision/*",
+    "sim/assets/rebot_rs/*.md",
+    "sim/assets/rebot_rs/LICENSE*",
+    "sim/assets/*.xml",
+    "sim/assets/menagerie/*/.zion_agent_menagerie.json",
+    "sim/assets/menagerie/*/*.xml",
+    "sim/assets/menagerie/*/*.md",
+    "sim/assets/menagerie/*/LICENSE*",
+    "sim/assets/menagerie/*/assets/*",
+    "sim/assets/menagerie/*/assets/*/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "integration: tests that use the real MuJoCo simulation (no hardware/model weights)",
+    "ui: graphical smoke tests (run with QT_QPA_PLATFORM=offscreen in CI)",
+    "slow: slower tests",
+]
