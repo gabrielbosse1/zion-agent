@@ -250,6 +250,7 @@ class QwenDiscreteActorCritic:
         return last[:, -1, :]
 
     def forward_heads(self, hidden: Any) -> tuple[Any, Any]:
+        hidden = hidden.float()
         logits = self.policy_head(hidden).view(-1, self.action_dim, self.n_bins)
         value = self.value_head(hidden).squeeze(-1)
         return logits, value

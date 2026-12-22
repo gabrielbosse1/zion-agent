@@ -56,13 +56,19 @@ class LoRALinear:
                 self.r = int(r)
                 self.alpha = float(alpha)
                 self.scaling = float(alpha) / float(max(1, int(r)))
+                base_device = base_layer.weight.device
+                # Keep adapter master weights in float32 on the base layer's device;
+                # forward/merge cast the low-rank delta to the activation/weight dtype.
+                # This avoids CPU/CUDA mismatch with device_map='auto' and fp16/bf16
+                # training instability on T4.
                 gen = torch.Generator(device="cpu").manual_seed(int(seed))
-                self.lora_A = nn.Parameter(torch.empty(self.r, self.in_features))
-                self.lora_B = nn.Parameter(torch.zeros(self.out_features, self.r))
-                # Standard Kaiming/uniform init for A, zero for B (identity at start).
+                init_a = torch.empty(self.r, self.in_features, dtype=torch.float32)
                 bound = 1.0 / math.sqrt(max(1, self.in_features))
                 with torch.no_grad():
-                    self.lora_A.uniform_(-bound, bound, generator=gen)
+                    init_a.uniform_(-bound, bound, generator=gen)
+                self.lora_A = nn.Parameter(init_a.to(device=base_device))
+                self.lora_B = nn.Parameter(torch.zeros(self.out_features, self.r, dtype=torch.float32,
+                                                       device=base_device))
                 self.lora_dropout = nn.Dropout(float(dropout)) if dropout and float(dropout) > 0 else nn.Identity()
                 self.merged = False
 
@@ -78,21 +84,25 @@ class LoRALinear:
                 out = self.base_layer(x)
                 if self.merged:
                     return out
-                delta = self.lora_B @ self.lora_A
-                return out + (self.lora_dropout(x) @ delta.T) * self.scaling
+                delta = (self.lora_B @ self.lora_A).to(device=out.device, dtype=out.dtype)
+                return out + (self.lora_dropout(x).to(device=delta.device, dtype=delta.dtype) @ delta.T) * self.scaling
 
             def merge(self) -> None:
                 if self.merged:
                     return
                 with torch.no_grad():
-                    self.base_layer.weight.add_((self.lora_B @ self.lora_A) * self.scaling)
+                    w = self.base_layer.weight
+                    delta = (self.lora_B @ self.lora_A).to(device=w.device, dtype=w.dtype)
+                    w.add_(delta * self.scaling)
                 self.merged = True
 
             def unmerge(self) -> None:
                 if not self.merged:
                     return
                 with torch.no_grad():
-                    self.base_layer.weight.sub_((self.lora_B @ self.lora_A) * self.scaling)
+                    w = self.base_layer.weight
+                    delta = (self.lora_B @ self.lora_A).to(device=w.device, dtype=w.dtype)
+                    w.sub_(delta * self.scaling)
                 self.merged = False
 
         return _LoRALinear()

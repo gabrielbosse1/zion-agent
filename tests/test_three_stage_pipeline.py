@@ -406,3 +406,17 @@ def test_three_stage_colab_notebook_all_config_first_cell_and_syntax():
     # Legacy notebook path was upgraded as well.
     legacy = ROOT / "notebooks" / "visionpsy2_mujoco_sft_grpo_t4.ipynb"
     assert legacy.is_file() and "Qwen/Qwen3.5-0.8B" in legacy.read_text(encoding="utf-8")
+
+def test_internal_lora_uses_base_dtype_and_device():
+    torch = pytest.importorskip("torch")
+    from zion_agent.training.lora_adapter import LoRALinear
+    base = torch.nn.Linear(4, 4).to(dtype=torch.float64)
+    wrapper = LoRALinear(base, r=2, alpha=4.0, dropout=0.0, seed=1)
+    assert wrapper.lora_A.device == base.weight.device
+    assert wrapper.lora_A.dtype == torch.float32
+    x = torch.randn(2, 4, dtype=torch.float64)
+    out = wrapper(x)
+    assert out.dtype == torch.float64 and out.shape == (2, 4)
+    wrapper.merge()
+    assert wrapper(torch.zeros(1, 4, dtype=torch.float64)).dtype == torch.float64
+    wrapper.unmerge()
