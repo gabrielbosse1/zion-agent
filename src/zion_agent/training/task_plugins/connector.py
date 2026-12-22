@@ -341,7 +341,7 @@ def policy_connector_insert(d: Any) -> tuple[bool, str]:
         "grasp_object",
         {
             **d.arm_args(),
-            "target_force_n": 10.0,
+            "target_force_n": 8.0,
             "step_percent": 4.0,
             "fine_step_percent": 1.0,
             "expected_width_m": 0.021,

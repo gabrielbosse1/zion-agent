@@ -66,7 +66,9 @@ def task_runner(task_id: str, work_dir: str | Path, *, sam: SegmentationProvider
 
 
 def _plans(task: dict[str, Any], limit: int) -> list[dict[str, Any]]:
-    combos = itertools.product(task["cameras"], task["pitch_candidates"], task["yaw_candidates"])
+    combos = itertools.product(
+        task.get("phrase_cameras") or task["cameras"], task["pitch_candidates"], task["yaw_candidates"]
+    )
     return [{"camera": c, "pitch": float(p), "yaw": float(y)} for c, p, y in itertools.islice(combos, limit)]
 
 

@@ -224,7 +224,7 @@ def current_fingerprints(
     app: Any, task: dict[str, Any], tools: list[dict[str, Any]], used_tools: Iterable[str]
 ) -> dict[str, str]:
     """Fingerprint every input that a trajectory, its observations or its row depends on."""
-    from ..agent.prompts import SYSTEM_PROMPT
+    from ..agent.prompt_files import load_prompt
 
     used = set(used_tools)
     task_id = str(task["task_id"])
@@ -242,7 +242,7 @@ def current_fingerprints(
         "rendering": rendering_fingerprint(model),
         "observation": digest([cfg.sim.render_width, cfg.sim.render_height]),
         "perception": digest(sam_fingerprint(cfg.perception, app.perception.status())),
-        "prompt": digest(SYSTEM_PROMPT),
+        "prompt": digest(load_prompt("qwen35").text),
         "tool_text": digest(tools),
         "sample_format": str(SAMPLE_FORMAT_VERSION),
     }
