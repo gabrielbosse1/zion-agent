@@ -18,28 +18,8 @@ jobs:
           - {task: pick_place, phrases: "[\"cube\", \"red block\"]"}
           - {task: sorting, phrases: "[\"cube\", \"red block\"]"}
           - {task: connector, phrases: "[\"ethernet plug\", \"blue connector\", \"blue plug\", \"cable connector\"]"}
-          - {task: upgrade_pc_cpu, phrases: "[\"processor\", \"cpu chip\", \"computer chip\", \"square metal chip\", \"silver square\", \"metal plate\"]"}
-          - {task: upgrade_eu_plug, phrases: "[\"power plug\", \"electrical plug\", \"plug\", \"white object\"]"}
-          - {task: upgrade_net_patch, phrases: "[\"network switch\", \"ethernet switch\", \"black box\", \"electronic device\", \"cable\"]"}
-          - {task: upgrade_mech_valve, phrases: "[\"valve\", \"lever\", \"handle\", \"red handle\", \"metal part\"]"}
-          - {task: upgrade_hh_pour, phrases: "[\"bottle\", \"blue container\"]"}
-          - {task: pcb_snap_case, phrases: "[\"white box\", \"lid\", \"white tray\", \"white plastic case\", \"plastic cover\"]"}
           - {task: usb_charger_insert, phrases: "[\"usb cable\", \"cable\", \"usb plug\", \"black connector\", \"cable connector\"]"}
-          - {task: outlet_plug, phrases: "[\"power plug\", \"plug\", \"electrical plug\", \"black plug\"]"}
           - {task: audio_35mm_insert, phrases: "[\"audio jack\", \"plug\", \"black cylinder\", \"headphone jack\", \"cable connector\"]"}
-          - {task: nvme_awkward_insert, phrases: "[\"enclosure\", \"grey box\", \"metal box\", \"ssd\", \"circuit board\"]"}
-          - {task: flat_phone_grasp, phrases: "[\"smartphone\", \"phone\", \"black rectangle\"]"}
-          - {task: cup_stack, phrases: "[\"cup\", \"blue mug\", \"blue cylinder\"]"}
-          - {task: table_button_press, phrases: "[\"green button\", \"button\"]"}
-          - {task: din_terminal_screw, phrases: "[\"terminal block\", \"green block\", \"green connector\"]"}
-          - {task: dual_hub_usb, phrases: "[\"usb hub\", \"grey box\", \"electronic device\", \"rectangular device\", \"metal box\"]"}
-          - {task: dual_hub_flash, phrases: "[\"usb hub\", \"grey box\", \"electronic device\", \"rectangular device\", \"metal box\"]"}
-          - {task: dual_strip_plug, phrases: "[\"power strip\", \"black box\", \"extension cord\"]"}
-          - {task: dual_chassis_nvme, phrases: "[\"circuit board\", \"ssd\", \"white rectangle\", \"memory module\", \"small board\"]"}
-          - {task: dual_pcb_snap_lid, phrases: "[\"circuit board\", \"white rectangle\", \"white box\", \"lid\", \"small board\"]"}
-          - {task: dual_audio_headphone, phrases: "[\"audio interface\", \"grey box\", \"electronic device\", \"metal box\"]"}
-          - {task: dual_handoff_nvme, phrases: "[\"enclosure\", \"grey box\", \"ssd\", \"metal box\", \"circuit board\"]"}
-          - {task: dual_handoff_phone, phrases: "[\"smartphone\", \"phone\", \"black rectangle\"]"}
           - {task: cable_routing_a, phrases: "[\"ethernet plug\", \"blue connector\", \"blue plug\", \"cable connector\", \"blue block\"]"}
           - {task: cable_routing_b, phrases: "[\"ethernet plug\", \"blue connector\", \"blue plug\", \"cable connector\", \"blue block\"]"}
           - {task: usb_port_matrix_a, phrases: "[\"usb plug\", \"blue plug\", \"blue connector\", \"blue block\", \"usb stick\"]"}
@@ -51,7 +31,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           groups: sim dev ai
-      - run: |
+      - shell: bash
+        run: |
           mkdir -p out
           readarray -t phrases < <(jq -r '.[]' <<< "$PHRASES")
           python scripts/trajectories.py phrases --tasks "$TASK" --frames out --phrases "${phrases[@]}" | tee "out/$TASK.jsonl"

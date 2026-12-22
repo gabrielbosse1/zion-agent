@@ -15,15 +15,22 @@ import hashlib
 import json
 import shutil
 import tempfile
+from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 
 from ..perception.base import SegmentationProvider, SegmentationResponse
 from ..perception.sam31 import Sam31LocalProvider
 from . import trajectories as store
-from .dataset_v2 import AttemptResult, canonical_signature, image_hashes, replay_turns, seeds_for_task
+from .dataset_v2 import (
+    AttemptResult,
+    canonical_signature,
+    image_hashes,
+    replay_turns,
+    seeds_for_task,
+)
 from .exporter_v2 import export_dataset_v2
 from .recording import task_runner
 
@@ -120,14 +127,13 @@ def check_perception(attempt: AttemptResult, distance: Callable[[Any], float] | 
 
 
 def probe_phrases(task_id: str, sam: SegmentationProvider, phrases: list[str], work_dir: str | Path,
-                  frames_dir: str | Path | None = None) -> list[dict[str, Any]]:
+                  frames_dir: str | Path | None = None) -> Iterator[dict[str, Any]]:
     """Measure which phrases SAM 3.1 finds on a task's target, for every camera of the task.
 
     Use this to choose ``target_prompt`` when adding or changing a simulation.
     """
     from PIL import Image
 
-    rows = []
     with task_runner(task_id, work_dir, sam=sam) as runner:
         runner.reset_and_seed(seeds_for_task(runner.task, 0))
         engine, target = runner.app.engine, str(runner.task.get("target_body") or "")
@@ -137,15 +143,15 @@ def probe_phrases(task_id: str, sam: SegmentationProvider, phrases: list[str], w
                 found = (result.data or {}).get("instances") or [] if result.ok else []
                 points = [(i.get("spatial") or {}).get("centroid_world_m") for i in found]
                 distances = [distance_to_body(engine.model, engine.data, target, p) for p in points if p and target]
-                rows.append({"task_id": task_id, "camera": camera, "phrase": phrase, "instances": len(found),
+                yield {"task_id": task_id, "camera": camera, "phrase": phrase, "instances": len(found),
                              "scores": [round(float(i["score"]), 2) for i in found],
                              "distances_m": [round(d, 3) for d in distances],
-                             "error": None if result.ok else str(result.error)})
+                             "error": None if result.ok else str(result.error)}
             if frames_dir is not None:
                 Path(frames_dir).mkdir(parents=True, exist_ok=True)
-                frame, _ = engine.render(camera, width=640, height=480)
+                name = camera if camera in engine.camera_names() else f"{camera}_rgb"
+                frame, _ = engine.render(name, width=640, height=480)
                 Image.fromarray(frame).save(Path(frames_dir) / f"{task_id}__{camera}.png")
-    return rows
 
 
 def _part_is_current(part: Path, fingerprints: dict[str, str], record: dict[str, Any]) -> bool:
