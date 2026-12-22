@@ -158,7 +158,7 @@ def footprint_reachable(lx: float, ly: float, hx: float, hy: float,
         aid = str(m.get("arm_id") or m.get("name") or "main")
         if allowed and aid not in allowed:
             continue
-        mx, my = float(m.get("local_x", 0.0)), float(m.get("local_y", 0.0))
+        _mx, _my = float(m.get("local_x", 0.0)), float(m.get("local_y", 0.0))
         # Sample a 5x5 grid over the footprint.
         for ix in range(5):
             for iy in range(5):
@@ -229,7 +229,7 @@ def validate_scene_reachability(params: dict[str, Any],
         tL, tW, tH = S._table_dims(tid)
     except Exception:
         tL, tW, tH = 1.4, 0.75, 0.75
-    yaw_t = float(table.get("yaw_deg", 0.0))
+    float(table.get("yaw_deg", 0.0))
     robot_count = int(params.get("robot_count") or len(params.get("robots") or []) or 1)
     mounts = params.get("robots") or robot_mounts_for_table(tid, table, robot_count)
     if len(mounts) != robot_count:

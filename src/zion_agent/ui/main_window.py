@@ -12,7 +12,6 @@ Configuration, Data, Testing) all operate on the same
 
 from __future__ import annotations
 
-import time
 from typing import Any
 
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
@@ -42,7 +41,7 @@ from .live_view import LiveSimView
 from .source_setup import SourceSetupView
 from .testing_view import TestingView
 from .usage_view import UsageView
-from .widgets import TaskRunner, elide, muted, pill, set_pill
+from .widgets import TaskRunner, elide, pill, set_pill
 
 _PAGES = ["Agent", "Live Sim", "Environment", "Usage", "Configuration", "Data", "Testing"]
 

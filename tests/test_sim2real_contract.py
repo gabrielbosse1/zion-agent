@@ -89,7 +89,6 @@ def test_model_origin_tool_payloads_have_no_sim_metadata_and_only_safe_images(si
         assert res.ok, (name, res.error)
         assert audit_payload(res.data) == [], (name, audit_payload(res.data))
         assert "sim_scene" not in res.data and "sim_generation" not in res.data
-        from zion_agent.sim2real import scrub_model_text
         assert audit_model_text(json.dumps(res.data, default=str)) == []
     for tool in app.tool_registry.list():
         tdef = tool.to_dict()

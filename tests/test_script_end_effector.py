@@ -135,7 +135,7 @@ def test_merge_ik_options_explicit_tool_args_take_precedence():
 def test_script_tcp_offset_used_by_ik_and_motion_then_reset(sim_app):
     app = sim_app
     default_tcp = app.call_tool("get_tcp_pose", {}).data
-    p0 = default_tcp["position_m"]
+    default_tcp["position_m"]
     approach0 = quat_rotate(default_tcp["quaternion_wxyz"], [1.0, 0.0, 0.0])
 
     code = """

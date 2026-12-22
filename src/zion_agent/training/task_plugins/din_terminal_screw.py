@@ -472,7 +472,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
             or tcp_g is None):
         return False, "screwdriver_grasp_ik_unreachable"
 
-    R_grasp = quat_to_mat(q_grasp)
+    quat_to_mat(q_grasp)
     grasp_xyz = [round(float(handle[0]), 4), round(float(handle[1]), 4),
                  round(float(handle[2] + offset * adir_g[2]), 4)]
     ok_g, det_g = d.grasp_at(d.arm, grasp_xyz, [ori_grasp], force_n=14.0,

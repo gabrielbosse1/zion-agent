@@ -24,7 +24,6 @@ from __future__ import annotations
 import atexit
 import gc
 import importlib.util
-import json
 import logging
 import os
 import socket

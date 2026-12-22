@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..resources import MODEL_FOOTPRINTS, bytes_to_mb
+from ..resources import MODEL_FOOTPRINTS
 from . import theme
 from .widgets import card, fmt_duration, label_row, muted, pill, section_title, set_pill
 

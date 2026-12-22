@@ -14,11 +14,9 @@ dimensions are exactly the requested width/depth.
 
 from __future__ import annotations
 
-import math
 import random
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 from . import lighting as L
@@ -308,8 +306,6 @@ def build_room_shell(room_params: dict[str, Any],
         for child in wrapper:
             asset.append(child)
 
-    wall_tile = 1.6
-    wall_tex_key = "wall_plaster"
     # texrepeat chosen for the longest wall; box segments use per-face UV 0..1
     add_mat("room_wall", room_params["wall_material"],
             (max(W, D) / 1.6, H / 1.6))

@@ -12,7 +12,6 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
-    QFormLayout,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -32,7 +31,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ..perception.overlay import depth_to_preview, results_table_rows
-from ..robots.base import ARM_JOINT_NAMES, JOINT_NAMES
+from ..robots.base import ARM_JOINT_NAMES
 from . import theme
 from .widgets import TaskRunner, card, code_view, json_pretty, muted, pill, section_title, set_pill
 
@@ -411,7 +410,6 @@ class EnvironmentView(QWidget):
         elif mode == 2:
             args["keep_orientation"] = True if for_linear else False
         else:
-            import math
 
             try:
                 vals = [float(v) for v in self.ori_custom.text().replace("[", " ").replace("]", " ").replace(",", " ").split()]

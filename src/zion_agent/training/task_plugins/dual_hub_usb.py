@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 from zion_agent.mathutil import quat_to_mat, quat_rotate
-from zion_agent.training.dataset_v2 import analyze_depth_grid, select_target, _depth_point_cloud
+from zion_agent.training.dataset_v2 import select_target
 from zion_agent.training.goals_v2 import (
     GoalPolicy,
     TOOL_CONTACT_OFFSET_X_M,
@@ -454,7 +454,7 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
         return False, "dual_hub_usb_held_observation_failed"
     # Predict shell pose from the measured boot/axis and TCP translation, then
     # refine it directly from the fresh RGB-D cloud.
-    boot_xy = np.asarray(boot[:2], dtype=float)
+    np.asarray(boot[:2], dtype=float)
     shell_rel = np.array([-0.255 * u_ax[0], -0.255 * u_ax[1], -0.001])
     shell0 = np.array([boot[0] + shell_rel[0], boot[1] + shell_rel[1], boot[2] + shell_rel[2]])
     shell_pred = shell0 + (p_tcp1 - p_tcp0)

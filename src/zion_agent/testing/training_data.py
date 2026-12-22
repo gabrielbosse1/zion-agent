@@ -39,7 +39,6 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .versioning import tool_schemas
 
 VALID_CONFIRMATION = {
     "confirmed_successful", "successful_with_recovery", "partially_successful",

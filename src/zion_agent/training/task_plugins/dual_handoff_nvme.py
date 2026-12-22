@@ -68,7 +68,7 @@ def _fit_box(pts: np.ndarray, cols: np.ndarray, *, sign_color: str | None = "blu
     if u[1] < 0 or (abs(u[1]) < 1e-6 and u[0] < 0):
         u = -u
     nvec = np.array([-u[1], u[0]])
-    proj = (xy - cxy) @ u
+    (xy - cxy) @ u
     perp = (xy - cxy) @ nvec
     Rc = cols[:, 0].astype(float); Gc = cols[:, 1].astype(float); Bc = cols[:, 2].astype(float)
     sign = 1.0
@@ -140,7 +140,7 @@ def _fit_cable(obs: dict[str, Any], cable_center: list[float]) -> dict[str, Any]
     cx0, cy0 = float(cable_center[0]), float(cable_center[1])
     reg = (valid & (P[..., 2] > plane + 0.001) & (P[..., 2] < plane + 0.030) &
            (np.abs(P[..., 0] - cx0) < 0.215) & (np.abs(P[..., 1] - cy0) < 0.075))
-    pts = P[reg]; cols = rgb[reg]
+    pts = P[reg]; rgb[reg]
     if len(pts) < 80:
         return None
     xy = pts[:, :2]
@@ -253,7 +253,7 @@ def _fit_hub(obs: dict[str, Any], nvme_xy: list[float]) -> dict[str, Any] | None
 # --------------------------------------------------------------------------- #
 
 def POLICY(d: Any) -> tuple[bool, str]:
-    from zion_agent.training.goals_v2 import _prewarm_dual_reference, TOOL_CONTACT_OFFSET_X_M, _move_linear_exact
+    from zion_agent.training.goals_v2 import _prewarm_dual_reference, _move_linear_exact
     from zion_agent.mathutil import quat_to_mat, mat_to_quat, quat_normalize
 
     _prewarm_dual_reference(d)
@@ -468,7 +468,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
     tdcc = tp_cc.get("data") or {}
     p_cur = np.asarray(tdcc.get("position_m") or [p_now[0], p_now[1], lift_small_z], dtype=float)
     q_cur = np.asarray(tdcc.get("quaternion_wxyz") or q_now, dtype=float)
-    R_cur = quat_to_mat(q_cur)
+    quat_to_mat(q_cur)
     if not d.move_linear_current("right",
                                  [float(p_cur[0]), float(p_cur[1]), round(plane_c + 0.105, 4)],
                                  max_step_m=0.004, duration_s=1.2):

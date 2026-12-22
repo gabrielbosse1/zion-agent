@@ -31,7 +31,7 @@ from typing import Any
 
 import numpy as np
 
-from ..mathutil import mat_to_quat, quat_normalize, quat_to_mat
+from ..mathutil import mat_to_quat, quat_to_mat
 from .compose import c_numeric_locale
 
 try:  # MuJoCo is optional at import time (``zion_agent[sim]``)
@@ -233,7 +233,7 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
             model = mujoco.MjModel.from_xml_path(str(path))
     except Exception as exc:
         raise RuntimeError(f"Failed to compile robot MJCF {path}: {exc}") from exc
-    data = mujoco.MjData(model)
+    mujoco.MjData(model)
 
     # ---- names & tree -------------------------------------------------- #
     body_names = [model.body(i).name or f"body_{i}" for i in range(int(model.nbody))]
@@ -451,9 +451,9 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
             gripper_mjcf_joint = gripper_joints[0] if gripper_joints else ""
         # Map canonical "gripper" to driver joint/actuator in the spec.
         if gripper_mjcf_joint:
-            joint_map_g = gripper_mjcf_joint
+            pass
         else:
-            joint_map_g = gripper_mjcf_joint
+            pass
         # Finger bodies: bodies carrying gripper joints plus their descendants.
         fb_ids: list[int] = []
         for jid in gripper_joint_ids:
@@ -739,7 +739,7 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
 
     robot_bodies = tuple(body_names[b] for b in range(1, int(model.nbody)))
     root_name = body_names[root_body_id]
-    base_name = body_names[int(model.body_parentid[root_body_id])] if False else root_name
+    body_names[int(model.body_parentid[root_body_id])] if False else root_name
     # Base body = the root body itself (parent is world); some models put a fixed base link there.
     base_body = root_name
 

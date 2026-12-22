@@ -21,7 +21,6 @@ import pytest
 
 from zion_agent.app import HarnessApp
 from zion_agent.perception.base import (
-    PerceptionError,
     ProviderStatus,
     SegmentationInstance,
     SegmentationProvider,

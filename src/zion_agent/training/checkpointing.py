@@ -41,6 +41,9 @@ class Hub(Protocol):
     def files(self) -> dict[str, dict[str, Any]]:
         """Return ``path -> {"size": int, "sha256": str | None}`` for every stored file."""
 
+    def read(self, path: str) -> bytes:
+        """Return one small file, such as a manifest."""
+
     def upload(self, folder: Path, ref: str) -> None:
         """Publish ``folder`` as ``ref`` in a single commit."""
 
@@ -72,6 +75,12 @@ class HuggingFaceHub:
                 out[entry.path[len(self.prefix) + 1:]] = {
                     "size": entry.size, "sha256": entry.lfs.sha256 if entry.lfs else None}
         return out
+
+    def read(self, path: str) -> bytes:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            return Path(self.api.hf_hub_download(self.repo_id, f"{self.prefix}/{path}", local_dir=tmp)).read_bytes()
 
     def upload(self, folder: Path, ref: str) -> None:
         self.api.upload_folder(repo_id=self.repo_id, folder_path=str(folder),
@@ -144,12 +153,6 @@ class Checkpoint:
     def complete(self) -> bool:
         """True when the stage finished, so a resume continues with the next stage."""
         return bool(self.manifest["complete"])
-
-
-def _order(ref: str) -> tuple[int, int]:
-    match = _REF.match(ref)
-    assert match
-    return STAGES.index(match[1]), int(match[2])
 
 
 class CheckpointStore:
@@ -247,15 +250,15 @@ class CheckpointStore:
                 raise CheckpointError(f"not uploaded: {self.pending}; {self.warnings[-1]}")
 
     def _prune(self, stage: str, best: str) -> None:
-        def old(refs: list[str]) -> list[str]:
-            mine = sorted((r for r in refs if r.startswith(stage + "/")), key=_order)
+        def old(manifests: dict[str, dict[str, Any]]) -> list[str]:
+            mine = sorted((r for r in manifests if r.startswith(stage + "/")), key=lambda r: manifests[r]["created"])
             return [r for r in mine[: -self.keep_last] if r != best and r not in self.pending]
 
-        for ref in old(self._local_refs()):
+        for ref in old(self._local()):
             shutil.rmtree(self.root / ref)
         if self.hub is not None and not self.pending:
             try:
-                stale = old(self._remote_refs())
+                stale = old(self._remote())
                 if stale:
                     self.hub.delete(stale)
             except Exception as exc:  # cleanup must never cost a training run
@@ -263,30 +266,50 @@ class CheckpointStore:
 
     # -- reading ------------------------------------------------------------ #
 
-    def _local_refs(self) -> list[str]:
-        refs = (p.parent.relative_to(self.root).as_posix() for p in self.root.glob(f"*/step_*/{MANIFEST}"))
-        return [r for r in refs if _REF.match(r)]
+    def _local(self) -> dict[str, dict[str, Any]]:
+        found = {}
+        for path in self.root.glob(f"*/step_*/{MANIFEST}"):
+            ref = path.parent.relative_to(self.root).as_posix()
+            try:
+                manifest = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            if _REF.match(ref) and "created" in manifest:
+                found[ref] = manifest
+        return found
 
-    def _remote_refs(self) -> list[str]:
+    def _remote(self) -> dict[str, dict[str, Any]]:
         if self.hub is None:
-            return []
-        return [p[: -len(MANIFEST) - 1] for p in self.hub.files()
-                if p.endswith("/" + MANIFEST) and _REF.match(p[: -len(MANIFEST) - 1])]
+            return {}
+        paths = [p for p in self.hub.files() if p.endswith("/" + MANIFEST) and _REF.match(p[: -len(MANIFEST) - 1])]
+        return {p[: -len(MANIFEST) - 1]: json.loads(self.hub.read(p)) for p in paths}
 
     def available(self) -> list[str]:
-        """Every checkpoint reference, newest first, local and remote."""
-        return sorted(set(self._local_refs()) | set(self._remote_refs()), key=_order, reverse=True)
+        """Every checkpoint reference, most recently written first, local and remote.
+
+        Ordered by time rather than by step: after going back to an older checkpoint, the
+        new line of training must win over the abandoned one.
+        """
+        created: dict[str, float] = {}
+        for manifests in (self._local(), self._remote()):
+            for ref, manifest in manifests.items():
+                created[ref] = max(created.get(ref, 0.0), float(manifest["created"]))
+        return sorted(created, key=lambda r: created[r], reverse=True)
 
     def load(self, ref: str) -> Checkpoint:
         """Return one verified, compatible checkpoint, downloading it when needed."""
         if not _REF.match(ref):
             raise CheckpointError(f"{ref!r} is not a checkpoint; expected e.g. sft/step_000025")
         path = self.root / ref
+        remote = self._remote().get(ref)
         try:
             manifest = verify(path)
+            stale = remote is not None and remote["created"] > manifest["created"]
         except CheckpointError:
-            if ref not in self._remote_refs():
+            if remote is None:
                 raise
+            stale = True
+        if stale:
             assert self.hub is not None
             staging = path.with_name(f".{path.name}.download")
             shutil.rmtree(staging, ignore_errors=True)
@@ -320,101 +343,3 @@ class CheckpointStore:
                 self.warnings.append(f"skipped {ref}: {exc}")
                 print(f"[checkpoint] {self.warnings[-1]}")
         return None
-
-
-class ResumableTrainer:
-    """Checkpoint behaviour shared by the three stage trainers.
-
-    Subclasses set ``stage``, ``loaded``, ``_optimizer``, ``config``, ``history``,
-    ``global_step``, ``best_metric`` and ``checkpoints``, and list their stateful random
-    streams in ``rng_streams``. Stage-specific tensors go through ``_extra_state``.
-    """
-
-    stage: str = ""
-    checkpoints: CheckpointStore
-    loaded: Any
-    _optimizer: Any
-    config: Any
-    history: list[dict[str, Any]]
-    global_step: int
-    best_metric: float
-    best_checkpoint: str = ""
-    rng_streams: dict[str, Any]
-
-    def _extra_state(self) -> dict[str, Any]:
-        """Stage-specific state: data cursor, reference policy, heads."""
-        return {}
-
-    def _load_extra_state(self, state: dict[str, Any]) -> None:
-        """Inverse of :meth:`_extra_state`."""
-
-    def _save_checkpoint(self, *, complete: bool = False, best: bool = False) -> Path:
-        """Save everything needed to continue with the next step as if never interrupted."""
-        import torch
-
-        from ..rng import capture_rng_state
-        from .lora_adapter import adapter_state_dict
-
-        if best:
-            self.best_checkpoint = f"{self.stage}/step_{self.global_step:06d}"
-
-        def write(folder: Path) -> None:
-            adapter = adapter_state_dict(self.loaded.model)
-            if adapter:
-                torch.save(adapter, folder / "adapter_state.pt")
-            else:
-                self.loaded.model.save_pretrained(str(folder / "model"))
-            torch.save(self._optimizer.state_dict(), folder / "optimizer.pt")
-            torch.save(self._extra_state(), folder / "extra.pt")
-            torch.save(capture_rng_state(**self.rng_streams), folder / "rng.pt")
-            state = {
-                "stage": self.stage, "global_step": self.global_step, "config": self.config.to_dict(),
-                "best_metric": self.best_metric, "best_checkpoint": self.best_checkpoint,
-                "learning_rate": self._optimizer.param_groups[0]["lr"],
-                # No loss scaling is used: training runs in float32 or bfloat16.
-                "grad_scaler": None, "history": self.history[-200:],
-            }
-            (folder / "trainer_state.json").write_text(json.dumps(state, indent=1, default=str), encoding="utf-8")
-
-        return self.checkpoints.save(self.stage, self.global_step, write, complete=complete,
-                                     best=self.best_checkpoint)
-
-    def _load_weights(self, path: Path) -> None:
-        import torch
-
-        from .lora_adapter import load_adapter_state_dict, lora_modules
-
-        if (path / "adapter_state.pt").is_file():
-            state = torch.load(path / "adapter_state.pt", map_location="cpu", weights_only=True)
-            restored = load_adapter_state_dict(self.loaded.model, state)
-            if restored != len(lora_modules(self.loaded.model)) or 2 * restored != len(state):
-                raise CheckpointError(f"adapter in {path} does not match the model's adapter layers")
-
-    def _load_checkpoint(self, path: str | Path) -> None:
-        """Restore a verified checkpoint into the constructed model and optimizer."""
-        import torch
-
-        from ..rng import restore_rng_state
-
-        path = Path(path)
-        verify(path)
-        state = json.loads((path / "trainer_state.json").read_text(encoding="utf-8"))
-        if state["stage"] != self.stage:
-            raise CheckpointError(f"{path} belongs to stage {state['stage']!r}, not {self.stage!r}")
-        self._load_weights(path)
-        self._optimizer.load_state_dict(torch.load(path / "optimizer.pt", map_location="cpu", weights_only=True))
-        # RNG and cursor state hold Python tuples/NumPy arrays; the SHA-256 check above
-        # guarantees the file is the one this project wrote.
-        self._load_extra_state(torch.load(path / "extra.pt", map_location="cpu", weights_only=False))
-        self.global_step = int(state["global_step"])
-        self.best_metric = float(state["best_metric"])
-        self.best_checkpoint = str(state["best_checkpoint"])
-        self.history = list(state["history"])
-        restore_rng_state(torch.load(path / "rng.pt", map_location="cpu", weights_only=False), **self.rng_streams)
-
-    def _restore_best_weights(self) -> str:
-        """After a regression gate, go back to the best evaluated weights, whichever step had them."""
-        if not self.best_checkpoint:
-            return ""
-        self._load_weights(self.checkpoints.load(self.best_checkpoint).path)
-        return self.best_checkpoint

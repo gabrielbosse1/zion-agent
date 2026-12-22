@@ -20,7 +20,7 @@ import numpy as np
 from PIL import Image
 
 from zion_agent.mathutil import approach_quat, quat_conj, quat_mul, quat_normalize, quat_rotate, quat_to_mat
-from zion_agent.training.dataset_v2 import analyze_depth_grid, select_target, _result_ok
+from zion_agent.training.dataset_v2 import analyze_depth_grid
 
 
 def _dbg(tag: str, payload: Any) -> None:
@@ -109,7 +109,7 @@ def _pick_components(analysis: dict[str, Any]) -> dict[str, dict[str, Any] | Non
         horiz = float(c.get("max_horizontal_extent_m") or max(ext[0], ext[1]))
         h = float(c.get("height_above_plane_m") or 0.0)
         cells = int(c.get("cells") or 0)
-        cen = c.get("centroid_world_m") or [0.0, 0.0, 0.0]
+        c.get("centroid_world_m") or [0.0, 0.0, 0.0]
         if cells < 1:
             continue
         if 0.002 <= h <= 0.014 and 0.03 <= horiz <= 0.13:
@@ -624,7 +624,7 @@ def _collider_world_extents(eng: Any, body: str, name_token: str) -> dict[str, A
             gsize = np.asarray(eng.model.geom_size[gid], dtype=float)
             if gtype == int(mujoco.mjtGeom.mjGEOM_BOX):
                 half = gsize[:3]
-                axes = np.abs(R @ np.asarray(eng.data.geom_xmat[gid], dtype=float).reshape(3, 3))
+                np.abs(R @ np.asarray(eng.data.geom_xmat[gid], dtype=float).reshape(3, 3))
                 # geom_xmat already includes body rotation; world half extents along world axes.
                 w_half = np.abs(np.asarray(eng.data.geom_xmat[gid], dtype=float).reshape(3, 3)) @ half
             elif gtype in (int(mujoco.mjtGeom.mjGEOM_CYLINDER), int(mujoco.mjtGeom.mjGEOM_CAPSULE)):
@@ -675,7 +675,6 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
             n2 = mujoco.mj_id2name(eng.model, mujoco.mjtObj.mjOBJ_GEOM, g2) or ""
             # Left gripper vs PCB contacts.
             if pcb_bid >= 0 and (b1 == pcb_bid or b2 == pcb_bid):
-                other_gid = g2 if b1 == pcb_bid else g1
                 other_nm = n2 if b1 == pcb_bid else n1
                 other_bid = b2 if b1 == pcb_bid else b1
                 if "left" in other_nm and "gripper" in other_nm:

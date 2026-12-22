@@ -367,7 +367,7 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     # axis (+Y), so a compact near-home horizontal grasp straddles the real
     # 14 mm handle bar across its width; the gripper opens only as far as
     # needed so the valve is grasped before its round body can tip.
-    xhat = valve["xhat"]
+    valve["xhat"]
     handle_bar_xy = np.asarray(valve["yellow_mean_xy"], dtype=float)
     pad_z = float(valve["handle_z"]) + 0.0065
     pad_xyz = np.asarray([float(handle_bar_xy[0]), float(handle_bar_xy[1]),

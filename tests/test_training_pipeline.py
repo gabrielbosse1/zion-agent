@@ -18,9 +18,6 @@ from zion_agent.training.contracts import (
     validate_sft_row,
 )
 from zion_agent.training.lora import (
-    LANGUAGE_TARGET_MODULES,
-    T4_LORA_CONFIG,
-    build_peft_kwargs,
     resolve_lora_targets,
 )
 from zion_agent.training.rewards import (
@@ -184,7 +181,7 @@ def test_build_sft_sample_prepends_system_prompt_when_session_messages_omit_it()
     assert validate_sft_row(row) == []
 
 
-def test_lora_target_module_resolution_and_t4_config():
+def test_lora_target_module_resolution():
     names = [
         "model.layers.0.self_attn.q_proj", "model.layers.0.self_attn.k_proj",
         "model.layers.0.self_attn.v_proj", "model.layers.0.self_attn.o_proj",
@@ -209,15 +206,6 @@ def test_lora_target_module_resolution_and_t4_config():
     assert res["counts"]["total"] == len(res["target_modules"])
     no_vis = resolve_lora_targets(names, include_vision=False)
     assert no_vis["vision"] == [] and no_vis["vision_adapters_enabled"] is False
-    assert T4_LORA_CONFIG["r"] == 16 and T4_LORA_CONFIG["lora_alpha"] == 16
-    assert T4_LORA_CONFIG["lora_dropout"] == 0.0
-    assert T4_LORA_CONFIG["use_gradient_checkpointing"] == "unsloth"
-    kwargs = build_peft_kwargs(names, include_vision=True)
-    assert kwargs["rank"] == 16 and kwargs["alpha"] == 16
-    assert kwargs["peft_kwargs"]["target_modules"] == res["target_modules"]
-    assert kwargs["vision_adapters_enabled"] is True
-    with pytest.raises(ValueError):
-        build_peft_kwargs(["visual.blocks.0.attn.qkv"], include_vision=True)
 
 
 def test_grpo_rewards_and_advantages_are_verification_backed():

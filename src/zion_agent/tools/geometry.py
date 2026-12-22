@@ -29,11 +29,11 @@ from typing import Any
 
 import numpy as np
 
-from ..mathutil import quat_error_rotvec, quat_normalize, quat_rotate
+from ..mathutil import quat_error_rotvec, quat_normalize
 from ..robots.end_effector import current_config, default_config_for_robot, default_pose_from_effective, effective_constraint, merge_ik_options
 from ..robots.base import RobotError
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
-from .control import ORIENTATION_CONVENTION, _resolve_orientation
+from .control import _resolve_orientation
 
 
 def _err(exc: RobotError) -> None:
@@ -109,7 +109,7 @@ def _ik_metrics(robot: Any, positions_deg: dict[str, float]) -> dict[str, Any]:
         base_fk = {"supported": False}
     if not base_fk.get("supported"):
         return out
-    p0 = np.asarray(base_fk["position_m"], dtype=float)
+    np.asarray(base_fk["position_m"], dtype=float)
     q0 = quat_normalize(base_fk["quaternion_wxyz"])
     eps_deg = 0.5
     J = np.zeros((6, len(arm)))
@@ -142,7 +142,7 @@ def _rank_ik_solutions(ctx: ToolContext, robot: Any, solutions: list[Any],
     safety = _safety(ctx, ee_config)
     caps = robot.get_capabilities()
     arm = list(caps.arm_joint_names)
-    limits = robot.get_joint_limits()
+    robot.get_joint_limits()
     out: list[dict[str, Any]] = []
     for idx, ik in enumerate(solutions):
         d = ik.to_dict()
@@ -266,7 +266,6 @@ def plan_joint_trajectory(
     amax = float(max_acceleration_deg_s2) if max_acceleration_deg_s2 else None
     durations: list[float] = []
     prev = start
-    prev_t = 0.0
     for wp in waypoints_full:
         seg_delta = max((abs(float(wp.get(j, 0.0)) - float(prev.get(j, 0.0))) for j in joints_plan), default=0.0)
         t_v = seg_delta / vmax if vmax and vmax > 0 else 0.02
@@ -767,7 +766,7 @@ def geometry_tools() -> list[Tool]:
                 "x": prop("number", "Optional TCP target X in metres (requires y and z)."),
                 "y": prop("number", "Optional TCP target Y in metres (+Y left)."),
                 "z": prop("number", "Optional TCP target Z in metres (+Z up)."),
-                "quaternion": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "TCP orientation quaternion [w, x, y, z].",
+                "quaternion": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4,
                                "description": "Optional TCP orientation [w, x, y, z] for a Cartesian pose check."},
                 "euler_rpy_deg": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
                                   "description": "Optional TCP orientation [roll, pitch, yaw] degrees."},

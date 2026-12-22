@@ -28,8 +28,8 @@ from common import (  # noqa: E402
     add_bevel, apply_all_transforms, boolean_difference, boolean_union,
     export_part_obj, get_material, join_objects, make_box, make_curve_tube,
     make_cylinder, make_ellipse_outline, make_prism, make_ring_prism,
-    make_sphere, make_torus, reset_scene,
-    rounded_rect_outline, save_blend, uv_box_project, write_json,
+    make_torus, reset_scene,
+    rounded_rect_outline, save_blend, write_json,
 )
 from specs import MATERIALS, OBJECTS  # noqa: E402
 

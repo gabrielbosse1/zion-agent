@@ -377,7 +377,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
     plane_z = float(plug0["plane_z"])
     u0 = np.asarray(plug0["prong_dir"], dtype=float)
     u0 = u0 / max(float(np.linalg.norm(u0)), 1e-9)
-    alpha0 = float(plug0["alpha_deg"])
+    float(plug0["alpha_deg"])
     # Lengthwise grasp orientation: jaw axis parallel to the observed long axis,
     # kept in the robot-reachable +yaw branch.
     yaw_a = ((float(plug0["line_yaw_deg"]) - 90.0) % 180.0)
@@ -525,7 +525,6 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
              init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Verify the real plug prongs/face are seated in a real outlet port."""
     import mujoco
-    from zion_agent.mathutil import quat_rotate
 
     eng = app.engine
     checks: list[dict[str, Any]] = []
@@ -598,7 +597,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
     prong_dir = prong_dir / max(float(np.linalg.norm(prong_dir)), 1e-9)
     up_axis = Rplug[:, 2]
     face_c = np.asarray(data.geom_xpos[face_gid], dtype=float)
-    housing_c = np.asarray(data.geom_xpos[housing_gid], dtype=float)
+    np.asarray(data.geom_xpos[housing_gid], dtype=float)
     face_half_y = float(model.geom_size[face_gid][1])
     face_front = face_c + prong_dir * face_half_y
     prong_centers = [np.asarray(data.geom_xpos[g], dtype=float) for g in prong_gids[:2]]

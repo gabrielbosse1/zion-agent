@@ -99,7 +99,7 @@ def _write_markdown(tasks: list[dict[str, Any]], scenes: list[dict[str, Any]],
         f"- Task specifications: **{len(tasks)}**",
         f"- Task scenes / variations: **{len(scenes)}**",
         f"- Source catalogs: {', '.join(sorted({t.get('source_file', '') for t in tasks}))}",
-        f"- Validation: **created / structurally validated only** (see `validation_report_tasks.json`; "
+        "- Validation: **created / structurally validated only** (see `validation_report_tasks.json`; "
         "no physics or rendering executed on the notebook).",
         "",
         "## Tasks by domain",

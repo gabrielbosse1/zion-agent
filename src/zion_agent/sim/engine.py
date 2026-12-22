@@ -49,13 +49,7 @@ if sys.platform.startswith("linux") and not os.environ.get("MUJOCO_GL"):
 from ..mathutil import mat_to_quat, quat_angle_between, quat_error_rotvec, quat_normalize, quat_slerp
 from ..robots.b601_kinematics import IKResult
 from ..robots.base import (
-    ARM_JOINT_NAMES,
-    GRIPPER_RAW_DEG_MAX,
-    HOME_POSE_DEG,
-    JOINT_NAMES,
-    READY_POSE_DEG,
     RobotError,
-    gripper_gap_m,
     normalize_joint_name,
 )
 from .compose import (
@@ -73,7 +67,7 @@ from .compose import (
     remove_legacy_robot_include,
 )
 from .models import DEFAULT_ROBOT_MODEL, ROBOT_MODELS, RobotModelSpec, get_robot_model
-from .scenes import ASSETS_DIR, SceneSpec, get_scene
+from .scenes import SceneSpec, get_scene
 
 logger = logging.getLogger(__name__)
 
@@ -629,7 +623,6 @@ class MuJoCoEngine:
     @staticmethod
     def _normalize_mesh_files(asset_el: Any, xml_path: Any, declared_meshdir: str | None) -> None:
         """Rewrite mesh file paths relative to a common root so scene + robot meshes coexist."""
-        import xml.etree.ElementTree as ET
         root = Path(__file__).resolve().parents[3]
         base = (Path(xml_path).parent / (declared_meshdir or ".")).resolve()
         for mesh in asset_el.findall("mesh"):
@@ -1668,11 +1661,8 @@ class MuJoCoEngine:
             self._ensure_open()
             if not waypoints_deg:
                 return {"ok": True, "reached": True, "message": "Empty trajectory (no motion).", "waypoints": 0}
-            steps: list[tuple[np.ndarray, float]] = []
             prev = np.array([float(self.data.qpos[self._qpos_adr[j]]) for j in self.arm_joints])
             prev_deg = [math.degrees(float(v)) for v in prev]
-            last_msg = "trajectory executed"
-            last_reached = True
             last_t = time.monotonic()
             for i, wp in enumerate(waypoints_deg):
                 target = [float(wp.get(j, prev_deg[k])) for k, j in enumerate(self.arm_joints)]
@@ -1703,8 +1693,6 @@ class MuJoCoEngine:
                                 "message": f"Trajectory timed out after {timeout_s:g} s."}
                 self._step_locked(int(round(0.05 / self.dt)))
                 prev_deg = target
-                last_reached = True
-                last_msg = "trajectory executed"
             final = self.get_joint_positions_deg()
             diffs = [abs(final[j] - prev_deg[k]) for k, j in enumerate(self.arm_joints)]
             reached = max(diffs, default=0.0) <= 2.0

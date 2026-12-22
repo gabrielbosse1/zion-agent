@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .widgets import TaskRunner, card, code_view, fmt_duration, fmt_ts, json_pretty, muted, section_title
+from .widgets import TaskRunner, code_view, fmt_duration, fmt_ts, json_pretty, muted, section_title
 
 _EPISODE_HEADERS = ["Episode", "Objective", "Status", "Started", "Duration", "Events", "Frames", "Verified"]
 

@@ -38,7 +38,6 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..config import AppConfig, HardwareConfig, RobotSlotConfig
 from .base import RobotDescriptor, RobotError
-from .mock import MockReBot
 from .rebot_b601 import REBOT_RS_CANONICAL_LIMITS, ReBotB601Config, ReBotB601RSAdapter
 from .simulation import SimRobot
 from .system import MAX_ROBOTS, RobotSystem
@@ -366,7 +365,7 @@ class RobotRegistry:
                 "lerobot_robot_type": report["lerobot_robot_type"],
                 "ok": True,
             })
-        from ..sim.menagerie import MENAGERIE_ROBOTS, is_model_available, model_manifest, local_model_dir
+        from ..sim.menagerie import MENAGERIE_ROBOTS, model_manifest, local_model_dir
         for mid in sorted(MENAGERIE_ROBOTS):
             info = MENAGERIE_ROBOTS[mid]
             local = local_model_dir(mid)
@@ -486,8 +485,8 @@ class RobotRegistry:
                 or lc.get("joint_directions") != {j: float(_DIRS[j]) for j in _JN}):
             raise RobotError(
                 "parity_quarantine",
-                f"Arm {arm_id!r} quarantined after construction: joint order/directions mismatch.",
-                {"arm_id": arm_id, "arm_quarantined": True, "joints": info.get("joints")},
+                f"Arm {rid!r} quarantined after construction: joint order/directions mismatch.",
+                {"arm_id": rid, "arm_quarantined": True, "joints": info.get("joints")},
             )
         meta["robot_id"] = rid
         return adapter, meta
@@ -513,7 +512,7 @@ class RobotRegistry:
         kind = info["kind"]
         params = dict(info.get("params") or {})
         if kind == "simulation":
-            from ..sim.engine import MuJoCoEngine, SimError
+            from ..sim.engine import MuJoCoEngine
             from ..sim.models import ROBOT_MODELS, DEFAULT_ROBOT_MODEL, get_robot_model
             from ..sim.scenes import SCENES, DEFAULT_SCENE
 

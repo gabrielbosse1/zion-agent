@@ -11,12 +11,10 @@ says "Mock (no physics)".
 
 from __future__ import annotations
 
-import math
 import time
 from typing import Any
 
 from .base import (
-    ARM_JOINT_NAMES,
     JOINT_NAMES,
     CommandResult,
     Pose,

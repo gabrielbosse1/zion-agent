@@ -1,16 +1,7 @@
-"""LoRA target resolution and T4 rank/alpha selection for VisionPsy2-850M.
+"""Choose which modules of a Qwen3.5 model receive LoRA adapters.
 
-Language/thinking/tool-calling adapters target the standard attention/MLP
-projections plus Qwen3.5-style linear-attention/SSM projection modules when the
-loaded model actually contains them.  Vision adapters target the multimodal
-projector/merger and vision attention/MLP projections and can be disabled with
-``include_vision=False`` when a GRPO inference backend rejects vision adapters.
-
-T4 starting configuration (16 GB VRAM, QLoRA 4-bit via Unsloth):
-    r = 16, lora_alpha = 16 (alpha == r), lora_dropout = 0.0,
-    use_gradient_checkpointing = "unsloth".
-``r = 32`` is a headroom option for short/vision-light runs; ``T4_SMOKE_CONFIG``
-keeps r=16 and overrides steps/sequence/image resolution so OOMs surface early.
+Language adapters cover attention, MLP and the gated linear-attention projections. Vision
+adapters cover the vision tower and the multimodal merger, and can be turned off.
 """
 
 from __future__ import annotations
@@ -37,26 +28,6 @@ VISION_TARGET_HINTS = (
     "linear_1", "linear_2", "multi_modal_projector", "merger.mlp",
 )
 _VISION_PATH_HINTS = ("visual", "vision", "merger", "multi_modal_projector", "mm_projector")
-
-T4_LORA_CONFIG: dict[str, Any] = {
-    "r": 16,
-    "lora_alpha": 16,
-    "lora_dropout": 0.0,
-    "use_gradient_checkpointing": "unsloth",
-    "include_vision": True,
-    "target_modules": None,  # resolved from the loaded model's named_modules()
-    "random_state": 3407,
-}
-
-T4_SMOKE_CONFIG: dict[str, Any] = {
-    **T4_LORA_CONFIG,
-    "max_steps": 2,
-    "max_seq_length": 512,
-    "vision_max_pixels": 128 * 128,
-    "per_device_train_batch_size": 1,
-    "gradient_accumulation_steps": 1,
-}
-
 
 def _leaf(name: str) -> str:
     return name.rsplit(".", 1)[-1]
@@ -127,45 +98,4 @@ def resolve_lora_targets(module_names: Iterable[str], *, include_vision: bool = 
         },
         "include_vision": bool(include_vision),
         "vision_adapters_enabled": bool(include_vision and vision),
-    }
-
-
-def build_peft_kwargs(module_names: Iterable[str], *, config: dict[str, Any] | None = None,
-                      include_vision: bool | None = None,
-                      train_linear_attention: bool = True) -> dict[str, Any]:
-    """Return PEFT/Unsloth ``get_peft_model`` kwargs using resolved targets.
-
-    Raises:
-        ValueError: when no language/tool-calling projection modules resolve
-            (refuses to silently train a randomly selected/empty adapter set).
-    """
-    cfg = dict(T4_LORA_CONFIG)
-    if config:
-        cfg.update(config)
-    vision = bool(cfg.get("include_vision", True)) if include_vision is None else bool(include_vision)
-    resolved = resolve_lora_targets(
-        module_names, include_vision=vision, train_linear_attention=train_linear_attention)
-    if not (resolved["language"] or resolved["linear_attention"]):
-        raise ValueError(
-            "No language/tool-calling target modules resolved from the loaded model. "
-            "Inspect model.named_modules() before training (refusing an empty LoRA target set).")
-    kwargs: dict[str, Any] = {
-        "r": int(cfg["r"]),
-        "lora_alpha": int(cfg["lora_alpha"]),
-        "lora_dropout": float(cfg["lora_dropout"]),
-        "target_modules": resolved["target_modules"] if resolved["target_modules"] else list(LANGUAGE_TARGET_MODULES),
-        "use_gradient_checkpointing": cfg.get("use_gradient_checkpointing", "unsloth"),
-        "random_state": int(cfg.get("random_state", 3407)),
-        "bias": "none",
-        "task_type": "CAUSAL_LM",
-    }
-    if "max_seq_length" in cfg:
-        kwargs["max_seq_length"] = int(cfg["max_seq_length"])
-    return {
-        "peft_kwargs": kwargs,
-        "resolved": resolved,
-        "rank": int(cfg["r"]),
-        "alpha": int(cfg["lora_alpha"]),
-        "dropout": float(cfg["lora_dropout"]),
-        "vision_adapters_enabled": resolved["vision_adapters_enabled"],
     }

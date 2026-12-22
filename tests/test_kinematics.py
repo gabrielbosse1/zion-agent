@@ -15,10 +15,9 @@ from zion_agent.mathutil import (
     quat_angle_between,
     quat_error_rotvec,
     quat_rotate,
-    quat_to_mat,
 )
 from zion_agent.robots.b601_kinematics import B601Kinematics, IKResult, default_b601_kinematics
-from zion_agent.robots.base import ARM_JOINT_NAMES, READY_POSE_DEG, GRIPPER_RAW_DEG_MAX
+from zion_agent.robots.base import ARM_JOINT_NAMES, READY_POSE_DEG
 
 pytestmark = pytest.mark.integration
 

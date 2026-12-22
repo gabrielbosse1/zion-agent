@@ -168,7 +168,6 @@ def test_cable_scene_registry_manifest_and_randomized_variants(cable_manifest):
 
 
 def test_cables_are_flexible_chains_and_do_not_collapse_like_bricks(cable_manifest):
-    from zion_agent.sim.engine import MuJoCoEngine
     from zion_agent.sim.cable_scenarios import cable_shape_report
     from zion_agent.robots.registry import RobotRegistry
     from zion_agent.config import AppConfig
@@ -278,7 +277,7 @@ def test_rj45_latch_blocks_pull_until_depressed_then_extracts(cable_manifest):
             raise
 
     e1, _, ev1 = pull(False)
-    dx_engaged = float(e1.body_pose(m["plug_body"])["position_m"][0])
+    float(e1.body_pose(m["plug_body"])["position_m"][0])
     e1.close()
     e2, _, ev2 = pull(True)
     e2.close()
@@ -291,7 +290,6 @@ def test_rj45_latch_blocks_pull_until_depressed_then_extracts(cable_manifest):
 
 def test_low_friction_slip_detection_and_adaptive_grip_with_force_limit(make_config):
     """End-to-end closed loop: slip at low grip -> bounded force increase -> hold."""
-    import math
 
     from zion_agent.app import HarnessApp
     from zion_agent.mathutil import quat_mul, quat_rotate

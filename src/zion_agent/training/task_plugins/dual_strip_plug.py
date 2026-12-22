@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from zion_agent.mathutil import quat_to_mat, mat_to_quat, quat_normalize, quat_rotate
+from zion_agent.mathutil import quat_to_mat, mat_to_quat, quat_normalize
 from zion_agent.training import goals_v2 as G
 from zion_agent.training import dataset_v2 as D
 
@@ -242,7 +242,7 @@ def _detect_plug(obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any],
     if len(high) < 4:
         high = pts[pts[:, 2] >= z_top - 0.007]
     high_xy = high[:, :2]
-    high_c = high_xy.mean(axis=0)
+    high_xy.mean(axis=0)
     all_lo = np.percentile(pts[:, :2], 2, axis=0); all_hi = np.percentile(pts[:, :2], 98, axis=0)
     bbox_c = 0.5 * (all_lo + all_hi)
     high_lo = np.percentile(high_xy, 2, axis=0); high_hi = np.percentile(high_xy, 98, axis=0)

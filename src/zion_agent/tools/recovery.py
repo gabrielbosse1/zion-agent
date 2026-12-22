@@ -33,7 +33,6 @@ from typing import Any
 import numpy as np
 
 from ..mathutil import (
-    euler_rpy_to_quat,
     quat_angle_between,
     quat_mul,
     quat_normalize,

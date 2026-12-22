@@ -150,44 +150,29 @@ def normalize_tool_list(tools: Iterable[dict[str, Any]] | None, *,
     return out
 
 
-def select_relevant_tools(tools: Iterable[dict[str, Any]], used_names: Iterable[str] = (),
-                          *, max_tools: int = 16, max_description_chars: int = 140,
-                          strip_param_descriptions: bool = True,
-                          ultra_compact: bool = False) -> list[dict[str, Any]]:
-    """Keep used tools plus a compact core robotics/observation tool set.
+# The tools the small policy model is trained with and may call, always in this order.
+# SFT, GRPO, evaluation and deployment must show the same list: a list that depended on the
+# sample would tell the model which tool comes next.
+POLICY_TOOLS = (
+    "get_robot_capabilities", "get_robot_state", "get_tcp_pose", "get_force_telemetry",
+    "get_image", "inspect_multiview", "get_depth_map", "localize_object",
+    "solve_ik", "check_collision", "plan_trajectory",
+    "move_to_pose", "move_linear", "move_relative", "move_to_joints", "move_home", "rotate_tcp",
+    "servo_contact_move", "set_gripper", "grasp_object", "verify_grasp", "assess_grip_stability",
+)
 
-    Sending all 76 full tool schemas costs ~25k tokens in the Qwen3.5 template;
-    that exceeds practical Colab sequence lengths and would mask most of the
-    trajectory.  This selects the episode's tools plus the core observe/plan/
-    act/verify tools, with compact descriptions.
+
+def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the compact schemas of :data:`POLICY_TOOLS`, in their fixed order.
+
+    The registry's full schemas cost about 25k tokens, more than the training context.
     """
-    core = [
-        "get_robot_capabilities", "get_robot_state", "get_tcp_pose",
-        "get_image", "get_depth_map", "localize_object",
-        "solve_ik", "check_collision",
-        "move_to_pose", "move_linear", "move_relative", "move_to_joints", "set_gripper",
-        "grasp_object", "verify_grasp", "get_force_telemetry",
-        "inspect_multiview", "plan_trajectory", "get_camera_intrinsics", "get_effort",
-        "get_joint_positions", "move_joint", "move_ready", "move_home",
-        "open_gripper", "close_gripper", "assess_grip_stability", "stop_motion",
-        "emergency_stop", "release_emergency_stop", "wait_until",
-    ]
-    by_name: dict[str, dict[str, Any]] = {}
-    for tool in normalize_tool_list(tools, max_description_chars=max_description_chars,
-                                    strip_param_descriptions=strip_param_descriptions,
-                                    ultra_compact=ultra_compact):
-        by_name[tool["function"]["name"]] = tool
-    ordered_names: list[str] = []
-    for name in list(used_names) + core:
-        if name in by_name and name not in ordered_names:
-            ordered_names.append(name)
-    # Include remaining tools only if room (names still available to model).
-    for name in by_name:
-        if len(ordered_names) >= max_tools:
-            break
-        if name not in ordered_names:
-            ordered_names.append(name)
-    return [by_name[n] for n in ordered_names[:max_tools] if n in by_name]
+    by_name = {t["function"]["name"]: t for t in normalize_tool_list(
+        tools, max_description_chars=60, strip_param_descriptions=True, ultra_compact=True)}
+    missing = [n for n in POLICY_TOOLS if n not in by_name]
+    if missing:
+        raise ValueError(f"the tool registry does not provide {missing}")
+    return [by_name[n] for n in POLICY_TOOLS]
 
 
 def normalize_messages_for_qwen(

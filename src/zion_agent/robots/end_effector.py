@@ -38,7 +38,6 @@ import numpy as np
 
 from ..mathutil import (
     euler_rpy_to_quat,
-    mat_to_quat,
     quat_conj,
     quat_mul,
     quat_normalize,

@@ -197,8 +197,8 @@ def train_ppo(
     obs0, _ = env.reset(seed=seed, options=reset_options)
     obs_dim = int(flatten_observation(obs0).size)
     act_dim = int(np.prod(env.action_space.shape))
-    act_low = torch.as_tensor(np.broadcast_to(env.action_space.low, (act_dim,)).astype(np.float32), device=device)
-    act_high = torch.as_tensor(np.broadcast_to(env.action_space.high, (act_dim,)).astype(np.float32), device=device)
+    torch.as_tensor(np.broadcast_to(env.action_space.low, (act_dim,)).astype(np.float32), device=device)
+    torch.as_tensor(np.broadcast_to(env.action_space.high, (act_dim,)).astype(np.float32), device=device)
 
     class ActorCritic(nn.Module):
         def __init__(self) -> None:

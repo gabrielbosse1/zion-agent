@@ -310,7 +310,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
     plug_local = R_strip.T @ (p_plug0 - p_strip)
     sockets_x = [STRIP_OUTLET_LOCAL_X0 + i * STRIP_OUTLET_PITCH_X
                  for i in range(STRIP_OUTLET_COUNT)]
-    outlet_xy = np.array([sockets_x[int(STRIP_TARGET_OUTLET_INDEX)], STRIP_OUTLET_LOCAL_Y], dtype=float)
+    np.array([sockets_x[int(STRIP_TARGET_OUTLET_INDEX)], STRIP_OUTLET_LOCAL_Y], dtype=float)
     # The policy may use either intended or nearest socket; choose whichever is
     # closest to the observed plug x so insertion remains straight and natural.
     nearest_i = int(np.argmin([abs(x - float(plug_local[0])) for x in sockets_x]))

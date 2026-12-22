@@ -16,7 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from zion_agent.assetlib import catalog  # noqa: E402
 
 LIB = ROOT / "library"
 MAN = LIB / "manifests"

@@ -18,13 +18,12 @@ from zion_agent.config import AppConfig, VLAConfig
 from zion_agent.events import EventBus
 from zion_agent.resources import MemoryMonitor
 from zion_agent.robots.base import JOINT_NAMES, READY_POSE_DEG
-from zion_agent.vla.base import VLABackend, VLAError, VLAExecution, VLAHooks, VLARequest, VLAStatus
+from zion_agent.vla.base import VLABackend, VLAError
 from zion_agent.vla.demonstration import (
     DEMO_MODEL_ID,
     DemonstrationVLABackend,
     parse_pick_place_task,
 )
-from zion_agent.vla.local import LocalSmolVLABackend
 from zion_agent.vla.manager import MockVLABackend, VLAManager
 from zion_agent.vla.remote import RemoteSmolVLABackend
 
@@ -99,7 +98,7 @@ def test_mock_execution_failure_timeout_and_cancel():
     mgr._backend = MockVLABackend(duration_s=3.0, steps=30)
     ex = mgr.start_task("long task", timeout_s=10.0)
     time.sleep(0.05)
-    c = mgr.cancel(ex["execution_id"])
+    mgr.cancel(ex["execution_id"])
     fin = mgr.wait(ex["execution_id"], timeout_s=3.0)
     assert fin["state"] == "cancelled" and fin["needs_verification"] is False and fin["error"]["code"] == "cancelled"
     assert fin["duration_s"] < 1.5

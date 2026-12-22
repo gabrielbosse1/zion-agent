@@ -50,7 +50,7 @@ def test_dependencies_block_start_and_complete(todos):
     assert todos.blocked_tasks() == []
     # force bypass
     c = todos.add_task("C", depends_on=[a["id"]])
-    d = todos.add_task("D")
+    todos.add_task("D")
     todos.complete_task(c["id"], force=True)
     assert todos.get_task(c["id"])["status"] == "completed"
     with pytest.raises(TodoError):
@@ -122,7 +122,7 @@ def test_delete_rules_and_dependency_cleanup(todos):
 def test_render_text_and_snapshot(todos):
     todos.set_objective("Sort objects")
     a = todos.add_task("Pick", verification_required=True, depends_on=[])
-    b = todos.add_task("Place", depends_on=[a["id"]])
+    todos.add_task("Place", depends_on=[a["id"]])
     todos.start_task(a["id"])
     text = todos.render_text()
     assert "[~]" in text and a["id"] in text and "needs verification" in text and "deps=" in text

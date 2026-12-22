@@ -9,15 +9,13 @@ runs the scripted dataset-generation policy.
 
 from __future__ import annotations
 
-import copy
 import json
 import tempfile
-import time
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 
+from ..perception.base import SegmentationProvider
 from ..rng import python_random
 from .dataset_v2 import (
     AttemptResult,
@@ -74,7 +72,8 @@ class ToolTaskEnvironment:
         variation_store: Optional bilingual prompt variation store.
         data_dir: Optional persistent app data directory.
         render_width / render_height: Camera render size.
-        perception_provider: Explicit perception provider (default ``fallback``).
+        sam: SAM 3.1 provider for ``localize_object``. Without it the colour segmenter
+            answers, which is only acceptable in tests.
         vla_backend: Disabled by default.
     """
 
@@ -87,7 +86,7 @@ class ToolTaskEnvironment:
         data_dir: str | Path | None = None,
         render_width: int = 160,
         render_height: int = 120,
-        perception_provider: str = "fallback",
+        sam: SegmentationProvider | None = None,
         vla_backend: str = "none",
     ):
         if task_id not in TASKS_V2:
@@ -98,7 +97,7 @@ class ToolTaskEnvironment:
         self.data_dir = str(data_dir) if data_dir is not None else tempfile.mkdtemp(prefix="zion_agent_tool_env_")
         self.render_width = int(render_width)
         self.render_height = int(render_height)
-        self.perception_provider = str(perception_provider)
+        self.sam = sam
         self.vla_backend = str(vla_backend)
         self.app: Any = None
         self.runner: TaskRunner | None = None
@@ -125,10 +124,12 @@ class ToolTaskEnvironment:
         cfg.storage.config_file = str(Path(self.data_dir) / "config.yaml")
         cfg.sim.render_width = self.render_width
         cfg.sim.render_height = self.render_height
-        cfg.perception.provider = self.perception_provider
+        cfg.perception.provider = "fallback"
         cfg.vla.backend = self.vla_backend
         self.app = HarnessApp(cfg)
         self.app.start()
+        if self.sam is not None:
+            self.app.perception.use_provider(self.sam)
         if self.app.engine is None:
             raise RuntimeError(f"Could not start scene {self.task_id!r} with robot {self.robot_model!r}: "
                                f"{getattr(self.app, 'robot_error', '')}")
@@ -171,13 +172,13 @@ class ToolTaskEnvironment:
             self.__init__(str(task_id), robot_model or self.robot_model,
                           variation_store=self.variation_store, data_dir=self.data_dir,
                           render_width=self.render_width, render_height=self.render_height,
-                          perception_provider=self.perception_provider, vla_backend=self.vla_backend)
+                          sam=self.sam, vla_backend=self.vla_backend)
         elif robot_model is not None and str(robot_model) != self.robot_model:
             self.close()
             self.__init__(self.task_id, str(robot_model), variation_store=self.variation_store,
                           data_dir=self.data_dir, render_width=self.render_width,
                           render_height=self.render_height,
-                          perception_provider=self.perception_provider, vla_backend=self.vla_backend)
+                          sam=self.sam, vla_backend=self.vla_backend)
         app = self._ensure_app()
         runner = self.runner
         assert runner is not None
@@ -217,11 +218,8 @@ class ToolTaskEnvironment:
                 pos[0] += rng.uniform(-randomization_m, randomization_m)
                 pos[1] += rng.uniform(-randomization_m, randomization_m)
                 quat = pose.get("quaternion_wxyz") or [1, 0, 0, 0]
-                try:
-                    eng.set_body_pose(body, pos, quat)
-                    eng.settle(0.08)
-                except Exception:
-                    pass
+                eng.set_body_pose(body, pos, quat)
+                eng.settle(0.08)
         self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
         cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
         if cap:

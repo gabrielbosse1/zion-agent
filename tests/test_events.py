@@ -1,7 +1,6 @@
 import json
 import threading
 
-import pytest
 
 from zion_agent.events import Event, EventBus, EventLogPipeline, EventStore
 

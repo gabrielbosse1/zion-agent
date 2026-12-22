@@ -29,10 +29,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .base import (
-    ARM_JOINT_NAMES,
     JOINT_NAMES,
     CommandResult,
-    Pose,
     RobotError,
     RobotInterface,
     RobotState,

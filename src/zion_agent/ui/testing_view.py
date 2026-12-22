@@ -18,7 +18,6 @@ from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QFileDialog,
     QGraphicsPixmapItem,
     QGraphicsScene,
     QGraphicsView,
@@ -39,7 +38,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .widgets import card, code_view, json_pretty, muted, pill, set_pill, section_title
+from .widgets import card, code_view, json_pretty, muted, pill, section_title
 
 
 class ZoomableImageView(QGraphicsView):

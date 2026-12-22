@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from zion_agent.mathutil import approach_quat, quat_rotate, quat_to_mat
+from zion_agent.mathutil import quat_to_mat
 from zion_agent.training.dataset_v2 import (
     _extract_telemetry_values,
     _force_limit,
@@ -84,7 +84,7 @@ def _observe_cloud(d: GoalPolicy, camera: str) -> dict[str, Any] | None:
         return None
     try:
         P, rgb, valid = _full_cloud(img, dd)
-    except Exception as exc:
+    except Exception:
         return None
     return {"obs": obs, "analysis": obs["analysis"], "P": P, "rgb": rgb,
             "valid": valid, "plane": float(obs["analysis"].get("plane_z_m") or 0.0)}
@@ -197,7 +197,7 @@ def _detect_plug(d: GoalPolicy, insert_dir: np.ndarray) -> dict[str, Any] | None
         return None
     comp = max(cands, key=lambda c: int(c.get("cells", 0)))
     coarse = np.asarray(comp["centroid_world_m"], dtype=float)
-    P, rgb, valid = rec["P"], rec["rgb"], rec["valid"]
+    P, _rgb, valid = rec["P"], rec["rgb"], rec["valid"]
     pts = P[valid]
     dxy = np.hypot(pts[:, 0] - coarse[0], pts[:, 1] - coarse[1])
     near = (dxy < 0.060) & (pts[:, 2] > plane + 0.0020) & (pts[:, 2] < plane + 0.014)
@@ -265,7 +265,7 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
         return False, "dual_audio_interface_not_detected"
     yaw = float(iface["yaw_deg"])
     R2 = iface["R2"]
-    origin_xy = iface["origin_xy"]
+    iface["origin_xy"]
     # Left-arm hold: clamp the real housing across its ±X side faces from
     # straight above.  This keeps the left gripper/palm away from the real
     # front-face jack and leaves the right-arm insertion corridor clear.

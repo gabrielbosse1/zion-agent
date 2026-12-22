@@ -47,8 +47,6 @@ from zion_agent.robots.registry import RobotRegistry  # noqa: E402
 from zion_agent.sim.cable_scenarios import (  # noqa: E402
     cable_shape_report,
     evaluate_latch_unplug,
-    evaluate_routing,
-    evaluate_usb_matrix,
     load_cable_scenarios,
     scene_manifest,
 )

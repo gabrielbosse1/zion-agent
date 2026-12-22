@@ -257,7 +257,7 @@ def evaluate_suite(
     tool_validity = round(sum(float(r.get("tool_validity", 0.0)) for r in tool_rows) / len(tool_rows), 4) if tool_rows else 0.0
     # Tool selection accuracy only on tool-selection category.
     tool_sel_rows = [r for r in per_case if r["category"] == "tool_selection"]
-    physical_rows = [r for r in per_case if r["category"] not in ("tool_selection",)]
+    [r for r in per_case if r["category"] not in ("tool_selection",)]
     unseen_robot = [r for r, c in zip(per_case, used_cases) if c.metadata.get("heldout_robot")]
     unseen_dims = [r for r, c in zip(per_case, used_cases) if c.metadata.get("heldout_dimensions")]
     unseen_wording = [r for r, c in zip(per_case, used_cases) if c.metadata.get("heldout_wording")]
@@ -318,12 +318,10 @@ def make_qwen35_generate_fn(
     except Exception as exc:
         raise RuntimeError("PyTorch is required for real model evaluation.") from exc
     from .qwen35_chat import render_qwen35_chat
+    from .trainer_base import generation_mode
 
     model = loaded.model
     tokenizer = loaded.tokenizer
-    processor = loaded.processor
-    model.eval()
-
     def generate(case: EvalCase) -> str:
         messages = []
         if compact_system:
@@ -338,32 +336,12 @@ def make_qwen35_generate_fn(
         inputs = tokenizer(text, return_tensors="pt", add_special_tokens=False)
         device = next(model.parameters()).device
         inputs = {k: v.to(device) for k, v in inputs.items()}
-        old_use_cache = getattr(getattr(model, "config", None), "use_cache", None)
-        gc_was = bool(getattr(model, "is_gradient_checkpointing", False))
-        try:
-            if gc_was:
-                try:
-                    model.gradient_checkpointing_disable()
-                except Exception:
-                    pass
-            if getattr(model, "config", None) is not None:
-                model.config.use_cache = True
-            with torch.no_grad():
-                kwargs = dict(max_new_tokens=int(max_new_tokens), pad_token_id=tokenizer.pad_token_id,
-                              eos_token_id=tokenizer.eos_token_id)
-                if temperature and temperature > 0:
-                    kwargs.update(do_sample=True, temperature=float(temperature), top_p=float(top_p))
-                else:
-                    kwargs.update(do_sample=False)
-                gen = model.generate(**inputs, **kwargs)
-        finally:
-            if old_use_cache is not None and getattr(model, "config", None) is not None:
-                model.config.use_cache = old_use_cache
-            if gc_was:
-                try:
-                    model.gradient_checkpointing_enable()
-                except Exception:
-                    pass
+        options: dict[str, Any] = {"do_sample": False}
+        if temperature > 0:
+            options = {"do_sample": True, "temperature": float(temperature), "top_p": float(top_p)}
+        with generation_mode(model), torch.no_grad():
+            gen = model.generate(**inputs, max_new_tokens=int(max_new_tokens), pad_token_id=tokenizer.pad_token_id,
+                                 eos_token_id=tokenizer.eos_token_id, **options)
         completion = gen[0, inputs["input_ids"].shape[1]:]
         return tokenizer.decode(completion, skip_special_tokens=True).strip()
 

@@ -36,8 +36,8 @@ documented (``apply_preset``, ``apply_render_flags``, ``make_scene_option``).
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass, field
-from typing import Any, Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from typing import Any, Iterable, Sequence
 from xml.sax.saxutils import quoteattr
 
 Color3 = tuple[float, float, float]
@@ -1639,7 +1639,6 @@ def room_visual_fragments(
     if prefix and not prefix.replace("_", "").replace("-", "").isalnum():
         raise ValueError("name_prefix may only contain letters, digits, '_' and '-'")
     ground_mat_name = f"{prefix}ground"
-    texture_name = f"{ground_mat_name}_tex"
     skybox_name = f"{prefix}skybox"
 
     visual = visual_xml(

@@ -27,7 +27,7 @@ import importlib.util
 import logging
 import threading
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from typing import Any, Callable
 
 import numpy as np
@@ -340,7 +340,7 @@ class VoiceController:
         self.on_command = on_command
         self.events = event_bus
         self.session_id = session_id
-        self.normalizer = PronunciationNormalizer(cfg_wake := config.wake_word, list(config.wake_aliases))
+        self.normalizer = PronunciationNormalizer(_cfg_wake := config.wake_word, list(config.wake_aliases))
         self._wake: WakeWordBackend | None = wake_backend
         self._stt: SpeechToTextBackend | None = stt_backend
         self._listening = False

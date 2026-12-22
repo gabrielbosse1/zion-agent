@@ -1,0 +1,36 @@
+# A few steps per stage: proves the pipeline starts, saves and resumes. Not a useful model.
+training:
+  run_name: smoke
+  output_dir: runtime/training-smoke
+  data:
+    physical_rows_per_type: 4
+    max_auxiliary: 4
+  eval:
+    max_cases: 2
+    max_new_tokens: 16
+  sft:
+    max_steps: 2
+    gradient_accumulation_steps: 1
+    save_every: 1
+    eval_every: 2
+    regression_gate: false
+  grpo:
+    max_steps: 1
+    group_size: 2
+    tasks: [pick_place]
+    max_turns: 2
+    max_new_tokens: 48
+    save_every: 1
+    eval_every: 1
+    regression_gate: false
+    stop_on_kl_spike: false
+  rl:
+    total_steps: 8
+    rollout_steps: 4
+    epochs: 1
+    minibatch_size: 4
+    max_episode_steps: 4
+    save_every: 4
+    eval_every: 8
+    regression_gate: false
+    stop_on_kl_spike: false

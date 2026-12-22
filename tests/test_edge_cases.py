@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import tempfile
-from pathlib import Path
 
 import numpy as np
 import pytest
 
 from zion_agent.cameras.base import CameraError
 from zion_agent.cameras.manager import CameraManager
-from zion_agent.config import AppConfig
 from zion_agent.tools import Services, ToolContext, ToolRegistry, register_builtin_tools
 
 

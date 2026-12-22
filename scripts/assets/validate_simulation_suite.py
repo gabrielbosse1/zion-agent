@@ -210,7 +210,7 @@ def validate_scene(spec: Any) -> dict[str, Any]:
                 lx, ly = float(o["local_x"]), float(o["local_y"])
                 wx = tx + lx * math.cos(yaw) - ly * math.sin(yaw)
                 wy = ty + lx * math.sin(yaw) + ly * math.cos(yaw)
-                wz = float(pr["room"].get("dimensions_m", {}).get("height", 2.7))
+                float(pr["room"].get("dimensions_m", {}).get("height", 2.7))
                 # table top height from manifest table metadata
                 from zion_agent.assetlib import scenes as S
                 _, _, tH = S._table_dims(pr["table"]["asset_id"])

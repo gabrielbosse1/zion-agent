@@ -25,9 +25,9 @@ from ..events import json_dumps
 from .attempt_recorder import AttemptRecorder
 from .evaluation import AutonomousTester, IterativeEvaluationLoop
 from .interaction import POVError, POVSession, load_session_record, replay_transcript
-from .observations import ObservationError, ObservationInspector
-from .scenarios import get_scenario, list_scenarios, register_scenario
-from .training_data import TrainingDataset, TrainingDatasetError
+from .observations import ObservationInspector
+from .scenarios import list_scenarios, register_scenario
+from .training_data import TrainingDataset
 
 
 class TestingManager:

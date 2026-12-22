@@ -38,7 +38,6 @@ from .rebot_b601_config import (
     EFFECTIVE_LIMITS_DEG,
     GRIPPER_RAW_DEG_MAX as B601_GRIPPER_RAW_DEG_MAX,
     HOME_POSE_DEG as B601_HOME_POSE_DEG,
-    JOINT_DIRECTIONS as B601_JOINT_DIRECTIONS,
     JOINT_NAMES as B601_JOINT_NAMES,
     MIT_KD as B601_MIT_KD,
     MIT_KP as B601_MIT_KP,
@@ -58,7 +57,6 @@ from .base import (
     RobotState,
     gripper_gap_m,
     normalize_joint_name,
-    quat_to_euler,
 )
 
 logger = logging.getLogger(__name__)

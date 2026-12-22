@@ -10,7 +10,7 @@ import pytest
 
 from zion_agent.robots.base import GRIPPER_RAW_DEG_MAX, HOME_POSE_DEG, JOINT_NAMES, READY_POSE_DEG, RobotError
 from zion_agent.robots.simulation import SimRobot
-from zion_agent.sim.engine import GRIPPER_TRAVEL_M, MuJoCoEngine, SimError
+from zion_agent.sim.engine import MuJoCoEngine, SimError
 from zion_agent.sim.scenes import SCENES, get_scene, list_scenes
 
 pytestmark = pytest.mark.integration
@@ -144,8 +144,7 @@ def test_damped_least_squares_ik_accuracy_and_restore(engine, robot):
     ik2 = engine.solve_ik([0.30, -0.08, 0.17], tilt)
     assert ik2.converged and ik2.position_error_m < 0.006 and ik2.rotation_error_rad < 0.05
     # The approach axis (+X of the TCP frame) points mostly down.
-    from zion_agent.mathutil import quat_rotate, quat_to_mat
-    from zion_agent.mathutil import mat_to_quat
+    from zion_agent.mathutil import quat_to_mat
 
     approach = quat_to_mat(tilt)[:, 0]
     assert approach[2] < -0.9

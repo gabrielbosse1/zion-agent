@@ -391,7 +391,7 @@ def _estimate_plug_in_view(obs: dict[str, Any], color: str, rough_center: list[f
     sel_xy = xy[keep]
     if len(sel_xy) < 6:
         return None
-    cen = sel_xy.mean(axis=0)
+    sel_xy.mean(axis=0)
     cov = np.cov(sel_xy.T)
     ev, evec = np.linalg.eigh(cov)
     ax2 = evec[:, int(np.argmax(ev))]

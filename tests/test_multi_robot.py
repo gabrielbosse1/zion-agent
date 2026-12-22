@@ -4,17 +4,13 @@ force/damage telemetry and reachability metadata."""
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 import pytest
 
 from zion_agent.app import HarnessApp
 from zion_agent.config import AppConfig, RobotSlotConfig
-from zion_agent.events import EventBus
-from zion_agent.robots.base import RobotError, RobotState
-from zion_agent.robots.registry import RobotRegistry, discover_usb_devices
-from zion_agent.robots.system import RobotSystem
+from zion_agent.robots.registry import RobotRegistry
 from zion_agent.sim.force_monitor import ForceMonitor
 
 
@@ -213,7 +209,7 @@ def test_engine_force_telemetry_damage_state_and_scene_reset():
 
 
 def test_task_library_dual_scenes_and_reachability_force_metadata():
-    from zion_agent.assetlib import catalog, reachability as REACH, task_library as TL
+    from zion_agent.assetlib import catalog, reachability as REACH
 
     lib = catalog.LIBRARY_ROOT
     tasks = json.loads((lib / "manifests" / "tasks.json").read_text())["tasks"]

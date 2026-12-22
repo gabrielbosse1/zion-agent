@@ -21,11 +21,10 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
 import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
 
 from common import (  # noqa: E402
     add_bevel, apply_all_transforms, boolean_difference, export_part_obj,
-    get_material, join_objects, make_box, make_cylinder, make_ellipse_outline,
+    get_material, make_box, make_cylinder, make_ellipse_outline,
     make_prism, rounded_rect_outline, reset_scene, save_blend,
     write_json,
 )
@@ -101,7 +100,7 @@ def build_table(tid: str, spec: dict) -> dict:
         panel_w = W - 2 * edge_w
         side_w = (panel_w - strip_w) / 2.0
         for side, sign in (("left", 1), ("right", -1)):
-            spec_in = dict(spec)
+            dict(spec)
             # rounded outline for each wood panel
             outline = rounded_rect_outline(L - 2 * edge_w, side_w, 0.004, 4)
             cy = sign * (strip_w / 2.0 + side_w / 2.0)
@@ -204,7 +203,6 @@ def build_table(tid: str, spec: dict) -> dict:
                       [0, W / 2.0 - back_depth / 2.0, H - T / 2.0])
 
     # --- Legs and understructure
-    floor_z = 0.0
     leg_top = H - T
     leg_count = 0
 

@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 import math
-import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -64,9 +63,9 @@ def _mat_xml(asset_el: ET.Element, material_key: str, extra_materials: dict | No
         m = extra_materials[material_key]
         tex_png = m.get("output_texture")
         if tex_png:
-            p = OBJECTS_DIR / m["_object_id"] / "textures" / Path(tex_png).name
+            OBJECTS_DIR / m["_object_id"] / "textures" / Path(tex_png).name
         else:
-            p = None
+            pass
         mat = ET.SubElement(asset_el, "material", {
             "name": name, "specular": "0.3", "shininess": "0.25", "reflectance": "0.05",
         })
@@ -271,7 +270,7 @@ def build_object_xml(oid: str, meta: dict) -> ET.Element:
     iyy = mass * (dx * dx + dz * dz) / 12.0
     izz = mass * (dx * dx + dy * dy) / 12.0
     # enforce triangle inequalities for a valid inertia tensor
-    imax = max(ixx, iyy, izz)
+    max(ixx, iyy, izz)
     ixx = max(ixx, (iyy + izz) * 0.5001)
     iyy = max(iyy, (ixx + izz) * 0.5001)
     izz = max(izz, (ixx + iyy) * 0.5001)

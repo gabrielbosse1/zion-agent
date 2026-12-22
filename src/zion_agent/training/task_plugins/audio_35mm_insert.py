@@ -234,7 +234,7 @@ def _observe_plug(d: G.GoalPolicy, camera: str = "wrist") -> dict[str, Any] | No
     if len(collar_pts) < 3:
         collar_pts = pts_metal
     # Axis coordinate of tip front (max projection among gold points).
-    all_proj = P[in_win][:, :2] @ ax
+    P[in_win][:, :2] @ ax
     gold_proj = gp @ ax
     tip_front_s = float(np.percentile(gold_proj, 97.0))
     # Metal collar lies ~20.8 mm behind the tip front; use the actual observed
@@ -316,7 +316,7 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
     xy_c = xy - xy.mean(axis=0)
     cov = np.cov(xy_c.T)
     ev, evec = np.linalg.eigh(cov)
-    axis0 = evec[:, int(np.argmax(ev))]
+    evec[:, int(np.argmax(ev))]
     best = None
     for deg in np.arange(-45.0, 45.01, 1.0):
         a = math.radians(float(deg))
@@ -364,7 +364,7 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
     v = np.array([-u[1], u[0]])
     # Top plate surface z (observed upper surface ~= 95th pct of all fixture pts,
     # excluding the taller knob by using the plate dominant z).
-    plate_z = float(np.median(plate_pts[:, 2]))
+    float(np.median(plate_pts[:, 2]))
     # For a flat top plate viewed from overhead, plate_pts spans the top surface;
     # take the 90th percentile as its physical top surface height.
     top_z = float(np.percentile(plate_pts[:, 2], 90.0))
@@ -472,7 +472,7 @@ def POLICY(d: G.GoalPolicy) -> tuple[bool, str]:
     # the audio interface while the plug axis stays along the jack axis.
     u2 = np.asarray(fx.get("u") or [1.0, 0.0], dtype=float)
     v2 = np.asarray(fx.get("v") or [0.0, 1.0], dtype=float)
-    u_fx = np.array([u2[0], u2[1], 0.0])
+    np.array([u2[0], u2[1], 0.0])
     v_fx = np.array([v2[0], v2[1], 0.0])
     # Approach along the fixture's inward normal, 30 deg off vertical
     # (approach_pitch 150 deg, approach_yaw 90 deg in the fixture frame).

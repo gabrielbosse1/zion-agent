@@ -54,7 +54,6 @@ class SceneSpec:
         p = root / "library" / "task_scenes" / self.library_scene_id / "params.json"
         try:
             import json
-            import math
             d = json.loads(p.read_text(encoding="utf-8"))
             out = []
             for m in d.get("robots") or []:

@@ -59,7 +59,6 @@ from ..robots.base import (
     ARM_JOINT_NAMES,
     GRIPPER_RAW_DEG_MAX,
     HOME_POSE_DEG,
-    JOINT_NAMES,
     READY_POSE_DEG,
     CommandResult,
     RobotError,

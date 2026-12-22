@@ -383,7 +383,7 @@ class HarnessApp:
 
     def note_simulation_reset(self) -> dict[str, Any]:
         """Record that the active simulation was reset (invalidates stale UI/overlays)."""
-        gen = self._bump_simulation_generation("reset")
+        self._bump_simulation_generation("reset")
         return self.simulation_snapshot()
 
     def simulation_snapshot(self) -> dict[str, Any]:

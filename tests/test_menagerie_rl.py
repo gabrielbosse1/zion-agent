@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -42,12 +41,12 @@ def test_menagerie_catalog_vendored_and_manifest_provenance():
     from zion_agent.sim.menagerie import (
         DEFAULT_REF,
         MENAGERIE_ROBOTS,
-        VENDORED_MODELS as VENDORED_CATALOG,
         get_catalog_info,
         local_model_dir,
         model_manifest,
         vendored_root,
     )
+    from zion_agent.sim.menagerie import VENDORED_MODELS as VENDORED_CATALOG
 
     assert len(MENAGERIE_ROBOTS) >= 20
     for mid in ("franka_emika_panda", "universal_robots_ur5e", "robotstudio_so101", "dynamixel_2r"):
@@ -343,27 +342,3 @@ def test_robot_agnostic_env_factory_and_available_environments():
         assert math.isfinite(r) and info["task"] == "sorting"
     finally:
         env.close()
-
-
-def test_colab_rl_notebook_structure_and_secure_auth():
-    root = Path(__file__).resolve().parents[1]
-    nb_path = root / "notebooks" / "train_robot_agnostic_rl_colab.ipynb"
-    data = json.loads(nb_path.read_text(encoding="utf-8"))
-    assert data.get("nbformat") == 4 and len(data.get("cells", [])) >= 6
-    code_cells = ["".join(c.get("source", [])) for c in data["cells"] if c.get("cell_type") == "code"]
-    text = "\n".join(code_cells)
-    # Required workflow steps.
-    for needle in (
-        "mujoco", "userdata", "GITHUB_TOKEN", "ZION_AGENT_REPO",
-        "fetch_menagerie_model", "available_environments", "make_env",
-        "train_across_configs", "include_camera", "reset(", "step(",
-    ):
-        assert needle in text, needle
-    # No hardcoded credentials or tokens; private repo auth via Colab Secrets.
-    assert "ghp_" not in text and "github_pat_" not in text
-    assert "google.colab import userdata" in text
-    # Menagerie must not be cloned: only the private repo clone URL is constructed.
-    assert "mujoco_menagerie.git" not in text
-    assert "fetch_menagerie_model" in text
-    # No scripted task-solving agent is implemented in the notebook.
-    assert "scripted" not in text.lower() or "no scripted" in text.lower()

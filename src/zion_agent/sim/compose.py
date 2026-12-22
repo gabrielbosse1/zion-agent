@@ -47,7 +47,7 @@ def c_numeric_locale():
             except Exception:
                 pass
 
-from ..mathutil import mat_to_quat, quat_mul, quat_to_mat
+from ..mathutil import quat_mul, quat_to_mat
 from .models import RobotModelSpec
 from .scenes import SceneSpec
 

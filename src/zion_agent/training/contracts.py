@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Callable
+from typing import Any
 
 LOSS_MASK_VERSION = "zion_agent.loss_mask.v1"
 LABELS = ("one_shot", "autocorrected", "recovery")

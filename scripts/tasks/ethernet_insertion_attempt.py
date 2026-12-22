@@ -450,7 +450,7 @@ out
 
     # 4) Code as Policy: carry plug -> align to observed port -> straight insert -> release -> retract.
     tcp_after = grasp_data.get("tcp_after_grasp") or {}
-    tcp_pos_after_grasp = tcp_after.get("position_m") or [plug_grasp[0], plug_grasp[1], plug_grasp[2] + 0.045]
+    tcp_after.get("position_m") or [plug_grasp[0], plug_grasp[1], plug_grasp[2] + 0.045]
     # Estimate plug body centre from the observed visible top surface / box.
     top_z = float(bbox_max[2]); bottom_z = float(bbox_min[2])
     plug_center_est = [
@@ -593,7 +593,6 @@ def verify_attempt_postfix(att: POVAttempt, obs_ctx: dict[str, Any]) -> tuple[di
     checks: list[dict[str, Any]] = []
     metrics: dict[str, Any] = {}
     inserted = False
-    correct_port = False
     plug = next((o for o in engine.ground_truth_objects() if o["name"] == "ethernet_plug"), None) if engine else None
     expected_port = None
     if engine is not None and plug is not None:
@@ -624,7 +623,6 @@ def verify_attempt_postfix(att: POVAttempt, obs_ctx: dict[str, Any]) -> tuple[di
                                  float(nose_tip[2]) - float(expected_port[2]))
             depth = float(nose_tip[0]) - entry_x
             axis_ok = float(nose[0]) > 0.85
-            correct_port = lateral <= 0.014
             inserted = bool(axis_ok and lateral <= 0.014 and 0.003 <= depth <= (cavity_back_x - entry_x + 0.006))
             metrics = {
                 "plug_position_m": [round(float(v), 4) for v in pos],

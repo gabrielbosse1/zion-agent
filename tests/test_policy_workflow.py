@@ -15,7 +15,7 @@ from zion_agent.llm import LLMMessage
 from zion_agent.llm.providers import AnthropicProvider, MockLLMProvider, OpenAICompatibleProvider
 from zion_agent.sandbox import PythonSandbox
 from zion_agent.script_library import ScriptLibrary, ScriptLibraryError
-from zion_agent.tools import Services, ToolContext, ToolRegistry, register_builtin_tools
+from zion_agent.tools import Services, ToolContext, ToolRegistry
 
 
 # --------------------------------------------------------------------------- #
@@ -110,7 +110,6 @@ def test_sandbox_ask_model_success_error_and_deadline():
         return {"firm": True, "reason": "force held"}
 
     sb = PythonSandbox(reg, ask_model_handler=handler)
-    schema = {"type": "object", "properties": {"firm": {"type": "boolean"}}}
     r = sb.run("a = ask_model('Is the grip firm?', schema={'type': 'object', 'properties': {'firm': {'type': 'boolean'}}}, context={'force_n': 4.2})\na",
                ToolContext(Services()), timeout_s=5.0)
     assert r.ok and r.result == {"firm": True, "reason": "force held"}

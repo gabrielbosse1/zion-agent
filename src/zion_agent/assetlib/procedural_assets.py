@@ -27,7 +27,7 @@ import json
 import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
 LIB = ROOT / "library"
@@ -945,7 +945,7 @@ def _enrich_specs(specs: list[dict[str, Any]]) -> None:
     ] + [cyl(f"bolt_hole_{i}", 0.0075, 0.013, (sx * 0.036, sy * 0.036, 0.007),
              "port_dark", collision=False)
          for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
-      + [cyl(f"bore", 0.012, 0.016, (0, 0, 0.018), "port_dark", collision=False)]
+      + [cyl("bore", 0.012, 0.016, (0, 0, 0.018), "port_dark", collision=False)]
       + [cyl(f"bolt_{i}", 0.0045, 0.016, (sx * 0.036, sy * 0.036, 0.010),
              "metal_dark", collision=False)
          for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))])
@@ -2075,7 +2075,7 @@ def build_object_specs() -> dict[str, dict[str, Any]]:
                 prims.append(box(f"hex_flat_{k}", (head_r * 0.92, 0.0015, head_h * 1.01),
                                  (head_r * 0.52 * math.cos(ang), head_r * 0.52 * math.sin(ang), head_h / 2),
                                  "metal_steel", collision=False, yaw_deg=k * 60))
-            prims.append(cyl(f"hex_socket", head_r * 0.48, 0.0015, (0, 0, head_h + 0.0005),
+            prims.append(cyl("hex_socket", head_r * 0.48, 0.0015, (0, 0, head_h + 0.0005),
                              "port_dark", collision=False))
         else:  # cap / slot
             prims.append(box("driver_slot", (head_r * 1.4, 0.0015, 0.0015),

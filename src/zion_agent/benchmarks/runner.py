@@ -29,7 +29,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import psutil
 
@@ -254,7 +254,7 @@ def run_benchmarks(
             error = ""
             for _ in range(n_seg):
                 try:
-                    res = app.perception.segment(cam, "overhead", ["red cube", "green bin"], save_overlay=False, save_source=False)
+                    app.perception.segment(cam, "overhead", ["red cube", "green bin"], save_overlay=False, save_source=False)
                     ok_runs += 1
                 except Exception as exc:
                     error = f"{type(exc).__name__}: {exc}"
@@ -264,7 +264,7 @@ def run_benchmarks(
             t_int = time.perf_counter()
             for i in range(n_seg):
                 try:
-                    res = app.perception.segment(cam, "overhead", ["red cube"], save_overlay=False, save_source=False)
+                    app.perception.segment(cam, "overhead", ["red cube"], save_overlay=False, save_source=False)
                 except Exception as exc:
                     error = f"{type(exc).__name__}: {exc}"
                     break

@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from ..cameras.base import CameraError
-from ..events import json_dumps
 from ..robots.base import RobotError
 from ..robots.end_effector import current_config, effective_pose_from_default
 from .base import Services, Tool, ToolContext, ToolError, prop, tool_schema

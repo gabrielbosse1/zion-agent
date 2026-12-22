@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .procedural_assets import _spec, box, capsule, cyl, sphere
+from .procedural_assets import _spec, box, capsule, cyl
 
 
 def _meta(spec: dict[str, Any], *, reference: str, tags_extra: list[str] | None = None) -> dict[str, Any]:

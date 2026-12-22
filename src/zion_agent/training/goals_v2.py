@@ -40,8 +40,6 @@ GOAL_TASKS: dict[str, str] = {
     "cup_stack": "nest_cups",
     "table_button_press": "button_press_release",
     "din_terminal_screw": "screwdriver_engage",
-    "dual_hub_usb": "dual_hold_insert_usb",
-    "dual_hub_flash": "dual_hold_insert_flash",
     "dual_strip_plug": "dual_hold_insert_strip",
     "dual_chassis_nvme": "dual_hold_insert_nvme",
     "dual_pcb_snap_lid": "dual_hold_snap_lid",
@@ -52,7 +50,6 @@ GOAL_TASKS: dict[str, str] = {
     "cable_routing_b": "route_cables",
     "usb_port_matrix_a": "route_usb_cables",
     "usb_port_matrix_b": "route_usb_cables",
-    "rj45_latch_unplug": "latch_unplug",
     "cable_slip_oily": "oily_plug_grasp",
     "rj45_latch_unplug": "latch_unplug",
     "dual_hub_usb": "dual_hub_usb",
@@ -1301,7 +1298,7 @@ def policy_frame_place(d: GoalPolicy, cfg: dict[str, Any]) -> tuple[bool, str]:
                 rad_tc = max(0.025, 0.85 * max(float(ext_tc[0]), float(ext_tc[1])))
                 lo_tc = sel.get("lo_world_m") or [cx0 - rad_tc, cy0 - rad_tc, plane]
                 hi_tc_v = sel.get("hi_world_m") or [cx0 + rad_tc, cy0 + rad_tc, plane + 0.2]
-                hi_tc = float(hi_tc_v[2])
+                float(hi_tc_v[2])
                 region = pts_tc[((pts_tc[:, 0] >= float(lo_tc[0]) - 0.010) & (pts_tc[:, 0] <= float(hi_tc_v[0]) + 0.010) &
                                  (pts_tc[:, 1] >= float(lo_tc[1]) - 0.010) & (pts_tc[:, 1] <= float(hi_tc_v[1]) + 0.010))]
                 if len(region) < 3:
@@ -1470,7 +1467,7 @@ def policy_frame_place(d: GoalPolicy, cfg: dict[str, Any]) -> tuple[bool, str]:
         ori_grasp = {"approach_pitch_deg": pitch, "approach_yaw_deg": round(float(best_yaw), 2)}
     else:
         ori_grasp = d.radial_orientation(grasp_xyz, pitch=pitch)
-    yaws_g = [float(ori_grasp["approach_yaw_deg"])]
+    [float(ori_grasp["approach_yaw_deg"])]
     if _os.environ.get("DEBUG_FRAME"):
         print("FDBG_PLAN", "grasp", grasp_xyz, "ori", ori_grasp, "ext", ext,
               "lo", sel.get("lo_world_m"), "hi", sel.get("hi_world_m"),
@@ -2698,7 +2695,6 @@ def run_goal_policy(runner: Any, session: Any, plan: dict[str, Any],
     try:
         return fn(d)
     except Exception as exc:  # pragma: no cover - surfaced as attempt failure/diagnostic
-        import traceback
         return False, f"goal_policy_exception:{type(exc).__name__}:{exc}"
 
 
@@ -2818,7 +2814,7 @@ def verify_terminal_press_frame(app: Any, task: dict[str, Any], result: Any,
                                 init_pose: dict[str, Any] | None) -> dict[str, Any]:
     origin = _geom_world_position(app.engine, "__target_point")
     body = str(task.get("target_body") or "")
-    pose = _body_final_pose(app.engine, body)
+    _body_final_pose(app.engine, body)
     tcp = _extract_last_tcp_generic(result)
     contact = bool((result.privileged or {}).get("contact_seen_during_action"))
     tele = _extract_telemetry_values_generic(result)
@@ -2872,7 +2868,7 @@ def _extract_telemetry_values_generic(result: Any) -> dict[str, Any]:
 def verify_contact_goal(app: Any, task: dict[str, Any], result: Any,
                         init_pose: dict[str, Any] | None) -> dict[str, Any]:
     body = str(task.get("target_body") or "")
-    pose = _body_final_pose(app.engine, body)
+    _body_final_pose(app.engine, body)
     tcp = _extract_last_tcp_generic(result)
     contact = bool((result.privileged or {}).get("contact_seen_during_action"))
     tele = _extract_telemetry_values_generic(result)
@@ -3256,7 +3252,7 @@ def policy_pour_return(d: GoalPolicy) -> tuple[bool, str]:
             _bottle_sels.append((obs_try, sel_try))
     if not _bottle_sels:
         return False, "bottle_not_detected"
-    plane = float(np.median([float(o["analysis"].get("plane_z_m") or 0.0) for o, _ in _bottle_sels]))
+    float(np.median([float(o["analysis"].get("plane_z_m") or 0.0) for o, _ in _bottle_sels]))
     _centers = [(sel.get("bbox_center_m") or sel.get("centroid_world_m")) for _, sel in _bottle_sels]
     xy_guess = [float(np.median([float(c[0]) for c in _centers])),
                 float(np.median([float(c[1]) for c in _centers]))]
@@ -3516,7 +3512,7 @@ def policy_screwdriver_engage(d: GoalPolicy) -> tuple[bool, str]:
     """Observe a precision driver + terminal frame, grip on its tool rest, and
     physically rotate the terminal screw to a tightened angle using measured
     RGB-D geometry only."""
-    from ..mathutil import (approach_quat, quat_mul, quat_normalize,
+    from ..mathutil import (quat_mul, quat_normalize,
                             quat_to_mat, quat_rotate)
     import os as _os, sys as _sys
     def _ddbg(tag: str, **extra: Any) -> None:
@@ -3655,7 +3651,6 @@ def policy_screwdriver_engage(d: GoalPolicy) -> tuple[bool, str]:
     q_grasp = None
     adir_g = None
     tcp_g = None
-    hover_g = None
     for dpitch in (0.0, -5.0, 5.0, -10.0, 10.0, -15.0, 15.0):
         for gpitch in (130.0, 135.0, 125.0, 140.0, 120.0, 145.0):
             yaw_try = shaft_yaw + dpitch
@@ -3689,7 +3684,6 @@ def policy_screwdriver_engage(d: GoalPolicy) -> tuple[bool, str]:
                 q_grasp = q_try
                 adir_g = adiry
                 tcp_g = tcp_try
-                hover_g = hov_try
                 break
         if ori_grasp is not None:
             break
@@ -3889,7 +3883,7 @@ def verify_screwdriver_engage(app: Any, task: dict[str, Any], result: Any,
     eng = app.engine
     origin = _geom_world_position(eng, "__target_point")
     tip = _geom_world_position(eng, "__tip_marker")
-    tip_blade = _geom_world_position(eng, "__tip_blade_col")
+    _geom_world_position(eng, "__tip_blade_col")
     driver = _body_final_pose(eng, "scene_object_02")
     screw_angle_deg = None
     try:
@@ -3939,7 +3933,7 @@ def policy_oily_plug_grasp(d: GoalPolicy) -> tuple[bool, str]:
     def _observe_plug():
         tcp_res = d.call("get_tcp_pose", dict(d.arm_args()),
                          text="Read the TCP pose to relate the observed cable endpoint to the workspace.")
-        tcp_xy = ((tcp_res.get("data") or {}).get("position_m") or [0.3, 0.0, 0.2])[:2]
+        ((tcp_res.get("data") or {}).get("position_m") or [0.3, 0.0, 0.2])[:2]
         cams = list(d.task.get("cameras") or [d.camera])
         cams = ["overhead"] + [c for c in cams if c != "overhead"]
         for cam in cams:
@@ -4061,10 +4055,10 @@ def verify_oily_plug_grasp(app: Any, task: dict[str, Any], result: Any,
                            init_pose: dict[str, Any] | None) -> dict[str, Any]:
     eng = app.engine
     pose = _body_final_pose(eng, "oily_plug")
-    normal_pose = _body_final_pose(eng, "normal_plug")
+    _body_final_pose(eng, "normal_plug")
     calls = _trace_call_records_generic(result)
     tele = _extract_telemetry_values_generic(result)
-    ev = (result.privileged or {}).get("goal_evidence") or {}
+    (result.privileged or {}).get("goal_evidence") or {}
     assess_calls = [c for c in calls if c.get("name") == "assess_grip_stability"]
     grasps = [c for c in calls if c.get("name") == "grasp_object"]
     checks: list[dict[str, Any]] = []
@@ -4711,7 +4705,6 @@ def _insert_custom_plug(d: GoalPolicy, kind: str, plug_color: str,
 
 
 def _policy_route_marked_plugs(d: GoalPolicy, kind: str) -> tuple[bool, str]:
-    from .dataset_v2 import detect_marker_frames
     obs0 = d.observe("overhead", depth_grid=(160, 120))
     if not obs0.get("image_path") or not obs0.get("depth"):
         return False, "routing_observation_failed"
@@ -5035,7 +5028,7 @@ def policy_connector_insert(d: GoalPolicy) -> tuple[bool, str]:
         grasp_xyz[1] = round(float(grasp_xy[1]), 4)
     # 2. Plan and execute grasp (preflight before first motion).
     ori = _primary_orientation(d.task, d.plan)
-    adir = _candidate_approach_dir(ori)
+    _candidate_approach_dir(ori)
     # Clamp slightly behind the housing mid-point so the gripper body remains
     # clear of the protruding port funnel while the connector nose seats.
     tcp_g = [round(grasp_xyz[0] + 0.0040, 4),
@@ -5199,7 +5192,6 @@ TASK_VERIFIERS["connector"] = verify_connector_insert
 
 def policy_latch_unplug(d: GoalPolicy) -> tuple[bool, str]:
     from ..mathutil import quat_rotate
-    import os as _os, sys as _sys
 
     from .dataset_v2 import detect_marker_frames
     obs = d.observe("overhead", depth_grid=(160, 120))
@@ -5211,7 +5203,7 @@ def policy_latch_unplug(d: GoalPolicy) -> tuple[bool, str]:
         return False, "latch_plug_marker_not_detected"
     frame = max(frames, key=lambda f: int(f.get("cyan_cells", 0)) + int(f.get("magenta_cells", 0)))
     pose = _plug_frame_pose(frame, "rj45")
-    plug_origin = np.asarray(pose["origin"], dtype=float)
+    np.asarray(pose["origin"], dtype=float)
     P = np.asarray(pose["frame_origin"], dtype=float)
     R = np.asarray(pose["R"], dtype=float)
     # Purple press-tab beacon on the latch body (world pose observed via the
@@ -5383,7 +5375,7 @@ def _dual_left_press_hold(d: GoalPolicy, *, arm: str = "left",
     if found is None:
         return False, "dual_holder_not_detected", {}
     obs, sel = found
-    plane = float((obs.get("analysis") or {}).get("plane_z_m") or 0.0)
+    float((obs.get("analysis") or {}).get("plane_z_m") or 0.0)
     center = sel.get("top_center_m") or sel.get("bbox_center_m") or sel["centroid_world_m"]
     top_z = float(sel["hi_world_m"][2])
     px = float(center[0]) + float(offset_xy[0])
@@ -6060,7 +6052,7 @@ def policy_dual_handoff_phone(d: GoalPolicy) -> tuple[bool, str]:
     shared handoff pose, right clamps the opposite long-axis half, left
     releases and retreats, then right reorients and places the phone
     screen-up on the observed mat target frame."""
-    from ..mathutil import quat_to_mat, mat_to_quat, quat_normalize, approach_quat
+    from ..mathutil import quat_to_mat, mat_to_quat, quat_normalize
     _prewarm_dual_reference(d)
     cams = ["cam_overhead", "cam_oblique", "cam_corner_close",
             "cam_robot_pov", "cam_robot_pov_left", "cam_robot_pov_right"]
@@ -6103,8 +6095,8 @@ def policy_dual_handoff_phone(d: GoalPolicy) -> tuple[bool, str]:
     handoff_bottom_z = plane + 0.100
     # Left gripper contact point is 15 mm toward the blue (left) end of the
     # phone, so the right gripper has a clear opposite half at handoff.
-    lx_axis = axis[0]
-    lx = np.array([axis[0], axis[1], 0.0], dtype=float)
+    axis[0]
+    np.array([axis[0], axis[1], 0.0], dtype=float)
     yaw_l = yaw_deg
     yaw_r = ((yaw_deg + 180.0 + 180.0) % 360.0) - 180.0
     ori_l = {"approach_pitch_deg": 135.0, "approach_yaw_deg": round(float(yaw_l), 2)}
@@ -6289,7 +6281,7 @@ def policy_dual_handoff_nvme(d: GoalPolicy) -> tuple[bool, str]:
     long-axis half, left releases and retreats, right verifies the held drive,
     rotates it to present the USB-C port toward the hub, places it label-up on
     the bench, releases, and inserts the marked USB-C cable into the port."""
-    from ..mathutil import quat_to_mat, mat_to_quat, quat_normalize, approach_quat
+    from ..mathutil import quat_to_mat, mat_to_quat, quat_normalize
     _prewarm_dual_reference(d)
     cams = ["cam_overhead", "cam_oblique", "cam_corner_close",
             "cam_robot_pov", "cam_robot_pov_left", "cam_robot_pov_right"]

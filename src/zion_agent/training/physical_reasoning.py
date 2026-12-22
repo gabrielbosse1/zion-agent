@@ -30,7 +30,6 @@ from typing import Any
 import numpy as np
 
 from ..agent.prompt_files import load_prompt
-from ..mathutil import quat_to_mat
 from .qwen35_chat import _extract_json_objects
 
 PHYSICAL_SCHEMA = "zion_agent.physical_qa.v1"

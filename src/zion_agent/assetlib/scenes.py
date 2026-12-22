@@ -246,15 +246,13 @@ def place_objects(table_id: str, table_meta: dict[str, Any],
     without overlaps, inside the top boundary and avoiding raised features.
     """
     d = table_meta["dimensions_m"]
-    L, W, H = float(d["length"]), float(d["width"]), float(d["height"])
+    L, W, _H = float(d["length"]), float(d["width"]), float(d["height"])
     shape = table_meta.get("shape", "rounded_rect")
     corner_r = 0.0
     if shape == "curved_cutout":
-        import json
         # cutout radius stored in specs; fall back to 0.22
         corner_r = 0.22
         # read actual from asset description? specs holds it; use 0.22 default
-        from pathlib import Path
         spec_path = catalog.REPO_ROOT / "scripts" / "assets" / "specs.py"
         try:
             import sys as _sys

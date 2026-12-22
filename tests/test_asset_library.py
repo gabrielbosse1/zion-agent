@@ -11,7 +11,7 @@ import pytest
 
 os.environ.setdefault("MUJOCO_GL", "egl")
 
-from zion_agent.assetlib import catalog, rooms, scenes, validation  # noqa: E402
+from zion_agent.assetlib import catalog, rooms, scenes  # noqa: E402
 
 
 def _load(path: Path) -> dict:

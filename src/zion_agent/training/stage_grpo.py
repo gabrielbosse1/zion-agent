@@ -13,28 +13,28 @@ from __future__ import annotations
 
 import json
 import math
-import random
 import time
-from dataclasses import asdict, dataclass, field
-from pathlib import Path
 from typing import Any, Callable
 
+from ..perception.base import SegmentationProvider
+from ..rng import derive_seed, seed_torch
+from .checkpointing import CheckpointError
 from .evaluation import (
-    EvalCase,
     detect_reward_hacking,
     experiment_fingerprint,
-    regression_gate,
     save_metrics,
     training_stability_metrics,
 )
-from .lora_adapter import ReferenceAdapter, adapter_state_dict, load_adapter_state_dict, trainable_parameters
+from .lora_adapter import ReferenceAdapter, trainable_parameters
 from .prompt_variation import PromptVariationStore
-from .qwen35_chat import parse_qwen35_tool_calls_with_errors, render_qwen35_chat, select_relevant_tools
+from .qwen35_chat import parse_qwen35_tool_calls_with_errors, policy_tools, render_qwen35_chat
 from .qwen35_collator import Qwen35LossMaskedCollator
 from .qwen35_model import LoadedQwen35, load_qwen35_model
-from .rewards import compute_grpo_group_advantages, compute_grpo_rewards
+from .rewards import compute_grpo_rewards
+from .settings import GRPOConfig
 from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
-from .tool_env import DEFAULT_GRPO_TASKS, ToolTaskEnvironment
+from .tool_env import ToolTaskEnvironment
+from .trainer_base import StageTrainer, generation_mode
 
 
 class GRPOTrainingError(Exception):
@@ -48,54 +48,6 @@ class GRPOTrainingError(Exception):
 
     def to_dict(self) -> dict[str, Any]:
         return {"code": self.code, "message": self.message, "details": self.details}
-
-
-@dataclass
-class GRPOConfig:
-    """Stage 2 GRPO hyperparameters."""
-
-    output_dir: str = "outputs/stage2_grpo"
-    max_steps: int = 20
-    group_size: int = 4
-    tasks: list[str] = field(default_factory=lambda: list(DEFAULT_GRPO_TASKS[:6]))
-    robots: list[str] = field(default_factory=lambda: ["rebot_b601_rs"])
-    languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
-    max_turns: int = 8
-    max_new_tokens: int = 192
-    max_prompt_tokens: int = 4096
-    max_tools: int = 18
-    learning_rate: float = 2e-5
-    weight_decay: float = 0.01
-    grad_clip: float = 1.0
-    clip_eps: float = 0.2
-    kl_coef: float = 0.02
-    entropy_coef: float = 0.005
-    replay_weight: float = 0.1
-    replay_every: int = 1
-    epochs_per_group: int = 2
-    temperature: float = 0.8
-    top_p: float = 0.95
-    seed: int = 3407
-    save_every: int = 5
-    eval_every: int = 5
-    log_every: int = 1
-    max_eval_cases: int = 48
-    eval_max_new_tokens: int = 64
-    enable_thinking: bool = False
-    randomize_objects: bool = True
-    randomization_m: float = 0.015
-    render_width: int = 160
-    render_height: int = 120
-    resume_from: str = ""
-    regression_gate: bool = True
-    regression_thresholds: dict[str, float] = field(default_factory=dict)
-    stop_on_kl_spike: bool = True
-    max_kl_spike: float = 0.5
-    reward_weights: dict[str, float] = field(default_factory=dict)
-    extra: dict[str, Any] = field(default_factory=dict)
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
 
 
 # --------------------------------------------------------------------------- #
@@ -225,30 +177,8 @@ def _generate_text(loaded: LoadedQwen35, prompt_text: str, *, max_new_tokens: in
             torch.manual_seed(int(seed))
     else:
         kwargs.update(do_sample=False)
-    was_training = model.training
-    gc_was = bool(getattr(model, "is_gradient_checkpointing", False))
-    old_use_cache = getattr(getattr(model, "config", None), "use_cache", None)
-    model.eval()
-    try:
-        if gc_was:
-            try:
-                model.gradient_checkpointing_disable()
-            except Exception:
-                pass
-        if getattr(model, "config", None) is not None:
-            model.config.use_cache = True
-        with torch.no_grad():
-            gen = model.generate(input_ids=input_ids, attention_mask=attention, **kwargs)
-    finally:
-        if getattr(model, "config", None) is not None and old_use_cache is not None:
-            model.config.use_cache = old_use_cache
-        if gc_was:
-            try:
-                model.gradient_checkpointing_enable()
-            except Exception:
-                pass
-        if was_training:
-            model.train()
+    with generation_mode(model), torch.no_grad():
+        gen = model.generate(input_ids=input_ids, attention_mask=attention, **kwargs)
     new_ids = gen[0, input_ids.shape[1]:].tolist()
     text = tok.decode(new_ids, skip_special_tokens=True).strip()
     return text, input_ids[0].tolist(), new_ids
@@ -273,7 +203,7 @@ def _render_with_budget(
         raise GRPOTrainingError(
             "prompt_too_long",
             f"Base prompt length {len(ids)} exceeds max_prompt_tokens={max_prompt_tokens}; "
-            "reduce max_tools or raise max_prompt_tokens explicitly.",
+            "raise max_prompt_tokens.",
         )
     head = messages[:2]
     tail = messages[2:]
@@ -296,7 +226,7 @@ def _render_with_budget(
     raise GRPOTrainingError(
         "prompt_too_long",
         f"Prompt still exceeds max_prompt_tokens={max_prompt_tokens} after trimming turns; "
-        "reduce max_tools or raise max_prompt_tokens explicitly.",
+        "raise max_prompt_tokens.",
     )
 
 
@@ -307,12 +237,12 @@ def collect_grpo_rollout(
     task_id: str,
     robot_model: str = "rebot_b601_rs",
     seed: int = 1000,
+    sampling_seed: int = 1000,
     language: str = "en",
     variation_index: int = 0,
     max_turns: int = 8,
     max_new_tokens: int = 192,
     max_prompt_tokens: int = 4096,
-    max_tools: int = 16,
     temperature: float = 0.8,
     top_p: float = 0.95,
     enable_thinking: bool = False,
@@ -320,16 +250,19 @@ def collect_grpo_rollout(
     randomization_m: float = 0.015,
     reward_weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Run one policy rollout in the production tool environment."""
+    """Run one policy rollout in the production tool environment.
+
+    ``seed`` fixes the scene; ``sampling_seed`` fixes the generated tokens. Members of one
+    GRPO group share the first and differ in the second, otherwise their rewards would
+    compare different problems.
+    """
     reset = env.reset(
         task_id=task_id, robot_model=robot_model, seed=int(seed),
         language=language, variation_index=variation_index,
         randomize_objects=randomize_objects, randomization_m=randomization_m,
     )
     messages = _prompt_messages(reset)
-    tools = select_relevant_tools(reset.get("tools") or [], [], max_tools=max_tools,
-                                  max_description_chars=60, strip_param_descriptions=True,
-                                  ultra_compact=True)
+    tools = policy_tools(reset["tools"])
     tool_trace: list[dict[str, Any]] = []
     segments: list[dict[str, Any]] = []
     generated_texts: list[str] = []
@@ -342,7 +275,7 @@ def collect_grpo_rollout(
         )
         text, prompt_ids2, completion_ids = _generate_text(
             loaded, prompt_text, max_new_tokens=max_new_tokens,
-            temperature=temperature, top_p=top_p, seed=int(seed) + turn * 7919,
+            temperature=temperature, top_p=top_p, seed=derive_seed(sampling_seed, "turn", turn),
         )
         generated_texts.append(text)
         segments.append({
@@ -408,8 +341,8 @@ def collect_grpo_rollout(
 # --------------------------------------------------------------------------- #
 
 def _forward_logprobs(model: Any, input_ids: Any, completion_len: int, *,
-                      requires_grad: bool = False) -> tuple[Any, Any]:
-    """Return per-token completion logprobs and entropy using logits slicing."""
+                      temperature: float = 1.0, requires_grad: bool = False) -> tuple[Any, Any]:
+    """Return per-token completion logprobs and entropy of the sampling distribution."""
     import torch
 
     if completion_len <= 0:
@@ -424,7 +357,7 @@ def _forward_logprobs(model: Any, input_ids: Any, completion_len: int, *,
         # for completion tokens starting at position p = total - completion_len;
         # predictions come from positions p-1 .. total-2, i.e. first
         # completion_len rows of the slice.
-        pred_logits = logits[:, :completion_len, :].float()
+        pred_logits = logits[:, :completion_len, :].float() / max(float(temperature), 1e-3)
         targets = input_ids[:, -completion_len:]
         log_probs = torch.log_softmax(pred_logits, dim=-1)
         token_lp = log_probs.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
@@ -450,78 +383,43 @@ def _segment_tensors(loaded: LoadedQwen35, segment: dict[str, Any], device: Any)
 
 
 def _recompute_logprobs(loaded: LoadedQwen35, segments: list[dict[str, Any]],
-                        *, requires_grad: bool = False) -> list[dict[str, Any]]:
+                        *, temperature: float = 1.0, requires_grad: bool = False) -> list[dict[str, Any]]:
     device = next(loaded.model.parameters()).device
     out = []
     for seg in segments:
         ids, clen = _segment_tensors(loaded, seg, device)
-        token_lp, entropy = _forward_logprobs(loaded.model, ids, clen, requires_grad=requires_grad)
+        token_lp, entropy = _forward_logprobs(loaded.model, ids, clen, temperature=temperature, requires_grad=requires_grad)
         out.append({"ids": ids, "clen": clen, "logp": token_lp, "entropy": entropy})
     return out
 
 
-class GRPOTrainer:
-    """Online GRPO trainer with reference KL, replay SFT and regression gates."""
+class GRPOTrainer(StageTrainer):
+    """Online GRPO trainer with reference KL, replay SFT and regression gates.
+
+    ``sam`` is the segmentation provider used inside the tool environment. Without it the
+    colour segmenter answers ``localize_object``, which is only acceptable in tests.
+    """
+
+    stage = "grpo"
 
     def __init__(self, config: GRPOConfig | dict[str, Any], *,
                  model_loader: Callable[..., LoadedQwen35] | None = None,
-                 eval_cases: list[EvalCase] | None = None,
-                 baseline_metrics: dict[str, Any] | None = None,
-                 eval_fn: Callable[[LoadedQwen35, list[EvalCase], int | None], dict[str, Any]] | None = None,
-                 env_factory: Callable[..., ToolTaskEnvironment] | None = None):
-        self.config = config if isinstance(config, GRPOConfig) else GRPOConfig(**dict(config))
+                 env_factory: Callable[..., ToolTaskEnvironment] | None = None,
+                 sam: SegmentationProvider | None = None, **shared: Any):
+        super().__init__(config if isinstance(config, GRPOConfig) else GRPOConfig(**config), **shared)
         self.model_loader = model_loader or load_qwen35_model
-        self.eval_cases = list(eval_cases or [])
-        self.baseline_metrics = dict(baseline_metrics or {})
-        self.eval_fn = eval_fn
         self.env_factory = env_factory
-        self.output_dir = Path(self.config.output_dir)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-        self.history: list[dict[str, Any]] = []
-        self.loaded: LoadedQwen35 | None = None
+        self.sam = sam
         self.reference: ReferenceAdapter | None = None
-        self.global_step = 0
-        self.best_metric = -1.0
-        self.stopped_early = False
-        self.stop_reason = ""
-        self._optimizer: Any = None
 
-    def _save_checkpoint(self, name: str) -> Path:
-        import torch
+    def _extra_state(self) -> dict[str, Any]:
+        return {"reference": self.reference.state if self.reference else None}
 
-        ckpt = self.output_dir / "checkpoints" / name
-        ckpt.mkdir(parents=True, exist_ok=True)
-        if self.loaded is not None:
-            ad = adapter_state_dict(self.loaded.model)
-            if ad:
-                torch.save(ad, ckpt / "adapter_state.pt")
-            else:
-                self.loaded.model.save_pretrained(str(ckpt / "model"))
-            try:
-                self.loaded.processor.save_pretrained(str(ckpt / "processor"))
-            except Exception:
-                pass
-        if self._optimizer is not None:
-            torch.save(self._optimizer.state_dict(), ckpt / "optimizer.pt")
-        state = {"global_step": self.global_step, "config": self.config.to_dict(),
-                 "best_metric": self.best_metric, "history": self.history[-30:]}
-        (ckpt / "trainer_state.json").write_text(json.dumps(state, indent=2, default=str), encoding="utf-8")
-        return ckpt
-
-    def _load_checkpoint(self, path: str | Path) -> None:
-        import torch
-
-        ckpt = Path(path)
-        state = json.loads((ckpt / "trainer_state.json").read_text(encoding="utf-8"))
-        self.global_step = int(state.get("global_step", 0))
-        self.best_metric = float(state.get("best_metric", -1.0))
-        self.history = list(state.get("history") or [])
-        if self.loaded is not None and (ckpt / "adapter_state.pt").is_file():
-            load_adapter_state_dict(self.loaded.model,
-                                    torch.load(ckpt / "adapter_state.pt", map_location="cpu", weights_only=False))
-        if self._optimizer is not None and (ckpt / "optimizer.pt").is_file():
-            self._optimizer.load_state_dict(
-                torch.load(ckpt / "optimizer.pt", map_location="cpu", weights_only=False))
+    def _load_extra_state(self, state: dict[str, Any]) -> None:
+        if self.reference is not None:
+            if state["reference"] is None:
+                raise CheckpointError("checkpoint has no reference policy but kl_coef > 0")
+            self.reference.state = state["reference"]
 
     def _make_env(self, variation_store: PromptVariationStore | None) -> ToolTaskEnvironment:
         if self.env_factory is not None:
@@ -530,6 +428,7 @@ class GRPOTrainer:
             self.config.tasks[0], robot_model=self.config.robots[0],
             variation_store=variation_store, data_dir=self.output_dir / "env",
             render_width=self.config.render_width, render_height=self.config.render_height,
+            sam=self.sam,
         )
 
     def _grpo_update(self, rollouts: list[dict[str, Any]], collator: Qwen35LossMaskedCollator,
@@ -547,31 +446,37 @@ class GRPOTrainer:
         if not all_segments:
             return {"skipped": True, "reason": "no_generated_tokens", "loss": 0.0, "kl": 0.0, "entropy": 0.0}
         # Old policy log-probs (collection policy).
-        old = _recompute_logprobs(self.loaded, [x["segment"] for x in all_segments], requires_grad=False)
+        old = _recompute_logprobs(self.loaded, [x["segment"] for x in all_segments], temperature=self.config.temperature)
         ref_logp: list[Any] | None = None
         if self.reference is not None and self.config.kl_coef > 0:
             live = self.reference.swap_in()
             try:
                 with torch.no_grad():
                     ref_vals = _recompute_logprobs(self.loaded, [x["segment"] for x in all_segments],
-                                                   requires_grad=False)
+                                                   temperature=self.config.temperature)
                     ref_logp = [v["logp"].detach().clone() for v in ref_vals]
             finally:
                 self.reference.swap_out(live)
         optim = self._optimizer
-        optim.zero_grad(set_to_none=True)
+        params = trainable_parameters(model)
         n = len(all_segments)
         total_loss = 0.0
         total_kl = 0.0
         total_ent = 0.0
         total_ratio = 0.0
         grad_norm = 0.0
-        for epoch in range(max(1, int(self.config.epochs_per_group))):
+        epochs = max(1, int(self.config.epochs_per_group))
+        replay_loss_val = 0.0
+        # One optimizer step per epoch: the ratio only moves away from 1, and clipping only
+        # matters, once the weights have changed since the rollouts were sampled.
+        for epoch in range(epochs):
+            optim.zero_grad(set_to_none=True)
             for i, item in enumerate(all_segments):
                 seg = item["segment"]
                 adv = float(item["advantage"])
                 ids, clen = _segment_tensors(self.loaded, seg, device)
-                token_lp, entropy = _forward_logprobs(model, ids, clen, requires_grad=True)
+                token_lp, entropy = _forward_logprobs(
+                    model, ids, clen, temperature=self.config.temperature, requires_grad=True)
                 old_lp = old[i]["logp"].detach().to(device)
                 log_ratio = (token_lp - old_lp).clamp(-20.0, 20.0)
                 ratio = log_ratio.exp()
@@ -588,31 +493,19 @@ class GRPOTrainer:
                     kl_val = kl_tokens.mean()
                 ent_val = entropy.mean()
                 loss = pg_loss + self.config.kl_coef * kl_val - self.config.entropy_coef * ent_val
-                loss = loss / float(n * max(1, self.config.epochs_per_group))
-                loss.backward()
-                total_loss += float(loss.detach().cpu().item()) * n * max(1, self.config.epochs_per_group)
+                (loss / n).backward()
+                total_loss += float(loss.detach().cpu().item())
                 total_kl += float(kl_val.detach().cpu().item())
                 total_ent += float(ent_val.detach().cpu().item())
                 total_ratio += float(ratio.mean().detach().cpu().item())
-        # Optional Stage-1 replay SFT to prevent forgetting.
-        replay_loss_val = 0.0
-        if replay_samples and self.config.replay_weight > 0 and step_idx % max(1, self.config.replay_every) == 0:
-            idx = int(step_idx) % len(replay_samples)
-            batch = collator([replay_samples[idx]])
-            batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items() if k != "_unlocated"}
-            try:
-                from .stage_sft import _forward_loss
-                rl, _, _ = _forward_loss(model, batch)
-                if rl is not None and torch.isfinite(rl):
-                    (self.config.replay_weight * rl).backward()
-                    replay_loss_val = float(rl.detach().cpu().item())
-            except Exception as exc:
-                raise GRPOTrainingError("replay_failed", f"Stage-1 replay loss failed: {exc}") from exc
-        params = trainable_parameters(model)
-        gn = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
-        grad_norm = float(gn.detach().cpu().item() if hasattr(gn, "detach") else gn)
-        optim.step()
+            if epoch == 0 and replay_samples and self.config.replay_weight > 0 and (
+                    step_idx % max(1, int(self.config.replay_every)) == 0):
+                replay_loss_val = self._add_replay_gradient(collator, replay_samples[step_idx % len(replay_samples)])
+            norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
+            grad_norm = max(grad_norm, float(norm))
+            optim.step()
         optim.zero_grad(set_to_none=True)
+        n *= epochs
         return {
             "loss": round(total_loss / max(1, n), 5),
             "kl": round(total_kl / max(1, n), 5),
@@ -620,8 +513,23 @@ class GRPOTrainer:
             "ratio_mean": round(total_ratio / max(1, n), 5),
             "replay_loss": round(replay_loss_val, 5),
             "grad_norm": grad_norm,
-            "segments": n,
+            "segments": len(all_segments),
         }
+
+    def _add_replay_gradient(self, collator: Qwen35LossMaskedCollator, sample: dict[str, Any]) -> float:
+        """Add the gradient of one Stage-1 sample so GRPO does not forget the tool format."""
+        import torch
+
+        from .stage_sft import _forward_loss
+
+        device = next(self.loaded.model.parameters()).device
+        batch = {k: (v.to(device) if hasattr(v, "to") else v)
+                 for k, v in collator([sample]).items() if k != "_unlocated"}
+        loss, _, _ = _forward_loss(self.loaded.model, batch)
+        if not torch.isfinite(loss):
+            raise GRPOTrainingError("replay_failed", "Stage-1 replay loss is not finite.")
+        (self.config.replay_weight * loss).backward()
+        return float(loss.detach())
 
     def fit(self, *, model_id: str = "Qwen/Qwen3.5-0.8B", revision: str | None = None,
             variation_store: PromptVariationStore | None = None,
@@ -634,16 +542,18 @@ class GRPOTrainer:
             raise GRPOTrainingError("no_tasks", "GRPO config has no tasks.")
         if self.config.group_size < 2:
             raise GRPOTrainingError("invalid_group_size", "GRPO group_size must be >= 2 for group advantages.")
-        torch.manual_seed(int(self.config.seed))
-        random.seed(int(self.config.seed))
+        seed = int(self.config.seed)
         self.loaded = self.model_loader(
             model_id, revision,
-            adapter_mode="lora", quantization="none", adapter_backend="internal",
-            lora_rank=16, lora_alpha=32.0, lora_dropout=0.05, include_vision=True,
-            train_linear_attention=True, dtype="auto", local_files_only=bool(local_files_only),
-            gradient_checkpointing=True, lora_seed=int(self.config.seed),
+            adapter_mode="lora", quantization="none",
+            # No dropout: it would change the probability ratios between identical weights.
+            lora_rank=self.config.lora_rank, lora_alpha=self.config.lora_alpha, lora_dropout=0.0,
+            include_vision=self.config.include_vision,
+            train_linear_attention=self.config.train_linear_attention, dtype="auto", local_files_only=bool(local_files_only),
+            gradient_checkpointing=True, lora_seed=derive_seed(seed, "adapter_init"),
             existing_adapter_state=existing_adapter_state,
         )
+        seed_torch(seed, "grpo")
         model = self.loaded.model
         model.train()
         params = trainable_parameters(model)
@@ -656,10 +566,9 @@ class GRPOTrainer:
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
         collator = Qwen35LossMaskedCollator(self.loaded.processor, tokenizer=self.loaded.tokenizer,
-                                            max_length=2048, include_images=False)
+                                            max_length=self.config.replay_max_length, include_images=False)
         env = self._make_env(variation_store)
         replay = list(replay_samples or [])
-        rng = random.Random(int(self.config.seed))
         rewards_hist: list[float] = []
         losses_hist: list[float] = []
         kl_hist: list[float] = []
@@ -673,15 +582,15 @@ class GRPOTrainer:
                 task_id = self.config.tasks[(step_idx - 1) % len(self.config.tasks)]
                 robot = self.config.robots[(step_idx - 1) % len(self.config.robots)]
                 language = self.config.languages[(step_idx - 1) % len(self.config.languages)]
-                base_seed = int(self.config.seed) + step_idx * 1009
+                scene_seed = derive_seed(seed, "grpo", step_idx, "scene")
                 rollouts: list[dict[str, Any]] = []
                 for g in range(int(self.config.group_size)):
                     rollout = collect_grpo_rollout(
                         env, self.loaded, task_id=task_id, robot_model=robot,
-                        seed=base_seed + g * 17, language=language,
-                        variation_index=(step_idx + g) % 3,
+                        seed=scene_seed, sampling_seed=derive_seed(seed, "grpo", step_idx, "sample", g),
+                        language=language, variation_index=step_idx,
                         max_turns=self.config.max_turns, max_new_tokens=self.config.max_new_tokens,
-                        max_prompt_tokens=self.config.max_prompt_tokens, max_tools=self.config.max_tools,
+                        max_prompt_tokens=self.config.max_prompt_tokens,
                         temperature=self.config.temperature, top_p=self.config.top_p,
                         enable_thinking=self.config.enable_thinking,
                         randomize_objects=self.config.randomize_objects,
@@ -720,70 +629,19 @@ class GRPOTrainer:
                 hacking = detect_reward_hacking(rollouts)
                 if hacking.get("reward_hacking_detected"):
                     entry["reward_hacking"] = hacking
-                if step_idx % max(1, int(self.config.save_every)) == 0:
-                    self._save_checkpoint(f"step_{step_idx:06d}")
                 if self.eval_cases and step_idx % max(1, int(self.config.eval_every)) == 0:
-                    gc_was = bool(getattr(model, "is_gradient_checkpointing", False))
-                    if gc_was:
-                        try:
-                            model.gradient_checkpointing_disable()
-                            if hasattr(model, "config"):
-                                model.config.use_cache = True
-                        except Exception:
-                            pass
-                    try:
-                        if self.eval_fn is None:
-                            from .evaluation import make_qwen35_generate_fn
-                            from .evaluation import evaluate_suite
-                            gen = make_qwen35_generate_fn(self.loaded, max_new_tokens=self.config.eval_max_new_tokens, temperature=0.0)
-                            model.eval()
-                            metrics = evaluate_suite(self.eval_cases, gen, max_cases=self.config.max_eval_cases)
-                            model.train()
-                        else:
-                            model.eval()
-                            metrics = self.eval_fn(self.loaded, self.eval_cases, self.config.max_eval_cases)
-                            model.train()
-                    finally:
-                        if gc_was:
-                            try:
-                                model.gradient_checkpointing_enable()
-                                if hasattr(model, "config"):
-                                    model.config.use_cache = False
-                            except Exception:
-                                pass
+                    metrics = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
                     metrics["training_stability"] = training_stability_metrics(
                         losses=losses_hist, kl_values=kl_hist, entropy_values=entropy_hist,
                         reward_values=rewards_hist, grad_norms=grad_hist, lr_values=lr_hist)
                     metrics["reward_hacking"] = hacking
-                    score = float(metrics.get("overall_accuracy", 0.0))
-                    if score > self.best_metric:
-                        self.best_metric = score
-                        self._save_checkpoint(f"best_step_{step_idx:06d}")
-                    gate = regression_gate(self.baseline_metrics, metrics,
-                                           thresholds=self.config.regression_thresholds) if (
-                        self.config.regression_gate and self.baseline_metrics) else {"ok": True, "regressions": []}
-                    if self.config.stop_on_kl_spike and (
-                        update.get("kl", 0.0) > self.config.max_kl_spike
-                        or (metrics.get("training_stability") or {}).get("kl_spike")):
-                        gate["ok"] = False
-                        gate.setdefault("regressions", []).append(
-                            {"metric": "kl", "value": update.get("kl"), "threshold": self.config.max_kl_spike,
-                             "reason": "kl_spike"})
-                    entry["eval"] = {k: v for k, v in metrics.items() if k not in ("per_case", "simulation")}
-                    entry["regression_gate"] = gate
-                    if not gate.get("ok"):
-                        self.stopped_early = True
-                        self.stop_reason = "regression_or_kl_gate"
-                        best = self.output_dir / "checkpoints" / f"best_step_{step_idx:06d}"
-                        if best.is_dir():
-                            try:
-                                self._load_checkpoint(best)
-                            except Exception:
-                                pass
-                        print(f"[GRPO] stopping at step {step_idx}: {gate.get('regressions')}")
+                    self._apply_gate(entry, metrics, float(metrics.get("overall_accuracy", 0.0)),
+                                     kl=float(update.get("kl", 0.0)))
+                if step_idx % max(1, int(self.config.save_every)) == 0 and step_idx < int(self.config.max_steps):
+                    self._save_checkpoint()
         finally:
             env.close()
-        final_ckpt = self._save_checkpoint(f"step_{self.global_step:06d}")
+        final_ckpt = self._finish()
         out = {
             "schema": "zion_agent.stage2_grpo_result.v1",
             "config": self.config.to_dict(),

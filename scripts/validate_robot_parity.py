@@ -74,7 +74,7 @@ def check_parity() -> dict[str, Any]:
         from zion_agent.sim.engine import MuJoCoEngine
         from zion_agent.robots.simulation import SimRobot
 
-        cfg = AppConfig()
+        AppConfig()
         engine = MuJoCoEngine("pick_place", width=160, height=120)
         try:
             engine_loaded = True

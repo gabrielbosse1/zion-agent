@@ -25,11 +25,11 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
-from .contracts import ALLOWED_THINK_MAX_CHARS, is_guarded_short_think
+from .contracts import ALLOWED_THINK_MAX_CHARS
 from ..agent.prompt_files import load_prompt
 from .physical_reasoning import PHYSICAL_SYSTEM_PROMPT, PHYSICAL_SCHEMA
 from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_variation
-from .qwen35_chat import select_relevant_tools
+from .qwen35_chat import POLICY_TOOLS, policy_tools
 
 SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
 
@@ -173,25 +173,13 @@ def _collect_image_refs(row: dict[str, Any], message_indices: set[int],
     return by_msg, refs
 
 
-def _used_tools(messages: Iterable[dict[str, Any]]) -> list[str]:
-    out: list[str] = []
-    for m in messages:
-        for c in m.get("tool_calls") or []:
-            if isinstance(c, dict) and c.get("name") and str(c["name"]) not in out:
-                out.append(str(c["name"]))
-    return out
-
-
 def build_decision_point_samples(
     row: dict[str, Any],
     *,
     variations: list[PromptVariant] | None = None,
     base_dir: str | Path | None = None,
     include_images: bool = False,
-    max_tools: int = 4,
-    max_tool_chars: int = 250,
     max_plan_chars: int = ALLOWED_THINK_MAX_CHARS,
-    max_context_messages: int = 4,
     train_tool_call_tags: bool = True,
 ) -> list[dict[str, Any]]:
     """Convert one full trajectory row into compact decision-point SFT samples."""
@@ -206,6 +194,7 @@ def build_decision_point_samples(
     samples: list[dict[str, Any]] = []
     assistant_indices = [i for i, m in enumerate(messages)
                          if str(m.get("role")) == "assistant" and (m.get("tool_calls") or [])]
+    tools = policy_tools(row["tools"])
     for order, idx in enumerate(assistant_indices):
         target = messages[idx]
         calls = [c for c in (target.get("tool_calls") or []) if isinstance(c, dict)]
@@ -227,7 +216,7 @@ def build_decision_point_samples(
                 rec["content"] = compact_user_message(str(m.get("content") or ""))
                 rec.pop("images", None)
             elif role == "tool":
-                rec["content"] = compact_tool_result(m.get("content"), max_chars=max_tool_chars)
+                rec["content"] = compact_tool_result(m.get("content"))
                 rec.pop("images", None)
             elif role == "assistant":
                 content = str(m.get("content") or "")
@@ -237,14 +226,6 @@ def build_decision_point_samples(
                     # Prior assistant calls are context, not targets (masked by builder).
                     pass
             context.append(rec)
-        # Limit context length while preserving system + user + the target assistant turn.
-        if len(context) > max_context_messages:
-            target_msg = context[-1]
-            head = context[:2] if len(context) >= 2 else context[:1]
-            middle = context[len(head):-1]
-            keep_mid = max(0, int(max_context_messages) - len(head) - 1)
-            tail = middle[-keep_mid:] if keep_mid > 0 else []
-            context = head + tail + [target_msg]
         # Apply prompt variation to user objective only.
         sample_meta: dict[str, Any] = {
             "source_sample_id": row_id,
@@ -274,22 +255,19 @@ def build_decision_point_samples(
                 sample_meta = sample_row["metadata"]
             except Exception:
                 variant = None
-        # Compact tool list: always include the target tools first, then used/core tools.
-        target_names = [str(c.get("name")) for c in valid_calls]
-        used = _used_tools(context)
-        ordered_used = target_names + [n for n in used if n not in target_names]
-        compact_tools = select_relevant_tools(row.get("tools") or [], ordered_used, max_tools=max_tools,
-                                              max_description_chars=100, strip_param_descriptions=True)
+        unknown = {str(c["name"]) for c in valid_calls} - set(POLICY_TOOLS)
+        if unknown:
+            raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")
         images_by_msg: dict[int, list[Any]] = {}
         image_refs: list[dict[str, Any]] = []
-        if include_images and len(context) == len(messages[: idx + 1]):
+        if include_images:
             image_msgs = {i for i, m in enumerate(context) if str(m.get("role")) in ("user", "tool")}
             images_by_msg, image_refs = _collect_image_refs(row, image_msgs, base_dir=base_dir, max_images=1)
         sample = {
             "schema": SFT_SAMPLE_SCHEMA,
             "sample_id": f"{row_id}__dp{idx}",
             "messages": context,
-            "tools": compact_tools,
+            "tools": tools,
             "images": image_refs,
             "images_by_message": images_by_msg,
             "metadata": sample_meta,
@@ -356,8 +334,6 @@ def build_sft_sample_set(
     auxiliary_ratio: float = 0.15,
     max_auxiliary: int = 400,
     seed: int = 3407,
-    max_tools: int = 4,
-    max_tool_chars: int = 250,
 ) -> dict[str, Any]:
     """Build the complete compact SFT sample set (decision points + variations + auxiliary)."""
     decision_samples: list[dict[str, Any]] = []
@@ -381,7 +357,6 @@ def build_sft_sample_set(
                                 for k in range(min(max(1, int(variants_per_task)), len(candidates)))]
         decision_samples.extend(build_decision_point_samples(
             r, variations=row_variants, base_dir=base_dir, include_images=include_images,
-            max_tools=max_tools, max_tool_chars=max_tool_chars,
         ))
     aux: list[dict[str, Any]] = []
     if physical_rows:

@@ -16,11 +16,11 @@ evaluation and are excluded from default observations.
 from __future__ import annotations
 
 import math
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 
-from ..mathutil import mat_to_quat, quat_mul, quat_to_mat
+from ..mathutil import quat_mul
 from .spaces import Box, DictSpace, Space
 from .tasks import (
     TaskSpec,

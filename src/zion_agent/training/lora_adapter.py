@@ -14,7 +14,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from .lora import build_peft_kwargs, resolve_lora_targets
+from .lora import resolve_lora_targets
 
 
 class AdapterError(Exception):
@@ -178,6 +178,8 @@ def inject_lora(
     if target_modules is None:
         resolved = resolve_lora_targets(module_names, include_vision=include_vision,
                                         train_linear_attention=train_linear_attention)
+        if not (resolved["language"] or resolved["linear_attention"]):
+            raise AdapterError("no_language_targets", "The model has no language modules to adapt.")
         names = list(resolved["target_modules"])
     else:
         names = [str(n) for n in target_modules]
@@ -284,19 +286,3 @@ class ReferenceAdapter:
 
     def update_from_model(self) -> None:
         self.state = adapter_state_dict(self.model)
-
-
-def adapter_config_from_stage(stage_cfg: dict[str, Any]) -> dict[str, Any]:
-    """Validate and normalize stage LoRA configuration using ``lora.py``."""
-    include_vision = bool(stage_cfg.get("include_vision", True))
-    train_linear_attention = bool(stage_cfg.get("train_linear_attention", True))
-    return {
-        "rank": int(stage_cfg.get("rank", 16)),
-        "alpha": float(stage_cfg.get("alpha", 32)),
-        "dropout": float(stage_cfg.get("dropout", 0.05)),
-        "include_vision": include_vision,
-        "train_linear_attention": train_linear_attention,
-        "weight_decay": float(stage_cfg.get("weight_decay", 0.01)),
-        "learning_rate": float(stage_cfg.get("learning_rate", 2e-4)),
-        "grad_clip": float(stage_cfg.get("grad_clip", 1.0)),
-    }

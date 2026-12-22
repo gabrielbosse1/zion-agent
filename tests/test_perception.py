@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
-import math
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,8 +13,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from zion_agent.config import AppConfig, PerceptionConfig
-from zion_agent.perception import remote as remote_mod
 from zion_agent.perception.base import (
     PerceptionError,
     SegmentationInstance,
@@ -24,7 +21,7 @@ from zion_agent.perception.base import (
     rle_decode,
     rle_encode,
 )
-from zion_agent.perception.fallback import FALLBACK_MODEL_ID, FallbackColorSegmenter
+from zion_agent.perception.fallback import FallbackColorSegmenter
 from zion_agent.perception.manager import PerceptionManager
 from zion_agent.perception.mock import MockSegmentationProvider, UnavailableSegmentationProvider
 from zion_agent.perception.overlay import depth_to_preview, render_overlay, results_table_rows

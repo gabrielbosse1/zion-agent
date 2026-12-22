@@ -23,7 +23,6 @@ is False.  The harness never fabricates reasoning.
 from __future__ import annotations
 
 import abc
-import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 

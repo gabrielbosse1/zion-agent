@@ -127,7 +127,7 @@ def material_xml(name: str, spec: dict[str, Any], tex_file: str | None = None,
     if spec.get("metallic"):
         attrs += ['specular="0.6"', 'shininess="0.55"', f'metallic="{metallic:g}"', f'roughness="{rough:g}"']
     else:
-        attrs += [f'metallic="0"', f'roughness="{rough:g}"']
+        attrs += ['metallic="0"', f'roughness="{rough:g}"']
     if spec.get("reflectance"):
         attrs.append(f'reflectance="{spec["reflectance"]:g}"')
     if spec.get("emissive"):

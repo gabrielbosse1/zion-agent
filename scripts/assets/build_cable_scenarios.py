@@ -160,7 +160,6 @@ def _resample(points: list[np.ndarray], seg_len: float) -> list[np.ndarray]:
     total = cum[-1]
     n = max(3, int(round(total / seg_len)))
     out = []
-    target = 0.0
     j = 0
     for i in range(n + 1):
         s = total * i / n
@@ -386,7 +385,7 @@ def _add_panel(
     pz = float(ports_sorted[0]["z"])
     # Top/bottom slabs relative to highest/lowest tunnel edges (assume aligned row with per-port ph).
     max_ph = max(float(p.get("tunnel_h", 0.0134)) for p in ports_sorted)
-    min_ph = min(float(p.get("tunnel_h", 0.0134)) for p in ports_sorted)
+    min(float(p.get("tunnel_h", 0.0134)) for p in ports_sorted)
     # Simpler robust construction: full slab minus individual tunnels using
     # horizontal strips at each unique y interval + top/bottom above row.
     # Tunnels all share row centre z; top/bottom slabs use max tunnel height.

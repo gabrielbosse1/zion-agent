@@ -29,7 +29,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from zion_agent.mathutil import quat_rotate, quat_to_mat
+from zion_agent.mathutil import quat_to_mat
 
 # Real asset local geometry (library/objects/motherboard_atx/object.xml and
 # library/objects/cpu_processor/object.xml).

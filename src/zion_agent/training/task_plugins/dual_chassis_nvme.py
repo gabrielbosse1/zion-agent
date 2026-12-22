@@ -261,7 +261,6 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
              init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Independently verify real PCB hold contacts/drift and real cable insertion geometry."""
     import mujoco
-    from zion_agent.mathutil import quat_rotate
     eng = app.engine
     model, data = eng.model, eng.data
     checks: list[dict[str, Any]] = []

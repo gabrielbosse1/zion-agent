@@ -23,7 +23,6 @@ from __future__ import annotations
 import abc
 import threading
 import time
-import uuid
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -287,7 +286,6 @@ def map_action_to_joint_targets(
     Raises:
         VLAError: when the action dimension cannot be mapped.
     """
-    import numpy as _np
     from ..robots.base import JOINT_NAMES as _JOINT_NAMES
 
     values = [float(v) for v in action]

@@ -4,13 +4,9 @@ import pytest
 
 from zion_agent.config import AppConfig
 from zion_agent.robots.base import (
-    GRIPPER_RAW_DEG_MAX,
-    HOME_POSE_DEG,
     JOINT_NAMES,
-    READY_POSE_DEG,
     Pose,
     RobotError,
-    RobotState,
     normalize_joint_name,
     quat_to_euler,
 )

@@ -21,7 +21,6 @@ from zion_agent.perception.base import (
     SegmentationProvider,
     SegmentationResponse,
 )
-from zion_agent.perception.spatial import compute_spatial
 
 # Very small test-only vocabulary mapping prompt words to scene body names.
 _KEYWORDS: list[tuple[tuple[str, ...], str]] = [

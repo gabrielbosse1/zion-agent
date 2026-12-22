@@ -17,7 +17,7 @@ from typing import Iterable, Sequence
 
 import bmesh
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Vector
 
 
 # ---------------------------------------------------------------------------
@@ -223,8 +223,8 @@ def make_plate(name: str, length: float, width: float, height: float,
     otherwise it spans ``0..height`` (relative to ``location``).
     """
     outline = rounded_rect_outline(length, width, corner_radius, corner_segments)
-    z0 = 0.0 if center_z is None else center_z - height / 2.0
-    loc = (location[0], location[1], location[2] + (center_z or 0.0))
+    0.0 if center_z is None else center_z - height / 2.0
+    (location[0], location[1], location[2] + (center_z or 0.0))
     obj = make_prism(name, outline, height, z0=0.0 if center_z is None else center_z - height / 2.0,
                      location=(location[0], location[1], location[2]),
                      bevel=bevel, material=material)

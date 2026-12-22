@@ -29,13 +29,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from ..agent.prompts import SYSTEM_PROMPT
 from ..events import json_dumps
 from ..llm.base import LLMError, LLMMessage
-from ..tools.base import ToolContext, ToolResult
+from ..tools.base import ToolResult
 from .attempt_recorder import AttemptRecorder
 from .interaction import POVSession
-from .scenarios import ScenarioDefinition, get_scenario, list_scenarios, register_scenario
+from .scenarios import ScenarioDefinition, get_scenario
 
 _CLASS_RANK = {
     "success": 4,
@@ -348,10 +347,10 @@ class AutonomousTester:
         try:
             try:
                 session.start(scenario.objective)
-            except Exception as exc:
+            except Exception:
                 raise
             max_it = int(max_iterations or getattr(app.config.llm, "max_agent_iterations", 25))
-            active_provider = self._llm_provider(provider)
+            self._llm_provider(provider)
             old_provider = app.llm.provider
             saved_usage = {
                 "usage": app.llm.usage, "calls": app.llm.calls, "failures": app.llm.failures,

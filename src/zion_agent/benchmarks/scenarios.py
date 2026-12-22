@@ -26,14 +26,13 @@ scenarios report ``ran=False`` with the reason instead of fabricating success.
 
 from __future__ import annotations
 
-import math
 import time
 from typing import Any
 
 import numpy as np
 
 from ..robots.base import READY_POSE_DEG
-from ..vla.demonstration import ORIENTATION_CANDIDATES, _tilt_quat
+from ..vla.demonstration import ORIENTATION_CANDIDATES
 
 # Objects in each scene with prompts a user would naturally use (evaluation ground truth).
 SCENE_OBJECTS: dict[str, list[tuple[str, str]]] = {

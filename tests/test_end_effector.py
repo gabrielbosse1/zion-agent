@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 
 import numpy as np
 import pytest
@@ -191,7 +190,7 @@ def test_move_relative_keeps_orientation_and_supports_rotation_deltas(sim_app):
     assert r2.ok and r2.data["reached"] and r2.data["orientation"]["mode"] == "relative_euler_delta"
     d = r2.data["orientation"]
     assert d["delta_rpy_deg"] == [0.0, 10.0, 0.0]
-    p0 = app.call_tool("solve_ik", {"x": 0.31, "y": -0.04, "z": 0.27, "keep_orientation": False}).ok if False else True
+    app.call_tool("solve_ik", {"x": 0.31, "y": -0.04, "z": 0.27, "keep_orientation": False}).ok if False else True
     # approach direction before/after: pitch increases by 10 degrees (steeper toward the table)
     from zion_agent.mathutil import approach_angles_from_direction
 

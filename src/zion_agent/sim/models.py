@@ -31,7 +31,6 @@ from .menagerie import (
     MenagerieError,
     ensure_model_assets,
     get_catalog_info,
-    local_model_dir,
 )
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -191,14 +190,11 @@ _B601_ARM = (
 from ..robots.rebot_b601_config import (  # noqa: E402 - light constants only
     EFFECTIVE_LIMITS_DEG as _B601_EFFECTIVE_LIMITS,
     HOME_POSE_DEG as _B601_HOME,
-    JOINT_DIRECTIONS as _B601_DIRECTIONS,
     JOINT_NAMES as _B601_JOINT_NAMES,
     MJCF_ACTUATOR_MAP as _B601_ACTUATORS,
     MJCF_JOINT_MAP as _B601_JOINTS,
     READY_POSE_DEG as _B601_READY,
     WORKSPACE as _B601_WORKSPACE,
-    lerobot_config_dict as _b601_lerobot_config,
-    model_files_report as _b601_model_files,
 )
 
 REBOT_B601_MODEL = RobotModelSpec(

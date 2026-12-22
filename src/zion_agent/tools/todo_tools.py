@@ -9,7 +9,7 @@ from .base import Tool, ToolContext, ToolError, prop, tool_schema
 
 
 def _handle(ctx: ToolContext, action: str, fn, *args: Any, **kwargs: Any) -> dict[str, Any]:
-    todos = ctx.require_todos()
+    ctx.require_todos()
     try:
         result = fn(*args, **kwargs)
     except TodoError as exc:

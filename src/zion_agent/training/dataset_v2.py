@@ -15,8 +15,6 @@ import hashlib
 import json
 import math
 import re
-import shutil
-import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -571,7 +569,7 @@ class TaskRunner:
             analysis = analyze_depth_grid(image_path, depth_data)
             result.analysis = {k: v for k, v in analysis.items() if k != "components"}
             from .goals_v2 import goal_for_task, has_goal_policy
-            goal_name = goal_for_task(self.task_id)
+            goal_for_task(self.task_id)
             custom_goal = bool(has_goal_policy(self.task_id))
             target = select_target(analysis, task["selector"])
             if custom_goal:
@@ -803,7 +801,7 @@ class TaskRunner:
                                                 "max_force_n": round(max(2.5, force_n + 1.2), 2),
                                                 "step_m": 0.003, "step_duration_s": 0.04, "timeout_s": 12.0}),
                     ], "Advance downward in guarded steps and stop/back off at the bounded contact force.")
-                    sd = res[0].get("data") or {}
+                    res[0].get("data") or {}
                     if not _result_ok(res[0]):
                         result.failure_reason = "contact_press_failed"
                         result.turns = self._turn_records(session)

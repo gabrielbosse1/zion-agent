@@ -112,7 +112,7 @@ class Scene:
         root = self.root
         ET.SubElement(root, "include", {"file": ROBOT_INCLUDE})
         rb = self.rb
-        H = self.room_params["dimensions_m"]["height"]
+        self.room_params["dimensions_m"]["height"]
         ET.SubElement(root, "compiler", {
             "angle": "radian", "meshdir": "rebot_rs/meshes",
             "texturedir": "../../../../library",
@@ -432,7 +432,6 @@ def build_connector_objects(sc: "Scene") -> None:
     port_z = 0.110
     pw, ph = 0.026, 0.018          # port opening width (Y) x height (Z) in metres
     port_depth_back_x = 0.014      # collision tunnel floor/back plane
-    front_plane_x = -0.005         # outer bezel collision plane
 
     # Physics: compound chassis with a protruding self-centring funnel and a
     # snug RJ45 retention tunnel right at the front face.  The funnel guides a
@@ -766,7 +765,6 @@ def add_sorting_objects(sc: "Scene") -> None:
     for zname, mat, cy in (("red", "app_zone_red", -0.160),
                             ("blue", "app_zone_blue", 0.000),
                             ("yellow", "app_zone_yellow", 0.160)):
-        cx = 0.49
         for side, pos, size in (
             ("n", f"0.49 {cy - 0.040} 0.1015", "0.040 0.003 0.001"),
             ("s", f"0.49 {cy + 0.040} 0.1015", "0.040 0.003 0.001"),

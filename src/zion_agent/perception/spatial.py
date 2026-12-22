@@ -26,7 +26,6 @@ from typing import Any
 
 import numpy as np
 
-from ..mathutil import quat_rotate
 from .base import SegmentationInstance, rle_decode
 
 _MAX_SAMPLES = 4000

@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from zion_agent.perception.base import rle_encode
 
 pytest.importorskip("PyQt6")
 pytest.importorskip("pytestqt")

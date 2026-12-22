@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from helpers import GroundTruthSegmentationProvider
-from zion_agent.benchmarks.runner import render_markdown, run_benchmarks, write_reports
+from zion_agent.benchmarks.runner import render_markdown, run_benchmarks
 from zion_agent.benchmarks.scenarios import (
     ALL_SCENARIOS,
     scenario_basic_manipulation,

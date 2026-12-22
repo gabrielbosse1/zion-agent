@@ -30,7 +30,7 @@ import os
 import shutil
 import tempfile
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -564,7 +564,7 @@ def model_manifest(model_dir: str | Path) -> dict[str, Any]:
 def ensure_model_assets(model_id: str, *, allow_fetch: bool = True, ref: str | None = None,
                         cache_dir: str | Path | None = None) -> Path:
     """Return the local directory for ``model_id``, fetching only that robot if needed."""
-    info = get_catalog_info(model_id)
+    get_catalog_info(model_id)
     local = local_model_dir(model_id, ref=ref)
     if local is not None:
         return local

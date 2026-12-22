@@ -50,7 +50,6 @@ from .widgets import (
     card,
     code_view,
     fmt_ts,
-    fmt_duration,
     json_pretty,
     muted,
     pill,
@@ -579,7 +578,7 @@ class LiveSimView(QWidget):
         robot = getattr(self.app, "robot", None)
         arms = self.app.list_arms() if hasattr(self.app, "list_arms") else []
         snap = self.app.simulation_snapshot() if hasattr(self.app, "simulation_snapshot") else {}
-        any_connected = any(a.get("connected") for a in arms) or bool(getattr(robot, "is_connected", False))
+        any(a.get("connected") for a in arms) or bool(getattr(robot, "is_connected", False))
         if robot is None and not arms:
             set_pill(self.sim_status_pill, "NO ROBOT", "warnPill")
             self.scene_label.setText("")
@@ -773,7 +772,6 @@ class LiveSimView(QWidget):
         previous scene/reset are deliberately excluded: they belong to a
         different simulation instance/state and would desync the Observer tab.
         """
-        import os
         from pathlib import Path
 
         entries: list[tuple[float, str, str]] = []

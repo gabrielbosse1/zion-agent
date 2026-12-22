@@ -40,7 +40,7 @@ from ..events import Event, json_dumps
 from ..llm.base import LLMMessage, LLMResponse, LLMToolCall, LLMUsage
 from ..llm.normalize import normalize_tool_schemas
 from ..context import estimate_tokens
-from ..tools.base import ToolContext, ToolError, ToolResult
+from ..tools.base import ToolContext, ToolResult
 
 _INSPECTABLE_TOOLS = {
     "get_image", "get_depth_map", "localize_object", "get_segmentation_overlay", "probe_geometry",

@@ -1,80 +1,12 @@
-"""Qwen 3.5 model/checkpoint loading, architecture verification and candidates.
-
-Investigation summary (full details in ``docs/training/three_stage_pipeline_research.md``):
-
-* ``Qwen/Qwen3.5-0.8B`` (post-trained, conversational, tool-capable, thinking and
-  non-thinking modes, multimodal, Apache-2.0) is the default starting point.
-* ``Qwen/Qwen3.5-0.8B-Base`` is the pretrained-only sibling; its control tokens
-  are trained for LoRA chat templates, but it lacks post-trained tool/agentic
-  behavior.  It is supported as an explicit configurable alternative for
-  from-scratch domain SFT experiments.
-* ``qvac/VisionPsy2-850M`` is a third-party fine-tune of Qwen3.5-0.8B with strong
-  vision benchmarks and a non-thinking template; it is supported as an optional
-  alternative but is not the default because its template/model behavior is
-  non-thinking and its provenance/benchmarks are in-house rather than Qwen's
-  official post-trained agentic checkpoint.
-* Other 0.8B-family Hub entries are mostly GGUF/quantized/uncensored/task-specific
-  derivatives; they are not suitable as training foundations here.
-"""
+"""Load Qwen3.5 with a LoRA adapter, refusing any other architecture."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
 
-from .lora import build_peft_kwargs, resolve_lora_targets
-from .lora_adapter import AdapterError, LoRAReport, count_trainable, freeze_all, inject_lora, unfreeze_all
-
-QWEN35_08B = "Qwen/Qwen3.5-0.8B"
-QWEN35_08B_BASE = "Qwen/Qwen3.5-0.8B-Base"
-VISIONPSY2_850M = "qvac/VisionPsy2-850M"
-QWEN35_08B_REVISION = "2fc06364715b967f1860aea9cf38778875588b17"
-QWEN35_08B_BASE_REVISION = "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68"
-VISIONPSY2_REVISION = "f394118eec4441c9a3f3e282402778f550ca8241"
-
-MODEL_CANDIDATES: dict[str, dict[str, Any]] = {
-    QWEN35_08B: {
-        "label": "Qwen3.5-0.8B (post-trained)",
-        "revision": QWEN35_08B_REVISION,
-        "base_model": QWEN35_08B_BASE,
-        "license": "Apache-2.0",
-        "architecture": "Qwen3_5ForConditionalGeneration (24 layers, 18 Gated DeltaNet + 6 full attention, 1024 hidden, ViT)",
-        "thinking": "supported (enable_thinking); non-thinking default",
-        "tool_calling": "native XML tool-call chat template",
-        "multimodal": True,
-        "safetensors_bytes": 1746882752,
-        "recommended": True,
-        "why": "Best default: official post-trained agentic/tool-capable Qwen3.5 checkpoint with multimodal support, thinking mode, Apache-2.0 and stable 0.8B-family tool format.",
-        "caveats": "General benchmarks modest; needs domain specialization (this pipeline).",
-    },
-    QWEN35_08B_BASE: {
-        "label": "Qwen3.5-0.8B-Base (pretrained)",
-        "revision": QWEN35_08B_BASE_REVISION,
-        "license": "Apache-2.0",
-        "architecture": "same hybrid Gated DeltaNet/full-attention VLM backbone",
-        "thinking": "no post-trained tool/thinking behavior",
-        "tool_calling": "control tokens trained for chat template / LoRA-style PEFT, but no post-training",
-        "multimodal": True,
-        "safetensors_bytes": 1746882752,
-        "recommended": False,
-        "why": "Only if deliberately training from pretrained base; less suitable for multi-stage RL retention of tool/agentic behavior.",
-        "caveats": "Requires more SFT data to learn tool-call format and instruction following; higher forgetting risk.",
-    },
-    VISIONPSY2_850M: {
-        "label": "VisionPsy2-850M (third-party Qwen3.5-0.8B fine-tune)",
-        "revision": VISIONPSY2_REVISION,
-        "base_model": QWEN35_08B,
-        "license": "Apache-2.0",
-        "architecture": "Qwen3_5ForConditionalGeneration backbone fine-tuned for vision",
-        "thinking": "non-thinking template only",
-        "tool_calling": "uses Qwen XML format but template forces empty think block",
-        "multimodal": True,
-        "recommended": False,
-        "why": "Strong in-house vision/instruction benchmarks and better OCR/perception, but third-party non-thinking template and less official tool/agentic evidence; optional for vision-heavy experiments.",
-        "caveats": "Different EOS/template; benchmark claims are in-house; not the default for reasoning/tool RL.",
-    },
-}
-
+from .lora_adapter import count_trainable, inject_lora, load_adapter_state_dict, unfreeze_all
+from .settings import QWEN35_MODEL_ID, QWEN35_REVISION
 
 class ModelDependencyError(Exception):
     """Explicit dependency/loading error (never silently falls back)."""
@@ -114,8 +46,10 @@ class LoadedQwen35:
 def _resolve_dtype(torch: Any, name: str | None) -> Any:
     n = str(name or "auto").lower()
     if n in ("auto", ""):
-        return torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else (
-            torch.float16 if torch.cuda.is_available() else torch.float32)
+        # Without native bfloat16 (T4, CPU) use float32: 0.8B parameters fit, and float16
+        # gradients would need loss scaling.
+        native = torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False)
+        return torch.bfloat16 if native else torch.float32
     if n in ("bf16", "bfloat16"):
         return torch.bfloat16
     if n in ("fp16", "float16"):
@@ -156,12 +90,11 @@ def build_tiny_qwen35_model(*, vocab_size: int = 256, include_vision: bool = Tru
 
 
 def load_qwen35_model(
-    model_id: str = QWEN35_08B,
-    revision: str | None = None,
+    model_id: str = QWEN35_MODEL_ID,
+    revision: str | None = QWEN35_REVISION,
     *,
     adapter_mode: str = "lora",
     quantization: str = "none",
-    adapter_backend: str = "internal",
     lora_rank: int = 16,
     lora_alpha: float = 32.0,
     lora_dropout: float = 0.05,
@@ -197,8 +130,6 @@ def load_qwen35_model(
             "transformers_missing",
             "transformers is required (pip install 'transformers>=5.27').",
         ) from exc
-    if not revision and model_id in MODEL_CANDIDATES:
-        revision = MODEL_CANDIDATES[model_id].get("revision")
     if adapter_mode not in ("lora", "qlora", "full"):
         raise ValueError("adapter_mode must be lora, qlora or full")
     if quantization not in ("none", "4bit", "8bit"):
@@ -291,51 +222,24 @@ def load_qwen35_model(
 
     report: dict[str, Any] = {}
     if adapter_mode in ("lora", "qlora"):
-        if adapter_backend == "peft":
-            try:
-                from peft import LoraConfig, get_peft_model
-            except Exception as exc:
-                raise ModelDependencyError("peft_missing", "adapter_backend='peft' requires peft (pip install peft).") from exc
-            module_names = [n for n, _ in model.named_modules()]
-            bundle = build_peft_kwargs(module_names, config={
-                "r": int(lora_rank), "lora_alpha": int(lora_alpha),
-                "lora_dropout": float(lora_dropout), "include_vision": bool(include_vision),
-            }, include_vision=bool(include_vision), train_linear_attention=bool(train_linear_attention))
-            pk = dict(bundle["peft_kwargs"])
-            pk.pop("use_gradient_checkpointing", None)
-            pk.pop("max_seq_length", None)
-            pk.pop("random_state", None)
-            model = get_peft_model(model, LoraConfig(**pk))
-            report = {"backend": "peft", "rank": int(lora_rank), "alpha": float(lora_alpha),
-                      "dropout": float(lora_dropout), "resolved": bundle["resolved"],
-                      "trainable_parameters": count_trainable(model),
-                      "total_parameters": int(sum(p.numel() for p in model.parameters()))}
-        else:
-            model, lora_rep = inject_lora(
-                model, rank=int(lora_rank), alpha=float(lora_alpha), dropout=float(lora_dropout),
-                include_vision=bool(include_vision), train_linear_attention=bool(train_linear_attention),
-                seed=int(lora_seed),
-            )
-            report = lora_rep.to_dict()
-            if existing_adapter_state:
-                from .lora_adapter import load_adapter_state_dict
-                report["loaded_adapter_modules"] = load_adapter_state_dict(model, existing_adapter_state)
+        model, lora_rep = inject_lora(
+            model, rank=int(lora_rank), alpha=float(lora_alpha), dropout=float(lora_dropout),
+            include_vision=bool(include_vision), train_linear_attention=bool(train_linear_attention),
+            seed=int(lora_seed),
+        )
+        report = lora_rep.to_dict()
+        if existing_adapter_state:
+            restored = load_adapter_state_dict(model, existing_adapter_state)
+            if 2 * restored != len(existing_adapter_state) or restored != len(lora_rep.adapted_modules):
+                raise ModelDependencyError("adapter_mismatch", "The previous stage's adapter has other layers.")
     elif adapter_mode == "full":
         unfreeze_all(model)
         report = {"backend": "full", "trainable_parameters": count_trainable(model),
                   "total_parameters": int(sum(p.numel() for p in model.parameters()))}
     if gradient_checkpointing:
-        try:
-            model.gradient_checkpointing_enable()
-            if hasattr(model, "config"):
-                model.config.use_cache = False
-        except Exception:
-            pass
-    if hasattr(model, "enable_input_require_grads"):
-        try:
-            model.enable_input_require_grads()
-        except Exception:
-            pass
+        model.gradient_checkpointing_enable()
+        model.config.use_cache = False
+        model.enable_input_require_grads()
     device = str(next(model.parameters()).device)
     return LoadedQwen35(
         model=model, processor=processor, tokenizer=tokenizer, model_id=model_id,

@@ -167,7 +167,7 @@ def test_unconfigured_provider_is_infrastructure_failure_and_failure_preserved(m
 
 def test_classification_partial_inconclusive_safety_and_diagnosis(mock_app, clean_registry):
     app = mock_app
-    outcomes = iter(["partial_success", "failure"])
+    iter(["partial_success", "failure"])
     def verifier(ctx):
         out = "partial_success" if any(
             t.get("name") == "get_robot_state" and t.get("ok")

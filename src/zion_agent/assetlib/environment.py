@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 import random
 import xml.etree.ElementTree as ET
-from typing import Any, Callable, Sequence
+from typing import Any, Callable
 
 from . import lighting as L
 
@@ -322,7 +322,7 @@ def _add_wall_decor(wb: list[ET.Element], room: dict[str, Any], W: float, D: flo
 def _add_cabinet(wb: list[ET.Element], room: dict[str, Any], W: float, D: float,
                  rng: random.Random, idx: int) -> bool:
     """Low storage cabinet / workbench side cabinet against a free wall."""
-    H = float(room["dimensions_m"]["height"])
+    float(room["dimensions_m"]["height"])
     walls = ["front", "back", "left", "right"]
     rng.shuffle(walls)
     style = room.get("style", "")

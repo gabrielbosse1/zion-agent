@@ -470,8 +470,6 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
     shell_depth = float(np.dot(shell - port_front, inward))
 
     # Real opening/cavity bounds from the hollow charger collision boxes.
-    opening_half_tangent = 0.011
-    opening_half_vertical = 0.0095
     seated = bool(
         0.0050 <= tip_depth <= CHARGER_USBC_CAVITY_DEPTH_M + 0.0015 and
         abs(lateral_x) <= 0.0075 and abs(vertical) <= 0.0085 and
