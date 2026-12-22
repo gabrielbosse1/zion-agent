@@ -35,8 +35,100 @@ SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
 
 COMPACT_ROBOTICS_SYSTEM_PROMPT = load_prompt("qwen35").text
 
+_STATE = ("tcp_pose.position_m", "tcp_pose.euler_rpy_deg", "gripper_open_percent", "joint_positions_deg")
+_MOTION = (
+    "reached",
+    "code",
+    "message",
+    "error",
+    "clipped",
+    *(f"final_state.{k}" for k in _STATE),
+    "final_state.force_telemetry.contact_force_n",
+    "final_state.force_telemetry.overload",
+    "final_state.force_telemetry.slip",
+)
+_FORCE = (
+    "contact_force_n",
+    "left_force_n",
+    "right_force_n",
+    "peak_force_n",
+    "opening_percent",
+    "width_m",
+    "slip",
+    "overload",
+    "damage.damaged",
+)
+# The fields of each tool's result that the policy reads. Everything the next decision
+# needs must be here: a value the model never sees is a value it learns to invent.
+RESULT_FIELDS: dict[str, tuple[str, ...]] = {
+    "get_robot_capabilities": (
+        "capabilities.arm_dof",
+        "capabilities.arms",
+        "capabilities.cameras",
+        "capabilities.joints.*.limit_deg",
+        "capabilities.end_effector.max_width_m",
+        "capabilities.force_source",
+        "capabilities.workspace",
+        "arms",
+    ),
+    "get_robot_state": ("arm_id", *_STATE, "estop_latched", "effort.contact_force_n", "effort.width_m"),
+    "get_tcp_pose": ("position_m", "quaternion_wxyz", "euler_rpy_deg"),
+    "get_force_telemetry": _FORCE,
+    "get_image": ("camera", "width", "height"),
+    "inspect_multiview": ("views.*.camera",),
+    "get_depth_map": ("camera", "stats"),
+    "localize_object": (
+        "camera",
+        "instance_count",
+        "instances.*.label",
+        "instances.*.score",
+        "instances.*.centroid_px",
+        "instances.*.spatial.centroid_world_m",
+        "instances.*.spatial.extent_m",
+        "instances.*.spatial.yaw_deg",
+        "instances.*.grasp_suggestion.grasp_point_world_m",
+        "instances.*.grasp_suggestion.expected_width_m",
+        "spatial_note",
+    ),
+    "solve_ik": (
+        "converged",
+        "message",
+        "joint_positions_deg",
+        "collision_free",
+        "collisions",
+        "limit_margin_deg",
+        "near_singularity",
+        "position_error_m",
+    ),
+    "check_collision": ("collision_free", "collisions", "self_collisions", "object_contacts", "min_clearance_m"),
+    "move_to_pose": _MOTION,
+    "move_linear": _MOTION,
+    "move_relative": _MOTION,
+    "move_to_joints": _MOTION,
+    "move_home": _MOTION,
+    "rotate_tcp": _MOTION,
+    "set_gripper": _MOTION,
+    "servo_contact_move": (
+        "reason",
+        "contact_reached",
+        "backed_off",
+        "distance_moved_m",
+        "contact_force_n",
+        "final_tcp_pose.position_m",
+    ),
+    "grasp_object": (
+        "state",
+        "force_reached",
+        "contact_force_n",
+        "final_opening_percent",
+        "final_width_m",
+        "prediction_matches",
+        "confirmed",
+        "message",
+    ),
+}
+# Keys that only serve people or files; used for tools without an entry above.
 _DROP_KEYS = {
-    "llm_images",
     "saved_path",
     "source_image_path",
     "overlay_path",
@@ -48,99 +140,73 @@ _DROP_KEYS = {
     "raw",
     "debug",
     "media_files",
-    "source_menu",
-    "base64_length",
-    "data_omitted",
+    "llm_images",
+    "note",
+    "extra",
+    "depth_grid",
+    "samples",
+    "alternatives",
+    "motion_timing",
+    "end_effector_config",
 }
+_MAX_ITEMS = 8
 
 
-def _compact_value(value: Any, *, max_str: int = 180, max_list: int = 8, depth: int = 0) -> Any:
-    if depth > 6:
-        return "<depth>"
+def _round(value: Any) -> Any:
+    """Drop unread keys and round floats to what the sensors resolve (0.1 mm, 0.001 deg)."""
+    if isinstance(value, float):
+        return round(value, 4) + 0.0
     if isinstance(value, dict):
-        out: dict[str, Any] = {}
-        for k, v in value.items():
-            if str(k) in _DROP_KEYS:
-                if k == "depth_grid" and isinstance(v, dict):
-                    out[k] = {"rows": v.get("rows"), "cols": v.get("cols"), "values": "<omitted>"}
-                continue
-            if k == "depth_grid" and isinstance(v, dict):
-                out[k] = {"rows": v.get("rows"), "cols": v.get("cols"), "values": "<omitted>"}
-                continue
-            if k in ("intrinsics", "camera_pose") and isinstance(v, dict):
-                # Keep compact camera geometry (needed for spatial reasoning) but bound it.
-                out[k] = _compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1)
-                continue
-            out[k] = _compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1)
-        return out
-    if isinstance(value, list):
-        if len(value) > max_list:
-            return (
-                [_compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1) for v in value[: max_list // 2]]
-                + [f"<{len(value) - max_list} more items omitted>"]
-                + [
-                    _compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1)
-                    for v in value[-(max_list // 2) :]
-                ]
-            )
-        return [_compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1) for v in value]
-    if isinstance(value, str):
-        if len(value) > max_str:
-            return value[: max(0, max_str - 3)].rstrip() + "..."
-        return value
+        return {str(k): _round(v) for k, v in value.items() if str(k) not in _DROP_KEYS and v is not None}
+    if isinstance(value, (list, tuple)):
+        kept = [_round(v) for v in value[:_MAX_ITEMS]]
+        return kept + [f"{len(value) - _MAX_ITEMS} more"] if len(value) > _MAX_ITEMS else kept
     return value
 
 
-def compact_tool_result(content: Any, *, max_chars: int = 450) -> str:
-    """Compress a tool response JSON while preserving key observations/errors."""
-    if not isinstance(content, str):
-        content = str(content)
-    try:
-        parsed = json.loads(content)
-    except Exception:
-        return content if len(content) <= max_chars else content[: max_chars - 3].rstrip() + "..."
-    compact = _compact_value(parsed)
-    text = json.dumps(compact, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    if len(text) <= max_chars:
-        return text
-    # Progressive truncation: keep ok/error/tool and scalar data keys first.
-    if isinstance(compact, dict):
-        small: dict[str, Any] = {}
-        for k in ("ok", "tool", "error", "message", "state"):
-            if k in compact:
-                small[k] = compact[k]
-        data = compact.get("data")
-        if isinstance(data, dict):
-            keep: dict[str, Any] = {}
-            for k, v in data.items():
-                if isinstance(v, (int, float, bool, type(None))) or (isinstance(v, str) and len(v) <= 120):
-                    keep[k] = v
-            small["data"] = keep
-        text = json.dumps(small, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    return text if len(text) <= max_chars else text[: max_chars - 3].rstrip() + "..."
-
-
-def compact_user_message(content: str, *, max_chars: int = 1200) -> str:
-    """Keep the objective and a compact environment snapshot, dropping verbosity."""
-    text = str(content)
-    marker = "Environment snapshot (JSON):"
-    if marker in text:
-        head, tail = text.split(marker, 1)
-        try:
-            env = json.loads(tail.strip())
-            compact_env = _compact_value(env, max_str=160, max_list=10)
-            # Keep robot/capability/workspace/end-effector/force info; drop bulky camera lists.
-            if isinstance(compact_env, dict):
-                compact_env.pop("cameras", None)
-            tail_text = json.dumps(compact_env, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-            out = f"{head.strip()}\n\n{marker}\n{tail_text}"
-        except Exception:
-            out = f"{head.strip()}\n\n{marker}\n{tail.strip()[:1200]}"
-    else:
-        out = text
-    if len(out) > max_chars:
-        out = out[: max_chars - 3].rstrip() + "..."
+def _select(value: Any, paths: list[list[str]]) -> Any:
+    """Keep only ``paths`` of ``value``; ``*`` matches every key or list item."""
+    if any(not path for path in paths):
+        return _round(value)
+    if isinstance(value, list):
+        inner = [path[1:] for path in paths if path[0] == "*"]
+        return _round([_select(item, inner) for item in value]) if inner else None
+    if not isinstance(value, dict):
+        return None
+    out = {}
+    for key, item in value.items():
+        picked = _select(item, below) if (below := [p[1:] for p in paths if p[0] in (key, "*")]) else None
+        if picked not in (None, {}, []):
+            out[str(key)] = picked
     return out
+
+
+def compact_tool_result(content: Any) -> str:
+    """Return the tool result as the policy sees it, in training and in rollouts.
+
+    Failed calls keep their whole error. Successful calls keep :data:`RESULT_FIELDS`; a tool
+    without an entry keeps everything except long or human-only values. The result is always
+    complete JSON: it is never cut in the middle.
+    """
+    parsed = json.loads(content) if isinstance(content, str) else content
+    data = parsed.get("data") or {}
+    fields = RESULT_FIELDS.get(str(parsed.get("tool")))
+    kept = _select(data, [f.split(".") for f in fields]) if fields and parsed.get("ok") else _round(data)
+    out: dict[str, Any] = {"ok": parsed.get("ok")}
+    if parsed.get("error"):
+        out["error"] = _round(parsed["error"])
+    if kept:
+        out["data"] = kept
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+
+def compact_user_message(content: str) -> str:
+    """Return the objective without the environment snapshot.
+
+    The snapshot repeats what ``get_robot_capabilities`` and ``get_robot_state`` report, and
+    the prompt makes the policy call both first.
+    """
+    return str(content).split("Environment snapshot (JSON):", 1)[0].strip()
 
 
 def _collect_image_refs(
@@ -272,12 +338,9 @@ def build_decision_point_samples(
                 "tools": row.get("tools") or [],
                 "metadata": sample_meta,
             }
-            try:
-                sample_row = apply_prompt_variation(sample_row, variant)
-                context = sample_row["messages"]
-                sample_meta = sample_row["metadata"]
-            except Exception:
-                variant = None
+            sample_row = apply_prompt_variation(sample_row, variant)
+            context = sample_row["messages"]
+            sample_meta = sample_row["metadata"]
         unknown = {str(c["name"]) for c in valid_calls} - set(POLICY_TOOLS)
         if unknown:
             raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")

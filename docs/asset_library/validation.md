@@ -62,7 +62,7 @@ For every `library/scenes/<id>/scene.xml`:
 * Compile via MuJoCo, required robot bodies/cameras (`base_link`,
   `gripper_end`, `wrist_rgb`, `overhead_rgb`) present, ≥7 actuators.
 * Physics is deliberately not stepped (unactuated arm droops without harness
-  controller); IK/reach and harness integration are dedicated-PC tasks.
+  controller); IK/reach and harness integration are GPU-machine tasks.
 
 ## 2. Latest results (actual run)
 
@@ -107,10 +107,8 @@ Each asset/scene manifest entry carries `status` and `validation`:
 4. `mujoco_load_placement_physics_smoke_validated` (scenes).
 5. `visually_reviewed_preview_only` — NOT automatically applied; only a subset
    (preview stills/contact sheets) was inspected by the agent.
-6. `ready_for_dedicated_pc_testing` — requires the heavier checks in
-   `dedicated_pc.md`; not claimed yet.
 
-No asset is labelled **physically validated** or **GPU/dedicated-PC
+No asset is labelled **physically validated** or **GPU
 validated**, and visual realism is not inferred from successful export.
 
 ## 4. What is not validated here
@@ -121,6 +119,6 @@ validated**, and visual realism is not inferred from successful export.
   robot-arm collision/IK/reach in generated scenes, grasp success.
 * Perception accuracy with SAM 3.1 on these scenes, VLA execution, any AI
   model inference.
-* Rendering quality/performance on the dedicated PC or Filament backend.
+* Rendering quality/performance a GPU machine or Filament backend.
 * External asset license audit beyond Poly Haven's CC0 declaration (recorded
   provenance/metadata).

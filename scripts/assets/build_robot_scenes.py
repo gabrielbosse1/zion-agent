@@ -4,7 +4,7 @@
 These scenes compile standalone in MuJoCo with the vendored ReBot B601-RS arm
 mounted on a 0.65 m pedestal so its workspace sits ~0.10 m above a realistic
 0.75 m table top (same relative geometry as the legacy harness table scenes).
-They are intended for later harness / dedicated-PC integration; only
+They are intended for later harness / GPU-machine integration; only
 compile + static checks are run on the development notebook.
 """
 

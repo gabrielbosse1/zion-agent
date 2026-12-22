@@ -97,8 +97,8 @@ def main() -> int:
     A("")
     A(
         "Status vocabulary: **created** → **structurally validated** → **MuJoCo-load validated** → "
-        "**physics smoke tested** → **visually reviewed (preview stills only)** → **ready for dedicated-PC testing**. "
-        "No asset is marked physically validated or GPU/dedicated-PC validated yet."
+        "**physics smoke tested** → **visually reviewed (preview stills only)** → **ready for GPU-machine testing**. "
+        "No asset is marked physically validated or GPU validated yet."
     )
     A("")
 
@@ -210,7 +210,7 @@ def main() -> int:
         "These scenes attach the vendored ReBot B601-RS MJCF (CERN-OHL-W-2.0) to a pedestal so its "
         "workspace sits ~0.10 m above a realistic 0.75–0.90 m tabletop, matching the legacy harness's "
         "relative workspace height. They are compile-validated only; arm IK/reach and physics require "
-        "the dedicated PC/harness controller."
+        "a GPU machine/harness controller."
     )
     A("")
 
@@ -270,7 +270,7 @@ def main() -> int:
     )
     A(
         "- Physics parameters (mass, friction, inertia) are placeholders/estimates; no "
-        "dedicated-PC physics validation or real-world measurement has been done."
+        "GPU-machine physics validation or real-world measurement has been done."
     )
     A(
         "- Visual review here is limited to a small set of 640×480 preview stills and asset contact "

@@ -6,7 +6,7 @@ Validation CLI: `scripts/assets/validate_task_library.py`;
 report: `library/manifests/validation_report_tasks.json`;
 generated inventory: [`INVENTORY.md`](INVENTORY.md), [`SKILL_COVERAGE.md`](SKILL_COVERAGE.md).
 
-## What was run on the notebook (lightweight only)
+## What was run locally (lightweight only)
 
 - Procedural asset generation and MuJoCo compile of all new object/table XMLs.
 - Task source validation (schema, existing asset ids, templates, skills,
@@ -53,7 +53,7 @@ Per project restrictions for this notebook (8 GB RAM, personal machine):
   schema/placement/determinism/compile checks passed, **no physics, rendering
   or visual validation**.
 - `failed` — at least one structural/compile check failed (see report errors).
-- Later dedicated-PC statuses (`physics_smoke_validated`,
+- Later GPU-machine statuses (`physics_smoke_validated`,
   `visually_reviewed`, `ready_for_dedicated_pc_testing`) are **not** claimed yet.
 
 ## Known limitations (summary)

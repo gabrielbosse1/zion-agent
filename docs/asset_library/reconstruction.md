@@ -2,7 +2,7 @@
 
 ## 1. Reference set
 
-All 13 files under `refs/` were inspected visually before modeling:
+These reference photos were inspected before modelling. They are private and not in Git:
 
 * `refs/table/clean_white_table.jpeg`, `clean_white_table_top.jpeg`
 * `refs/table/clean_wood_table.jpeg`

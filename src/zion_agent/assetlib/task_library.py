@@ -715,7 +715,7 @@ def perception_config(task: dict[str, Any], cameras: list[dict[str, Any]], scene
         },
         "execution": {
             "executed_on_notebook": False,
-            "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames.",
+            "note": "Prepared only. Run SAM 3.1 a GPU machine with real rendered RGB-D frames.",
         },
     }
 

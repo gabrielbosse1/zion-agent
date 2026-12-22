@@ -24,13 +24,11 @@ behaviours live in `tests/test_edge_cases.py`.
 
 | Stage | Requirements | Cameras / depth |
 |---|---|---|
-| Stage 1 SFT | `torch`, `transformers >= 5.27,<6`, `accelerate`, `datasets`, `huggingface_hub`, `peft`/`bitsandbytes` only if selected; `Qwen/Qwen3.5-0.8B` (~1.75 GB BF16) or tiny smoke model | Dataset images are optional (`include_images=False` by default). Missing image files are skipped; text-only samples still train. |
-| Stage 2 GRPO | Stage-1 requirements + MuJoCo; production tool environment | Uses **simulation** cameras/depth through the production `ToolTaskEnvironment`; no physical camera required. Perception defaults to explicit `fallback` in the smoke/test tool env; `auto` needs a SAM 3.1 backend. Missing camera/depth tool calls become normal failed tool results (no crash, no ground-truth injection). |
-| Stage 3 general RL | Stage-1 requirements + MuJoCo + Menagerie assets (vendored or sparse-fetched on demand) | **Default observations are proprioceptive/TCP only** (`include_camera=False`, `include_depth=False`). Cameras/depth are optional RL observation flags; no physical camera is required. |
+| SFT | Rebuilt dataset, PyTorch, Transformers | Images are optional (`data.include_images`) |
+| GRPO | The same, plus MuJoCo and SAM 3.1 | Simulation cameras and depth |
+| RL | The same as SFT, plus MuJoCo | Joint and TCP state by default; cameras are optional |
 
-Hardware measured for the verified PC smoke: AMD Radeon RX 6600M 8 GB VRAM (ROCm 6.4),
-15 GB RAM, `torch 2.9.1+rocm`, `transformers 5.27.1`; full notebook smoke config ran in
-218.4 s with real `Qwen/Qwen3.5-0.8B` weights. Full production training was not run.
+See [training.md](training.md).
 
 ## 2. Camera / “3D camera” terminology
 
@@ -216,8 +214,7 @@ human spotter; current real hardware is B601-only and untested on physical hardw
 - **Stage 2 missing camera/depth:** tool calls return structured errors as normal tool
   results; the rollout continues, tool-validity/reward drops honestly, and the independent
   verifier decides success. No ground truth is injected into model context.
-- **Stage 2 perception:** `ToolTaskEnvironment` defaults to explicit `fallback`; choosing
-  `auto` without SAM 3.1 produces explicit tool errors.
+- **GRPO perception:** training uses SAM 3.1. The colour segmenter answers only in tests
 - **Stage 3 no cameras/depth:** default `RobotAgnosticRLEnv` observations are
   proprioception/TCP/goal only. `include_camera=True, include_depth=False` adds RGB keys
   only; `include_camera=True, include_depth=True` adds RGB + depth keys; setting

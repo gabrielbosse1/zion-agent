@@ -406,7 +406,7 @@ def collect_grpo_rollout(
                     "parse_error": "",
                 }
             )
-            content = compact_tool_result(json.dumps(res, ensure_ascii=False, default=str), max_chars=450)
+            content = compact_tool_result(json.dumps(res, ensure_ascii=False, default=str))
             messages.append(
                 {
                     "role": "tool",

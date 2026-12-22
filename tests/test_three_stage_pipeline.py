@@ -264,10 +264,31 @@ def test_every_decision_keeps_its_evidence_and_the_same_tool_list():
 
 
 def test_auxiliary_samples_and_result_compaction():
-    compact = compact_tool_result(
-        json.dumps({"ok": True, "data": {"depth_grid": {"rows": 2, "cols": 2, "values": [1] * 1000}, "x": 0.3}})
-    )
-    assert len(compact) <= 450 and "omitted" in compact
+    raw = {
+        "tool": "localize_object",
+        "ok": True,
+        "data": {
+            "camera": "overhead_rgb",
+            "overlay_path": "/tmp/x.jpg",
+            "instances": [
+                {
+                    "score": 0.912345,
+                    "mask_rle": {"counts": [1] * 5000},
+                    "spatial": {"centroid_world_m": [0.41234567, -0.1, 0.12], "extent_m": [0.04, 0.04, 0.04]},
+                    "grasp_suggestion": {"grasp_point_world_m": [0.41, -0.1, 0.12], "note": "long text"},
+                }
+            ],
+        },
+    }
+    seen = json.loads(compact_tool_result(json.dumps(raw)))
+    instance = seen["data"]["instances"][0]
+    assert instance["spatial"]["centroid_world_m"] == [0.4123, -0.1, 0.12]
+    assert instance["grasp_suggestion"] == {"grasp_point_world_m": [0.41, -0.1, 0.12]}
+    assert "mask_rle" not in instance and "overlay_path" not in seen["data"]
+    failed = {"tool": "move_linear", "ok": False, "error": {"code": "ik_unreachable", "message": "too far"}}
+    assert json.loads(compact_tool_result(json.dumps(failed))) == {"ok": False, "error": failed["error"]}
+    unknown = {"tool": "other", "ok": True, "data": {"depth_grid": {"values": [1] * 1000}, "x": 0.3}}
+    assert json.loads(compact_tool_result(json.dumps(unknown)))["data"] == {"x": 0.3}
     aux = build_auxiliary_sft_samples(generate_physical_reasoning_rows(seed=1, n_per_type=2), max_samples=4)
     assert len(aux) == 4 and all(validate_sft_sample_basic(a) == [] for a in aux)
 

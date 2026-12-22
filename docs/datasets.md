@@ -1,0 +1,65 @@
+# Trajectories and datasets
+
+Git holds the tool calls. Everything else is rebuilt.
+
+```
+trajectories/<task>.json          exact calls, seeds, provenance      (Git)
+  -> MuJoCo replay                same physics, same seeds
+  -> cameras + SAM 3.1            fresh images, masks and positions
+  -> independent verifier         final physical state must pass
+  -> runtime/dataset/             samples for SFT                    (never in Git)
+```
+
+```bash
+python scripts/trajectories.py list                                  # known tasks
+python scripts/trajectories.py rebuild --out runtime/dataset         # all recorded tasks
+python scripts/trajectories.py rebuild --tasks pick_place --out out --check-negatives
+```
+
+A finished task is reused when nothing it depends on has changed, so an interrupted rebuild
+continues where it stopped.
+
+## Where the trajectories come from
+
+Scripted experts in `training/goals_v2.py` and `training/task_plugins/` solve each task with the
+same tools the model has. They act on camera images, depth and SAM 3.1, not on simulator
+coordinates. No language model is involved. Recording then:
+
+1. removes calls that are not needed, but keeps every call a later number was taken from;
+2. replays the result and requires identical messages and images;
+3. checks that the verifier rejects the run without its motions, and the run stopped half way.
+
+Record only a new task, or one whose replay fails. Recording and replay run on the same kind of
+machine as CI: start the *Record trajectories* workflow, download its artifacts and commit them.
+
+## Three kinds of validity
+
+Each trajectory stores fingerprints of what it was made with. A change marks only what
+depends on it.
+
+| Validity | Depends on | When it changes |
+|---|---|---|
+| Trajectory | physics, task, tool schemas, control code, verifier | Replay it. Keep it if the verifier accepts. |
+| Observation | rendering, cameras, SAM 3.1 revision | Rebuild images and masks. Keep the calls. |
+| Sample | prompt, tool descriptions, row format | Format again. Keep the calls. |
+
+So a new texture never costs you a trajectory. The code is `training/trajectories.py`.
+
+## Provenance
+
+A trajectory file records the task and trajectory ids, seeds, plan text and calls, the verifier's
+checks and measurements, the software versions and the fingerprints. A rebuilt sample adds the
+SAM 3.1 repository and revision, camera settings, prompt version and image hashes.
+
+## Grounding
+
+Rebuilding reports `grounding`: how many Cartesian targets lie near a position the model had
+already been shown. A low share means the task teaches the model to guess, and the expert
+should localise the object it is moving to.
+
+## Repeatable, within limits
+
+The same machine type gives the same result every time; CI replays every trajectory on every
+change. Another CPU or graphics driver can change the last digits of contact forces and rendered
+pixels. Tasks with tight contacts, such as plugs, can then end differently. The verifier
+decides, never the recorded numbers.

@@ -1,6 +1,6 @@
 """Automated structural, MuJoCo-load and physics-smoke validation.
 
-These checks are intentionally lightweight enough to run on an 8 GB notebook:
+These checks are intentionally lightweight enough to run on a small computer:
 no rendering and no large batches.  They validate objective properties
 (file integrity, mesh finiteness, dependency resolution, MuJoCo compilation,
 placement constraints, drop-settle stability, reproducibility) but do **not**

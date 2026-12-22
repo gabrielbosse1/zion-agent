@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lightweight structural validation of the expanded task/scene library.
 
-On the 8 GB notebook this script intentionally performs **no simulation
+On a small computer this script intentionally performs **no simulation
 stepping, no rendering and no AI inference**.  It checks:
 
 * task spec schema + asset/skill/template references + uniqueness,
@@ -14,7 +14,7 @@ stepping, no rendering and no AI inference**.  It checks:
 
 Updates task/task-scene manifest statuses and writes
 ``library/manifests/validation_report_tasks.json``.  Physics settling, IK,
-rendering, SAM 3.1 and full dedicated-PC validation remain future work.
+rendering, SAM 3.1 and full GPU-machine validation remain future work.
 """
 
 from __future__ import annotations

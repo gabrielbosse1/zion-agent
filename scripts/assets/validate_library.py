@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run lightweight validation for the whole library and update manifests.
 
-Checks (on the 8 GB notebook, no rendering):
+Checks (on a small computer, no rendering):
 * asset file integrity, OBJ mesh validity, texture validity, dependencies,
   scale/origin sanity, MuJoCo compile, object drop-settle smoke test,
 * room compile,
@@ -12,7 +12,7 @@ Checks (on the 8 GB notebook, no rendering):
 Writes ``library/manifests/validation_report.json`` and updates the
 ``status``/``validation`` fields of tables/objects/rooms/scenes manifests.
 This is *not* visual review or full GPU/physics validation; those remain for
-the dedicated PC.
+a GPU machine.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def main() -> int:
         "schema": "zion_agent.assetlib.validation_report.v1",
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "machine": "development notebook (CPU/software GL, 8 GB RAM class)",
-        "scope": "structural + MuJoCo compile + short physics settle smoke tests; no rendering review, no dedicated-PC validation",
+        "scope": "structural + MuJoCo compile + short physics settle smoke tests; no rendering review, no GPU-machine validation",
         "assets": assets,
         "rooms": rooms,
         "scenes": scenes,

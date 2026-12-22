@@ -2,7 +2,7 @@
 
 The original library assets were authored in Blender with OBJ meshes.  For the
 task-library expansion we need *many* recognizable manipulation targets and
-fixtures quickly and deterministically on an 8 GB notebook.  This module builds
+fixtures quickly and deterministically on a small computer.  This module builds
 MJCF-only assets from analytical primitives (boxes, cylinders, spheres,
 capsules) while following the same conventions as the Blender-built assets:
 

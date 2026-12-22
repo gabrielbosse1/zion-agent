@@ -7,7 +7,7 @@ _Generated 2026-12-22T01:57:39Z from manifests; re-run `scripts/assets/generate_
 - Task specifications: **371**
 - Task scenes / variations: **1049**
 - Source catalogs: charging_audio_everyday.json, computer_hardware.json, dual_robot.json, electrical.json, household_deformable.json, mechanical_tools.json, networking.json
-- Validation: **created / structurally validated only** (see `validation_report_tasks.json`; no physics or rendering executed on the notebook).
+- Validation: **created / structurally validated only** (see `validation_report_tasks.json`; no physics or rendering executed locally).
 
 ## Tasks by domain
 

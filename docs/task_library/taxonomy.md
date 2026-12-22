@@ -62,13 +62,13 @@ tables/fixtures so scenes can be generated in large numbers quickly.
   bending is limited to rigid multi-part cable assets.
 - **Articulated mechanisms**: drawers, cabinet doors, hinges, latches, PC case
   panels and rack doors are static/rigid approximate fixtures, not true joints
-  (opening/closing tasks must be adapted on the dedicated PC or extended with
+  (opening/closing tasks must be adapted a GPU machine or extended with
   articulated MJCF joints).
 - **Fluid/pouring contents**: pouring/scooping tasks use rigid object
   stand-ins; there is no granular/liquid physics.
 - **Fine insertion physics**: RJ45 latches, screw threads, PCIe/DIMM seating
   and connector friction are simplified rigid contacts — contact-rich
-  insertion success must be validated/tuned on the dedicated PC.
+  insertion success must be validated/tuned a GPU machine.
 - **Electrical realism**: no circuit/current simulation; switch/breaker state
   and "connection" verification are based on object poses/contacts.
 - **Task execution**: none of the tasks has been executed or physically

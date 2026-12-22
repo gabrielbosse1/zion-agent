@@ -13,8 +13,7 @@ root; generation code lives in `scripts/assets/` and
 | [`blender_setup.md`](blender_setup.md) | Blender 4.5.9 LTS install, Blender MCP setup/verification, asset authoring workflow |
 | [`reconstruction.md`](reconstruction.md) | Reference-photo analysis, reconstructed tables/objects, estimates and fidelity limits |
 | [`room_scene_generation.md`](room_scene_generation.md) | Procedural rooms, scene parameters/seeds, variation system, cameras and perception conditions |
-| [`validation.md`](validation.md) | Automated checks, current measured results, status vocabulary, what remains for dedicated PC |
-| [`dedicated_pc.md`](dedicated_pc.md) | Development vs dedicated-PC profiles and exact commands to run later |
+| [`validation.md`](validation.md) | Automated checks, current measured results, status vocabulary, what remains for GPU machine |
 | [`../external_assets.md`](../external_assets.md) | Poly Haven CC0 textures/models: provenance, downloads, caveats |
 | [`../mujoco_visual_fidelity.md`](../mujoco_visual_fidelity.md) | MuJoCo rendering research (classic OpenGL vs Filament), honest capability limits |
 | [`../rendering_presets.md`](../rendering_presets.md) | Rendering quality presets (`lightweight_dev`, `balanced`, `high_quality`, `dedicated_pc`) |
@@ -65,7 +64,7 @@ library/
   JSON and rebuilt byte-for-byte by `build_scene(params)`; random seeds are
   recorded.
 * **No AI model execution / no heavy inference** was performed on this
-  8 GB notebook.
+  small computer.
 
 ## Reproduce / extend
 
@@ -101,7 +100,7 @@ Runtime Python API: `zion_agent.assetlib.catalog` (manifests/queries),
 
 ## Current status (honest)
 
-* Built and validated on this notebook: 16 tables, 35 objects, 24 rooms,
+* Built and validated here: 16 tables, 35 objects, 24 rooms,
   36 scenes, 2 robot-ready scenes (all compile/load + smoke tests pass).
 * Visually reviewed only through a small set of preview stills and contact
   sheets; not every scene/asset has been visually inspected, and no claim of

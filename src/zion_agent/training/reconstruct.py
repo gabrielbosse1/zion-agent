@@ -134,7 +134,42 @@ def check_perception(attempt: AttemptResult, distance: Callable[[Any], float] | 
         "requests": len(calls),
         "instances": [len(d["instances"]) for d in calls],
         "target_distance_m": None if nearest is None else round(nearest, 4),
+        "grounding": grounding(attempt.session_record.get("messages") or []),
     }
+
+
+def grounding(messages: list[dict[str, Any]], radius_m: float = 0.08) -> dict[str, Any]:
+    """Count the Cartesian targets that lie near a position the model had already been shown.
+
+    A target far from everything it was shown can only be learned by heart, so a low share
+    means the policy is taught to invent coordinates in that task.
+    """
+    from .sft_formatting import compact_tool_result
+
+    shown: list[np.ndarray] = []
+    targets = grounded = 0
+
+    def collect(value: Any) -> None:
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if str(key).endswith(("world_m", "position_m")) and isinstance(item, list) and len(item) == 3:
+                    shown.append(np.asarray(item, dtype=float))
+                else:
+                    collect(item)
+        elif isinstance(value, list):
+            for item in value:
+                collect(item)
+
+    for message in messages:
+        if message.get("role") == "tool":
+            collect(json.loads(compact_tool_result(message.get("content") or "{}")))
+        for call in message.get("tool_calls") or []:
+            args = call.get("arguments") or {}
+            if call.get("name") in ("solve_ik", "move_to_pose", "move_linear") and "x" in args:
+                target = np.asarray([args["x"], args["y"]], dtype=float)
+                targets += 1
+                grounded += any(np.linalg.norm(p[:2] - target) <= radius_m for p in shown)
+    return {"cartesian_targets": targets, "near_shown_position": grounded}
 
 
 def probe_phrases(

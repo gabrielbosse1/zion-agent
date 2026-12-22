@@ -56,7 +56,7 @@ operator / LLM / Python ──► ToolRegistry.execute(name, args, ctx)
   `parent_id` with cycle protection. Failure counts and last error are kept for recovery.
 * **Dataset** (`dataset.DatasetRecorder`): subscribes to the bus; episodes in `dataset.db`;
   frames as JPEG + float16 `.npy` on disk under `data/episodes/<id>/frames/`; exports under
-  `data/exports/export_*` (see [dataset.md](dataset.md)).
+  `data/exports/export_*` (see [datasets.md](datasets.md)).
 * **Testing / training dataset** (`testing/`): `POVSession` and `AutonomousTester` use the same
   `model_interface` helpers and `ToolRegistry`; `ObservationInspector` records actual tool
   observation data/assets; `TrainingDataset` preserves trajectories with linked media and

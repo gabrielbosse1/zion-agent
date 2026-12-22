@@ -8,7 +8,7 @@ Two scopes:
    ``validate_task_library.py``: every task scene carries analytic reachability
    envelopes, robot base placement checks, inter-robot base/workspace overlap
    checks for dual scenes, and per-body force/torque limit metadata.  Physics
-   is NOT stepped for all 1049 variations on the notebook (AGENTS.md §33).
+   is NOT stepped for all 1049 variations locally (AGENTS.md §33).
 2. **Registered harness simulation suite** – builds every scene in
    :func:`zion_agent.sim.scenes.list_scenes` with its real robot arm(s) in
    MuJoCo (shared engine for dual-arm scenes), verifies state/telemetry,
@@ -102,7 +102,7 @@ def validate_library_static() -> dict[str, Any]:
         "reachability_method": "analytic conservative ReBot B601-RS envelope + placement checks",
         "note": (
             "Per AGENTS.md §33 the 1049 task-scene variations are compile/static-validated "
-            "on this notebook; full IK/physics sweeps belong to the dedicated PC."
+            "here; full IK/physics sweeps belong to a GPU machine."
         ),
     }
 

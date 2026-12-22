@@ -92,7 +92,7 @@ MODEL_FOOTPRINTS: dict[str, ModelFootprint] = {
         ),
         source=(
             "Checkpoint sizes (facebook/sam3.1 fp32 3.50 GB; unsloth/sam3.1 BF16 1.68 GB) and local CPU measurement "
-            "logged in docs/models.md / docs/evidence/"
+            "recorded in docs/models.md"
         ),
         measured_local=True,
     ),

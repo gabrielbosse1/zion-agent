@@ -16,7 +16,7 @@ Checks:
 Run from repo root::
 
     MUJOCO_GL=egl .venv/bin/python scripts/audit_sim2real.py \
-        --out docs/evidence/sim2real_audit.json
+        --out runtime/sim2real_audit.json
 """
 
 from __future__ import annotations

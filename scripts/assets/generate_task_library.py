@@ -103,7 +103,7 @@ def _write_markdown(
         f"- Task scenes / variations: **{len(scenes)}**",
         f"- Source catalogs: {', '.join(sorted({t.get('source_file', '') for t in tasks}))}",
         "- Validation: **created / structurally validated only** (see `validation_report_tasks.json`; "
-        "no physics or rendering executed on the notebook).",
+        "no physics or rendering executed locally).",
         "",
         "## Tasks by domain",
         "",

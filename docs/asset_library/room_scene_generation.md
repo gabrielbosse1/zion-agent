@@ -164,4 +164,4 @@ rewritten relative to `library/../src/zion_agent/sim/assets/rebot_rs/meshes`.
 Objects are placed on the robot-side strip of the table; cameras include the
 robot's `wrist_rgb`, a legacy `overhead_rgb` alias, plus the library cameras.
 Only compile/structure validation was run (an unactuated arm droops without
-the harness controller); full IK/reach/harness tests belong on the dedicated PC.
+the harness controller); full IK/reach/harness tests belong a GPU machine.
