@@ -23,10 +23,18 @@ dependencies = [
 sim = ["mujoco>=4.2,<5", "gymnasium>=1.0"]
 hardware = ["motorbridge>=0.6.1", "pyrealsense2>=2.55"]
 dev = ["pytest>=8.0", "pytest-qt>=4.4", "pytest-timeout>=2.3", "ruff>=0.8", "mypy>=1.13", "types-PyYAML", "types-requests"]
-# Heavy AI inference dependencies live in a SEPARATE environment (.venv-ai).
-# See requirements-ai.txt and docs/models.md. They are intentionally not part
-# of the base application install so the 8 GB target stays lightweight.
-ai = ["torch>=2.5", "transformers>=5.0", "safetensors", "huggingface_hub"]
+# SAM 3.1 and Qwen3.5. Kept out of the base install so the desktop app stays light.
+ai = ["torch>=2.5", "torchvision", "transformers>=5.27", "accelerate>=1.0", "safetensors", "huggingface_hub>=1.0"]
+
+# The lockfile (CI) uses CPU wheels. Colab and GPU machines install their own CUDA/ROCm torch.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [project.scripts]
 zion_agent = "zion_agent.__main__:main"

@@ -1,40 +1,35 @@
-name: Diagnose recording
-# Temporary: runs the original builder at the base commit to separate environment
-# differences from code changes. Removed once the seven tasks record again.
+name: First SAM rebuild
+# Temporary: first real SAM 3.1 reconstruction, using artifacts of an earlier recording run.
 on:
   push:
     branches: [overhaul/training-ready]
     paths: [.github/workflows/diagnose-recording.yml]
 permissions:
   contents: read
+  actions: read
 jobs:
-  original:
+  rebuild:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        task: [cup_stack, dual_audio_headphone, connector, usb_port_matrix_a, usb_port_matrix_b, rj45_latch_unplug, upgrade_mech_valve]
+        task: [pick_place, table_button_press, upgrade_pc_cpu, dual_hub_usb]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 54c25bb243a5d04fe9afdedc20433c266ca66303
-          path: original
-      - name: Run the original builder
+          groups: sim dev ai
+      - run: gh run download 51190647936 -n "trajectory-$TASK" -D recorded
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK: ${{ matrix.task }}
+      - run: python scripts/trajectories.py rebuild --tasks "$TASK" --trajectories recorded --out runtime/dataset --parts-only
         env:
           TASK: ${{ matrix.task }}
-        run: |
-          mkdir -p /tmp/opencode
-          PYTHONPATH=original/src python -c "import zion_agent; print(zion_agent.__file__)"
-          PYTHONPATH=original/src python original/scripts/build_dataset_v2.py --tasks "$TASK" --max-attempts 1 --out out/data --diagnostics out/diagnostics
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: diagnose-${{ matrix.task }}
-          path: |
-            out
-            /tmp/opencode/**/*.jpg
-            /tmp/opencode/**/*.png
+          name: rebuilt-${{ matrix.task }}
+          path: runtime/dataset
           retention-days: 3
