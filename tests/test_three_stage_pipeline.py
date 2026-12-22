@@ -379,7 +379,7 @@ def test_three_stage_colab_notebook_all_config_first_cell_and_syntax():
     assert len(code_cells) >= 8
     first = "".join(code_cells[0]["source"])
     # All user-configurable values live in the first cell.
-    for key in ("MODEL_ID", "MODEL_REVISION", "PUBLIC_REPO_URL", "PRIVATE_REPO_URL", "SECRETS",
+    for key in ("MODEL_ID", "MODEL_REVISION", "PUBLIC_REPO_URL", "SOURCE_REPO_URL", "SECRETS",
                 "DATASET_REPO_ID", "DATASET_REVISION", "SEED", "CONFIG", "NOTEBOOK_MODE",
                 "DEVICE_PREFERENCE", "DTYPE", "INSTALL_PACKAGES", "RUN_BASELINE_EVAL"):
         assert key in first, key

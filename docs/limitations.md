@@ -629,12 +629,12 @@ either not tested, tested only with mocks, or found infeasible on the target har
 * Menagerie robots in Stage 3 are used only when their sparse-fetch assets are available;
   unavailable models are reported/skipped, never substituted. Full multi-robot Menagerie
   RL training campaigns were not run.
-* The private robotics repository URL could not be definitively identified; the Colab
-  notebook takes it from a Colab Secret (`ZION_AGENT_PRIVATE_REPO_URL`) or first-cell config
-  and fails explicitly when missing. The public companion repository
-  (`gabrielbosse1/zion-agent-qwen35-training`) contains configs/notebook/datasets/prompts/
-  docs only, no private source or credentials.
-* HF upload, public-repo artifact push and full private-repo Colab checkout were not
+* The Zion Agent source repository (`https://github.com/gabrielbosse1/zion-agent`) and the
+  training-artifacts repository (`https://github.com/gabrielbosse1/zion-agent-qwen35-training`)
+  are both public; the Colab notebook clones them without a GitHub token and only `HF_TOKEN`
+  is required for Hugging Face access/upload. An optional `GITHUB_TOKEN` is needed only to
+  push run artifacts. Neither public repo contains credentials.
+* HF upload, public-repo artifact push and full public-source Colab checkout were not
   executed; missing tokens/dependencies raise explicit errors rather than falling back.
 * Prompt variations preserve task semantics by construction and semantic-contract hash
   checks; pt-BR variants are curated paraphrases + fixed Portuguese templates, not a

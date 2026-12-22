@@ -332,9 +332,7 @@ and `qvac/VisionPsy2-850M` remain explicit alternatives) with three modular stag
 
 Public companion repository (configs, notebook, clean dataset, prompt variations,
 physical-reasoning datasets, research/reproducibility docs):
-**https://github.com/gabrielbosse1/zion-agent-qwen35-training**
-
-Source repository: **https://github.com/gabrielbosse1/zion-agent**. The Colab notebook is
+**https://github.com/gabrielbosse1/zion-agent-qwen35-training**. The Colab notebook is
 `notebooks/train_qwen35_robotics_three_stage_colab.ipynb` (the legacy notebook path is
 upgraded to the same content); all user-configurable values are in the first cell,
 credentials come from Colab Secrets, and MuJoCo Menagerie is never cloned (sparse fetch
