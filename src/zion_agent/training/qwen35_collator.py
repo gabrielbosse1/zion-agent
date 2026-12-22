@@ -157,10 +157,23 @@ class Qwen35LossMaskedCollator:
             if res2["unlocated"]:
                 all_unlocated.append({"row": row, "unlocated": res2["unlocated"]})
         batch["labels"] = labels
-        if self.max_length and "input_ids" in batch:
+        if self.max_length and "input_ids" in batch and batch["input_ids"].shape[-1] > self.max_length:
+            if any_images:
+                raise RuntimeError(
+                    f"Batch sequence length {batch['input_ids'].shape[-1]} exceeds max_length={self.max_length} "
+                    "with image attachments; raise max_length or reduce context instead of truncating image tokens."
+                )
+            # Left-truncate text-only batches so the assistant target at the end is preserved.
             for key in list(batch.keys()):
                 val = batch[key]
                 if hasattr(val, "dtype") and getattr(val, "ndim", 0) >= 2 and val.shape[-1] > self.max_length:
-                    batch[key] = val[..., : self.max_length]
+                    batch[key] = val[..., -self.max_length:]
+            labels = batch["labels"]
+            for row in range(labels.shape[0]):
+                if not bool((labels[row] != -100).any()):
+                    raise RuntimeError(
+                        f"max_length={self.max_length} truncation removed all trainable target tokens for row {row}; "
+                        "reduce context/tool schemas or raise max_length."
+                    )
         batch["_unlocated"] = all_unlocated
         return batch

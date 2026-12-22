@@ -114,7 +114,7 @@ def compact_tool_result(content: Any, *, max_chars: int = 450) -> str:
     return text if len(text) <= max_chars else text[: max_chars - 3].rstrip() + "..."
 
 
-def compact_user_message(content: str, *, max_chars: int = 1500) -> str:
+def compact_user_message(content: str, *, max_chars: int = 1200) -> str:
     """Keep the objective and a compact environment snapshot, dropping verbosity."""
     text = str(content)
     marker = "Environment snapshot (JSON):"
@@ -197,10 +197,10 @@ def build_decision_point_samples(
     variations: list[PromptVariant] | None = None,
     base_dir: str | Path | None = None,
     include_images: bool = False,
-    max_tools: int = 10,
-    max_tool_chars: int = 450,
+    max_tools: int = 4,
+    max_tool_chars: int = 250,
     max_plan_chars: int = ALLOWED_THINK_MAX_CHARS,
-    max_context_messages: int = 10,
+    max_context_messages: int = 4,
     train_tool_call_tags: bool = True,
 ) -> list[dict[str, Any]]:
     """Convert one full trajectory row into compact decision-point SFT samples."""
@@ -284,10 +284,12 @@ def build_decision_point_samples(
                 sample_meta = sample_row["metadata"]
             except Exception:
                 variant = None
-        # Compact tool list to used + core tools.
+        # Compact tool list: always include the target tools first, then used/core tools.
+        target_names = [str(c.get("name")) for c in valid_calls]
         used = _used_tools(context)
-        compact_tools = select_relevant_tools(row.get("tools") or [], used, max_tools=max_tools,
-                                              max_description_chars=120, strip_param_descriptions=True)
+        ordered_used = target_names + [n for n in used if n not in target_names]
+        compact_tools = select_relevant_tools(row.get("tools") or [], ordered_used, max_tools=max_tools,
+                                              max_description_chars=100, strip_param_descriptions=True)
         images_by_msg: dict[int, list[Any]] = {}
         image_refs: list[dict[str, Any]] = []
         if include_images and len(context) == len(messages[: idx + 1]):
@@ -364,8 +366,8 @@ def build_sft_sample_set(
     auxiliary_ratio: float = 0.15,
     max_auxiliary: int = 400,
     seed: int = 3407,
-    max_tools: int = 10,
-    max_tool_chars: int = 450,
+    max_tools: int = 4,
+    max_tool_chars: int = 250,
 ) -> dict[str, Any]:
     """Build the complete compact SFT sample set (decision points + variations + auxiliary)."""
     decision_samples: list[dict[str, Any]] = []
