@@ -34,6 +34,7 @@ from .dataset_v2 import (
 from .exporter_v2 import export_dataset_v2
 from .recording import check_incomplete_rejected, task_runner
 
+MAX_CACHED_ANSWERS = 256  # a long GRPO run never repeats most frames
 PART_SCHEMA = "zion_agent.dataset_part.v1"
 # A detection counts as "on target" when it lies within this distance of the target's geometry.
 TARGET_TOLERANCE_M = 0.02
@@ -63,6 +64,8 @@ class SharedSam(Sam31LocalProvider):
         ).hexdigest()
         if key not in self._answers:
             self._answers[key] = super().segment(image_rgb, prompts, **options)
+            if len(self._answers) > MAX_CACHED_ANSWERS:
+                self._answers.pop(next(iter(self._answers)))
         return copy.deepcopy(self._answers[key])
 
     def unload(self) -> None:

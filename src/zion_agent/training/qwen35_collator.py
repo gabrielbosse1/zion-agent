@@ -46,6 +46,10 @@ def _load_images_for_sample(
     return out
 
 
+class SequenceTooLongError(ValueError):
+    """A sample does not fit the configured context."""
+
+
 class Qwen35LossMaskedCollator:
     """Build processor inputs and token labels from Qwen3.5 SFT samples.
 
@@ -53,7 +57,7 @@ class Qwen35LossMaskedCollator:
         processor: HF tokenizer/processor with ``apply_chat_template`` and
             ``__call__``.  A tokenizer-only object works for text samples.
         tokenizer: Optional tokenizer override.
-        max_length: Optional sequence truncation length.
+        max_length: Longest accepted sequence; longer samples raise an error.
         pad_to_multiple_of: Optional padding multiple.
         base_dir: Root for relative image paths in samples.
         include_images: Include image attachments when present.
@@ -183,23 +187,11 @@ class Qwen35LossMaskedCollator:
             if res2["unlocated"]:
                 all_unlocated.append({"row": row, "unlocated": res2["unlocated"]})
         batch["labels"] = labels
-        if self.max_length and "input_ids" in batch and batch["input_ids"].shape[-1] > self.max_length:
-            if any_images:
-                raise RuntimeError(
-                    f"Batch sequence length {batch['input_ids'].shape[-1]} exceeds max_length={self.max_length} "
-                    "with image attachments; raise max_length or reduce context instead of truncating image tokens."
-                )
-            # Left-truncate text-only batches so the assistant target at the end is preserved.
-            for key in list(batch.keys()):
-                val = batch[key]
-                if hasattr(val, "dtype") and getattr(val, "ndim", 0) >= 2 and val.shape[-1] > self.max_length:
-                    batch[key] = val[..., -self.max_length :]
-            labels = batch["labels"]
-            for row in range(labels.shape[0]):
-                if not bool((labels[row] != -100).any()):
-                    raise RuntimeError(
-                        f"max_length={self.max_length} truncation removed all trainable target tokens for row {row}; "
-                        "reduce context/tool schemas or raise max_length."
-                    )
+        if self.max_length and batch["input_ids"].shape[-1] > self.max_length:
+            # Cutting would remove the system prompt and tool list, or the evidence for the target.
+            raise SequenceTooLongError(
+                f"A sample has {batch['input_ids'].shape[-1]} tokens but max_length is {self.max_length}; "
+                "raise max_length or shorten the tool results."
+            )
         batch["_unlocated"] = all_unlocated
         return batch

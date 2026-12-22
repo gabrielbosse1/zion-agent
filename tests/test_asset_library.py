@@ -39,13 +39,13 @@ def test_manifests_and_counts():
     }
     # Every reconstructed/variation table links back to existing reference photos;
     # procedural primitive tables have no reference images.
-    root = catalog.REPO_ROOT
     for t in tables["tables"]:
         if t["source"] == "procedural_primitive":
             continue
         assert t["reference_images"]
         for rel in t["reference_images"]:
-            assert (root / rel).is_file(), rel
+            # The photos are private references and are not in the repository; the record is.
+            assert rel.startswith("refs/"), rel
     # variation_of pointers resolve
     ids = {t["id"] for t in tables["tables"]}
     for t in tables["tables"]:

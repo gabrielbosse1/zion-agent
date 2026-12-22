@@ -109,7 +109,7 @@ class SFTConfig(_Settings):
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     warmup_ratio: float = 0.05
-    max_length: int = 4096
+    max_length: int = 8192
     save_every: int = 25
     eval_every: int = 25
     log_every: int = 5
@@ -155,7 +155,7 @@ class GRPOConfig(_Settings):
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     max_turns: int = 24
     max_new_tokens: int = 192
-    max_prompt_tokens: int = 6144
+    max_prompt_tokens: int = 8192
     learning_rate: float = 2e-5
     weight_decay: float = 0.01
     grad_clip: float = 1.0
@@ -172,7 +172,7 @@ class GRPOConfig(_Settings):
     epochs_per_group: int = developer(2)
     replay_weight: float = developer(0.1)
     replay_every: int = developer(1)
-    replay_max_length: int = developer(4096)
+    replay_max_length: int = developer(8192)
     enable_thinking: bool = developer(False)
     randomization_m: float = developer(0.015)
     # Simulated depth sensor error (see cameras/depth_error.py); 0 keeps rendered depth exact.
@@ -232,7 +232,7 @@ class GeneralRLConfig(_Settings):
     kl_coef: float = developer(0.02)
     replay_weight: float = developer(0.05)
     replay_every: int = developer(2)
-    replay_max_length: int = developer(4096)
+    replay_max_length: int = developer(8192)
     n_bins: int = developer(5)
     action_mode: str = developer("joint_delta")
     control_dt: float = developer(0.02)

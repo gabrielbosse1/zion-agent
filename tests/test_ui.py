@@ -205,6 +205,24 @@ def test_config_save_and_apply_writes_data_dir_config(ui, qtbot):
     assert app.cameras.resolve("top").endswith("overhead_rgb")
 
 
+def test_training_settings_have_one_source_of_truth(ui, qtbot):
+    app, win = ui
+    cv = win.config_view
+    before = app.config.to_dict()
+    assert cv.build_config().to_dict() == before  # showing the form changes nothing
+    assert "training.sft.learning_rate" in cv._fields and "training.grpo.clip_eps" in cv._fields
+    assert "training.sft.resume_from" not in cv._fields  # internal
+    assert not cv.developer_box.isChecked()
+    cv._fields["training.sft.learning_rate"][0].setText("1e-4")
+    cv._fields["training.stages"][0].setText("sft, grpo")
+    cv.save_and_apply()
+    qtbot.waitUntil(lambda: "saved to" in cv.save_label.text(), timeout=8000)
+    assert app.config.training.sft.learning_rate == 1e-4 and app.config.training.stages == ["sft", "grpo"]
+    cv._fields["training.stages"][0].setText("grpo, sft")
+    cv.save_and_apply()
+    assert "Invalid configuration" in cv.save_label.text()
+
+
 def test_mode_switch_and_robot_switch_from_topbar(ui, qtbot):
     app, win = ui
     # Mode switch through the combo (index 1 = normal)

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import fields, is_dataclass
 from typing import Any
 
+from PyQt6.QtGui import QDoubleValidator
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -21,7 +23,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..config import save_config
+from ..config import AppConfig, save_config, setting_level
 from . import theme
 from .widgets import TaskRunner, muted, section_title
 
@@ -99,6 +101,32 @@ class ConfigView(QWidget):
         w = QLineEdit()
         w.setPlaceholderText("comma-separated")
         return self._reg(path, w, "list")
+
+    def _number(self, path: str) -> QLineEdit:
+        """Free-form number; spin boxes cannot show learning rates such as 2e-05."""
+        w = QLineEdit()
+        w.setValidator(QDoubleValidator(w))
+        return self._reg(path, w, "number")
+
+    def _add_settings(self, forms: dict[str, QFormLayout], section: Any, path: str) -> None:
+        """Add one row per setting, in the form of its level; internal settings get none."""
+        for f in fields(section):
+            value, where, level = getattr(section, f.name), f"{path}.{f.name}", setting_level(section, f.name)
+            if level == "internal":
+                continue
+            if is_dataclass(value):
+                self._add_settings(forms, value, where)
+            elif isinstance(value, bool):
+                self._row(forms[level], where.removeprefix("training."), self._bool(where))
+            elif isinstance(value, int):
+                self._row(forms[level], where.removeprefix("training."), self._int(where, 0, 2**31 - 1))
+            elif isinstance(value, float):
+                self._row(forms[level], where.removeprefix("training."), self._number(where))
+            elif isinstance(value, str):
+                self._row(forms[level], where.removeprefix("training."), self._line(where))
+            elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+                self._row(forms[level], where.removeprefix("training."), self._list(where))
+            # Mappings (reward weights, environments) are edited in the YAML file.
 
     def _row(self, form: QFormLayout, label: str, widget: QWidget, tip: str = "") -> None:
         if tip:
@@ -442,6 +470,17 @@ class ConfigView(QWidget):
             "Takes effect the next time a simulation robot/scene is selected.",
         )
         lay.addWidget(box)
+
+        # --- Training: generated from the settings dataclasses ------------ #
+        box = QGroupBox("Training (used by the notebook and by the next training run)")
+        forms = {"user": QFormLayout(box)}
+        lay.addWidget(box)
+        self.developer_box = QGroupBox("Training: developer settings (tick to edit)")
+        self.developer_box.setCheckable(True)
+        self.developer_box.setChecked(False)
+        forms["developer"] = QFormLayout(self.developer_box)
+        lay.addWidget(self.developer_box)
+        self._add_settings(forms, self.app.config.training, "training")
         lay.addStretch(1)
 
     @staticmethod
@@ -462,7 +501,7 @@ class ConfigView(QWidget):
                 value = _get_path(cfg, path)
             except AttributeError:
                 continue
-            if kind == "line":
+            if kind in ("line", "number"):
                 widget.setText(str(value))
             elif kind == "int":
                 widget.setValue(int(value))
@@ -496,6 +535,8 @@ class ConfigView(QWidget):
                 value = int(widget.value())
             elif kind == "float":
                 value = float(widget.value())
+            elif kind == "number":
+                value = float(widget.text())
             elif kind == "bool":
                 value = bool(widget.isChecked())
             elif kind == "combo":
@@ -505,7 +546,8 @@ class ConfigView(QWidget):
             else:  # pragma: no cover
                 continue
             _set_path(new_cfg, path, value)
-        return new_cfg
+        # Rebuilding runs the same validation as loading the file.
+        return AppConfig.from_dict(new_cfg.to_dict())
 
     def save_and_apply(self) -> None:
         try:

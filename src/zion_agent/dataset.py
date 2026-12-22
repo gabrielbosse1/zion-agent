@@ -17,7 +17,7 @@ Exports (to ``data/exports/<name>/``):
       ``meta/tasks.jsonl``, ``meta/episodes.jsonl``, ``data/chunk-000/episode_XXXXXX.jsonl``
       and ``.parquet`` when pyarrow is installed).  Parquet+video encoding
       was not validated against the LeRobot loader in this environment; see
-      ``docs/dataset.md``.
+      ``docs/datasets.md``.
     * ``vla_demonstrations`` – frame-level (observation.state, action, images)
       rows for VLA fine-tuning.
     * ``tool_use`` – prompt-less tool-call traces for tool-use/agent training.
@@ -462,7 +462,7 @@ class DatasetRecorder:
         and per-episode data files (``.jsonl`` always, ``.parquet`` when
         pyarrow is importable).  Absolute/relative paths to RGB and depth
         files are stored in the JSONL rows.  This export has **not** been
-        validated with the LeRobot dataset loader; see docs/dataset.md.
+        validated with the LeRobot dataset loader; see docs/datasets.md.
         """
         out = Path(out_dir)
         (out / "meta").mkdir(parents=True, exist_ok=True)
@@ -605,7 +605,7 @@ class DatasetRecorder:
             "This directory follows the LeRobot v2 meta/data layout but stores camera images as\n"
             "referenced JPEG files (and depth as float16 .npy) instead of encoded videos, and rows\n"
             "are available as JSONL (plus Parquet when pyarrow is installed). It has NOT been\n"
-            "validated against the LeRobot dataset loader. See docs/dataset.md for conversion notes.\n",
+            "validated against the LeRobot dataset loader. See docs/datasets.md for conversion notes.\n",
             encoding="utf-8",
         )
         manifest = {

@@ -722,7 +722,7 @@ class TestingManager:
         except ValueError:
             raise POVError("invalid_path", "Path escapes the project root.")
         allowed_prefixes = ("src/", "docs/", "scripts/", "tests/", "config/")
-        if not (rel.startswith(allowed_prefixes) or rel in ("README.md", "GOAL.md", "AGENTS.md", "pyproject.toml")):
+        if not (rel.startswith(allowed_prefixes) or rel in ("README.md", "AGENTS.md", "pyproject.toml")):
             raise POVError("forbidden_path", "Only project source/docs/config/test files are readable here.")
         if not target.is_file():
             raise POVError("not_found", f"File {rel!r} does not exist.")
@@ -743,7 +743,7 @@ class TestingManager:
         for rel in search_roots:
             if str(rel).startswith("/") or ".." in Path(rel).parts:
                 raise POVError("invalid_path", f"Search root {rel!r} must be a relative project path.")
-            if not (str(rel).startswith(allowed_prefixes) or rel in ("README.md", "GOAL.md", "AGENTS.md")):
+            if not (str(rel).startswith(allowed_prefixes) or rel in ("README.md", "AGENTS.md")):
                 raise POVError("forbidden_path", f"Search root {rel!r} is not an allowed source/docs/test path.")
         hits: list[dict[str, Any]] = []
         for rel in search_roots:

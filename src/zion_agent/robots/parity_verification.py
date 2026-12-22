@@ -50,7 +50,7 @@ from .rebot_b601_config import (
 from .rebot_b601_config import parity_report as static_parity_report
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-BUNDLED_LEROBOT_REF = REPO_ROOT / "docs" / "evidence" / "lerobot_rs_profile.json"
+BUNDLED_LEROBOT_REF = Path(__file__).with_name("lerobot_rs_profile.json")
 
 
 def _find_lerobot_motor_family() -> Path | None:
