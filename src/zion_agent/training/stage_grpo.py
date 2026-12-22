@@ -705,17 +705,34 @@ class GRPOTrainer:
                 if step_idx % max(1, int(self.config.save_every)) == 0:
                     self._save_checkpoint(f"step_{step_idx:06d}")
                 if self.eval_cases and step_idx % max(1, int(self.config.eval_every)) == 0:
-                    if self.eval_fn is None:
-                        from .evaluation import make_qwen35_generate_fn
-                        from .evaluation import evaluate_suite
-                        gen = make_qwen35_generate_fn(self.loaded, max_new_tokens=64, temperature=0.0)
-                        model.eval()
-                        metrics = evaluate_suite(self.eval_cases, gen, max_cases=self.config.max_eval_cases)
-                        model.train()
-                    else:
-                        model.eval()
-                        metrics = self.eval_fn(self.loaded, self.eval_cases, self.config.max_eval_cases)
-                        model.train()
+                    gc_was = bool(getattr(model, "is_gradient_checkpointing", False))
+                    if gc_was:
+                        try:
+                            model.gradient_checkpointing_disable()
+                            if hasattr(model, "config"):
+                                model.config.use_cache = True
+                        except Exception:
+                            pass
+                    try:
+                        if self.eval_fn is None:
+                            from .evaluation import make_qwen35_generate_fn
+                            from .evaluation import evaluate_suite
+                            gen = make_qwen35_generate_fn(self.loaded, max_new_tokens=64, temperature=0.0)
+                            model.eval()
+                            metrics = evaluate_suite(self.eval_cases, gen, max_cases=self.config.max_eval_cases)
+                            model.train()
+                        else:
+                            model.eval()
+                            metrics = self.eval_fn(self.loaded, self.eval_cases, self.config.max_eval_cases)
+                            model.train()
+                    finally:
+                        if gc_was:
+                            try:
+                                model.gradient_checkpointing_enable()
+                                if hasattr(model, "config"):
+                                    model.config.use_cache = False
+                            except Exception:
+                                pass
                     metrics["training_stability"] = training_stability_metrics(
                         losses=losses_hist, kl_values=kl_hist, entropy_values=entropy_hist,
                         reward_values=rewards_hist, grad_norms=grad_hist, lr_values=lr_hist)

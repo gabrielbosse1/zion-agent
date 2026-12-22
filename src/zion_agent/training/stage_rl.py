@@ -86,10 +86,14 @@ class TokenizedActionCodec:
         scaled = (clipped - self.low) / max(1e-9, self.high - self.low) * (self.n_bins - 1)
         return [int(x) for x in np.rint(scaled).astype(int)]
 
-    def decode_bins(self, bins: list[int]) -> np.ndarray:
-        if len(bins) != self.action_dim:
-            raise RLTrainingError("bin_shape", f"Expected {self.action_dim} bins, got {len(bins)}.")
-        out = np.asarray([self.centers[int(np.clip(b, 0, self.n_bins - 1))] for b in bins], dtype=np.float32)
+    def decode_bins(self, bins: list[int], *, action_dim: int | None = None) -> np.ndarray:
+        dim = self.action_dim if action_dim is None else int(action_dim)
+        if dim <= 0 or dim > self.action_dim:
+            raise RLTrainingError("bin_shape", f"Requested action_dim {dim} outside codec range 1..{self.action_dim}.")
+        if len(bins) < dim:
+            raise RLTrainingError("bin_shape", f"Expected at least {dim} bins, got {len(bins)}.")
+        out = np.asarray([self.centers[int(np.clip(int(bins[i]), 0, self.n_bins - 1))] for i in range(dim)],
+                         dtype=np.float32)
         return out
 
     def token_strings(self, bins: list[int]) -> list[str]:
@@ -186,6 +190,10 @@ def _torch():
     except Exception as exc:  # pragma: no cover
         raise RLTrainingError("torch_missing", "PyTorch is required for Stage-3 RL.") from exc
     return torch, nn
+
+
+def _config_key(cfg: dict[str, Any]) -> str:
+    return json.dumps(cfg, sort_keys=True, default=str)
 
 
 class QwenDiscreteActorCritic:
@@ -302,6 +310,7 @@ class GeneralRLTrainer:
         self.loaded: LoadedQwen35 | None = None
         self.actor_critic: QwenDiscreteActorCritic | None = None
         self.codec: TokenizedActionCodec | None = None
+        self._action_dims: dict[str, int] = {}
         self.reference: ReferenceAdapter | None = None
         self.reference_heads: dict[str, Any] | None = None
         self._optimizer: Any = None
@@ -440,7 +449,13 @@ class GeneralRLTrainer:
                             ids, attn = self._obs_prompt_ids(prompt, next(self.loaded.model.parameters()).device)
                             with torch.no_grad():
                                 step_out = _policy_step(model, ids, attn, deterministic=True)
-                            action = self.codec.decode_bins(step_out["bins"])
+                            env_dim = int(np.prod(env.action_space.shape))
+                            if env_dim > self.codec.action_dim:
+                                raise RLTrainingError(
+                                    "action_dim_exceeds_policy",
+                                    f"Env action dim {env_dim} exceeds policy action dim {self.codec.action_dim}.",
+                                )
+                            action = self.codec.decode_bins(step_out["bins"], action_dim=env_dim)
                             obs, reward, term, trunc, info = env.step(action)
                             total += float(reward)
                             steps += 1
@@ -485,11 +500,29 @@ class GeneralRLTrainer:
         random.seed(int(self.config.seed))
         np.random.seed(int(self.config.seed))
         train_configs, skipped = self._active_env_configs()
-        # Determine action dimension from the first available environment.
-        first_cfg = train_configs[0]
-        first_env = self._make_env(first_cfg, seed=int(self.config.seed))
-        action_dim = int(np.prod(first_env.action_space.shape))
-        first_env.close()
+        # Determine the maximum action dimension across train + available eval robots
+        # so one policy/codec can evaluate heterogeneous robots (e.g. 7-DoF B601 vs
+        # 8-DoF Franka Panda) by using the first env_dim bins.
+        action_dims: dict[str, int] = {}
+        for i, c in enumerate(list(train_configs) + list(self.config.eval_envs)):
+            key = _config_key(c)
+            if key in action_dims:
+                continue
+            try:
+                probe = self._make_env(c, seed=int(self.config.seed) + i)
+                try:
+                    action_dims[key] = int(np.prod(probe.action_space.shape))
+                finally:
+                    probe.close()
+            except Exception:
+                # Train envs are required; unavailable eval robots are reported later.
+                if c in train_configs:
+                    raise
+        train_dims = [action_dims[_config_key(c)] for c in train_configs if _config_key(c) in action_dims]
+        if not train_dims:
+            raise RLTrainingError("no_action_dims", "Could not determine action dimensions for any train env.")
+        action_dim = int(max(action_dims.values()))
+        self._action_dims = action_dims
         self.codec = TokenizedActionCodec(action_dim, n_bins=int(self.config.n_bins))
         self.loaded = self.model_loader(
             model_id, revision, adapter_mode="lora", quantization="none",
@@ -543,7 +576,13 @@ class GeneralRLTrainer:
                     step_out = _policy_step(self.actor_critic, ids, attn, deterministic=False,
                                             seed=int(self.config.seed) + self.global_step * 131 + len(obs_list))
                     bins = step_out["bins"]
-                    action = self.codec.decode_bins(bins)
+                    env_dim = int(np.prod(env.action_space.shape))
+                    if env_dim > self.codec.action_dim:
+                        raise RLTrainingError(
+                            "action_dim_exceeds_policy",
+                            f"Env action dim {env_dim} exceeds policy action dim {self.codec.action_dim}.",
+                        )
+                    action = self.codec.decode_bins(bins, action_dim=env_dim)
                     next_obs, reward, term, trunc, info = env.step(action)
                     done = bool(term or trunc)
                     ep_reward += float(reward)

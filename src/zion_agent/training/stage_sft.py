@@ -363,8 +363,25 @@ class SFTTrainer:
                 self._save_checkpoint(f"step_{self.global_step:06d}")
             if self.eval_cases and self.global_step % max(1, int(self.config.eval_every)) == 0:
                 model.eval()
-                with torch.no_grad():
-                    metrics = self.eval_fn(self.loaded, self.eval_cases, self.config.max_eval_cases)
+                gc_was = bool(getattr(model, "is_gradient_checkpointing", False))
+                if gc_was:
+                    try:
+                        model.gradient_checkpointing_disable()
+                        if hasattr(model, "config"):
+                            model.config.use_cache = True
+                    except Exception:
+                        pass
+                try:
+                    with torch.no_grad():
+                        metrics = self.eval_fn(self.loaded, self.eval_cases, self.config.max_eval_cases)
+                finally:
+                    if gc_was:
+                        try:
+                            model.gradient_checkpointing_enable()
+                            if hasattr(model, "config"):
+                                model.config.use_cache = False
+                        except Exception:
+                            pass
                 model.train()
                 metrics["step"] = self.global_step
                 metrics["training_stability"] = training_stability_metrics(

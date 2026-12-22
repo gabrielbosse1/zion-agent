@@ -302,6 +302,8 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
     assert len(bins) == 7 and all(0 <= b < 5 for b in bins)
     decoded = codec.decode_bins(bins)
     assert decoded.shape == (7,) and decoded.min() >= -1.0 and decoded.max() <= 1.0
+    short = codec.decode_bins(bins, action_dim=5)
+    assert short.shape == (5,)
     assert codec.token_strings(bins)[0] == "<act_bin_0>"
     prompt = build_stage3_prompt(task="reach", robot_model="rebot_b601_rs",
                                  obs_text=serialize_observation({"tcp_pose": [0.1, 0.2, 0.3, 1, 0, 0, 0],
