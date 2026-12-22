@@ -246,15 +246,14 @@ def build_decision_point_samples(
                     # Prior assistant calls are context, not targets (masked by builder).
                     pass
             context.append(rec)
-        # Limit context length by dropping oldest non-system/user/assistant-target messages.
+        # Limit context length while preserving system + user + the target assistant turn.
         if len(context) > max_context_messages:
-            head = context[:2]
-            tail = context[-(max_context_messages - 2):]
-            context = head + tail
-            # Ensure last message is target assistant.
-            if context[-1] is not target:
-                context.append(copy.deepcopy(target))
-                context = context[-max_context_messages:]
+            target_msg = context[-1]
+            head = context[:2] if len(context) >= 2 else context[:1]
+            middle = context[len(head):-1]
+            keep_mid = max(0, int(max_context_messages) - len(head) - 1)
+            tail = middle[-keep_mid:] if keep_mid > 0 else []
+            context = head + tail + [target_msg]
         # Apply prompt variation to user objective only.
         sample_meta: dict[str, Any] = {
             "source_sample_id": row_id,
