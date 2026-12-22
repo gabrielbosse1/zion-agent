@@ -60,6 +60,26 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SERVER_SCRIPT = PROJECT_ROOT / "scripts" / "sam_server.py"
 
 
+def ensure_weights(model_dir: str | Path) -> Path:
+    """Download the pinned SAM 3.1 revision once and return its directory.
+
+    Explicit action only: the desktop app never calls this. A marker file records the
+    revision so a checkpoint from another revision is never used silently.
+    """
+    target = Path(model_dir)
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    marker = target / ".revision"
+    complete = all((target / f).is_file() for f in REQUIRED_MODEL_FILES)
+    if not (complete and marker.is_file() and marker.read_text().strip() == SAM31_REVISION):
+        from huggingface_hub import snapshot_download
+
+        snapshot_download(SAM31_REPO_ID, revision=SAM31_REVISION, local_dir=str(target),
+                          allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"])
+        marker.write_text(SAM31_REVISION + "\n")
+    return target
+
+
 def _pkg_present(name: str) -> bool:
     try:
         return importlib.util.find_spec(name) is not None

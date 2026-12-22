@@ -467,6 +467,12 @@ class TaskRunner:
             pass
         self._call_seq = 0
 
+    def tool_definitions(self) -> list[dict[str, Any]]:
+        """Model-facing tool definitions, identical to those a session records."""
+        from ..sim2real import sanitize_tool_definition
+
+        return [sanitize_tool_definition(t.to_dict()) for t in self.app.tool_registry.list()]
+
     def _new_session(self, objective: str, seeds: dict[str, Any]) -> Any:
         try:
             self.app.llm.set_provider(_VisionCapability())

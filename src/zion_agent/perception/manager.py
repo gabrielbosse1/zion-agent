@@ -260,6 +260,15 @@ class PerceptionManager:
         self._emit("perception.provider_changed", {"provider": name, "status": status})
         return status
 
+    def use_provider(self, provider: SegmentationProvider) -> None:
+        """Adopt an already constructed provider, e.g. one model shared by several scenes."""
+        with self._lock:
+            if provider is not self._provider:
+                self._provider.unload()
+            self._provider = provider
+            self._last_result = None
+            self._last_overlay_path = None
+
     # -- status / lifecycle ------------------------------------------------- #
 
     def status(self) -> dict[str, Any]:

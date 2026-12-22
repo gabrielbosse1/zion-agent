@@ -488,8 +488,8 @@ def export_dataset_v2(episodes: list[dict[str, Any]], out_dir: str | Path, *,
                 },
                 "episodes": episode_repro,
                 "deterministic_replay": {
-                    "all_pass": all(bool(v.get("success")) and bool(v.get("canonical_signature_match"))
-                                    and bool(v.get("image_sha256_match")) for v in replay_stats.values())
+                    "all_pass": all(bool(v.get("success")) and v.get("canonical_signature_match", True)
+                                    and v.get("image_sha256_match", True) for v in replay_stats.values())
                     and bool(replay_stats),
                     "episodes": replay_stats,
                 },

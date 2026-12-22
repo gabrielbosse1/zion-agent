@@ -22,6 +22,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import platform
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -169,6 +170,19 @@ def current_fingerprints(app: Any, task: dict[str, Any], tools: list[dict[str, A
         "tool_text": digest(tools),
         "sample_format": str(SAMPLE_FORMAT_VERSION),
     }
+
+
+def software_versions() -> dict[str, str]:
+    """Versions of the packages that can change simulation or segmentation output."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    out = {"python": platform.python_version()}
+    for name in ("mujoco", "numpy", "torch", "transformers", "pillow"):
+        try:
+            out[name] = version(name)
+        except PackageNotFoundError:
+            out[name] = "not installed"
+    return out
 
 
 @dataclass

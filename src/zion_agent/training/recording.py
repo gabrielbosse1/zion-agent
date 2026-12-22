@@ -10,12 +10,13 @@ committed file (see :mod:`zion_agent.training.trajectories`).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from .dataset_v2 import (
+    MOTION_TOOLS,
     TaskRunner,
     canonical_signature,
     evidence_ok,
@@ -76,6 +77,37 @@ def strip_turns(turns: list[dict[str, Any]]) -> list[dict[str, Any]]:
             for t in turns if t.get("calls")]
 
 
+def _select_calls(turns: list[dict[str, Any]], keep: Callable[[int, str], bool]) -> list[dict[str, Any]]:
+    index, out = 0, []
+    for turn in turns:
+        calls = []
+        for call in turn["calls"]:
+            if keep(index, call["name"]):
+                calls.append(call)
+            index += 1
+        if calls:
+            out.append({"text": turn["text"], "calls": calls})
+    return out
+
+
+def incomplete_variants(turns: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Executions that must not verify: looking without acting, and stopping half way."""
+    names = [c["name"] for t in turns for c in t["calls"]]
+    motions = [i for i, n in enumerate(names) if n in MOTION_TOOLS]
+    middle = motions[len(motions) // 2]
+    return {"observation_only": _select_calls(turns, lambda i, n: n not in MOTION_TOOLS),
+            "stopped_half_way": _select_calls(turns, lambda i, n: i < middle)}
+
+
+def check_incomplete_rejected(runner: TaskRunner, turns: list[dict[str, Any]], seeds: dict[str, Any]) -> list[str]:
+    """Replay each incomplete variant and require the independent verifier to reject it."""
+    variants = incomplete_variants(turns)
+    for name, variant in variants.items():
+        if replay_turns(runner, variant, seeds).success:
+            raise RecordingError(f"{runner.task_id}: verifier accepted an incomplete execution ({name})")
+    return sorted(variants)
+
+
 def record_trajectory(task_id: str, work_dir: str | Path, *, max_attempts: int = 6) -> dict[str, Any]:
     """Return a verified, minimised and replay-checked trajectory record.
 
@@ -101,7 +133,8 @@ def record_trajectory(task_id: str, work_dir: str | Path, *, max_attempts: int =
         if not (replay.success and canonical_signature(final) == canonical_signature(replay)
                 and image_hashes(final) == image_hashes(replay)):
             raise RecordingError(f"{task_id}: replay was not identical to the recorded run")
-        tools = replay.session_record.get("tools") or []
+        rejected = check_incomplete_rejected(runner, turns, attempt.seeds)
+        tools = runner.tool_definitions()
         used = {c["name"] for t in turns for c in t["calls"]}
         verification = replay.privileged["verification"]
         print(f"[{task_id}] {stats['calls_before']} -> {stats['calls_after']} calls", flush=True)
@@ -117,7 +150,7 @@ def record_trajectory(task_id: str, work_dir: str | Path, *, max_attempts: int =
             "final_text": replay.final_text,
             "verification": {"outcome": verification["outcome"],
                              "checks": [c["id"] for c in verification["checks"]],
-                             "metrics": verification["metrics"]},
+                             "metrics": verification["metrics"], "rejected_variants": rejected},
             "provenance": {
                 "scene": task_id,
                 "robot": "rebot_b601_rs",
