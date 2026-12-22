@@ -372,9 +372,28 @@ class PerceptionManager:
                     max_masks=max_m, timeout_s=timeout_s,
                 )
             spatial_available = False
-            if compute_spatial_info and frame.depth is not None and frame.intrinsics:
-                compute_spatial(response.instances, frame.depth, frame.intrinsics, frame.camera_pose)
-                spatial_available = True
+            depth_available = frame.depth is not None
+            pose_available = bool(frame.camera_pose)
+            spatial_note = ""
+            if compute_spatial_info:
+                if not depth_available:
+                    spatial_note = (
+                        "Depth is disabled or unavailable for this camera; returning 2D masks, bboxes and pixel "
+                        "centroids only (no 3D spatial info, world coordinates or grasp suggestion)."
+                    )
+                elif not frame.intrinsics:
+                    spatial_note = (
+                        "Camera intrinsics are unavailable; returning 2D masks, bboxes and pixel centroids only "
+                        "(no 3D spatial info or grasp suggestion)."
+                    )
+                else:
+                    compute_spatial(response.instances, frame.depth, frame.intrinsics, frame.camera_pose)
+                    spatial_available = True
+                    if not pose_available:
+                        spatial_note = (
+                            "Camera extrinsics (camera_pose) are unavailable; spatial info is in the camera optical "
+                            "frame only (no world/base-frame coordinates, extent, surface normal or grasp pose)."
+                        )
             self.observations_dir.mkdir(parents=True, exist_ok=True)
             overlay_path: str | None = None
             source_path: str | None = None
@@ -394,7 +413,9 @@ class PerceptionManager:
                 "overlay_path": overlay_path,
                 "source_image_path": source_path,
                 "spatial_available": spatial_available,
-                "depth_available": frame.depth is not None,
+                "world_spatial_available": bool(spatial_available and pose_available),
+                "depth_available": depth_available,
+                "spatial_note": spatial_note,
                 "thresholds": {"box_threshold": box_t, "mask_threshold": mask_t, "max_masks": max_m},
                 "timestamp": t0,
                 "duration_ms": round((time.time() - t0) * 1000.0, 2),

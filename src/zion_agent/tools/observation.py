@@ -147,6 +147,9 @@ def _get_camera_list(ctx: ToolContext, **_: Any) -> dict[str, Any]:
             "connected": meta.get("connected", False),
             "enabled": meta.get("enabled", True),
             "supports_depth": meta.get("supports_depth", False),
+            "depth_enabled": bool(meta.get("supports_depth", False)
+                                  and meta.get("enabled", True)
+                                  and (meta.get("configured") or {}).get("depth", True)),
             "configured": meta.get("configured"),
             "resolution": [meta.get("width"), meta.get("height")],
             "fps": meta.get("fps"),
@@ -170,6 +173,10 @@ def _get_camera_intrinsics(ctx: ToolContext, camera: str = "overhead") -> dict[s
         "intrinsics": meta.get("intrinsics"),
         "camera_pose": meta.get("camera_pose"),
         "depth_supported": meta.get("supports_depth", False),
+        "depth_enabled": bool(meta.get("supports_depth", False)
+                              and meta.get("enabled", True)
+                              and (meta.get("configured") or {}).get("depth", True)),
+        "enabled": bool(meta.get("enabled", True)),
         "frame_convention": meta.get("frame_convention", ""),
     }
 
@@ -260,7 +267,12 @@ def _get_depth_map(
         raise ToolError(exc.code, exc.message, exc.details) from exc
     try:
         if frame.depth is None:
-            raise ToolError("unsupported", f"Camera {frame.camera} did not provide a depth map (depth disabled or unsupported).")
+            raise ToolError(
+                "unsupported",
+                f"Camera {frame.camera} did not provide a depth map (depth disabled or unsupported). "
+                "Use RGB-only tools (get_image / localize_object with compute_spatial=false), "
+                "select a depth-capable camera, or enable depth for this camera.",
+            )
         stats = frame.depth_stats()
         obs_dir = _observations_dir(ctx)
         fid = "depth_" + time.strftime("%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:6]

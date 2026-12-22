@@ -307,6 +307,7 @@ generator/dataset/pipeline docs are archived at `../scraps/legacy_training/` and
 * [docs/testing.md](docs/testing.md) – test strategy, how to run, mocked vs real tests, benchmark scenarios
 * [docs/sim2real_hardening_audit.md](docs/sim2real_hardening_audit.md) – anti-cheating/sim-to-real audit, URDF vs LeRobot 1/2-arm parity, recovery toolkit, cable/latch/slip stress results and latency benchmarks
 * [docs/limitations.md](docs/limitations.md) – everything that is NOT done, NOT tested or not feasible
+* [docs/requirements_and_edge_cases.md](docs/requirements_and_edge_cases.md) – required packages/hardware, camera/depth/3D edge cases, missing cameras/intrinsics/extrinsics, new robot models and training-specific degradation behavior
 * [docs/training/clean_dataset_v2.md](docs/training/clean_dataset_v2.md) – clean shortest-valid-path dataset v2 (production POV path, sanitization, replay, minimization)
 * `../scraps/README.md` – manifest of archived legacy/v1 data and old runtime state (outside this repository)
 * [docs/benchmark_results.md](docs/benchmark_results.md) – measured memory/CPU/throughput on the 8 GB target

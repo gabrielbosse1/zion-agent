@@ -652,3 +652,5 @@ disabled by default (`use_kernels=False`) because it requires triton on ROCm; th
 PyTorch FLA path is slower. Full production-length training (120 SFT steps / 30 GRPO steps /
 256 RL steps) was not run on the PC; T4/A100 timings and peak VRAM for production remain
 unmeasured. Full T4 training and HF upload were not executed.
+
+See `docs/requirements_and_edge_cases.md` for the complete requirements matrix and tested edge-case behavior (no camera, missing/disabled camera, no depth/RGB-only, missing intrinsics/extrinsics, no RealSense, perception unavailable, new robot models/no-gripper robots, and Stage 2/3 training degradation).
