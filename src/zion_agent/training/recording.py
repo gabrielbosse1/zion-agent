@@ -10,6 +10,7 @@ committed file (see :mod:`zion_agent.training.trajectories`).
 from __future__ import annotations
 
 import itertools
+import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -150,6 +151,9 @@ def record_trajectory(
             print(f"[{task_id}] attempt {index}: {'ok' if attempt.success else attempt.failure_reason}", flush=True)
             if attempt.success:
                 break
+            measured = (attempt.privileged.get("verification") or {}).get("metrics")
+            evidence = {k: v for k, v in attempt.privileged.items() if k.endswith("_evidence")}
+            print(json.dumps({"measured": measured, **evidence}, default=str), flush=True)
             failures.append(attempt.failure_reason)
         else:
             raise RecordingError(f"{task_id}: all attempts failed: {failures}")

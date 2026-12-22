@@ -443,6 +443,9 @@ def _move_exact_closed_loop(
         cur_res = d.call("get_tcp_pose", d.arm_args(arm), text="Measure the TCP position for closed-loop placement.")
         cur = np.asarray((cur_res.get("data") or {}).get("position_m") or cmd, dtype=float)
         err = goal - cur
+        d.result.privileged.setdefault("insertion_evidence", []).append(
+            {"step": text, "error_mm": [round(1000 * float(v), 2) for v in err], "move_error": res.get("error")}
+        )
         if not res.get("ok") or (res.get("data") or {}).get("converged") is False:
             return False
         if float(np.linalg.norm(err)) <= float(tol_m):
