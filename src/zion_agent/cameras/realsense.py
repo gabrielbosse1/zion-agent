@@ -313,7 +313,6 @@ class RealSenseCameraSource(CameraSource):
     def _choose_stream(
         self, rs: Any, device: Any, stream: str, width: int, height: int, fps: float, formats: tuple[str, ...]
     ) -> dict[str, Any] | None:
-        stream.upper()
         for sensor in device.query_sensors():
             try:
                 profiles = sensor.get_stream_profiles()

@@ -122,7 +122,6 @@ def _ik_metrics(robot: Any, positions_deg: dict[str, float]) -> dict[str, Any]:
         base_fk = {"supported": False}
     if not base_fk.get("supported"):
         return out
-    np.asarray(base_fk["position_m"], dtype=float)
     q0 = quat_normalize(base_fk["quaternion_wxyz"])
     eps_deg = 0.5
     J = np.zeros((6, len(arm)))
@@ -158,7 +157,6 @@ def _rank_ik_solutions(
     safety = _safety(ctx, ee_config)
     caps = robot.get_capabilities()
     arm = list(caps.arm_joint_names)
-    robot.get_joint_limits()
     out: list[dict[str, Any]] = []
     for idx, ik in enumerate(solutions):
         d = ik.to_dict()

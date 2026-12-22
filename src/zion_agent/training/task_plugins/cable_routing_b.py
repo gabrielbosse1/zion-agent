@@ -371,7 +371,6 @@ def _route_plug(d: Any, plug: dict[str, Any], port: dict[str, Any]) -> tuple[boo
     color = str(plug["color"])
     R_plug = np.asarray(plug["R"], dtype=float)
     body_c = np.asarray(plug["body_center"], dtype=float)
-    float(plug["plane_z"])
     # Approach along the plug's long axis with the wrist on the robot side.
     xh = R_plug[:2, 0].copy()
     if xh[0] < 0.0:

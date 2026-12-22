@@ -418,9 +418,6 @@ def verify_connector_insert(
     checks: list[dict[str, Any]] = []
     metrics: dict[str, Any] = {}
     tele = _extract_telemetry_values_generic(result)
-    np.asarray(
-        quat_rotate(pose.get("quaternion_wxyz") or [1, 0, 0, 0], [0.0, 0.0, 1.0]), dtype=float
-    ) if pose else np.zeros(3)
     ok_seated = False
     if pose is not None:
         pos = np.asarray(pose["position_m"], dtype=float)

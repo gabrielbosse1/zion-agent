@@ -592,8 +592,6 @@ out
         }
 
     # 4) Code as Policy: carry plug -> align to observed port -> straight insert -> release -> retract.
-    tcp_after = grasp_data.get("tcp_after_grasp") or {}
-    tcp_after.get("position_m") or [plug_grasp[0], plug_grasp[1], plug_grasp[2] + 0.045]
     # Estimate plug body centre from the observed visible top surface / box.
     top_z = float(bbox_max[2])
     bottom_z = float(bbox_min[2])

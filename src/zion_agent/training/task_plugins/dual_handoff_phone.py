@@ -225,7 +225,6 @@ def _observe_mat_target(d: Any) -> dict[str, Any] | None:
         if not frame:
             continue
         local_pos = np.asarray(frame.get("pos") or [0.0, 0.0, 0.0], dtype=float)
-        np.asarray(frame.get("normal") or [0.0, 0.0, 1.0], dtype=float)
         local_roll = np.asarray(frame.get("roll") or [1.0, 0.0, 0.0], dtype=float)
         normal = np.asarray(sel["surface_normal"], dtype=float)
         normal = normal / max(float(np.linalg.norm(normal)), 1e-9)

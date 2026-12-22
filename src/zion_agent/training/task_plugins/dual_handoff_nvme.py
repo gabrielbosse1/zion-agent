@@ -77,7 +77,6 @@ def _fit_box(pts: np.ndarray, cols: np.ndarray, *, sign_color: str | None = "blu
     if u[1] < 0 or (abs(u[1]) < 1e-6 and u[0] < 0):
         u = -u
     nvec = np.array([-u[1], u[0]])
-    (xy - cxy) @ u
     perp = (xy - cxy) @ nvec
     Rc = cols[:, 0].astype(float)
     Gc = cols[:, 1].astype(float)
@@ -558,8 +557,6 @@ def POLICY(d: Any) -> tuple[bool, str]:
     tp_cc = d.call("get_tcp_pose", d.arm_args("right"), text="Read the carried plug TCP pose after the in-place roll.")
     tdcc = tp_cc.get("data") or {}
     p_cur = np.asarray(tdcc.get("position_m") or [p_now[0], p_now[1], lift_small_z], dtype=float)
-    q_cur = np.asarray(tdcc.get("quaternion_wxyz") or q_now, dtype=float)
-    quat_to_mat(q_cur)
     if not d.move_linear_current(
         "right", [float(p_cur[0]), float(p_cur[1]), round(plane_c + 0.105, 4)], max_step_m=0.004, duration_s=1.2
     ):

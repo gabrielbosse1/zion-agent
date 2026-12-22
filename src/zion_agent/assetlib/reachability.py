@@ -241,7 +241,6 @@ def validate_scene_reachability(params: dict[str, Any], ground_truth: dict[str, 
         tL, tW, tH = S._table_dims(tid)
     except Exception:
         tL, tW, tH = 1.4, 0.75, 0.75
-    float(table.get("yaw_deg", 0.0))
     robot_count = int(params.get("robot_count") or len(params.get("robots") or []) or 1)
     mounts = params.get("robots") or robot_mounts_for_table(tid, table, robot_count)
     if len(mounts) != robot_count:

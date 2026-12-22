@@ -121,7 +121,6 @@ def build_table(tid: str, spec: dict) -> dict:
         panel_w = W - 2 * edge_w
         side_w = (panel_w - strip_w) / 2.0
         for side, sign in (("left", 1), ("right", -1)):
-            dict(spec)
             # rounded outline for each wood panel
             outline = rounded_rect_outline(L - 2 * edge_w, side_w, 0.004, 4)
             cy = sign * (strip_w / 2.0 + side_w / 2.0)

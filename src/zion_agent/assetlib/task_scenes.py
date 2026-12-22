@@ -1097,7 +1097,6 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
 
     # table
     table_entry = catalog.get_table(tid)
-    S._asset_meta(table_entry)
     t_tree = import_asset_xml(table_entry.xml_path)
     t_src = t_tree.find("./worldbody/body")
     t_body = ET.SubElement(

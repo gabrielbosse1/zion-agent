@@ -275,7 +275,6 @@ def POLICY(d: Any) -> tuple[bool, str]:
     R_g = quat_to_mat(q_g)
     p_b0 = np.asarray([float(bxy[0]), float(bxy[1]), plane_z], dtype=float)
     # Rigid transform from the held bottle frame (upright at start) to TCP.
-    R_g.T @ (p_b0 - p_g)
     v_top_tcp = R_g.T @ (p_b0 + np.asarray([0.0, 0.0, bheight], dtype=float) - p_g)
 
     # Lift the physically grasped bottle clear of the mug rim.

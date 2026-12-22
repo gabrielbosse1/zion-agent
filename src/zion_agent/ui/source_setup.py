@@ -517,7 +517,6 @@ class SourceSetupView(QWidget):
         existing = self.robot_rows()
         self.robot_table.blockSignals(True)
         self.robot_table.setRowCount(0)
-        list(self._slot_kinds.values())
         self._slot_kinds = {}
         first = existing[0] if existing else {}
         if count == 2:

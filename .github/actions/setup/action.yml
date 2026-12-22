@@ -24,7 +24,7 @@ runs:
       shell: bash
       env:
         GROUPS_IN: ${{ inputs.groups }}
-      run: |
+      run: | # zizmor: ignore[github-env] only constants are written
         args=(); for g in $GROUPS_IN; do args+=(--extra "$g"); done
         uv sync --locked "${args[@]}"
         echo "$PWD/.venv/bin" >> "$GITHUB_PATH"

@@ -320,15 +320,14 @@ def collect_grpo_rollout(
     temperature: float = 0.8,
     top_p: float = 0.95,
     enable_thinking: bool = False,
-    randomize_objects: bool = True,
-    randomization_m: float = 0.015,
+    scene_options: dict[str, Any] | None = None,
     reward_weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Run one policy rollout in the production tool environment.
 
     ``seed`` fixes the scene; ``sampling_seed`` fixes the generated tokens. Members of one
     GRPO group share the first and differ in the second, otherwise their rewards would
-    compare different problems.
+    compare different problems. ``scene_options`` go to the environment's ``reset``.
     """
     reset = env.reset(
         task_id=task_id,
@@ -336,8 +335,7 @@ def collect_grpo_rollout(
         seed=int(seed),
         language=language,
         variation_index=variation_index,
-        randomize_objects=randomize_objects,
-        randomization_m=randomization_m,
+        **(scene_options or {}),
     )
     messages = _prompt_messages(reset)
     tools = policy_tools(reset["tools"])
@@ -764,8 +762,13 @@ class GRPOTrainer(StageTrainer):
                         temperature=self.config.temperature,
                         top_p=self.config.top_p,
                         enable_thinking=self.config.enable_thinking,
-                        randomize_objects=self.config.randomize_objects,
-                        randomization_m=self.config.randomization_m,
+                        scene_options={
+                            "randomize_objects": self.config.randomize_objects,
+                            "randomization_m": self.config.randomization_m,
+                            "depth_noise_m": self.config.depth_noise_m,
+                            "depth_scale_error": self.config.depth_scale_error,
+                            "depth_dropout": self.config.depth_dropout,
+                        },
                         reward_weights=self.config.reward_weights,
                     )
                     rollouts.append(rollout)

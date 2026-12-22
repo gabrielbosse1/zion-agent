@@ -648,9 +648,8 @@ class TaskRunner:
                     image_path = str(refs[0].get("path") or "")
             analysis = analyze_depth_grid(image_path, depth_data)
             result.analysis = {k: v for k, v in analysis.items() if k != "components"}
-            from .goals_v2 import goal_for_task, has_goal_policy
+            from .goals_v2 import has_goal_policy
 
-            goal_for_task(self.task_id)
             custom_goal = bool(has_goal_policy(self.task_id))
             target = select_target(analysis, task["selector"])
             if custom_goal:
@@ -985,7 +984,6 @@ class TaskRunner:
                         ],
                         "Advance downward in guarded steps and stop/back off at the bounded contact force.",
                     )
-                    res[0].get("data") or {}
                     if not _result_ok(res[0]):
                         result.failure_reason = "contact_press_failed"
                         result.turns = self._turn_records(session)

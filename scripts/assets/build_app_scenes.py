@@ -154,7 +154,6 @@ class Scene:
         root = self.root
         ET.SubElement(root, "include", {"file": ROBOT_INCLUDE})
         rb = self.rb
-        self.room_params["dimensions_m"]["height"]
         ET.SubElement(
             root,
             "compiler",

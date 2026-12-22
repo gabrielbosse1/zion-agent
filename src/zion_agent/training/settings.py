@@ -175,6 +175,10 @@ class GRPOConfig(_Settings):
     replay_max_length: int = developer(4096)
     enable_thinking: bool = developer(False)
     randomization_m: float = developer(0.015)
+    # Simulated depth sensor error (see cameras/depth_error.py); 0 keeps rendered depth exact.
+    depth_noise_m: float = developer(0.0)
+    depth_scale_error: float = developer(0.0)
+    depth_dropout: float = developer(0.0)
     render_width: int = developer(320)
     render_height: int = developer(240)
     stop_on_kl_spike: bool = developer(True)

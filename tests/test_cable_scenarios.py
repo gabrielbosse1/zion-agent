@@ -310,7 +310,6 @@ def test_rj45_latch_blocks_pull_until_depressed_then_extracts(cable_manifest):
             raise
 
     e1, _, ev1 = pull(False)
-    float(e1.body_pose(m["plug_body"])["position_m"][0])
     e1.close()
     e2, _, ev2 = pull(True)
     e2.close()

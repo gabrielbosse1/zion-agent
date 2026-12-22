@@ -1703,7 +1703,6 @@ def policy_frame_place(d: GoalPolicy, cfg: dict[str, Any]) -> tuple[bool, str]:
                 rad_tc = max(0.025, 0.85 * max(float(ext_tc[0]), float(ext_tc[1])))
                 lo_tc = sel.get("lo_world_m") or [cx0 - rad_tc, cy0 - rad_tc, plane]
                 hi_tc_v = sel.get("hi_world_m") or [cx0 + rad_tc, cy0 + rad_tc, plane + 0.2]
-                float(hi_tc_v[2])
                 region = pts_tc[
                     (
                         (pts_tc[:, 0] >= float(lo_tc[0]) - 0.010)
@@ -1896,7 +1895,6 @@ def policy_frame_place(d: GoalPolicy, cfg: dict[str, Any]) -> tuple[bool, str]:
         ori_grasp = {"approach_pitch_deg": pitch, "approach_yaw_deg": round(float(best_yaw), 2)}
     else:
         ori_grasp = d.radial_orientation(grasp_xyz, pitch=pitch)
-    [float(ori_grasp["approach_yaw_deg"])]
     if _os.environ.get("DEBUG_FRAME"):
         print(
             "FDBG_PLAN",
@@ -3634,8 +3632,6 @@ def verify_terminal_press_frame(
     app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None
 ) -> dict[str, Any]:
     origin = _geom_world_position(app.engine, "__target_point")
-    body = str(task.get("target_body") or "")
-    _body_final_pose(app.engine, body)
     tcp = _extract_last_tcp_generic(result)
     contact = bool((result.privileged or {}).get("contact_seen_during_action"))
     tele = _extract_telemetry_values_generic(result)
@@ -3704,8 +3700,6 @@ def _extract_telemetry_values_generic(result: Any) -> dict[str, Any]:
 def verify_contact_goal(
     app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None
 ) -> dict[str, Any]:
-    body = str(task.get("target_body") or "")
-    _body_final_pose(app.engine, body)
     tcp = _extract_last_tcp_generic(result)
     contact = bool((result.privileged or {}).get("contact_seen_during_action"))
     tele = _extract_telemetry_values_generic(result)
@@ -4208,7 +4202,6 @@ def policy_pour_return(d: GoalPolicy) -> tuple[bool, str]:
             _bottle_sels.append((obs_try, sel_try))
     if not _bottle_sels:
         return False, "bottle_not_detected"
-    float(np.median([float(o["analysis"].get("plane_z_m") or 0.0) for o, _ in _bottle_sels]))
     _centers = [(sel.get("bbox_center_m") or sel.get("centroid_world_m")) for _, sel in _bottle_sels]
     xy_guess = [float(np.median([float(c[0]) for c in _centers])), float(np.median([float(c[1]) for c in _centers]))]
     # Fit the vertical bottle barrel (known radius 0.032 m) to the fused RGB-D
@@ -4956,7 +4949,6 @@ def verify_screwdriver_engage(
     eng = app.engine
     origin = _geom_world_position(eng, "__target_point")
     tip = _geom_world_position(eng, "__tip_marker")
-    _geom_world_position(eng, "__tip_blade_col")
     driver = _body_final_pose(eng, "scene_object_02")
     screw_angle_deg = None
     try:
@@ -5030,12 +5022,11 @@ def policy_oily_plug_grasp(d: GoalPolicy) -> tuple[bool, str]:
     from .dataset_v2 import _depth_point_cloud
 
     def _observe_plug():
-        tcp_res = d.call(
+        d.call(
             "get_tcp_pose",
             dict(d.arm_args()),
             text="Read the TCP pose to relate the observed cable endpoint to the workspace.",
         )
-        ((tcp_res.get("data") or {}).get("position_m") or [0.3, 0.0, 0.2])[:2]
         cams = list(d.task.get("cameras") or [d.camera])
         cams = ["overhead"] + [c for c in cams if c != "overhead"]
         for cam in cams:
@@ -5164,10 +5155,8 @@ def verify_oily_plug_grasp(
 ) -> dict[str, Any]:
     eng = app.engine
     pose = _body_final_pose(eng, "oily_plug")
-    _body_final_pose(eng, "normal_plug")
     calls = _trace_call_records_generic(result)
     tele = _extract_telemetry_values_generic(result)
-    (result.privileged or {}).get("goal_evidence") or {}
     assess_calls = [c for c in calls if c.get("name") == "assess_grip_stability"]
     grasps = [c for c in calls if c.get("name") == "grasp_object"]
     checks: list[dict[str, Any]] = []
@@ -6402,7 +6391,6 @@ def policy_connector_insert(d: GoalPolicy) -> tuple[bool, str]:
         grasp_xyz[1] = round(float(grasp_xy[1]), 4)
     # 2. Plan and execute grasp (preflight before first motion).
     ori = _primary_orientation(d.task, d.plan)
-    _candidate_approach_dir(ori)
     # Clamp slightly behind the housing mid-point so the gripper body remains
     # clear of the protruding port funnel while the connector nose seats.
     tcp_g = [round(grasp_xyz[0] + 0.0040, 4), round(grasp_xyz[1], 4), round(grasp_xyz[2], 4)]
@@ -6611,7 +6599,6 @@ def policy_latch_unplug(d: GoalPolicy) -> tuple[bool, str]:
         return False, "latch_plug_marker_not_detected"
     frame = max(frames, key=lambda f: int(f.get("cyan_cells", 0)) + int(f.get("magenta_cells", 0)))
     pose = _plug_frame_pose(frame, "rj45")
-    np.asarray(pose["origin"], dtype=float)
     P = np.asarray(pose["frame_origin"], dtype=float)
     R = np.asarray(pose["R"], dtype=float)
     # Purple press-tab beacon on the latch body (world pose observed via the
@@ -6828,7 +6815,6 @@ def _dual_left_press_hold(
     if found is None:
         return False, "dual_holder_not_detected", {}
     obs, sel = found
-    float((obs.get("analysis") or {}).get("plane_z_m") or 0.0)
     center = sel.get("top_center_m") or sel.get("bbox_center_m") or sel["centroid_world_m"]
     top_z = float(sel["hi_world_m"][2])
     px = float(center[0]) + float(offset_xy[0])

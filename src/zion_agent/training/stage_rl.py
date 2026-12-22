@@ -150,6 +150,14 @@ def _torch():
     return torch, nn
 
 
+def _robot_name(cfg: dict[str, Any]) -> str:
+    """Robot shown to the model; Control Suite tasks bring their own."""
+    task = str(cfg.get("task", ""))
+    if task.startswith("dm_control/"):
+        return task.removeprefix("dm_control/").split("-")[0]
+    return str(cfg.get("robot_model", "rebot_b601_rs"))
+
+
 def _config_key(cfg: dict[str, Any]) -> str:
     return json.dumps(cfg, sort_keys=True, default=str)
 
@@ -321,6 +329,9 @@ class GeneralRLTrainer(StageTrainer):
 
         c = dict(cfg)
         task = str(c.pop("task", "reach"))
+        if task.startswith("dm_control/"):
+            c.pop("robot_model", None)
+            return make_env(task, seed=seed, max_episode_steps=self.config.max_episode_steps, **c)
         robot_model = str(c.pop("robot_model", "rebot_b601_rs"))
         if robot_model != "rebot_b601_rs":
             ok, reason = is_model_available(robot_model)
@@ -334,12 +345,20 @@ class GeneralRLTrainer(StageTrainer):
 
     def _active_env_configs(self) -> tuple[list[dict[str, Any]], list[str]]:
         """Filter configured train envs to those actually available (with reasons)."""
+        from ..rl.dm_control_env import is_available as dm_control_available
         from ..sim.menagerie import is_model_available
 
         usable: list[dict[str, Any]] = []
         skipped: list[str] = []
         for cfg in self.config.train_envs:
-            robot = str(cfg.get("robot_model", "rebot_b601_rs"))
+            if str(cfg.get("task", "")).startswith("dm_control/"):
+                ok, reason = dm_control_available()
+                if ok:
+                    usable.append(dict(cfg))
+                else:
+                    skipped.append(f"{cfg['task']}:{reason}")
+                continue
+            robot = _robot_name(cfg)
             if robot != "rebot_b601_rs":
                 ok, reason = is_model_available(robot)
                 if not ok:
@@ -414,7 +433,7 @@ class GeneralRLTrainer(StageTrainer):
                     continue
                 try:
                     task = str(cfg.get("task", "reach"))
-                    robot = str(cfg.get("robot_model", "rebot_b601_rs"))
+                    robot = _robot_name(cfg)
                     rewards, successes, lengths = [], [], []
                     for ep in range(int(episodes)):
                         obs, _ = env.reset(seed=seed + ci * 100 + ep)
@@ -589,7 +608,7 @@ class GeneralRLTrainer(StageTrainer):
                 for _ in range(n_steps):
                     cfg = env_cfg_for[env_idx]
                     task = str(cfg.get("task", "reach"))
-                    robot = str(cfg.get("robot_model", "rebot_b601_rs"))
+                    robot = _robot_name(cfg)
                     prompt = build_stage3_prompt(
                         task=task,
                         robot_model=robot,
@@ -630,9 +649,7 @@ class GeneralRLTrainer(StageTrainer):
                         env = envs[env_idx]
                 # Bootstrap value.
                 cfg = env_cfg_for[env_idx]
-                last_val = self._state_value(
-                    obs, str(cfg.get("task", "reach")), str(cfg.get("robot_model", "rebot_b601_rs")), device
-                )
+                last_val = self._state_value(obs, str(cfg.get("task", "reach")), _robot_name(cfg), device)
                 # GAE
                 adv = np.zeros(n_steps, dtype=np.float32)
                 last_gae = 0.0

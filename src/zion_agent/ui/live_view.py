@@ -589,7 +589,6 @@ class LiveSimView(QWidget):
         robot = getattr(self.app, "robot", None)
         arms = self.app.list_arms() if hasattr(self.app, "list_arms") else []
         snap = self.app.simulation_snapshot() if hasattr(self.app, "simulation_snapshot") else {}
-        any(a.get("connected") for a in arms) or bool(getattr(robot, "is_connected", False))
         if robot is None and not arms:
             set_pill(self.sim_status_pill, "NO ROBOT", "warnPill")
             self.scene_label.setText("")

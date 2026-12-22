@@ -537,7 +537,6 @@ def POLICY(d: Any) -> tuple[bool, str]:
     if ori_grasp is None or q_grasp is None or adir_g is None or tcp_g is None:
         return False, "screwdriver_grasp_ik_unreachable"
 
-    quat_to_mat(q_grasp)
     grasp_xyz = [
         round(float(handle[0]), 4),
         round(float(handle[1]), 4),

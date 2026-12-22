@@ -14,6 +14,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ..cameras.depth_error import DepthError
+from ..cameras.sim import SimCameraSource
 from ..perception.base import SegmentationProvider
 from ..rng import python_random
 from .dataset_v2 import (
@@ -175,6 +177,9 @@ class ToolTaskEnvironment:
         objective: str | None = None,
         randomize_objects: bool = False,
         randomization_m: float = 0.015,
+        depth_noise_m: float = 0.0,
+        depth_scale_error: float = 0.0,
+        depth_dropout: float = 0.0,
         task_id: str | None = None,
         robot_model: str | None = None,
     ) -> dict[str, Any]:
@@ -246,6 +251,12 @@ class ToolTaskEnvironment:
                 quat = pose.get("quaternion_wxyz") or [1, 0, 0, 0]
                 eng.set_body_pose(body, pos, quat)
                 eng.settle(0.08)
+        error = DepthError(int(self.seeds["random_seed"]), depth_noise_m, depth_scale_error, depth_dropout)
+        active = depth_noise_m or depth_scale_error or depth_dropout
+        for camera in app.cameras.list_cameras():
+            source = app.cameras.get_source(camera["camera_id"])
+            if isinstance(source, SimCameraSource):
+                source.set_depth_error(error if active else None)
         self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
         cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
         if cap:

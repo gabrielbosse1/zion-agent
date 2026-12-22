@@ -427,7 +427,6 @@ def _estimate_plug_in_view(
     sel_xy = xy[keep]
     if len(sel_xy) < 6:
         return None
-    sel_xy.mean(axis=0)
     cov = np.cov(sel_xy.T)
     ev, evec = np.linalg.eigh(cov)
     ax2 = evec[:, int(np.argmax(ev))]

@@ -340,7 +340,6 @@ def build_object_xml(oid: str, meta: dict) -> ET.Element:
     iyy = mass * (dx * dx + dz * dz) / 12.0
     izz = mass * (dx * dx + dy * dy) / 12.0
     # enforce triangle inequalities for a valid inertia tensor
-    max(ixx, iyy, izz)
     ixx = max(ixx, (iyy + izz) * 0.5001)
     iyy = max(iyy, (ixx + izz) * 0.5001)
     izz = max(izz, (ixx + iyy) * 0.5001)

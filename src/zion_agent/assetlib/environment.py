@@ -605,7 +605,6 @@ def _add_wall_decor(
 
 def _add_cabinet(wb: list[ET.Element], room: dict[str, Any], W: float, D: float, rng: random.Random, idx: int) -> bool:
     """Low storage cabinet / workbench side cabinet against a free wall."""
-    float(room["dimensions_m"]["height"])
     walls = ["front", "back", "left", "right"]
     rng.shuffle(walls)
     style = room.get("style", "")

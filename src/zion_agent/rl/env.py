@@ -21,6 +21,9 @@ from typing import Any
 import numpy as np
 
 from ..mathutil import quat_mul
+from .dm_control_env import PREFIX as DM_CONTROL
+from .dm_control_env import SUITE_TASKS, DMControlEnv
+from .dm_control_env import is_available as dm_control_available
 from .spaces import Box, DictSpace, Space
 from .tasks import (
     TaskSpec,
@@ -629,8 +632,12 @@ def make_env(
     *,
     scene: str | None = None,
     **kwargs: Any,
-) -> RobotAgnosticRLEnv:
-    """Factory creating a robot-agnostic RL environment for a task/robot pair."""
+) -> Any:
+    """Create an environment for a task and robot, or ``dm_control/<domain>-<task>``."""
+    if task.startswith(DM_CONTROL):
+        # The suite fixes robot, scene and control mode; only these options carry over.
+        options = {k: kwargs[k] for k in ("seed", "action_repeat", "max_episode_steps") if kwargs.get(k) is not None}
+        return DMControlEnv(task, **options)
     return RobotAgnosticRLEnv(scene=scene, task=task, robot_model=robot_model, **kwargs)
 
 
@@ -659,4 +666,16 @@ def available_environments() -> list[dict[str, Any]]:
                     "reason": reason,
                 }
             )
+    ok, reason = dm_control_available()
+    out += [
+        {
+            "env_id": DM_CONTROL + name,
+            "task": DM_CONTROL + name,
+            "scene": "dm_control",
+            "robot_model": name.split("-")[0],
+            "available": ok,
+            "reason": reason,
+        }
+        for name in SUITE_TASKS
+    ]
     return out

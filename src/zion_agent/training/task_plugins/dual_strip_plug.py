@@ -264,7 +264,6 @@ def _detect_plug(
     if len(high) < 4:
         high = pts[pts[:, 2] >= z_top - 0.007]
     high_xy = high[:, :2]
-    high_xy.mean(axis=0)
     all_lo = np.percentile(pts[:, :2], 2, axis=0)
     all_hi = np.percentile(pts[:, :2], 98, axis=0)
     bbox_c = 0.5 * (all_lo + all_hi)

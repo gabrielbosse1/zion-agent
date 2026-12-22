@@ -346,7 +346,6 @@ def evaluate_suite(
     )
     # Tool selection accuracy only on tool-selection category.
     tool_sel_rows = [r for r in per_case if r["category"] == "tool_selection"]
-    [r for r in per_case if r["category"] not in ("tool_selection",)]
     unseen_robot = [r for r, c in zip(per_case, used_cases) if c.metadata.get("heldout_robot")]
     unseen_dims = [r for r, c in zip(per_case, used_cases) if c.metadata.get("heldout_dimensions")]
     unseen_wording = [r for r, c in zip(per_case, used_cases) if c.metadata.get("heldout_wording")]

@@ -281,7 +281,6 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
         return False, "dual_audio_interface_not_detected"
     yaw = float(iface["yaw_deg"])
     R2 = iface["R2"]
-    iface["origin_xy"]
     # Left-arm hold: clamp the real housing across its ±X side faces from
     # straight above.  This keeps the left gripper/palm away from the real
     # front-face jack and leaves the right-arm insertion corridor clear.

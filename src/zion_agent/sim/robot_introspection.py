@@ -242,7 +242,6 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
             model = mujoco.MjModel.from_xml_path(str(path))
     except Exception as exc:
         raise RuntimeError(f"Failed to compile robot MJCF {path}: {exc}") from exc
-    mujoco.MjData(model)
 
     # ---- names & tree -------------------------------------------------- #
     body_names = [model.body(i).name or f"body_{i}" for i in range(int(model.nbody))]
@@ -771,7 +770,6 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
 
     robot_bodies = tuple(body_names[b] for b in range(1, int(model.nbody)))
     root_name = body_names[root_body_id]
-    body_names[int(model.body_parentid[root_body_id])] if False else root_name
     # Base body = the root body itself (parent is world); some models put a fixed base link there.
     base_body = root_name
 

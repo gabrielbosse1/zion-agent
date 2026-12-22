@@ -13,6 +13,7 @@ import time
 from typing import Any
 
 from .base import CameraError, CameraFrame, CameraSource
+from .depth_error import DepthError
 
 # Friendly default aliases for the known scene cameras.
 _SIM_ALIASES = {"overhead_rgb": "overhead", "wrist_rgb": "wrist"}
@@ -63,8 +64,15 @@ class SimCameraSource(CameraSource):
         self.alias = _SIM_ALIASES.get(camera_name, camera_name)
         self._connected = False
         self._frame_id = 0
+        self._error_frame = 0
+        self.depth_error: DepthError | None = None
         self._lock = threading.Lock()
         self._last_error = ""
+
+    def set_depth_error(self, error: DepthError | None) -> None:
+        """Start a new episode of simulated depth error, or remove it."""
+        with self._lock:
+            self.depth_error, self._error_frame = error, 0
 
     @property
     def connected(self) -> bool:
@@ -140,6 +148,9 @@ class SimCameraSource(CameraSource):
         with self._lock:
             self._frame_id += 1
             fid = self._frame_id
+            if want_depth and self.depth_error is not None:
+                depth_arr = self.depth_error.apply(depth_arr, self.camera_name, self._error_frame)
+                self._error_frame += 1
         return CameraFrame(
             camera=self.camera_id,
             ts=time.time(),

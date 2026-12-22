@@ -95,7 +95,6 @@ class LocalSmolVLABackend(VLABackend):
                 f"Missing packages for local SmolVLA: {', '.join(missing)}. "
                 "Install the AI environment (scripts/setup_ai_env.sh) or use the remote VLA backend."
             )
-        MODEL_FOOTPRINTS["smolvla"]
         check = check_resources(
             self.monitor,
             "SmolVLA local",

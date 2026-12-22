@@ -116,7 +116,6 @@ def _pick_components(analysis: dict[str, Any]) -> dict[str, dict[str, Any] | Non
         horiz = float(c.get("max_horizontal_extent_m") or max(ext[0], ext[1]))
         h = float(c.get("height_above_plane_m") or 0.0)
         cells = int(c.get("cells") or 0)
-        c.get("centroid_world_m") or [0.0, 0.0, 0.0]
         if cells < 1:
             continue
         if 0.002 <= h <= 0.014 and 0.03 <= horiz <= 0.13:
@@ -835,7 +834,6 @@ def _collider_world_extents(eng: Any, body: str, name_token: str) -> dict[str, A
             gsize = np.asarray(eng.model.geom_size[gid], dtype=float)
             if gtype == int(mujoco.mjtGeom.mjGEOM_BOX):
                 half = gsize[:3]
-                np.abs(R @ np.asarray(eng.data.geom_xmat[gid], dtype=float).reshape(3, 3))
                 # geom_xmat already includes body rotation; world half extents along world axes.
                 w_half = np.abs(np.asarray(eng.data.geom_xmat[gid], dtype=float).reshape(3, 3)) @ half
             elif gtype in (int(mujoco.mjtGeom.mjGEOM_CYLINDER), int(mujoco.mjtGeom.mjGEOM_CAPSULE)):

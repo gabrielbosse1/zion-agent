@@ -551,7 +551,6 @@ def _add_panel(
     pz = float(ports_sorted[0]["z"])
     # Top/bottom slabs relative to highest/lowest tunnel edges (assume aligned row with per-port ph).
     max_ph = max(float(p.get("tunnel_h", 0.0134)) for p in ports_sorted)
-    min(float(p.get("tunnel_h", 0.0134)) for p in ports_sorted)
     # Simpler robust construction: full slab minus individual tunnels using
     # horizontal strips at each unique y interval + top/bottom above row.
     # Tunnels all share row centre z; top/bottom slabs use max tunnel height.
