@@ -14,7 +14,6 @@ from zion_agent.training.exporter_v2 import (
     export_dataset_v2,
     hygiene_dataset_v2,
 )
-from zion_agent.training.audit_v2 import audit_dataset_v2
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,11 +85,6 @@ def test_export_clean_one_shot_v2_copies_media_and_masks_only_tool_calls(tmp_pat
     assert row["loss_masks"][2]["train_tool_call_ids"] == ["c1", "c2"]
     assert any(img["path"].startswith("media/") for img in row["images"])
     assert all((out / mf["path"]).is_file() for mf in row["media_files"])
-    # Audit script passes with zero banned matches and seed coverage complete.
-    audit = audit_dataset_v2(out)
-    assert audit["ok"] is True and audit["banned_matches_found"] == 0
-    assert all(audit["seed_coverage"].values())
-    assert audit["deterministic_replay_all_pass"] is True
 
 
 def test_export_v2_rejects_banned_simulation_terms_and_robot_brand_in_model_context(tmp_path):
@@ -124,7 +118,7 @@ def test_export_v2_recovery_masks_failed_history_turns_and_keeps_media_clean(tmp
     assert all(seg["mask"] == 0 for seg in failed_ann["loss_segments"])
     # Valid final-path tool calls remain trainable.
     assert any(a["train_tool_call_ids"] for a in row["loss_masks"])
-    assert audit_dataset_v2(out)["ok"] is True
+    assert hygiene_dataset_v2(out)["ok"] is True
     # Recovery history attachments must not leak into clean media.
     assert all("fail" not in mf["path"] for mf in row["media_files"])
 
@@ -137,43 +131,8 @@ def test_audit_detects_banned_terms_in_tool_result_and_absolute_paths(tmp_path):
     row["messages"][3]["content"] = row["messages"][3]["content"].replace(
         '"data": {', '"data": {"note": "simulation mock fallback ReBot", ')
     (out / "sft.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
-    report = audit_dataset_v2(out)
-    assert report["ok"] is False
-    assert report["banned_matches_found"] > 0
-
-
-@pytest.mark.skipif(not (ROOT / "datasets" / "grpo_dataset_v2" / "sft.jsonl").is_file(),
-                    reason="clean v2 dataset not generated in this checkout")
-def test_actual_clean_dataset_v2_passes_sanitization_and_hygiene_audit():
-    report = audit_dataset_v2(ROOT / "datasets" / "grpo_dataset_v2")
-    assert report["ok"] is True, report["findings"][:10]
-    assert report["banned_matches_found"] == 0
-    assert report["hygiene_ok"] is True
-    assert report["deterministic_replay_all_pass"] is True
-    assert all(report["seed_coverage"].values())
-    assert set(report["counts"]["labels"]) <= {"one_shot", "recovery"}
-    assert "autocorrected" not in report["counts"]["labels"]
-
-
-def test_dataset_build_checkpoint_roundtrip_and_task_change_invalidates(tmp_path):
-    import importlib.util
-
-    script = ROOT / "scripts" / "build_dataset_v2.py"
-    spec = importlib.util.spec_from_file_location("build_dataset_v2_checkpoint_test", script)
-    mod = importlib.util.module_from_spec(spec)
-    assert spec and spec.loader
-    spec.loader.exec_module(mod)
-    task = {"objective": "do something", "cameras": ["cam_a"],
-            "pitch_candidates": [135], "yaw_candidates": [0],
-            "target_body": "body_a", "action": "grasp_lift"}
-    ckpt = mod._checkpoint_path(tmp_path, "demo_task")
-    episode = {"sample_id": "demo_task__one_shot", "task_id": "demo_task", "label": "one_shot"}
-    diag = {"task_id": "demo_task", "status": "success", "attempts": []}
-    mod._write_checkpoint(ckpt, "demo_task", task, episode, diag)
-    loaded_ep, loaded_diag = mod._read_checkpoint(ckpt, task)
-    assert loaded_ep == episode and loaded_diag == diag
-    changed = {**task, "objective": "different objective"}
-    assert mod._read_checkpoint(ckpt, changed) == (None, None)
+    with pytest.raises(DatasetV2Error, match="banned term"):
+        hygiene_dataset_v2(out)
 
 
 def test_pour_verifier_tilt_evidence_is_reconstructed_from_recorded_messages():

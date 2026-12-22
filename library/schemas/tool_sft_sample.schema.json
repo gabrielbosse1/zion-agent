@@ -1,0 +1,187 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "zion_agent.tool_sft_sample.v1"
+    },
+    "sample_id": {
+      "type": "string"
+    },
+    "source_session_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "system",
+              "user",
+              "assistant",
+              "tool"
+            ]
+          },
+          "content": {
+            "type": [
+              "string",
+              "array",
+              "null"
+            ]
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_call_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "loss_masks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "message_index": {
+            "type": "integer"
+          },
+          "role": {
+            "type": "string"
+          },
+          "train": {
+            "type": "boolean"
+          },
+          "train_content": {
+            "type": "boolean"
+          },
+          "train_tool_call_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "masked_tool_call_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "loss_segments": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_index",
+          "role",
+          "train"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string"
+        },
+        "scene_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "enum": [
+            "one_shot",
+            "autocorrected",
+            "recovery"
+          ]
+        },
+        "confirmation_status": {
+          "type": "string"
+        },
+        "suitable_for_training": {
+          "type": "boolean",
+          "default": false
+        },
+        "review_status": {
+          "type": "string"
+        },
+        "verification": {
+          "type": "object"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "loss_mask_version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "scene_id",
+        "label",
+        "suitable_for_training",
+        "confirmation_status"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "schema",
+    "sample_id",
+    "messages",
+    "images",
+    "loss_masks",
+    "metadata"
+  ],
+  "additionalProperties": true
+}

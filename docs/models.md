@@ -225,7 +225,7 @@ Evidence: `docs/evidence/smolvla_trained_b601_attempt_06.mp4`.
 ### Default VLA setting
 
 The VLA delegation subsystem is **disabled by default** (`VLAConfig.backend =
-"none"`, `config/default.yaml` `vla.backend: none`).  The app no longer starts
+"none"`, `configs/default.yaml` `vla.backend: none`).  The app no longer starts
 the scripted demonstration or a remote/local SmolVLA backend, and switching to
 `mode: remote` only switches the fallback perception provider — it never
 auto-enables or rewrites the VLA backend.  VLA execution is explicit opt-in only

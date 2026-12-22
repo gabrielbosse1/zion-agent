@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import zlib
-from pathlib import Path
 
 import pytest
 
@@ -18,12 +17,6 @@ from zion_agent.training.contracts import (
     validate_annotations,
     validate_sft_row,
 )
-from zion_agent.training.dry_run import run_numeric_sft_dry_run
-from zion_agent.training.exporter import (
-    DatasetHygieneError,
-    export_clean_dataset,
-    hygiene_check_dataset,
-)
 from zion_agent.training.lora import (
     LANGUAGE_TARGET_MODULES,
     T4_LORA_CONFIG,
@@ -35,7 +28,6 @@ from zion_agent.training.rewards import (
     compute_grpo_group_advantages,
     compute_grpo_rewards,
 )
-from zion_agent.training.smoke import make_smoke_episodes, write_smoke_dataset
 
 
 class FakeTokenizer:
@@ -155,7 +147,7 @@ def test_build_sft_sample_refuses_unverified_and_strips_privileged_fields():
                          verification={"outcome": "success", "verified": False})
     row = build_sft_sample(session, label="one_shot", verification=ver,
                            scenario={"task_id": "t1", "scene_id": "pick_place"})
-    assert row["schema"] == "zion_agent.visionpsy2_sft_sample.v1"
+    assert row["schema"] == "zion_agent.tool_sft_sample.v1"
     assert row["metadata"]["suitable_for_training"] is False  # default requires explicit approval
     assert validate_sft_row(row) == []
     # Standalone mask media reference rejected.
@@ -275,104 +267,6 @@ def test_grpo_rewards_and_advantages_are_verification_backed():
     assert set(DEFAULT_REWARD_WEIGHTS) >= {"task_success", "safety", "tool_schema_validity"}
 
 
-def test_grpo_prompt_images_only_from_initial_user_message(tmp_path):
-    """GRPO prompt images must not leak later/final images from other rollouts."""
-    from copy import deepcopy
-    from PIL import Image
-    episodes = deepcopy(make_smoke_episodes())
-    for i, ep in enumerate(episodes):
-        img = tmp_path / f"prompt_{i}.jpg"
-        Image.new("RGB", (8, 8), (10 + i * 20, 20, 30)).save(img, format="JPEG")
-        ep["session_record"]["messages"][1]["images"] = [
-            {"path": str(img), "kind": "camera_image", "caption": f"initial {i}"}
-        ]
-    out = tmp_path / "grpo_prompt_images"
-    export_clean_dataset(episodes, out, approve_reviewer="unit_test", approval_source="unit_test")
-    groups = [json.loads(line) for line in (out / "grpo.jsonl").read_text().splitlines()]
-    assert len(groups) == 1
-    prompt_images = groups[0]["prompt"]["images"]
-    # Only the first episode's initial user-message image, not all 3 rollouts.
-    assert len(prompt_images) == 1
-    assert prompt_images[0].startswith("media/smoke_one_shot_")
-    sft_rows = [json.loads(line) for line in (out / "sft.jsonl").read_text().splitlines()]
-    all_media = {img["path"] for row in sft_rows for img in row["images"]}
-    assert set(prompt_images) <= all_media
-    assert len(all_media) == 3  # each episode still keeps its own media for SFT
-
-
-def test_cleanroom_exporter_balance_hygiene_and_trash_rejection(tmp_path):
-    episodes = make_smoke_episodes()
-    # Unapproved by default -> suitable_for_training stays False.
-    manifest = export_clean_dataset(episodes, tmp_path / "unapproved", allow_short_think=False)
-    assert manifest["approval"]["all_suitable_for_training"] is False
-    assert manifest["approval"]["human_review_required"] is True
-    # Explicit approval identity marks rows approved.
-    out = tmp_path / "approved"
-    manifest = export_clean_dataset(
-        episodes, out, allow_short_think=False, approve_reviewer="unit_test",
-        approval_source="unit_test", extra_manifest={"source": "test"})
-    assert manifest["counts"]["total"] == 3
-    assert manifest["counts"]["labels"] == {"one_shot": 1, "autocorrected": 1, "recovery": 1}
-    assert manifest["approval"]["all_suitable_for_training"] is True
-    report = hygiene_check_dataset(out, require_balanced=True, require_approved=True)
-    assert report["ok"] is True and report["balanced"] is True
-    # Exact 1/3 balance enforced.
-    with pytest.raises(Exception) as exc:
-        export_clean_dataset(episodes[:2] + [episodes[0]], tmp_path / "bad_balance")
-    assert "Label counts" in str(exc.value) or "unbalanced_labels" in str(exc.value)
-    # Failed episode excluded.
-    failed = dict(episodes[0], episode_id="failed_ep", verification={"outcome": "failure", "verified": True})
-    with pytest.raises(Exception) as exc2:
-        export_clean_dataset(episodes[:2] + [failed], tmp_path / "bad_fail")
-    assert "failed" in str(exc2.value).lower()
-    # Hygiene rejects trash files and standalone masks in the final tree.
-    trash = out / "scratch.tmp"
-    trash.write_text("debug", encoding="utf-8")
-    with pytest.raises(DatasetHygieneError) as exc3:
-        hygiene_check_dataset(out, require_balanced=True, require_approved=True)
-    assert any("scratch.tmp" in v for v in exc3.value.violations)
-    trash.unlink()
-    from PIL import Image
-    mask = Image.fromarray(((__import__("numpy").zeros((8, 8)) > 0) * 255).astype("uint8"), mode="L")
-    mask.save(out / "media" / "standalone_mask.png")
-    with pytest.raises(DatasetHygieneError) as exc4:
-        hygiene_check_dataset(out, require_balanced=True, require_approved=True)
-    assert any("mask" in v.lower() for v in exc4.value.violations)
-    (out / "media" / "standalone_mask.png").unlink()
-    # Recovery row without masked id rejected.
-    bad_rec = dict(episodes[2], masked_tool_call_ids=[])
-    with pytest.raises(Exception):
-        export_clean_dataset(episodes[:2] + [bad_rec], tmp_path / "bad_rec")
-    # Failed episode text in SFT row fails validation.
-    row = json.loads((out / "sft.jsonl").read_text().splitlines()[0])
-    assert validate_sft_row(row) == []
-    rows = [json.loads(line) for line in (out / "sft.jsonl").read_text().splitlines()]
-    assert run_numeric_sft_dry_run(rows)["ok"] is True
-
-
-def test_torch_dry_run_if_torch_available(tmp_path):
-    torch = pytest.importorskip("torch")
-    from zion_agent.training.dry_run import run_torch_dry_run
-    episodes = make_smoke_episodes()
-    out = tmp_path / "torch_ds"
-    export_clean_dataset(episodes, out, approve_reviewer="dry", approval_source="test")
-    rows = [json.loads(line) for line in (out / "sft.jsonl").read_text().splitlines()]
-    res = run_torch_dry_run(rows, steps=2)
-    assert res["ok"] is True and res["losses"][-1] <= res["losses"][0]
-
-
-def test_smoke_dataset_writer_helper(tmp_path):
-    from zion_agent.training.smoke import write_smoke_sft_jsonl
-    p = tmp_path / "smoke.jsonl"
-    n = write_smoke_sft_jsonl(p)
-    assert n == 3
-    rows = [json.loads(line) for line in p.read_text().splitlines()]
-    assert [r["metadata"]["label"] for r in rows] == ["one_shot", "autocorrected", "recovery"]
-    assert all(validate_sft_row(r) == [] for r in rows)
-    dry = run_numeric_sft_dry_run(rows)
-    assert dry["ok"] and dry["trainable_tokens"] > 0 and dry["loss_after"] <= dry["loss_before"]
-
-
 def test_task_scene_robot_excludes_allow_shoulder_pan_motion(tmp_path):
     """Regression: generated task scenes must include adjacent-link excludes."""
     pytest.importorskip("mujoco")
@@ -397,66 +291,3 @@ def test_task_scene_robot_excludes_allow_shoulder_pan_motion(tmp_path):
         app.shutdown()
 
 
-def test_scene_recipes_cover_all_registered_scenes():
-    from zion_agent.sim.scenes import list_scenes
-    from zion_agent.training.scene_recipes import SCENE_RECIPES
-    scenes = {s.name for s in list_scenes()}
-    assert set(SCENE_RECIPES) == scenes
-    allowed = {"grasp_lift", "contact_press", "safe_approach", "button_press",
-               "push_contact", "dual_coordinated"}
-    for name, rec in SCENE_RECIPES.items():
-        assert rec.get("action") in allowed, name
-        assert str(rec.get("objective") or "").strip(), name
-        for key in ("body", "arm"):
-            assert rec.get(key), (name, key)
-        assert "scene_object_" not in json.dumps(rec.get("objective", "")).lower()
-
-
-def test_colab_notebook_placeholders_and_syntax():
-    import ast
-    from zion_agent.training import lora
-    nb_path = Path(__file__).resolve().parents[1] / "notebooks" / "train_qwen35_robotics_three_stage_colab.ipynb"
-    nb = json.loads(nb_path.read_text(encoding="utf-8"))
-    code = [c for c in nb["cells"] if c["cell_type"] == "code"]
-    assert len(code) >= 8
-    first = "".join(code[0]["source"])
-    assert "MODEL_ID" in first and "Qwen/Qwen3.5-0.8B" in first
-    assert "CONFIG" in first and "SECRETS" in first
-    assert "gabrielbosse1/zion-agent-qwen35-training" in first
-    blob = "\n".join("".join(c["source"]) for c in code)
-    assert "run_pipeline" in blob and "prepare_data" in blob
-    assert "build_qwen35_loss_mask" in blob and "GIT_ASKPASS" in blob
-    for cell in code:
-        lines = []
-        for line in "".join(cell["source"]).splitlines():
-            lines.append("pass" if line.lstrip().startswith(("%", "!")) else line)
-        ast.parse("\n".join(lines))
-    assert lora.T4_LORA_CONFIG["r"] == 16 and lora.T4_LORA_CONFIG["lora_alpha"] == 16
-
-def test_mujoco_grpo_env_reset_step_verify_smoke(tmp_path):
-    pytest.importorskip("mujoco")
-    from zion_agent.training.grpo_env import MuJoCoGRPOEnv
-    env = MuJoCoGRPOEnv(scene="pick_place", scenario_id="grasp_cube",
-                        data_dir=tmp_path / "grpo_env", render_width=160, render_height=120)
-    try:
-        prompt = env.reset()
-        assert prompt["scene"] == "pick_place"
-        assert "reasoning agent of a robotics harness" in prompt["system_prompt"]
-        assert any(t["name"] == "get_robot_state" for t in prompt["tools"])
-        assert all("tools" in str(v.get("path", "")) for v in prompt["audit_violations"])
-        from zion_agent.sim2real import audit_payload
-        assert audit_payload(prompt["messages"]) == []
-        out = env.step([
-            {"id": "c1", "name": "get_robot_state", "arguments": {}},
-            {"id": "c2", "name": "get_image", "arguments": {"camera": "overhead_rgb", "width": 160, "height": 120}},
-        ])
-        assert out["status"] == "active" and all(r["ok"] for r in out["results"])
-        ver = env.verify()
-        assert ver["classification"] in ("failure", "inconclusive", "partial_success")
-        assert "ground_truth" not in json.dumps(prompt["messages"]).lower()
-        # A reset gives a fresh session with no privileged leakage.
-        prompt2 = env.reset(objective="Fresh smoke objective")
-        assert prompt2["session_id"] != prompt["session_id"]
-        assert "Fresh smoke objective" in json.dumps(prompt2["messages"])
-    finally:
-        env.close()

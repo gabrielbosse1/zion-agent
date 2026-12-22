@@ -589,7 +589,7 @@ def build_sft_sample(
         **(extra_metadata or {}),
     }
     return {
-        "schema": "zion_agent.visionpsy2_sft_sample.v1",
+        "schema": "zion_agent.tool_sft_sample.v1",
         "sample_id": f"sft_{session_record.get('session_id', 'session')}_{norm_label}",
         "source_session_id": session_record.get("session_id"),
         "messages": messages,
@@ -603,7 +603,7 @@ def build_sft_sample(
 def validate_sft_row(row: dict[str, Any]) -> list[str]:
     """Validate a dataset SFT row (schema, loss masks, forbidden content)."""
     errors: list[str] = []
-    if not isinstance(row, dict) or row.get("schema") != "zion_agent.visionpsy2_sft_sample.v1":
+    if not isinstance(row, dict) or row.get("schema") != "zion_agent.tool_sft_sample.v1":
         errors.append("invalid schema marker")
         return errors
     meta = row.get("metadata") or {}

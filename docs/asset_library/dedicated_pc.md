@@ -5,7 +5,7 @@ pipeline. The following heavier work must run on the dedicated PC.
 
 ## 1. Profiles
 
-| Setting | Development (`config/library_dev.yaml`) | Dedicated PC (`config/library_dedicated.yaml`) |
+| Setting | Development (`configs/library_dev.yaml`) | Dedicated PC (`configs/library_dedicated.yaml`) |
 |---|---|---|
 | Render preset | `lightweight_dev` (stills: `balanced`) | `dedicated_pc` (stills: `high_quality`) |
 | Resolution | 320×240 / 640×480 stills | 1920×1080 |
@@ -87,7 +87,7 @@ Consider enabling a single shadow-casting key light only.
 
 ### D. Scale generation
 
-* Increase `random_rooms`/`random_scenes_per_room` in `config/library_dedicated.yaml`
+* Increase `random_rooms`/`random_scenes_per_room` in `configs/library_dedicated.yaml`
   (or call `zion_agent.assetlib.scenes.sample_scene_params` with new seeds in
   batches). Keep deterministic seeds in manifests and re-run
   `validate_library.py` after batches.

@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from ..perception.base import SegmentationProvider
 from .dataset_v2 import (
     MOTION_TOOLS,
     TaskRunner,
@@ -34,12 +35,12 @@ class RecordingError(Exception):
 
 
 @contextmanager
-def task_runner(task_id: str, work_dir: str | Path, *, provider: str = "fallback",
-                configure: Any = None) -> Iterator[TaskRunner]:
+def task_runner(task_id: str, work_dir: str | Path, *,
+                sam: SegmentationProvider | None = None) -> Iterator[TaskRunner]:
     """Run one task scene in a private data directory and always shut it down.
 
-    ``provider="fallback"`` is the colour segmenter the scripted experts were written
-    for; reconstruction passes a SAM 3.1 provider instead.
+    Without ``sam`` detections come from the colour segmenter, which is only good for
+    tests: anything recorded or rebuilt for training must pass a SAM 3.1 provider.
     """
     from ..app import HarnessApp
     from ..config import AppConfig
@@ -52,14 +53,14 @@ def task_runner(task_id: str, work_dir: str | Path, *, provider: str = "fallback
     cfg.robot = f"sim://rebot_b601_rs/{task_id}"
     cfg.storage.data_dir = str(data_dir)
     cfg.storage.config_file = str(data_dir / "config.yaml")
-    cfg.perception.provider = provider
+    cfg.perception.provider = "fallback"
     cfg.vla.backend = "none"
     cfg.sim.render_width, cfg.sim.render_height = 320, 240
-    if configure is not None:
-        configure(cfg)
     app = HarnessApp(cfg)
     app.start()
     try:
+        if sam is not None:
+            app.perception.use_provider(sam)
         yield TaskRunner(app, task_id, TASKS_V2[task_id], data_dir)
     finally:
         app.shutdown()
@@ -108,13 +109,17 @@ def check_incomplete_rejected(runner: TaskRunner, turns: list[dict[str, Any]], s
     return sorted(variants)
 
 
-def record_trajectory(task_id: str, work_dir: str | Path, *, max_attempts: int = 6) -> dict[str, Any]:
+def record_trajectory(task_id: str, work_dir: str | Path, sam: SegmentationProvider, *,
+                      max_attempts: int = 6) -> dict[str, Any]:
     """Return a verified, minimised and replay-checked trajectory record.
+
+    The expert acts on SAM 3.1 detections, so the coordinates in its later calls come
+    from the same observations the trained model will see.
 
     Raises:
         RecordingError: every attempt failed, or the result was not reproducible.
     """
-    with task_runner(task_id, work_dir) as runner:
+    with task_runner(task_id, work_dir, sam=sam) as runner:
         failures = []
         for index, plan in enumerate(_plans(runner.task, max_attempts)):
             attempt = runner.run_attempt(plan, seeds_for_task(runner.task, index), attempt_index=index)

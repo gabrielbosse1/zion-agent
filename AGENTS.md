@@ -380,7 +380,7 @@ Direct invocation without scripts: `PYTHONPATH=src .venv/bin/python -m zion_agen
     `scripts/assets/write_docs_inventory.py`, run `validate_library.py`, and
     update docs honestly after changes. Do not run SAM/SmolVLA/Qwen inference,
     large render/physics batches or external downloads on the 8 GB notebook;
-    use `config/library_dev.yaml` here and `config/library_dedicated.yaml` /
+    use `configs/library_dev.yaml` here and `configs/library_dedicated.yaml` /
     `docs/asset_library/dedicated_pc.md` for later execution.
 31. **The expanded task library is generated from validated source catalogs; keep
     specifications, scenes and coverage consistent.** Task sources live in
@@ -424,7 +424,7 @@ Direct invocation without scripts: `PYTHONPATH=src .venv/bin/python -m zion_agen
     3.1 / SmolVLA / Qwen 3.5 0.8B, large render/physics batches, autonomous
     evaluation and training/GRPO belong on the dedicated PC
     (`docs/task_library/dedicated_pc_execution.md`,
-    `config/library_dedicated.yaml`).
+    `configs/library_dedicated.yaml`).
 34. **Perception for task scenes uses rendered cameras through the SAM 3.1
     provider policy; ground truth never enters task-time model context.**
     `perception.json` uses `provider: "auto"` (SAM 3.1 backends only, never a

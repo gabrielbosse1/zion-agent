@@ -13,7 +13,7 @@ scripts/setup.sh
 MUJOCO_GL=egl .venv/bin/python scripts/assets/verify_visual_preset.py
 ```
 
-Do not run heavy steps on the notebook; see `config/library_dedicated.yaml`
+Do not run heavy steps on the notebook; see `configs/library_dedicated.yaml`
 for rendering/simulation/validation settings.
 
 ## 1. Reproduce the lightweight library

@@ -403,7 +403,7 @@ either not tested, tested only with mocks, or found infeasible on the target har
     and camera-key mismatch (`overhead`/`wrist` -> `front`/`wrist`).
 
 69. **VLA delegation is disabled by default.** After the failed SmolVLA B601
-    attempts, the default `VLAConfig.backend` and `config/default.yaml` are
+    attempts, the default `VLAConfig.backend` and `configs/default.yaml` are
     `none`; no demonstration/remote/local VLA process starts on boot and remote
     mode does not auto-enable VLA.  The optional VLA code remains in the repo
     for explicit opt-in only; existing configs with a non-`none` backend keep

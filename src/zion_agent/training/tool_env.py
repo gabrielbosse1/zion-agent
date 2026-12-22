@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import copy
 import json
-import random
 import tempfile
 import time
 from pathlib import Path
@@ -19,6 +18,7 @@ from typing import Any
 
 import numpy as np
 
+from ..rng import python_random
 from .dataset_v2 import (
     AttemptResult,
     TaskRunner,
@@ -212,7 +212,7 @@ class ToolTaskEnvironment:
             body = str(self.task.get("target_body") or "")
             pose = _body_pose(app, body) if body else None
             if pose and eng is not None and hasattr(eng, "set_body_pose"):
-                rng = random.Random(int(self.seeds["random_seed"]))
+                rng = python_random(int(self.seeds["random_seed"]), self.task_id, "object_pose")
                 pos = list(pose["position_m"])
                 pos[0] += rng.uniform(-randomization_m, randomization_m)
                 pos[1] += rng.uniform(-randomization_m, randomization_m)
@@ -223,6 +223,10 @@ class ToolTaskEnvironment:
                 except Exception:
                     pass
         self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
+        cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
+        if cap:
+            z = float(cap["position_m"][2])
+            self._cap_peak = {"init_z": z, "peak_z": z, "final_z": z}
         self.session = runner._new_session(obj, self.seeds)
         self.turn_index = 0
         snap = self.session.model_snapshot()
@@ -260,15 +264,11 @@ class ToolTaskEnvironment:
             pass
         # Track fixture cap depression if configured.
         cap_body = str(self.task.get("fixture_cap") or "")
-        if cap_body and self.app is not None and self.app.engine is not None:
-            try:
-                pose = _body_pose(self.app, cap_body)
-                if pose:
-                    z = float(pose["position_m"][2])
-                    self._cap_peak["peak_z"] = min(self._cap_peak.get("peak_z", z), z)
-                    self._cap_peak["final_z"] = z
-            except Exception:
-                pass
+        pose = _body_pose(self.app, cap_body) if self._cap_peak else None
+        if pose:
+            z = float(pose["position_m"][2])
+            self._cap_peak["peak_z"] = min(self._cap_peak["peak_z"], z)
+            self._cap_peak["final_z"] = z
         return {
             "status": out.get("status"),
             "results": out.get("results", []),
@@ -286,10 +286,11 @@ class ToolTaskEnvironment:
         }
         cap_body = str(self.task.get("fixture_cap") or "")
         if cap_body and self._cap_peak:
-            init_cap = _body_pose(self.app, cap_body)
+            cap = self._cap_peak
             privileged["fixture_cap"] = {
-                "peak_depression_m": 0.0,
-                "final_depression_m": 0.0,
+                "init_z_m": round(cap["init_z"], 5),
+                "peak_depression_m": round(cap["init_z"] - cap["peak_z"], 5),
+                "final_depression_m": round(cap["init_z"] - cap["final_z"], 5),
             }
         result = AttemptResult(
             task_id=self.task_id, objective=self._objective, plan={},

@@ -312,8 +312,8 @@ GRPO_GROUP_SCHEMA: dict[str, Any] = _obj({
     "metadata": {"type": "object"},
 }, ["schema", "group_id", "task_id", "scene_id", "prompt", "rollouts"])
 
-VISIONPSY2_SFT_SAMPLE_SCHEMA: dict[str, Any] = _obj({
-    "schema": {"const": "zion_agent.visionpsy2_sft_sample.v1"},
+TOOL_SFT_SAMPLE_SCHEMA: dict[str, Any] = _obj({
+    "schema": {"const": "zion_agent.tool_sft_sample.v1"},
     "sample_id": {"type": "string"},
     "source_session_id": {"type": ["string", "null"]},
     "messages": _arr(_obj({
@@ -349,8 +349,8 @@ VISIONPSY2_SFT_SAMPLE_SCHEMA: dict[str, Any] = _obj({
     }, ["task_id", "scene_id", "label", "suitable_for_training", "confirmation_status"]),
 }, ["schema", "sample_id", "messages", "images", "loss_masks", "metadata"])
 
-VISIONPSY2_GRPO_GROUP_SCHEMA: dict[str, Any] = _obj({
-    "schema": {"const": "zion_agent.visionpsy2_grpo_group.v1"},
+TOOL_GRPO_GROUP_SCHEMA: dict[str, Any] = _obj({
+    "schema": {"const": "zion_agent.tool_grpo_group.v1"},
     "group_id": {"type": "string"},
     "task_id": {"type": "string"},
     "scene_id": {"type": "string"},
@@ -390,8 +390,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     "evaluation_record.schema.json": EVALUATION_RECORD_SCHEMA,
     "qwen_sft_sample.schema.json": QWEN_SFT_SAMPLE_SCHEMA,
     "grpo_group.schema.json": GRPO_GROUP_SCHEMA,
-    "visionpsy2_sft_sample.schema.json": VISIONPSY2_SFT_SAMPLE_SCHEMA,
-    "visionpsy2_grpo_group.schema.json": VISIONPSY2_GRPO_GROUP_SCHEMA,
+    "tool_sft_sample.schema.json": TOOL_SFT_SAMPLE_SCHEMA,
+    "tool_grpo_group.schema.json": TOOL_GRPO_GROUP_SCHEMA,
 }
 
 

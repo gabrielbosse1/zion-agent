@@ -26,23 +26,14 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .contracts import ALLOWED_THINK_MAX_CHARS, is_guarded_short_think
+from ..agent.prompt_files import load_prompt
 from .physical_reasoning import PHYSICAL_SYSTEM_PROMPT, PHYSICAL_SCHEMA
 from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_variation
 from .qwen35_chat import select_relevant_tools
 
 SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
 
-COMPACT_ROBOTICS_SYSTEM_PROMPT = (
-    "You are the reasoning agent of a robotics harness. You control the selected robot ONLY "
-    "through the provided tools; never invent object positions, sizes, forces or success. "
-    "Inspect get_robot_capabilities and get_robot_state first and adapt to the reported joints, "
-    "limits, gripper curve, TCP frame/axes, workspace and force source. Observe with cameras, "
-    "depth, perception and telemetry; localize and measure the target; plan geometry and check "
-    "IK/collision before moving; use bounded force feedback when grasping; verify from fresh "
-    "evidence before finishing and recover/replan after failures. Keep a short Plan: note on "
-    "tool-calling turns. Reply with tool calls in the provided XML format only when acting; "
-    "do not claim verification without fresh evidence."
-)
+COMPACT_ROBOTICS_SYSTEM_PROMPT = load_prompt("qwen35").text
 
 _DROP_KEYS = {
     "llm_images", "saved_path", "source_image_path", "overlay_path", "npy_path",

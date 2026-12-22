@@ -11,7 +11,7 @@ Usage::
 
     PYTHONPATH=src .venv/bin/python scripts/assets/verify_visual_preset.py
     PYTHONPATH=src .venv/bin/python scripts/assets/verify_visual_preset.py \\
-        --condition evening_lamp --preset lightweight_dev --out /tmp/opencode/frame.png
+        --condition evening_lamp --preset lightweight_dev --out runtime/frame.png
 """
 from __future__ import annotations
 

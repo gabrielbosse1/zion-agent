@@ -11,6 +11,7 @@ task ("part") carries its own provenance, so an unrelated change rebuilds nothin
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import shutil
 import tempfile
@@ -19,10 +20,10 @@ from typing import Any, Callable
 
 import numpy as np
 
-from ..perception.base import SegmentationProvider
+from ..perception.base import SegmentationProvider, SegmentationResponse
 from ..perception.sam31 import Sam31LocalProvider
 from . import trajectories as store
-from .dataset_v2 import AttemptResult, canonical_signature, image_hashes, replay_turns
+from .dataset_v2 import AttemptResult, canonical_signature, image_hashes, replay_turns, seeds_for_task
 from .exporter_v2 import export_dataset_v2
 from .recording import task_runner
 
@@ -36,7 +37,24 @@ class ReconstructionError(Exception):
 
 
 class SharedSam(Sam31LocalProvider):
-    """One loaded SAM 3.1 model reused across task scenes; ``release`` frees it."""
+    """One loaded SAM 3.1 model reused across task scenes; ``release`` frees it.
+
+    Identical requests (same pixels, phrases and thresholds) are answered from memory:
+    replaying a deterministic trajectory many times costs one inference per distinct frame.
+    """
+
+    def __init__(self, model_dir: str | Path, **kwargs: Any):
+        super().__init__(str(model_dir), **kwargs)
+        self._answers: dict[str, SegmentationResponse] = {}
+
+    def segment(self, image_rgb: np.ndarray, prompts: list[str], **options: Any) -> SegmentationResponse:
+        """Segment one image, reusing the answer to an identical earlier request."""
+        settings = {k: v for k, v in options.items() if k != "timeout_s"}
+        image = np.ascontiguousarray(image_rgb)
+        key = hashlib.sha256(image.tobytes() + repr((image.shape, prompts, sorted(settings.items()))).encode()).hexdigest()
+        if key not in self._answers:
+            self._answers[key] = super().segment(image_rgb, prompts, **options)
+        return copy.deepcopy(self._answers[key])
 
     def unload(self) -> None:
         """Ignore per-scene shutdowns; the owner calls :meth:`release`."""
@@ -101,6 +119,35 @@ def check_perception(attempt: AttemptResult, distance: Callable[[Any], float] | 
             "target_distance_m": None if nearest is None else round(nearest, 4)}
 
 
+def probe_phrases(task_id: str, sam: SegmentationProvider, phrases: list[str], work_dir: str | Path,
+                  frames_dir: str | Path | None = None) -> list[dict[str, Any]]:
+    """Measure which phrases SAM 3.1 finds on a task's target, for every camera of the task.
+
+    Use this to choose ``target_prompt`` when adding or changing a simulation.
+    """
+    from PIL import Image
+
+    rows = []
+    with task_runner(task_id, work_dir, sam=sam) as runner:
+        runner.reset_and_seed(seeds_for_task(runner.task, 0))
+        engine, target = runner.app.engine, str(runner.task.get("target_body") or "")
+        for camera in runner.task["cameras"]:
+            for phrase in phrases:
+                result = runner.app.call_tool("localize_object", {"camera": camera, "prompts": [phrase]})
+                found = (result.data or {}).get("instances") or [] if result.ok else []
+                points = [(i.get("spatial") or {}).get("centroid_world_m") for i in found]
+                distances = [distance_to_body(engine.model, engine.data, target, p) for p in points if p and target]
+                rows.append({"task_id": task_id, "camera": camera, "phrase": phrase, "instances": len(found),
+                             "scores": [round(float(i["score"]), 2) for i in found],
+                             "distances_m": [round(d, 3) for d in distances],
+                             "error": None if result.ok else str(result.error)})
+            if frames_dir is not None:
+                Path(frames_dir).mkdir(parents=True, exist_ok=True)
+                frame, _ = engine.render(camera, width=640, height=480)
+                Image.fromarray(frame).save(Path(frames_dir) / f"{task_id}__{camera}.png")
+    return rows
+
+
 def _part_is_current(part: Path, fingerprints: dict[str, str], record: dict[str, Any]) -> bool:
     path = part / "provenance.json"
     if not path.is_file():
@@ -121,10 +168,8 @@ def rebuild_task(record: dict[str, Any], out: str | Path, *, sam: SegmentationPr
     task_id = record["task_id"]
     part = Path(out) / task_id
     with tempfile.TemporaryDirectory(prefix="zion_rebuild_", dir=work_dir) as work, \
-            task_runner(task_id, work, provider="fallback") as runner:
+            task_runner(task_id, work, sam=sam) as runner:
         app = runner.app
-        if sam is not None:
-            app.perception.use_provider(sam)
         status = app.perception.status()
         if not status["is_sam31"] and not allow_non_sam:
             raise ReconstructionError(f"SAM 3.1 is required, got {status['name']}")
@@ -144,7 +189,7 @@ def rebuild_task(record: dict[str, Any], out: str | Path, *, sam: SegmentationPr
             attempt, (lambda p: distance_to_body(model, start, target, p)) if target else None)
         verification = attempt.privileged["verification"]
         episode = {
-            "sample_id": record["trajectory_id"], "task_id": task_id, "label": record["label"],
+            "sample_id": f"{task_id}__{record['label']}", "task_id": task_id, "label": record["label"],
             "objective": record["objective"], "final_session_record": attempt.session_record,
             "seeds": record["seeds"],
             "replay_check": {"success": True, "canonical_signature": canonical_signature(attempt),

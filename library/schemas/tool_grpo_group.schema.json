@@ -1,0 +1,132 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "zion_agent.tool_grpo_group.v1"
+    },
+    "group_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "scene_id": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "object",
+      "properties": {
+        "system_prompt": {
+          "type": "string"
+        },
+        "user_message": {
+          "type": "string"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "system_prompt",
+        "user_message"
+      ],
+      "additionalProperties": true
+    },
+    "rollouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rollout_id": {
+            "type": "string"
+          },
+          "interaction_trajectory_id": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "one_shot",
+              "autocorrected",
+              "recovery"
+            ]
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "tool_schema_validity": {
+                "type": "number"
+              },
+              "task_success": {
+                "type": "number"
+              },
+              "independent_verification": {
+                "type": "number"
+              },
+              "safety": {
+                "type": "number"
+              },
+              "concise_thinking": {
+                "type": "number"
+              },
+              "recovery_adaptation": {
+                "type": "number"
+              },
+              "multiview_verification": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "task_success",
+              "total"
+            ],
+            "additionalProperties": true
+          },
+          "advantage": {
+            "type": "number"
+          },
+          "verification_evidence": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "rollout_id",
+          "interaction_trajectory_id",
+          "classification",
+          "rewards"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "reward_config": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "group_id",
+    "task_id",
+    "scene_id",
+    "prompt",
+    "rollouts"
+  ],
+  "additionalProperties": true
+}

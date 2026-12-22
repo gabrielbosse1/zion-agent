@@ -29,16 +29,12 @@ from typing import Any
 
 import numpy as np
 
+from ..agent.prompt_files import load_prompt
 from ..mathutil import quat_to_mat
 from .qwen35_chat import _extract_json_objects
 
 PHYSICAL_SCHEMA = "zion_agent.physical_qa.v1"
-PHYSICAL_SYSTEM_PROMPT = (
-    "You are a precise robotics geometry and physics reasoning module. "
-    "Use the given numeric observations and robot parameters. Compute relationships "
-    "explicitly, keep units consistent (metres, degrees, newtons), and answer ONLY with "
-    "the requested JSON object. Do not invent measurements."
-)
+PHYSICAL_SYSTEM_PROMPT = load_prompt("physical_reasoning").text
 
 # Robots with grippers / specs used for relational supervision.  Held-out robot
 # configurations are excluded from the training split to measure transfer.

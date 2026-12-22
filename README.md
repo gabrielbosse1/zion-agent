@@ -196,7 +196,7 @@ GOAL.md                  living project charter: objective, progress, deliverabl
 AGENTS.md                permanent development rules (for humans and coding agents)
 README.md                this file
 pyproject.toml           package metadata and optional extras
-config/default.yaml      reference configuration (all defaults)
+configs/default.yaml      reference configuration (all defaults)
 scripts/                 tracked setup/start/test/build/audit/server entry points + asset generators
 src/zion_agent/           application package (HarnessApp facade, tools, robots, sim, perception, VLA, LLM, UI, training)
   app.py                 HarnessApp facade (wires everything; usable headless)
