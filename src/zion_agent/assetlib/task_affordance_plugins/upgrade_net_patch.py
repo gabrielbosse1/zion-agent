@@ -7,18 +7,30 @@ cable run and the two connector housings, leaving the visible boot physically
 absent.  Add realistic box colliders matching those boot cylinders so the real boot
 exists physically without adding any visual geometry.
 """
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
 
 def _col(prefix: str, name: str, size: str, pos: str, mass: float = 0.004) -> ET.Element:
-    return ET.Element("geom", {
-        "type": "box", "size": size, "pos": pos, "name": f"{prefix}__{name}",
-        "group": "3", "contype": "1", "conaffinity": "1", "mass": f"{mass:.5g}",
-        "rgba": "0 0 0 0", "friction": "1.2 0.05 0.01",
-        "solref": "0.004 1", "solimp": "0.95 0.99 0.001",
-    })
+    return ET.Element(
+        "geom",
+        {
+            "type": "box",
+            "size": size,
+            "pos": pos,
+            "name": f"{prefix}__{name}",
+            "group": "3",
+            "contype": "1",
+            "conaffinity": "1",
+            "mass": f"{mass:.5g}",
+            "rgba": "0 0 0 0",
+            "friction": "1.2 0.05 0.01",
+            "solref": "0.004 1",
+            "solimp": "0.95 0.99 0.001",
+        },
+    )
 
 
 def apply(body: ET.Element, prefix: str, asset_id: str) -> None:
@@ -31,5 +43,4 @@ def apply(body: ET.Element, prefix: str, asset_id: str) -> None:
         nm = f"{prefix}__boot_{tag}_col"
         if nm in existing:
             continue
-        body.append(_col(prefix, f"boot_{tag}_col",
-                         "0.0075 0.0050 0.0050", f"{x:.4f} 0 0.0101"))
+        body.append(_col(prefix, f"boot_{tag}_col", "0.0075 0.0050 0.0050", f"{x:.4f} 0 0.0101"))

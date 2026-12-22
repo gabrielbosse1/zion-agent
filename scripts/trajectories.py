@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Record tool-call trajectories, or rebuild observations from the committed ones.
 
-    scripts/trajectories.py list                          # task ids as JSON (used by CI)
-    scripts/trajectories.py phrases --tasks pick_place --phrases "red cube" "red block"
-    scripts/trajectories.py record --tasks pick_place     # scripted experts + SAM 3.1; no LLM
-    scripts/trajectories.py rebuild --out runtime/dataset # MuJoCo + SAM 3.1 -> samples
+scripts/trajectories.py list                          # task ids as JSON (used by CI)
+scripts/trajectories.py phrases --tasks pick_place --phrases "red cube" "red block"
+scripts/trajectories.py record --tasks pick_place     # scripted experts + SAM 3.1; no LLM
+scripts/trajectories.py rebuild --out runtime/dataset # MuJoCo + SAM 3.1 -> samples
 """
 
 from __future__ import annotations
@@ -33,16 +33,19 @@ def rebuild_dataset(args: argparse.Namespace) -> int:
     """Replay trajectories with SAM 3.1 and write training samples."""
     from zion_agent.training import trajectories as store
     from zion_agent.training.reconstruct import ReconstructionError, merge_parts, rebuild_task
+    from zion_agent.training.recording import RecordingError
 
-    records = [store.load(t, args.trajectories) for t in args.tasks] if args.tasks else store.load_all(args.trajectories)
+    records = (
+        [store.load(t, args.trajectories) for t in args.tasks] if args.tasks else store.load_all(args.trajectories)
+    )
     sam = load_sam(args)
     parts, failed = Path(args.out) / "parts", 0
     for record in records:
         started = time.time()
         try:
-            result = rebuild_task(record, parts, sam=sam)
+            result = rebuild_task(record, parts, sam=sam, check_negatives=args.check_negatives)
             print(json.dumps({**result, "seconds": round(time.time() - started)}), flush=True)
-        except ReconstructionError as exc:
+        except (ReconstructionError, RecordingError) as exc:
             failed += 1
             print(f"FAILED {record['task_id']}: {exc}", file=sys.stderr, flush=True)
     sam.release()
@@ -56,7 +59,8 @@ def rebuild_dataset(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("list")
+    listing = sub.add_parser("list")
+    listing.add_argument("--recorded", action="store_true", help="only tasks with a committed trajectory")
     record = sub.add_parser("record")
     record.add_argument("--tasks", nargs="+", required=True)
     record.add_argument("--out", default=str(ROOT / "trajectories"))
@@ -70,6 +74,7 @@ def main() -> int:
     rebuild.add_argument("--trajectories", default=str(ROOT / "trajectories"))
     rebuild.add_argument("--out", default=str(ROOT / "runtime" / "dataset"))
     rebuild.add_argument("--parts-only", action="store_true", help="do not merge the per-task parts")
+    rebuild.add_argument("--check-negatives", action="store_true", help="also prove incomplete runs are rejected")
     for command in (record, phrases, rebuild):
         command.add_argument("--sam-dir", default="models/sam3.1")
     args = parser.parse_args()
@@ -77,7 +82,8 @@ def main() -> int:
     from zion_agent.training.tasks_v2 import TASKS_V2
 
     if args.command == "list":
-        print(json.dumps(sorted(TASKS_V2)))
+        recorded = {p.stem for p in (ROOT / "trajectories").glob("*.json")}
+        print(json.dumps(sorted(recorded if args.recorded else TASKS_V2)))
         return 0
     if args.command == "rebuild":
         return rebuild_dataset(args)

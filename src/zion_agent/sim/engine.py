@@ -54,8 +54,8 @@ from ..robots.base import (
 )
 from .compose import (
     add_tool_geoms,
-    c_numeric_locale,
     auto_contact_excludes,
+    c_numeric_locale,
     ensure_contact_excludes,
     merge_assets,
     merge_defaults,
@@ -229,14 +229,19 @@ class MuJoCoEngine:
         self.scene = scene
         if not robots:
             if robot_model not in ROBOT_MODELS:
-                raise SimError("unknown_robot_model",
-                               f"Unknown simulation robot model {robot_model!r}. Available: {sorted(ROBOT_MODELS)}")
+                raise SimError(
+                    "unknown_robot_model",
+                    f"Unknown simulation robot model {robot_model!r}. Available: {sorted(ROBOT_MODELS)}",
+                )
             try:
                 spec0 = get_robot_model(robot_model)
             except KeyError as exc:
                 raise SimError("unknown_robot_model", str(exc)) from exc
             if spec0 is None:
-                raise SimError("unknown_robot_model", f"Unknown simulation robot model {robot_model!r}. Available: {sorted(ROBOT_MODELS)}")
+                raise SimError(
+                    "unknown_robot_model",
+                    f"Unknown simulation robot model {robot_model!r}. Available: {sorted(ROBOT_MODELS)}",
+                )
             mounts = [{"name": "main", "pos": [0.0, 0.0, 0.0], "yaw_deg": 0.0, "model": spec0.name}]
         else:
             mounts = []
@@ -256,8 +261,9 @@ class MuJoCoEngine:
             raise SimError("invalid_mount", f"Robot mount names must be non-empty and unique: {names}")
         model_names = [str(m.get("model") or robot_model) for m in mounts]
         if len(set(model_names)) != 1:
-            raise SimError("unsupported_model_mix",
-                           f"Dual mounts currently require the same robot model, got {model_names}")
+            raise SimError(
+                "unsupported_model_mix", f"Dual mounts currently require the same robot model, got {model_names}"
+            )
         try:
             self.robot_model: RobotModelSpec = get_robot_model(model_names[0])
         except KeyError as exc:
@@ -274,8 +280,9 @@ class MuJoCoEngine:
             with c_numeric_locale():
                 self.model = mujoco.MjModel.from_xml_string(xml)
         except Exception as exc:
-            raise SimError("model_load_failed", f"Failed to load scene {scene!r} with robot "
-                           f"{self.robot_model.name!r}: {exc}") from exc
+            raise SimError(
+                "model_load_failed", f"Failed to load scene {scene!r} with robot {self.robot_model.name!r}: {exc}"
+            ) from exc
         self.model.opt.iterations = int(solver_iterations)
         # No-slip friction refinement: without it, sustained tangential loads
         # (held objects, inserted connectors) exhibit slow contact creep under
@@ -363,9 +370,11 @@ class MuJoCoEngine:
                     key = str(arm)
                     if key not in engine._arms:
                         engine.lock.release()
-                        raise RobotError("unknown_arm",
-                                         f"Unknown arm {arm!r}. Available arms: {', '.join(engine._arm_order)}.",
-                                         {"available_arms": list(engine._arm_order)})
+                        raise RobotError(
+                            "unknown_arm",
+                            f"Unknown arm {arm!r}. Available arms: {', '.join(engine._arm_order)}.",
+                            {"available_arms": list(engine._arm_order)},
+                        )
                     engine._active_arm = key
                 return engine
 
@@ -422,7 +431,10 @@ class MuJoCoEngine:
         for j in joint_names:
             aid_j = act_ids[j]
             if bool(self.model.actuator_ctrllimited[aid_j]):
-                lo_j, hi_j = float(self.model.actuator_ctrlrange[aid_j, 0]), float(self.model.actuator_ctrlrange[aid_j, 1])
+                lo_j, hi_j = (
+                    float(self.model.actuator_ctrlrange[aid_j, 0]),
+                    float(self.model.actuator_ctrlrange[aid_j, 1]),
+                )
             else:
                 lo_j, hi_j = -1e9, 1e9
             ctrl_lo_list.append(lo_j)
@@ -431,7 +443,7 @@ class MuJoCoEngine:
         ctrl_hi = np.array(ctrl_hi_list, dtype=float)
         gripper_act_ids: list[int] = []
         if spec.gripper_name:
-            for aname in (spec.gripper_actuators or (spec.actuator_map.get(spec.gripper_name, ""),)):
+            for aname in spec.gripper_actuators or (spec.actuator_map.get(spec.gripper_name, ""),):
                 if not aname:
                     continue
                 aid_g = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, p(aname))
@@ -464,7 +476,11 @@ class MuJoCoEngine:
                 lo, hi = self.model.jnt_range[jid]
                 lo_deg, hi_deg = math.degrees(float(lo)), math.degrees(float(hi))
             else:
-                fallback = spec.joint_limits_deg.get(jname, (-180.0, 180.0)) if hasattr(spec, "joint_limits_deg") else (-180.0, 180.0)
+                fallback = (
+                    spec.joint_limits_deg.get(jname, (-180.0, 180.0))
+                    if hasattr(spec, "joint_limits_deg")
+                    else (-180.0, 180.0)
+                )
                 lo_deg, hi_deg = float(fallback[0]), float(fallback[1])
             cons = spec.conservative_limits_deg.get(jname)
             if cons is not None:
@@ -476,14 +492,29 @@ class MuJoCoEngine:
         if spec.gripper_name:
             limits_deg[spec.gripper_name] = (0.0, float(spec.gripper_raw_deg_max))
         rt = _ArmRuntime(
-            name=name, prefix=prefix, joint_ids=joint_ids, qpos_adr=qpos_adr,
-            dof_adr=dof_adr, act_ids=act_ids, arm_joints=arm_joints,
-            joint_names=joint_names, n_arm=len(arm_joints), has_gripper=has_gripper,
-            grip_qpos=grip_qpos, grip_dof=grip_dof, arm_qpos=arm_qpos, arm_dof=arm_dof,
-            tcp_site=int(site_id), ctrl_lo=ctrl_lo, ctrl_hi=ctrl_hi,
-            left_finger_geoms=left_geoms, right_finger_geoms=right_geoms,
-            robot_geoms=robot_geoms, limits_deg=limits_deg,
-            target_arm_rad=np.zeros(len(arm_joints), dtype=float), target_grip_m=0.0,
+            name=name,
+            prefix=prefix,
+            joint_ids=joint_ids,
+            qpos_adr=qpos_adr,
+            dof_adr=dof_adr,
+            act_ids=act_ids,
+            arm_joints=arm_joints,
+            joint_names=joint_names,
+            n_arm=len(arm_joints),
+            has_gripper=has_gripper,
+            grip_qpos=grip_qpos,
+            grip_dof=grip_dof,
+            arm_qpos=arm_qpos,
+            arm_dof=arm_dof,
+            tcp_site=int(site_id),
+            ctrl_lo=ctrl_lo,
+            ctrl_hi=ctrl_hi,
+            left_finger_geoms=left_geoms,
+            right_finger_geoms=right_geoms,
+            robot_geoms=robot_geoms,
+            limits_deg=limits_deg,
+            target_arm_rad=np.zeros(len(arm_joints), dtype=float),
+            target_grip_m=0.0,
             gripper_act_ids=gripper_act_ids,
             base_body=p(spec.base_body or spec.root_body or ""),
             robot_bodies=set(robot_bodies),
@@ -589,15 +620,14 @@ class MuJoCoEngine:
             for rec in extra:
                 if isinstance(rec, dict) and rec.get("body"):
                     out[str(rec["body"])] = {
-                        k: float(v) for k, v in rec.items()
-                        if k in ("max_force_n", "max_torque_nm", "fragile_force_n")
-                        and isinstance(v, (int, float))
+                        k: float(v)
+                        for k, v in rec.items()
+                        if k in ("max_force_n", "max_torque_nm", "fragile_force_n") and isinstance(v, (int, float))
                     }
         elif isinstance(extra, dict):
             for body, vals in extra.items():
                 if isinstance(vals, dict):
-                    out[str(body)] = {k: float(v) for k, v in vals.items()
-                                      if isinstance(v, (int, float))}
+                    out[str(body)] = {k: float(v) for k, v in vals.items() if isinstance(v, (int, float))}
         # Read per-body custom numerics from the scene XML/MJCF.
         try:
             for i in range(int(self.model.nnumeric)):
@@ -608,13 +638,13 @@ class MuJoCoEngine:
                 if val is None or not math.isfinite(float(val)):
                     continue
                 if nm.startswith("force_limit_N__"):
-                    body = nm[len("force_limit_N__"):]
+                    body = nm[len("force_limit_N__") :]
                     out.setdefault(body, {})["max_force_n"] = float(val)
                 elif nm.startswith("force_fragile_N__"):
-                    body = nm[len("force_fragile_N__"):]
+                    body = nm[len("force_fragile_N__") :]
                     out.setdefault(body, {})["fragile_force_n"] = float(val)
                 elif nm.startswith("force_torque_limit_Nm__"):
-                    body = nm[len("force_torque_limit_Nm__"):]
+                    body = nm[len("force_torque_limit_Nm__") :]
                     out.setdefault(body, {})["max_torque_nm"] = float(val)
         except Exception:  # pragma: no cover - defensive
             pass
@@ -679,8 +709,20 @@ class MuJoCoEngine:
         merge_robot_options(scene_root, template)
         merge_defaults(scene_root, template, prefix="multi")
         merge_assets(scene_root, template)
-        ref_attrs = ("joint", "joint1", "joint2", "body", "body1", "body2",
-                     "geom", "geom1", "geom2", "site", "tendon", "camera")
+        ref_attrs = (
+            "joint",
+            "joint1",
+            "joint2",
+            "body",
+            "body1",
+            "body2",
+            "geom",
+            "geom1",
+            "geom2",
+            "site",
+            "tendon",
+            "camera",
+        )
         contact_el = scene_root.find("contact")
         if contact_el is None:
             contact_el = ET.SubElement(scene_root, "contact")
@@ -693,23 +735,29 @@ class MuJoCoEngine:
                 if el.tag == "asset":
                     return
                 if el.tag != "compiler" and el.get("name") is not None:
-                    el.set("name", f"{prefix}{el.get('name')}")
+                    el.set("name", f"{prefix}{el.get('name')}")  # noqa: B023
                 for attr in ref_attrs:
                     v = el.get(attr)
                     if v is not None and v != "world":
-                        el.set(attr, f"{prefix}{v}")
+                        el.set(attr, f"{prefix}{v}")  # noqa: B023
                 for ch in list(el):
                     _rewrite(ch)
 
             _rewrite(robot_root)
             merge_sections(scene_root, robot_root)
             mount_robot_worldbody(
-                scene_root, robot_root, mount, prefix=prefix, rename=False,
-                camera_arm_name=name, camera_arm_map=self._camera_arm_map,
+                scene_root,
+                robot_root,
+                mount,
+                prefix=prefix,
+                rename=False,
+                camera_arm_name=name,
+                camera_arm_map=self._camera_arm_map,
             )
             if self.robot_model.name == "rebot_b601_rs":
-                pairs = [(f"{prefix}{a}", f"{prefix}{b}") for a, b in _ROBOT_EXCLUDE_PAIRS
-                         if a != "world" and b != "world"]
+                pairs = [
+                    (f"{prefix}{a}", f"{prefix}{b}") for a, b in _ROBOT_EXCLUDE_PAIRS if a != "world" and b != "world"
+                ]
             else:
                 pairs = auto_contact_excludes(robot_root)
                 fb = [f"{prefix}{b}" for b in self.robot_model.finger_bodies if b]
@@ -753,7 +801,9 @@ class MuJoCoEngine:
                 if spec.name == "rebot_b601_rs":
                     q_g = frac * travel
                 else:
-                    q_g = float(spec.gripper_closed_q) + frac * (float(spec.gripper_open_q) - float(spec.gripper_closed_q))
+                    q_g = float(spec.gripper_closed_q) + frac * (
+                        float(spec.gripper_open_q) - float(spec.gripper_closed_q)
+                    )
                 self.data.qpos[self._grip_qpos] = q_g
                 self._target_grip_m = frac * travel
             else:
@@ -843,6 +893,7 @@ class MuJoCoEngine:
         if key in lowered:
             return lowered[key]
         import re
+
         m = re.fullmatch(r"(?:j|joint)[_ ]?0*([1-9][0-9]*)", key)
         if m:
             idx = int(m.group(1)) - 1
@@ -852,8 +903,7 @@ class MuJoCoEngine:
             return str(self.robot_model.gripper_name)
         raise RobotError(
             "invalid_joint",
-            f"Joint {name!r} is not actuated on {self.robot_model.label}. "
-            f"Available: {', '.join(self.joint_names)}",
+            f"Joint {name!r} is not actuated on {self.robot_model.label}. Available: {', '.join(self.joint_names)}",
         )
 
     def get_joint_positions_deg(self) -> dict[str, float]:
@@ -1018,10 +1068,20 @@ class MuJoCoEngine:
                 rel_ang = float(np.linalg.norm(d.cvel[other_body][:3] - d.cvel[arm_body][:3]))
             except Exception:
                 pass
-            rec = samples.setdefault(body, {"body": body, "force_n": 0.0, "torque_nm": 0.0,
-                                            "contact_count": 0, "relative_motion": False,
-                                            "slip": False, "slip_velocity_m_s": 0.0,
-                                            "tangent_force_n": 0.0, "friction_ratio": 0.0})
+            rec = samples.setdefault(
+                body,
+                {
+                    "body": body,
+                    "force_n": 0.0,
+                    "torque_nm": 0.0,
+                    "contact_count": 0,
+                    "relative_motion": False,
+                    "slip": False,
+                    "slip_velocity_m_s": 0.0,
+                    "tangent_force_n": 0.0,
+                    "friction_ratio": 0.0,
+                },
+            )
             rec["force_n"] = max(rec["force_n"], force)
             rec["torque_nm"] = max(rec["torque_nm"], torque)
             rec["contact_count"] += 1
@@ -1045,8 +1105,7 @@ class MuJoCoEngine:
             if bname in damaged:
                 if gid not in self._damage_orig_friction:
                     self._damage_orig_friction[gid] = self.model.geom_friction[gid].copy()
-                self.model.geom_friction[gid][0] = max(
-                    0.05, float(self._damage_orig_friction[gid][0]) * 0.25)
+                self.model.geom_friction[gid][0] = max(0.05, float(self._damage_orig_friction[gid][0]) * 0.25)
             elif gid in self._damage_orig_friction:
                 self.model.geom_friction[gid] = self._damage_orig_friction[gid].copy()
                 del self._damage_orig_friction[gid]
@@ -1072,22 +1131,29 @@ class MuJoCoEngine:
             self._ensure_open()
             effort = self.get_gripper_effort()
             samples = self._contact_samples_locked()
-            monitor_state = {"overload": False, "slip": False, "damaged": False,
-                             "damage": {"damaged": False, "bodies": {}, "fault_code": None,
-                                        "fault_codes": [], "events": []},
-                             "bodies": {}}
+            monitor_state = {
+                "overload": False,
+                "slip": False,
+                "damaged": False,
+                "damage": {"damaged": False, "bodies": {}, "fault_code": None, "fault_codes": [], "events": []},
+                "bodies": {},
+            }
             if self._force_monitor is not None:
                 monitor_state = self._force_monitor.evaluate(samples, dt=self.dt)
                 self._apply_damage_friction_locked(monitor_state)
             applied = float(effort.get("contact_force_n") or 0.0)
             # Peak arm contact force (links + fingers) and per-body impulses.
             max_force = max([applied] + [float(s["force_n"]) for s in samples])
-            impulses = [{
-                "body": s["body"], "force_n": round(float(s["force_n"]), 4),
-                "impulse_ns": round(float(s["force_n"]) * self.dt, 6),
-                "torque_nm": round(float(s["torque_nm"]), 4),
-                "contact_count": int(s["contact_count"]),
-            } for s in samples]
+            impulses = [
+                {
+                    "body": s["body"],
+                    "force_n": round(float(s["force_n"]), 4),
+                    "impulse_ns": round(float(s["force_n"]) * self.dt, 6),
+                    "torque_nm": round(float(s["torque_nm"]), 4),
+                    "contact_count": int(s["contact_count"]),
+                }
+                for s in samples
+            ]
             limits = {}
             for body in {s["body"] for s in samples}:
                 if self._force_monitor is not None:
@@ -1117,8 +1183,10 @@ class MuJoCoEngine:
                 "limits": limits,
                 "configured_force_limits": self._force_limits,
                 "checked_body_count": len(samples),
-                "note": ("Simulated contact force/torque in newtons/newton-metres; "
-                         "impulses approximate force x timestep. Damage thresholds are estimates."),
+                "note": (
+                    "Simulated contact force/torque in newtons/newton-metres; "
+                    "impulses approximate force x timestep. Damage thresholds are estimates."
+                ),
             }
 
     def get_tcp_pose(self) -> dict[str, Any]:
@@ -1149,8 +1217,7 @@ class MuJoCoEngine:
         data = self.data
         spec = self.robot_model
         types = spec.actuator_types or {}
-        need_torque = any(types.get(j, "torque") == "torque"
-                          for rt in self._arms.values() for j in rt.arm_joints)
+        need_torque = any(types.get(j, "torque") == "torque" for rt in self._arms.values() for j in rt.arm_joints)
         full_m = None
         have_m = False
         if need_torque:
@@ -1213,11 +1280,11 @@ class MuJoCoEngine:
                         if aid is None or aid < 0:
                             continue
                         aname = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, int(aid)) or ""
-                        base_name = aname[len(rt.prefix):] if rt.prefix and aname.startswith(rt.prefix) else aname
-                        closed = float(spec.gripper_closed_ctrl.get(
-                            base_name, spec.gripper_closed_ctrl.get(aname, 0.0)))
-                        openv = float(spec.gripper_open_ctrl.get(
-                            base_name, spec.gripper_open_ctrl.get(aname, 1.0)))
+                        base_name = aname[len(rt.prefix) :] if rt.prefix and aname.startswith(rt.prefix) else aname
+                        closed = float(
+                            spec.gripper_closed_ctrl.get(base_name, spec.gripper_closed_ctrl.get(aname, 0.0))
+                        )
+                        openv = float(spec.gripper_open_ctrl.get(base_name, spec.gripper_open_ctrl.get(aname, 1.0)))
                         val = closed + frac * (openv - closed)
                         if bool(self.model.actuator_ctrllimited[int(aid)]):
                             lo_a, hi_a = self.model.actuator_ctrlrange[int(aid)]
@@ -1232,7 +1299,8 @@ class MuJoCoEngine:
                     qg = float(data.qpos[rt.grip_qpos])
                     qdg = float(data.qvel[rt.grip_dof])
                     target_q = float(spec.gripper_closed_q) + frac * (
-                        float(spec.gripper_open_q) - float(spec.gripper_closed_q))
+                        float(spec.gripper_open_q) - float(spec.gripper_closed_q)
+                    )
                     tg = spec.kp_gripper * (target_q - qg) - spec.kd_gripper * qdg
                     for aid in g_aids:
                         if aid is None or aid < 0:
@@ -1331,14 +1399,14 @@ class MuJoCoEngine:
                     frac = min(1.0, max(0.0, v / (float(self.robot_model.gripper_raw_deg_max) or 1.0)))
                     spec = self.robot_model
                     q_g = float(spec.gripper_closed_q) + frac * (
-                        float(spec.gripper_open_q) - float(spec.gripper_closed_q))
+                        float(spec.gripper_open_q) - float(spec.gripper_closed_q)
+                    )
                     self.data.qpos[rt.grip_qpos] = q_g
                     rt.target_grip_m = frac * float(spec.gripper_travel_m)
             if gripper_percent is not None and rt.has_gripper:
                 frac = min(1.0, max(0.0, float(gripper_percent) / 100.0))
                 spec = self.robot_model
-                q_g = float(spec.gripper_closed_q) + frac * (
-                    float(spec.gripper_open_q) - float(spec.gripper_closed_q))
+                q_g = float(spec.gripper_closed_q) + frac * (float(spec.gripper_open_q) - float(spec.gripper_closed_q))
                 self.data.qpos[rt.grip_qpos] = q_g
                 rt.target_grip_m = frac * float(spec.gripper_travel_m)
             if reset_velocities:
@@ -1380,10 +1448,10 @@ class MuJoCoEngine:
                 quat = np.array([1.0, 0.0, 0.0, 0.0])
             else:
                 quat = quat / nq
-            self.data.qpos[adr:adr + 3] = pos
-            self.data.qpos[adr + 3:adr + 7] = quat
+            self.data.qpos[adr : adr + 3] = pos
+            self.data.qpos[adr + 3 : adr + 7] = quat
             dof = int(self.model.jnt_dofadr[free_j])
-            self.data.qvel[dof:dof + 6] = 0.0
+            self.data.qvel[dof : dof + 6] = 0.0
             mujoco.mj_forward(self.model, self.data)
             return True
 
@@ -1395,8 +1463,12 @@ class MuJoCoEngine:
             mount = self._mounts[0] if self._mounts else {}
         pos = [float(v) for v in (mount.get("pos") or [0.0, 0.0, 0.0])]
         yaw = math.radians(float(mount.get("yaw_deg", 0.0) or 0.0))
-        return {"position_m": pos, "quaternion_wxyz": [math.cos(yaw / 2.0), 0.0, 0.0, math.sin(yaw / 2.0)],
-                "yaw_deg": float(mount.get("yaw_deg", 0.0) or 0.0), "arm": arm_name}
+        return {
+            "position_m": pos,
+            "quaternion_wxyz": [math.cos(yaw / 2.0), 0.0, 0.0, math.sin(yaw / 2.0)],
+            "yaw_deg": float(mount.get("yaw_deg", 0.0) or 0.0),
+            "arm": arm_name,
+        }
 
     def world_to_base(self, point_world: list[float] | np.ndarray, arm: str | None = None) -> list[float]:
         """Transform a world-frame point into the arm's base frame."""
@@ -1404,6 +1476,7 @@ class MuJoCoEngine:
         p = np.asarray(point_world, dtype=float).reshape(3)
         m = np.asarray(pose["position_m"], dtype=float)
         from ..mathutil import quat_to_mat
+
         R = quat_to_mat(np.asarray(pose["quaternion_wxyz"], dtype=float))
         return (R.T @ (p - m)).tolist()
 
@@ -1413,6 +1486,7 @@ class MuJoCoEngine:
         p = np.asarray(point_base, dtype=float).reshape(3)
         m = np.asarray(pose["position_m"], dtype=float)
         from ..mathutil import quat_to_mat
+
         R = quat_to_mat(np.asarray(pose["quaternion_wxyz"], dtype=float))
         return (R @ p + m).tolist()
 
@@ -1443,7 +1517,10 @@ class MuJoCoEngine:
 
     def _targets_to_rad(self, targets_deg: dict[str, float]) -> tuple[np.ndarray, float]:
         arm_rad = np.array(
-            [math.radians(targets_deg.get(j, math.degrees(float(self.data.qpos[self._qpos_adr[j]])))) for j in self.arm_joints],
+            [
+                math.radians(targets_deg.get(j, math.degrees(float(self.data.qpos[self._qpos_adr[j]]))))
+                for j in self.arm_joints
+            ],
             dtype=float,
         )
         gname = self.robot_model.gripper_name or "gripper"
@@ -1489,8 +1566,10 @@ class MuJoCoEngine:
             goal = {j: start_deg[j] for j in self.joint_names}
             for k, v in names_ok.items():
                 if k not in goal:
-                    raise RobotError("invalid_joint", f"Joint {k!r} is not actuated in simulation "
-                                     f"(available: {', '.join(self.joint_names)}).")
+                    raise RobotError(
+                        "invalid_joint",
+                        f"Joint {k!r} is not actuated in simulation (available: {', '.join(self.joint_names)}).",
+                    )
                 if not math.isfinite(v):
                     raise RobotError("invalid_argument", f"Non-finite target for joint {k!r}.")
                 lo, hi = self._limits_deg[k]
@@ -1570,16 +1649,37 @@ class MuJoCoEngine:
                     self._step_locked(20)
                 final = self.get_joint_positions_deg()
                 if aborted == "estop":
-                    return {"ok": False, "reached": False, "message": "Emergency stop latched during motion.",
-                            "final_positions_deg": final, "error_deg": 0.0,
-                            "duration_s": time.monotonic() - start_time, "steps": steps_done, "code": "estop"}
+                    return {
+                        "ok": False,
+                        "reached": False,
+                        "message": "Emergency stop latched during motion.",
+                        "final_positions_deg": final,
+                        "error_deg": 0.0,
+                        "duration_s": time.monotonic() - start_time,
+                        "steps": steps_done,
+                        "code": "estop",
+                    }
                 if aborted == "timeout":
-                    return {"ok": False, "reached": False, "message": f"Motion timed out after {timeout_s:g} s.",
-                            "final_positions_deg": final, "error_deg": 0.0,
-                            "duration_s": time.monotonic() - start_time, "steps": steps_done, "code": "timeout"}
-                return {"ok": True, "reached": False, "message": "Motion stopped by request; holding current pose.",
-                        "final_positions_deg": final, "error_deg": 0.0,
-                        "duration_s": time.monotonic() - start_time, "steps": steps_done, "code": "stopped"}
+                    return {
+                        "ok": False,
+                        "reached": False,
+                        "message": f"Motion timed out after {timeout_s:g} s.",
+                        "final_positions_deg": final,
+                        "error_deg": 0.0,
+                        "duration_s": time.monotonic() - start_time,
+                        "steps": steps_done,
+                        "code": "timeout",
+                    }
+                return {
+                    "ok": True,
+                    "reached": False,
+                    "message": "Motion stopped by request; holding current pose.",
+                    "final_positions_deg": final,
+                    "error_deg": 0.0,
+                    "duration_s": time.monotonic() - start_time,
+                    "steps": steps_done,
+                    "code": "stopped",
+                }
             # Hold the goal while settling.
             self._target_arm_rad[:] = goal_arm_rad
             if self._has_gripper:
@@ -1608,7 +1708,9 @@ class MuJoCoEngine:
             return {
                 "ok": True,
                 "reached": bool(reached),
-                "message": "reached target" if reached else f"holding pose near target (max arm error {arm_err:.2f} deg)",
+                "message": "reached target"
+                if reached
+                else f"holding pose near target (max arm error {arm_err:.2f} deg)",
                 "final_positions_deg": final,
                 "error_deg": round(float(arm_err), 3),
                 "duration_s": time.monotonic() - start_time,
@@ -1632,8 +1734,12 @@ class MuJoCoEngine:
         raw_deg = pct / 100.0 * float(self.robot_model.gripper_raw_deg_max)
         dur = duration_s if duration_s is not None else 0.4 + 0.6 * abs(pct - self.get_gripper_open_percent()) / 100.0
         res = self.move_to_joints(
-            {self.robot_model.gripper_name: raw_deg}, duration_s=dur, timeout_s=timeout_s,
-            stop_event=stop_event, estop_event=estop_event, settle_s=0.2,
+            {self.robot_model.gripper_name: raw_deg},
+            duration_s=dur,
+            timeout_s=timeout_s,
+            stop_event=stop_event,
+            estop_event=estop_event,
+            settle_s=0.2,
         )
         res["gripper_open_percent"] = self.get_gripper_open_percent()
         return res
@@ -1667,7 +1773,7 @@ class MuJoCoEngine:
             for i, wp in enumerate(waypoints_deg):
                 target = [float(wp.get(j, prev_deg[k])) for k, j in enumerate(self.arm_joints)]
                 delta = max((abs(target[k] - prev_deg[k]) for k in range(self.n_arm)), default=0.0)
-                dur = (durations_s[i] if durations_s and i < len(durations_s) else None)
+                dur = durations_s[i] if durations_s and i < len(durations_s) else None
                 if dur is None:
                     dur = min(5.0, max(0.08, float(delta) / 60.0))
                 dur = float(dur)
@@ -1680,25 +1786,43 @@ class MuJoCoEngine:
                     self._target_arm_rad[:] = start_rad + (goal_rad - start_rad) * b
                     if stop_event is not None and stop_event.is_set():
                         self.hold_current_position()
-                        return {"ok": True, "reached": False, "code": "stopped",
-                                "message": "Trajectory stopped by request; holding current pose."}
+                        return {
+                            "ok": True,
+                            "reached": False,
+                            "code": "stopped",
+                            "message": "Trajectory stopped by request; holding current pose.",
+                        }
                     if estop_event is not None and estop_event.is_set():
                         self.hold_current_position()
-                        return {"ok": False, "reached": False, "code": "estop",
-                                "message": "Emergency stop latched during trajectory."}
+                        return {
+                            "ok": False,
+                            "reached": False,
+                            "code": "estop",
+                            "message": "Emergency stop latched during trajectory.",
+                        }
                     self._step_locked(1)
                     if k % 50 == 0 and time.monotonic() > last_t + float(timeout_s):
                         self.hold_current_position()
-                        return {"ok": False, "reached": False, "code": "timeout",
-                                "message": f"Trajectory timed out after {timeout_s:g} s."}
+                        return {
+                            "ok": False,
+                            "reached": False,
+                            "code": "timeout",
+                            "message": f"Trajectory timed out after {timeout_s:g} s.",
+                        }
                 self._step_locked(int(round(0.05 / self.dt)))
                 prev_deg = target
             final = self.get_joint_positions_deg()
             diffs = [abs(final[j] - prev_deg[k]) for k, j in enumerate(self.arm_joints)]
             reached = max(diffs, default=0.0) <= 2.0
-            return {"ok": True, "reached": bool(reached),
-                    "message": "trajectory executed" if reached else f"trajectory finished near target (max {max(diffs, default=0.0):.2f} deg error)",
-                    "waypoints": len(waypoints_deg), "final_positions_deg": final}
+            return {
+                "ok": True,
+                "reached": bool(reached),
+                "message": "trajectory executed"
+                if reached
+                else f"trajectory finished near target (max {max(diffs, default=0.0):.2f} deg error)",
+                "waypoints": len(waypoints_deg),
+                "final_positions_deg": final,
+            }
 
     def solve_ik(
         self,
@@ -1749,9 +1873,7 @@ class MuJoCoEngine:
                 current_seed = np.array([float(self.data.qpos[a]) for a in self._arm_qpos])
                 if q_init_deg is not None:
                     if isinstance(q_init_deg, dict):
-                        seeds.append(np.array([
-                            math.radians(float(q_init_deg.get(j, 0.0))) for j in self.arm_joints
-                        ]))
+                        seeds.append(np.array([math.radians(float(q_init_deg.get(j, 0.0))) for j in self.arm_joints]))
                     else:
                         seeds.append(np.radians(np.asarray(q_init_deg, dtype=float).reshape(self.n_arm)))
                 else:
@@ -1763,9 +1885,17 @@ class MuJoCoEngine:
                 best: IKResult | None = None
                 for seed in seeds:
                     res = self._ik_from_seed_locked(
-                        target_pos, target_quat, np.clip(seed, lo, hi), lo, hi,
-                        max_iterations, position_tolerance_m, rotation_tolerance_rad,
-                        damping, orientation_weight, max_step_rad,
+                        target_pos,
+                        target_quat,
+                        np.clip(seed, lo, hi),
+                        lo,
+                        hi,
+                        max_iterations,
+                        position_tolerance_m,
+                        rotation_tolerance_rad,
+                        damping,
+                        orientation_weight,
+                        max_step_rad,
                     )
                     if best is None or (res.position_error_m + 0.1 * res.rotation_error_rad) < (
                         best.position_error_m + 0.1 * best.rotation_error_rad
@@ -1776,11 +1906,13 @@ class MuJoCoEngine:
                 # Rank converged solutions: smallest joint travel from the seed/current
                 # configuration first, then largest joint-limit margin (ties: first seed).
                 ref = seeds[0]
+
                 def _score(r: IKResult) -> tuple[float, float]:
                     q = np.radians([r.joint_positions_deg[j] for j in self.arm_joints])
                     travel = float(np.max(np.abs(q - ref))) if len(q) else 0.0
                     margin = float(np.min(np.minimum(q - lo, hi - q))) if len(q) else 0.0
                     return (round(travel, 6), -round(margin, 6))
+
                 if solutions:
                     solutions.sort(key=_score)
                     return solutions[0]
@@ -1885,20 +2017,25 @@ class MuJoCoEngine:
         with self.lock:
             ik = self.solve_ik(position_m, quaternion_wxyz, **ik_kwargs)
             rot_tol = float(ik_kwargs.get("rotation_tolerance_rad", 0.04))
-            rot_bad = (quaternion_wxyz is not None
-                       and ik.rotation_error_rad > max(rot_tol, 0.04) * 1.25)
+            rot_bad = quaternion_wxyz is not None and ik.rotation_error_rad > max(rot_tol, 0.04) * 1.25
             if (not ik.converged and ik.position_error_m > 0.015) or rot_bad:
                 msg = f"IK did not converge: position error {ik.position_error_m * 100:.2f} cm"
                 if rot_bad:
                     msg += f", rotation error {math.degrees(ik.rotation_error_rad):.1f} deg"
                 return {
-                    "ok": False, "reached": False, "converged": False, "code": "ik_unreachable",
+                    "ok": False,
+                    "reached": False,
+                    "converged": False,
+                    "code": "ik_unreachable",
                     "message": msg,
                     "ik": ik.to_dict(),
                 }
             res = self.move_to_joints(
-                ik.joint_positions_deg, duration_s=duration_s, timeout_s=timeout_s,
-                stop_event=stop_event, estop_event=estop_event,
+                ik.joint_positions_deg,
+                duration_s=duration_s,
+                timeout_s=timeout_s,
+                stop_event=stop_event,
+                estop_event=estop_event,
             )
             target = np.asarray(position_m, dtype=float).reshape(3)
             tcp = self.get_tcp_pose()
@@ -1981,8 +2118,12 @@ class MuJoCoEngine:
                 wp_pos = p0 + (target - p0) * s
                 wp_quat = quat_slerp(q0, q_target, s) if q_target is not None else None
                 ik = self.solve_ik(
-                    wp_pos, wp_quat, q_init_deg=prev_seed, max_iterations=(120 if k == 1 else 60),
-                    position_tolerance_m=position_tolerance_m, rotation_tolerance_rad=rotation_tolerance_rad,
+                    wp_pos,
+                    wp_quat,
+                    q_init_deg=prev_seed,
+                    max_iterations=(120 if k == 1 else 60),
+                    position_tolerance_m=position_tolerance_m,
+                    rotation_tolerance_rad=rotation_tolerance_rad,
                     try_ready_seed=(k == 1),
                 )
                 ok_wp = ik.converged or (
@@ -1991,14 +2132,21 @@ class MuJoCoEngine:
                 )
                 if not ok_wp:
                     return {
-                        "ok": False, "reached": False, "converged": False, "code": "ik_unreachable",
+                        "ok": False,
+                        "reached": False,
+                        "converged": False,
+                        "code": "ik_unreachable",
                         "message": (
                             f"Linear path waypoint {k}/{n} is not reachable (position error {ik.position_error_m * 100:.2f} cm, "
                             f"rotation error {math.degrees(ik.rotation_error_rad):.1f} deg); the robot did not move."
                         ),
-                        "waypoints": 0, "failed_waypoint": k - 1, "path_length_m": dist,
+                        "waypoints": 0,
+                        "failed_waypoint": k - 1,
+                        "path_length_m": dist,
                         "target_pose_m": [round(float(v), 5) for v in target],
-                        "target_quaternion_wxyz": [round(float(v), 6) for v in q_target] if q_target is not None else None,
+                        "target_quaternion_wxyz": [round(float(v), 6) for v in q_target]
+                        if q_target is not None
+                        else None,
                         "ik": ik.to_dict(),
                         "final_tcp_pose": self.get_tcp_pose(),
                     }
@@ -2054,11 +2202,19 @@ class MuJoCoEngine:
                     "stopped": "Linear motion stopped by request; holding current pose.",
                 }[aborted]
                 return {
-                    "ok": aborted != "estop" and aborted != "timeout", "reached": False, "converged": False,
-                    "code": code, "message": msg, "waypoints": n, "path_length_m": dist,
-                    "duration_s": time.monotonic() - t_start, "steps": steps_done,
+                    "ok": aborted != "estop" and aborted != "timeout",
+                    "reached": False,
+                    "converged": False,
+                    "code": code,
+                    "message": msg,
+                    "waypoints": n,
+                    "path_length_m": dist,
+                    "duration_s": time.monotonic() - t_start,
+                    "steps": steps_done,
                     "final_tcp_position_error_m": float(np.linalg.norm(target - np.asarray(pose["position"]))),
-                    "final_tcp_orientation_error_rad": quat_angle_between(pose["quaternion"], q_target) if q_target is not None else 0.0,
+                    "final_tcp_orientation_error_rad": quat_angle_between(pose["quaternion"], q_target)
+                    if q_target is not None
+                    else 0.0,
                     "final_tcp_pose": pose,
                 }
             final = waypoints[-1]
@@ -2082,13 +2238,22 @@ class MuJoCoEngine:
             rot_err = quat_angle_between(pose["quaternion"], q_target) if q_target is not None else 0.0
             reached = pos_err <= final_position_tolerance_m and (q_target is None or rot_err <= 0.08)
             return {
-                "ok": True, "reached": bool(reached), "converged": True,
+                "ok": True,
+                "reached": bool(reached),
+                "converged": True,
                 "code": "ok" if reached else "not_reached",
-                "message": ("reached target along straight-line path" if reached else
-                            f"finished linear path (TCP error {pos_err * 1000:.1f} mm, {math.degrees(rot_err):.2f} deg)"),
-                "waypoints": n, "path_length_m": dist, "duration_s": time.monotonic() - t_start,
-                "steps": steps_done, "final_tcp_position_error_m": pos_err,
-                "final_tcp_orientation_error_rad": rot_err, "final_tcp_pose": pose,
+                "message": (
+                    "reached target along straight-line path"
+                    if reached
+                    else f"finished linear path (TCP error {pos_err * 1000:.1f} mm, {math.degrees(rot_err):.2f} deg)"
+                ),
+                "waypoints": n,
+                "path_length_m": dist,
+                "duration_s": time.monotonic() - t_start,
+                "steps": steps_done,
+                "final_tcp_position_error_m": pos_err,
+                "final_tcp_orientation_error_rad": rot_err,
+                "final_tcp_pose": pose,
                 "target_pose_m": [round(float(v), 5) for v in target],
                 "target_quaternion_wxyz": [round(float(v), 6) for v in q_target] if q_target is not None else None,
             }
@@ -2208,8 +2373,13 @@ class MuJoCoEngine:
         self._ensure_open()
         return self._on_render_thread(
             lambda: self._render_observer_impl(
-                width=width, height=height, lookat=lookat, distance=distance,
-                azimuth=azimuth, elevation=elevation, depth=depth,
+                width=width,
+                height=height,
+                lookat=lookat,
+                distance=distance,
+                azimuth=azimuth,
+                elevation=elevation,
+                depth=depth,
                 show_contacts=show_contacts,
             )
         )
@@ -2337,7 +2507,9 @@ class MuJoCoEngine:
         visible = 0 <= u < info["width"] and 0 <= v < info["height"]
         return {"visible": bool(visible), "u": float(u), "v": float(v), "depth_m": float(depth)}
 
-    def render_segmentation(self, camera: str, width: int | None = None, height: int | None = None) -> tuple[np.ndarray, dict[int, str]]:
+    def render_segmentation(
+        self, camera: str, width: int | None = None, height: int | None = None
+    ) -> tuple[np.ndarray, dict[int, str]]:
         """Render a geometry-ID map (ground truth for benchmarks only).
 
         Returns:
@@ -2351,7 +2523,9 @@ class MuJoCoEngine:
         self._ensure_open()
         return self._on_render_thread(lambda: self._render_segmentation_impl(camera, width, height))
 
-    def _render_segmentation_impl(self, camera: str, width: int | None = None, height: int | None = None) -> tuple[np.ndarray, dict[int, str]]:
+    def _render_segmentation_impl(
+        self, camera: str, width: int | None = None, height: int | None = None
+    ) -> tuple[np.ndarray, dict[int, str]]:
         w = int(width or self.width)
         h = int(height or self.height)
         with self.lock:
@@ -2434,7 +2608,7 @@ class MuJoCoEngine:
             ndof = int(self.model.body_dofnum[bid])
             if ndof < 3:
                 return [0.0, 0.0, 0.0]
-            return [float(x) for x in self.data.qvel[dofadr:dofadr + 3]]
+            return [float(x) for x in self.data.qvel[dofadr : dofadr + 3]]
 
     def ground_truth_objects(self) -> list[dict[str, Any]]:
         """Ground-truth poses of free bodies (benchmark evaluation ONLY).
@@ -2454,11 +2628,13 @@ class MuJoCoEngine:
                     continue
                 if int(self.model.jnt_type[jnt]) != int(mujoco.mjtJoint.mjJNT_FREE):
                     continue
-                out.append({
-                    "name": name,
-                    "position_m": [float(x) for x in self.data.xpos[bid]],
-                    "quaternion_wxyz": [float(x) for x in self.data.xquat[bid]],
-                })
+                out.append(
+                    {
+                        "name": name,
+                        "position_m": [float(x) for x in self.data.xpos[bid]],
+                        "quaternion_wxyz": [float(x) for x in self.data.xquat[bid]],
+                    }
+                )
         return out
 
     # ------------------------------------------------------------------ #
@@ -2568,9 +2744,7 @@ class MuJoCoEngine:
                 current_seed = np.array([float(self.data.qpos[a]) for a in self._arm_qpos])
                 if q_init_deg is not None:
                     if isinstance(q_init_deg, dict):
-                        seeds.append(np.radians(np.array([
-                            float(q_init_deg.get(j, 0.0)) for j in self.arm_joints
-                        ])))
+                        seeds.append(np.radians(np.array([float(q_init_deg.get(j, 0.0)) for j in self.arm_joints])))
                     else:
                         seeds.append(np.radians(np.asarray(q_init_deg, dtype=float).reshape(self.n_arm)))
                 else:
@@ -2581,15 +2755,25 @@ class MuJoCoEngine:
                 found: list[IKResult] = []
                 for seed in seeds:
                     res = self._ik_from_seed_locked(
-                        target_pos, target_quat, np.clip(seed, lo, hi), lo, hi,
-                        max_iterations, position_tolerance_m, rotation_tolerance_rad,
-                        damping, orientation_weight, max_step_rad,
+                        target_pos,
+                        target_quat,
+                        np.clip(seed, lo, hi),
+                        lo,
+                        hi,
+                        max_iterations,
+                        position_tolerance_m,
+                        rotation_tolerance_rad,
+                        damping,
+                        orientation_weight,
+                        max_step_rad,
                     )
                     if not res.converged:
                         continue
                     q = np.array([res.joint_positions_deg[j] for j in self.arm_joints])
-                    if any(np.max(np.abs(q - np.array([f.joint_positions_deg[j] for j in self.arm_joints]))) < 1.0
-                           for f in found):
+                    if any(
+                        np.max(np.abs(q - np.array([f.joint_positions_deg[j] for j in self.arm_joints]))) < 1.0
+                        for f in found
+                    ):
                         continue
                     found.append(res)
                     if len(found) >= max(1, int(max_solutions)):
@@ -2603,15 +2787,26 @@ class MuJoCoEngine:
     def _ignored_self_pairs(self, arm: str) -> set[tuple[str, str]]:
         """Body pairs excluded from self-collision checks (adjacent links, fingers, mounts)."""
         prefix = self._prefixes.get(arm, "")
-        p = lambda b: f"{prefix}{b}".lower()
+
+        def p(b):
+            return f"{prefix}{b}".lower()
+
         out: set[tuple[str, str]] = set()
         if self.robot_model.name == "rebot_b601_rs":
             pairs = {
-                ("base_link", "link1"), ("link1", "link2"), ("link2", "link3"),
-                ("link2", "link5"), ("link3", "link4"), ("link3", "link5"),
-                ("link4", "link5"), ("link5", "link6"), ("gripper_left", "gripper_right"),
-                ("link6", "gripper_coupler"), ("gripper_coupler", "gripper_left"),
-                ("gripper_coupler", "gripper_right"), ("gripper_end", "gripper_left"),
+                ("base_link", "link1"),
+                ("link1", "link2"),
+                ("link2", "link3"),
+                ("link2", "link5"),
+                ("link3", "link4"),
+                ("link3", "link5"),
+                ("link4", "link5"),
+                ("link5", "link6"),
+                ("gripper_left", "gripper_right"),
+                ("link6", "gripper_coupler"),
+                ("gripper_coupler", "gripper_left"),
+                ("gripper_coupler", "gripper_right"),
+                ("gripper_end", "gripper_left"),
                 ("gripper_end", "gripper_right"),
             }
             for a, b in pairs:
@@ -2646,7 +2841,7 @@ class MuJoCoEngine:
         spec = self.robot_model
         for arm, prefix in self._prefixes.items():
             if prefix and low.startswith(prefix.lower()):
-                tail = low[len(prefix):]
+                tail = low[len(prefix) :]
             else:
                 tail = low
             for cand in (spec.base_body, spec.root_body, spec.ee_base_body):
@@ -2674,15 +2869,23 @@ class MuJoCoEngine:
             ``checked_arms`` and ``checked_configurations``.
         """
         if len(self._arm_order) < 2:
-            return {"supported": False, "collision_free": True,
-                    "reason": "single-arm engine", "inter_robot_collisions": [],
-                    "min_distance_m": None, "within_margin": False,
-                    "checked_arms": list(self._arm_order)}
+            return {
+                "supported": False,
+                "collision_free": True,
+                "reason": "single-arm engine",
+                "inter_robot_collisions": [],
+                "min_distance_m": None,
+                "within_margin": False,
+                "checked_arms": list(self._arm_order),
+            }
         configurations = configurations or {}
         unknown = [a for a in configurations if a not in self._arms]
         if unknown:
-            raise RobotError("unknown_arm", f"Unknown arm(s) {unknown}; available: {list(self._arm_order)}",
-                             {"available_arms": list(self._arm_order)})
+            raise RobotError(
+                "unknown_arm",
+                f"Unknown arm(s) {unknown}; available: {list(self._arm_order)}",
+                {"available_arms": list(self._arm_order)},
+            )
         with self.lock:
             self._ensure_open()
             saved_qpos = self.data.qpos.copy()
@@ -2711,8 +2914,7 @@ class MuJoCoEngine:
                 mujoco.mj_forward(self.model, self.data)
                 by_arm: dict[str, set[int]] = {}
                 for arm, rt in self._arms.items():
-                    links = {g for g in rt.robot_geoms
-                             if not self._is_base_body(self._geom_body_name(g))}
+                    links = {g for g in rt.robot_geoms if not self._is_base_body(self._geom_body_name(g))}
                     by_arm[arm] = links
                 collisions: list[dict[str, Any]] = []
                 for i in range(int(self.data.ncon)):
@@ -2720,11 +2922,16 @@ class MuJoCoEngine:
                     g1, g2 = int(c.geom1), int(c.geom2)
                     a1, a2 = self._geom_arm.get(g1), self._geom_arm.get(g2)
                     if a1 is not None and a2 is not None and a1 != a2:
-                        collisions.append({
-                            "a": self._geom_body_name(g1), "b": self._geom_body_name(g2),
-                            "arm_a": a1, "arm_b": a2, "kind": "inter_robot",
-                            "penetration_m": round(float(c.dist), 5),
-                        })
+                        collisions.append(
+                            {
+                                "a": self._geom_body_name(g1),
+                                "b": self._geom_body_name(g2),
+                                "arm_a": a1,
+                                "arm_b": a2,
+                                "kind": "inter_robot",
+                                "penetration_m": round(float(c.dist), 5),
+                            }
+                        )
                 min_dist: float | None = None
                 arms = list(self._arm_order)
                 if len(arms) >= 2:
@@ -2747,12 +2954,12 @@ class MuJoCoEngine:
                     "within_margin": within_margin,
                     "margin_m": float(margin_m),
                     "checked_arms": list(self._arm_order),
-                    "checked_configurations": {
-                        arm: self._joint_snapshot_for_arm(arm) for arm in self._arm_order
-                    },
-                    "note": ("Inter-robot contacts are contacts between geoms owned by different "
-                             "arms; base_link mounts are excluded from clearance distance but "
-                             "included in contact detection."),
+                    "checked_configurations": {arm: self._joint_snapshot_for_arm(arm) for arm in self._arm_order},
+                    "note": (
+                        "Inter-robot contacts are contacts between geoms owned by different "
+                        "arms; base_link mounts are excluded from clearance distance but "
+                        "included in contact detection."
+                    ),
                 }
             finally:
                 self.data.qpos[:] = saved_qpos
@@ -2767,8 +2974,9 @@ class MuJoCoEngine:
         finally:
             self._active_arm = prev
 
-    def _collision_impl_locked(self, q_deg: dict[str, float] | None, margin_m: float,
-                               ee_config: Any = None) -> dict[str, Any]:
+    def _collision_impl_locked(
+        self, q_deg: dict[str, float] | None, margin_m: float, ee_config: Any = None
+    ) -> dict[str, Any]:
         saved_qpos = self.data.qpos.copy()
         saved_qvel = self.data.qvel.copy()
         saved_tool: list[tuple[int, Any, Any, Any, Any, Any, Any, Any, Any]] = []
@@ -2798,10 +3006,13 @@ class MuJoCoEngine:
                     # geom_pos/quat below are therefore directly world coordinates.  (A free
                     # joint puts the tool geoms into MuJoCo's dynamic BVH, which is rebuilt
                     # on every mj_forward when the shapes change.)
-                    self.data.qpos[self._tool_free_adr:self._tool_free_adr + 7] = [0, 0, 0, 1, 0, 0, 0]
-                    dof = int(self.model.jnt_dofadr[
-                        mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, "__script_tool_freejoint__")])
-                    self.data.qvel[dof:dof + 6] = 0.0
+                    self.data.qpos[self._tool_free_adr : self._tool_free_adr + 7] = [0, 0, 0, 1, 0, 0, 0]
+                    dof = int(
+                        self.model.jnt_dofadr[
+                            mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, "__script_tool_freejoint__")
+                        ]
+                    )
+                    self.data.qvel[dof : dof + 6] = 0.0
                 mujoco.mj_kinematics(self.model, self.data)
                 mujoco.mj_comPos(self.model, self.data)
                 pos_def = np.array(self.data.site_xpos[self._tcp_site], dtype=float)
@@ -2816,12 +3027,19 @@ class MuJoCoEngine:
                 }
                 for idx, prim in enumerate(ee_config.tool_geometry[:TOOL_GEOM_SLOTS]):
                     gid = self._tool_geom_ids[idx]
-                    saved_tool.append((
-                        gid, int(self.model.geom_type[gid]), self.model.geom_size[gid].copy(),
-                        self.model.geom_pos[gid].copy(), self.model.geom_quat[gid].copy(),
-                        int(self.model.geom_contype[gid]), int(self.model.geom_conaffinity[gid]),
-                        float(self.model.geom_rbound[gid]), self.model.geom_aabb[gid].copy(),
-                    ))
+                    saved_tool.append(
+                        (
+                            gid,
+                            int(self.model.geom_type[gid]),
+                            self.model.geom_size[gid].copy(),
+                            self.model.geom_pos[gid].copy(),
+                            self.model.geom_quat[gid].copy(),
+                            int(self.model.geom_contype[gid]),
+                            int(self.model.geom_conaffinity[gid]),
+                            float(self.model.geom_rbound[gid]),
+                            self.model.geom_aabb[gid].copy(),
+                        )
+                    )
                     p_w, q_w = tool_primitive_world_pose(p_eff, q_eff, prim)
                     size = np.zeros(3, dtype=float)
                     if prim.type == "box":
@@ -2878,7 +3096,8 @@ class MuJoCoEngine:
                         continue  # tool attached to the robot: ignore robot-tool overlap
                     tg, eg = (g1, g2) if t1 else (g2, g1)
                     entry = {
-                        "tool": tool_names.get(tg, "tool"), "environment": self._geom_body_name(eg),
+                        "tool": tool_names.get(tg, "tool"),
+                        "environment": self._geom_body_name(eg),
                         "penetration_m": round(float(c.dist), 5),
                     }
                     if eg in static_env:
@@ -2890,33 +3109,45 @@ class MuJoCoEngine:
                     continue
                 if a1 is not None and a2 is not None:
                     if a1 != a2:
-                        inter_robot_collisions.append({
-                            "a": self._geom_body_name(g1), "b": self._geom_body_name(g2),
-                            "arm_a": a1, "arm_b": a2,
-                            "kind": "inter_robot", "penetration_m": round(float(c.dist), 5),
-                        })
+                        inter_robot_collisions.append(
+                            {
+                                "a": self._geom_body_name(g1),
+                                "b": self._geom_body_name(g2),
+                                "arm_a": a1,
+                                "arm_b": a2,
+                                "kind": "inter_robot",
+                                "penetration_m": round(float(c.dist), 5),
+                            }
+                        )
                     elif r1 and r2:
                         b1, b2 = self._geom_body_name(g1), self._geom_body_name(g2)
                         if self._is_base_body(b1) or self._is_base_body(b2) or b1 == b2:
                             continue
-                        if (b1, b2) in self._ignored_self_pairs(active_arm) or \
-                                (b2, b1) in self._ignored_self_pairs(active_arm):
+                        if (b1, b2) in self._ignored_self_pairs(active_arm) or (b2, b1) in self._ignored_self_pairs(
+                            active_arm
+                        ):
                             continue
-                        self_collisions.append({
-                            "a": b1, "b": b2,
-                            "kind": "self", "penetration_m": round(float(c.dist), 5),
-                        })
+                        self_collisions.append(
+                            {
+                                "a": b1,
+                                "b": b2,
+                                "kind": "self",
+                                "penetration_m": round(float(c.dist), 5),
+                            }
+                        )
                     continue
                 if not (r1 or r2):
                     continue
-                if (r1 and self._geom_body_name(g1) in active_bodies and
-                        self._is_base_body(self._geom_body_name(g1))) or \
-                        (r2 and self._geom_body_name(g2) in active_bodies and
-                         self._is_base_body(self._geom_body_name(g2))):
+                if (
+                    r1 and self._geom_body_name(g1) in active_bodies and self._is_base_body(self._geom_body_name(g1))
+                ) or (
+                    r2 and self._geom_body_name(g2) in active_bodies and self._is_base_body(self._geom_body_name(g2))
+                ):
                     continue  # fixed base mount
                 rg, eg = (g1, g2) if r1 else (g2, g1)
                 entry = {
-                    "robot_link": self._geom_body_name(rg), "environment": self._geom_body_name(eg),
+                    "robot_link": self._geom_body_name(rg),
+                    "environment": self._geom_body_name(eg),
                     "penetration_m": round(float(c.dist), 5),
                 }
                 if eg in static_env:
@@ -2930,7 +3161,9 @@ class MuJoCoEngine:
             if static_env:
                 distmax = max(0.15, float(margin_m) + 0.10)
                 fromto = np.zeros(6, dtype=float)
-                check_geoms = [rg for rg in self._robot_geoms if not self._is_base_body(self._geom_body_name(rg))] + list(active_tool)
+                check_geoms = [
+                    rg for rg in self._robot_geoms if not self._is_base_body(self._geom_body_name(rg))
+                ] + list(active_tool)
                 for rg in check_geoms:
                     for eg in static_env:
                         try:
@@ -2955,9 +3188,11 @@ class MuJoCoEngine:
                 "checked_joints_deg": self.get_joint_positions_deg(),
                 "tool_geometry_checked": tool_checked,
                 "tool_geometry_count": len(active_tool),
-                "note": ("collision_free covers robot-vs-static-environment, self collisions and active "
-                         "script-scoped tool geometry vs static environment; object_contacts lists contacts "
-                         "with movable objects (expected while holding one)."),
+                "note": (
+                    "collision_free covers robot-vs-static-environment, self collisions and active "
+                    "script-scoped tool geometry vs static environment; object_contacts lists contacts "
+                    "with movable objects (expected while holding one)."
+                ),
             }
             if ee_config is not None and hasattr(ee_config, "summary"):
                 out["end_effector_config"] = ee_config.summary()
@@ -2978,8 +3213,9 @@ class MuJoCoEngine:
             self.data.qvel[:] = saved_qvel
             mujoco.mj_forward(self.model, self.data)
 
-    def check_collision(self, positions_deg: dict[str, float] | None = None, *, margin_m: float = 0.005,
-                        end_effector_config: Any = None) -> dict[str, Any]:
+    def check_collision(
+        self, positions_deg: dict[str, float] | None = None, *, margin_m: float = 0.005, end_effector_config: Any = None
+    ) -> dict[str, Any]:
         """Check robot-vs-static-environment and self collisions at a joint configuration.
 
         Args:
@@ -3012,8 +3248,7 @@ class MuJoCoEngine:
     ) -> dict[str, Any]:
         """Solve IK for a *default-TCP* target pose and check the resulting configuration."""
         ik = self.solve_ik(position_m, quaternion_wxyz, **ik_options)
-        info = self.check_collision(ik.joint_positions_deg, margin_m=margin_m,
-                                    end_effector_config=end_effector_config)
+        info = self.check_collision(ik.joint_positions_deg, margin_m=margin_m, end_effector_config=end_effector_config)
         info["ik"] = ik.to_dict()
         info["collision_free"] = bool(info.get("collision_free") and ik.converged)
         return info
@@ -3023,13 +3258,19 @@ class MuJoCoEngine:
         spec = self.robot_model
         if spec.name == "rebot_b601_rs":
             from ..robots.rebot_b601_config import lerobot_config_dict, model_files_report
+
             model_files = model_files_report()
             lerobot_cfg = lerobot_config_dict()
         else:
             from .menagerie import model_manifest
-            model_files = {"source": spec.source, "xml": str(spec.xml_path),
-                           "robot_dir": spec.robot_dir, "license": spec.license,
-                           "manifest": model_manifest(spec.robot_dir) if spec.robot_dir else {}}
+
+            model_files = {
+                "source": spec.source,
+                "xml": str(spec.xml_path),
+                "robot_dir": spec.robot_dir,
+                "license": spec.license,
+                "manifest": model_manifest(spec.robot_dir) if spec.robot_dir else {},
+            }
             lerobot_cfg = {}
         return {
             "scene": self.scene,
@@ -3060,8 +3301,10 @@ class MuJoCoEngine:
             "sim_time_s": round(float(self.data.time), 4),
             "robot_count": len(self._arm_order),
             "arms": list(self._arm_order),
-            "arm_mounts": [{"name": m["name"], "pos": list(m.get("pos", [0, 0, 0])),
-                            "yaw_deg": float(m.get("yaw_deg", 0.0))} for m in self._mounts],
+            "arm_mounts": [
+                {"name": m["name"], "pos": list(m.get("pos", [0, 0, 0])), "yaw_deg": float(m.get("yaw_deg", 0.0))}
+                for m in self._mounts
+            ],
             "camera_arm_map": dict(self._camera_arm_map),
             "force_limits": self._force_limits,
         }

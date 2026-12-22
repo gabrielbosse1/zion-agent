@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-
 pytest.importorskip("PyQt6")
 pytest.importorskip("pytestqt")
 
@@ -55,11 +54,15 @@ def test_localize_object_attaches_only_composited_overlay_and_skips_masks(sim_ap
     # Even if a mask ref is injected, multimodal collection filters it out.
     mask_path = tmp_path / "seg_0_mask.png"
     Image.fromarray(np.zeros((8, 8), dtype=np.uint8), mode="L").save(mask_path)
-    imgs = collect_tool_images({"llm_images": [
-        {"path": str(mask_path), "kind": "mask"},
-        {"path": str(mask_path), "kind": "binary_mask"},
-        {"path": refs[0]["path"], "kind": "segmentation_overlay"},
-    ]})
+    imgs = collect_tool_images(
+        {
+            "llm_images": [
+                {"path": str(mask_path), "kind": "mask"},
+                {"path": str(mask_path), "kind": "binary_mask"},
+                {"path": refs[0]["path"], "kind": "segmentation_overlay"},
+            ]
+        }
+    )
     assert len(imgs) == 1 and imgs[0][1] == refs[0]["path"]
     # The observation inspector "mask" asset is composited on the original, never a B&W mask.
     obs = app.testing.observations.list(sid)
@@ -81,8 +84,9 @@ def test_attempt_recorder_writes_no_standalone_mask_images(make_config, tmp_path
     app = HarnessApp(cfg)
     app.start()
     try:
-        rec = app.testing.start_attempt_recording("mask_cleanup", attempt=1, objective="cleanup", fps=2.0,
-                                                  output_root=tmp_path)
+        rec = app.testing.start_attempt_recording(
+            "mask_cleanup", attempt=1, objective="cleanup", fps=2.0, output_root=tmp_path
+        )
         sid = rec.session.session_id
         r = app.testing.execute_tool(sid, "localize_object", {"camera": "overhead", "prompts": ["red cube"]})
         assert r["ok"] and r["data"].get("overlay_path")
@@ -145,30 +149,39 @@ def test_config_source_setup_roundtrip(tmp_path):
 
 def test_apply_source_setup_usb_persists_cameras_and_enters_workspace(sim_app):
     from test_cameras import make_fake_rs
-
     from zion_agent.config import load_config
     from zion_agent.ui.main_window import MainWindow
 
     app = sim_app
     app._rs_module = make_fake_rs()
-    res = app.apply_source_setup("usb", usb_cameras=[
-        {"name": "overhead front", "camera_id": "cam_front", "serial": "123456", "depth": True},
-        {"name": "wrist close", "camera_id": "cam_wrist", "serial": "123456", "depth": False},
-    ], save=True)
+    res = app.apply_source_setup(
+        "usb",
+        usb_cameras=[
+            {"name": "overhead front", "camera_id": "cam_front", "serial": "123456", "depth": True},
+            {"name": "wrist close", "camera_id": "cam_wrist", "serial": "123456", "depth": False},
+        ],
+        save=True,
+    )
     assert res["ok"], res
     assert res["configured"] is True and res["saved_to"]
     saved = load_config(Path(app.data_dir) / "config.yaml")
     assert saved.source_setup.source == "usb" and saved.source_setup.configured
     assert [(c.name, c.camera_id) for c in saved.source_setup.usb_cameras] == [
-        ("overhead front", "cam_front"), ("wrist close", "cam_wrist"),
+        ("overhead front", "cam_front"),
+        ("wrist close", "cam_wrist"),
     ]
     cams = {c["camera_id"]: c for c in app.cameras.list_cameras()}
     assert "cam_front" in cams and cams["cam_front"]["alias"] == "overhead front"
     assert "cam_wrist" in cams and cams["cam_wrist"]["alias"] == "wrist close"
     # Invalid duplicate camera ids are rejected without changing persisted setup.
-    bad = app.apply_source_setup("usb", usb_cameras=[
-        {"name": "a", "camera_id": "same"}, {"name": "b", "camera_id": "same"},
-    ], save=False)
+    bad = app.apply_source_setup(
+        "usb",
+        usb_cameras=[
+            {"name": "a", "camera_id": "same"},
+            {"name": "b", "camera_id": "same"},
+        ],
+        save=False,
+    )
     assert bad["ok"] is False and "Duplicate camera ID" in bad["error"]
     win = MainWindow(app)
     try:
@@ -180,11 +193,11 @@ def test_apply_source_setup_usb_persists_cameras_and_enters_workspace(sim_app):
 def test_source_setup_ui_binary_paths_reentry_and_save(make_config, qtbot):
     from PyQt6.QtWidgets import QApplication
 
+    from test_cameras import make_fake_rs
     from zion_agent.app import HarnessApp
     from zion_agent.config import load_config
     from zion_agent.ui.main_window import MainWindow
     from zion_agent.ui.theme import STYLESHEET
-    from test_cameras import make_fake_rs
 
     cfg = make_config()
     cfg.perception.provider = "mock"
@@ -204,7 +217,9 @@ def test_source_setup_ui_binary_paths_reentry_and_save(make_config, qtbot):
         assert win.setup_view.choice_simulation.isChecked() is True
         engine_id = id(app.engine)
         win.setup_view.open_simulation()
-        qtbot.waitUntil(lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=8000)
+        qtbot.waitUntil(
+            lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=8000
+        )
         # Simulation path skipped camera/arm setup and stayed on the one engine.
         assert id(app.engine) == engine_id and app.robot.engine is app.engine
         assert win.shell.currentWidget() is win.workspace
@@ -229,7 +244,9 @@ def test_source_setup_ui_binary_paths_reentry_and_save(make_config, qtbot):
         win.setup_view.camera_table.item(0, 1).setText("cam-front-id")
         win.setup_view.camera_table.item(0, 2).setText("123456")
         win.setup_view.save_btn.click()
-        qtbot.waitUntil(lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=10000)
+        qtbot.waitUntil(
+            lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=10000
+        )
         saved = load_config(Path(app.data_dir) / "config.yaml")
         assert saved.source_setup.source == "usb" and saved.source_setup.configured
         assert saved.source_setup.usb_cameras[0].name == "front usb"
@@ -277,7 +294,9 @@ def test_opencode_api_simulation_endpoint_shares_viewer_instance(sim_app):
         assert r["viewer_sync"]["single_instance"] is True
         # OpenCode can still drive the same simulation through a POV session/tool call.
         sid = requests.post(f"{base}/sessions", json={"objective": "Read simulation"}, timeout=5).json()["session_id"]
-        tool = requests.post(f"{base}/sessions/{sid}/tools/execute", json={"name": "get_robot_state", "arguments": {}}, timeout=10).json()
+        tool = requests.post(
+            f"{base}/sessions/{sid}/tools/execute", json={"name": "get_robot_state", "arguments": {}}, timeout=10
+        ).json()
         assert tool["ok"] and tool["tool_result"]["ok"]
         assert tool["tool_result"]["data"]["robot_id"] == "arm:main"
         reset = requests.post(f"{base}/environment/reset", timeout=10).json()
@@ -290,7 +309,6 @@ def test_opencode_api_simulation_endpoint_shares_viewer_instance(sim_app):
 def test_apply_source_setup_two_usb_robots_distinct_ids_ports_and_per_robot_cameras(sim_app, monkeypatch):
     from test_cameras import make_fake_rs
     from test_rebot_adapter import FakeController, FakeMode
-
     from zion_agent.config import load_config
     from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
 
@@ -305,10 +323,8 @@ def test_apply_source_setup_two_usb_robots_distinct_ids_ports_and_per_robot_came
             {"arm_id": "right", "name": "Right bench arm", "port": "can1", "device_id": "usb-can-1"},
         ],
         usb_cameras=[
-            {"name": "left overhead", "camera_id": "cam_left", "serial": "123456",
-             "depth": True, "robot_id": "left"},
-            {"name": "right wrist", "camera_id": "cam_right", "serial": "123456",
-             "depth": False, "robot_id": "right"},
+            {"name": "left overhead", "camera_id": "cam_left", "serial": "123456", "depth": True, "robot_id": "left"},
+            {"name": "right wrist", "camera_id": "cam_right", "serial": "123456", "depth": False, "robot_id": "right"},
         ],
         save=True,
     )
@@ -352,23 +368,28 @@ def test_apply_source_setup_two_usb_robots_distinct_ids_ports_and_per_robot_came
     assert st_l.data["robot_id"] == arms["left"]["robot_id"]
     assert st_r.data["robot_id"] == arms["right"]["robot_id"]
     # Validation rejects duplicate IDs/ports and unknown camera assignment.
-    dup_port = app.apply_source_setup("usb", usb_robots=[
-        {"arm_id": "a", "port": "can0"}, {"arm_id": "b", "port": "can0"}], save=False)
+    dup_port = app.apply_source_setup(
+        "usb", usb_robots=[{"arm_id": "a", "port": "can0"}, {"arm_id": "b", "port": "can0"}], save=False
+    )
     assert dup_port["ok"] is False and "Duplicate robot port" in dup_port["error"]
-    dup_id = app.apply_source_setup("usb", usb_robots=[
-        {"arm_id": "same", "port": "can0"}, {"arm_id": "same", "port": "can1"}], save=False)
+    dup_id = app.apply_source_setup(
+        "usb", usb_robots=[{"arm_id": "same", "port": "can0"}, {"arm_id": "same", "port": "can1"}], save=False
+    )
     assert dup_id["ok"] is False and "Duplicate robot ID" in dup_id["error"]
     bad_cam = app.apply_source_setup(
-        "usb", usb_robots=[{"arm_id": "left", "port": "can0"}],
-        usb_cameras=[{"name": "x", "camera_id": "x", "robot_id": "ghost"}], save=False)
+        "usb",
+        usb_robots=[{"arm_id": "left", "port": "can0"}],
+        usb_cameras=[{"name": "x", "camera_id": "x", "robot_id": "ghost"}],
+        save=False,
+    )
     assert bad_cam["ok"] is False and "unknown robot" in bad_cam["error"]
 
 
 def test_source_setup_ui_two_robots_and_main_tabs_states(make_config, qtbot, monkeypatch):
     from PyQt6.QtWidgets import QApplication
+
     from test_cameras import make_fake_rs
     from test_rebot_adapter import FakeController, FakeMode
-
     from zion_agent.app import HarnessApp
     from zion_agent.config import load_config
     from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
@@ -406,7 +427,9 @@ def test_source_setup_ui_two_robots_and_main_tabs_states(make_config, qtbot, mon
         win.setup_view.camera_table.item(0, 1).setText("cam_left_overhead")
         # Save Setup persists 2 robots + per-robot cameras; workspace stays visible.
         win.setup_view.save_btn.click()
-        qtbot.waitUntil(lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=12000)
+        qtbot.waitUntil(
+            lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=12000
+        )
         saved = load_config(Path(app.data_dir) / "config.yaml")
         assert win.shell.currentWidget() is win.workspace
         assert [s.arm_id for s in saved.hardware.usb_robots] == ["left", "right"]

@@ -169,8 +169,8 @@ def test_state_conversion_frame_and_gripper_percent(adapter):
     adapter.connect()
     ctrl = FakeController.instances[-1]
     # Simulate raw motor angles: raw degrees -> motor radians; canonical = -raw.
-    ctrl.motors[1]._target = math.radians(-30.0)   # canonical shoulder_pan = +30
-    ctrl.motors[2]._target = math.radians(-45.0)   # canonical shoulder_lift = +45
+    ctrl.motors[1]._target = math.radians(-30.0)  # canonical shoulder_pan = +30
+    ctrl.motors[2]._target = math.radians(-45.0)  # canonical shoulder_lift = +45
     ctrl.motors[7]._target = math.radians(-135.0)  # canonical gripper raw = 135 deg -> 50 %
     st = adapter.get_state()
     assert abs(st.joint_positions_deg["shoulder_pan"] - 30.0) < 1e-6
@@ -192,7 +192,9 @@ def test_state_conversion_frame_and_gripper_percent(adapter):
 def test_command_joints_converts_sign_gains_clips_and_reaches(adapter):
     adapter.connect()
     ctrl = FakeController.instances[-1]
-    res = adapter.command_joints({"shoulder_lift": 30.0, "wrist_roll": -20.0, "shoulder_pan": 999.0}, duration_s=0.04, timeout_s=2.0)
+    res = adapter.command_joints(
+        {"shoulder_lift": 30.0, "wrist_roll": -20.0, "shoulder_pan": 999.0}, duration_s=0.04, timeout_s=2.0
+    )
     assert res.ok and res.reached
     assert res.clipped == {"shoulder_pan": 999.0}
     assert abs(res.final_state.joint_positions_deg["shoulder_lift"] - 30.0) < 1.0
@@ -242,8 +244,13 @@ def test_end_effector_ik_and_cartesian_moves_use_kinematics(adapter):
     assert quat_angle_between(quat, q) < 0.02
 
     # 2. move_cartesian solves IK and streams joint commands; the fake motors converge.
-    res = adapter.move_cartesian([0.30, -0.08, 0.20], q, duration_s=0.05, timeout_s=3.0,
-                                 ik_options={"position_tolerance_m": 0.002, "rotation_tolerance_rad": 0.02})
+    res = adapter.move_cartesian(
+        [0.30, -0.08, 0.20],
+        q,
+        duration_s=0.05,
+        timeout_s=3.0,
+        ik_options={"position_tolerance_m": 0.002, "rotation_tolerance_rad": 0.02},
+    )
     assert res.ok and res.reached, (res.message, res.error)
     st = adapter.get_state()
     assert np.linalg.norm(np.array(st.tcp_pose.position) - np.array([0.30, -0.08, 0.20])) < 0.01
@@ -359,9 +366,13 @@ def test_disconnect_disables_and_closes(adapter):
 
 def test_all_motor_sign_conversions_roundtrip_and_commands_never_exceed_limits():
     FakeController.instances.clear()
-    cfg = ReBotB601Config(port="can0", command_rate_hz=200.0,
-                          max_velocity_deg_s=20.0, max_gripper_velocity_deg_s=180.0,
-                          position_tolerance_deg=1.0)
+    cfg = ReBotB601Config(
+        port="can0",
+        command_rate_hz=200.0,
+        max_velocity_deg_s=20.0,
+        max_gripper_velocity_deg_s=180.0,
+        position_tolerance_deg=1.0,
+    )
     a = ReBotB601RSAdapter(cfg, controller_factory=FakeController, mode_enum=FakeMode)
     a.connect()
     ctrl = FakeController.instances[-1]
@@ -395,8 +406,7 @@ def test_all_motor_sign_conversions_roundtrip_and_commands_never_exceed_limits()
     ctrl.motors[7]._target = 0.0
     a.get_state()
     t0 = time.perf_counter()
-    r2 = a.command_joints({"shoulder_pan": 20.0}, duration_s=0.01, timeout_s=2.0,
-                          max_velocity_deg_s=10000.0)
+    r2 = a.command_joints({"shoulder_pan": 20.0}, duration_s=0.01, timeout_s=2.0, max_velocity_deg_s=10000.0)
     elapsed = time.perf_counter() - t0
     assert r2.ok and elapsed >= 0.45, elapsed
     a.disconnect()

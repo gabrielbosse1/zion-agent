@@ -114,8 +114,12 @@ class LLMManager:
         cfg = self.config.llm
         try:
             resp = provider.complete(
-                messages, tool_list or None, response_format=response_format,
-                temperature=cfg.temperature, max_tokens=cfg.max_tokens, timeout_s=cfg.timeout_s,
+                messages,
+                tool_list or None,
+                response_format=response_format,
+                temperature=cfg.temperature,
+                max_tokens=cfg.max_tokens,
+                timeout_s=cfg.timeout_s,
             )
         except LLMError as exc:
             with self._lock:
@@ -133,12 +137,19 @@ class LLMManager:
             if resp.usage.available:
                 self.usage = self.usage.add(resp.usage) if self.usage.available else resp.usage
             self.last_response_meta = resp.to_dict(include_raw=False)
-        self._emit("llm.response", {
-            "provider": resp.provider, "model": resp.model, "finish_reason": resp.finish_reason,
-            "text_length": len(resp.text), "tool_calls": [c.name for c in resp.tool_calls],
-            "latency_ms": resp.latency_ms, "usage": resp.usage.to_dict(),
-            "reasoning_available": resp.reasoning_available,
-        })
+        self._emit(
+            "llm.response",
+            {
+                "provider": resp.provider,
+                "model": resp.model,
+                "finish_reason": resp.finish_reason,
+                "text_length": len(resp.text),
+                "tool_calls": [c.name for c in resp.tool_calls],
+                "latency_ms": resp.latency_ms,
+                "usage": resp.usage.to_dict(),
+                "reasoning_available": resp.reasoning_available,
+            },
+        )
         return resp
 
     def status(self) -> dict[str, Any]:
@@ -151,19 +162,33 @@ class LLMManager:
             last = self.last_response_meta
         if provider is None:
             info = {
-                "name": "none", "model": self.config.llm.model, "base_url": self.config.llm.base_url,
-                "configured": False, "available": False,
+                "name": "none",
+                "model": self.config.llm.model,
+                "base_url": self.config.llm.base_url,
+                "configured": False,
+                "available": False,
                 "reason": self._init_error or "No reasoning LLM configured. Stage 1 does not require one.",
                 "capabilities": {},
             }
             return {
-                "connected": False, "provider": info, "tokens": {
-                    "input": None, "output": None, "total": None, "available": False, "estimated": False,
+                "connected": False,
+                "provider": info,
+                "tokens": {
+                    "input": None,
+                    "output": None,
+                    "total": None,
+                    "available": False,
+                    "estimated": False,
                     "note": "Unavailable: no LLM provider connected.",
                 },
-                "calls": calls, "failures": failures, "context_window": 0,
-                "context_used_reported": None, "context_used_estimated": ctx_est,
-                "context_utilization": None, "last_response": last, "session_duration_s": round(time.time() - self.started_at, 1),
+                "calls": calls,
+                "failures": failures,
+                "context_window": 0,
+                "context_used_reported": None,
+                "context_used_estimated": ctx_est,
+                "context_utilization": None,
+                "last_response": last,
+                "session_duration_s": round(time.time() - self.started_at, 1),
             }
         info = provider.info().to_dict()
         caps = info.get("capabilities") or {}
@@ -177,14 +202,22 @@ class LLMManager:
             "connected": bool(info.get("available", False)),
             "provider": info,
             "tokens": {
-                "input": usage.input_tokens, "output": usage.output_tokens, "total": used_reported,
-                "cached_input": usage.cached_input_tokens, "reasoning": usage.reasoning_tokens,
-                "available": bool(usage.available), "estimated": bool(usage.estimated),
-                "note": ("" if usage.available else
-                         "Unavailable from provider: token counts are not reported by this API."),
+                "input": usage.input_tokens,
+                "output": usage.output_tokens,
+                "total": used_reported,
+                "cached_input": usage.cached_input_tokens,
+                "reasoning": usage.reasoning_tokens,
+                "available": bool(usage.available),
+                "estimated": bool(usage.estimated),
+                "note": (
+                    "" if usage.available else "Unavailable from provider: token counts are not reported by this API."
+                ),
             },
-            "calls": calls, "failures": failures, "context_window": window,
-            "context_used_reported": used_reported, "context_used_estimated": ctx_est,
+            "calls": calls,
+            "failures": failures,
+            "context_window": window,
+            "context_used_reported": used_reported,
+            "context_used_estimated": ctx_est,
             "context_utilization": utilization,
             "last_response": last,
             "session_duration_s": round(time.time() - self.started_at, 1),

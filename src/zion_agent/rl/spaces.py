@@ -41,8 +41,7 @@ class Space:
 class Box(Space):
     """Continuous bounded box space."""
 
-    def __init__(self, low: Any = 0.0, high: Any = 1.0, shape: tuple[int, ...] | None = None,
-                 dtype: Any = np.float32):
+    def __init__(self, low: Any = 0.0, high: Any = 1.0, shape: tuple[int, ...] | None = None, dtype: Any = np.float32):
         self.dtype = dtype
         low_arr = np.asarray(low, dtype=np.float64)
         high_arr = np.asarray(high, dtype=np.float64)
@@ -70,8 +69,7 @@ class Box(Space):
             return False
         if arr.shape != self.shape:
             return False
-        return bool(np.all(np.isfinite(arr)) and np.all(arr >= self.low - 1e-6)
-                    and np.all(arr <= self.high + 1e-6))
+        return bool(np.all(np.isfinite(arr)) and np.all(arr >= self.low - 1e-6) and np.all(arr <= self.high + 1e-6))
 
     def __repr__(self) -> str:
         return f"Box(shape={self.shape}, dtype={np.dtype(self.dtype).name}, low={self.low.min():.3g}, high={self.high.max():.3g})"

@@ -34,10 +34,10 @@ from .llm.manager import LLMManager
 from .perception.manager import PerceptionManager
 from .perception.tracker import ObjectTracker
 from .resources import MemoryMonitor, detect_capabilities
-from .rocm import configure_rocm_env
 from .robots.base import RobotError
 from .robots.registry import RobotRegistry
 from .robots.system import RobotSystem
+from .rocm import configure_rocm_env
 from .sandbox import PythonSandbox
 from .script_library import ScriptLibrary
 from .todo import TodoManager
@@ -112,29 +112,37 @@ class HarnessApp:
         self.tool_registry = ToolRegistry()
         register_builtin_tools(self.tool_registry)
         self.services = Services(
-            app=self, config=self.config, events=self.events, monitor=self.monitor,
+            app=self,
+            config=self.config,
+            events=self.events,
+            monitor=self.monitor,
             robot_provider=lambda selector=None: self.get_robot(selector),
-            todos=self.todo_manager, context=self.context_manager,
-            recorder=self.recorder, data_dir=self.data_dir, registry=self.tool_registry,
+            todos=self.todo_manager,
+            context=self.context_manager,
+            recorder=self.recorder,
+            data_dir=self.data_dir,
+            registry=self.tool_registry,
         )
 
         # --- robot / simulation / cameras -------------------------------------
-        self.robot: Any = None               # primary arm (backwards compatible)
-        self.robot_system: Any = None        # RobotSystem with 1..2 named arms
-        self.robots: dict[str, Any] = {}     # arm_id -> RobotInterface
+        self.robot: Any = None  # primary arm (backwards compatible)
+        self.robot_system: Any = None  # RobotSystem with 1..2 named arms
+        self.robots: dict[str, Any] = {}  # arm_id -> RobotInterface
         self.engine: Any = None
         self.robot_error: str = ""
         self.cameras = CameraManager(self.config, self.events, self.session_id)
         self.services.cameras = self.cameras
 
         # --- AI subsystems (lazy; nothing is loaded at start-up) -------------
-        self.perception = PerceptionManager(
-            self.config, self.monitor, self.events, self.session_id, self.data_dir
-        )
+        self.perception = PerceptionManager(self.config, self.monitor, self.events, self.session_id, self.data_dir)
         self.services.perception = self.perception
         self.vla = VLAManager(
-            self.config, self.events, self.session_id, context_provider=self.vla_context,
-            monitor=self.monitor, data_dir=self.data_dir,
+            self.config,
+            self.events,
+            self.session_id,
+            context_provider=self.vla_context,
+            monitor=self.monitor,
+            data_dir=self.data_dir,
         )
         self.services.vla = self.vla
         self.object_tracker = ObjectTracker()
@@ -142,7 +150,8 @@ class HarnessApp:
         self.script_library = ScriptLibrary(self.data_dir)
         self.services.scripts = self.script_library
         self.sandbox = PythonSandbox(
-            self.tool_registry, max_output_chars=self.config.execution.python_max_output_chars,
+            self.tool_registry,
+            max_output_chars=self.config.execution.python_max_output_chars,
             ask_model_handler=self.ask_model_from_policy,
         )
         self.services.sandbox = self.sandbox
@@ -151,7 +160,9 @@ class HarnessApp:
         from .testing.manager import TestingManager
 
         self.voice = VoiceController(
-            self.config.voice, on_command=self._on_voice_command, event_bus=self.events,
+            self.config.voice,
+            on_command=self._on_voice_command,
+            event_bus=self.events,
             session_id=self.session_id,
         )
         # Testing/inspection/evaluation/dataset subsystem (owns POV sessions, observations,
@@ -170,16 +181,26 @@ class HarnessApp:
         self.monitor.start_sampling(interval_s=1.0)
         resumed = self.context_manager.resume()
         self._started = True
-        self.events.publish(self.make_event("app.started", {
-            "mode": self.config.mode, "capabilities": self.capabilities,
-            "resumed_objective": resumed.get("objective", ""), "robot_setting": self.config.robot,
-        }, "app"))
+        self.events.publish(
+            self.make_event(
+                "app.started",
+                {
+                    "mode": self.config.mode,
+                    "capabilities": self.capabilities,
+                    "resumed_objective": resumed.get("objective", ""),
+                    "robot_setting": self.config.robot,
+                },
+                "app",
+            )
+        )
         if self._connect_on_start:
             try:
                 self.select_robot(self.config.robot)
             except Exception as exc:  # never let a robot failure prevent the UI from starting
                 self.robot_error = f"{type(exc).__name__}: {exc}"
-                self.events.publish(self.make_event("robot.error", {"robot_id": self.config.robot, "error": self.robot_error}, "app"))
+                self.events.publish(
+                    self.make_event("robot.error", {"robot_id": self.config.robot, "error": self.robot_error}, "app")
+                )
 
     def shutdown(self) -> None:
         """Stop all subsystems and release robot, camera and model resources (idempotent)."""
@@ -190,8 +211,13 @@ class HarnessApp:
             self.events.publish(self.make_event("app.stopping", {}, "app"))
         except Exception:  # pragma: no cover
             pass
-        for step in (self._shutdown_voice, self._shutdown_vla, self._shutdown_perception,
-                     self._shutdown_robot, self._shutdown_managers):
+        for step in (
+            self._shutdown_voice,
+            self._shutdown_vla,
+            self._shutdown_perception,
+            self._shutdown_robot,
+            self._shutdown_managers,
+        ):
             try:
                 step()
             except Exception:  # pragma: no cover - shutdown must be best-effort
@@ -311,10 +337,11 @@ class HarnessApp:
             "ONLY a single JSON value that validates against this JSON Schema "
             "(no prose, no code fences): " + _json.dumps(effective_schema, separators=(",", ":"))
         )
-        messages = [LLMMessage(role="system", content=system),
-                    LLMMessage(role="user", content=question + ctx_text)]
-        response_format = {"type": "json_schema",
-                           "json_schema": {"name": "policy_answer", "schema": effective_schema, "strict": True}}
+        messages = [LLMMessage(role="system", content=system), LLMMessage(role="user", content=question + ctx_text)]
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {"name": "policy_answer", "schema": effective_schema, "strict": True},
+        }
         last_errors: list[str] = []
         t0 = time.time()
         for attempt in range(2):
@@ -328,17 +355,31 @@ class HarnessApp:
                 except ValueError as exc:
                     value, errors = None, [f"extract_error: {exc}"]
             if not errors:
-                self.events.publish(self.make_event("python.ask_model", {
-                    "question": question[:500], "schema_keys": sorted((effective_schema.get("properties") or {}).keys()),
-                    "answer": value, "provider": resp.provider, "model": resp.model,
-                    "attempts": attempt + 1, "latency_ms": round((time.time() - t0) * 1000.0, 1),
-                }, "sandbox"))
+                self.events.publish(
+                    self.make_event(
+                        "python.ask_model",
+                        {
+                            "question": question[:500],
+                            "schema_keys": sorted((effective_schema.get("properties") or {}).keys()),
+                            "answer": value,
+                            "provider": resp.provider,
+                            "model": resp.model,
+                            "attempts": attempt + 1,
+                            "latency_ms": round((time.time() - t0) * 1000.0, 1),
+                        },
+                        "sandbox",
+                    )
+                )
                 return value
             last_errors = errors
             messages = messages + [
                 LLMMessage(role="assistant", content=resp.text),
-                LLMMessage(role="user", content="Your answer did not validate against the JSON schema: "
-                           + "; ".join(errors) + ". Respond again with ONLY valid JSON."),
+                LLMMessage(
+                    role="user",
+                    content="Your answer did not validate against the JSON schema: "
+                    + "; ".join(errors)
+                    + ". Respond again with ONLY valid JSON.",
+                ),
             ]
         raise LLMError("invalid_response", "ask_model did not receive a valid JSON answer: " + "; ".join(last_errors))
 
@@ -374,9 +415,16 @@ class HarnessApp:
                     pass
             gen = self._simulation_generation
         try:
-            self.events.publish(self.make_event("simulation.changed", {
-                **self.simulation_snapshot(), "reason": str(reason),
-            }, "app"))
+            self.events.publish(
+                self.make_event(
+                    "simulation.changed",
+                    {
+                        **self.simulation_snapshot(),
+                        "reason": str(reason),
+                    },
+                    "app",
+                )
+            )
         except Exception:  # pragma: no cover - event bus must not break control
             pass
         return gen
@@ -430,7 +478,7 @@ class HarnessApp:
             connected = False
         system_id = getattr(self.robot_system, "robot_id", "") if self.robot_system is not None else ""
         if len(arms) > 1 and kind.startswith("multi_"):
-            source = "usb" if kind == "multi_hardware" else kind[len("multi_"):]
+            source = "usb" if kind == "multi_hardware" else kind[len("multi_") :]
         elif kind == "simulation":
             source = "simulation"
         elif kind == "hardware":
@@ -519,13 +567,19 @@ class HarnessApp:
                 return {"ok": False, "source": src, "error": f"Simulation source must be a sim:// id, got {rid!r}."}
             from .sim.models import REMOVED_ROBOT_MODELS, ROBOT_MODELS
 
-            model_part = rid[len("sim://"):].split("/", 1)[0].split("?", 1)[0]
+            model_part = rid[len("sim://") :].split("/", 1)[0].split("?", 1)[0]
             if model_part in REMOVED_ROBOT_MODELS:
-                return {"ok": False, "source": src,
-                        "error": f"Simulation model {model_part!r} was {REMOVED_ROBOT_MODELS[model_part]}."}
+                return {
+                    "ok": False,
+                    "source": src,
+                    "error": f"Simulation model {model_part!r} was {REMOVED_ROBOT_MODELS[model_part]}.",
+                }
             if model_part not in ROBOT_MODELS:
-                return {"ok": False, "source": src,
-                        "error": f"Unsupported simulation robot model {model_part!r}; supported: {sorted(ROBOT_MODELS)}."}
+                return {
+                    "ok": False,
+                    "source": src,
+                    "error": f"Unsupported simulation robot model {model_part!r}; supported: {sorted(ROBOT_MODELS)}.",
+                }
             setup.source = src
             setup.simulation_id = rid
             setup.configured = True
@@ -548,14 +602,21 @@ class HarnessApp:
             elif self.config.hardware.usb_robots:
                 raw_slots = list(self.config.hardware.usb_robots)
             else:
-                raw_slots = [{
-                    "arm_id": "main", "name": "Main robot",
-                    "port": str(getattr(self.config.hardware, "rebot_port", "can0") or "can0"),
-                    "device_id": "", "kind": "rebot_b601_rs",
-                }]
+                raw_slots = [
+                    {
+                        "arm_id": "main",
+                        "name": "Main robot",
+                        "port": str(getattr(self.config.hardware, "rebot_port", "can0") or "can0"),
+                        "device_id": "",
+                        "kind": "rebot_b601_rs",
+                    }
+                ]
             if not raw_slots or len(raw_slots) > 2:
-                return {"ok": False, "source": src,
-                        "error": f"Connected Robot (USB) supports 1 or 2 robots; got {len(raw_slots)}."}
+                return {
+                    "ok": False,
+                    "source": src,
+                    "error": f"Connected Robot (USB) supports 1 or 2 robots; got {len(raw_slots)}.",
+                }
             slots: list[RobotSlotConfig] = []
             seen_arms: set[str] = set()
             seen_ports: set[str] = set()
@@ -581,31 +642,33 @@ class HarnessApp:
                 prev = existing_by_arm.get(arm_id)
                 slot_kind = str(data.get("kind") or (prev.kind if prev else "rebot_b601_rs") or "rebot_b601_rs")
                 if slot_kind != "rebot_b601_rs":
-                    return {"ok": False, "source": src,
-                            "error": f"Robot kind {slot_kind!r} is unsupported/removed under strict "
-                                     "real-model/LeRobot parity; only 'rebot_b601_rs' is supported."}
-                slots.append(RobotSlotConfig(
-                    arm_id=arm_id,
-                    kind=slot_kind,
-                    port=port,
-                    device_id=str(data.get("device_id") or (prev.device_id if prev else "")),
-                    camera_ids=[],
-                    calibration=dict(data.get("calibration") or (prev.calibration if prev else {}) or {}),
-                    safety=dict(data.get("safety") or (prev.safety if prev else {}) or {}),
-                    limits_deg=dict(data.get("limits_deg") or (prev.limits_deg if prev else {}) or {}),
-                    name=str(data.get("name") or (prev.name if prev else "") or arm_id),
-                ))
-            canonical_by_slot = {
-                sl.arm_id: RobotRegistry._slot_robot_id(sl, multi=len(slots) > 1) for sl in slots
-            }
+                    return {
+                        "ok": False,
+                        "source": src,
+                        "error": f"Robot kind {slot_kind!r} is unsupported/removed under strict "
+                        "real-model/LeRobot parity; only 'rebot_b601_rs' is supported.",
+                    }
+                slots.append(
+                    RobotSlotConfig(
+                        arm_id=arm_id,
+                        kind=slot_kind,
+                        port=port,
+                        device_id=str(data.get("device_id") or (prev.device_id if prev else "")),
+                        camera_ids=[],
+                        calibration=dict(data.get("calibration") or (prev.calibration if prev else {}) or {}),
+                        safety=dict(data.get("safety") or (prev.safety if prev else {}) or {}),
+                        limits_deg=dict(data.get("limits_deg") or (prev.limits_deg if prev else {}) or {}),
+                        name=str(data.get("name") or (prev.name if prev else "") or arm_id),
+                    )
+                )
+            canonical_by_slot = {sl.arm_id: RobotRegistry._slot_robot_id(sl, multi=len(slots) > 1) for sl in slots}
 
             def _resolve_slot(token: Any) -> RobotSlotConfig | None:
                 key = str(token or "").strip()
                 if not key:
                     return slots[0]
                 for sl in slots:
-                    if key.lower() in (sl.arm_id.lower(), canonical_by_slot[sl.arm_id].lower(),
-                                       str(sl.name).lower()):
+                    if key.lower() in (sl.arm_id.lower(), canonical_by_slot[sl.arm_id].lower(), str(sl.name).lower()):
                         return sl
                 return None
 
@@ -632,18 +695,27 @@ class HarnessApp:
                     return {"ok": False, "source": src, "error": f"Duplicate camera name {name!r}."}
                 slot = _resolve_slot(data.get("assigned_arm_id") or data.get("arm_id") or data.get("robot_id"))
                 if slot is None:
-                    return {"ok": False, "source": src,
-                            "error": f"Camera {name!r} is assigned to unknown robot {data.get('robot_id')!r}."}
+                    return {
+                        "ok": False,
+                        "source": src,
+                        "error": f"Camera {name!r} is assigned to unknown robot {data.get('robot_id')!r}.",
+                    }
                 seen_ids.add(camera_id)
                 seen_names.add(name.lower())
                 canonical = canonical_by_slot[slot.arm_id]
-                entries.append(CameraSetupEntry(
-                    name=name, camera_id=camera_id, serial=str(data.get("serial") or "").strip(),
-                    robot_id=canonical, enabled=bool(data.get("enabled", True)),
-                    depth=bool(data.get("depth", True)),
-                    width=int(data.get("width") or 0), height=int(data.get("height") or 0),
-                    fps=float(data.get("fps") or 0.0),
-                ))
+                entries.append(
+                    CameraSetupEntry(
+                        name=name,
+                        camera_id=camera_id,
+                        serial=str(data.get("serial") or "").strip(),
+                        robot_id=canonical,
+                        enabled=bool(data.get("enabled", True)),
+                        depth=bool(data.get("depth", True)),
+                        width=int(data.get("width") or 0),
+                        height=int(data.get("height") or 0),
+                        fps=float(data.get("fps") or 0.0),
+                    )
+                )
                 slot.camera_ids.append(camera_id)
             setup.source = src
             setup.usb_robot_id = base_rid
@@ -669,18 +741,36 @@ class HarnessApp:
             try:
                 saved_to = str(save_config(self.config))
             except Exception as exc:
-                return {"ok": False, "source": src, "error": f"Could not persist setup: {exc}",
-                        "robot": robot_res, "cameras": cam_res, "warnings": warnings}
-        self.events.publish(self.make_event("app.source_setup_saved", {
-            "source": src, "robot_id": self.config.robot,
-            "robot_count": len(slots_out) if src == "usb" else len(self.cameras.list_cameras()),
-            "camera_count": len(setup.usb_cameras) if src == "usb" else len(self.cameras.list_cameras()),
-            "warnings": warnings,
-        }, "app"))
+                return {
+                    "ok": False,
+                    "source": src,
+                    "error": f"Could not persist setup: {exc}",
+                    "robot": robot_res,
+                    "cameras": cam_res,
+                    "warnings": warnings,
+                }
+        self.events.publish(
+            self.make_event(
+                "app.source_setup_saved",
+                {
+                    "source": src,
+                    "robot_id": self.config.robot,
+                    "robot_count": len(slots_out) if src == "usb" else len(self.cameras.list_cameras()),
+                    "camera_count": len(setup.usb_cameras) if src == "usb" else len(self.cameras.list_cameras()),
+                    "warnings": warnings,
+                },
+                "app",
+            )
+        )
         return {
-            "ok": True, "source": src, "configured": True,
-            "robot": robot_res, "robots": slots_out, "cameras": cam_res,
-            "warnings": warnings, "saved_to": saved_to,
+            "ok": True,
+            "source": src,
+            "configured": True,
+            "robot": robot_res,
+            "robots": slots_out,
+            "cameras": cam_res,
+            "warnings": warnings,
+            "saved_to": saved_to,
             "simulation": self.simulation_snapshot(),
         }
 
@@ -697,11 +787,15 @@ class HarnessApp:
         if self.robot_system is not None:
             return self.robot_system.resolve(str(selector))
         if self.robot is not None and str(selector).lower() in (
-                str(getattr(self.robot, "arm_id", "main")).lower(),
-                str(getattr(self.robot, "robot_id", "")).lower()):
+            str(getattr(self.robot, "arm_id", "main")).lower(),
+            str(getattr(self.robot, "robot_id", "")).lower(),
+        ):
             return self.robot
-        raise RobotError("unknown_arm", f"Unknown robot/arm selector {selector!r}.",
-                         {"available_arms": [getattr(self.robot, "arm_id", "main")] if self.robot else []})
+        raise RobotError(
+            "unknown_arm",
+            f"Unknown robot/arm selector {selector!r}.",
+            {"available_arms": [getattr(self.robot, "arm_id", "main")] if self.robot else []},
+        )
 
     def list_arms(self) -> list[dict[str, Any]]:
         """Return the active robot system description (arms, ids, connection state)."""
@@ -709,16 +803,26 @@ class HarnessApp:
             try:
                 return list(self.robot_system.describe()["arms"])
             except Exception:
-                return [{"arm_id": aid, "robot_id": getattr(r, "robot_id", ""),
-                         "name": getattr(r, "name", ""), "kind": getattr(r, "kind", ""),
-                         "connected": bool(getattr(r, "is_connected", False))}
-                        for aid, r in self.robots.items()]
+                return [
+                    {
+                        "arm_id": aid,
+                        "robot_id": getattr(r, "robot_id", ""),
+                        "name": getattr(r, "name", ""),
+                        "kind": getattr(r, "kind", ""),
+                        "connected": bool(getattr(r, "is_connected", False)),
+                    }
+                    for aid, r in self.robots.items()
+                ]
         if self.robot is not None:
-            return [{"arm_id": getattr(self.robot, "arm_id", "main"),
-                     "robot_id": getattr(self.robot, "robot_id", ""),
-                     "name": getattr(self.robot, "name", ""),
-                     "kind": getattr(self.robot, "kind", ""),
-                     "connected": bool(getattr(self.robot, "is_connected", False))}]
+            return [
+                {
+                    "arm_id": getattr(self.robot, "arm_id", "main"),
+                    "robot_id": getattr(self.robot, "robot_id", ""),
+                    "name": getattr(self.robot, "name", ""),
+                    "kind": getattr(self.robot, "kind", ""),
+                    "connected": bool(getattr(self.robot, "is_connected", False)),
+                }
+            ]
         return []
 
     def _configure_camera_bindings(self) -> None:
@@ -781,8 +885,9 @@ class HarnessApp:
                 self.events.publish(self.make_event("robot.disconnected", {"robot_id": old_robot.robot_id}, "app"))
             elif old_system is not None:
                 for arm_id, r in old_system.items():
-                    self.events.publish(self.make_event("robot.disconnected",
-                                                        {"robot_id": r.robot_id, "arm_id": arm_id}, "app"))
+                    self.events.publish(
+                        self.make_event("robot.disconnected", {"robot_id": r.robot_id, "arm_id": arm_id}, "app")
+                    )
             if self.engine is not None:
                 try:
                     self.engine.close()
@@ -806,25 +911,38 @@ class HarnessApp:
                     for uri in ids:
                         info = RobotRegistry.parse(uri)
                         if info.get("kind") == "simulation":
-                            raise RobotError("invalid_robot_count",
-                                             "Two simulation arms must be configured inside one scene.")
+                            raise RobotError(
+                                "invalid_robot_count", "Two simulation arms must be configured inside one scene."
+                            )
                         sub, _sub_engine = RobotRegistry.create_system(uri, self.config)
                         aid = sub.primary_name
                         if aid in arms:
-                            raise RobotError("duplicate_arm",
-                                             f"Both robots resolved to arm id {aid!r}; use distinct port/arm names.")
+                            raise RobotError(
+                                "duplicate_arm", f"Both robots resolved to arm id {aid!r}; use distinct port/arm names."
+                            )
                         arms[aid] = sub.primary
                         slots_meta.extend(sub.hardware_slots)
-                    system = RobotSystem(arms, engine=None, robot_id=",".join(ids),
-                                         label="Two-robot system", hardware_slots=slots_meta)
+                    system = RobotSystem(
+                        arms, engine=None, robot_id=",".join(ids), label="Two-robot system", hardware_slots=slots_meta
+                    )
                     engine = None
             except Exception as exc:
                 self.robot_error = f"{type(exc).__name__}: {exc}"
                 self.cameras.attach_robot(None, None)
-                self.events.publish(self.make_event("robot.error", {"robot_id": primary_uri, "error": self.robot_error}, "app"))
+                self.events.publish(
+                    self.make_event("robot.error", {"robot_id": primary_uri, "error": self.robot_error}, "app")
+                )
                 self._bump_simulation_generation(f"robot_error:{primary_uri}")
-                return {"ok": False, "robot_id": primary_uri, "connected": False, "error": self.robot_error,
-                        "arm_names": [], "robot_count": 0, "dual": False, "robots": []}
+                return {
+                    "ok": False,
+                    "robot_id": primary_uri,
+                    "connected": False,
+                    "error": self.robot_error,
+                    "arm_names": [],
+                    "robot_count": 0,
+                    "dual": False,
+                    "robots": [],
+                }
             self.robot_system = system
             self.robots = system.robots
             self.robot = system.primary
@@ -843,16 +961,25 @@ class HarnessApp:
             except RobotError as exc:
                 self.robot_error = exc.message
                 connected = False
-                self.events.publish(self.make_event("robot.error", {"robot_id": primary_uri, "error": exc.to_dict()}, "app"))
+                self.events.publish(
+                    self.make_event("robot.error", {"robot_id": primary_uri, "error": exc.to_dict()}, "app")
+                )
             except Exception as exc:
                 self.robot_error = f"{type(exc).__name__}: {exc}"
                 connected = False
-                self.events.publish(self.make_event("robot.error", {"robot_id": primary_uri, "error": self.robot_error}, "app"))
+                self.events.publish(
+                    self.make_event("robot.error", {"robot_id": primary_uri, "error": self.robot_error}, "app")
+                )
             self._configure_camera_bindings()
             arm_entries = []
             for aid, r in system.items():
-                entry = {"arm_id": aid, "robot_id": r.robot_id, "name": r.name,
-                         "kind": r.kind, "connected": bool(getattr(r, "is_connected", False))}
+                entry = {
+                    "arm_id": aid,
+                    "robot_id": r.robot_id,
+                    "name": r.name,
+                    "kind": r.kind,
+                    "connected": bool(getattr(r, "is_connected", False)),
+                }
                 try:
                     st = r.get_state()
                     entry["joint_positions_deg"] = st.joint_positions_deg
@@ -862,14 +989,21 @@ class HarnessApp:
                 arm_entries.append(entry)
             self._bump_simulation_generation(f"select_robots:{self.config.robot}")
             summary = {
-                "robot_id": system.robot_id, "name": system.name, "kind": system.kind,
-                "connected": connected, "error": self.robot_error,
+                "robot_id": system.robot_id,
+                "name": system.name,
+                "kind": system.kind,
+                "connected": connected,
+                "error": self.robot_error,
                 "cameras": [c["camera_id"] for c in self.cameras.list_cameras()],
-                "arm_names": list(system.arm_names), "robot_count": len(system),
-                "dual": bool(system.is_dual), "robots": arm_entries,
+                "arm_names": list(system.arm_names),
+                "robot_count": len(system),
+                "dual": bool(system.is_dual),
+                "robots": arm_entries,
                 "primary_robot_id": self.robot.robot_id,
             }
-            self.events.publish(self.make_event("robot.connected" if connected else "robot.disconnected", summary, "app"))
+            self.events.publish(
+                self.make_event("robot.connected" if connected else "robot.disconnected", summary, "app")
+            )
             self.robot_change_event.set()
             self.robot_change_event.clear()
             return {"ok": connected, **summary}
@@ -881,26 +1015,43 @@ class HarnessApp:
         the one running simulation instance when the same scene is selected.
         """
         old = self.robot
-        if (reuse_if_current and old is not None and self.engine is not None
-                and len(self.robots) <= 1
-                and getattr(old, "robot_id", "") == robot_id
-                and getattr(old, "is_connected", False)
-                and getattr(old, "engine", None) is self.engine):
+        if (
+            reuse_if_current
+            and old is not None
+            and self.engine is not None
+            and len(self.robots) <= 1
+            and getattr(old, "robot_id", "") == robot_id
+            and getattr(old, "is_connected", False)
+            and getattr(old, "engine", None) is self.engine
+        ):
             self.config.robot = robot_id
-            summary = {"robot_id": old.robot_id, "name": old.name, "kind": old.kind,
-                       "connected": True, "reused": True, "error": "",
-                       "arm_names": list(self.robots.keys()) or ["main"],
-                       "robot_count": len(self.robots) or 1, "dual": False,
-                       "robots": self.list_arms(),
-                       "cameras": [c["camera_id"] for c in self.cameras.list_cameras()]}
+            summary = {
+                "robot_id": old.robot_id,
+                "name": old.name,
+                "kind": old.kind,
+                "connected": True,
+                "reused": True,
+                "error": "",
+                "arm_names": list(self.robots.keys()) or ["main"],
+                "robot_count": len(self.robots) or 1,
+                "dual": False,
+                "robots": self.list_arms(),
+                "cameras": [c["camera_id"] for c in self.cameras.list_cameras()],
+            }
             self.events.publish(self.make_event("robot.connected", summary, "app"))
             return {"ok": True, **summary}
         return self.select_robots(robot_id)
 
     def vla_context(self) -> dict[str, Any]:
         """Context used by VLA backends (current robot, cameras, perception)."""
-        return {"robot": self.robot, "robots": self.robots, "robot_system": self.robot_system,
-                "cameras": self.cameras, "perception": self.perception, "engine": self.engine}
+        return {
+            "robot": self.robot,
+            "robots": self.robots,
+            "robot_system": self.robot_system,
+            "cameras": self.cameras,
+            "perception": self.perception,
+            "engine": self.engine,
+        }
 
     # ------------------------------------------------------------------ #
     # Tools & Python
@@ -940,9 +1091,15 @@ class HarnessApp:
                 if self.robot is not None and self.robot.is_connected:
                     state = self.robot.get_state().to_dict()
                 self.recorder.record_frame(
-                    result.get("camera", camera), rgb=rgb, robot_state=state,
-                    meta={"source": "segment", "request_id": result.get("request_id"),
-                          "provider": result.get("provider"), "instance_count": result.get("instance_count")},
+                    result.get("camera", camera),
+                    rgb=rgb,
+                    robot_state=state,
+                    meta={
+                        "source": "segment",
+                        "request_id": result.get("request_id"),
+                        "provider": result.get("provider"),
+                        "instance_count": result.get("instance_count"),
+                    },
                 )
             except Exception:  # pragma: no cover - recording must never break segmentation
                 logger.exception("Failed to record segmentation frame")
@@ -957,14 +1114,20 @@ class HarnessApp:
         obj = objective if objective is not None else self.todo_manager.get_objective()
         rid = robot_id or (self.robot.robot_id if self.robot is not None else "")
         ep_id = self.recorder.start_episode(
-            obj or "(no objective)", robot_id=rid,
-            metadata={"mode": self.config.mode, "session_id": self.session_id,
-                      "scene": self.config.robot,
-                      "robot_system_id": getattr(self.robot_system, "robot_id", rid),
-                      "arms": list(self.robots.keys()) if self.robots else ["main"],
-                      "robot_count": len(self.robots) if self.robots else 1},
+            obj or "(no objective)",
+            robot_id=rid,
+            metadata={
+                "mode": self.config.mode,
+                "session_id": self.session_id,
+                "scene": self.config.robot,
+                "robot_system_id": getattr(self.robot_system, "robot_id", rid),
+                "arms": list(self.robots.keys()) if self.robots else ["main"],
+                "robot_count": len(self.robots) if self.robots else 1,
+            },
         )
-        self.events.publish(self.make_event("recording.started", {"episode_id": ep_id, "objective": obj, "robot_id": rid}, "recording"))
+        self.events.publish(
+            self.make_event("recording.started", {"episode_id": ep_id, "objective": obj, "robot_id": rid}, "recording")
+        )
         # Store initial observations (RGB and, when enabled, depth) as the episode baseline.
         try:
             self.record_observation(depth=bool(self.config.recording.record_depth))
@@ -972,13 +1135,24 @@ class HarnessApp:
             logger.exception("Failed to store initial observations")
         return self.recorder.get_episode(ep_id) or {"id": ep_id}
 
-    def stop_recording(self, status: str = "completed", verification: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    def stop_recording(
+        self, status: str = "completed", verification: dict[str, Any] | None = None
+    ) -> dict[str, Any] | None:
         """Finalise the active dataset episode."""
         ep = self.recorder.end_episode(status, verification)
         if ep is not None:
-            self.events.publish(self.make_event("recording.stopped", {
-                "episode_id": ep["id"], "status": status, "frames": ep.get("frame_count"), "events": ep.get("event_count"),
-            }, "recording"))
+            self.events.publish(
+                self.make_event(
+                    "recording.stopped",
+                    {
+                        "episode_id": ep["id"],
+                        "status": status,
+                        "frames": ep.get("frame_count"),
+                        "events": ep.get("event_count"),
+                    },
+                    "recording",
+                )
+            )
         return ep
 
     def record_observation(self, camera: str | None = None, *, depth: bool = True) -> list[dict[str, Any]]:
@@ -1013,10 +1187,17 @@ class HarnessApp:
         """Export all recorded episodes to ``data/exports/export_<timestamp>`` (or ``out_dir``)."""
         target = Path(out_dir) if out_dir else self.data_dir / "exports" / time.strftime("export_%Y%m%d_%H%M%S")
         manifest = self.recorder.export_all(target)
-        self.events.publish(self.make_event("dataset.exported", {
-            "out_dir": str(target), "episodes": len(manifest.get("episodes", [])),
-            "lerobot_format": manifest["lerobot"]["format"],
-        }, "dataset"))
+        self.events.publish(
+            self.make_event(
+                "dataset.exported",
+                {
+                    "out_dir": str(target),
+                    "episodes": len(manifest.get("episodes", [])),
+                    "lerobot_format": manifest["lerobot"]["format"],
+                },
+                "dataset",
+            )
+        )
         return manifest
 
     # ------------------------------------------------------------------ #
@@ -1056,7 +1237,10 @@ class HarnessApp:
         try:
             self.vla.cfg = self.config.vla
             if self.vla.cfg.backend != (self.vla.backend.name if self.vla.backend else "none"):
-                if self.vla.cfg.backend in ("demonstration", "none", "remote", "local", "mock") and self.vla._active_id is None:
+                if (
+                    self.vla.cfg.backend in ("demonstration", "none", "remote", "local", "mock")
+                    and self.vla._active_id is None
+                ):
                     self.vla.set_backend(self.vla.cfg.backend)
         except Exception as exc:
             errors.append(f"vla: {exc}")
@@ -1095,35 +1279,54 @@ class HarnessApp:
 
     def environment_snapshot(self) -> dict[str, Any]:
         """Compact environment summary used for prompts and UI (no side effects)."""
-        out: dict[str, Any] = {"mode": self.config.mode, "robot": None, "robots": [],
-                               "robot_system": None, "cameras": [], "tasks": None}
+        out: dict[str, Any] = {
+            "mode": self.config.mode,
+            "robot": None,
+            "robots": [],
+            "robot_system": None,
+            "cameras": [],
+            "tasks": None,
+        }
         robot = self.robot
         arms = self.list_arms()
         if arms:
-            out["robots"] = [{
-                "arm_id": a.get("arm_id", "main"), "robot_id": a.get("robot_id", ""),
-                "name": a.get("name", ""), "kind": a.get("kind", ""),
-                "connected": bool(a.get("connected", False)),
-            } for a in arms]
+            out["robots"] = [
+                {
+                    "arm_id": a.get("arm_id", "main"),
+                    "robot_id": a.get("robot_id", ""),
+                    "name": a.get("name", ""),
+                    "kind": a.get("kind", ""),
+                    "connected": bool(a.get("connected", False)),
+                }
+                for a in arms
+            ]
         if self.robot_system is not None:
             try:
                 out["robot_system"] = self.robot_system.describe()
             except Exception:  # pragma: no cover
                 out["robot_system"] = {"arm_names": list(self.robots.keys()), "robot_count": len(self.robots)}
         if robot is not None:
-            entry: dict[str, Any] = {"robot_id": robot.robot_id, "name": robot.name, "kind": robot.kind,
-                                     "connected": bool(robot.is_connected),
-                                     "estop_latched": bool(getattr(robot, "estop_latched", False))}
+            entry: dict[str, Any] = {
+                "robot_id": robot.robot_id,
+                "name": robot.name,
+                "kind": robot.kind,
+                "connected": bool(robot.is_connected),
+                "estop_latched": bool(getattr(robot, "estop_latched", False)),
+            }
             try:
                 caps = robot.get_capabilities()
                 entry["capabilities_summary"] = caps.summary()
                 entry["capabilities"] = {
-                    "arm_dof": caps.arm_dof, "joint_names": caps.joint_names,
-                    "gripper_joint": caps.gripper_joint, "control_modes": caps.control_modes,
+                    "arm_dof": caps.arm_dof,
+                    "joint_names": caps.joint_names,
+                    "gripper_joint": caps.gripper_joint,
+                    "control_modes": caps.control_modes,
                     "supports_cartesian": caps.supports_cartesian,
                     "supports_collision_checking": caps.supports_collision_checking,
-                    "force_source": caps.force_source, "workspace": caps.workspace,
-                    "end_effector": caps.end_effector, "approximation": caps.approximation,
+                    "force_source": caps.force_source,
+                    "workspace": caps.workspace,
+                    "end_effector": caps.end_effector,
+                    "approximation": caps.approximation,
                 }
             except Exception:  # pragma: no cover
                 pass
@@ -1135,9 +1338,18 @@ class HarnessApp:
                     entry["tcp_pose"] = st.tcp_pose.to_dict() if st.tcp_pose else None
                     tel = getattr(st, "force_telemetry", None) or robot.get_force_telemetry()
                     entry["force_telemetry"] = {
-                        k: tel.get(k) for k in ("force_source", "applied_force_n", "grip_strength_n",
-                                                "contact_impulses_ns", "torque_nm", "overload", "slip",
-                                                "damage", "limits")
+                        k: tel.get(k)
+                        for k in (
+                            "force_source",
+                            "applied_force_n",
+                            "grip_strength_n",
+                            "contact_impulses_ns",
+                            "torque_nm",
+                            "overload",
+                            "slip",
+                            "damage",
+                            "limits",
+                        )
                     }
                 except Exception as exc:
                     entry["state_error"] = str(exc)
@@ -1145,13 +1357,26 @@ class HarnessApp:
         else:
             out["robot"] = {"connected": False, "error": self.robot_error}
         try:
-            out["cameras"] = [{"camera_id": c["camera_id"], "alias": c.get("alias", ""), "kind": c.get("kind"),
-                               "connected": c.get("connected"), "enabled": c.get("enabled")} for c in self.cameras.list_cameras()]
+            out["cameras"] = [
+                {
+                    "camera_id": c["camera_id"],
+                    "alias": c.get("alias", ""),
+                    "kind": c.get("kind"),
+                    "connected": c.get("connected"),
+                    "enabled": c.get("enabled"),
+                }
+                for c in self.cameras.list_cameras()
+            ]
         except Exception:  # pragma: no cover
             pass
         try:
-            out["tasks"] = {"objective": self.todo_manager.get_objective(), "counts": self.todo_manager.counts(),
-                            "next_actionable": [{"id": t["id"], "title": t["title"]} for t in self.todo_manager.next_actionable()[:5]]}
+            out["tasks"] = {
+                "objective": self.todo_manager.get_objective(),
+                "counts": self.todo_manager.counts(),
+                "next_actionable": [
+                    {"id": t["id"], "title": t["title"]} for t in self.todo_manager.next_actionable()[:5]
+                ],
+            }
         except Exception:  # pragma: no cover
             pass
         return out
@@ -1160,8 +1385,14 @@ class HarnessApp:
     # Agent (future LLM loop; optional)
     # ------------------------------------------------------------------ #
 
-    def run_agent(self, objective: str, *, provider: Any = None, response_schema: dict[str, Any] | None = None,
-                  max_iterations: int | None = None) -> AgentRunResult:
+    def run_agent(
+        self,
+        objective: str,
+        *,
+        provider: Any = None,
+        response_schema: dict[str, Any] | None = None,
+        max_iterations: int | None = None,
+    ) -> AgentRunResult:
         """Run the tool-calling agent loop with the configured (or injected) LLM provider."""
         old = self.llm.provider
         if provider is not None:

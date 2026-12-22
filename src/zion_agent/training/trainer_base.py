@@ -21,7 +21,7 @@ def generation_mode(model: Any) -> Iterator[None]:
     """Evaluate with dropout and gradient checkpointing off, then restore both."""
     training = model.training
     checkpointing = bool(getattr(model, "is_gradient_checkpointing", False))
-    config = getattr(model, "config", None)
+    config: Any = getattr(model, "config", None)
     use_cache = getattr(config, "use_cache", None)
     model.eval()
     if checkpointing:
@@ -47,9 +47,15 @@ class StageTrainer:
 
     stage = ""
 
-    def __init__(self, config: Any, *, eval_cases: list[EvalCase] | None = None,
-                 baseline_metrics: dict[str, Any] | None = None, eval_fn: EvalFn | None = None,
-                 checkpoints: CheckpointStore | None = None):
+    def __init__(
+        self,
+        config: Any,
+        *,
+        eval_cases: list[EvalCase] | None = None,
+        baseline_metrics: dict[str, Any] | None = None,
+        eval_fn: EvalFn | None = None,
+        checkpoints: CheckpointStore | None = None,
+    ):
         self.config = config
         self.output_dir = Path(config.output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -93,8 +99,11 @@ class StageTrainer:
             torch.save(self._extra_state(), folder / "extra.pt")
             torch.save(capture_rng_state(**self.rng_streams), folder / "rng.pt")
             state = {
-                "stage": self.stage, "global_step": self.global_step, "config": self.config.to_dict(),
-                "best_metric": self.best_metric, "best_checkpoint": self.best_checkpoint,
+                "stage": self.stage,
+                "global_step": self.global_step,
+                "config": self.config.to_dict(),
+                "best_metric": self.best_metric,
+                "best_checkpoint": self.best_checkpoint,
                 "stop_reason": self.stop_reason,
                 "learning_rate": self._optimizer.param_groups[0]["lr"],
                 "grad_scaler": None,  # training runs in float32 or bfloat16, which need no loss scaling
@@ -102,8 +111,7 @@ class StageTrainer:
             }
             (folder / "trainer_state.json").write_text(json.dumps(state, indent=1, default=str), encoding="utf-8")
 
-        return self.checkpoints.save(self.stage, self.global_step, write, complete=complete,
-                                     best=self.best_checkpoint)
+        return self.checkpoints.save(self.stage, self.global_step, write, complete=complete, best=self.best_checkpoint)
 
     def _load_weights(self, path: Path) -> None:
         import torch
@@ -157,8 +165,9 @@ class StageTrainer:
             generate = make_qwen35_generate_fn(self.loaded, max_new_tokens=max_new_tokens, temperature=0.0)
             return evaluate_suite(self.eval_cases, generate, max_cases=max_cases)
 
-    def _apply_gate(self, entry: dict[str, Any], metrics: dict[str, Any], score: float,
-                    kl: float | None = None) -> None:
+    def _apply_gate(
+        self, entry: dict[str, Any], metrics: dict[str, Any], score: float, kl: float | None = None
+    ) -> None:
         """Keep the best checkpoint and stop the stage when a metric regresses."""
         cfg = self.config
         gate: dict[str, Any] = {"ok": True, "regressions": []}
@@ -167,7 +176,8 @@ class StageTrainer:
         if kl is not None and cfg.stop_on_kl_spike and kl > cfg.max_kl_spike:
             gate["ok"] = False
             gate.setdefault("regressions", []).append(
-                {"metric": "kl", "value": kl, "threshold": cfg.max_kl_spike, "reason": "kl_spike"})
+                {"metric": "kl", "value": kl, "threshold": cfg.max_kl_spike, "reason": "kl_spike"}
+            )
         entry["eval"] = {k: v for k, v in metrics.items() if k not in ("per_case", "simulation")}
         entry["regression_gate"] = gate
         if not gate["ok"]:

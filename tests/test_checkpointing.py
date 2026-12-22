@@ -23,9 +23,14 @@ class FolderHub:
     def files(self):
         import hashlib
 
-        return {p.relative_to(self.root).as_posix(): {
-            "size": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-            for p in self.root.rglob("*") if p.is_file()}
+        return {
+            p.relative_to(self.root).as_posix(): {
+                "size": p.stat().st_size,
+                "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+            }
+            for p in self.root.rglob("*")
+            if p.is_file()
+        }
 
     def read(self, path):
         return (self.root / path).read_bytes()

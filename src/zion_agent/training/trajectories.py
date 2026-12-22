@@ -43,9 +43,18 @@ SAMPLE_KEYS = ("prompt", "tool_text", "sample_format")
 
 _SRC = PROJECT_ROOT / "src" / "zion_agent"
 _CONTROL_SOURCES = (
-    "mathutil.py", "sim/engine.py", "sim/compose.py", "sim/force_monitor.py", "sim/kinematics.py",
-    "robots/simulation.py", "robots/end_effector.py", "robots/b601_kinematics.py",
-    "tools/control.py", "tools/manipulation.py", "tools/geometry.py", "tools/end_effector_tools.py",
+    "mathutil.py",
+    "sim/engine.py",
+    "sim/compose.py",
+    "sim/force_monitor.py",
+    "sim/kinematics.py",
+    "robots/simulation.py",
+    "robots/end_effector.py",
+    "robots/b601_kinematics.py",
+    "tools/control.py",
+    "tools/manipulation.py",
+    "tools/geometry.py",
+    "tools/end_effector_tools.py",
     "tools/recovery.py",
 )
 _VERIFIER_SOURCES = ("training/dataset_v2.py", "training/goals_v2.py")
@@ -70,9 +79,13 @@ def _code_digest(paths: Iterable[Path]) -> str:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             body = getattr(node, "body", None)
-            if (isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
-                    and body and isinstance(body[0], ast.Expr)
-                    and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str)):
+            if (
+                isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                and body
+                and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)
+            ):
                 node.body = body[1:] or [ast.Pass()]
         h.update(path.name.encode() + ast.dump(tree).encode())
     return h.hexdigest()[:20]
@@ -94,38 +107,100 @@ def _array_digest(model: Any, names: Iterable[str], rows: dict[str, np.ndarray] 
 def physics_fingerprint(model: Any) -> str:
     """Hash only what moves: dynamics, joints, actuators and colliding geometry."""
     collides = (np.asarray(model.geom_contype) != 0) | (np.asarray(model.geom_conaffinity) != 0)
-    geom_fields = ("geom_type", "geom_size", "geom_pos", "geom_quat", "geom_bodyid", "geom_friction",
-                   "geom_contype", "geom_conaffinity", "geom_condim", "geom_solref", "geom_solimp",
-                   "geom_margin", "geom_gap")
+    geom_fields = (
+        "geom_type",
+        "geom_size",
+        "geom_pos",
+        "geom_quat",
+        "geom_bodyid",
+        "geom_friction",
+        "geom_contype",
+        "geom_conaffinity",
+        "geom_condim",
+        "geom_solref",
+        "geom_solimp",
+        "geom_margin",
+        "geom_gap",
+    )
     fields = (
-        "body_parentid", "body_pos", "body_quat", "body_mass", "body_inertia", "body_ipos",
-        "body_gravcomp", "jnt_type", "jnt_pos", "jnt_axis", "jnt_range", "jnt_stiffness", "dof_damping",
-        "dof_armature", "dof_frictionloss", "qpos0", "actuator_gainprm", "actuator_biasprm",
-        "actuator_ctrlrange", "actuator_forcerange", "actuator_gear", "eq_type", "eq_data",
+        "body_parentid",
+        "body_pos",
+        "body_quat",
+        "body_mass",
+        "body_inertia",
+        "body_ipos",
+        "body_gravcomp",
+        "jnt_type",
+        "jnt_pos",
+        "jnt_axis",
+        "jnt_range",
+        "jnt_stiffness",
+        "dof_damping",
+        "dof_armature",
+        "dof_frictionloss",
+        "qpos0",
+        "actuator_gainprm",
+        "actuator_biasprm",
+        "actuator_ctrlrange",
+        "actuator_forcerange",
+        "actuator_gear",
+        "eq_type",
+        "eq_data",
         *geom_fields,
     )
     arrays = _array_digest(model, fields, {name: collides for name in geom_fields})
     # Vertices of colliding meshes (type 7) define contact shape.
-    mesh_ids = sorted({int(i) for i in np.asarray(model.geom_dataid)[
-        collides & (np.asarray(model.geom_type) == 7)] if i >= 0})
+    mesh_ids = sorted(
+        {int(i) for i in np.asarray(model.geom_dataid)[collides & (np.asarray(model.geom_type) == 7)] if i >= 0}
+    )
     h = hashlib.sha256()
     for mid in mesh_ids:
         start, count = int(model.mesh_vertadr[mid]), int(model.mesh_vertnum[mid])
-        verts = np.round(np.asarray(model.mesh_vert[start:start + count], dtype=np.float64), 5) + 0.0
+        verts = np.round(np.asarray(model.mesh_vert[start : start + count], dtype=np.float64), 5) + 0.0
         h.update(verts.tobytes())
     opt = model.opt
-    options = [float(opt.timestep), [round(float(g), 6) for g in opt.gravity], int(opt.integrator),
-               int(opt.cone), int(opt.solver), int(opt.iterations), float(opt.impratio),
-               int(opt.disableflags), int(opt.enableflags)]
+    options = [
+        float(opt.timestep),
+        [round(float(g), 6) for g in opt.gravity],
+        int(opt.integrator),
+        int(opt.cone),
+        int(opt.solver),
+        int(opt.iterations),
+        float(opt.impratio),
+        int(opt.disableflags),
+        int(opt.enableflags),
+    ]
     return digest([arrays, h.hexdigest(), options])
 
 
 def rendering_fingerprint(model: Any) -> str:
     """Hash what only the cameras see: visual geoms, materials, textures, lights, cameras."""
-    fields = ["geom_rgba", "geom_matid", "geom_group", "geom_type", "geom_size", "geom_pos", "geom_quat",
-              "mat_rgba", "mat_texid", "mat_specular", "mat_shininess", "mat_reflectance", "mat_texrepeat",
-              "light_pos", "light_dir", "light_diffuse", "light_ambient", "light_specular",
-              "light_attenuation", "cam_pos", "cam_quat", "cam_fovy", "mesh_vert", "tex_data"]
+    fields = [
+        "geom_rgba",
+        "geom_matid",
+        "geom_group",
+        "geom_type",
+        "geom_size",
+        "geom_pos",
+        "geom_quat",
+        "mat_rgba",
+        "mat_texid",
+        "mat_specular",
+        "mat_shininess",
+        "mat_reflectance",
+        "mat_texrepeat",
+        "light_pos",
+        "light_dir",
+        "light_diffuse",
+        "light_ambient",
+        "light_specular",
+        "light_attenuation",
+        "cam_pos",
+        "cam_quat",
+        "cam_fovy",
+        "mesh_vert",
+        "tex_data",
+    ]
     return _array_digest(model, [f for f in fields if hasattr(model, f)])
 
 
@@ -145,8 +220,9 @@ def sam_fingerprint(perception_cfg: Any, provider_status: dict[str, Any]) -> dic
     }
 
 
-def current_fingerprints(app: Any, task: dict[str, Any], tools: list[dict[str, Any]],
-                         used_tools: Iterable[str]) -> dict[str, str]:
+def current_fingerprints(
+    app: Any, task: dict[str, Any], tools: list[dict[str, Any]], used_tools: Iterable[str]
+) -> dict[str, str]:
     """Fingerprint every input that a trajectory, its observations or its row depends on."""
     from ..agent.prompts import SYSTEM_PROMPT
 
@@ -197,8 +273,7 @@ class Validity:
 
 def assess(recorded: dict[str, str], current: dict[str, str]) -> Validity:
     """Compare fingerprints; each layer is affected only by its own and lower inputs."""
-    changed = [k for k in (*TRAJECTORY_KEYS, *OBSERVATION_KEYS, *SAMPLE_KEYS)
-               if recorded.get(k) != current.get(k)]
+    changed = [k for k in (*TRAJECTORY_KEYS, *OBSERVATION_KEYS, *SAMPLE_KEYS) if recorded.get(k) != current.get(k)]
     trajectory = NEEDS_REPLAY if set(changed) & set(TRAJECTORY_KEYS) else VALID
     # Tool results are part of an observation, so anything that can alter them makes it stale.
     observation = STALE if trajectory != VALID or set(changed) & set(OBSERVATION_KEYS) else VALID
@@ -208,8 +283,11 @@ def assess(recorded: dict[str, str], current: dict[str, str]) -> Validity:
 
 def validate(record: dict[str, Any]) -> list[str]:
     """Structural problems of one trajectory record (empty list when well formed)."""
-    problems = [f"missing {k}" for k in ("trajectory_id", "task_id", "objective", "seeds", "turns", "provenance")
-                if not record.get(k)]
+    problems = [
+        f"missing {k}"
+        for k in ("trajectory_id", "task_id", "objective", "seeds", "turns", "provenance")
+        if not record.get(k)
+    ]
     if record.get("schema") != TRAJECTORY_SCHEMA:
         problems.append(f"schema must be {TRAJECTORY_SCHEMA}")
     for i, turn in enumerate(record.get("turns") or []):

@@ -53,8 +53,11 @@ def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any], timeo
         if isinstance(body, dict):
             err = body.get("error")
             msg = err.get("message", "") if isinstance(err, dict) else str(err or "")
-        raise LLMError("api_error", f"LLM API error HTTP {resp.status_code}: {msg or resp.text[:300]}",
-                       {"status": resp.status_code})
+        raise LLMError(
+            "api_error",
+            f"LLM API error HTTP {resp.status_code}: {msg or resp.text[:300]}",
+            {"status": resp.status_code},
+        )
     if not isinstance(body, dict):
         raise LLMError("invalid_response", "LLM provider returned a non-JSON response.")
     return body
@@ -63,6 +66,7 @@ def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any], timeo
 # --------------------------------------------------------------------------- #
 # OpenAI-compatible (OpenAI, Ollama, vLLM, LM Studio, OpenRouter, ...)
 # --------------------------------------------------------------------------- #
+
 
 class OpenAICompatibleProvider(LLMProvider):
     """Provider for ``/chat/completions`` APIs (OpenAI and compatible servers).
@@ -96,15 +100,24 @@ class OpenAICompatibleProvider(LLMProvider):
         self.max_tokens = int(max_tokens)
         self.timeout_s = float(timeout_s)
         self.capabilities = LLMCapabilities(
-            native_tool_calling=True, structured_output=True, streaming=False,
-            reasoning_exposed=False, context_window=int(context_window),
-            tool_schema_dialect="openai", tool_format="chat_completions", vision=True,
+            native_tool_calling=True,
+            structured_output=True,
+            streaming=False,
+            reasoning_exposed=False,
+            context_window=int(context_window),
+            tool_schema_dialect="openai",
+            tool_format="chat_completions",
+            vision=True,
         )
 
     def info(self) -> LLMProviderInfo:
         configured = bool(self.model)
         return LLMProviderInfo(
-            name=self.name, model=self.model, base_url=self.base_url, configured=configured, available=configured,
+            name=self.name,
+            model=self.model,
+            base_url=self.base_url,
+            configured=configured,
+            available=configured,
             reason="" if configured else "No model configured.",
             capabilities=self.capabilities,
         )
@@ -116,8 +129,11 @@ class OpenAICompatibleProvider(LLMProvider):
                 entry: dict[str, Any] = {"role": "assistant", "content": m.content or ""}
                 if m.tool_calls:
                     entry["tool_calls"] = [
-                        {"id": c.id, "type": "function",
-                         "function": {"name": c.name, "arguments": json.dumps(c.arguments, ensure_ascii=False)}}
+                        {
+                            "id": c.id,
+                            "type": "function",
+                            "function": {"name": c.name, "arguments": json.dumps(c.arguments, ensure_ascii=False)},
+                        }
                         for c in m.tool_calls
                     ]
                 out.append(entry)
@@ -129,8 +145,9 @@ class OpenAICompatibleProvider(LLMProvider):
                     parts.append({"type": "text", "text": m.content})
                 for im in m.images:
                     media = im.get("media_type", "image/jpeg")
-                    parts.append({"type": "image_url",
-                                  "image_url": {"url": f"data:{media};base64,{im.get('data', '')}"}})
+                    parts.append(
+                        {"type": "image_url", "image_url": {"url": f"data:{media};base64,{im.get('data', '')}"}}
+                    )
                 out.append({"role": "user", "content": parts})
             else:
                 out.append({"role": m.role, "content": m.content})
@@ -161,8 +178,7 @@ class OpenAICompatibleProvider(LLMProvider):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         t0 = time.perf_counter()
-        body = _post_json(f"{self.base_url}/chat/completions", headers, payload,
-                          timeout_s or self.timeout_s)
+        body = _post_json(f"{self.base_url}/chat/completions", headers, payload, timeout_s or self.timeout_s)
         latency = (time.perf_counter() - t0) * 1000.0
         choices = body.get("choices")
         if not isinstance(choices, list) or not choices:
@@ -198,6 +214,7 @@ class OpenAICompatibleProvider(LLMProvider):
 # Anthropic Messages API
 # --------------------------------------------------------------------------- #
 
+
 class AnthropicProvider(LLMProvider):
     """Provider for Anthropic's ``/v1/messages`` API."""
 
@@ -222,18 +239,29 @@ class AnthropicProvider(LLMProvider):
         self.max_tokens = int(max_tokens)
         self.timeout_s = float(timeout_s)
         self.capabilities = LLMCapabilities(
-            native_tool_calling=True, structured_output=False, streaming=False,
-            reasoning_exposed=False, context_window=int(context_window),
-            tool_schema_dialect="anthropic", tool_format="messages", vision=True,
+            native_tool_calling=True,
+            structured_output=False,
+            streaming=False,
+            reasoning_exposed=False,
+            context_window=int(context_window),
+            tool_schema_dialect="anthropic",
+            tool_format="messages",
+            vision=True,
         )
 
     def info(self) -> LLMProviderInfo:
         configured = bool(self.model)
         available = configured and bool(self.api_key)
         reason = "" if available else ("No model configured." if not configured else "Missing API key.")
-        return LLMProviderInfo(name=self.name, model=self.model, base_url=self.base_url,
-                               configured=configured, available=available, reason=reason,
-                               capabilities=self.capabilities)
+        return LLMProviderInfo(
+            name=self.name,
+            model=self.model,
+            base_url=self.base_url,
+            configured=configured,
+            available=available,
+            reason=reason,
+            capabilities=self.capabilities,
+        )
 
     def _encode_messages(self, messages: list[LLMMessage]) -> tuple[str, list[dict[str, Any]]]:
         system_parts: list[str] = []
@@ -260,10 +288,16 @@ class AnthropicProvider(LLMProvider):
                 if m.content:
                     blocks.append({"type": "text", "text": m.content})
                 for im in m.images:
-                    blocks.append({"type": "image", "source": {
-                        "type": "base64", "media_type": im.get("media_type", "image/jpeg"),
-                        "data": im.get("data", ""),
-                    }})
+                    blocks.append(
+                        {
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": im.get("media_type", "image/jpeg"),
+                                "data": im.get("data", ""),
+                            },
+                        }
+                    )
                 if not blocks:
                     blocks.append({"type": "text", "text": ""})
                 if out and out[-1]["role"] == "user":
@@ -322,7 +356,9 @@ class AnthropicProvider(LLMProvider):
             if btype == "text":
                 texts.append(str(b.get("text", "")))
             elif btype == "tool_use":
-                tool_calls.append(normalize_tool_call(b.get("id") or f"call_{i}", b.get("name", ""), b.get("input") or {}))
+                tool_calls.append(
+                    normalize_tool_call(b.get("id") or f"call_{i}", b.get("name", ""), b.get("input") or {})
+                )
             elif btype in ("thinking", "redacted_thinking"):
                 if b.get("thinking"):
                     reasoning_parts.append(str(b["thinking"]))
@@ -346,6 +382,7 @@ class AnthropicProvider(LLMProvider):
 # Scripted mock provider (tests / offline demos)
 # --------------------------------------------------------------------------- #
 
+
 class MockLLMProvider(LLMProvider):
     """Deterministic provider that replays a queue of scripted responses.
 
@@ -356,21 +393,38 @@ class MockLLMProvider(LLMProvider):
     default final response ``"done"`` is returned.
     """
 
-    def __init__(self, responses: list[Any] | None = None, *, model: str = "mock-model",
-                 context_window: int = 8192, reasoning_exposed: bool = False):
+    def __init__(
+        self,
+        responses: list[Any] | None = None,
+        *,
+        model: str = "mock-model",
+        context_window: int = 8192,
+        reasoning_exposed: bool = False,
+    ):
         self.name = "mock"
         self.model = model
         self._queue: list[Any] = list(responses or [])
         self.calls: list[dict[str, Any]] = []
         self.capabilities = LLMCapabilities(
-            native_tool_calling=True, structured_output=True, streaming=False,
-            reasoning_exposed=reasoning_exposed, context_window=context_window,
-            tool_schema_dialect="openai", tool_format="mock", vision=True,
+            native_tool_calling=True,
+            structured_output=True,
+            streaming=False,
+            reasoning_exposed=reasoning_exposed,
+            context_window=context_window,
+            tool_schema_dialect="openai",
+            tool_format="mock",
+            vision=True,
         )
 
     def info(self) -> LLMProviderInfo:
-        return LLMProviderInfo(name=self.name, model=self.model, configured=True, available=True,
-                               reason="scripted mock provider", capabilities=self.capabilities)
+        return LLMProviderInfo(
+            name=self.name,
+            model=self.model,
+            configured=True,
+            available=True,
+            reason="scripted mock provider",
+            capabilities=self.capabilities,
+        )
 
     def complete(
         self,
@@ -382,17 +436,22 @@ class MockLLMProvider(LLMProvider):
         max_tokens: int | None = None,
         timeout_s: float | None = None,
     ) -> LLMResponse:
-        self.calls.append({"messages": [m.to_dict() for m in messages],
-                           "tools": [getattr(t, "name", None) for t in (tools or [])],
-                           "response_format": response_format})
+        self.calls.append(
+            {
+                "messages": [m.to_dict() for m in messages],
+                "tools": [getattr(t, "name", None) for t in (tools or [])],
+                "response_format": response_format,
+            }
+        )
         item = self._queue.pop(0) if self._queue else "done"
         if isinstance(item, BaseException):
             raise item
         if isinstance(item, LLMResponse):
             return item
         if isinstance(item, str):
-            return LLMResponse(text=item, finish_reason="stop", usage=LLMUsage.unavailable(),
-                               model=self.model, provider=self.name)
+            return LLMResponse(
+                text=item, finish_reason="stop", usage=LLMUsage.unavailable(), model=self.model, provider=self.name
+            )
         if isinstance(item, dict):
             tcs = [
                 normalize_tool_call(c.get("id") or f"call_{i}", c.get("name", ""), c.get("arguments", {}))
@@ -410,10 +469,15 @@ class MockLLMProvider(LLMProvider):
             if raw_finish is None:
                 raw_finish = "tool_calls" if tcs else "stop"
             return LLMResponse(
-                text=str(item.get("text", "")), tool_calls=tcs,
+                text=str(item.get("text", "")),
+                tool_calls=tcs,
                 finish_reason=normalize_finish_reason(raw_finish, has_tool_calls=bool(tcs)),
-                usage=u, reasoning=reasoning, reasoning_available=reasoning is not None,
-                model=self.model, provider=self.name, raw_finish_reason=str(raw_finish or ""),
+                usage=u,
+                reasoning=reasoning,
+                reasoning_available=reasoning is not None,
+                model=self.model,
+                provider=self.name,
+                raw_finish_reason=str(raw_finish or ""),
             )
         raise LLMError("invalid_response", f"Unsupported mock response item: {type(item).__name__}")
 
@@ -432,15 +496,23 @@ def create_provider(cfg: Any) -> LLMProvider | None:
     api_key = getattr(cfg, "api_key", None) or os.environ.get(getattr(cfg, "api_key_env", ""), "")
     if name == "openai_compatible":
         return OpenAICompatibleProvider(
-            cfg.model, cfg.base_url or "https://api.openai.com/v1", api_key,
-            temperature=cfg.temperature, max_tokens=cfg.max_tokens,
-            timeout_s=cfg.timeout_s, context_window=cfg.context_window,
+            cfg.model,
+            cfg.base_url or "https://api.openai.com/v1",
+            api_key,
+            temperature=cfg.temperature,
+            max_tokens=cfg.max_tokens,
+            timeout_s=cfg.timeout_s,
+            context_window=cfg.context_window,
         )
     if name == "anthropic":
         return AnthropicProvider(
-            cfg.model, api_key, base_url=cfg.base_url or "https://api.anthropic.com",
-            temperature=cfg.temperature, max_tokens=cfg.max_tokens,
-            timeout_s=cfg.timeout_s, context_window=cfg.context_window,
+            cfg.model,
+            api_key,
+            base_url=cfg.base_url or "https://api.anthropic.com",
+            temperature=cfg.temperature,
+            max_tokens=cfg.max_tokens,
+            timeout_s=cfg.timeout_s,
+            context_window=cfg.context_window,
         )
     if name == "mock":
         return MockLLMProvider(model=cfg.model or "mock-model", context_window=cfg.context_window or 8192)

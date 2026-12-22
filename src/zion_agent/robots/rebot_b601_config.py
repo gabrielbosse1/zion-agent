@@ -342,20 +342,24 @@ def _material_chain_report() -> dict[str, Any]:
         # Rotation tolerance (vendored files round quaternions to 7 decimals).
         q = [float(v) for v in (mb.get("quat") or "1 0 0 0").split()]
         w, x, y, z = q
-        qmat = np.array([
-            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-        ])
+        qmat = np.array(
+            [
+                [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+            ]
+        )
         r, p, yaw = urpy
         cr, sr = math.cos(r), math.sin(r)
         cp, sp = math.cos(p), math.sin(p)
         cy, sy = math.cos(yaw), math.sin(yaw)
-        rmat = np.array([
-            [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
-            [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
-            [-sp, cp * sr, cp * cr],
-        ])
+        rmat = np.array(
+            [
+                [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+                [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+                [-sp, cp * sr, cp * cr],
+            ]
+        )
         if float(np.max(np.abs(qmat - rmat))) > 2e-3:
             problems.append(f"joint{i} origin rotation mismatch URDF rpy={urpy} MJCF quat={q}")
     # Limits: URDF and MJCF mechanical envelopes must overlap; effective limits
@@ -412,6 +416,12 @@ def parity_report() -> dict[str, Any]:
         "lerobot_checks": lerobot_checks,
         "removed_models": ["so101_approx"],
         "removed_lerobot_robots": [
-            "so101", "so100", "koch", "openarm", "omx", "hope_jr_arm", "yam",
+            "so101",
+            "so100",
+            "koch",
+            "openarm",
+            "omx",
+            "hope_jr_arm",
+            "yam",
         ],
     }

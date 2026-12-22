@@ -28,7 +28,14 @@ from zion_agent.vla.manager import MockVLABackend, VLAManager
 from zion_agent.vla.remote import RemoteSmolVLABackend
 
 
-def make_manager(backend: VLABackend | None = None, *, bus: EventBus | None = None, max_duration: float = 5.0, max_steps: int = 10, name: str = "mock") -> VLAManager:
+def make_manager(
+    backend: VLABackend | None = None,
+    *,
+    bus: EventBus | None = None,
+    max_duration: float = 5.0,
+    max_steps: int = 10,
+    name: str = "mock",
+) -> VLAManager:
     cfg = AppConfig(vla=VLAConfig(backend=name, max_duration_s=max_duration, max_steps=max_steps))
     mgr = VLAManager(cfg, event_bus=bus, context_provider=lambda: {}, monitor=MemoryMonitor())
     if backend is not None:
@@ -40,16 +47,20 @@ def make_manager(backend: VLABackend | None = None, *, bus: EventBus | None = No
 # Task parsing
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("task,expected", [
-    ("pick up the red cube and place it in the green bin", ("red cube", "green bin")),
-    ("Pick up red cube and put it into the bin.", ("red cube", "bin")),
-    ("please pick the yellow cylinder and place it on the blue zone!", ("yellow cylinder", "blue zone")),
-    ("pick red block and move it to the tray", ("red block", "tray")),
-    ("pick up the cable connector and set it down at the port", ("cable connector", "port")),
-    ("place the cube in the bin", None),
-    ("pick up the red cube", None),
-    ("", None),
-])
+
+@pytest.mark.parametrize(
+    "task,expected",
+    [
+        ("pick up the red cube and place it in the green bin", ("red cube", "green bin")),
+        ("Pick up red cube and put it into the bin.", ("red cube", "bin")),
+        ("please pick the yellow cylinder and place it on the blue zone!", ("yellow cylinder", "blue zone")),
+        ("pick red block and move it to the tray", ("red block", "tray")),
+        ("pick up the cable connector and set it down at the port", ("cable connector", "port")),
+        ("place the cube in the bin", None),
+        ("pick up the red cube", None),
+        ("", None),
+    ],
+)
 def test_parse_pick_place_task(task, expected):
     assert parse_pick_place_task(task) == expected
 
@@ -57,6 +68,7 @@ def test_parse_pick_place_task(task, expected):
 # --------------------------------------------------------------------------- #
 # Manager lifecycle with mock backend
 # --------------------------------------------------------------------------- #
+
 
 def test_mock_execution_success_requires_verification_and_emits_events():
     bus = EventBus()
@@ -178,6 +190,7 @@ def test_load_unload_and_set_backend_delegate():
 # Demonstration backend (integration with MuJoCo simulation)
 # --------------------------------------------------------------------------- #
 
+
 def _install_ground_truth(app):
     provider = GroundTruthSegmentationProvider(app.engine, "overhead_rgb")
     app.perception._provider = provider
@@ -196,7 +209,9 @@ def test_demonstration_picks_red_cube_into_bin_and_does_not_claim_success(sim_ap
     app = sim_app
     _install_ground_truth(app)
     app.call_tool("move_ready", {})
-    res = app.call_tool("wam_act", {"task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 60})
+    res = app.call_tool(
+        "wam_act", {"task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 60}
+    )
     assert res.ok, res.error
     d = res.data
     assert d["state"] == "succeeded" and d["needs_verification"] is True and d["verified"] is None
@@ -223,7 +238,9 @@ def test_demonstration_fails_cleanly_for_unsupported_instruction_and_missing_per
     assert res.data["error"]["code"] == "unsupported"
     # Fallback colour segmenter cannot semantically localise "red cube" -> clear failure, no motion claimed.
     app.perception.set_provider("fallback")
-    res2 = app.call_tool("wam_act", {"task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 30})
+    res2 = app.call_tool(
+        "wam_act", {"task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 30}
+    )
     # Fallback returns anonymous regions, so the demo picks *some* region; either it fails to localise or it
     # executes but still requires verification.  It must never report verified success.
     assert res2.ok and res2.data["finished"] and res2.data["verified"] is None
@@ -259,6 +276,7 @@ def test_demonstration_unavailable_without_cartesian_robot(make_config, tmp_path
 # Remote SmolVLA backend + server protocol
 # --------------------------------------------------------------------------- #
 
+
 class StubVLAHandler(BaseHTTPRequestHandler):
     mode = "ok"
     seen: list = []
@@ -276,8 +294,19 @@ class StubVLAHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health":
-            self._send(200, {"status": "ok", "model": "SmolVLA", "model_id": "stub-smolvla", "loaded": True,
-                             "checkpoint": "stub", "device": "cpu", "ram_mb": 1000.0, "chunk_size": 2})
+            self._send(
+                200,
+                {
+                    "status": "ok",
+                    "model": "SmolVLA",
+                    "model_id": "stub-smolvla",
+                    "loaded": True,
+                    "checkpoint": "stub",
+                    "device": "cpu",
+                    "ram_mb": 1000.0,
+                    "chunk_size": 2,
+                },
+            )
         else:
             self._send(404, {"error": {"code": "not_found", "message": self.path}})
 
@@ -293,13 +322,17 @@ class StubVLAHandler(BaseHTTPRequestHandler):
             if self.mode == "slow":
                 time.sleep(0.5)
             if self.mode == "error":
-                return self._send(500, {"ok": False, "error": {"code": "inference_failed", "message": "policy exploded"}})
+                return self._send(
+                    500, {"ok": False, "error": {"code": "inference_failed", "message": "policy exploded"}}
+                )
             if self.mode == "empty":
                 return self._send(200, {"ok": True, "actions": []})
             # Two actions holding the ready pose with gripper 50 % (135 raw deg).
             action = [READY_POSE_DEG[j] for j in JOINT_NAMES[:6]] + [135.0]
             n_actions = 1 if self.mode == "one" else 2
-            return self._send(200, {"ok": True, "actions": [action] * n_actions, "latency_ms": 3.0, "model_id": "stub-smolvla"})
+            return self._send(
+                200, {"ok": True, "actions": [action] * n_actions, "latency_ms": 3.0, "model_id": "stub-smolvla"}
+            )
         self._send(404, {"error": {"code": "not_found", "message": self.path}})
 
 
@@ -316,7 +349,9 @@ def stub_vla_server():
 
 def test_remote_smolvla_executes_action_chunks_on_robot(sim_app, stub_vla_server):
     app = sim_app
-    app.vla._backend = RemoteSmolVLABackend(stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context)
+    app.vla._backend = RemoteSmolVLABackend(
+        stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context
+    )
     app.config.vla.backend = "remote"
     st = app.vla.status()
     assert st["backend"] == "remote_smolvla" and st["is_smolvla"] is True and st["available"] and st["loaded"] is True
@@ -345,7 +380,9 @@ def test_remote_smolvla_executes_action_chunks_on_robot(sim_app, stub_vla_server
 
 def test_remote_smolvla_failure_modes_do_not_crash(sim_app, stub_vla_server):
     app = sim_app
-    app.vla._backend = RemoteSmolVLABackend(stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context)
+    app.vla._backend = RemoteSmolVLABackend(
+        stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context
+    )
     StubVLAHandler.mode = "error"
     ex = app.vla.start_task("pick", max_steps=2, timeout_s=10.0)
     fin = app.vla.wait(ex["execution_id"], timeout_s=10.0)
@@ -367,7 +404,9 @@ def test_remote_smolvla_failure_modes_do_not_crash(sim_app, stub_vla_server):
 
 def test_remote_smolstop_wam_during_slow_prediction(sim_app, stub_vla_server):
     app = sim_app
-    app.vla._backend = RemoteSmolVLABackend(stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context)
+    app.vla._backend = RemoteSmolVLABackend(
+        stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context
+    )
     StubVLAHandler.mode = "slow"
     ex = app.vla.start_task("pick", max_steps=5, timeout_s=10.0)
     time.sleep(0.1)
@@ -384,10 +423,22 @@ def test_vla_server_handler_protocol_with_fake_runtime():
     spec.loader.exec_module(mod)
 
     class StubRuntime:
-        checkpoint = "stub"; model_id = "stub-smolvla"; device = "cpu"; loaded = False; load_error = ""
-        load_seconds = None; inference_count = 0; last_latency_ms = None; chunk_size = 0
-        def load(self): self.loaded = True
-        def unload(self): self.loaded = False
+        checkpoint = "stub"
+        model_id = "stub-smolvla"
+        device = "cpu"
+        loaded = False
+        load_error = ""
+        load_seconds = None
+        inference_count = 0
+        last_latency_ms = None
+        chunk_size = 0
+
+        def load(self):
+            self.loaded = True
+
+        def unload(self):
+            self.loaded = False
+
         def predict(self, task, images, state, options=None):
             assert task and images and len(state) == 7
             self.loaded = True
@@ -398,16 +449,23 @@ def test_vla_server_handler_protocol_with_fake_runtime():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), mod._make_handler(rt, token="", max_body_mb=4))
     threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
     url = f"http://127.0.0.1:{httpd.server_address[1]}"
+    import io
+
     import requests
     from PIL import Image
-    import io
 
     try:
         h = requests.get(f"{url}/health", timeout=2).json()
         assert h["model"] == "SmolVLA" and h["loaded"] is False
-        buf = io.BytesIO(); Image.fromarray(np.zeros((16, 16, 3), dtype=np.uint8)).save(buf, format="JPEG")
-        payload = {"task": "pick cube", "images": {"overhead": base64.b64encode(buf.getvalue()).decode()},
-                   "state": [0.0] * 7, "state_names": list(JOINT_NAMES), "options": {}}
+        buf = io.BytesIO()
+        Image.fromarray(np.zeros((16, 16, 3), dtype=np.uint8)).save(buf, format="JPEG")
+        payload = {
+            "task": "pick cube",
+            "images": {"overhead": base64.b64encode(buf.getvalue()).decode()},
+            "state": [0.0] * 7,
+            "state_names": list(JOINT_NAMES),
+            "options": {},
+        }
         r = requests.post(f"{url}/predict", json=payload, timeout=5).json()
         assert r["ok"] and r["actions"] == [[45.0, 30.0, 20.0, 0.0, 0.0, 0.0, 100.0]] and rt.loaded
         assert r["note"].startswith("Action chunk predicted")

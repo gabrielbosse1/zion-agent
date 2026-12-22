@@ -120,10 +120,14 @@ class CameraManager:
                 self.config.cameras.overrides[cid] = ov
                 settings = self.config.camera_settings(cid)
                 src = RealSenseCameraSource(
-                    cid, serial=serial or None,
-                    width=settings["width"], height=settings["height"], fps=settings["fps"],
+                    cid,
+                    serial=serial or None,
+                    width=settings["width"],
+                    height=settings["height"],
+                    fps=settings["fps"],
                     depth=bool(depth and settings["depth"]),
-                    queue_size=settings["max_frame_queue"], rs_module=rs_module,
+                    queue_size=settings["max_frame_queue"],
+                    rs_module=rs_module,
                 )
                 src.alias = name
                 src.robot_id = robot_id or (self.config.robot if self.config.robot.startswith("hardware://") else "")
@@ -138,8 +142,12 @@ class CameraManager:
                     errors.append(f"{name} ({cid}): {exc}")
                 self._sources[cid] = src
                 added.append(cid)
-        return {"ok": not errors, "added": added, "errors": errors,
-                "cameras": [c["camera_id"] for c in self.list_cameras() if c.get("kind") == "realsense"]}
+        return {
+            "ok": not errors,
+            "added": added,
+            "errors": errors,
+            "cameras": [c["camera_id"] for c in self.list_cameras() if c.get("kind") == "realsense"],
+        }
 
     def attach_robot(self, robot: Any, engine: Any | None = None) -> None:
         """Attach cameras that belong to the newly selected robot.
@@ -161,8 +169,13 @@ class CameraManager:
                 for cam_name in engine.camera_names():
                     settings = self.config.camera_settings(f"sim:{scene}:{cam_name}")
                     src = SimCameraSource(
-                        engine, cam_name, scene=scene, robot_id=robot_id,
-                        width=settings["width"], height=settings["height"], fps=settings["fps"],
+                        engine,
+                        cam_name,
+                        scene=scene,
+                        robot_id=robot_id,
+                        width=settings["width"],
+                        height=settings["height"],
+                        fps=settings["fps"],
                     )
                     try:
                         src.connect()
@@ -220,8 +233,11 @@ class CameraManager:
         items = self.list_cameras()
         if not key:
             return items
-        return [c for c in items if key in str(c.get("robot_id") or "").lower()
-                or key == str(c.get("robot_id") or "").lower()]
+        return [
+            c
+            for c in items
+            if key in str(c.get("robot_id") or "").lower() or key == str(c.get("robot_id") or "").lower()
+        ]
 
     def apply_config_settings(self) -> None:
         """Re-apply mode presets and overrides to existing sources (after a mode/config change)."""
@@ -247,10 +263,14 @@ class CameraManager:
                         continue
                     settings = self.config.camera_settings(cid)
                     src = RealSenseCameraSource(
-                        cid, serial=d.get("serial") or None,
-                        width=settings["width"], height=settings["height"],
-                        fps=settings["fps"], depth=bool(settings["depth"]),
-                        queue_size=settings["max_frame_queue"], rs_module=rs_module,
+                        cid,
+                        serial=d.get("serial") or None,
+                        width=settings["width"],
+                        height=settings["height"],
+                        fps=settings["fps"],
+                        depth=bool(settings["depth"]),
+                        queue_size=settings["max_frame_queue"],
+                        rs_module=rs_module,
                     )
                     try:
                         src.connect()
@@ -274,12 +294,21 @@ class CameraManager:
             try:
                 meta = src.info()
             except Exception as exc:  # pragma: no cover - defensive
-                meta = {"camera_id": cid, "name": cid, "kind": src.kind, "connected": False,
-                        "supports_depth": src.supports_depth, "last_error": str(exc)}
+                meta = {
+                    "camera_id": cid,
+                    "name": cid,
+                    "kind": src.kind,
+                    "connected": False,
+                    "supports_depth": src.supports_depth,
+                    "last_error": str(exc),
+                }
             meta.setdefault("camera_id", cid)
             meta["configured"] = {
-                "width": settings["width"], "height": settings["height"], "fps": settings["fps"],
-                "depth": settings["depth"], "enabled": settings["enabled"],
+                "width": settings["width"],
+                "height": settings["height"],
+                "fps": settings["fps"],
+                "depth": settings["depth"],
+                "enabled": settings["enabled"],
             }
             meta["enabled"] = bool(settings["enabled"])
             if settings["alias"]:

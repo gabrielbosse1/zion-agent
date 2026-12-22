@@ -64,12 +64,26 @@ def prepare_data(cfg: TrainingConfig, root: str | Path = ".") -> TrainingData:
     if not held_out:
         raise PipelineError("data.physical_rows_per_type is too small to hold out evaluation rows")
     samples = build_sft_sample_set(
-        rows, variation_store=variations, physical_rows=physical, include_images=cfg.data.include_images,
-        base_dir=dataset, languages=tuple(cfg.data.languages), variants_per_task=cfg.data.variants_per_task,
-        auxiliary_ratio=cfg.data.auxiliary_ratio, max_auxiliary=cfg.data.max_auxiliary, seed=cfg.seed)
+        rows,
+        variation_store=variations,
+        physical_rows=physical,
+        include_images=cfg.data.include_images,
+        base_dir=dataset,
+        languages=tuple(cfg.data.languages),
+        variants_per_task=cfg.data.variants_per_task,
+        auxiliary_ratio=cfg.data.auxiliary_ratio,
+        max_auxiliary=cfg.data.max_auxiliary,
+        seed=cfg.seed,
+    )
     cases = build_evaluation_suite(held_out)
-    return TrainingData(samples["samples"], cases, variations, dataset, provenance["dataset_revision"],
-                        {"trajectories": len(rows), "eval_cases": len(cases), **samples["counts"]})
+    return TrainingData(
+        samples["samples"],
+        cases,
+        variations,
+        dataset,
+        provenance["dataset_revision"],
+        {"trajectories": len(rows), "eval_cases": len(cases), **samples["counts"]},
+    )
 
 
 def run_identity(cfg: TrainingConfig, dataset_revision: str) -> dict[str, Any]:
@@ -78,10 +92,17 @@ def run_identity(cfg: TrainingConfig, dataset_revision: str) -> dict[str, Any]:
 
     model = cfg.model
     return {
-        "model_id": model.model_id, "model_revision": model.revision,
-        "adapter": {"mode": cfg.sft.adapter_mode, "rank": model.lora_rank, "alpha": model.lora_alpha,
-                    "vision": model.include_vision, "linear_attention": model.train_linear_attention},
-        "dataset_revision": dataset_revision, "prompt": load_prompt("qwen35").revision,
+        "model_id": model.model_id,
+        "model_revision": model.revision,
+        "adapter": {
+            "mode": cfg.sft.adapter_mode,
+            "rank": model.lora_rank,
+            "alpha": model.lora_alpha,
+            "vision": model.include_vision,
+            "linear_attention": model.train_linear_attention,
+        },
+        "dataset_revision": dataset_revision,
+        "prompt": load_prompt("qwen35").revision,
         "config": digest({k: v for k, v in cfg.to_dict().items() if k not in ("checkpoint", "output_dir")}),
         "versions": software_versions(),
     }
@@ -103,10 +124,15 @@ def open_checkpoints(cfg: TrainingConfig, dataset_revision: str, hub: Hub | None
     """Create the run's checkpoint store, connected to the Hub when a repository is configured."""
     settings = cfg.checkpoint
     if hub is None and settings.hf_repo_id:
-        hub = HuggingFaceHub(settings.hf_repo_id, read_secret(settings.token_env),
-                             prefix=f"{cfg.run_name}/checkpoints", private=settings.private)
-    return CheckpointStore(Path(cfg.output_dir) / "checkpoints", run_identity(cfg, dataset_revision),
-                           hub=hub, keep_last=settings.keep_last)
+        hub = HuggingFaceHub(
+            settings.hf_repo_id,
+            read_secret(settings.token_env),
+            prefix=f"{cfg.run_name}/checkpoints",
+            private=settings.private,
+        )
+    return CheckpointStore(
+        Path(cfg.output_dir) / "checkpoints", run_identity(cfg, dataset_revision), hub=hub, keep_last=settings.keep_last
+    )
 
 
 def _free_memory() -> None:
@@ -123,8 +149,15 @@ def _baseline(cfg: TrainingConfig, data: TrainingData, loader: Callable[..., Any
     if path.is_file():
         return json.loads(path.read_text(encoding="utf-8"))
     # A freshly initialised adapter leaves the base model's output unchanged.
-    loaded = loader(cfg.model.model_id, cfg.model.revision, adapter_mode="lora", lora_dropout=0.0, dtype=cfg.model.dtype,
-                    local_files_only=cfg.model.local_files_only, gradient_checkpointing=False)
+    loaded = loader(
+        cfg.model.model_id,
+        cfg.model.revision,
+        adapter_mode="lora",
+        lora_dropout=0.0,
+        dtype=cfg.model.dtype,
+        local_files_only=cfg.model.local_files_only,
+        gradient_checkpointing=False,
+    )
     generate = make_qwen35_generate_fn(loaded, max_new_tokens=cfg.eval.max_new_tokens)
     metrics = evaluate_suite(data.eval_cases, generate, max_cases=cfg.eval.max_cases)
     del loaded, generate
@@ -144,9 +177,15 @@ def _previous_stop(checkpoint: Checkpoint) -> str:
     return str(state.get("stop_reason") or "")
 
 
-def run_pipeline(cfg: TrainingConfig, data: TrainingData, *, sam: SegmentationProvider | None = None,
-                 model_loader: Callable[..., Any] = load_qwen35_model, hub: Hub | None = None,
-                 trainer_options: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+def run_pipeline(
+    cfg: TrainingConfig,
+    data: TrainingData,
+    *,
+    sam: SegmentationProvider | None = None,
+    model_loader: Callable[..., Any] = load_qwen35_model,
+    hub: Hub | None = None,
+    trainer_options: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Run or resume the configured stages and return their results.
 
     Args:
@@ -163,12 +202,20 @@ def run_pipeline(cfg: TrainingConfig, data: TrainingData, *, sam: SegmentationPr
         raise PipelineError("GRPO needs a SAM 3.1 provider for localize_object.")
     store = open_checkpoints(cfg, data.dataset_revision, hub)
     start = store.resolve(cfg.checkpoint.resume)
-    result: dict[str, Any] = {"config": cfg.to_dict(), "identity": store.identity, "data": data.counts,
-                              "resumed_from": start.ref if start else "", "stages": {}, "stopped": ""}
+    result: dict[str, Any] = {
+        "config": cfg.to_dict(),
+        "identity": store.identity,
+        "data": data.counts,
+        "resumed_from": start.ref if start else "",
+        "stages": {},
+        "stopped": "",
+    }
     if start and cfg.checkpoint.resume == "auto" and _previous_stop(start):
         result["stopped"] = f"{start.stage}: {_previous_stop(start)}"
-        print(f"The run already stopped at {start.ref} ({_previous_stop(start)}). Set checkpoint.resume to a "
-              "specific checkpoint, or change run_name, to continue anyway.")
+        print(
+            f"The run already stopped at {start.ref} ({_previous_stop(start)}). Set checkpoint.resume to a "
+            "specific checkpoint, or change run_name, to continue anyway."
+        )
         return result
     baseline = _baseline(cfg, data, model_loader) if cfg.eval.baseline else {}
     adapter: dict[str, Any] | None = None
@@ -179,18 +226,31 @@ def run_pipeline(cfg: TrainingConfig, data: TrainingData, *, sam: SegmentationPr
             continue
         resume = str(start.path) if start and start.stage == name else ""
         stage_cfg = cfg.stage(name, resume_from=resume, image_base_dir=str(data.dataset_dir))
-        shared: dict[str, Any] = {"checkpoints": store, "eval_cases": data.eval_cases, "baseline_metrics": baseline,
-                                  "model_loader": model_loader, **(trainer_options or {}).get(name, {})}
-        source = {"model_id": cfg.model.model_id, "revision": cfg.model.revision,
-                  "local_files_only": cfg.model.local_files_only}
+        shared: dict[str, Any] = {
+            "checkpoints": store,
+            "eval_cases": data.eval_cases,
+            "baseline_metrics": baseline,
+            "model_loader": model_loader,
+            **(trainer_options or {}).get(name, {}),
+        }
+        source: dict[str, Any] = {
+            "model_id": cfg.model.model_id,
+            "revision": cfg.model.revision,
+            "local_files_only": cfg.model.local_files_only,
+        }
         if name == "sft":
             outcome = SFTTrainer(stage_cfg, **shared).fit(data.sft_samples, **source)
         elif name == "grpo":
             outcome = GRPOTrainer(stage_cfg, sam=sam, **shared).fit(
-                variation_store=data.variations, replay_samples=data.sft_samples, existing_adapter_state=adapter, **source)
+                variation_store=data.variations,
+                replay_samples=data.sft_samples,
+                existing_adapter_state=adapter,
+                **source,
+            )
         else:
             outcome = GeneralRLTrainer(stage_cfg, replay_samples=data.sft_samples, **shared).fit(
-                existing_adapter_state=adapter, **source)
+                existing_adapter_state=adapter, **source
+            )
         _free_memory()
         final = Path(outcome["final_checkpoint"])
         result["stages"][name] = {k: v for k, v in outcome.items() if k != "history"}
@@ -217,8 +277,12 @@ def export_final(cfg: TrainingConfig, result: dict[str, Any], hub: Hub | None = 
         if (Path(cfg.output_dir) / name).is_file():
             shutil.copy2(Path(cfg.output_dir) / name, out / name)
     if hub is None and cfg.checkpoint.hf_repo_id:
-        hub = HuggingFaceHub(cfg.checkpoint.hf_repo_id, read_secret(cfg.checkpoint.token_env),
-                             prefix=cfg.run_name, private=cfg.checkpoint.private)
+        hub = HuggingFaceHub(
+            cfg.checkpoint.hf_repo_id,
+            read_secret(cfg.checkpoint.token_env),
+            prefix=cfg.run_name,
+            private=cfg.checkpoint.private,
+        )
     if hub is not None:
         hub.upload(out, "final")
     return out

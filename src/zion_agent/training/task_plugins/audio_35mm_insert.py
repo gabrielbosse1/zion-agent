@@ -10,6 +10,7 @@ into the real hollow audio_interface_usb jack.
 Verifier: independent post-attempt physics/geometry check on the real plug
 body/colliders and fixture geometry/contacts.
 """
+
 from __future__ import annotations
 
 import json
@@ -27,22 +28,23 @@ from zion_agent.training import goals_v2 as G
 # Asset geometry (library/objects/headphone_plug_35mm + audio_interface_usb),
 # expressed in the observed fixture/plug frames.  These are physical object
 # dimensions, never simulator ground-truth poses.
-_PLUG_TIP_FRONT_TO_COLLAR_M = 0.0208   # tip front to collar centre along +axis
-_PLUG_COLLAR_HALF_LEN_M = 0.0040       # metal collar half length
+_PLUG_TIP_FRONT_TO_COLLAR_M = 0.0208  # tip front to collar centre along +axis
+_PLUG_COLLAR_HALF_LEN_M = 0.0040  # metal collar half length
 _PLUG_COLLAR_RADIUS_M = 0.0038
-_PLUG_BOOT_GRASP_BACK_M = 0.0110      # collar centre -> strain-relief boot grip
-_FIXTURE_TOP_TO_JACK_Z = 0.0092        # top plate surface to jack axis height
-_FIXTURE_JACK_LOCAL_X = 0.0160         # housing centre -> jack axis (+X)
-_FIXTURE_JACK_LOCAL_Y = -0.024775      # housing centre -> jack axis (-Y)
+_PLUG_BOOT_GRASP_BACK_M = 0.0110  # collar centre -> strain-relief boot grip
+_FIXTURE_TOP_TO_JACK_Z = 0.0092  # top plate surface to jack axis height
+_FIXTURE_JACK_LOCAL_X = 0.0160  # housing centre -> jack axis (+X)
+_FIXTURE_JACK_LOCAL_Y = -0.024775  # housing centre -> jack axis (-Y)
 _FIXTURE_FACE_INWARD_FROM_JACK_Y = 0.001775  # jack axis -> front face along +Y
-_INSERT_COLLAR_FACE_M = 0.0010         # collar front inset behind front face
-_PLUG_INSERT_PRE_GAP_M = 0.030         # pre-insert standoff along jack axis
+_INSERT_COLLAR_FACE_M = 0.0010  # collar front inset behind front face
+_PLUG_INSERT_PRE_GAP_M = 0.030  # pre-insert standoff along jack axis
 _TOOL_CONTACT_OFFSET_X_M = 0.0201
 
 
 # --------------------------------------------------------------------------- #
 # Model-facing RGB-D helpers (only data returned by tools is used)
 # --------------------------------------------------------------------------- #
+
 
 def _raw_world_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
     """Return (P_world HxWx3, valid HxW, rgb HxWx3) from an observation."""
@@ -60,18 +62,25 @@ def _raw_world_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray, np.nd
     if not intr or not pose:
         return None
     try:
-        fx = float(intr["fx"]); fy = float(intr["fy"])
-        cx = float(intr["cx"]); cy = float(intr["cy"])
-        iw = float(intr.get("width") or W); ih = float(intr.get("height") or H)
-        sx = W / iw; sy = H / ih
+        fx = float(intr["fx"])
+        fy = float(intr["fy"])
+        cx = float(intr["cx"])
+        cy = float(intr["cy"])
+        iw = float(intr.get("width") or W)
+        ih = float(intr.get("height") or H)
+        sx = W / iw
+        sy = H / ih
         npy = depth.get("npy_path")
         if npy:
             z = np.load(npy).astype(float)
             if z.shape != (H, W):
-                z = np.asarray(Image.fromarray(z.astype(np.float32), mode="F").resize((W, H), Image.NEAREST), dtype=float)
+                z = np.asarray(
+                    Image.fromarray(z.astype(np.float32), mode="F").resize((W, H), Image.NEAREST), dtype=float
+                )
         else:
             grid = depth.get("depth_grid") or {}
-            rows = int(grid.get("rows") or 0); cols = int(grid.get("cols") or 0)
+            rows = int(grid.get("rows") or 0)
+            cols = int(grid.get("cols") or 0)
             vals = grid.get("values") or []
             if rows <= 0 or cols <= 0 or len(vals) != rows:
                 return None
@@ -80,7 +89,10 @@ def _raw_world_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray, np.nd
                 for c, v in enumerate(row):
                     if v is not None:
                         zg[r, c] = float(v)
-            z = np.asarray(Image.fromarray(np.nan_to_num(zg, nan=0.0).astype(np.float32), mode="F").resize((W, H), Image.NEAREST), dtype=float)
+            z = np.asarray(
+                Image.fromarray(np.nan_to_num(zg, nan=0.0).astype(np.float32), mode="F").resize((W, H), Image.NEAREST),
+                dtype=float,
+            )
         uu, vv = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
         px = (uu - cx * sx) * z / max(fx * sx, 1e-9)
         py = (vv - cy * sy) * z / max(fy * sy, 1e-9)
@@ -101,10 +113,14 @@ def _project_points(obs: dict[str, Any], pts: np.ndarray) -> tuple[np.ndarray, n
     pose = depth.get("camera_pose") or {}
     img = obs.get("image_path")
     H, W = Image.open(img).size[1], Image.open(img).size[0]
-    fx = float(intr.get("fx")); fy = float(intr.get("fy"))
-    cx = float(intr.get("cx")); cy = float(intr.get("cy"))
-    iw = float(intr.get("width") or W); ih = float(intr.get("height") or H)
-    sx = W / iw; sy = H / ih
+    fx = float(intr.get("fx"))
+    fy = float(intr.get("fy"))
+    cx = float(intr.get("cx"))
+    cy = float(intr.get("cy"))
+    iw = float(intr.get("width") or W)
+    ih = float(intr.get("height") or H)
+    sx = W / iw
+    sy = H / ih
     R = quat_to_mat(pose.get("quaternion_wxyz") or [1, 0, 0, 0])
     t = np.asarray(pose.get("position_m") or [0, 0, 0], dtype=float)
     pc = (np.asarray(pts, dtype=float) - t) @ R
@@ -171,21 +187,32 @@ def _observe_plug(d: G.GoalPolicy, camera: str = "wrist") -> dict[str, Any] | No
     tc = tgt.get("bbox_center_m") or tgt.get("centroid_world_m") or tgt.get("centroid_world_m")
     if tc is None:
         # fall back to nearest raised compact component in the depth analysis
-        comps = [c for c in (an.get("components") or [])
-                 if 0.004 <= c.get("height_above_plane_m", 0.0) <= 0.016
-                 and 0.008 <= c.get("max_horizontal_extent_m", 0.0) <= 0.06
-                 and int(c.get("cells", 0)) >= 3]
+        comps = [
+            c
+            for c in (an.get("components") or [])
+            if 0.004 <= c.get("height_above_plane_m", 0.0) <= 0.016
+            and 0.008 <= c.get("max_horizontal_extent_m", 0.0) <= 0.06
+            and int(c.get("cells", 0)) >= 3
+        ]
         if not comps:
             return None
         comps.sort(key=lambda c: -int(c.get("cells", 0)))
         tc = comps[0].get("bbox_center_m") or comps[0]["centroid_world_m"]
     cx0, cy0 = float(tc[0]), float(tc[1])
-    R = rgb[..., 0].astype(float); Gc = rgb[..., 1].astype(float); B = rgb[..., 2].astype(float)
+    R = rgb[..., 0].astype(float)
+    Gc = rgb[..., 1].astype(float)
+    B = rgb[..., 2].astype(float)
     mean = (R + Gc + B) / 3.0
     sat = np.maximum(np.maximum(R, Gc), B) - np.minimum(np.minimum(R, Gc), B)
-    in_win = (valid & (P[..., 0] > cx0 - 0.045) & (P[..., 0] < cx0 + 0.045) &
-              (P[..., 1] > cy0 - 0.060) & (P[..., 1] < cy0 + 0.060) &
-              (P[..., 2] > plane + 0.0015) & (P[..., 2] < plane + 0.030))
+    in_win = (
+        valid
+        & (P[..., 0] > cx0 - 0.045)
+        & (P[..., 0] < cx0 + 0.045)
+        & (P[..., 1] > cy0 - 0.060)
+        & (P[..., 1] < cy0 + 0.060)
+        & (P[..., 2] > plane + 0.0015)
+        & (P[..., 2] < plane + 0.030)
+    )
     # Neutral bright metal highlights on collar/sleeve/ring.
     metal = in_win & (mean > 62.0) & (sat < 42.0)
     # Gold/tan TRS tip & ring pixels (blue strongly suppressed relative R/G).
@@ -251,8 +278,10 @@ def _observe_plug(d: G.GoalPolicy, camera: str = "wrist") -> dict[str, Any] | No
     # Collar centre height: observed top of the metal collar minus its radius,
     # cross-checked against plane + radius (the plug rests on the table).
     collar_top_z = float(np.percentile(collar_pts[:, 2], 85.0))
-    center_z = max(plane + _PLUG_COLLAR_RADIUS_M + 0.0005,
-                   min(collar_top_z, float(np.percentile(pts_metal[:, 2], 97.0))) - _PLUG_COLLAR_RADIUS_M + 0.0005)
+    center_z = max(
+        plane + _PLUG_COLLAR_RADIUS_M + 0.0005,
+        min(collar_top_z, float(np.percentile(pts_metal[:, 2], 97.0))) - _PLUG_COLLAR_RADIUS_M + 0.0005,
+    )
     center_z = min(max(center_z, plane + 0.0025), plane + 0.008)
     tip_front = ax * tip_front_s + perp * collar_perp
     return {
@@ -287,8 +316,12 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
         cells = int(c.get("cells", 0))
         ext = c.get("extent_m") or [0, 0, 0]
         h = float(c.get("height_above_plane_m", 0.0))
-        if 6 <= cells <= 250 and 0.030 <= max(ext[0], ext[1]) <= 0.14 and \
-           min(ext[0], ext[1]) >= 0.015 and 0.008 <= h <= 0.040:
+        if (
+            6 <= cells <= 250
+            and 0.030 <= max(ext[0], ext[1]) <= 0.14
+            and min(ext[0], ext[1]) >= 0.015
+            and 0.008 <= h <= 0.040
+        ):
             comps.append(c)
     if not comps:
         return None
@@ -297,9 +330,15 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
     cen = comp.get("centroid_world_m") or comp["bbox_center_m"]
     cx0, cy0 = float(cen[0]), float(cen[1])
     # Raw points on the raised fixture near the detected component.
-    near = (valid & (P[..., 0] > cx0 - 0.055) & (P[..., 0] < cx0 + 0.055) &
-            (P[..., 1] > cy0 - 0.055) & (P[..., 1] < cy0 + 0.055) &
-            (P[..., 2] > plane + 0.010) & (P[..., 2] < plane + 0.045))
+    near = (
+        valid
+        & (P[..., 0] > cx0 - 0.055)
+        & (P[..., 0] < cx0 + 0.055)
+        & (P[..., 1] > cy0 - 0.055)
+        & (P[..., 1] < cy0 + 0.055)
+        & (P[..., 2] > plane + 0.010)
+        & (P[..., 2] < plane + 0.045)
+    )
     pts = P[near]
     if len(pts) < 25:
         return None
@@ -322,8 +361,10 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
         a = math.radians(float(deg))
         u = np.array([math.cos(a), math.sin(a)])
         v = np.array([-math.sin(a), math.cos(a)])
-        pu = xy_c @ u; pv = xy_c @ v
-        eu = float(pu.max() - pu.min()); ev_ = float(pv.max() - pv.min())
+        pu = xy_c @ u
+        pv = xy_c @ v
+        eu = float(pu.max() - pu.min())
+        ev_ = float(pv.max() - pv.min())
         area = eu * ev_
         if best is None or area < best[0]:
             best = (area, a, eu, ev_)
@@ -334,8 +375,10 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
         a = math.radians(float(deg))
         u = np.array([math.cos(a), math.sin(a)])
         v = np.array([-math.sin(a), math.cos(a)])
-        pu = xy_c @ u; pv = xy_c @ v
-        eu2 = float(pu.max() - pu.min()); ev2 = float(pv.max() - pv.min())
+        pu = xy_c @ u
+        pv = xy_c @ v
+        eu2 = float(pu.max() - pu.min())
+        ev2 = float(pv.max() - pv.min())
         area = eu2 * ev2
         if best2 is None or area < best2[0]:
             best2 = (area, a, eu2, ev2)
@@ -349,10 +392,14 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
     knob_pts = pts[pts[:, 2] >= z_hi - 0.0005]
     if len(knob_pts) < 3:
         knob_pts = pts[pts[:, 2] >= float(np.percentile(pts[:, 2], 97))]
-    center_xy = np.array([0.5 * (float((xy @ u).min()) + float((xy @ u).max())) * u[0] +
-                          0.5 * (float((xy @ v).min()) + float((xy @ v).max())) * v[0],
-                          0.5 * (float((xy @ u).min()) + float((xy @ u).max())) * u[1] +
-                          0.5 * (float((xy @ v).min()) + float((xy @ v).max())) * v[1]])
+    center_xy = np.array(
+        [
+            0.5 * (float((xy @ u).min()) + float((xy @ u).max())) * u[0]
+            + 0.5 * (float((xy @ v).min()) + float((xy @ v).max())) * v[0],
+            0.5 * (float((xy @ u).min()) + float((xy @ u).max())) * u[1]
+            + 0.5 * (float((xy @ v).min()) + float((xy @ v).max())) * v[1],
+        ]
+    )
     # use centroid of fitted rect via projections
     xu0, xu1 = float((xy @ u).min()), float((xy @ u).max())
     xv0, xv1 = float((xy @ v).min()), float((xy @ v).max())
@@ -369,11 +416,13 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
     # take the 90th percentile as its physical top surface height.
     top_z = float(np.percentile(plate_pts[:, 2], 90.0))
     # Jack axis height is the observed top-plate surface minus 9.2 mm.
-    jack = np.array([
-        center_xy[0] + u[0] * _FIXTURE_JACK_LOCAL_X + v[0] * _FIXTURE_JACK_LOCAL_Y,
-        center_xy[1] + u[1] * _FIXTURE_JACK_LOCAL_X + v[1] * _FIXTURE_JACK_LOCAL_Y,
-        top_z - _FIXTURE_TOP_TO_JACK_Z,
-    ])
+    jack = np.array(
+        [
+            center_xy[0] + u[0] * _FIXTURE_JACK_LOCAL_X + v[0] * _FIXTURE_JACK_LOCAL_Y,
+            center_xy[1] + u[1] * _FIXTURE_JACK_LOCAL_X + v[1] * _FIXTURE_JACK_LOCAL_Y,
+            top_z - _FIXTURE_TOP_TO_JACK_Z,
+        ]
+    )
     inward = np.array([float(v[0]), float(v[1]), 0.0])
     face_pt = jack + inward * _FIXTURE_FACE_INWARD_FROM_JACK_Y
     return {
@@ -425,10 +474,12 @@ def _observe_fixture_best(d: G.GoalPolicy) -> dict[str, Any] | None:
         return None
     if len(dets) == 1:
         return dets[0]
+
     # Fuse consistent multi-view detections (median per component).
     def _med3(key: str) -> list[float]:
         arr = np.asarray([d[key] for d in dets], dtype=float)
         return [float(v) for v in np.median(arr, axis=0)]
+
     base = dict(dets[0])
     base["jack_center"] = _med3("jack_center")
     base["face_point"] = _med3("face_point")
@@ -443,6 +494,7 @@ def _observe_fixture_best(d: G.GoalPolicy) -> dict[str, Any] | None:
 
 def _approach_quat(pitch_deg: float, yaw_deg: float, roll_deg: float = 0.0) -> list[float]:
     from zion_agent.mathutil import approach_quat
+
     return [float(v) for v in approach_quat(pitch_deg, yaw_deg, roll_deg)]
 
 
@@ -476,7 +528,7 @@ def POLICY(d: G.GoalPolicy) -> tuple[bool, str]:
     v_fx = np.array([v2[0], v2[1], 0.0])
     # Approach along the fixture's inward normal, 30 deg off vertical
     # (approach_pitch 150 deg, approach_yaw 90 deg in the fixture frame).
-    v_des = (v_fx * 0.5 + np.array([0.0, 0.0, -0.8660254037844386]))
+    v_des = v_fx * 0.5 + np.array([0.0, 0.0, -0.8660254037844386])
     v_des = v_des / max(float(np.linalg.norm(v_des)), 1e-9)
     # Grasp pitch matches dot(v_des, A_des) so rolling the held plug about the
     # jack axis can reach the insertion orientation without changing the plug axis.
@@ -492,16 +544,24 @@ def POLICY(d: G.GoalPolicy) -> tuple[bool, str]:
     grasp_xyz = [float(P_grasp[0]), float(P_grasp[1]), float(grasp_tcp_z)]
     _dbg("grasp_xyz_tcp", grasp_xyz, "boot_pt", P_grasp.tolist(), "cand", cands[0], "v_des", v_des.tolist())
     ok_g, det_g = d.grasp_at(
-        d.arm, grasp_xyz, cands,
-        force_n=3.0, expected_width_m=0.0060, hover_dz=0.060,
-        lift_dz=0.0, descend_step_m=0.003, compensate_offset=True)
+        d.arm,
+        grasp_xyz,
+        cands,
+        force_n=3.0,
+        expected_width_m=0.0060,
+        hover_dz=0.060,
+        lift_dz=0.0,
+        descend_step_m=0.003,
+        compensate_offset=True,
+    )
     if not ok_g:
         _dbg("grasp_failed_detail", json.dumps(det_g, default=str))
         return False, f"audio_plug_grasp_failed:{det_g.get('stage')}"
     # Read the actual grasp TCP pose before lifting so the rigid TCP -> collar
     # offset is measured from the observed plug pose and actual gripper pose.
-    tcp_g = d.call("get_tcp_pose", dict(d.arm_args()),
-                   text="Read the TCP pose while holding the plug collar at grasp height.")
+    tcp_g = d.call(
+        "get_tcp_pose", dict(d.arm_args()), text="Read the TCP pose while holding the plug collar at grasp height."
+    )
     gd = tcp_g.get("data") or {}
     if not d.ok(tcp_g) or not gd.get("position_m"):
         return False, "audio_tcp_pose_unavailable"
@@ -511,11 +571,13 @@ def POLICY(d: G.GoalPolicy) -> tuple[bool, str]:
     local_vec = R_grasp.T @ (P_grasp - p_grasp)
     local_axis = R_grasp.T @ A0
     _dbg("grasp_pose", p_grasp.tolist(), q_grasp, "local_vec", local_vec.tolist())
-    if not d.move_relative(d.arm, dx=0.0, dy=0.0, dz=0.040,
-                           duration_s=0.6, timeout_s=10.0):
+    if not d.move_relative(d.arm, dx=0.0, dy=0.0, dz=0.040, duration_s=0.6, timeout_s=10.0):
         return False, "audio_plug_lift_failed"
-    tcp_res = d.call("get_tcp_pose", dict(d.arm_args()),
-                     text="Read the lifted TCP pose before carrying the plug to the audio interface.")
+    tcp_res = d.call(
+        "get_tcp_pose",
+        dict(d.arm_args()),
+        text="Read the lifted TCP pose before carrying the plug to the audio interface.",
+    )
     td = tcp_res.get("data") or {}
     if not d.ok(tcp_res) or not td.get("position_m"):
         return False, "audio_tcp_pose_unavailable"
@@ -541,8 +603,17 @@ def POLICY(d: G.GoalPolicy) -> tuple[bool, str]:
     q_target = [float(v) for v in quat_normalize(quat_mul(q_roll, q1))]
     R_target = quat_to_mat(q_target)
     A_plan = R_target @ local_axis
-    _dbg("align", "A_cur", A_cur.tolist(), "A_des", A_des.tolist(),
-         "A_plan", A_plan.tolist(), "roll_deg", math.degrees(roll))
+    _dbg(
+        "align",
+        "A_cur",
+        A_cur.tolist(),
+        "A_des",
+        A_des.tolist(),
+        "A_plan",
+        A_plan.tolist(),
+        "roll_deg",
+        math.degrees(roll),
+    )
 
     # Collar centre when seated: collar front face 1 mm past the jack face.
     P_final_collar = face + A_des * (_INSERT_COLLAR_FACE_M - _PLUG_COLLAR_HALF_LEN_M)
@@ -556,36 +627,53 @@ def POLICY(d: G.GoalPolicy) -> tuple[bool, str]:
     tcp_final = _tcp_for(P_final_boot, R_target)
     high = np.array([tcp_pre[0], tcp_pre[1], float(tcp_pre[2]) + 0.024])
     over_pre = np.array([tcp_pre[0], tcp_pre[1], float(tcp_pre[2]) + 0.010])
-    _dbg("targets", "jack", jack.tolist(), "face", face.tolist(),
-         "P0", P0.tolist(), "P_final_collar", P_final_collar.tolist(), "tcp_final", tcp_final.tolist(),
-         "tcp_pre", tcp_pre.tolist(), "high", high.tolist())
+    _dbg(
+        "targets",
+        "jack",
+        jack.tolist(),
+        "face",
+        face.tolist(),
+        "P0",
+        P0.tolist(),
+        "P_final_collar",
+        P_final_collar.tolist(),
+        "tcp_final",
+        tcp_final.tolist(),
+        "tcp_pre",
+        tcp_pre.tolist(),
+        "high",
+        high.tolist(),
+    )
 
     # Transit high and reorient above the audio interface.
     ok_h, det_h = d.plan_move(
-        d.arm, [round(float(v), 4) for v in high],
-        [{"quaternion": q_target}], duration_s=2.2, timeout_s=22.0)
+        d.arm, [round(float(v), 4) for v in high], [{"quaternion": q_target}], duration_s=2.2, timeout_s=22.0
+    )
     if not ok_h:
         return False, "audio_transit_high_failed"
     # Descend straight down to just above the pre-insertion pose.
-    if not d.move_linear_current(d.arm, [round(float(v), 4) for v in over_pre],
-                                 max_step_m=0.004, duration_s=1.2):
+    if not d.move_linear_current(d.arm, [round(float(v), 4) for v in over_pre], max_step_m=0.004, duration_s=1.2):
         return False, "audio_descent_over_pre_failed"
-    if not d.move_linear_current(d.arm, [round(float(v), 4) for v in tcp_pre],
-                                 max_step_m=0.0025, duration_s=1.2):
+    if not d.move_linear_current(d.arm, [round(float(v), 4) for v in tcp_pre], max_step_m=0.0025, duration_s=1.2):
         return False, "audio_pre_insert_descent_failed"
     # Insert along the observed jack axis in two bounded linear steps.
     mid = tcp_pre + (tcp_final - tcp_pre) * 0.5
-    if not d.move_linear_current(d.arm, [round(float(v), 4) for v in mid],
-                                 max_step_m=0.0015, duration_s=1.2):
+    if not d.move_linear_current(d.arm, [round(float(v), 4) for v in mid], max_step_m=0.0015, duration_s=1.2):
         return False, "audio_insert_mid_failed"
-    final_res = d.call("move_linear", {**d.arm_args(),
-                                       "x": round(float(tcp_final[0]), 4),
-                                       "y": round(float(tcp_final[1]), 4),
-                                       "z": round(float(tcp_final[2]), 4),
-                                       "keep_orientation": True,
-                                       "duration_s": 1.4, "timeout_s": 12.0,
-                                       "max_step_m": 0.0012},
-                       text="Advance the held plug along the measured jack axis to the seated position.")
+    final_res = d.call(
+        "move_linear",
+        {
+            **d.arm_args(),
+            "x": round(float(tcp_final[0]), 4),
+            "y": round(float(tcp_final[1]), 4),
+            "z": round(float(tcp_final[2]), 4),
+            "keep_orientation": True,
+            "duration_s": 1.4,
+            "timeout_s": 12.0,
+            "max_step_m": 0.0012,
+        },
+        text="Advance the held plug along the measured jack axis to the seated position.",
+    )
     if not d.ok(final_res):
         _dbg("insert_failed", json.dumps(final_res, default=str)[:2500])
         return False, "audio_insert_seat_failed"
@@ -599,6 +687,7 @@ def POLICY(d: G.GoalPolicy) -> tuple[bool, str]:
 
 def _find_geom_id(model: Any, body_id: int | None, name_part: str) -> int | None:
     import mujoco
+
     try:
         for gid in range(int(model.ngeom)):
             name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, gid) or ""
@@ -612,8 +701,7 @@ def _find_geom_id(model: Any, body_id: int | None, name_part: str) -> int | None
     return None
 
 
-def _geom_world_from_pose(model: Any, gid: int, body_pos: np.ndarray,
-                          body_quat: list[float]) -> np.ndarray:
+def _geom_world_from_pose(model: Any, gid: int, body_pos: np.ndarray, body_quat: list[float]) -> np.ndarray:
     local = np.asarray(model.geom_pos[int(gid)], dtype=float)
     return np.asarray(body_pos, dtype=float) + quat_rotate(body_quat, local)
 
@@ -627,6 +715,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
     does not read policy-private ``goal_evidence``.
     """
     import mujoco
+
     checks: list[dict[str, Any]] = []
     metrics: dict[str, Any] = {}
     try:
@@ -678,10 +767,12 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         axis_dot = float(np.dot(plug_axis, inward))
         tip_depth = float(np.dot(tip_front - face_pt, inward))
         collar_depth = float(np.dot(collar_front - face_pt, inward))
+
         # Lateral offset of the plug axis from the true jack axis line.
         def _lateral(pt: np.ndarray) -> float:
             rel = np.asarray(pt, dtype=float) - jack_center
             return float(np.linalg.norm(rel - float(np.dot(rel, inward)) * inward))
+
         lat_tip = _lateral(tip_front)
         lat_collar = _lateral(collar_center)
         horizontal = float(abs(plug_axis[2]))
@@ -719,50 +810,65 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         held_ok = bool(plug_contacts_gripper >= 1 and moved >= 0.10)
         seated_ok = bool(axis_ok and depth_ok and lateral_ok)
         ok = bool(seated_ok and held_ok)
-        metrics.update({
-            "plug_body": plug_body,
-            "fixture_body": fix_name,
-            "plug_axis": [round(float(v), 4) for v in plug_axis],
-            "jack_inward_axis": [round(float(v), 4) for v in inward],
-            "axis_dot_inward": round(axis_dot, 4),
-            "plug_axis_horizontal_z": round(horizontal, 4),
-            "jack_center_m": [round(float(v), 5) for v in jack_center],
-            "face_point_m": [round(float(v), 5) for v in face_pt],
-            "collar_center_m": [round(float(v), 5) for v in collar_center],
-            "tip_front_m": [round(float(v), 5) for v in tip_front],
-            "tip_insertion_depth_m": round(tip_depth, 5),
-            "collar_front_depth_m": round(collar_depth, 5),
-            "lateral_error_tip_m": round(lat_tip, 5),
-            "lateral_error_collar_m": round(lat_collar, 5),
-            "moved_from_init_m": round(moved, 4),
-            "plug_contacts_total": plug_contact_count,
-            "plug_contacts_gripper": plug_contacts_gripper,
-            "plug_contacts_fixture": plug_contacts_fixture,
-        })
-        checks.append({
-            "id": "audio_plug_seated_in_jack",
-            "passed": bool(seated_ok),
-            "evidence": {
+        metrics.update(
+            {
+                "plug_body": plug_body,
+                "fixture_body": fix_name,
+                "plug_axis": [round(float(v), 4) for v in plug_axis],
+                "jack_inward_axis": [round(float(v), 4) for v in inward],
                 "axis_dot_inward": round(axis_dot, 4),
                 "plug_axis_horizontal_z": round(horizontal, 4),
+                "jack_center_m": [round(float(v), 5) for v in jack_center],
+                "face_point_m": [round(float(v), 5) for v in face_pt],
+                "collar_center_m": [round(float(v), 5) for v in collar_center],
+                "tip_front_m": [round(float(v), 5) for v in tip_front],
                 "tip_insertion_depth_m": round(tip_depth, 5),
                 "collar_front_depth_m": round(collar_depth, 5),
                 "lateral_error_tip_m": round(lat_tip, 5),
                 "lateral_error_collar_m": round(lat_collar, 5),
-                "axis_ok": axis_ok, "depth_ok": depth_ok, "lateral_ok": lateral_ok,
-                "depth_window_m": [0.006, 0.022], "lateral_limit_m": 0.0065,
-            },
-        })
-        checks.append({
-            "id": "audio_plug_held_by_real_connector_contact",
-            "passed": bool(held_ok),
-            "evidence": {
-                "plug_contacts_with_gripper": plug_contacts_gripper,
-                "moved_from_init_m": round(moved, 4), "min_transport_m": 0.10,
-            },
-        })
+                "moved_from_init_m": round(moved, 4),
+                "plug_contacts_total": plug_contact_count,
+                "plug_contacts_gripper": plug_contacts_gripper,
+                "plug_contacts_fixture": plug_contacts_fixture,
+            }
+        )
+        checks.append(
+            {
+                "id": "audio_plug_seated_in_jack",
+                "passed": bool(seated_ok),
+                "evidence": {
+                    "axis_dot_inward": round(axis_dot, 4),
+                    "plug_axis_horizontal_z": round(horizontal, 4),
+                    "tip_insertion_depth_m": round(tip_depth, 5),
+                    "collar_front_depth_m": round(collar_depth, 5),
+                    "lateral_error_tip_m": round(lat_tip, 5),
+                    "lateral_error_collar_m": round(lat_collar, 5),
+                    "axis_ok": axis_ok,
+                    "depth_ok": depth_ok,
+                    "lateral_ok": lateral_ok,
+                    "depth_window_m": [0.006, 0.022],
+                    "lateral_limit_m": 0.0065,
+                },
+            }
+        )
+        checks.append(
+            {
+                "id": "audio_plug_held_by_real_connector_contact",
+                "passed": bool(held_ok),
+                "evidence": {
+                    "plug_contacts_with_gripper": plug_contacts_gripper,
+                    "moved_from_init_m": round(moved, 4),
+                    "min_transport_m": 0.10,
+                },
+            }
+        )
     except Exception as exc:
-        checks.append({"id": "audio_plug_seated_in_jack", "passed": False,
-                       "evidence": {"reason": f"verifier_geometry_error:{type(exc).__name__}:{exc}"}})
+        checks.append(
+            {
+                "id": "audio_plug_seated_in_jack",
+                "passed": False,
+                "evidence": {"reason": f"verifier_geometry_error:{type(exc).__name__}:{exc}"},
+            }
+        )
         ok = False
     return {"ok": bool(ok), "checks": checks, "metrics": metrics}

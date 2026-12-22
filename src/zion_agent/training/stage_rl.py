@@ -92,8 +92,9 @@ class TokenizedActionCodec:
             raise RLTrainingError("bin_shape", f"Requested action_dim {dim} outside codec range 1..{self.action_dim}.")
         if len(bins) < dim:
             raise RLTrainingError("bin_shape", f"Expected at least {dim} bins, got {len(bins)}.")
-        out = np.asarray([self.centers[int(np.clip(int(bins[i]), 0, self.n_bins - 1))] for i in range(dim)],
-                         dtype=np.float32)
+        out = np.asarray(
+            [self.centers[int(np.clip(int(bins[i]), 0, self.n_bins - 1))] for i in range(dim)], dtype=np.float32
+        )
         return out
 
     def token_strings(self, bins: list[int]) -> list[str]:
@@ -117,16 +118,18 @@ def serialize_observation(obs: dict[str, Any], *, max_chars: int = 1400) -> str:
             if flat.size <= 32:
                 parts[key] = [round(float(x), 5) for x in flat]
             else:
-                parts[key] = {"shape": list(arr.shape), "mean": round(float(flat.mean()), 5),
-                              "std": round(float(flat.std()), 5)}
+                parts[key] = {
+                    "shape": list(arr.shape),
+                    "mean": round(float(flat.mean()), 5),
+                    "std": round(float(flat.std()), 5),
+                }
     text = json.dumps(parts, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     if len(text) > max_chars:
         text = text[: max_chars - 3] + "..."
     return text
 
 
-def build_stage3_prompt(*, task: str, robot_model: str, obs_text: str,
-                        action_dim: int, n_bins: int) -> str:
+def build_stage3_prompt(*, task: str, robot_model: str, obs_text: str, action_dim: int, n_bins: int) -> str:
     """Deterministic text prompt describing the robot-agnostic control step."""
     return (
         "You are a general robot-control policy. Select one discrete action bin per action "
@@ -180,8 +183,7 @@ class QwenDiscreteActorCritic:
         self.value_head.to(device)
 
     def parameters(self) -> list[Any]:
-        return [*self.policy_head.parameters(), *self.value_head.parameters(),
-                *trainable_parameters(self.model)]
+        return [*self.policy_head.parameters(), *self.value_head.parameters(), *trainable_parameters(self.model)]
 
     def to(self, device: Any) -> "QwenDiscreteActorCritic":
         self.policy_head.to(device)
@@ -191,8 +193,7 @@ class QwenDiscreteActorCritic:
     def encode(self, prompt_ids: Any, attention_mask: Any | None = None) -> Any:
         """Return last-token hidden state from the Qwen3.5 backbone."""
         torch, _ = _torch()
-        kwargs: dict[str, Any] = {"input_ids": prompt_ids, "output_hidden_states": True,
-                                  "use_cache": False}
+        kwargs: dict[str, Any] = {"input_ids": prompt_ids, "output_hidden_states": True, "use_cache": False}
         if attention_mask is not None:
             kwargs["attention_mask"] = attention_mask
         out = self.model(**kwargs)
@@ -219,8 +220,14 @@ class QwenDiscreteActorCritic:
         return logits, value
 
 
-def _policy_step(model_wrapper: QwenDiscreteActorCritic, prompt_ids: Any, attention: Any | None,
-                 *, deterministic: bool = False, generator: Any = None) -> dict[str, Any]:
+def _policy_step(
+    model_wrapper: QwenDiscreteActorCritic,
+    prompt_ids: Any,
+    attention: Any | None,
+    *,
+    deterministic: bool = False,
+    generator: Any = None,
+) -> dict[str, Any]:
     torch, _ = _torch()
     hidden = model_wrapper.encode(prompt_ids, attention)
     logits, value = model_wrapper.forward_heads(hidden)
@@ -252,34 +259,45 @@ class GeneralRLTrainer(StageTrainer):
 
     stage = "rl"
 
-    def __init__(self, config: GeneralRLConfig | dict[str, Any], *,
-                 model_loader: Callable[..., LoadedQwen35] | None = None,
-                 replay_samples: list[dict[str, Any]] | None = None,
-                 env_factory: Callable[..., Any] | None = None, **shared: Any):
+    def __init__(
+        self,
+        config: GeneralRLConfig | dict[str, Any],
+        *,
+        model_loader: Callable[..., LoadedQwen35] | None = None,
+        replay_samples: list[dict[str, Any]] | None = None,
+        env_factory: Callable[..., Any] | None = None,
+        **shared: Any,
+    ):
         super().__init__(config if isinstance(config, GeneralRLConfig) else GeneralRLConfig(**config), **shared)
         self.model_loader = model_loader or load_qwen35_model
         self.replay_samples = list(replay_samples or [])
         self.env_factory = env_factory
-        self.actor_critic: QwenDiscreteActorCritic | None = None
-        self.codec: TokenizedActionCodec | None = None
+        self.actor_critic: QwenDiscreteActorCritic = None  # type: ignore[assignment]  # built in fit()
+        self.codec: TokenizedActionCodec = None  # type: ignore[assignment]  # built in fit()
         self._action_dims: dict[str, int] = {}
         self.reference: ReferenceAdapter | None = None
-        self.reference_heads: dict[str, Any] | None = None
+        self.reference_heads: dict[str, Any] = {}
         self._episode = 0
         self._update = 0
 
     def _heads(self) -> dict[str, Any]:
-        return {name: {k: v.detach().cpu().clone() for k, v in getattr(self.actor_critic, name).state_dict().items()}
-                for name in ("policy_head", "value_head")}
+        return {
+            name: {k: v.detach().cpu().clone() for k, v in getattr(self.actor_critic, name).state_dict().items()}
+            for name in ("policy_head", "value_head")
+        }
 
     def _load_heads(self, heads: dict[str, Any]) -> None:
         for name, state in heads.items():
             getattr(self.actor_critic, name).load_state_dict(state)
 
     def _extra_state(self) -> dict[str, Any]:
-        return {"heads": self._heads(), "episode": self._episode, "update": self._update,
-                "reference": self.reference.state if self.reference else None,
-                "reference_heads": self.reference_heads}
+        return {
+            "heads": self._heads(),
+            "episode": self._episode,
+            "update": self._update,
+            "reference": self.reference.state if self.reference else None,
+            "reference_heads": self.reference_heads,
+        }
 
     def _load_extra_state(self, state: dict[str, Any]) -> None:
         self._load_heads(state["heads"])
@@ -307,8 +325,7 @@ class GeneralRLTrainer(StageTrainer):
         if robot_model != "rebot_b601_rs":
             ok, reason = is_model_available(robot_model)
             if not ok:
-                raise RLTrainingError("robot_unavailable",
-                                      f"Robot model {robot_model!r} is unavailable: {reason}")
+                raise RLTrainingError("robot_unavailable", f"Robot model {robot_model!r} is unavailable: {reason}")
         c.setdefault("action_mode", self.config.action_mode)
         c.setdefault("control_dt", self.config.control_dt)
         c.setdefault("max_episode_steps", self.config.max_episode_steps)
@@ -330,9 +347,11 @@ class GeneralRLTrainer(StageTrainer):
                     continue
             usable.append(dict(cfg))
         if not usable:
-            raise RLTrainingError("no_available_train_envs",
-                                  "No configured Stage-3 train environments are available.",
-                                  {"skipped": skipped})
+            raise RLTrainingError(
+                "no_available_train_envs",
+                "No configured Stage-3 train environments are available.",
+                {"skipped": skipped},
+            )
         return usable, skipped
 
     def _obs_prompt_ids(self, prompt: str, device: Any) -> tuple[Any, Any]:
@@ -341,7 +360,7 @@ class GeneralRLTrainer(StageTrainer):
         enc = self.loaded.tokenizer(prompt, add_special_tokens=False, return_tensors="pt")
         ids = enc["input_ids"]
         if ids.shape[1] > int(self.config.max_prompt_tokens):
-            ids = ids[:, -int(self.config.max_prompt_tokens):]
+            ids = ids[:, -int(self.config.max_prompt_tokens) :]
         attn = torch.ones_like(ids)
         return ids.to(device), attn.to(device)
 
@@ -349,11 +368,17 @@ class GeneralRLTrainer(StageTrainer):
         """Critic estimate for one observation."""
         import torch
 
-        prompt = build_stage3_prompt(task=task, robot_model=robot, obs_text=serialize_observation(obs),
-                                     action_dim=self.codec.action_dim, n_bins=self.codec.n_bins)
+        prompt = build_stage3_prompt(
+            task=task,
+            robot_model=robot,
+            obs_text=serialize_observation(obs),
+            action_dim=self.codec.action_dim,
+            n_bins=self.codec.n_bins,
+        )
         with torch.no_grad():
-            return float(_policy_step(self.actor_critic, *self._obs_prompt_ids(prompt, device),
-                                      deterministic=True)["value"])
+            return float(
+                _policy_step(self.actor_critic, *self._obs_prompt_ids(prompt, device), deterministic=True)["value"]
+            )
 
     def _add_replay_gradient(self, collator: Any, sample: dict[str, Any], device: Any) -> float:
         """Add the gradient of one Stage-1 sample so PPO does not erase the tool format."""
@@ -361,16 +386,18 @@ class GeneralRLTrainer(StageTrainer):
 
         from .stage_sft import _forward_loss
 
-        batch = {k: (v.to(device) if hasattr(v, "to") else v)
-                 for k, v in collator([sample]).items() if k != "_unlocated"}
+        batch = {
+            k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
+        }
         loss, _, _ = _forward_loss(self.loaded.model, batch)
         if not torch.isfinite(loss):
             raise RLTrainingError("replay_failed", "Stage-1 replay loss is not finite.")
         (self.config.replay_weight * loss).backward()
         return float(loss.detach())
 
-    def _evaluate_envs(self, env_configs: list[dict[str, Any]], *, episodes: int = 1,
-                       max_steps: int = 60, seed: int = 9000) -> dict[str, Any]:
+    def _evaluate_envs(
+        self, env_configs: list[dict[str, Any]], *, episodes: int = 1, max_steps: int = 60, seed: int = 9000
+    ) -> dict[str, Any]:
         import torch
 
         assert self.actor_critic is not None and self.codec is not None
@@ -396,9 +423,11 @@ class GeneralRLTrainer(StageTrainer):
                         steps = 0
                         for _ in range(int(max_steps)):
                             prompt = build_stage3_prompt(
-                                task=task, robot_model=robot,
+                                task=task,
+                                robot_model=robot,
                                 obs_text=serialize_observation(obs),
-                                action_dim=self.codec.action_dim, n_bins=self.codec.n_bins,
+                                action_dim=self.codec.action_dim,
+                                n_bins=self.codec.n_bins,
                             )
                             ids, attn = self._obs_prompt_ids(prompt, next(self.loaded.model.parameters()).device)
                             with torch.no_grad():
@@ -421,13 +450,16 @@ class GeneralRLTrainer(StageTrainer):
                         lengths.append(steps)
                         if not done:
                             successes.append(False)
-                    results.append({
-                        "config": dict(cfg), "available": True,
-                        "mean_reward": round(float(np.mean(rewards)), 4) if rewards else 0.0,
-                        "success_rate": round(sum(successes) / max(1, len(successes)), 4),
-                        "mean_length": round(float(np.mean(lengths)), 2) if lengths else 0.0,
-                        "episodes": int(episodes),
-                    })
+                    results.append(
+                        {
+                            "config": dict(cfg),
+                            "available": True,
+                            "mean_reward": round(float(np.mean(rewards)), 4) if rewards else 0.0,
+                            "success_rate": round(sum(successes) / max(1, len(successes)), 4),
+                            "mean_length": round(float(np.mean(lengths)), 2) if lengths else 0.0,
+                            "episodes": int(episodes),
+                        }
+                    )
                 finally:
                     try:
                         env.close()
@@ -447,9 +479,14 @@ class GeneralRLTrainer(StageTrainer):
             "requested_envs": len(env_configs),
         }
 
-    def fit(self, *, model_id: str = "Qwen/Qwen3.5-0.8B", revision: str | None = None,
-            existing_adapter_state: dict[str, Any] | None = None,
-            local_files_only: bool = False) -> dict[str, Any]:
+    def fit(
+        self,
+        *,
+        model_id: str = "Qwen/Qwen3.5-0.8B",
+        revision: str | None = None,
+        existing_adapter_state: dict[str, Any] | None = None,
+        local_files_only: bool = False,
+    ) -> dict[str, Any]:
         import torch
 
         seed = int(self.config.seed)
@@ -479,14 +516,21 @@ class GeneralRLTrainer(StageTrainer):
         self._action_dims = action_dims
         self.codec = TokenizedActionCodec(action_dim, n_bins=int(self.config.n_bins))
         self.loaded = self.model_loader(
-            model_id, revision, adapter_mode="lora", quantization="none",
-           
+            model_id,
+            revision,
+            adapter_mode="lora",
+            quantization="none",
             # No dropout: it would change the probability ratios between identical weights.
-            lora_rank=self.config.lora_rank, lora_alpha=self.config.lora_alpha, lora_dropout=0.0,
+            lora_rank=self.config.lora_rank,
+            lora_alpha=self.config.lora_alpha,
+            lora_dropout=0.0,
             include_vision=self.config.include_vision,
-            train_linear_attention=self.config.train_linear_attention, dtype="auto",
-            local_files_only=bool(local_files_only), gradient_checkpointing=True,
-            lora_seed=derive_seed(seed, "adapter_init"), existing_adapter_state=existing_adapter_state,
+            train_linear_attention=self.config.train_linear_attention,
+            dtype="auto",
+            local_files_only=bool(local_files_only),
+            gradient_checkpointing=True,
+            lora_seed=derive_seed(seed, "adapter_init"),
+            existing_adapter_state=existing_adapter_state,
         )
         seed_torch(seed, "rl")
         self.loaded.model.train()
@@ -494,15 +538,24 @@ class GeneralRLTrainer(StageTrainer):
         device = next(self.loaded.model.parameters()).device
         self.actor_critic.to(device)
         params = self.actor_critic.parameters()
-        self._optimizer = torch.optim.AdamW(params, lr=float(self.config.learning_rate),
-                                           weight_decay=float(self.config.weight_decay))
+        self._optimizer = torch.optim.AdamW(
+            params, lr=float(self.config.learning_rate), weight_decay=float(self.config.weight_decay)
+        )
         if self.config.kl_coef > 0:
             self.reference = ReferenceAdapter(self.loaded.model)
             self.reference_heads = self._heads()
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
-        collator = Qwen35LossMaskedCollator(self.loaded.processor, tokenizer=self.loaded.tokenizer,
-                                            max_length=self.config.replay_max_length, include_images=False) if self.replay_samples else None
+        collator = (
+            Qwen35LossMaskedCollator(
+                self.loaded.processor,
+                tokenizer=self.loaded.tokenizer,
+                max_length=self.config.replay_max_length,
+                include_images=False,
+            )
+            if self.replay_samples
+            else None
+        )
         envs = [self._make_env(c, seed=derive_seed(seed, "rl", "env", i)) for i, c in enumerate(train_configs)]
         env_cfg_for = train_configs
 
@@ -524,14 +577,25 @@ class GeneralRLTrainer(StageTrainer):
                 self._update += 1
                 sampler = torch.Generator().manual_seed(derive_seed(seed, "rl", "actions", self._update))
                 shuffler = torch.Generator().manual_seed(derive_seed(seed, "rl", "minibatches", self._update))
-                obs_list, act_list, old_logp_list, val_list, rew_list, done_list, raw_rewards = [], [], [], [], [], [], []
+                obs_list, act_list, old_logp_list, val_list, rew_list, done_list, raw_rewards = (
+                    [],
+                    [],
+                    [],
+                    [],
+                    [],
+                    [],
+                    [],
+                )
                 for _ in range(n_steps):
                     cfg = env_cfg_for[env_idx]
                     task = str(cfg.get("task", "reach"))
                     robot = str(cfg.get("robot_model", "rebot_b601_rs"))
                     prompt = build_stage3_prompt(
-                        task=task, robot_model=robot, obs_text=serialize_observation(obs),
-                        action_dim=self.codec.action_dim, n_bins=self.codec.n_bins,
+                        task=task,
+                        robot_model=robot,
+                        obs_text=serialize_observation(obs),
+                        action_dim=self.codec.action_dim,
+                        n_bins=self.codec.n_bins,
                     )
                     ids, attn = self._obs_prompt_ids(prompt, device)
                     with torch.no_grad():
@@ -566,8 +630,9 @@ class GeneralRLTrainer(StageTrainer):
                         env = envs[env_idx]
                 # Bootstrap value.
                 cfg = env_cfg_for[env_idx]
-                last_val = self._state_value(obs, str(cfg.get("task", "reach")),
-                                             str(cfg.get("robot_model", "rebot_b601_rs")), device)
+                last_val = self._state_value(
+                    obs, str(cfg.get("task", "reach")), str(cfg.get("robot_model", "rebot_b601_rs")), device
+                )
                 # GAE
                 adv = np.zeros(n_steps, dtype=np.float32)
                 last_gae = 0.0
@@ -606,12 +671,15 @@ class GeneralRLTrainer(StageTrainer):
                 grad_norm = 0.0
                 n_batches = 0
                 replay_loss_val = 0.0
-                replay_due = bool(collator is not None and self.config.replay_weight > 0
-                                  and self._update % max(1, self.config.replay_every) == 0)
+                replay_due = bool(
+                    collator is not None
+                    and self.config.replay_weight > 0
+                    and self._update % max(1, self.config.replay_every) == 0
+                )
                 for epoch in range(max(1, int(self.config.epochs))):
                     perm = torch.randperm(n_steps, generator=shuffler)
                     for start in range(0, n_steps, max(1, int(self.config.minibatch_size))):
-                        idxs = perm[start:start + max(1, int(self.config.minibatch_size))].tolist()
+                        idxs = perm[start : start + max(1, int(self.config.minibatch_size))].tolist()
                         self._optimizer.zero_grad(set_to_none=True)
                         for idx in idxs:
                             ids_cpu, attn_cpu = obs_list[idx]
@@ -633,9 +701,12 @@ class GeneralRLTrainer(StageTrainer):
                                 ref_logits = ref_logits_all[idx].to(device)
                                 ref_dist = torch.distributions.Categorical(logits=ref_logits)
                                 kl_val = torch.distributions.kl_divergence(dist, ref_dist).sum()
-                            loss_i = (pg_loss + self.config.value_coef * value_loss
-                                      + self.config.kl_coef * kl_val
-                                      - self.config.entropy_coef * ent)
+                            loss_i = (
+                                pg_loss
+                                + self.config.value_coef * value_loss
+                                + self.config.kl_coef * kl_val
+                                - self.config.entropy_coef * ent
+                            )
                             (loss_i / len(idxs)).backward()
                             total_loss += float(loss_i.detach().cpu().item())
                             total_kl += float(kl_val.detach().cpu().item())
@@ -659,24 +730,38 @@ class GeneralRLTrainer(StageTrainer):
                 grad_hist.append(grad_norm)
                 lr_hist.append(float(self.config.learning_rate))
                 entry = {
-                    "step": self.global_step, "mean_reward": round(mean_reward, 4),
-                    "mean_kl": round(mean_kl, 5), "mean_entropy": round(mean_ent, 5),
+                    "step": self.global_step,
+                    "mean_reward": round(mean_reward, 4),
+                    "mean_kl": round(mean_kl, 5),
+                    "mean_entropy": round(mean_ent, 5),
                     "loss": round(total_loss / max(1, n_batches), 5),
-                    "replay_loss": round(replay_loss_val, 5), "grad_norm": grad_norm,
+                    "replay_loss": round(replay_loss_val, 5),
+                    "grad_norm": grad_norm,
                     "episodes_completed": len(rewards_hist),
                     "elapsed_s": round(time.time() - started, 2),
                 }
                 self.history.append(entry)
                 if self.global_step % max(1, int(self.config.log_every)) == 0:
-                    print(f"[RL] step {self.global_step}/{total_steps} reward={mean_reward:.3f} "
-                          f"kl={mean_kl:.4f} ent={mean_ent:.3f}")
+                    print(
+                        f"[RL] step {self.global_step}/{total_steps} reward={mean_reward:.3f} "
+                        f"kl={mean_kl:.4f} ent={mean_ent:.3f}"
+                    )
                 if self.global_step % max(1, int(self.config.eval_every)) == 0:
                     eval_envs = list(self.config.eval_envs or train_configs)
-                    metrics = self._evaluate_envs(eval_envs, episodes=1, max_steps=self.config.max_episode_steps,
-                                                  seed=derive_seed(seed, "rl", "eval"))
+                    metrics = self._evaluate_envs(
+                        eval_envs,
+                        episodes=1,
+                        max_steps=self.config.max_episode_steps,
+                        seed=derive_seed(seed, "rl", "eval"),
+                    )
                     metrics["training_stability"] = training_stability_metrics(
-                        losses=losses_hist, kl_values=kl_hist, entropy_values=ent_hist,
-                        reward_values=rewards_hist, grad_norms=grad_hist, lr_values=lr_hist)
+                        losses=losses_hist,
+                        kl_values=kl_hist,
+                        entropy_values=ent_hist,
+                        reward_values=rewards_hist,
+                        grad_norms=grad_hist,
+                        lr_values=lr_hist,
+                    )
                     if self.eval_cases:
                         text = self._evaluate_text(48, 64)
                         # Top level, so the gate notices when PPO damages language or tool calls.
@@ -696,9 +781,12 @@ class GeneralRLTrainer(StageTrainer):
             "config": self.config.to_dict(),
             "experiment_fingerprint": experiment_fingerprint(self.config.to_dict()),
             "model": self.loaded.summary(),
-            "action_codec": {"action_dim": self.codec.action_dim, "n_bins": self.codec.n_bins,
-                             "bin_tokens": self.codec.bin_tokens,
-                             "centers": [float(x) for x in self.codec.centers]},
+            "action_codec": {
+                "action_dim": self.codec.action_dim,
+                "n_bins": self.codec.n_bins,
+                "bin_tokens": self.codec.bin_tokens,
+                "centers": [float(x) for x in self.codec.centers],
+            },
             "skipped_train_envs": skipped,
             "global_step": self.global_step,
             "stopped_early": self.stopped_early,
@@ -706,8 +794,13 @@ class GeneralRLTrainer(StageTrainer):
             "best_metric": self.best_metric,
             "final_checkpoint": str(final_ckpt),
             "stability": training_stability_metrics(
-                losses=losses_hist, kl_values=kl_hist, entropy_values=ent_hist,
-                reward_values=rewards_hist, grad_norms=grad_hist, lr_values=lr_hist),
+                losses=losses_hist,
+                kl_values=kl_hist,
+                entropy_values=ent_hist,
+                reward_values=rewards_hist,
+                grad_norms=grad_hist,
+                lr_values=lr_hist,
+            ),
             "history": self.history,
             "elapsed_s": round(time.time() - started, 2),
         }

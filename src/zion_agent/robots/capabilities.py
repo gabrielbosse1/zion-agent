@@ -98,8 +98,12 @@ class RobotCapabilities:
         lines = [
             f"Robot: {self.name} ({self.robot_id}, kind={self.kind}, model={self.model})",
             f"Joints ({self.arm_dof} arm + gripper={self.gripper_joint or 'none'}): "
-            + ", ".join(f"{j} [{self.joints[j]['limit_deg'][0]:.0f},{self.joints[j]['limit_deg'][1]:.0f}]deg"
-                        if j in self.joints else j for j in self.joint_names),
+            + ", ".join(
+                f"{j} [{self.joints[j]['limit_deg'][0]:.0f},{self.joints[j]['limit_deg'][1]:.0f}]deg"
+                if j in self.joints
+                else j
+                for j in self.joint_names
+            ),
             f"Control modes: {modes}; cartesian={self.supports_cartesian}; "
             f"collision_checking={self.supports_collision_checking}; force={self.force_source}",
         ]

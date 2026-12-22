@@ -35,9 +35,15 @@ class FakeTokenizer:
         for m in messages:
             lines.append(f"<|im_start|>{m['role']}\n{m.get('content', '')}")
             for c in m.get("tool_calls") or []:
-                lines.append("<tool_call>\n" + json.dumps(
-                    {"name": c.get("name"), "arguments": c.get("arguments")},
-                    ensure_ascii=False, separators=(",", ":")) + "\n</tool_call>")
+                lines.append(
+                    "<tool_call>\n"
+                    + json.dumps(
+                        {"name": c.get("name"), "arguments": c.get("arguments")},
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    )
+                    + "\n</tool_call>"
+                )
             lines.append("<|im_end|>")
         return "\n".join(lines)
 
@@ -60,14 +66,27 @@ def _messages(calls_a, calls_b=None, content_a="Plan: observe then act."):
         {"role": "assistant", "content": content_a, "tool_calls": calls_a},
     ]
     for c in calls_a:
-        msgs.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
-                     "content": json.dumps({"ok": c.get("ok", True), "tool": c["name"],
-                                            "data": c.get("data", {}), "error": c.get("error")})})
+        msgs.append(
+            {
+                "role": "tool",
+                "tool_call_id": c["id"],
+                "name": c["name"],
+                "content": json.dumps(
+                    {"ok": c.get("ok", True), "tool": c["name"], "data": c.get("data", {}), "error": c.get("error")}
+                ),
+            }
+        )
     if calls_b is not None:
         msgs.append({"role": "assistant", "content": "Plan: recover.", "tool_calls": calls_b})
         for c in calls_b:
-            msgs.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
-                         "content": json.dumps({"ok": c.get("ok", True), "data": c.get("data", {})})})
+            msgs.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": c["id"],
+                    "name": c["name"],
+                    "content": json.dumps({"ok": c.get("ok", True), "data": c.get("data", {})}),
+                }
+            )
     msgs.append({"role": "assistant", "content": "Done with verified evidence."})
     return msgs
 
@@ -106,8 +125,7 @@ def test_loss_mask_contract_only_tool_call_tokens_and_recovery_masking():
     assert first["train_tool_call_ids"] == [] and first["masked_tool_call_ids"] == ["bad1"]
     second = next(a for a in ann_r if a["train_tool_call_ids"] == ["ok1"])
     assert second["train"] is True
-    tok_r = tokenize_with_loss_mask(rec_msgs, FakeTokenizer(), label="recovery",
-                                    masked_tool_call_ids=["bad1"])
+    tok_r = tokenize_with_loss_mask(rec_msgs, FakeTokenizer(), label="recovery", masked_tool_call_ids=["bad1"])
     assert tok_r["unlocated_train_calls"] == []
     # Tokens containing the bad coordinate must not be trainable; good call args are.
     toks_r = [m.group(0) for m in re.finditer(r"\S+", tok_r["text"])]
@@ -132,18 +150,20 @@ def test_loss_mask_contract_only_tool_call_tokens_and_recovery_masking():
 def test_build_sft_sample_refuses_unverified_and_strips_privileged_fields():
     good = {"id": "c1", "name": "get_robot_state", "arguments": {}}
     session = {
-        "session_id": "pov_test", "objective": "grasp cube",
-        "messages": _messages([good]), "tools": [], "system_prompt": "SYS",
+        "session_id": "pov_test",
+        "objective": "grasp cube",
+        "messages": _messages([good]),
+        "tools": [],
+        "system_prompt": "SYS",
     }
     ver = {"outcome": "success", "verified": True, "checks": []}
     with pytest.raises(TrainingContractError):
-        build_sft_sample(session, label="one_shot",
-                         verification={"outcome": "failure", "verified": True})
+        build_sft_sample(session, label="one_shot", verification={"outcome": "failure", "verified": True})
     with pytest.raises(TrainingContractError):
-        build_sft_sample(session, label="one_shot",
-                         verification={"outcome": "success", "verified": False})
-    row = build_sft_sample(session, label="one_shot", verification=ver,
-                           scenario={"task_id": "t1", "scene_id": "pick_place"})
+        build_sft_sample(session, label="one_shot", verification={"outcome": "success", "verified": False})
+    row = build_sft_sample(
+        session, label="one_shot", verification=ver, scenario={"task_id": "t1", "scene_id": "pick_place"}
+    )
     assert row["schema"] == "zion_agent.tool_sft_sample.v1"
     assert row["metadata"]["suitable_for_training"] is False  # default requires explicit approval
     assert validate_sft_row(row) == []
@@ -157,21 +177,28 @@ def test_build_sft_sample_refuses_unverified_and_strips_privileged_fields():
 def test_build_sft_sample_prepends_system_prompt_when_session_messages_omit_it():
     good = {"id": "c1", "name": "get_robot_state", "arguments": {}}
     session = {
-        "session_id": "pov_real_shape", "objective": "grasp cube",
+        "session_id": "pov_real_shape",
+        "objective": "grasp cube",
         "system_prompt": "SYSTEM_PROMPT_MUST_BE_MASKED",
         "messages": [
             {"role": "user", "content": "Objective: grasp cube"},
-            {"role": "assistant", "content": "Thinking: check state.",
-             "tool_calls": [good]},
-            {"role": "tool", "tool_call_id": "c1", "name": "get_robot_state",
-             "content": json.dumps({"ok": True, "data": {}})},
+            {"role": "assistant", "content": "Thinking: check state.", "tool_calls": [good]},
+            {
+                "role": "tool",
+                "tool_call_id": "c1",
+                "name": "get_robot_state",
+                "content": json.dumps({"ok": True, "data": {}}),
+            },
             {"role": "assistant", "content": "done"},
         ],
         "tools": [],
     }
-    row = build_sft_sample(session, label="one_shot", verification={
-        "outcome": "success", "verified": True, "checks": []},
-        allow_short_think=True)
+    row = build_sft_sample(
+        session,
+        label="one_shot",
+        verification={"outcome": "success", "verified": True, "checks": []},
+        allow_short_think=True,
+    )
     assert row["messages"][0] == {"role": "system", "content": "SYSTEM_PROMPT_MUST_BE_MASKED"}
     assert row["loss_masks"][0]["role"] == "system" and row["loss_masks"][0]["train"] is False
     # message indices in images/annotations are aligned after prepending
@@ -183,21 +210,30 @@ def test_build_sft_sample_prepends_system_prompt_when_session_messages_omit_it()
 
 def test_lora_target_module_resolution():
     names = [
-        "model.layers.0.self_attn.q_proj", "model.layers.0.self_attn.k_proj",
-        "model.layers.0.self_attn.v_proj", "model.layers.0.self_attn.o_proj",
-        "model.layers.0.mlp.gate_proj", "model.layers.0.mlp.up_proj",
+        "model.layers.0.self_attn.q_proj",
+        "model.layers.0.self_attn.k_proj",
+        "model.layers.0.self_attn.v_proj",
+        "model.layers.0.self_attn.o_proj",
+        "model.layers.0.mlp.gate_proj",
+        "model.layers.0.mlp.up_proj",
         "model.layers.0.mlp.down_proj",
-        "model.layers.1.linear_attn.in_proj_qkv", "model.layers.1.linear_attn.in_proj_z",
-        "model.layers.1.linear_attn.in_proj_b", "model.layers.1.linear_attn.in_proj_a",
-        "model.layers.1.linear_attn.out_proj", "model.layers.1.linear_attn.conv1d",
-        "visual.blocks.0.attn.qkv", "visual.blocks.0.attn.proj",
-        "visual.blocks.0.mlp.fc1", "visual.blocks.0.mlp.fc2",
-        "visual.merger.mlp.0", "visual.merger.mlp.2",
-        "model.layers.0.input_layernorm", "visual.blocks.0.norm1",
+        "model.layers.1.linear_attn.in_proj_qkv",
+        "model.layers.1.linear_attn.in_proj_z",
+        "model.layers.1.linear_attn.in_proj_b",
+        "model.layers.1.linear_attn.in_proj_a",
+        "model.layers.1.linear_attn.out_proj",
+        "model.layers.1.linear_attn.conv1d",
+        "visual.blocks.0.attn.qkv",
+        "visual.blocks.0.attn.proj",
+        "visual.blocks.0.mlp.fc1",
+        "visual.blocks.0.mlp.fc2",
+        "visual.merger.mlp.0",
+        "visual.merger.mlp.2",
+        "model.layers.0.input_layernorm",
+        "visual.blocks.0.norm1",
     ]
     res = resolve_lora_targets(names, include_vision=True)
-    assert set(res["language"]) >= {
-        "model.layers.0.self_attn.q_proj", "model.layers.0.mlp.down_proj"}
+    assert set(res["language"]) >= {"model.layers.0.self_attn.q_proj", "model.layers.0.mlp.down_proj"}
     assert "model.layers.1.linear_attn.in_proj_qkv" in res["linear_attention"]
     assert "model.layers.1.linear_attn.out_proj" in res["linear_attention"]
     assert "visual.blocks.0.attn.qkv" in res["vision"]
@@ -215,9 +251,12 @@ def test_grpo_rewards_and_advantages_are_verification_backed():
         {"name": "verify_grasp", "arguments": {}, "ok": True, "result": {"data": {"confirmed": True}}},
     ]
     good = compute_grpo_rewards(
-        tool_trace=trace, verification={"outcome": "success", "verified": True},
+        tool_trace=trace,
+        verification={"outcome": "success", "verified": True},
         telemetry={"contact_force_n": 2.0, "damage": {"damaged": False}, "overload": False},
-        thinking_text="Plan: observe POV, verify external view, then grasp.", label="one_shot")
+        thinking_text="Plan: observe POV, verify external view, then grasp.",
+        label="one_shot",
+    )
     assert good["rewards"]["task_success"] == 1.0
     assert good["rewards"]["independent_verification"] == 1.0
     assert good["rewards"]["safety"] == 1.0
@@ -225,29 +264,36 @@ def test_grpo_rewards_and_advantages_are_verification_backed():
     assert good["total"] > 0
     # Unverified success claim gets no task/verification reward.
     self_claim = compute_grpo_rewards(
-        tool_trace=trace, verification={"outcome": "failure", "verified": False},
-        telemetry={"damage": {"damaged": False}})
+        tool_trace=trace,
+        verification={"outcome": "failure", "verified": False},
+        telemetry={"damage": {"damaged": False}},
+    )
     assert self_claim["rewards"]["task_success"] == 0.0
     assert self_claim["rewards"]["independent_verification"] == 0.0
     assert self_claim["total"] < good["total"]
     # Damage/overload penalised.
     damaged = compute_grpo_rewards(
-        tool_trace=trace, verification={"outcome": "success", "verified": True},
-        telemetry={"contact_force_n": 60.0, "damage": {"damaged": True}, "overload": True})
+        tool_trace=trace,
+        verification={"outcome": "success", "verified": True},
+        telemetry={"contact_force_n": 60.0, "damage": {"damaged": True}, "overload": True},
+    )
     assert damaged["rewards"]["safety"] == -1.0
     assert damaged["total"] < good["total"]
     # Invalid schema call lowers schema validity.
     invalid = compute_grpo_rewards(
-        tool_trace=[{"name": "move_to_pose", "arguments": {}, "ok": False,
-                     "error": {"code": "invalid_arguments"}}],
-        verification={"outcome": "failure", "verified": False})
+        tool_trace=[{"name": "move_to_pose", "arguments": {}, "ok": False, "error": {"code": "invalid_arguments"}}],
+        verification={"outcome": "failure", "verified": False},
+    )
     assert invalid["rewards"]["tool_schema_validity"] == 0.0
     rec = compute_grpo_rewards(
-        tool_trace=[{"name": "move_to_pose", "arguments": {}, "ok": False},
-                    {"name": "get_image", "arguments": {"camera": "cam_oblique"}, "ok": True},
-                    {"name": "verify_grasp", "arguments": {}, "ok": True,
-                     "result": {"data": {"confirmed": True}}}],
-        verification={"outcome": "success", "verified": True}, label="recovery")
+        tool_trace=[
+            {"name": "move_to_pose", "arguments": {}, "ok": False},
+            {"name": "get_image", "arguments": {"camera": "cam_oblique"}, "ok": True},
+            {"name": "verify_grasp", "arguments": {}, "ok": True, "result": {"data": {"confirmed": True}}},
+        ],
+        verification={"outcome": "success", "verified": True},
+        label="recovery",
+    )
     assert rec["rewards"]["recovery_adaptation"] == 1.0
     adv = compute_grpo_group_advantages([{"total": 1.0}, {"total": 0.0}, {"total": -1.0}])
     assert round(sum(r["advantage"] for r in adv), 6) == 0.0
@@ -260,6 +306,7 @@ def test_task_scene_robot_excludes_allow_shoulder_pan_motion(tmp_path):
     pytest.importorskip("mujoco")
     from zion_agent.app import HarnessApp
     from zion_agent.config import AppConfig
+
     cfg = AppConfig()
     cfg.robot = "sim://rebot_b601_rs/pcb_snap_case"
     cfg.storage.data_dir = str(tmp_path / "data")
@@ -277,5 +324,3 @@ def test_task_scene_robot_excludes_allow_shoulder_pan_motion(tmp_path):
         assert abs(app.robot.get_state().joint_positions_deg["shoulder_pan"] - 20.0) < 1.0
     finally:
         app.shutdown()
-
-

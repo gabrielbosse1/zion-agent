@@ -78,10 +78,14 @@ class FallbackColorSegmenter(SegmentationProvider):
 
     def status(self) -> ProviderStatus:
         return ProviderStatus(
-            name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            available=True, loaded=True,
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            available=True,
+            loaded=True,
             reason="Explicitly selected fallback. NOT SAM 3.1: no semantic/text-prompt recognition.",
-            memory_mb_estimate=0.0, last_latency_ms=self._last_latency_ms,
+            memory_mb_estimate=0.0,
+            last_latency_ms=self._last_latency_ms,
             details={"note": FALLBACK_NOTE, "is_sam31": False},
         )
 
@@ -127,9 +131,9 @@ class FallbackColorSegmenter(SegmentationProvider):
         instances: list[SegmentationInstance] = []
         for i, reg in enumerate(regions[:limit]):
             mask_small = reg["mask"]
-            mask_full = np.asarray(
-                Image.fromarray(mask_small.astype(np.uint8) * 255).resize((w, h), Image.NEAREST)
-            ) > 127
+            mask_full = (
+                np.asarray(Image.fromarray(mask_small.astype(np.uint8) * 255).resize((w, h), Image.NEAREST)) > 127
+            )
             if not mask_full.any():
                 continue
             ys, xs = np.nonzero(mask_full)
@@ -148,9 +152,14 @@ class FallbackColorSegmenter(SegmentationProvider):
         latency = (time.perf_counter() - t0) * 1000.0
         self._last_latency_ms = round(latency, 2)
         return SegmentationResponse(
-            provider=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            prompts=prompt_list, instances=instances, latency_ms=latency,
-            image_width=w, image_height=h,
+            provider=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            prompts=prompt_list,
+            instances=instances,
+            latency_ms=latency,
+            image_width=w,
+            image_height=h,
             note=FALLBACK_NOTE + "  Score = region area fraction; prompts ignored.",
         )
 

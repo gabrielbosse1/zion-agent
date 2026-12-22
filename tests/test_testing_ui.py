@@ -72,14 +72,28 @@ def test_testing_view_manual_pov_tool_call_observation_and_dataset(testing_ui, q
     Image.fromarray(rgb, mode="RGB").save(img_path, format="JPEG")
     mask = np.zeros((40, 60), dtype=bool)
     mask[10:25, 20:45] = True
-    app.testing.observations.register(tv.current_session_id, {
-        "observation_id": "obs_ui", "tool": "localize_object", "kind": "segmentation_overlay",
-        "result_data": {
-            "camera": "overhead", "provider": "test-double", "source_image_path": str(img_path),
-            "instances": [{"id": 0, "label": "green patch", "score": 0.9, "bbox_xyxy": [20, 10, 45, 25],
-                           "mask_rle": rle_encode(mask)}],
+    app.testing.observations.register(
+        tv.current_session_id,
+        {
+            "observation_id": "obs_ui",
+            "tool": "localize_object",
+            "kind": "segmentation_overlay",
+            "result_data": {
+                "camera": "overhead",
+                "provider": "test-double",
+                "source_image_path": str(img_path),
+                "instances": [
+                    {
+                        "id": 0,
+                        "label": "green patch",
+                        "score": 0.9,
+                        "bbox_xyxy": [20, 10, 45, 25],
+                        "mask_rle": rle_encode(mask),
+                    }
+                ],
+            },
         },
-    })
+    )
     tv.refresh_observations()
     qtbot.waitUntil(lambda: tv.obs_combo.count() >= 1, timeout=3000)
     idx = tv.obs_combo.findData("obs_ui")
@@ -116,5 +130,6 @@ def test_testing_view_manual_pov_tool_call_observation_and_dataset(testing_ui, q
     tv.reject_btn.click()
     qtbot.waitUntil(lambda: "rejected" in tv.ds_status.text(), timeout=3000)
     from zion_agent.testing import list_scenarios
+
     assert any(s["id"] == "fold_cloth" and s["available"] is False for s in list_scenarios())
     assert tv.tabs.count() == 6

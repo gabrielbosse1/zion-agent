@@ -141,8 +141,16 @@ class GRPOConfig(_Settings):
 
     max_steps: int = 20
     group_size: int = 4
-    tasks: list[str] = field(default_factory=lambda: [
-        "pick_place", "sorting", "upgrade_pc_cpu", "upgrade_eu_plug", "upgrade_net_patch", "flat_phone_grasp"])
+    tasks: list[str] = field(
+        default_factory=lambda: [
+            "pick_place",
+            "sorting",
+            "upgrade_pc_cpu",
+            "upgrade_eu_plug",
+            "upgrade_net_patch",
+            "flat_phone_grasp",
+        ]
+    )
     robots: list[str] = field(default_factory=lambda: ["rebot_b601_rs"])
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     max_turns: int = 24
@@ -188,8 +196,10 @@ class GRPOConfig(_Settings):
 
 
 def _default_rl_envs() -> list[dict[str, Any]]:
-    return [{"task": "reach", "robot_model": "rebot_b601_rs"},
-            {"task": "reach_sorting", "robot_model": "rebot_b601_rs"}]
+    return [
+        {"task": "reach", "robot_model": "rebot_b601_rs"},
+        {"task": "reach_sorting", "robot_model": "rebot_b601_rs"},
+    ]
 
 
 @dataclass
@@ -236,8 +246,10 @@ class GeneralRLConfig(_Settings):
 
     def __post_init__(self) -> None:
         for name in ("save_every", "eval_every"):
-            _require(getattr(self, name) % self.rollout_steps == 0,
-                     f"rl.{name} must be a multiple of rl.rollout_steps, or it never triggers")
+            _require(
+                getattr(self, name) % self.rollout_steps == 0,
+                f"rl.{name} must be a multiple of rl.rollout_steps, or it never triggers",
+            )
 
 
 @dataclass
@@ -258,15 +270,24 @@ class TrainingConfig(_Settings):
 
     def __post_init__(self) -> None:
         order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
-        _require(bool(self.stages) and self.stages == order, "stages must be a non-empty subset of sft, grpo, rl in that order")
+        _require(
+            bool(self.stages) and self.stages == order,
+            "stages must be a non-empty subset of sft, grpo, rl in that order",
+        )
 
     def stage(self, name: str, **run_values: Any) -> Any:
         """Return the settings of one stage with every internal field filled in."""
         source = getattr(self, name)
-        shared = {**self.model.to_dict(), "seed": self.seed, "output_dir": f"{self.output_dir}/{name}",
-                  "regression_thresholds": self.eval.regression_thresholds, "max_eval_cases": self.eval.max_cases,
-                  "eval_max_new_tokens": self.eval.max_new_tokens, "include_images": self.data.include_images,
-                  **run_values}
+        shared = {
+            **self.model.to_dict(),
+            "seed": self.seed,
+            "output_dir": f"{self.output_dir}/{name}",
+            "regression_thresholds": self.eval.regression_thresholds,
+            "max_eval_cases": self.eval.max_cases,
+            "eval_max_new_tokens": self.eval.max_new_tokens,
+            "include_images": self.data.include_images,
+            **run_values,
+        }
         # Every other field was validated when the configuration was loaded.
         known = {f.name for f in fields(source) if f.metadata.get("level") == "internal"}
         return type(source)(**{**source.to_dict(), **{k: v for k, v in shared.items() if k in known}})

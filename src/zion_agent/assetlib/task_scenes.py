@@ -28,23 +28,38 @@ from pathlib import Path
 from typing import Any
 
 from . import catalog
+from . import compliance as COMPLIANCE
 from . import lighting as L
+from . import reachability as REACH
 from . import rooms as R
 from . import scenes as S
-from . import task_library as TL
-from . import reachability as REACH
-from . import compliance as COMPLIANCE
 from . import task_affordances as AFF
+from . import task_library as TL
 
 TASK_SCENE_GENERATOR_VERSION = "1.0.0"
 TASK_SCENE_PARAMS_SCHEMA = "zion_agent.task_scene_params.v1"
 
 _DISTRACTOR_POOL = [
-    "block_cube_blue", "block_cube_red", "block_cube_green", "block_cube_yellow",
-    "screw_m3", "screw_m4", "cable_tie_pack", "parts_tray_small",
-    "pencil_wood", "marker_pen", "sponge_scrub", "coin_stack", "key_ring",
-    "battery_aa", "notebook_small", "peg_plastic", "cylinder_wood",
-    "ball_plastic_blue", "ball_plastic_red", "snack_bar_wrapped",
+    "block_cube_blue",
+    "block_cube_red",
+    "block_cube_green",
+    "block_cube_yellow",
+    "screw_m3",
+    "screw_m4",
+    "cable_tie_pack",
+    "parts_tray_small",
+    "pencil_wood",
+    "marker_pen",
+    "sponge_scrub",
+    "coin_stack",
+    "key_ring",
+    "battery_aa",
+    "notebook_small",
+    "peg_plastic",
+    "cylinder_wood",
+    "ball_plastic_blue",
+    "ball_plastic_red",
+    "snack_bar_wrapped",
 ]
 
 
@@ -56,18 +71,19 @@ def _quat_yaw(deg: float) -> str:
 def _quat_mul(a: list[float], b: list[float]) -> list[float]:
     w1, x1, y1, z1 = a
     w2, x2, y2, z2 = b
-    return [w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
-            w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
-            w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
-            w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2]
+    return [
+        w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2,
+        w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+        w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+        w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2,
+    ]
 
 
 def _rot2(x: float, y: float, deg: float) -> tuple[float, float]:
     return S._rot2(x, y, deg)
 
 
-def _apply_task_staging_plugin(task_id: str, fixtures: list[dict[str, Any]],
-                               objects: list[dict[str, Any]]) -> None:
+def _apply_task_staging_plugin(task_id: str, fixtures: list[dict[str, Any]], objects: list[dict[str, Any]]) -> None:
     """Apply an optional task-local staging override module (mutates records)."""
     if not task_id:
         return
@@ -86,19 +102,26 @@ def _apply_task_staging_plugin(task_id: str, fixtures: list[dict[str, Any]],
 
 def _aabb_half(dx: float, dy: float, yaw: float) -> tuple[float, float]:
     a = math.radians(yaw)
-    return (0.5 * (dx * abs(math.cos(a)) + dy * abs(math.sin(a))),
-            0.5 * (dx * abs(math.sin(a)) + dy * abs(math.cos(a))))
+    return (
+        0.5 * (dx * abs(math.cos(a)) + dy * abs(math.sin(a))),
+        0.5 * (dx * abs(math.sin(a)) + dy * abs(math.cos(a))),
+    )
 
 
 def _overlaps(a: dict[str, Any], b: dict[str, Any], gap: float) -> bool:
-    return (abs(a["lx"] - b["lx"]) < a["hx"] + b["hx"] + gap and
-            abs(a["ly"] - b["ly"]) < a["hy"] + b["hy"] + gap)
+    return abs(a["lx"] - b["lx"]) < a["hx"] + b["hx"] + gap and abs(a["ly"] - b["ly"]) < a["hy"] + b["hy"] + gap
 
 
-def _pack_items(table_id: str, L: float, W: float, items: list[dict[str, Any]],
-                rng: random.Random, margin: float = 0.022,
-                gap: float = 0.012,
-                reach_mounts: list[dict[str, Any]] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def _pack_items(
+    table_id: str,
+    L: float,
+    W: float,
+    items: list[dict[str, Any]],
+    rng: random.Random,
+    margin: float = 0.022,
+    gap: float = 0.012,
+    reach_mounts: list[dict[str, Any]] | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Place items on a rectangular tabletop with AABB separation and reach checks.
 
     ``items`` entries have ``asset_id``, ``dims`` (dx, dy, dz), ``static``,
@@ -129,8 +152,9 @@ def _pack_items(table_id: str, L: float, W: float, items: list[dict[str, Any]],
             return True
         return REACH.point_reachable(lx, ly, mounts, allowed)
 
-    def valid(lx: float, ly: float, hx: float, hy: float, allowed: list[str] | None = None,
-              is_fixture: bool = False) -> bool:
+    def valid(
+        lx: float, ly: float, hx: float, hy: float, allowed: list[str] | None = None, is_fixture: bool = False
+    ) -> bool:
         if abs(lx) + hx > L / 2.0 - margin or abs(ly) + hy > W_eff / 2.0 - margin:
             return False
         if mounts:
@@ -148,8 +172,10 @@ def _pack_items(table_id: str, L: float, W: float, items: list[dict[str, Any]],
                 return False
         return True
 
-    order = sorted(range(len(items)), key=lambda i: (0 if items[i].get("static") else 1,
-                                                     -(items[i]["dims"][0] * items[i]["dims"][1]), i))
+    order = sorted(
+        range(len(items)),
+        key=lambda i: (0 if items[i].get("static") else 1, -(items[i]["dims"][0] * items[i]["dims"][1]), i),
+    )
     results: dict[int, dict[str, Any]] = {}
     attempts = 0
     for idx in order:
@@ -220,23 +246,33 @@ def _pack_items(table_id: str, L: float, W: float, items: list[dict[str, Any]],
                 if found:
                     break
         if found is None:
-            results[idx] = dict(it, placed=False, lx=0.0, ly=0.0, yaw=0.0,
-                                hx=_aabb_half(dx, dy, 0.0)[0],
-                                hy=_aabb_half(dx, dy, 0.0)[1])
+            results[idx] = dict(
+                it, placed=False, lx=0.0, ly=0.0, yaw=0.0, hx=_aabb_half(dx, dy, 0.0)[0], hy=_aabb_half(dx, dy, 0.0)[1]
+            )
             continue
         lx, ly = found["lx"], found["ly"]
         arm_id = REACH.nearest_arm(lx, ly, mounts, allowed) if mounts else "main"
-        rec = dict(it, placed=True, lx=round(lx, 4), ly=round(ly, 4),
-                   yaw=round(found["yaw"], 2), hx=found["hx"], hy=found["hy"],
-                   arm_id=arm_id)
+        rec = dict(
+            it,
+            placed=True,
+            lx=round(lx, 4),
+            ly=round(ly, 4),
+            yaw=round(found["yaw"], 2),
+            hx=found["hx"],
+            hy=found["hy"],
+            arm_id=arm_id,
+        )
         if allowed:
             rec["allowed_arms"] = allowed
             rec["assigned_arm"] = arm_id
         placed.append(found)
         results[idx] = rec
     out = [results[i] for i in range(len(items))]
-    stats = {"attempts": attempts, "placed": sum(1 for r in out if r["placed"]),
-             "unplaced": [r["asset_id"] for r in out if not r["placed"]]}
+    stats = {
+        "attempts": attempts,
+        "placed": sum(1 for r in out if r["placed"]),
+        "unplaced": [r["asset_id"] for r in out if not r["placed"]],
+    }
     out_meta = {"placements": out, "stats": stats}
     return out, out_meta
 
@@ -247,9 +283,13 @@ def _object_entry(asset_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
     return e, meta
 
 
-def sample_task_scene_params(task: dict[str, Any], variation_index: int,
-                             base_seed: int, scene_id: str | None = None,
-                             n_distractors: int | None = None) -> dict[str, Any]:
+def sample_task_scene_params(
+    task: dict[str, Any],
+    variation_index: int,
+    base_seed: int,
+    scene_id: str | None = None,
+    n_distractors: int | None = None,
+) -> dict[str, Any]:
     """Deterministically sample one scene variation for ``task``.
 
     ``variation_index`` is 0-based.  The returned dict fully specifies room,
@@ -269,7 +309,11 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         style = "lab_room"
     floor_choices = [f for f in tmpl.get("room_floors", []) if f in L.ROOM_MATERIALS] or None
     lighting_choices = [l for l in tmpl.get("lightings", []) if l in L.LIGHTING_CONDITIONS]
-    lighting = lighting_choices[(variation_index + rng.randrange(len(lighting_choices))) % len(lighting_choices)] if lighting_choices else "office_daylight"
+    lighting = (
+        lighting_choices[(variation_index + rng.randrange(len(lighting_choices))) % len(lighting_choices)]
+        if lighting_choices
+        else "office_daylight"
+    )
     overrides: dict[str, Any] = {"lighting": lighting}
     if floor_choices:
         overrides["floor_material"] = rng.choice(floor_choices)
@@ -316,7 +360,9 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         L_, W_, H_ = S._table_dims(table_id)
         if yaw_req == 90:
             yaw_t = 90.0
-        elif variation_index % 2 == 1 and style in ("wide_open_room", "storage_room", "lab_room") and rng.random() < 0.25:
+        elif (
+            variation_index % 2 == 1 and style in ("wide_open_room", "storage_room", "lab_room") and rng.random() < 0.25
+        ):
             yaw_t = 90.0
         else:
             yaw_t = 0.0
@@ -330,7 +376,9 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         room["_table_pos"] = (tx_, ty_, H_)
         return L_, W_, H_, tx_, ty_
 
-    chosen_table, yaw_req = candidate_tables[(variation_index + rng.randrange(len(candidate_tables))) % len(candidate_tables)]
+    chosen_table, yaw_req = candidate_tables[
+        (variation_index + rng.randrange(len(candidate_tables))) % len(candidate_tables)
+    ]
     L_, W_, H_, tx, ty = _setup_table(chosen_table, yaw_req)
 
     robot_count = int(task.get("robot_count", 1) or 1)
@@ -381,21 +429,37 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
     for aid in fixture_assets:
         _, meta = _object_entry(aid)
         dims = S._object_dims(aid)
-        items.append({"asset_id": aid, "dims": dims,
-                      "mass": meta.get("physical_properties", {}).get("mass_kg_estimate"),
-                      "static": True, "role": "fixture",
-                      "allowed_arms": arm_by_asset.get(aid)})
+        items.append(
+            {
+                "asset_id": aid,
+                "dims": dims,
+                "mass": meta.get("physical_properties", {}).get("mass_kg_estimate"),
+                "static": True,
+                "role": "fixture",
+                "allowed_arms": arm_by_asset.get(aid),
+            }
+        )
     for i, aid in enumerate(dynamic_assets):
         _, meta = _object_entry(aid)
         dims = S._object_dims(aid)
-        items.append({"asset_id": aid, "dims": dims,
-                      "mass": meta.get("physical_properties", {}).get("mass_kg_estimate"),
-                      "static": False, "role": role_for(aid, i, False),
-                      "allowed_arms": arm_by_asset.get(aid)})
+        items.append(
+            {
+                "asset_id": aid,
+                "dims": dims,
+                "mass": meta.get("physical_properties", {}).get("mass_kg_estimate"),
+                "static": False,
+                "role": role_for(aid, i, False),
+                "allowed_arms": arm_by_asset.get(aid),
+            }
+        )
 
     # optional distractors (same domain pool, small enough not to overflow)
     all_ids = {e.id for e in catalog.list_objects()}
-    nd = n_distractors if n_distractors is not None else (0 if variation_index == 0 else (1 if task["difficulty"] <= 3 else 2))
+    nd = (
+        n_distractors
+        if n_distractors is not None
+        else (0 if variation_index == 0 else (1 if task["difficulty"] <= 3 else 2))
+    )
     if task.get("dual_roles"):
         nd = 0
     if str(task.get("task_id") or "") in {
@@ -414,9 +478,15 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
     rng.shuffle(pool)
     for aid in pool[:nd]:
         _, meta = _object_entry(aid)
-        items.append({"asset_id": aid, "dims": S._object_dims(aid),
-                      "mass": meta.get("physical_properties", {}).get("mass_kg_estimate"),
-                      "static": False, "role": "distractor"})
+        items.append(
+            {
+                "asset_id": aid,
+                "dims": S._object_dims(aid),
+                "mass": meta.get("physical_properties", {}).get("mass_kg_estimate"),
+                "static": False,
+                "role": "distractor",
+            }
+        )
 
     placements, pack_meta = _pack_items(chosen_table, L_, W_, items, rng, reach_mounts=_reach_mounts())
     required_ids = set(fixture_assets) | set(dynamic_assets)
@@ -425,12 +495,21 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         return [p["asset_id"] for p in pls if (not p["placed"]) and p["asset_id"] in required_ids]
 
     if _missing_required(placements):
-        placements, pack_meta = _pack_items(chosen_table, L_, W_, items, rng, margin=0.015, gap=0.014, reach_mounts=_reach_mounts())
+        placements, pack_meta = _pack_items(
+            chosen_table, L_, W_, items, rng, margin=0.015, gap=0.014, reach_mounts=_reach_mounts()
+        )
     if _missing_required(placements):
         # drop optional distractors, then retry with the template's largest table
-        items = [it for it in items if it["asset_id"] not in {p["asset_id"] for p in placements if not p["placed"]} or it["asset_id"] in required_ids]
+        items = [
+            it
+            for it in items
+            if it["asset_id"] not in {p["asset_id"] for p in placements if not p["placed"]}
+            or it["asset_id"] in required_ids
+        ]
         items = [it for it in items if it.get("static") or it["asset_id"] in required_ids]
-        placements, pack_meta = _pack_items(chosen_table, L_, W_, items, rng, margin=0.015, gap=0.014, reach_mounts=_reach_mounts())
+        placements, pack_meta = _pack_items(
+            chosen_table, L_, W_, items, rng, margin=0.015, gap=0.014, reach_mounts=_reach_mounts()
+        )
     if _missing_required(placements):
         # retry with the largest table in the template, enlarging the room if needed
         big = max(tmpl_tables, key=lambda t: S._table_dims(t)[0] * S._table_dims(t)[1])
@@ -444,7 +523,9 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
             fits, req = S._table_fits(big, room, 0.35)
         chosen_table, yaw_req = big, req
         L_, W_, H_, tx, ty = _setup_table(chosen_table, yaw_req)
-        placements, pack_meta = _pack_items(chosen_table, L_, W_, items, rng, margin=0.012, gap=0.012, reach_mounts=_reach_mounts())
+        placements, pack_meta = _pack_items(
+            chosen_table, L_, W_, items, rng, margin=0.012, gap=0.012, reach_mounts=_reach_mounts()
+        )
     if _missing_required(placements):
         # last resort: largest known library table + expanded room
         big = max((e.id for e in catalog.list_tables()), key=lambda t: S._table_dims(t)[0] * S._table_dims(t)[1])
@@ -458,7 +539,9 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
             fits, req = S._table_fits(big, room, 0.35)
         chosen_table, yaw_req = big, req
         L_, W_, H_, tx, ty = _setup_table(chosen_table, yaw_req)
-        placements, pack_meta = _pack_items(chosen_table, L_, W_, items, rng, margin=0.010, gap=0.012, reach_mounts=_reach_mounts())
+        placements, pack_meta = _pack_items(
+            chosen_table, L_, W_, items, rng, margin=0.010, gap=0.012, reach_mounts=_reach_mounts()
+        )
 
     # Compact task layouts for manipulation scenarios whose default sampled
     # placements sit near the reach boundary: pull every placed item toward
@@ -482,15 +565,21 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
     }
     if str(task.get("task_id") or "") in _COMPACT_TASKS:
         import math as _m
+
         mounts_c = _reach_mounts() or [{"local_x": 0.0, "local_y": -0.44}]
         for p in placements:
             if not p.get("placed"):
                 continue
-            m = min(mounts_c, key=lambda mm: _m.hypot(
-                float(p["lx"]) - float(mm.get("local_x", 0.0)),
-                float(p["ly"]) - float(mm.get("local_y", -0.44))))
-            mx = float(m.get("local_x", 0.0)); my = float(m.get("local_y", -0.44))
-            dx = float(p["lx"]) - mx; dy = float(p["ly"]) - my
+            m = min(
+                mounts_c,
+                key=lambda mm: _m.hypot(
+                    float(p["lx"]) - float(mm.get("local_x", 0.0)), float(p["ly"]) - float(mm.get("local_y", -0.44))
+                ),
+            )
+            mx = float(m.get("local_x", 0.0))
+            my = float(m.get("local_y", -0.44))
+            dx = float(p["lx"]) - mx
+            dy = float(p["ly"]) - my
             rr = _m.hypot(dx, dy)
             max_r = 0.36
             if rr > max_r and rr > 1e-6:
@@ -515,15 +604,21 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         # approach from above-behind and tip the shaft down into the terminal
         # screw with the wrist in a reachable configuration.
         import math as _m2
+
         m0 = (_reach_mounts() or [{"local_x": 0.0, "local_y": -0.44}])[0]
         tyaw = _m2.radians(float(table_pose.get("yaw_deg", 0.0)))
+
         def _w(lx, ly):
-            return (_m2.cos(tyaw) * lx - _m2.sin(tyaw) * ly + float(table_pose["x"]),
-                    _m2.sin(tyaw) * lx + _m2.cos(tyaw) * ly + float(table_pose["y"]))
+            return (
+                _m2.cos(tyaw) * lx - _m2.sin(tyaw) * ly + float(table_pose["x"]),
+                _m2.sin(tyaw) * lx + _m2.cos(tyaw) * ly + float(table_pose["y"]),
+            )
+
         def _inv(wx, wy):
-            dx = wx - float(table_pose["x"]); dy = wy - float(table_pose["y"])
-            return (_m2.cos(tyaw) * dx + _m2.sin(tyaw) * dy,
-                    -_m2.sin(tyaw) * dx + _m2.cos(tyaw) * dy)
+            dx = wx - float(table_pose["x"])
+            dy = wy - float(table_pose["y"])
+            return (_m2.cos(tyaw) * dx + _m2.sin(tyaw) * dy, -_m2.sin(tyaw) * dx + _m2.cos(tyaw) * dy)
+
         bx, by = _w(float(m0.get("local_x", 0.0)), float(m0.get("local_y", -0.44)))
         # Feasible grip location found for top-down roll-180 grasp and the
         # vertical tightening turn near the DIN terminal screw.
@@ -618,8 +713,10 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
             elif p.get("asset_id") == "power_cable_extension":
                 p["lx"], p["ly"] = 0.420, -0.020
                 p["yaw"] = 0.0
-    if (str(task.get("task_id") or "") == "din_terminal_tighten_screw_with_precision_driver"
-            and int(variation_index) > 0):
+    if (
+        str(task.get("task_id") or "") == "din_terminal_tighten_screw_with_precision_driver"
+        and int(variation_index) > 0
+    ):
         _DIN_POS = {
             "terminal_block_din_4way": (0.080, -0.140, 0.0),
             "din_rail_section": (-0.150, -0.100, 0.0),
@@ -700,8 +797,10 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
     fixtures = []
     for p in placements:
         rec = {
-            "asset_id": p["asset_id"], "role": p["role"],
-            "local_x": p["lx"], "local_y": p["ly"],
+            "asset_id": p["asset_id"],
+            "role": p["role"],
+            "local_x": p["lx"],
+            "local_y": p["ly"],
             "yaw_local_deg": p["yaw"],
             "dims_m": [round(float(v), 4) for v in p["dims"]],
             "mass_kg_estimate": p.get("mass"),
@@ -745,21 +844,24 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
     roles = tmpl.get("camera_roles", [])
     width = 640
     height = 480
-    cams = S.default_cameras(room, table_pose, rng,
-                             include_wide=("room_wide" in roles), width=width, height=height)
+    cams = S.default_cameras(room, table_pose, rng, include_wide=("room_wide" in roles), width=width, height=height)
     # robot POV camera from the front/side edge of the table
     final_eff_W = W_ if abs(math.cos(math.radians(float(table_pose["yaw_deg"])))) > 0.5 else L_
     cam_pos_local = (tx, ty - (final_eff_W / 2.0 + 0.62), H_ + rng.uniform(0.34, 0.46))
     hx_room = room_dims["width"] / 2.0 - 0.16
     hy_room = room_dims["depth"] / 2.0 - 0.16
     robot_cam = {
-        "name": "cam_robot_pov", "role": "robot_pov",
-        "pos": [round(max(-hx_room, min(hx_room, cam_pos_local[0])), 4),
-                round(max(-hy_room, min(hy_room, cam_pos_local[1])), 4),
-                round(min(room_dims["height"] - 0.15, cam_pos_local[2]), 4)],
+        "name": "cam_robot_pov",
+        "role": "robot_pov",
+        "pos": [
+            round(max(-hx_room, min(hx_room, cam_pos_local[0])), 4),
+            round(max(-hy_room, min(hy_room, cam_pos_local[1])), 4),
+            round(min(room_dims["height"] - 0.15, cam_pos_local[2]), 4),
+        ],
         "target": [round(tx, 4), round(ty, 4), round(H_ + 0.04, 4)],
         "fovy_deg": round(rng.uniform(54.0, 62.0), 2),
-        "width": width, "height": height,
+        "width": width,
+        "height": height,
     }
     if math.hypot(robot_cam["pos"][0] - tx, robot_cam["pos"][1] - ty) < 0.50:
         # fall back to oblique view position if room is too narrow
@@ -771,16 +873,23 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         for mi, m in enumerate(_reach_mounts()):
             arm = str(m.get("arm_id", f"arm{mi + 1}"))
             pose = m["pos"]
-            pos = [max(-hx_room, min(hx_room, float(pose[0]) + (m.get("local_x", 0.0) * -0.04))),
-                   max(-hy_room, min(hy_room, float(pose[1]) + 0.06)),
-                   min(room_dims["height"] - 0.15, float(pose[2]) + 0.54)]
+            pos = [
+                max(-hx_room, min(hx_room, float(pose[0]) + (m.get("local_x", 0.0) * -0.04))),
+                max(-hy_room, min(hy_room, float(pose[1]) + 0.06)),
+                min(room_dims["height"] - 0.15, float(pose[2]) + 0.54),
+            ]
             target_x = tx + float(m.get("local_x", 0.0)) * 0.55
-            cams.append({
-                "name": f"cam_robot_pov_{arm}", "role": "robot_pov",
-                "pos": [round(v, 4) for v in pos],
-                "target": [round(target_x, 4), round(ty - 0.02, 4), round(H_ + 0.03, 4)],
-                "fovy_deg": 62.0, "width": width, "height": height,
-            })
+            cams.append(
+                {
+                    "name": f"cam_robot_pov_{arm}",
+                    "role": "robot_pov",
+                    "pos": [round(v, 4) for v in pos],
+                    "target": [round(target_x, 4), round(ty - 0.02, 4), round(H_ + 0.03, 4)],
+                    "fovy_deg": 62.0,
+                    "width": width,
+                    "height": height,
+                }
+            )
 
     challenges = []
     if any(o["role"] == "distractor" for o in objects):
@@ -789,7 +898,9 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         challenges.append("variation_shifted_layout")
     if task["difficulty"] >= 4:
         challenges.append("high_difficulty")
-    challenges.extend(sorted(set(task.get("tags", [])) & {"narrow", "small", "thin", "occlusion", "cable", "precision"}))
+    challenges.extend(
+        sorted(set(task.get("tags", [])) & {"narrow", "small", "thin", "occlusion", "cable", "precision"})
+    )
 
     robots = _reach_mounts()
     params = {
@@ -800,10 +911,13 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
         "variation_index": variation_index,
         "variation_seed": seed,
         "task": {
-            "task_id": task["task_id"], "title": task["title"],
-            "domain": task["domain"], "objective": task["objective"],
+            "task_id": task["task_id"],
+            "title": task["title"],
+            "domain": task["domain"],
+            "objective": task["objective"],
             "environment_template": tmpl_name,
-            "skills": task["skills"], "difficulty": task["difficulty"],
+            "skills": task["skills"],
+            "difficulty": task["difficulty"],
             "robot_count": robot_count,
             "initial_state": task["initial_state"],
             "success_criteria": task["success_criteria"],
@@ -834,8 +948,10 @@ def sample_task_scene_params(task: dict[str, Any], variation_index: int,
     params["force_limits"] = COMPLIANCE.force_limits_for_scene(params)
     reach = REACH.validate_scene_reachability(params)
     params["reachability"] = {
-        "ok": reach["ok"], "issues": reach["issues"],
-        "robot_count": reach["robot_count"], "dual": reach["dual"],
+        "ok": reach["ok"],
+        "issues": reach["issues"],
+        "robot_count": reach["robot_count"],
+        "dual": reach["dual"],
         "robot_arms": reach["robot_arms"],
         "workspace_overlap": reach["workspace_overlap"],
         "min_neighbor_gap_m": reach["min_neighbor_gap_m"],
@@ -865,23 +981,37 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
 
     root = ET.Element("mujoco", {"model": f"zion_agent_task_{params['scene_id']}"})
     ET.SubElement(root, "compiler", {"angle": "radian", "meshdir": "../../", "texturedir": "../../"})
-    ET.SubElement(root, "option", {
-        "timestep": "0.002", "iterations": "60", "solver": "Newton",
-        "integrator": "Euler", "gravity": "0 0 -9.81",
-    })
+    ET.SubElement(
+        root,
+        "option",
+        {
+            "timestep": "0.002",
+            "iterations": "60",
+            "solver": "Newton",
+            "integrator": "Euler",
+            "gravity": "0 0 -9.81",
+        },
+    )
     if rb.statistic:
         ET.SubElement(root, "statistic", rb.statistic)
     force_limits = params.get("force_limits") or COMPLIANCE.force_limits_for_scene(params)
     if force_limits:
         custom_el = ET.SubElement(root, "custom")
         for bname, lim in force_limits.items():
-            for key, nm in (("max_force_n", "force_limit_N__"),
-                            ("fragile_force_n", "force_fragile_N__"),
-                            ("max_torque_nm", "force_torque_limit_Nm__")):
+            for key, nm in (
+                ("max_force_n", "force_limit_N__"),
+                ("fragile_force_n", "force_fragile_N__"),
+                ("max_torque_nm", "force_torque_limit_Nm__"),
+            ):
                 if key in lim and lim[key] is not None:
-                    ET.SubElement(custom_el, "numeric", {
-                        "name": f"{nm}{bname}", "data": f"{float(lim[key]):g}",
-                    })
+                    ET.SubElement(
+                        custom_el,
+                        "numeric",
+                        {
+                            "name": f"{nm}{bname}",
+                            "data": f"{float(lim[key]):g}",
+                        },
+                    )
     root.append(ET.fromstring(L.visual_xml(rb.lighting)))
     asset_el = ET.SubElement(root, "asset")
     seen: set[tuple[str, str]] = set()
@@ -917,45 +1047,68 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
         bname = str(m.get("pedestal_body") or f"robot_pedestal_{ri:02d}")
         pb = ET.SubElement(wb, "body", {"name": bname, "pos": f"{wx:.5f} {wy:.5f} 0"})
         col_h = max(0.02, elev - 0.012)
-        ET.SubElement(pb, "geom", {
-            "name": f"{bname}_column", "type": "cylinder",
-            "size": f"{max(0.085, mr):.4f} {col_h / 2:.4f}",
-            "pos": f"0 0 {col_h / 2:.4f}", "material": "env_metal",
-            "friction": "0.9 0.01 0.001",
-        })
-        ET.SubElement(pb, "geom", {
-            "name": f"{bname}_foot", "type": "box",
-            "size": f"{max(0.11, mr + 0.035):.4f} {max(0.11, mr + 0.035):.4f} 0.010",
-            "pos": "0 0 0.010", "material": "env_plastic_dark",
-            "friction": "0.9 0.01 0.001",
-        })
-        ET.SubElement(pb, "geom", {
-            "name": f"{bname}_flange", "type": "cylinder",
-            "size": f"{max(0.105, mr + 0.03):.4f} 0.008",
-            "pos": f"0 0 {elev - 0.008:.4f}", "material": "env_metal",
-            "friction": "0.9 0.01 0.001",
-        })
-        gt_robots.append({
-            "arm_id": str(m.get("arm_id", f"arm{ri}")),
-            "pedestal_body": bname,
-            "pose": {"x": round(wx, 5), "y": round(wy, 5), "z": 0.0,
-                     "yaw_deg": float(m.get("yaw_deg", 0.0))},
-            "base_elevation_m": round(elev, 4),
-            "mount_radius_m": mr,
-            "reach_radius_m": float(m.get("reach_radius_m", REACH.REACH_RADIUS_M)),
-            "table_local": {"x": float(m.get("local_x", 0.0)), "y": float(m.get("local_y", 0.0))},
-        })
+        ET.SubElement(
+            pb,
+            "geom",
+            {
+                "name": f"{bname}_column",
+                "type": "cylinder",
+                "size": f"{max(0.085, mr):.4f} {col_h / 2:.4f}",
+                "pos": f"0 0 {col_h / 2:.4f}",
+                "material": "env_metal",
+                "friction": "0.9 0.01 0.001",
+            },
+        )
+        ET.SubElement(
+            pb,
+            "geom",
+            {
+                "name": f"{bname}_foot",
+                "type": "box",
+                "size": f"{max(0.11, mr + 0.035):.4f} {max(0.11, mr + 0.035):.4f} 0.010",
+                "pos": "0 0 0.010",
+                "material": "env_plastic_dark",
+                "friction": "0.9 0.01 0.001",
+            },
+        )
+        ET.SubElement(
+            pb,
+            "geom",
+            {
+                "name": f"{bname}_flange",
+                "type": "cylinder",
+                "size": f"{max(0.105, mr + 0.03):.4f} 0.008",
+                "pos": f"0 0 {elev - 0.008:.4f}",
+                "material": "env_metal",
+                "friction": "0.9 0.01 0.001",
+            },
+        )
+        gt_robots.append(
+            {
+                "arm_id": str(m.get("arm_id", f"arm{ri}")),
+                "pedestal_body": bname,
+                "pose": {"x": round(wx, 5), "y": round(wy, 5), "z": 0.0, "yaw_deg": float(m.get("yaw_deg", 0.0))},
+                "base_elevation_m": round(elev, 4),
+                "mount_radius_m": mr,
+                "reach_radius_m": float(m.get("reach_radius_m", REACH.REACH_RADIUS_M)),
+                "table_local": {"x": float(m.get("local_x", 0.0)), "y": float(m.get("local_y", 0.0))},
+            }
+        )
 
     # table
     table_entry = catalog.get_table(tid)
     S._asset_meta(table_entry)
     t_tree = import_asset_xml(table_entry.xml_path)
     t_src = t_tree.find("./worldbody/body")
-    t_body = ET.SubElement(wb, "body", {
-        "name": "table_main",
-        "pos": f"{float(table_pose['x']):g} {float(table_pose['y']):g} 0",
-        "quat": _quat_yaw(float(table_pose["yaw_deg"])),
-    })
+    t_body = ET.SubElement(
+        wb,
+        "body",
+        {
+            "name": "table_main",
+            "pos": f"{float(table_pose['x']):g} {float(table_pose['y']):g} 0",
+            "quat": _quat_yaw(float(table_pose["yaw_deg"])),
+        },
+    )
     for ch in list(t_src):
         if ch.tag == "geom" and ch.get("name"):
             ch.set("name", f"table_main__{ch.get('name')}")
@@ -981,10 +1134,15 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
         wx, wy = world_xy(float(fp["local_x"]), float(fp["local_y"]))
         bname = f"fixture_{fi:02d}"
         yaw = (yaw_t + float(fp["yaw_local_deg"])) % 360.0
-        b = ET.SubElement(wb, "body", {
-            "name": bname, "pos": f"{wx:.5f} {wy:.5f} {tH + 0.0008:.5f}",
-            "quat": _quat_yaw(yaw),
-        })
+        b = ET.SubElement(
+            wb,
+            "body",
+            {
+                "name": bname,
+                "pos": f"{wx:.5f} {wy:.5f} {tH + 0.0008:.5f}",
+                "quat": _quat_yaw(yaw),
+            },
+        )
         for ch in list(src):
             if ch.tag == "inertial":
                 continue
@@ -992,19 +1150,20 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
                 ch.set("name", f"{bname}__{ch.get('name')}")
             b.append(ch)
         AFF.apply_task_affordances(b, bname, aid, str(params.get("task_id") or ""))
-        gt_fixtures.append({
-            "body_name": bname, "asset_id": aid,
-            "label": meta.get("label", aid),
-            "role": "fixture",
-            "pose": {"x": round(wx, 5), "y": round(wy, 5), "z": round(tH, 5),
-                     "yaw_deg": round(yaw, 3)},
-            "table_local": {"x": fp["local_x"], "y": fp["local_y"],
-                            "yaw_deg": fp["yaw_local_deg"]},
-            "dimensions_m": fp["dims_m"],
-            "tags": entry.tags,
-            "arm_id": fp.get("arm_id", "main"),
-            "force_limits": force_limits.get(bname),
-        })
+        gt_fixtures.append(
+            {
+                "body_name": bname,
+                "asset_id": aid,
+                "label": meta.get("label", aid),
+                "role": "fixture",
+                "pose": {"x": round(wx, 5), "y": round(wy, 5), "z": round(tH, 5), "yaw_deg": round(yaw, 3)},
+                "table_local": {"x": fp["local_x"], "y": fp["local_y"], "yaw_deg": fp["yaw_local_deg"]},
+                "dimensions_m": fp["dims_m"],
+                "tags": entry.tags,
+                "arm_id": fp.get("arm_id", "main"),
+                "force_limits": force_limits.get(bname),
+            }
+        )
 
     # dynamic objects
     gt_objects = []
@@ -1024,8 +1183,7 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
         body_quat = _quat_yaw(yaw)
         fixed_mount = False
         rest_h = 0.0
-        if (str(params.get("task_id") or "") == "elec_insert_eu_plug_into_strip"
-                and aid == "power_strip_6outlet"):
+        if str(params.get("task_id") or "") == "elec_insert_eu_plug_into_strip" and aid == "power_strip_6outlet":
             # Rest the power strip on its long side so the outlet face is
             # vertical and accessible for straight horizontal EU plug
             # insertion without rotating or sliding the strip.
@@ -1035,23 +1193,29 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
             _qr = [math.sqrt(0.5), math.sqrt(0.5), 0.0, 0.0]
             _q = _quat_mul(_qy, _qr)
             body_quat = f"{_q[0]:.6f} {_q[1]:.6f} {_q[2]:.6f} {_q[3]:.6f}"
-        if (str(params.get("task_id") or "") == "din_terminal_tighten_screw_with_precision_driver"
-                and aid == "terminal_block_din_4way"):
+        if (
+            str(params.get("task_id") or "") == "din_terminal_tighten_screw_with_precision_driver"
+            and aid == "terminal_block_din_4way"
+        ):
             # The DIN terminal block is already mounted steady on the bench for
             # the tightening task; this matches the source task's "mount/steady
             # the terminal block" precondition and prevents reaction torque from
             # spinning it while keeping the screw within comfortable arm reach.
             wz = tH + 0.0008
             fixed_mount = True
-        elif (str(params.get("task_id") or "") == "nvme_connect_via_cable_to_hub_awkward_rotation"
-              and aid == "nvme_usb_enclosure"):
+        elif (
+            str(params.get("task_id") or "") == "nvme_connect_via_cable_to_hub_awkward_rotation"
+            and aid == "nvme_usb_enclosure"
+        ):
             # Mount the enclosure in a fixed bench test holder so its side
             # USB-C port clears the tabletop for horizontal plug insertion.
             wz = wz + 0.100
             fixed_mount = True
             _nvme_riser = (wx, wy, yaw)
-        elif (str(params.get("task_id") or "") == "din_terminal_tighten_screw_with_precision_driver"
-              and aid == "precision_screwdriver"):
+        elif (
+            str(params.get("task_id") or "") == "din_terminal_tighten_screw_with_precision_driver"
+            and aid == "precision_screwdriver"
+        ):
             # Small static tool holder raising the driver so the parallel
             # fingers can close on the handle from above without grazing the
             # bench, matching a real bench tool stand.
@@ -1061,24 +1225,32 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
             hrx_w, hry_w = wx + hrx, wy + hry
             # table-local coordinates for the static holder geoms
             slx, sly = _rot2(hrx_w - tx, hry_w - ty, -yaw_t)
-            for gname, grp, mat in ((f"tool_rest_{oi}_vis", "1", "mat_metal_dark"),
-                                    (f"tool_rest_{oi}_col", "3", "mat_metal_dark")):
+            for gname, grp, mat in (
+                (f"tool_rest_{oi}_vis", "1", "mat_metal_dark"),
+                (f"tool_rest_{oi}_col", "3", "mat_metal_dark"),
+            ):
                 attrs = {
-                    "name": gname, "type": "box",
+                    "name": gname,
+                    "type": "box",
                     "size": f"0.004 0.015 {rest_h / 2.0:.5f}",
                     "pos": f"{slx:.5f} {sly:.5f} {tH + rest_h / 2.0:.5f}",
-                    "material": mat, "group": grp,
+                    "material": mat,
+                    "group": grp,
                 }
                 if grp == "3":
-                    attrs.update({"contype": "1", "conaffinity": "1",
-                                  "mass": "0.08", "friction": "0.9 0.01 0.001"})
+                    attrs.update({"contype": "1", "conaffinity": "1", "mass": "0.08", "friction": "0.9 0.01 0.001"})
                 else:
                     attrs.update({"contype": "0", "conaffinity": "0", "density": "0"})
                 t_body.append(ET.Element("geom", attrs))
-        b = ET.SubElement(wb, "body", {
-            "name": bname, "pos": f"{wx:.5f} {wy:.5f} {wz:.5f}",
-            "quat": body_quat,
-        })
+        b = ET.SubElement(
+            wb,
+            "body",
+            {
+                "name": bname,
+                "pos": f"{wx:.5f} {wy:.5f} {wz:.5f}",
+                "quat": body_quat,
+            },
+        )
         if not fixed_mount:
             ET.SubElement(b, "freejoint", {"name": f"joint_{bname}"})
         for ch in list(src):
@@ -1088,39 +1260,54 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
         AFF.apply_task_affordances(b, bname, aid, str(params.get("task_id") or ""))
         mat = meta.get("material") or ""
         color = catalog.color_family(mat, entry.tags)
-        gt_objects.append({
-            "body_name": bname, "instance_index": oi, "asset_id": aid,
-            "label": meta.get("label", aid), "role": op.get("role"),
-            "pose": {"x": round(wx, 5), "y": round(wy, 5), "z": round(tH, 5),
-                     "yaw_deg": round(yaw, 3)},
-            "table_local": {"x": op["local_x"], "y": op["local_y"],
-                            "yaw_deg": op["yaw_local_deg"]},
-            "dimensions_m": op["dims_m"],
-            "mass_kg_estimate": op.get("mass_kg_estimate"),
-            "physical_properties_status": "estimated",
-            "color_family": color, "category": entry.data.get("category"),
-            "domain": entry.data.get("domain"),
-            "tags": entry.tags,
-            "collision_mode": meta.get("collision", {}).get("mode"),
-            "arm_id": op.get("arm_id", "main"),
-            "assigned_arm": op.get("assigned_arm"),
-            "force_limits": force_limits.get(bname),
-        })
+        gt_objects.append(
+            {
+                "body_name": bname,
+                "instance_index": oi,
+                "asset_id": aid,
+                "label": meta.get("label", aid),
+                "role": op.get("role"),
+                "pose": {"x": round(wx, 5), "y": round(wy, 5), "z": round(tH, 5), "yaw_deg": round(yaw, 3)},
+                "table_local": {"x": op["local_x"], "y": op["local_y"], "yaw_deg": op["yaw_local_deg"]},
+                "dimensions_m": op["dims_m"],
+                "mass_kg_estimate": op.get("mass_kg_estimate"),
+                "physical_properties_status": "estimated",
+                "color_family": color,
+                "category": entry.data.get("category"),
+                "domain": entry.data.get("domain"),
+                "tags": entry.tags,
+                "collision_mode": meta.get("collision", {}).get("mode"),
+                "arm_id": op.get("arm_id", "main"),
+                "assigned_arm": op.get("assigned_arm"),
+                "force_limits": force_limits.get(bname),
+            }
+        )
 
     if _nvme_riser is not None:
         rwx, rwy, ryaw = _nvme_riser
         # Offset the support post slightly toward the port side, away from
         # the inline cable grip, while keeping it under the enclosure COM.
         offx, offy = _rot2(-0.010, 0.0, ryaw)
-        rbdy = ET.SubElement(wb, "body", {
-            "name": "nvme_bench_riser", "pos": f"{rwx + offx:.5f} {rwy + offy:.5f} {tH:.5f}",
-            "quat": _quat_yaw(ryaw),
-        })
+        rbdy = ET.SubElement(
+            wb,
+            "body",
+            {
+                "name": "nvme_bench_riser",
+                "pos": f"{rwx + offx:.5f} {rwy + offy:.5f} {tH:.5f}",
+                "quat": _quat_yaw(ryaw),
+            },
+        )
         for gname, grp in (("nvme_bench_riser_vis", "1"),):
             attrs = {
-                "name": gname, "type": "box", "size": "0.030 0.012 0.050",
-                "pos": "0 0 0.050", "material": "mat_metal_dark", "group": grp,
-                "contype": "0", "conaffinity": "0", "density": "0",
+                "name": gname,
+                "type": "box",
+                "size": "0.030 0.012 0.050",
+                "pos": "0 0 0.050",
+                "material": "mat_metal_dark",
+                "group": grp,
+                "contype": "0",
+                "conaffinity": "0",
+                "density": "0",
             }
             rbdy.append(ET.Element("geom", attrs))
     # cameras
@@ -1145,7 +1332,8 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
         "verification": task.get("verification"),
         "skills": task.get("skills", []),
         "table": {
-            "body_name": "table_main", "asset_id": tid,
+            "body_name": "table_main",
+            "asset_id": tid,
             "pose": {"x": tx, "y": ty, "z": 0.0, "yaw_deg": yaw_t},
             "dimensions_m": {"length": tL, "width": tW, "height": tH},
         },
@@ -1187,8 +1375,15 @@ def build_task_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[
         "room_dimensions_m": room["dimensions_m"],
         "robot_count": int(params.get("robot_count", len(robot_mounts) or 1)),
         "dual_robot": bool(int(params.get("robot_count", len(robot_mounts) or 1)) == 2),
-        "robots": [{"arm_id": r["arm_id"], "pedestal_body": r["pedestal_body"],
-                    "pose": r["pose"], "base_elevation_m": r["base_elevation_m"]} for r in gt_robots],
+        "robots": [
+            {
+                "arm_id": r["arm_id"],
+                "pedestal_body": r["pedestal_body"],
+                "pose": r["pose"],
+                "base_elevation_m": r["base_elevation_m"],
+            }
+            for r in gt_robots
+        ],
         "force_limits_count": len(force_limits),
         "reachability": params.get("reachability"),
     }

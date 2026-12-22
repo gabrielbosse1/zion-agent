@@ -53,8 +53,9 @@ from zion_agent.training.stage_sft import cosine_lr
 class FakeQwenXMLTokenizer:
     """Whitespace tokenizer with a Qwen3.5-like XML tool-call chat template."""
 
-    def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False,
-                            enable_thinking=False):
+    def apply_chat_template(
+        self, messages, tools=None, tokenize=False, add_generation_prompt=False, enable_thinking=False
+    ):
         parts = []
         if tools:
             parts.append("<tools>" + json.dumps(tools, ensure_ascii=False) + "</tools>\n")
@@ -131,8 +132,16 @@ def test_physical_reasoning_rows_valid_bilingual_and_heldout():
     rows = generate_physical_reasoning_rows(seed=3407, n_per_type=4)
     assert rows
     task_types = {r["task_type"] for r in rows}
-    assert {"gripper_width", "relative_position", "coordinate_transform", "reachability",
-            "joint_to_tcp", "action_displacement", "force_contact", "tool_selection"} <= task_types
+    assert {
+        "gripper_width",
+        "relative_position",
+        "coordinate_transform",
+        "reachability",
+        "joint_to_tcp",
+        "action_displacement",
+        "force_contact",
+        "tool_selection",
+    } <= task_types
     assert all(evaluate_physical_answer(r, r["answer"])["correct"] for r in rows)
     by_pair: dict[str, list[dict]] = {}
     for r in rows:
@@ -153,7 +162,7 @@ def test_physical_reasoning_grader_rejects_wrong_and_non_json():
     assert evaluate_physical_answer(row, "not json")["correct"] is False
     wrong = {"tool": "set_gripper", "arguments": {"open_percent": 999.0}}
     assert evaluate_physical_answer(row, json.dumps(wrong))["correct"] is False
-    assert parse_json_answer("prefix {\"a\": 1} suffix") == {"a": 1}
+    assert parse_json_answer('prefix {"a": 1} suffix') == {"a": 1}
 
 
 def test_qwen35_xml_tool_parse_and_loss_mask_masks_prompt_and_observations():
@@ -161,16 +170,26 @@ def test_qwen35_xml_tool_parse_and_loss_mask_masks_prompt_and_observations():
     messages = [
         {"role": "system", "content": "SYSTEM_SECRET_MASK"},
         {"role": "user", "content": "Objective: grasp cube"},
-        {"role": "assistant", "content": "Plan: inspect.", "tool_calls": [
-            {"id": "c1", "name": "get_robot_state", "arguments": {}},
-            {"id": "c2", "name": "get_image", "arguments": {"camera": "overhead"}},
-        ]},
-        {"role": "tool", "tool_call_id": "c1", "name": "get_robot_state", "content": "{\"ok\":true}"},
-        {"role": "tool", "tool_call_id": "c2", "name": "get_image", "content": "{\"ok\":true}"},
+        {
+            "role": "assistant",
+            "content": "Plan: inspect.",
+            "tool_calls": [
+                {"id": "c1", "name": "get_robot_state", "arguments": {}},
+                {"id": "c2", "name": "get_image", "arguments": {"camera": "overhead"}},
+            ],
+        },
+        {"role": "tool", "tool_call_id": "c1", "name": "get_robot_state", "content": '{"ok":true}'},
+        {"role": "tool", "tool_call_id": "c2", "name": "get_image", "content": '{"ok":true}'},
         {"role": "assistant", "content": "done"},
     ]
-    tools = [{"name": "get_robot_state", "description": "State", "input_schema": {"type": "object", "properties": {}}},
-             {"name": "get_image", "description": "Image", "input_schema": {"type": "object", "properties": {"camera": {"type": "string"}}}}]
+    tools = [
+        {"name": "get_robot_state", "description": "State", "input_schema": {"type": "object", "properties": {}}},
+        {
+            "name": "get_image",
+            "description": "Image",
+            "input_schema": {"type": "object", "properties": {"camera": {"type": "string"}}},
+        },
+    ]
     res = build_qwen35_loss_mask(messages, tok, tools=tools, label="one_shot", allow_short_think=True)
     assert not res.unlocated
     # Decode selected token ids via id->word map from rendered text.
@@ -187,14 +206,16 @@ def test_qwen35_xml_tool_parse_and_loss_mask_masks_prompt_and_observations():
     assert "<function=get_image>" in trained_words
     assert "Plan:" in trained_words
     # Masked recovery call must not train.
-    res_rec = build_qwen35_loss_mask(messages, tok, tools=tools, label="recovery",
-                                     masked_tool_call_ids=["c1"], allow_short_think=True)
+    res_rec = build_qwen35_loss_mask(
+        messages, tok, tools=tools, label="recovery", masked_tool_call_ids=["c1"], allow_short_think=True
+    )
     trained_rec = " ".join(id_to_words.get(i, [""])[0] for i, b in zip(res_rec.input_ids, res_rec.loss_mask) if b)
     assert "get_robot_state" not in trained_rec
     assert "get_image" in trained_rec
     # XML parser rejects malformed call explicitly.
     parsed, errors = parse_qwen35_tool_calls_with_errors(
-        "<tool_call><function=move_linear><parameter=x>0.4</parameter></function></tool_call>")
+        "<tool_call><function=move_linear><parameter=x>0.4</parameter></function></tool_call>"
+    )
     assert parsed and parsed[0]["arguments"] == {"x": 0.4} and not errors
     parsed_bad, errors_bad = parse_qwen35_tool_calls_with_errors("<tool_call>broken")
     assert not parsed_bad and errors_bad
@@ -202,16 +223,32 @@ def test_qwen35_xml_tool_parse_and_loss_mask_masks_prompt_and_observations():
 
 def dataset_row(calls=("localize_object", "move_linear")):
     """One exported trajectory row with a tool call per turn, in the exporter's layout."""
-    messages = [{"role": "system", "content": "long original prompt"},
-                {"role": "user", "content": "Objective: Pick the cube"}]
+    messages = [
+        {"role": "system", "content": "long original prompt"},
+        {"role": "user", "content": "Objective: Pick the cube"},
+    ]
     for i, name in enumerate(calls):
         messages += [
-            {"role": "assistant", "content": "Plan: next step.",
-             "tool_calls": [{"id": f"c{i}", "name": name, "arguments": {"x": i}}]},
-            {"role": "tool", "tool_call_id": f"c{i}", "name": name, "content": json.dumps({"ok": True, "data": {"x": i}})}]
+            {
+                "role": "assistant",
+                "content": "Plan: next step.",
+                "tool_calls": [{"id": f"c{i}", "name": name, "arguments": {"x": i}}],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": f"c{i}",
+                "name": name,
+                "content": json.dumps({"ok": True, "data": {"x": i}}),
+            },
+        ]
     tools = [{"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}} for n in POLICY_TOOLS]
-    return {"sample_id": "pick_place__expert", "messages": messages, "tools": tools, "images": [],
-            "metadata": {"task_id": "pick_place", "label": "one_shot"}}
+    return {
+        "sample_id": "pick_place__expert",
+        "messages": messages,
+        "tools": tools,
+        "images": [],
+        "metadata": {"task_id": "pick_place", "label": "one_shot"},
+    }
 
 
 def test_every_decision_keeps_its_evidence_and_the_same_tool_list():
@@ -227,8 +264,9 @@ def test_every_decision_keeps_its_evidence_and_the_same_tool_list():
 
 
 def test_auxiliary_samples_and_result_compaction():
-    compact = compact_tool_result(json.dumps(
-        {"ok": True, "data": {"depth_grid": {"rows": 2, "cols": 2, "values": [1] * 1000}, "x": 0.3}}))
+    compact = compact_tool_result(
+        json.dumps({"ok": True, "data": {"depth_grid": {"rows": 2, "cols": 2, "values": [1] * 1000}, "x": 0.3}})
+    )
     assert len(compact) <= 450 and "omitted" in compact
     aux = build_auxiliary_sft_samples(generate_physical_reasoning_rows(seed=1, n_per_type=2), max_samples=4)
     assert len(aux) == 4 and all(validate_sft_sample_basic(a) == [] for a in aux)
@@ -283,15 +321,23 @@ def test_evaluation_suite_and_regression_gate():
     assert detect_degenerate_output("Plan: inspect state, solve IK, move, verify.")["degenerate"] is False
     # Reward hacking detector flags success claims without verification and loops.
     rollouts = [
-        {"completion": "done verified success", "reward": 0.9,
-         "verification": {"verified": False, "outcome": "failure"},
-         "tool_trace": [{"name": "get_robot_state", "ok": True, "arguments": {}}] * 4},
+        {
+            "completion": "done verified success",
+            "reward": 0.9,
+            "verification": {"verified": False, "outcome": "failure"},
+            "tool_trace": [{"name": "get_robot_state", "ok": True, "arguments": {}}] * 4,
+        },
     ]
     hack = detect_reward_hacking(rollouts)
     assert hack["reward_hacking_detected"] is True
-    stab = training_stability_metrics(losses=[1.0, 0.9], kl_values=[0.01, 0.02],
-                                      entropy_values=[1.0, 1.0, 0.01], reward_values=[0.1, 0.2],
-                                      grad_norms=[0.5], lr_values=[1e-4])
+    stab = training_stability_metrics(
+        losses=[1.0, 0.9],
+        kl_values=[0.01, 0.02],
+        entropy_values=[1.0, 1.0, 0.01],
+        reward_values=[0.1, 0.2],
+        grad_norms=[0.5],
+        lr_values=[1e-4],
+    )
     assert stab["entropy_collapsed"] is True
 
 
@@ -320,10 +366,13 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
     short = codec.decode_bins(bins, action_dim=5)
     assert short.shape == (5,)
     assert codec.token_strings(bins)[0] == "<act_bin_0>"
-    prompt = build_stage3_prompt(task="reach", robot_model="rebot_b601_rs",
-                                 obs_text=serialize_observation({"tcp_pose": [0.1, 0.2, 0.3, 1, 0, 0, 0],
-                                                                 "goal": [0.1, 0.0, 0.0]}),
-                                 action_dim=7, n_bins=5)
+    prompt = build_stage3_prompt(
+        task="reach",
+        robot_model="rebot_b601_rs",
+        obs_text=serialize_observation({"tcp_pose": [0.1, 0.2, 0.3, 1, 0, 0, 0], "goal": [0.1, 0.0, 0.0]}),
+        action_dim=7,
+        n_bins=5,
+    )
     assert "rebot_b601_rs" in prompt and "Action dimensions: 7" in prompt
     assert "ground_truth" not in prompt
     # SFT LR schedule warmup + cosine.
@@ -334,6 +383,7 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
 def test_internal_lora_uses_base_dtype_and_device():
     torch = pytest.importorskip("torch")
     from zion_agent.training.lora_adapter import LoRALinear
+
     base = torch.nn.Linear(4, 4).to(dtype=torch.float64)
     wrapper = LoRALinear(base, r=2, alpha=4.0, dropout=0.0, seed=1)
     assert wrapper.lora_A.device == base.weight.device

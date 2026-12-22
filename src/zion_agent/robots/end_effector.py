@@ -63,8 +63,10 @@ IK_OPTION_KEYS = set(IK_OPTION_RANGES) | IK_BOOL_OPTIONS
 
 # Script constraints may only TIGHTEN the robot/global safety limits.
 CONSTRAINT_KEYS = {
-    "max_joint_travel_deg", "min_limit_margin_deg",
-    "max_velocity_deg_s", "max_acceleration_deg_s2",
+    "max_joint_travel_deg",
+    "min_limit_margin_deg",
+    "max_velocity_deg_s",
+    "max_acceleration_deg_s2",
 }
 
 
@@ -103,8 +105,11 @@ class ToolPrimitive:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "name": self.name, "type": self.type, "size_m": list(self.size_m),
-            "center_m": list(self.center_m), "orientation_rpy_deg": list(self.orientation_rpy_deg),
+            "name": self.name,
+            "type": self.type,
+            "size_m": list(self.size_m),
+            "center_m": list(self.center_m),
+            "orientation_rpy_deg": list(self.orientation_rpy_deg),
         }
 
 
@@ -144,9 +149,13 @@ class EndEffectorConfig:
         return d
 
     def is_default(self) -> bool:
-        return (not self.tool_geometry and not self.ik_options and not self.constraints
-                and all(abs(v) < 1e-12 for v in self.tcp_offset_m)
-                and all(abs(v) < 1e-12 for v in self.tcp_rotation_rpy_deg))
+        return (
+            not self.tool_geometry
+            and not self.ik_options
+            and not self.constraints
+            and all(abs(v) < 1e-12 for v in self.tcp_offset_m)
+            and all(abs(v) < 1e-12 for v in self.tcp_rotation_rpy_deg)
+        )
 
     def offset_quat(self) -> np.ndarray:
         r, p, y = (math.radians(float(v)) for v in self.tcp_rotation_rpy_deg)
@@ -154,7 +163,8 @@ class EndEffectorConfig:
 
     def summary(self) -> dict[str, Any]:
         return {
-            "name": self.name, "is_default": self.is_default(),
+            "name": self.name,
+            "is_default": self.is_default(),
             "tcp_offset_m": list(self.tcp_offset_m),
             "tcp_rotation_rpy_deg": list(self.tcp_rotation_rpy_deg),
             "tool_geometry": [p.to_dict() for p in self.tool_geometry],
@@ -186,8 +196,10 @@ def default_config_for_robot(robot: Any) -> EndEffectorConfig:
 # Frame transformations
 # --------------------------------------------------------------------------- #
 
-def effective_pose_from_default(position_m: Sequence[float], quaternion_wxyz: Sequence[float],
-                                cfg: EndEffectorConfig) -> tuple[list[float], list[float]]:
+
+def effective_pose_from_default(
+    position_m: Sequence[float], quaternion_wxyz: Sequence[float], cfg: EndEffectorConfig
+) -> tuple[list[float], list[float]]:
     """Return the effective TCP pose in base frame for a default TCP pose."""
     p = np.asarray(position_m, dtype=float).reshape(3)
     q = quat_normalize(quaternion_wxyz)
@@ -198,8 +210,9 @@ def effective_pose_from_default(position_m: Sequence[float], quaternion_wxyz: Se
     return [float(v) for v in p_eff], [float(v) for v in q_eff]
 
 
-def default_pose_from_effective(position_m: Sequence[float], quaternion_wxyz: Sequence[float] | None,
-                                cfg: EndEffectorConfig) -> tuple[list[float], list[float] | None]:
+def default_pose_from_effective(
+    position_m: Sequence[float], quaternion_wxyz: Sequence[float] | None, cfg: EndEffectorConfig
+) -> tuple[list[float], list[float] | None]:
     """Inverse of :func:`effective_pose_from_default`.
 
     ``quaternion_wxyz=None`` keeps the *default* orientation unconstrained?  No: the
@@ -224,8 +237,9 @@ def default_pose_from_effective(position_m: Sequence[float], quaternion_wxyz: Se
     return [float(v) for v in p_def], [float(v) for v in q_def]
 
 
-def tool_primitive_world_pose(eff_position: Sequence[float], eff_quaternion: Sequence[float],
-                              prim: ToolPrimitive) -> tuple[list[float], list[float]]:
+def tool_primitive_world_pose(
+    eff_position: Sequence[float], eff_quaternion: Sequence[float], prim: ToolPrimitive
+) -> tuple[list[float], list[float]]:
     """World pose of a tool primitive attached to the effective TCP frame."""
     p_eff = np.asarray(eff_position, dtype=float).reshape(3)
     q_eff = quat_normalize(eff_quaternion)
@@ -242,6 +256,7 @@ def tool_primitive_world_pose(eff_position: Sequence[float], eff_quaternion: Seq
 # Validation / construction
 # --------------------------------------------------------------------------- #
 
+
 def _finite_vec(value: Any, n: int, label: str, bound: float) -> tuple[float, ...]:
     if not isinstance(value, (list, tuple)) or len(value) != n:
         raise EndEffectorConfigError("invalid_arguments", f"{label} must be a list of {n} numbers.")
@@ -255,7 +270,8 @@ def _finite_vec(value: Any, n: int, label: str, bound: float) -> tuple[float, ..
             raise EndEffectorConfigError("invalid_arguments", f"{label} must contain finite numbers.")
         if abs(f) > bound:
             raise EndEffectorConfigError(
-                "invalid_arguments", f"{label} entry {f} is unreasonable (|value| must be <= {bound}).")
+                "invalid_arguments", f"{label} entry {f} is unreasonable (|value| must be <= {bound})."
+            )
         out.append(f)
     return tuple(out)
 
@@ -267,8 +283,9 @@ def validate_tool_geometry(geometry: Any) -> tuple[ToolPrimitive, ...]:
     if not isinstance(geometry, (list, tuple)):
         raise EndEffectorConfigError("invalid_arguments", "tool_geometry must be a list of primitive objects.")
     if len(geometry) > MAX_TOOL_PRIMITIVES:
-        raise EndEffectorConfigError("invalid_arguments",
-                                     f"tool_geometry supports at most {MAX_TOOL_PRIMITIVES} primitives.")
+        raise EndEffectorConfigError(
+            "invalid_arguments", f"tool_geometry supports at most {MAX_TOOL_PRIMITIVES} primitives."
+        )
     out: list[ToolPrimitive] = []
     for i, raw in enumerate(geometry):
         if isinstance(raw, ToolPrimitive):
@@ -277,23 +294,27 @@ def validate_tool_geometry(geometry: Any) -> tuple[ToolPrimitive, ...]:
             raise EndEffectorConfigError("invalid_arguments", f"tool_geometry[{i}] must be an object.")
         unknown = set(raw) - {"name", "type", "size_m", "center_m", "orientation_rpy_deg"}
         if unknown:
-            raise EndEffectorConfigError("invalid_arguments",
-                                         f"tool_geometry[{i}] has unexpected fields: {sorted(unknown)}")
+            raise EndEffectorConfigError(
+                "invalid_arguments", f"tool_geometry[{i}] has unexpected fields: {sorted(unknown)}"
+            )
         ptype = str(raw.get("type", "box")).strip().lower()
         if ptype not in ("box", "sphere", "cylinder", "capsule"):
-            raise EndEffectorConfigError("invalid_arguments",
-                                         f"tool_geometry[{i}].type must be box|sphere|cylinder|capsule.")
+            raise EndEffectorConfigError(
+                "invalid_arguments", f"tool_geometry[{i}].type must be box|sphere|cylinder|capsule."
+            )
         size_raw = raw.get("size_m")
         if not isinstance(size_raw, (list, tuple)) or not (1 <= len(size_raw) <= 3):
-            raise EndEffectorConfigError("invalid_arguments",
-                                         f"tool_geometry[{i}].size_m must be 1-3 positive numbers.")
+            raise EndEffectorConfigError(
+                "invalid_arguments", f"tool_geometry[{i}].size_m must be 1-3 positive numbers."
+            )
         sizes = _finite_vec(size_raw, len(size_raw), f"tool_geometry[{i}].size_m", MAX_TOOL_EXTENT_M)
         if any(v <= 0.0 for v in sizes):
             raise EndEffectorConfigError("invalid_arguments", f"tool_geometry[{i}].size_m must be > 0.")
         if ptype == "box":
             if len(sizes) != 3:
-                raise EndEffectorConfigError("invalid_arguments",
-                                             "Box tool_geometry size_m is [half_x, half_y, half_z].")
+                raise EndEffectorConfigError(
+                    "invalid_arguments", "Box tool_geometry size_m is [half_x, half_y, half_z]."
+                )
             size = sizes
         elif ptype == "sphere":
             if len(sizes) > 1:
@@ -301,16 +322,19 @@ def validate_tool_geometry(geometry: Any) -> tuple[ToolPrimitive, ...]:
             size = (sizes[0],)
         else:
             if len(sizes) != 2:
-                raise EndEffectorConfigError("invalid_arguments",
-                                             f"{ptype} tool_geometry size_m is [radius, half_height].")
+                raise EndEffectorConfigError(
+                    "invalid_arguments", f"{ptype} tool_geometry size_m is [radius, half_height]."
+                )
             size = sizes
-        center = _finite_vec(raw.get("center_m", [0.0, 0.0, 0.0]), 3,
-                             f"tool_geometry[{i}].center_m", MAX_OFFSET_M)
-        rpy = _finite_vec(raw.get("orientation_rpy_deg", [0.0, 0.0, 0.0]), 3,
-                          f"tool_geometry[{i}].orientation_rpy_deg", MAX_ROTATION_DEG)
+        center = _finite_vec(raw.get("center_m", [0.0, 0.0, 0.0]), 3, f"tool_geometry[{i}].center_m", MAX_OFFSET_M)
+        rpy = _finite_vec(
+            raw.get("orientation_rpy_deg", [0.0, 0.0, 0.0]),
+            3,
+            f"tool_geometry[{i}].orientation_rpy_deg",
+            MAX_ROTATION_DEG,
+        )
         name = str(raw.get("name") or f"tool_{i}")[:40]
-        out.append(ToolPrimitive(type=ptype, size_m=size, center_m=center,
-                                 orientation_rpy_deg=rpy, name=name))
+        out.append(ToolPrimitive(type=ptype, size_m=size, center_m=center, orientation_rpy_deg=rpy, name=name))
     return tuple(out)
 
 
@@ -324,7 +348,8 @@ def validate_ik_options(options: Any) -> dict[str, Any]:
     for k, v in options.items():
         if k not in IK_OPTION_KEYS:
             raise EndEffectorConfigError(
-                "invalid_arguments", f"Unknown ik_options key {k!r}. Allowed: {sorted(IK_OPTION_KEYS)}")
+                "invalid_arguments", f"Unknown ik_options key {k!r}. Allowed: {sorted(IK_OPTION_KEYS)}"
+            )
         if k in IK_BOOL_OPTIONS:
             if not isinstance(v, bool):
                 raise EndEffectorConfigError("invalid_arguments", f"ik_options.{k} must be a boolean.")
@@ -338,7 +363,8 @@ def validate_ik_options(options: Any) -> dict[str, Any]:
         lo, hi = IK_OPTION_RANGES[k]
         if not (lo <= f <= hi):
             raise EndEffectorConfigError(
-                "invalid_arguments", f"ik_options.{k}={f} is outside the allowed range [{lo}, {hi}].")
+                "invalid_arguments", f"ik_options.{k}={f} is outside the allowed range [{lo}, {hi}]."
+            )
         out[k] = int(round(f)) if k == "max_iterations" else f
     return out
 
@@ -351,14 +377,17 @@ def validate_constraints(constraints: Any, base_safety: dict[str, Any] | None) -
         raise EndEffectorConfigError("invalid_arguments", "constraints must be an object.")
     base = base_safety or {}
     defaults = {
-        "max_joint_travel_deg": 270.0, "min_limit_margin_deg": 0.0,
-        "max_velocity_deg_s": 60.0, "max_acceleration_deg_s2": 240.0,
+        "max_joint_travel_deg": 270.0,
+        "min_limit_margin_deg": 0.0,
+        "max_velocity_deg_s": 60.0,
+        "max_acceleration_deg_s2": 240.0,
     }
     out: dict[str, float] = {}
     for k, v in constraints.items():
         if k not in CONSTRAINT_KEYS:
             raise EndEffectorConfigError(
-                "invalid_arguments", f"Unknown constraints key {k!r}. Allowed: {sorted(CONSTRAINT_KEYS)}")
+                "invalid_arguments", f"Unknown constraints key {k!r}. Allowed: {sorted(CONSTRAINT_KEYS)}"
+            )
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
             raise EndEffectorConfigError("invalid_arguments", f"constraints.{k} must be a finite number.")
         val = float(v)
@@ -371,13 +400,15 @@ def validate_constraints(constraints: Any, base_safety: dict[str, Any] | None) -
                 raise EndEffectorConfigError(
                     "unsafe_configuration",
                     f"constraints.min_limit_margin_deg={val} would loosen the safety margin "
-                    f"({base_val}); script constraints may only make motion safer.")
+                    f"({base_val}); script constraints may only make motion safer.",
+                )
         else:
             if val > base_val:
                 raise EndEffectorConfigError(
                     "unsafe_configuration",
                     f"constraints.{k}={val} would loosen the safety limit ({base_val}); "
-                    "script constraints may only make motion safer.")
+                    "script constraints may only make motion safer.",
+                )
             if val <= 0:
                 raise EndEffectorConfigError("invalid_arguments", f"constraints.{k} must be > 0.")
         out[k] = val
@@ -413,12 +444,14 @@ class ScriptConfigContext:
             raise EndEffectorConfigError(
                 "script_terminated",
                 "This Code-as-Policy execution has ended (finished, cancelled, failed or timed out); "
-                "its temporary end-effector configuration is no longer valid.")
+                "its temporary end-effector configuration is no longer valid.",
+            )
         if robot is not None and self.robot_id and str(getattr(robot, "robot_id", "")) != self.robot_id:
             raise EndEffectorConfigError(
                 "robot_changed",
                 "The active robot changed while the script was running; script-scoped end-effector "
-                "configuration cannot be applied to a different robot.")
+                "configuration cannot be applied to a different robot.",
+            )
 
     def get(self, robot: Any = None) -> EndEffectorConfig:
         """Return the current effective configuration (default after reset/at script start)."""
@@ -460,22 +493,37 @@ class ScriptConfigContext:
             new_name = base.name if name is None else str(name)[:60]
             if not new_name.strip():
                 raise EndEffectorConfigError("invalid_arguments", "name must not be empty.")
-            offset = base.tcp_offset_m if tcp_offset_m is None else _finite_vec(
-                tcp_offset_m, 3, "tcp_offset_m", MAX_OFFSET_M)
-            rot = base.tcp_rotation_rpy_deg if tcp_rotation_rpy_deg is None else _finite_vec(
-                tcp_rotation_rpy_deg, 3, "tcp_rotation_rpy_deg", MAX_ROTATION_DEG)
+            offset = (
+                base.tcp_offset_m
+                if tcp_offset_m is None
+                else _finite_vec(tcp_offset_m, 3, "tcp_offset_m", MAX_OFFSET_M)
+            )
+            rot = (
+                base.tcp_rotation_rpy_deg
+                if tcp_rotation_rpy_deg is None
+                else _finite_vec(tcp_rotation_rpy_deg, 3, "tcp_rotation_rpy_deg", MAX_ROTATION_DEG)
+            )
             geometry = base.tool_geometry if tool_geometry is None else validate_tool_geometry(tool_geometry)
             if geometry and caps is not None and not caps.supports_collision_checking:
                 raise EndEffectorConfigError(
                     "collision_model_unavailable",
                     f"{robot.name} has no geometric collision model; cannot validate tool collision geometry. "
-                    "Refusing to configure tool_geometry that safety checks cannot verify.")
+                    "Refusing to configure tool_geometry that safety checks cannot verify.",
+                )
             ik = base.ik_options if ik_options is None else validate_ik_options(ik_options)
-            cons = base.constraints if constraints is None else validate_constraints(
-                constraints, {**self._base_safety, **base.constraints})
+            cons = (
+                base.constraints
+                if constraints is None
+                else validate_constraints(constraints, {**self._base_safety, **base.constraints})
+            )
             cfg = replace(
-                base, name=new_name, tcp_offset_m=offset, tcp_rotation_rpy_deg=rot,
-                tool_geometry=geometry, ik_options=dict(ik), constraints=dict(cons),
+                base,
+                name=new_name,
+                tcp_offset_m=offset,
+                tcp_rotation_rpy_deg=rot,
+                tool_geometry=geometry,
+                ik_options=dict(ik),
+                constraints=dict(cons),
             )
             self._current = cfg
             return cfg
@@ -490,6 +538,7 @@ class ScriptConfigContext:
 # --------------------------------------------------------------------------- #
 # Tool helpers
 # --------------------------------------------------------------------------- #
+
 
 def current_config(ctx: Any, robot: Any) -> EndEffectorConfig:
     """Return the active script-scoped config for ``ctx`` (defaults outside scripts)."""
@@ -519,8 +568,17 @@ def merge_ik_options(cfg: EndEffectorConfig, explicit: dict[str, Any] | None = N
 
 def effective_constraint(cfg: EndEffectorConfig, safety: dict[str, Any], key: str) -> float:
     """Combine global safety value with an optional tightened script constraint."""
-    base = float(safety.get(key, {"max_joint_travel_deg": 270.0, "min_limit_margin_deg": 0.0,
-                                  "max_velocity_deg_s": 60.0, "max_acceleration_deg_s2": 240.0}.get(key, 0.0)))
+    base = float(
+        safety.get(
+            key,
+            {
+                "max_joint_travel_deg": 270.0,
+                "min_limit_margin_deg": 0.0,
+                "max_velocity_deg_s": 60.0,
+                "max_acceleration_deg_s2": 240.0,
+            }.get(key, 0.0),
+        )
+    )
     if key not in cfg.constraints:
         return base
     val = float(cfg.constraints[key])

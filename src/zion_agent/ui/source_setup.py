@@ -117,7 +117,9 @@ class SourceSetupView(QWidget):
         self.choice_simulation.setObjectName("setupChoice")
         self.choice_simulation.setCheckable(True)
         self.choice_simulation.setMinimumHeight(46)
-        self.choice_simulation.setToolTip("Built-in MuJoCo simulation; skips camera/arm setup and uses the single shared simulation.")
+        self.choice_simulation.setToolTip(
+            "Built-in MuJoCo simulation; skips camera/arm setup and uses the single shared simulation."
+        )
         self._choice_group = QButtonGroup(self)
         self._choice_group.setExclusive(True)
         self._choice_group.addButton(self.choice_usb, 0)
@@ -146,11 +148,14 @@ class SourceSetupView(QWidget):
         card, lay = self._card()
         card.setMaximumHeight(300)
         lay.addWidget(section_title("Simulation"))
-        lay.addWidget(muted(
-            "No camera or arm setup is required. Zion Agent opens the normal workspace bound to "
-            "the single running MuJoCo simulation instance shared by the robot tools, agent loop, "
-            "Observer tab and viewer feeds.", wrap=True,
-        ))
+        lay.addWidget(
+            muted(
+                "No camera or arm setup is required. Zion Agent opens the normal workspace bound to "
+                "the single running MuJoCo simulation instance shared by the robot tools, agent loop, "
+                "Observer tab and viewer feeds.",
+                wrap=True,
+            )
+        )
         row = QHBoxLayout()
         row.setSpacing(10)
         row.addWidget(QLabel("Scene"))
@@ -176,11 +181,13 @@ class SourceSetupView(QWidget):
     def _build_usb_page(self) -> QWidget:
         card, lay = self._card()
         lay.addWidget(section_title("Connected Robot (USB)"))
-        lay.addWidget(muted(
-            "Configure 1 or 2 physical ReBot B601-RS robots (USB-CAN) with distinct IDs/ports and per-robot "
-            "cameras (custom names + IDs). Save Setup persists the roster/mappings and opens the workspace.",
-            wrap=True,
-        ))
+        lay.addWidget(
+            muted(
+                "Configure 1 or 2 physical ReBot B601-RS robots (USB-CAN) with distinct IDs/ports and per-robot "
+                "cameras (custom names + IDs). Save Setup persists the roster/mappings and opens the workspace.",
+                wrap=True,
+            )
+        )
         warn = QLabel(
             "⚠ Physical arms: the B601-RS falls when motors are disabled or power is lost. "
             "Emergency stop removes torque on every configured robot. Keep the workspace clear."
@@ -206,7 +213,9 @@ class SourceSetupView(QWidget):
         lay.addLayout(rhead)
 
         self.robot_table = QTableWidget(0, 4)
-        self.robot_table.setHorizontalHeaderLabels(["Robot ID (arm)", "Display name", "Port / CAN interface", "Device ID (optional)"])
+        self.robot_table.setHorizontalHeaderLabels(
+            ["Robot ID (arm)", "Display name", "Port / CAN interface", "Device ID (optional)"]
+        )
         self.robot_table.verticalHeader().setVisible(False)
         self.robot_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.robot_table.setMinimumHeight(82)
@@ -272,7 +281,9 @@ class SourceSetupView(QWidget):
         self.usb_status = muted("", wrap=True)
         foot.addWidget(self.usb_status, 1)
         self.save_btn = QPushButton("Save Setup")
-        self.save_btn.setToolTip("Persist the robot roster, camera names/IDs and per-robot mappings. The workspace stays visible.")
+        self.save_btn.setToolTip(
+            "Persist the robot roster, camera names/IDs and per-robot mappings. The workspace stays visible."
+        )
         self.save_btn.setObjectName("primary")
         self.save_btn.setMinimumHeight(38)
         self.save_btn.clicked.connect(self.save_usb_setup)
@@ -334,48 +345,82 @@ class SourceSetupView(QWidget):
         # Robot roster (1 or 2 slots from canonical hardware.usb_robots).
         slots: list[RobotSlotConfig] = list(getattr(cfg.hardware, "usb_robots", []) or [])
         if not slots:
-            slots = [RobotSlotConfig(
-                arm_id="main", name="Main robot",
-                port=str(getattr(cfg.hardware, "rebot_port", "can0") or "can0"),
-                device_id="", kind=_ROBOT_KIND,
-            )]
+            slots = [
+                RobotSlotConfig(
+                    arm_id="main",
+                    name="Main robot",
+                    port=str(getattr(cfg.hardware, "rebot_port", "can0") or "can0"),
+                    device_id="",
+                    kind=_ROBOT_KIND,
+                )
+            ]
         slots = slots[:2]
         self.robot_table.blockSignals(True)
         self.robot_table.setRowCount(0)
         self._slot_kinds = {}
         for row, slot in enumerate(slots):
             self._insert_robot_row(
-                row, arm_id=slot.arm_id, name=slot.name or slot.arm_id,
-                port=slot.port, device_id=slot.device_id, kind=slot.kind or _ROBOT_KIND,
+                row,
+                arm_id=slot.arm_id,
+                name=slot.name or slot.arm_id,
+                port=slot.port,
+                device_id=slot.device_id,
+                kind=slot.kind or _ROBOT_KIND,
             )
         self.robot_table.blockSignals(False)
         self.robot_count_combo.blockSignals(True)
         self.robot_count_combo.setCurrentIndex(1 if len(slots) >= 2 else 0)
         self.robot_count_combo.blockSignals(False)
 
-        by_canonical = {
-            _canonical_slot_id(sl.arm_id, sl.port, sl.kind or _ROBOT_KIND): sl.arm_id
-            for sl in slots
-        }
+        by_canonical = {_canonical_slot_id(sl.arm_id, sl.port, sl.kind or _ROBOT_KIND): sl.arm_id for sl in slots}
         first_arm = slots[0].arm_id if slots else "main"
         self.camera_table.setRowCount(0)
-        saved_rows = [
-            {"name": e.name, "camera_id": e.camera_id, "serial": e.serial,
-             "depth": e.depth, "arm_id": by_canonical.get(str(e.robot_id), str(e.robot_id) or first_arm)}
-            for e in (getattr(setup, "usb_cameras", []) or [])
-        ] if setup is not None else []
+        saved_rows = (
+            [
+                {
+                    "name": e.name,
+                    "camera_id": e.camera_id,
+                    "serial": e.serial,
+                    "depth": e.depth,
+                    "arm_id": by_canonical.get(str(e.robot_id), str(e.robot_id) or first_arm),
+                }
+                for e in (getattr(setup, "usb_cameras", []) or [])
+            ]
+            if setup is not None
+            else []
+        )
         if not saved_rows:
             if len(slots) == 1:
                 saved_rows = [
-                    {"name": "overhead", "camera_id": "realsense:overhead", "serial": "", "depth": True, "arm_id": first_arm},
+                    {
+                        "name": "overhead",
+                        "camera_id": "realsense:overhead",
+                        "serial": "",
+                        "depth": True,
+                        "arm_id": first_arm,
+                    },
                     {"name": "wrist", "camera_id": "realsense:wrist", "serial": "", "depth": True, "arm_id": first_arm},
                 ]
             else:
                 for sl in slots:
-                    saved_rows.append({"name": f"{sl.arm_id}_overhead", "camera_id": f"realsense:{sl.arm_id}_overhead",
-                                       "serial": "", "depth": True, "arm_id": sl.arm_id})
-                    saved_rows.append({"name": f"{sl.arm_id}_wrist", "camera_id": f"realsense:{sl.arm_id}_wrist",
-                                       "serial": "", "depth": True, "arm_id": sl.arm_id})
+                    saved_rows.append(
+                        {
+                            "name": f"{sl.arm_id}_overhead",
+                            "camera_id": f"realsense:{sl.arm_id}_overhead",
+                            "serial": "",
+                            "depth": True,
+                            "arm_id": sl.arm_id,
+                        }
+                    )
+                    saved_rows.append(
+                        {
+                            "name": f"{sl.arm_id}_wrist",
+                            "camera_id": f"realsense:{sl.arm_id}_wrist",
+                            "serial": "",
+                            "depth": True,
+                            "arm_id": sl.arm_id,
+                        }
+                    )
         for row in saved_rows:
             self._insert_camera_row(row)
         self._refresh_camera_robot_choices()
@@ -403,8 +448,8 @@ class SourceSetupView(QWidget):
         self.mode_stack.setCurrentIndex(1 if usb else 0)
         self.choice_caption.setText(
             "Connected Robot (USB): configure 1-2 real ReBot B601-RS robots (distinct IDs/ports) and per-robot camera names/IDs, then Save Setup. The live workspace stays visible."
-            if usb else
-            "Simulation: no camera/arm setup — the workspace stays bound to the single shared MuJoCo simulation instance."
+            if usb
+            else "Simulation: no camera/arm setup — the workspace stays bound to the single shared MuJoCo simulation instance."
         )
 
     def set_can_go_back(self, allowed: bool) -> None:
@@ -416,8 +461,9 @@ class SourceSetupView(QWidget):
     # Robot table
     # ------------------------------------------------------------------ #
 
-    def _insert_robot_row(self, row: int, *, arm_id: str, name: str, port: str,
-                          device_id: str = "", kind: str = _ROBOT_KIND) -> None:
+    def _insert_robot_row(
+        self, row: int, *, arm_id: str, name: str, port: str, device_id: str = "", kind: str = _ROBOT_KIND
+    ) -> None:
         if self.robot_table.rowCount() <= row:
             self.robot_table.insertRow(row)
         values = [arm_id, name, port, device_id]
@@ -429,8 +475,9 @@ class SourceSetupView(QWidget):
         """Return editable robot slots (arm id, name, port, device id, kind, canonical id)."""
         rows: list[dict[str, Any]] = []
         for r in range(self.robot_table.rowCount()):
+
             def _text(c: int) -> str:
-                it = self.robot_table.item(r, c)
+                it = self.robot_table.item(r, c)  # noqa: B023
                 return it.text().strip() if it is not None else ""
 
             arm_id = _text(0)
@@ -438,14 +485,16 @@ class SourceSetupView(QWidget):
             port = _text(2)
             device_id = _text(3)
             kind = self._slot_kinds.get(r, _ROBOT_KIND)
-            rows.append({
-                "arm_id": arm_id,
-                "name": name,
-                "port": port,
-                "device_id": device_id,
-                "kind": kind,
-                "robot_id": _canonical_slot_id(arm_id, port, kind) if arm_id and port else "",
-            })
+            rows.append(
+                {
+                    "arm_id": arm_id,
+                    "name": name,
+                    "port": port,
+                    "device_id": device_id,
+                    "kind": kind,
+                    "robot_id": _canonical_slot_id(arm_id, port, kind) if arm_id and port else "",
+                }
+            )
         return rows
 
     def _on_robot_table_changed(self, *_args: Any) -> None:
@@ -477,8 +526,11 @@ class SourceSetupView(QWidget):
                 arm1 = "left"
             port1 = str(first.get("port") or "can0")
             self._insert_robot_row(
-                0, arm_id=arm1, name=str(first.get("name") or "Left robot"),
-                port=port1, device_id=str(first.get("device_id") or ""),
+                0,
+                arm_id=arm1,
+                name=str(first.get("name") or "Left robot"),
+                port=port1,
+                device_id=str(first.get("device_id") or ""),
                 kind=str(first.get("kind") or _ROBOT_KIND),
             )
             arm2 = str(existing[1]["arm_id"]) if len(existing) > 1 else "right"
@@ -488,8 +540,11 @@ class SourceSetupView(QWidget):
             if port2 == port1:
                 port2 = "can1" if port1 != "can1" else "can2"
             self._insert_robot_row(
-                1, arm_id=arm2, name=str(existing[1]["name"]) if len(existing) > 1 else "Right robot",
-                port=port2, device_id=str(existing[1]["device_id"]) if len(existing) > 1 else "",
+                1,
+                arm_id=arm2,
+                name=str(existing[1]["name"]) if len(existing) > 1 else "Right robot",
+                port=port2,
+                device_id=str(existing[1]["device_id"]) if len(existing) > 1 else "",
                 kind=str(existing[1]["kind"]) if len(existing) > 1 else _ROBOT_KIND,
             )
             arm_ids = {arm1, arm2}
@@ -498,7 +553,9 @@ class SourceSetupView(QWidget):
             if arm1 in ("left", "right"):
                 arm1 = "main"
             self._insert_robot_row(
-                0, arm_id=arm1, name=str(first.get("name") or "Main robot"),
+                0,
+                arm_id=arm1,
+                name=str(first.get("name") or "Main robot"),
                 port=str(first.get("port") or "can0"),
                 device_id=str(first.get("device_id") or ""),
                 kind=str(first.get("kind") or _ROBOT_KIND),
@@ -517,10 +574,12 @@ class SourceSetupView(QWidget):
         if count == 2 and len(arm_ids) == 2:
             for arm in sorted(arm_ids):
                 if not any(r["arm_id"] == arm for r in self.camera_rows()):
-                    self.add_camera_row(name=f"{arm}_overhead", camera_id=f"realsense:{arm}_overhead",
-                                        serial="", depth=True, arm_id=arm)
-                    self.add_camera_row(name=f"{arm}_wrist", camera_id=f"realsense:{arm}_wrist",
-                                        serial="", depth=True, arm_id=arm)
+                    self.add_camera_row(
+                        name=f"{arm}_overhead", camera_id=f"realsense:{arm}_overhead", serial="", depth=True, arm_id=arm
+                    )
+                    self.add_camera_row(
+                        name=f"{arm}_wrist", camera_id=f"realsense:{arm}_wrist", serial="", depth=True, arm_id=arm
+                    )
         self._refresh_camera_robot_choices()
 
     # ------------------------------------------------------------------ #
@@ -543,9 +602,7 @@ class SourceSetupView(QWidget):
         self.camera_table.setCellWidget(row, 3, wrap)
         combo = QComboBox()
         combo.setMinimumWidth(96)
-        combo.currentIndexChanged.connect(
-            lambda *_, c=combo: c.setProperty("desired_arm_id", c.currentData())
-        )
+        combo.currentIndexChanged.connect(lambda *_, c=combo: c.setProperty("desired_arm_id", c.currentData()))
         self.camera_table.setCellWidget(row, 4, combo)
         arm = str(data.get("arm_id") or "")
         if not arm:
@@ -554,15 +611,27 @@ class SourceSetupView(QWidget):
         combo.setProperty("desired_arm_id", arm)
         return row
 
-    def add_camera_row(self, name: str = "", camera_id: str = "", serial: str = "",
-                       depth: bool = True, robot_id: str | None = None,
-                       arm_id: str | None = None, **_kwargs: Any) -> int:
+    def add_camera_row(
+        self,
+        name: str = "",
+        camera_id: str = "",
+        serial: str = "",
+        depth: bool = True,
+        robot_id: str | None = None,
+        arm_id: str | None = None,
+        **_kwargs: Any,
+    ) -> int:
         """Append an editable camera row and return its index (assigned to a robot)."""
         desired = arm_id or robot_id
-        row = self._insert_camera_row({
-            "name": name, "camera_id": camera_id, "serial": serial,
-            "depth": depth, "arm_id": desired or "",
-        })
+        row = self._insert_camera_row(
+            {
+                "name": name,
+                "camera_id": camera_id,
+                "serial": serial,
+                "depth": depth,
+                "arm_id": desired or "",
+            }
+        )
         self._refresh_camera_robot_choices()
         return row
 
@@ -597,8 +666,9 @@ class SourceSetupView(QWidget):
         robots = {r["arm_id"]: r for r in self.robot_rows()}
         rows: list[dict[str, Any]] = []
         for r in range(self.camera_table.rowCount()):
+
             def _text(col: int) -> str:
-                item = self.camera_table.item(r, col)
+                item = self.camera_table.item(r, col)  # noqa: B023
                 return item.text().strip() if item is not None else ""
 
             wrap = self.camera_table.cellWidget(r, 3)
@@ -611,16 +681,18 @@ class SourceSetupView(QWidget):
             if not arm_id and len(robots) == 1:
                 arm_id = next(iter(robots))
             slot = robots.get(arm_id, {})
-            rows.append({
-                "name": _text(0),
-                "camera_id": _text(1),
-                "serial": _text(2),
-                "depth": depth,
-                "enabled": True,
-                "arm_id": arm_id,
-                "assigned_arm_id": arm_id,
-                "robot_id": slot.get("robot_id", ""),
-            })
+            rows.append(
+                {
+                    "name": _text(0),
+                    "camera_id": _text(1),
+                    "serial": _text(2),
+                    "depth": depth,
+                    "enabled": True,
+                    "arm_id": arm_id,
+                    "assigned_arm_id": arm_id,
+                    "robot_id": slot.get("robot_id", ""),
+                }
+            )
         return rows
 
     def discover_cameras(self) -> None:
@@ -646,8 +718,7 @@ class SourceSetupView(QWidget):
                 idx = self.camera_table.rowCount() + 1
                 prefix = f"{default_arm}_" if default_arm else ""
                 default_name = f"{prefix}camera_{idx}"
-                self.add_camera_row(name=default_name, camera_id=cid, serial=serial,
-                                    depth=True, arm_id=default_arm)
+                self.add_camera_row(name=default_name, camera_id=cid, serial=serial, depth=True, arm_id=default_arm)
             self.usb_status.setText(
                 f"Found {len(devs)} RealSense device(s): "
                 + "; ".join(f"{d.get('name')} sn {d.get('serial')} USB {d.get('usb_type')}" for d in devs)
@@ -686,7 +757,8 @@ class SourceSetupView(QWidget):
 
         self.runner.submit(
             lambda: self.app.apply_source_setup("simulation", simulation_id=rid, save=True),
-            done, failed,
+            done,
+            failed,
         )
 
     def save_usb_setup(self) -> None:
@@ -751,8 +823,12 @@ class SourceSetupView(QWidget):
 
         self.runner.submit(
             lambda: self.app.apply_source_setup(
-                "usb", usb_robot_id="hardware://rebot_b601_rs",
-                usb_robots=robots, usb_cameras=rows, save=True,
+                "usb",
+                usb_robot_id="hardware://rebot_b601_rs",
+                usb_robots=robots,
+                usb_cameras=rows,
+                save=True,
             ),
-            done, failed,
+            done,
+            failed,
         )

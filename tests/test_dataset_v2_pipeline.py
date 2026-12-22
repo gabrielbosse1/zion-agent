@@ -26,19 +26,42 @@ def _rgb_image(path: Path, color=(30, 140, 220)) -> Path:
 def _session(img: Path, *, extra_text: str = "") -> dict:
     messages = [
         {"role": "user", "content": "Objective: inspect the robot and move safely."},
-        {"role": "assistant", "content": "Plan: inspect reported capabilities and state.",
-         "tool_calls": [{"id": "c1", "name": "get_robot_capabilities", "arguments": {}},
-                        {"id": "c2", "name": "get_robot_state", "arguments": {}}]},
-        {"role": "tool", "tool_call_id": "c1", "name": "get_robot_capabilities",
-         "content": json.dumps({"ok": True, "tool": "get_robot_capabilities",
-                                "data": {"arm_dof": 6, "joint_names": ["j1", "j2"]},
-                                "error": None})},
-        {"role": "tool", "tool_call_id": "c2", "name": "get_robot_state",
-         "content": json.dumps({"ok": True, "tool": "get_robot_state",
-                                "data": {"gripper_open_percent": 0.0}, "error": None})},
-        {"role": "user", "content": "Images returned by the tool call(s) above: camera view." + extra_text,
-         "images": [{"path": str(img), "kind": "camera_image", "media_type": "image/jpeg",
-                     "caption": "camera frame"}]},
+        {
+            "role": "assistant",
+            "content": "Plan: inspect reported capabilities and state.",
+            "tool_calls": [
+                {"id": "c1", "name": "get_robot_capabilities", "arguments": {}},
+                {"id": "c2", "name": "get_robot_state", "arguments": {}},
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "c1",
+            "name": "get_robot_capabilities",
+            "content": json.dumps(
+                {
+                    "ok": True,
+                    "tool": "get_robot_capabilities",
+                    "data": {"arm_dof": 6, "joint_names": ["j1", "j2"]},
+                    "error": None,
+                }
+            ),
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "c2",
+            "name": "get_robot_state",
+            "content": json.dumps(
+                {"ok": True, "tool": "get_robot_state", "data": {"gripper_open_percent": 0.0}, "error": None}
+            ),
+        },
+        {
+            "role": "user",
+            "content": "Images returned by the tool call(s) above: camera view." + extra_text,
+            "images": [
+                {"path": str(img), "kind": "camera_image", "media_type": "image/jpeg", "caption": "camera frame"}
+            ],
+        },
     ]
     return {
         "session_id": "pov_test_v2",
@@ -50,8 +73,7 @@ def _session(img: Path, *, extra_text: str = "") -> dict:
     }
 
 
-def _episode(tmp: Path, *, label: str = "one_shot", extra_text: str = "",
-             masked_history: list | None = None) -> dict:
+def _episode(tmp: Path, *, label: str = "one_shot", extra_text: str = "", masked_history: list | None = None) -> dict:
     img = _rgb_image(tmp / f"img_{label}.jpg")
     ep = {
         "sample_id": f"demo__{label}",
@@ -62,10 +84,13 @@ def _episode(tmp: Path, *, label: str = "one_shot", extra_text: str = "",
         "masked_history_messages": masked_history or [],
         "seeds": {"random_seed": 1, "numpy_seed": 2, "task_variant_seed": 3, "exploration_seed": 4},
         "shortest_path": {"calls_before": 2, "calls_after": 2},
-        "replay_check": {"success": True, "canonical_signature_match": True,
-                         "image_sha256_match": True},
-        "verification_clean": {"outcome": "success", "verified": True, "independent": True,
-                               "checks": [{"id": "ok", "passed": True}]},
+        "replay_check": {"success": True, "canonical_signature_match": True, "image_sha256_match": True},
+        "verification_clean": {
+            "outcome": "success",
+            "verified": True,
+            "independent": True,
+            "checks": [{"id": "ok", "passed": True}],
+        },
     }
     return ep
 
@@ -97,12 +122,24 @@ def test_export_v2_rejects_banned_simulation_terms_and_robot_brand_in_model_cont
 
 def test_export_v2_recovery_masks_failed_history_turns_and_keeps_media_clean(tmp_path):
     failed = [
-        {"role": "assistant", "content": "Plan: try the stale target.",
-         "tool_calls": [{"id": "c9", "name": "solve_ik",
-                         "arguments": {"x": 1.0, "y": 2.0, "z": 3.0}}]},
-        {"role": "tool", "tool_call_id": "c9", "name": "solve_ik",
-         "content": json.dumps({"ok": False, "tool": "solve_ik", "data": {},
-                                "error": {"code": "ik_unreachable", "message": "no solution"}})},
+        {
+            "role": "assistant",
+            "content": "Plan: try the stale target.",
+            "tool_calls": [{"id": "c9", "name": "solve_ik", "arguments": {"x": 1.0, "y": 2.0, "z": 3.0}}],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "c9",
+            "name": "solve_ik",
+            "content": json.dumps(
+                {
+                    "ok": False,
+                    "tool": "solve_ik",
+                    "data": {},
+                    "error": {"code": "ik_unreachable", "message": "no solution"},
+                }
+            ),
+        },
     ]
     ep = _episode(tmp_path, label="recovery", masked_history=failed)
     out = tmp_path / "recovery_ds"
@@ -111,8 +148,7 @@ def test_export_v2_recovery_masks_failed_history_turns_and_keeps_media_clean(tmp
     assert row["label"] == "recovery"
     masked = row["metadata"]["masked_tool_call_ids"]
     assert len(masked) == 1
-    failed_ann = next(a for a in row["loss_masks"]
-                      if masked[0] in (a.get("masked_tool_call_ids") or []))
+    failed_ann = next(a for a in row["loss_masks"] if masked[0] in (a.get("masked_tool_call_ids") or []))
     assert failed_ann["train"] is False
     assert failed_ann["train_content"] is False
     assert all(seg["mask"] == 0 for seg in failed_ann["loss_segments"])
@@ -129,7 +165,8 @@ def test_audit_detects_banned_terms_in_tool_result_and_absolute_paths(tmp_path):
     export_dataset_v2([ep], out)
     row = json.loads((out / "sft.jsonl").read_text(encoding="utf-8").splitlines()[0])
     row["messages"][3]["content"] = row["messages"][3]["content"].replace(
-        '"data": {', '"data": {"note": "simulation mock fallback ReBot", ')
+        '"data": {', '"data": {"note": "simulation mock fallback ReBot", '
+    )
     (out / "sft.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
     with pytest.raises(DatasetV2Error, match="banned term"):
         hygiene_dataset_v2(out)
@@ -138,6 +175,7 @@ def test_audit_detects_banned_terms_in_tool_result_and_absolute_paths(tmp_path):
 def test_pour_verifier_tilt_evidence_is_reconstructed_from_recorded_messages():
     import math
     from types import SimpleNamespace
+
     from zion_agent.training.goals_v2 import _recorded_tcp_tilt_after_grasp_deg
 
     def _tool(name: str, data: dict) -> dict:
@@ -145,12 +183,16 @@ def test_pour_verifier_tilt_evidence_is_reconstructed_from_recorded_messages():
 
     half = math.radians(40.0) / 2.0
     q_tilt = [math.cos(half), math.sin(half), 0.0, 0.0]
-    rec = SimpleNamespace(session_record={"messages": [
-        _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": [1, 0, 0, 0]}),
-        _tool("grasp_object", {"state": "force_reached"}),
-        _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": [1, 0, 0, 0]}),
-        _tool("move_to_pose", {"ok": True}),
-        _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": q_tilt}),
-        _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": [1, 0, 0, 0]}),
-    ]})
+    rec = SimpleNamespace(
+        session_record={
+            "messages": [
+                _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": [1, 0, 0, 0]}),
+                _tool("grasp_object", {"state": "force_reached"}),
+                _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": [1, 0, 0, 0]}),
+                _tool("move_to_pose", {"ok": True}),
+                _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": q_tilt}),
+                _tool("get_tcp_pose", {"position_m": [0, 0, 0.5], "quaternion_wxyz": [1, 0, 0, 0]}),
+            ]
+        }
+    )
     assert abs(_recorded_tcp_tilt_after_grasp_deg(rec) - 40.0) < 0.1

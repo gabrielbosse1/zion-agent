@@ -93,9 +93,13 @@ def test_menagerie_fetcher_selects_only_requested_directory_without_clone(tmp_pa
     assert (dest / "assets" / "mesh.stl").is_file()
     assert (dest / "LICENSE").is_file()
     assert not (tmp_path / "testref" / "other_robot").exists()
-    assert sorted(requested) == sorted([
-        "fake_arm/fake_arm.xml", "fake_arm/assets/mesh.stl", "fake_arm/LICENSE",
-    ])
+    assert sorted(requested) == sorted(
+        [
+            "fake_arm/fake_arm.xml",
+            "fake_arm/assets/mesh.stl",
+            "fake_arm/LICENSE",
+        ]
+    )
     manifest = json.loads((dest / menagerie.MANIFEST_NAME).read_text())
     assert manifest["repo_dir"] == "fake_arm"
     assert manifest["entry_xml"] == "fake_arm.xml"
@@ -223,13 +227,13 @@ def test_robot_loading_ik_cameras_state_and_control(model_id):
         _close(engine)
 
 
-@pytest.mark.parametrize("model_id", ["rebot_b601_rs", "franka_emika_panda", "universal_robots_ur5e",
-                                      "robotstudio_so101", "dynamixel_2r"])
+@pytest.mark.parametrize(
+    "model_id", ["rebot_b601_rs", "franka_emika_panda", "universal_robots_ur5e", "robotstudio_so101", "dynamixel_2r"]
+)
 def test_rl_env_robot_substitution_reach_contract(model_id):
     from zion_agent.rl import RandomPolicy, collect_rollout, make_env
 
-    env = make_env("reach", model_id, width=48, height=32, include_camera=False,
-                   max_episode_steps=6, seed=11)
+    env = make_env("reach", model_id, width=48, height=32, include_camera=False, max_episode_steps=6, seed=11)
     try:
         obs, info = env.reset(seed=11)
         assert env.observation_space.contains(obs)
@@ -254,8 +258,7 @@ def test_rl_env_success_termination_randomization_initial_states_and_cameras():
     from zion_agent.rl import make_env
 
     # Reach task: target given via reset options allows deterministic success termination.
-    env = make_env("reach", "franka_emika_panda", width=48, height=32, include_camera=False,
-                   max_episode_steps=10)
+    env = make_env("reach", "franka_emika_panda", width=48, height=32, include_camera=False, max_episode_steps=10)
     try:
         obs, _ = env.reset(seed=1)
         tcp = np.asarray(env.get_ground_truth_state()["tcp_pose"]["position"], dtype=float)
@@ -267,8 +270,16 @@ def test_rl_env_success_termination_randomization_initial_states_and_cameras():
         env.close()
 
     # Pick-and-place task: camera/depth observations, randomization, configurable state.
-    env = make_env("pick_place", "franka_emika_panda", width=48, height=32, include_camera=True,
-                   include_depth=True, include_privileged_state=False, max_episode_steps=3)
+    env = make_env(
+        "pick_place",
+        "franka_emika_panda",
+        width=48,
+        height=32,
+        include_camera=True,
+        include_depth=True,
+        include_privileged_state=False,
+        max_episode_steps=3,
+    )
     try:
         obs1, _ = env.reset(seed=101)
         assert env.observation_space.contains(obs1)
@@ -287,10 +298,13 @@ def test_rl_env_success_termination_randomization_initial_states_and_cameras():
         obj1b = env.get_ground_truth_state()["objects"]["red_cube"]
         assert np.allclose(obj1, obj1b, atol=1e-6)
         # Configurable initial state (object pose + joint state).
-        obs3, _ = env.reset(seed=5, options={
-            "object_poses": {"red_cube": [0.42, -0.25, 0.1225]},
-            "joint_positions_deg": {"joint1": 12.0},
-        })
+        obs3, _ = env.reset(
+            seed=5,
+            options={
+                "object_poses": {"red_cube": [0.42, -0.25, 0.1225]},
+                "joint_positions_deg": {"joint1": 12.0},
+            },
+        )
         obj3 = env.get_ground_truth_state()["objects"]["red_cube"]
         assert abs(obj3[0] - 0.42) < 0.04 and abs(obj3[1] + 0.25) < 0.04
         assert abs(env.get_robot_state()["joint_positions_deg"]["joint1"] - 12.0) < 0.5
@@ -302,8 +316,7 @@ def test_rl_env_success_termination_randomization_initial_states_and_cameras():
         assert trunc is True and info["truncated"] is True
         # Place object directly in bin to verify success termination condition.
         bin_pos = env.engine.body_position("bin") + np.array([0.0, 0.0, 0.04])
-        env.reset(seed=5, options={"object_poses": {"red_cube": bin_pos.tolist()},
-                                   "randomize": False})
+        env.reset(seed=5, options={"object_poses": {"red_cube": bin_pos.tolist()}, "randomize": False})
         _, r, term, trunc, info = env.step(np.zeros(env.action_dim, dtype=np.float32))
         assert term is True and info["success"] is True and r > 4.0
     finally:
@@ -313,8 +326,15 @@ def test_rl_env_success_termination_randomization_initial_states_and_cameras():
 def test_rl_env_privileged_observation_is_opt_in():
     from zion_agent.rl import make_env
 
-    env = make_env("pick_place", "kinova_gen3", width=32, height=24, include_camera=False,
-                   include_privileged_state=True, max_episode_steps=2)
+    env = make_env(
+        "pick_place",
+        "kinova_gen3",
+        width=32,
+        height=24,
+        include_camera=False,
+        include_privileged_state=True,
+        max_episode_steps=2,
+    )
     try:
         obs, _ = env.reset(seed=4)
         assert "privileged_object_positions" in obs
@@ -333,8 +353,7 @@ def test_robot_agnostic_env_factory_and_available_environments():
     assert "sorting/franka_emika_panda" in ids
     assert "reach/dynamixel_2r" in ids
     # Different task implementations run unchanged on a substituted robot.
-    env = make_env("sorting", "robotstudio_so101", width=32, height=24, include_camera=False,
-                   max_episode_steps=2)
+    env = make_env("sorting", "robotstudio_so101", width=32, height=24, include_camera=False, max_episode_steps=2)
     try:
         obs, _ = env.reset(seed=3)
         assert obs["joint_positions"].shape == (6,)

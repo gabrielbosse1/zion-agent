@@ -17,10 +17,10 @@ from zion_agent.cameras.realsense import (
 )
 from zion_agent.cameras.sim import SimCameraSource, default_sim_alias
 
-
 # --------------------------------------------------------------------------- #
 # Frame buffer & frame object
 # --------------------------------------------------------------------------- #
+
 
 def make_frame(fid=1, rgb=None, depth=None):
     return CameraFrame(camera="cam", frame_id=fid, rgb=rgb, depth=depth, width=4, height=3, source_kind="test")
@@ -57,9 +57,17 @@ def test_frame_buffer_wait_for_frame_wakes_on_push():
 def test_camera_frame_helpers():
     depth = np.array([[0.5, 1.0], [2.0, np.nan]], dtype=np.float32)
     rgb = np.zeros((2, 2, 3), dtype=np.uint8) + 100
-    f = CameraFrame(camera="sim:x:overhead_rgb", frame_id=3, rgb=rgb, depth=depth, width=2, height=2,
-                    intrinsics={"width": 2, "height": 2, "fx": 1.0, "fy": 1.0, "cx": 1.0, "cy": 1.0},
-                    camera_pose={"position_m": [0, 0, 1], "quaternion_wxyz": [1, 0, 0, 0]}, source_kind="simulation")
+    f = CameraFrame(
+        camera="sim:x:overhead_rgb",
+        frame_id=3,
+        rgb=rgb,
+        depth=depth,
+        width=2,
+        height=2,
+        intrinsics={"width": 2, "height": 2, "fx": 1.0, "fy": 1.0, "cx": 1.0, "cy": 1.0},
+        camera_pose={"position_m": [0, 0, 1], "quaternion_wxyz": [1, 0, 0, 0]},
+        source_kind="simulation",
+    )
     st = f.depth_stats()
     assert st["valid_fraction"] == 0.75 and st["min_m"] == 0.5 and st["max_m"] == 2.0 and st["median_m"] == 1.0
     meta = f.metadata()
@@ -79,9 +87,13 @@ def test_camera_frame_helpers():
 # Fake pyrealsense2 stack
 # --------------------------------------------------------------------------- #
 
+
 class FakeEnum:
-    def __init__(self, name): self._name = name
-    def __str__(self): return self._name
+    def __init__(self, name):
+        self._name = name
+
+    def __str__(self):
+        return self._name
 
 
 class FakeIntrinsics:
@@ -96,27 +108,43 @@ class FakeVideoProfile:
     def __init__(self, w, h, intrinsics=None):
         self._w, self._h = w, h
         self.intrinsics = intrinsics or FakeIntrinsics(w, h)
-    def width(self): return self._w
-    def height(self): return self._h
+
+    def width(self):
+        return self._w
+
+    def height(self):
+        return self._h
 
 
 class FakeProfile:
     def __init__(self, stream, fmt, w, h, fps):
         self._stream, self._fmt, self._w, self._h, self._fps = stream, fmt, w, h, fps
         self._vp = FakeVideoProfile(w, h)
-    def stream_type(self): return FakeEnum(f"RS2_STREAM_{self._stream}")
-    def format(self): return FakeEnum(f"RS2_FORMAT_{self._fmt}")
-    def fps(self): return float(self._fps)
-    def as_video_stream_profile(self): return self._vp
+
+    def stream_type(self):
+        return FakeEnum(f"RS2_STREAM_{self._stream}")
+
+    def format(self):
+        return FakeEnum(f"RS2_FORMAT_{self._fmt}")
+
+    def fps(self):
+        return float(self._fps)
+
+    def as_video_stream_profile(self):
+        return self._vp
 
 
 def usb2_profiles():
     """Profiles advertised by a D435-style device on a USB 2.0 link."""
     return [
-        FakeProfile("DEPTH", "Z16", 640, 480, 15), FakeProfile("DEPTH", "Z16", 640, 480, 30),
-        FakeProfile("DEPTH", "Z16", 480, 270, 15), FakeProfile("DEPTH", "Z16", 848, 480, 6),
-        FakeProfile("COLOR", "RGB8", 640, 480, 15), FakeProfile("COLOR", "RGB8", 640, 480, 30),
-        FakeProfile("COLOR", "RGB8", 424, 240, 15), FakeProfile("COLOR", "BGR8", 640, 480, 15),
+        FakeProfile("DEPTH", "Z16", 640, 480, 15),
+        FakeProfile("DEPTH", "Z16", 640, 480, 30),
+        FakeProfile("DEPTH", "Z16", 480, 270, 15),
+        FakeProfile("DEPTH", "Z16", 848, 480, 6),
+        FakeProfile("COLOR", "RGB8", 640, 480, 15),
+        FakeProfile("COLOR", "RGB8", 640, 480, 30),
+        FakeProfile("COLOR", "RGB8", 424, 240, 15),
+        FakeProfile("COLOR", "BGR8", 640, 480, 15),
         FakeProfile("ACCEL", "MOTION_XYZ32F", 0, 0, 200),
     ]
 
@@ -125,79 +153,147 @@ def make_fake_rs(profiles=None, usb_type="2.0", device_present=True, frame_size=
     profiles = profiles if profiles is not None else usb2_profiles()
 
     class FakeSensor:
-        def __init__(self, name, profs): self._name, self._profs = name, profs
-        def get_info(self, key): return self._name
-        def get_stream_profiles(self): return list(self._profs)
-        def get_depth_scale(self): return 0.001
-        def set_option(self, *a, **k): pass
+        def __init__(self, name, profs):
+            self._name, self._profs = name, profs
+
+        def get_info(self, key):
+            return self._name
+
+        def get_stream_profiles(self):
+            return list(self._profs)
+
+        def get_depth_scale(self):
+            return 0.001
+
+        def set_option(self, *a, **k):
+            pass
 
     class FakeDevice:
-        def __init__(self): self._sensors = [FakeSensor("Stereo Module", [p for p in profiles if str(p.stream_type()).endswith("DEPTH")]),
-                                             FakeSensor("RGB Camera", [p for p in profiles if str(p.stream_type()).endswith("COLOR")])]
+        def __init__(self):
+            self._sensors = [
+                FakeSensor("Stereo Module", [p for p in profiles if str(p.stream_type()).endswith("DEPTH")]),
+                FakeSensor("RGB Camera", [p for p in profiles if str(p.stream_type()).endswith("COLOR")]),
+            ]
+
         def get_info(self, key):
             name = str(key).split(".")[-1]
-            return {"name": "Intel RealSense D435I", "serial_number": "123456", "usb_type_descriptor": usb_type,
-                    "firmware_version": "5.13.0.50", "physical_port": "/sys/0", "product_line": "D400"}.get(name, "")
-        def query_sensors(self): return self._sensors
+            return {
+                "name": "Intel RealSense D435I",
+                "serial_number": "123456",
+                "usb_type_descriptor": usb_type,
+                "firmware_version": "5.13.0.50",
+                "physical_port": "/sys/0",
+                "product_line": "D400",
+            }.get(name, "")
+
+        def query_sensors(self):
+            return self._sensors
 
     class FakeFrame:
-        def __init__(self, arr): self._arr = arr
-        def get_data(self): return self._arr
-        def __bool__(self): return True
+        def __init__(self, arr):
+            self._arr = arr
+
+        def get_data(self):
+            return self._arr
+
+        def __bool__(self):
+            return True
 
     class FakeFrames:
         def __init__(self, active):
             h, w = frame_size
             self._color = FakeFrame(np.full((h, w, 3), 180, dtype=np.uint8))
             self._depth = FakeFrame(np.full((h, w), 1500, dtype=np.uint16))
-        def get_color_frame(self): return self._color
-        def get_depth_frame(self): return self._depth
+
+        def get_color_frame(self):
+            return self._color
+
+        def get_depth_frame(self):
+            return self._depth
 
     class FakeActiveProfile:
-        def __init__(self, device, selected): self._device, self._selected = device, selected
-        def get_device(self): return self._device
-        def get_streams(self): return list(self._selected)
+        def __init__(self, device, selected):
+            self._device, self._selected = device, selected
+
+        def get_device(self):
+            return self._device
+
+        def get_streams(self):
+            return list(self._selected)
 
     class FakeConfig:
-        def __init__(self): self.selected = []
-        def enable_device(self, serial): self.serial = serial
-        def enable_stream(self, profile): self.selected.append(profile)
+        def __init__(self):
+            self.selected = []
+
+        def enable_device(self, serial):
+            self.serial = serial
+
+        def enable_stream(self, profile):
+            self.selected.append(profile)
 
     class FakePipeline:
-        def __init__(self, ctx): self._ctx = ctx; self._active = None; self.started = False
+        def __init__(self, ctx):
+            self._ctx = ctx
+            self._active = None
+            self.started = False
+
         def start(self, config):
             self.started = True
             dev = self._ctx.query_devices().__iter__().__next__()
             self._active = FakeActiveProfile(dev, config.selected)
             return self._active
-        def get_active_profile(self): return self._active
+
+        def get_active_profile(self):
+            return self._active
+
         def wait_for_frames(self, timeout_ms=1000):
             time.sleep(0.01)
             return FakeFrames(self._active)
-        def stop(self): self.started = False
+
+        def stop(self):
+            self.started = False
 
     class FakeContext:
         def query_devices(self):
             return [FakeDevice()] if device_present else []
+
         def __iter__(self):
             return iter(self.query_devices())
 
     class FakeInfo:
-        name = "name"; serial_number = "serial_number"; usb_type_descriptor = "usb_type_descriptor"
-        firmware_version = "firmware_version"; physical_port = "physical_port"; product_line = "product_line"
+        name = "name"
+        serial_number = "serial_number"
+        usb_type_descriptor = "usb_type_descriptor"
+        firmware_version = "firmware_version"
+        physical_port = "physical_port"
+        product_line = "product_line"
 
     class FakeRS:
         camera_info = FakeInfo
+
         class option:
             global_time_enabled = "global_time_enabled"
+
         class stream:
-            depth = "depth"; color = "color"
+            depth = "depth"
+            color = "color"
+
         class format:
-            z16 = "z16"; rgb8 = "rgb8"; bgr8 = "bgr8"
-        def __init__(self): self._ctx = FakeContext()
-        def context(self): return self._ctx
-        def config(self): return FakeConfig()
-        def pipeline(self, ctx): return FakePipeline(ctx)
+            z16 = "z16"
+            rgb8 = "rgb8"
+            bgr8 = "bgr8"
+
+        def __init__(self):
+            self._ctx = FakeContext()
+
+        def context(self):
+            return self._ctx
+
+        def config(self):
+            return FakeConfig()
+
+        def pipeline(self, ctx):
+            return FakePipeline(ctx)
 
     return FakeRS()
 
@@ -206,6 +302,7 @@ def make_fake_rs(profiles=None, usb_type="2.0", device_present=True, frame_size=
 # RealSense profile selection & source (fake driver)
 # --------------------------------------------------------------------------- #
 
+
 def test_select_stream_profile_respects_usb2_advertised_modes():
     profiles = usb2_profiles()
     color = select_stream_profile(profiles, "color", 1280, 720, 30, ("RGB8", "BGR8"))
@@ -213,7 +310,11 @@ def test_select_stream_profile_respects_usb2_advertised_modes():
     assert (vp.width(), vp.height(), color.fps()) == (640, 480, 30)
     assert str(color.format()).endswith("RGB8")  # preferred over BGR8
     depth = select_stream_profile(profiles, "depth", 640, 480, 15, ("Z16",))
-    assert (depth.as_video_stream_profile().width(), depth.as_video_stream_profile().height(), depth.fps()) == (640, 480, 15)
+    assert (depth.as_video_stream_profile().width(), depth.as_video_stream_profile().height(), depth.fps()) == (
+        640,
+        480,
+        15,
+    )
     assert select_stream_profile(profiles, "infrared", 640, 480, 30, ("Y8",)) is None
     # Small request chooses the closest smaller advertised mode, preferring <= requested fps and resolution.
     small = select_stream_profile(profiles, "color", 320, 240, 10, ("RGB8", "BGR8"))
@@ -238,7 +339,9 @@ def test_discover_realsense_with_fake_driver_and_errors():
 def test_realsense_source_streams_rgbd_and_respects_usb2_profiles():
     rs = make_fake_rs()
     # Request 1920x1080@60 on a USB 2.0 link: only advertised modes may be negotiated.
-    src = RealSenseCameraSource("realsense:123456", serial="123456", width=1920, height=1080, fps=60, depth=True, queue_size=2, rs_module=rs)
+    src = RealSenseCameraSource(
+        "realsense:123456", serial="123456", width=1920, height=1080, fps=60, depth=True, queue_size=2, rs_module=rs
+    )
     info0 = src.info()
     assert info0["connected"] is False and info0["width"] == 1920
     src.connect()
@@ -265,7 +368,17 @@ def test_realsense_source_streams_rgbd_and_respects_usb2_profiles():
 
 def test_realsense_scaled_depth_resolution_and_buffer_drop_accounting():
     rs = make_fake_rs()
-    src = RealSenseCameraSource("realsense:123456", width=640, height=480, fps=15, depth=True, depth_width=480, depth_height=270, queue_size=2, rs_module=rs)
+    src = RealSenseCameraSource(
+        "realsense:123456",
+        width=640,
+        height=480,
+        fps=15,
+        depth=True,
+        depth_width=480,
+        depth_height=270,
+        queue_size=2,
+        rs_module=rs,
+    )
     src.connect()
     info = src.info()
     assert info["negotiated_streams"]["depth"]["width"] <= 640
@@ -290,6 +403,7 @@ def test_realsense_connect_without_device_raises():
 # Simulation camera source + manager
 # --------------------------------------------------------------------------- #
 
+
 @pytest.fixture
 def engine():
     from zion_agent.sim.engine import MuJoCoEngine
@@ -300,7 +414,15 @@ def engine():
 
 
 def test_sim_camera_source_capture_and_info(engine):
-    src = SimCameraSource(engine, "overhead_rgb", scene="pick_place", robot_id="sim://rebot_b601_rs/pick_place", width=160, height=120, fps=5)
+    src = SimCameraSource(
+        engine,
+        "overhead_rgb",
+        scene="pick_place",
+        robot_id="sim://rebot_b601_rs/pick_place",
+        width=160,
+        height=120,
+        fps=5,
+    )
     assert default_sim_alias("overhead_rgb") == "overhead" and default_sim_alias("wrist_rgb") == "wrist"
     with pytest.raises(CameraError) as exc:
         src.capture()
@@ -308,7 +430,11 @@ def test_sim_camera_source_capture_and_info(engine):
     src.connect()
     info = src.info()
     assert info["camera_id"] == "sim:pick_place:overhead_rgb" and info["alias"] == "overhead"
-    assert info["supports_depth"] and info["intrinsics"]["fx"] > 0 and info["camera_pose"]["position_m"] == [0.34, 0.0, 0.82]
+    assert (
+        info["supports_depth"]
+        and info["intrinsics"]["fx"] > 0
+        and info["camera_pose"]["position_m"] == [0.34, 0.0, 0.82]
+    )
     f1 = src.capture(rgb=True, depth=False)
     assert f1.rgb.shape == (120, 160, 3) and f1.depth is None and f1.frame_id == 1
     f2 = src.capture(rgb=False, depth=True)
@@ -350,7 +476,16 @@ def test_camera_manager_attach_resolve_capture_and_overrides(make_config, engine
     mgr.capture("overhead", width=80, height=60, depth=False, emit_event=False)
     assert len(bus.history()) == 1
     # Overrides
-    meta = mgr.set_override("overhead", alias="top", robot_id="hardware://rebot_b601_rs", width=96, height=72, fps=3.0, depth=False, enabled=True)
+    meta = mgr.set_override(
+        "overhead",
+        alias="top",
+        robot_id="hardware://rebot_b601_rs",
+        width=96,
+        height=72,
+        fps=3.0,
+        depth=False,
+        enabled=True,
+    )
     assert meta["alias"] == "top" and meta["display_name"] == "top" and meta["robot_id"] == "hardware://rebot_b601_rs"
     assert meta["configured"]["width"] == 96 and meta["configured"]["depth"] is False
     assert mgr.resolve("top") == "sim:pick_place:overhead_rgb"
@@ -366,14 +501,19 @@ def test_camera_manager_attach_resolve_capture_and_overrides(make_config, engine
     with pytest.raises(ValueError):
         mgr.set_override("top", width=-5)
     mgr.set_override("top", enabled=True, depth=True)
-    assert mgr.associate_robot("wrist", "sim://rebot_b601_rs/pick_place")["robot_id"] == "sim://rebot_b601_rs/pick_place"
+    assert (
+        mgr.associate_robot("wrist", "sim://rebot_b601_rs/pick_place")["robot_id"] == "sim://rebot_b601_rs/pick_place"
+    )
     # Re-attaching a different engine removes old sim sources.
     from zion_agent.sim.engine import MuJoCoEngine
 
     eng2 = MuJoCoEngine("sorting", width=96, height=72)
     try:
         mgr.attach_robot(None, eng2)
-        assert sorted(c["camera_id"] for c in mgr.list_cameras()) == ["sim:sorting:overhead_rgb", "sim:sorting:wrist_rgb"]
+        assert sorted(c["camera_id"] for c in mgr.list_cameras()) == [
+            "sim:sorting:overhead_rgb",
+            "sim:sorting:wrist_rgb",
+        ]
     finally:
         engine.close()
     mgr.close_all()

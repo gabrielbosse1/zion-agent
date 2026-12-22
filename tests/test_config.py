@@ -1,4 +1,3 @@
-
 import pytest
 
 from zion_agent.config import (
@@ -46,6 +45,7 @@ def test_save_load_roundtrip(tmp_path):
     cfg.voice.wake_word = "Dum-E"
     cfg.voice.wake_aliases = ["dummy", "dum e"]
     from zion_agent.config import CameraOverride
+
     cfg.cameras.overrides["sim:pick_place:overhead_rgb"] = CameraOverride(alias="top", width=640, height=480, fps=10.0)
     cfg.execution.python_timeout_s = 7.5
     path = tmp_path / "cfg.yaml"
@@ -91,7 +91,9 @@ def test_camera_settings_merge_override_and_preset():
     assert (s["width"], s["height"], s["max_frame_queue"], s["depth"]) == (320, 240, 2, True)
     from zion_agent.config import CameraOverride
 
-    cfg.cameras.overrides["cam"] = CameraOverride(alias="front", width=800, height=600, fps=20.0, depth=False, enabled=False)
+    cfg.cameras.overrides["cam"] = CameraOverride(
+        alias="front", width=800, height=600, fps=20.0, depth=False, enabled=False
+    )
     s2 = cfg.camera_settings("cam")
     assert s2["alias"] == "front" and s2["width"] == 800 and s2["height"] == 600
     assert s2["fps"] == 20.0 and s2["depth"] is False and s2["enabled"] is False

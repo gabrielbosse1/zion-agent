@@ -24,347 +24,633 @@ from __future__ import annotations
 
 TASKS_V2: dict[str, dict] = {
     "pick_place": {
-        "objective": ("Inspect the robot and workspace from the available cameras, locate the red cube, "
-                      "plan a collision-free grasp with a measured orientation, close with bounded force "
-                      "feedback, lift the cube slightly, and verify the lift from fresh images and telemetry."),
-        "action": "grasp_lift", "arm": "main", "target_body": "red_cube",
-        "target_prompt": "red cube", "cameras": ["overhead", "wrist"],
+        "objective": (
+            "Inspect the robot and workspace from the available cameras, locate the red cube, "
+            "plan a collision-free grasp with a measured orientation, close with bounded force "
+            "feedback, lift the cube slightly, and verify the lift from fresh images and telemetry."
+        ),
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "red_cube",
+        "target_prompt": "red cube",
+        "cameras": ["overhead", "wrist"],
         "selector": {"color": "red", "color_min": 0.25, "max_extent": 0.15, "min_cells": 2},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [0, 90, -90],
-        "force_n": 1.5, "scene_seed": 1001,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0, 90, -90],
+        "force_n": 1.5,
+        "scene_seed": 1001,
     },
     "sorting": {
-        "objective": ("Inspect the robot and workspace, locate the red cube among the sorting objects, "
-                      "grasp it with bounded force feedback, lift it slightly, and verify the lift from "
-                      "fresh camera images and force telemetry."),
-        "action": "grasp_lift", "arm": "main", "target_body": "red_cube",
-        "target_prompt": "red cube", "cameras": ["overhead", "wrist"],
+        "objective": (
+            "Inspect the robot and workspace, locate the red cube among the sorting objects, "
+            "grasp it with bounded force feedback, lift it slightly, and verify the lift from "
+            "fresh camera images and force telemetry."
+        ),
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "red_cube",
+        "target_prompt": "red cube",
+        "cameras": ["overhead", "wrist"],
         "selector": {"color": "red", "color_min": 0.25, "max_extent": 0.15, "min_cells": 2},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [0, 90, -90],
-        "force_n": 1.5, "scene_seed": 1002,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0, 90, -90],
+        "force_n": 1.5,
+        "scene_seed": 1002,
     },
     "connector": {
-        "objective": ("Inspect the workspace from the robot cameras, locate the blue Ethernet plug housing "
-                      "(not the cable loop), align with its measured axis, grasp within force limits, lift "
-                      "it slightly, and verify the lift from fresh images and telemetry."),
-        "action": "grasp_lift", "arm": "main", "target_body": "ethernet_plug",
-        "target_prompt": "blue ethernet plug", "cameras": ["overhead", "wrist"],
+        "objective": (
+            "Inspect the workspace from the robot cameras, locate the blue Ethernet plug housing "
+            "(not the cable loop), align with its measured axis, grasp within force limits, lift "
+            "it slightly, and verify the lift from fresh images and telemetry."
+        ),
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "ethernet_plug",
+        "target_prompt": "blue ethernet plug",
+        "cameras": ["overhead", "wrist"],
         "selector": {"color": "blue", "color_min": 0.12, "max_extent": 0.15, "min_cells": 2, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [0, 90, -90],
-        "force_n": 1.5, "scene_seed": 1003,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0, 90, -90],
+        "force_n": 1.5,
+        "scene_seed": 1003,
     },
     "upgrade_pc_cpu": {
-        "objective": ("Inspect the bench, locate the small bright square processor on the motherboard, "
-                      "plan a clear grasp with bounded force, lift it slightly, and verify the lift from "
-                      "fresh images and telemetry."),
-        "action": "grasp_lift", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "silver processor", "cameras": ["cam_overhead", "cam_corner_close", "cam_robot_pov"],
+        "objective": (
+            "Inspect the bench, locate the small bright square processor on the motherboard, "
+            "plan a clear grasp with bounded force, lift it slightly, and verify the lift from "
+            "fresh images and telemetry."
+        ),
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "silver processor",
+        "cameras": ["cam_overhead", "cam_corner_close", "cam_robot_pov"],
         "selector": {"color": "grey", "color_min": 0.22, "max_extent": 0.12, "min_cells": 2, "rank": "compact"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 0, -90, 180],
-        "force_n": 1.2, "scene_seed": 1004,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 0, -90, 180],
+        "force_n": 1.2,
+        "scene_seed": 1004,
     },
     "upgrade_eu_plug": {
-        "objective": ("Inspect the bench, locate the white EU power plug housing, plan a clear grasp "
-                      "with bounded force, lift it slightly, and verify the lift from fresh images and telemetry."),
-        "action": "grasp_lift", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "white plug", "cameras": ["cam_corner_close", "cam_robot_pov", "cam_overhead"],
+        "objective": (
+            "Inspect the bench, locate the white EU power plug housing, plan a clear grasp "
+            "with bounded force, lift it slightly, and verify the lift from fresh images and telemetry."
+        ),
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "white plug",
+        "cameras": ["cam_corner_close", "cam_robot_pov", "cam_overhead"],
         "selector": {"color": "white", "color_min": 0.30, "max_extent": 0.22, "min_cells": 3, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 0, -90, 180],
-        "force_n": 1.2, "scene_seed": 1005,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 0, -90, 180],
+        "force_n": 1.2,
+        "scene_seed": 1005,
     },
     "upgrade_net_patch": {
-        "objective": ("Inspect the network bench, locate the dark rectangular network switch, plan a "
-                      "collision-free hover approach with explicit clearance and safety checks, and verify "
-                      "the safe hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "main", "target_body": "scene_object_04",
-        "target_prompt": "dark network switch", "cameras": ["cam_robot_pov", "cam_overhead", "cam_oblique"],
+        "objective": (
+            "Inspect the network bench, locate the dark rectangular network switch, plan a "
+            "collision-free hover approach with explicit clearance and safety checks, and verify "
+            "the safe hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "main",
+        "target_body": "scene_object_04",
+        "target_prompt": "dark network switch",
+        "cameras": ["cam_robot_pov", "cam_overhead", "cam_oblique"],
         "selector": {"color": "dark", "color_min": 0.25, "max_extent": 0.40, "min_cells": 8, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 0, -90, 180],
-        "clearance_m": 0.09, "scene_seed": 1006,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 0, -90, 180],
+        "clearance_m": 0.09,
+        "scene_seed": 1006,
     },
     "upgrade_mech_valve": {
-        "objective": ("Inspect the mechanical bench, locate the ball valve with lever handle, plan a "
-                      "collision-free hover approach with clearance and safety checks, and verify the safe "
-                      "hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "valve lever handle", "cameras": ["cam_robot_pov", "cam_corner_close", "cam_overhead"],
+        "objective": (
+            "Inspect the mechanical bench, locate the ball valve with lever handle, plan a "
+            "collision-free hover approach with clearance and safety checks, and verify the safe "
+            "hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "valve lever handle",
+        "cameras": ["cam_robot_pov", "cam_corner_close", "cam_overhead"],
         "selector": {"color": "dark", "color_min": 0.15, "max_extent": 0.18, "min_cells": 5, "rank": "compact"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 45, 0, -90, 180],
-        "clearance_m": 0.09, "scene_seed": 1007,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 45, 0, -90, 180],
+        "clearance_m": 0.09,
+        "scene_seed": 1007,
     },
     "upgrade_hh_pour": {
-        "objective": ("Inspect the kitchen worktop, locate the tall blue bottle, plan a guarded contact "
-                      "press on its upper surface with bounded force, and verify contact from fresh images "
-                      "and force telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "blue bottle", "cameras": ["cam_robot_pov", "cam_corner_close", "cam_oblique"],
+        "objective": (
+            "Inspect the kitchen worktop, locate the tall blue bottle, plan a guarded contact "
+            "press on its upper surface with bounded force, and verify contact from fresh images "
+            "and force telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "blue bottle",
+        "cameras": ["cam_robot_pov", "cam_corner_close", "cam_oblique"],
         "selector": {"color": "blue", "color_min": 0.15, "max_extent": 0.18, "min_cells": 5, "rank": "highest"},
-        "pitch_candidates": [120, 135, 150], "yaw_candidates": [45, 0, 90, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.07, "scene_seed": 1008,
+        "pitch_candidates": [120, 135, 150],
+        "yaw_candidates": [45, 0, 90, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.07,
+        "scene_seed": 1008,
     },
     "pcb_snap_case": {
-        "objective": ("Inspect the electronics bench, locate the white snap-fit enclosure lid, plan a "
-                      "guarded contact press on its upper surface within force limits, and verify contact "
-                      "from fresh images and force telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "scene_object_02",
-        "target_prompt": "white enclosure lid", "cameras": ["cam_overhead", "cam_corner_close", "cam_robot_pov"],
+        "objective": (
+            "Inspect the electronics bench, locate the white snap-fit enclosure lid, plan a "
+            "guarded contact press on its upper surface within force limits, and verify contact "
+            "from fresh images and force telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "scene_object_02",
+        "target_prompt": "white enclosure lid",
+        "cameras": ["cam_overhead", "cam_corner_close", "cam_robot_pov"],
         "selector": {"color": "white", "color_min": 0.40, "max_extent": 0.20, "min_cells": 5, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 45, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1009,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 45, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1009,
     },
     "usb_charger_insert": {
-        "objective": ("Inspect the bench, locate the dark USB cable, plan a guarded contact press on its "
-                      "visible upper housing with bounded force, and verify contact from fresh images and telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "dark usb cable", "cameras": ["wrist", "cam_overhead", "cam_corner_close"],
-        "selector": {"color": "dark", "color_min": 0.20, "max_extent": 0.15, "min_cells": 2, "max_cells": 100, "rank": "largest"},
-        "pitch_candidates": [150, 135, 120], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.075, "scene_seed": 1010,
+        "objective": (
+            "Inspect the bench, locate the dark USB cable, plan a guarded contact press on its "
+            "visible upper housing with bounded force, and verify contact from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "dark usb cable",
+        "cameras": ["wrist", "cam_overhead", "cam_corner_close"],
+        "selector": {
+            "color": "dark",
+            "color_min": 0.20,
+            "max_extent": 0.15,
+            "min_cells": 2,
+            "max_cells": 100,
+            "rank": "largest",
+        },
+        "pitch_candidates": [150, 135, 120],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.075,
+        "scene_seed": 1010,
     },
     "outlet_plug": {
-        "objective": ("Inspect the bench, locate the dark US power plug, plan a guarded contact press with "
-                      "bounded force, and verify contact from fresh images and force telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "dark power plug", "cameras": ["cam_robot_pov", "cam_overhead", "cam_oblique"],
+        "objective": (
+            "Inspect the bench, locate the dark US power plug, plan a guarded contact press with "
+            "bounded force, and verify contact from fresh images and force telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "dark power plug",
+        "cameras": ["cam_robot_pov", "cam_overhead", "cam_oblique"],
         "selector": {"color": "dark", "color_min": 0.35, "max_extent": 0.20, "min_cells": 3, "rank": "largest"},
-        "pitch_candidates": [150, 135, 120], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.07, "scene_seed": 1011,
+        "pitch_candidates": [150, 135, 120],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.07,
+        "scene_seed": 1011,
     },
     "audio_35mm_insert": {
-        "objective": ("Inspect the bench, locate the slim headphone plug, plan a collision-free hover "
-                      "approach with clearance and safety checks, and verify the safe hover pose from "
-                      "fresh images and telemetry."),
-        "action": "safe_approach", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "headphone plug", "cameras": ["wrist", "cam_robot_pov", "cam_corner_close", "cam_overhead"],
-        "selector": {"color": "dark", "color_min": 0.20, "max_extent": 0.10, "min_cells": 2, "max_cells": 100, "rank": "largest"},
-        "pitch_candidates": [135, 120, 105, 150, 162], "yaw_candidates": [90, 180, 0, -90, 45],
-        "clearance_m": 0.08, "scene_seed": 1012,
+        "objective": (
+            "Inspect the bench, locate the slim headphone plug, plan a collision-free hover "
+            "approach with clearance and safety checks, and verify the safe hover pose from "
+            "fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "headphone plug",
+        "cameras": ["wrist", "cam_robot_pov", "cam_corner_close", "cam_overhead"],
+        "selector": {
+            "color": "dark",
+            "color_min": 0.20,
+            "max_extent": 0.10,
+            "min_cells": 2,
+            "max_cells": 100,
+            "rank": "largest",
+        },
+        "pitch_candidates": [135, 120, 105, 150, 162],
+        "yaw_candidates": [90, 180, 0, -90, 45],
+        "clearance_m": 0.08,
+        "scene_seed": 1012,
     },
     "nvme_awkward_insert": {
-        "objective": ("Inspect the bench, locate the grey NVMe enclosure, plan a guarded contact press "
-                      "on its upper surface with bounded force, and verify contact from fresh images and telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "grey nvme enclosure", "cameras": ["cam_overhead", "cam_robot_pov", "cam_corner_close"],
+        "objective": (
+            "Inspect the bench, locate the grey NVMe enclosure, plan a guarded contact press "
+            "on its upper surface with bounded force, and verify contact from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "grey nvme enclosure",
+        "cameras": ["cam_overhead", "cam_robot_pov", "cam_corner_close"],
         "selector": {"color": "grey", "color_min": 0.25, "max_extent": 0.16, "min_cells": 2, "rank": "largest"},
-        "pitch_candidates": [150, 135, 120], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.07, "scene_seed": 1013,
+        "pitch_candidates": [150, 135, 120],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.07,
+        "scene_seed": 1013,
     },
     "flat_phone_grasp": {
-        "objective": ("Inspect the bench, locate the flat dark smartphone lying on the table, plan a gentle "
-                      "edge grasp aligned with its measured long axis within the fragility limit, lift it "
-                      "clear of the table, hold it stably, and verify the lift and held pose from fresh "
-                      "images and force telemetry."),
-        "action": "grasp_lift", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "flat smartphone", "cameras": ["cam_overhead", "cam_robot_pov", "cam_oblique"],
+        "objective": (
+            "Inspect the bench, locate the flat dark smartphone lying on the table, plan a gentle "
+            "edge grasp aligned with its measured long axis within the fragility limit, lift it "
+            "clear of the table, hold it stably, and verify the lift and held pose from fresh "
+            "images and force telemetry."
+        ),
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "flat smartphone",
+        "cameras": ["cam_overhead", "cam_robot_pov", "cam_oblique"],
         "selector": {"color": "dark", "color_min": 0.30, "max_extent": 0.20, "min_cells": 8, "rank": "largest"},
-        "pitch_candidates": [120, 135, 150], "yaw_candidates": [0, 90, -90],
-        "orient_grasp_pca": True, "force_n": 2.5, "lift_dz": 0.032, "min_lift_m": 0.02, "scene_seed": 1014,
+        "pitch_candidates": [120, 135, 150],
+        "yaw_candidates": [0, 90, -90],
+        "orient_grasp_pca": True,
+        "force_n": 2.5,
+        "lift_dz": 0.032,
+        "min_lift_m": 0.02,
+        "scene_seed": 1014,
     },
     "cup_stack": {
-        "objective": ("Inspect the bench, locate the blue cup, plan a gentle guarded contact press on its "
-                      "rim/top with bounded force, and verify contact from fresh images and force telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "blue cup", "cameras": ["cam_corner_close", "cam_overhead", "cam_robot_pov"],
+        "objective": (
+            "Inspect the bench, locate the blue cup, plan a gentle guarded contact press on its "
+            "rim/top with bounded force, and verify contact from fresh images and force telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "blue cup",
+        "cameras": ["cam_corner_close", "cam_overhead", "cam_robot_pov"],
         "selector": {"color": "blue", "color_min": 0.18, "max_extent": 0.14, "min_cells": 4, "rank": "largest"},
-        "pitch_candidates": [135, 120, 150], "yaw_candidates": [45, 90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.07, "scene_seed": 1015,
+        "pitch_candidates": [135, 120, 150],
+        "yaw_candidates": [45, 90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.07,
+        "scene_seed": 1015,
     },
     "table_button_press": {
-        "objective": ("Inspect the bench, locate the raised button with the green cap, approach clear of the "
-                      "guarded collar, press the cap through its full plunger travel within force limits, "
-                      "withdraw so the cap releases, and verify the press and release from fresh images and "
-                      "force telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "fixture_01_button_cap",
-        "target_prompt": "green button cap", "cameras": ["cam_overhead", "cam_robot_pov", "cam_oblique"],
+        "objective": (
+            "Inspect the bench, locate the raised button with the green cap, approach clear of the "
+            "guarded collar, press the cap through its full plunger travel within force limits, "
+            "withdraw so the cap releases, and verify the press and release from fresh images and "
+            "force telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "fixture_01_button_cap",
+        "target_prompt": "green button cap",
+        "cameras": ["cam_overhead", "cam_robot_pov", "cam_oblique"],
         "selector": {"color": "green", "color_min": 0.05, "max_extent": 0.09, "min_cells": 3, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [180, 90, 0, -90],
-        "force_n": 2.5, "max_press_distance_m": 0.082, "fixture_cap": "fixture_01_button_cap", "min_cap_travel_m": 0.0045, "scene_seed": 1016,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [180, 90, 0, -90],
+        "force_n": 2.5,
+        "max_press_distance_m": 0.082,
+        "fixture_cap": "fixture_01_button_cap",
+        "min_cap_travel_m": 0.0045,
+        "scene_seed": 1016,
     },
     "din_terminal_screw": {
-        "objective": ("Inspect the bench, locate the green DIN terminal block, plan a guarded contact press "
-                      "on the terminal top with bounded force, and verify contact from fresh images and telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "scene_object_01",
-        "target_prompt": "green terminal block", "cameras": ["cam_overhead", "cam_robot_pov", "cam_corner_close"],
+        "objective": (
+            "Inspect the bench, locate the green DIN terminal block, plan a guarded contact press "
+            "on the terminal top with bounded force, and verify contact from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "scene_object_01",
+        "target_prompt": "green terminal block",
+        "cameras": ["cam_overhead", "cam_robot_pov", "cam_corner_close"],
         "selector": {"color": "green", "color_min": 0.08, "max_extent": 0.10, "min_cells": 2, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [45, 90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1017,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [45, 90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1017,
     },
     "dual_hub_usb": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the compact grey "
-                      "USB hub, plan a guarded contact press on it with bounded force, and verify contact "
-                      "from fresh images and telemetry."),
-        "action": "contact_press", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "grey usb hub", "cameras": ["cam_overhead", "cam_robot_pov_left", "cam_oblique"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the compact grey "
+            "USB hub, plan a guarded contact press on it with bounded force, and verify contact "
+            "from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "grey usb hub",
+        "cameras": ["cam_overhead", "cam_robot_pov_left", "cam_oblique"],
         "selector": {"color": "grey", "color_min": 0.22, "max_extent": 0.14, "min_cells": 3, "rank": "largest"},
-        "pitch_candidates": [150, 135, 120], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1018,
+        "pitch_candidates": [150, 135, 120],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1018,
     },
     "dual_hub_flash": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the compact grey "
-                      "USB hub, plan a guarded contact press on it with bounded force, and verify contact "
-                      "from fresh images and telemetry."),
-        "action": "contact_press", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "grey usb hub", "cameras": ["cam_oblique", "cam_overhead", "cam_corner_close"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the compact grey "
+            "USB hub, plan a guarded contact press on it with bounded force, and verify contact "
+            "from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "grey usb hub",
+        "cameras": ["cam_oblique", "cam_overhead", "cam_corner_close"],
         "selector": {"color": "grey", "color_min": 0.22, "max_extent": 0.14, "min_cells": 3, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1019,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1019,
     },
     "dual_strip_plug": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the elongated "
-                      "dark power strip, plan a guarded contact press on it with bounded force, and verify "
-                      "contact from fresh images and telemetry."),
-        "action": "contact_press", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "dark power strip", "cameras": ["cam_overhead", "cam_corner_close", "cam_oblique"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the elongated "
+            "dark power strip, plan a guarded contact press on it with bounded force, and verify "
+            "contact from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "dark power strip",
+        "cameras": ["cam_overhead", "cam_corner_close", "cam_oblique"],
         "selector": {"color": "dark", "color_min": 0.25, "max_extent": 0.40, "min_cells": 8, "rank": "elongated"},
-        "pitch_candidates": [135, 120, 150], "yaw_candidates": [45, 90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1020,
+        "pitch_candidates": [135, 120, 150],
+        "yaw_candidates": [45, 90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1020,
     },
     "dual_chassis_nvme": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the small white "
-                      "circuit board on the left, plan a guarded contact press with bounded force, and verify "
-                      "contact from fresh images and telemetry."),
-        "action": "contact_press", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "small white circuit board", "cameras": ["cam_overhead", "cam_robot_pov_left", "cam_oblique"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the small white "
+            "circuit board on the left, plan a guarded contact press with bounded force, and verify "
+            "contact from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "small white circuit board",
+        "cameras": ["cam_overhead", "cam_robot_pov_left", "cam_oblique"],
         "selector": {"color": "white", "color_min": 0.25, "max_extent": 0.12, "min_cells": 1, "rank": "leftmost"},
-        "pitch_candidates": [162, 150, 135], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1021,
+        "pitch_candidates": [162, 150, 135],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1021,
     },
     "dual_pcb_snap_lid": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the small white "
-                      "board on the left, plan a guarded contact press with bounded force, and verify contact "
-                      "from fresh images and telemetry."),
-        "action": "contact_press", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "small white board", "cameras": ["cam_corner_close", "cam_overhead", "cam_oblique"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the small white "
+            "board on the left, plan a guarded contact press with bounded force, and verify contact "
+            "from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "small white board",
+        "cameras": ["cam_corner_close", "cam_overhead", "cam_oblique"],
         "selector": {"color": "white", "color_min": 0.25, "max_extent": 0.12, "min_cells": 1, "rank": "leftmost"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1022,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1022,
     },
     "dual_audio_headphone": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the compact grey "
-                      "audio interface, plan a collision-free hover approach with clearance and safety checks, "
-                      "and verify the safe hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "grey audio interface", "cameras": ["cam_overhead", "cam_robot_pov_left", "cam_oblique"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the compact grey "
+            "audio interface, plan a collision-free hover approach with clearance and safety checks, "
+            "and verify the safe hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "grey audio interface",
+        "cameras": ["cam_overhead", "cam_robot_pov_left", "cam_oblique"],
         "selector": {"color": "grey", "color_min": 0.22, "max_extent": 0.14, "min_cells": 2, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [45, 90, 0, -90, 180],
-        "clearance_m": 0.08, "scene_seed": 1023,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [45, 90, 0, -90, 180],
+        "clearance_m": 0.08,
+        "scene_seed": 1023,
     },
     "dual_handoff_nvme": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the grey NVMe "
-                      "enclosure, plan a collision-free hover approach with clearance and safety checks, and "
-                      "verify the safe hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "grey nvme enclosure", "cameras": ["cam_overhead", "cam_corner_close", "cam_oblique"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the grey NVMe "
+            "enclosure, plan a collision-free hover approach with clearance and safety checks, and "
+            "verify the safe hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "grey nvme enclosure",
+        "cameras": ["cam_overhead", "cam_corner_close", "cam_oblique"],
         "selector": {"color": "grey", "color_min": 0.22, "max_extent": 0.20, "min_cells": 2, "rank": "leftmost"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [180, 90, 0, -90],
-        "clearance_m": 0.09, "scene_seed": 1024,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [180, 90, 0, -90],
+        "clearance_m": 0.09,
+        "scene_seed": 1024,
     },
     "dual_handoff_phone": {
-        "objective": ("Inspect both arms and the workspace, then with the left arm locate the flat dark "
-                      "smartphone, plan a guarded contact press within the fragility limit, and verify contact "
-                      "from fresh images and telemetry."),
-        "action": "contact_press", "arm": "left", "target_body": "scene_object_01",
-        "target_prompt": "flat dark smartphone", "cameras": ["cam_overhead", "cam_corner_close", "cam_oblique"],
+        "objective": (
+            "Inspect both arms and the workspace, then with the left arm locate the flat dark "
+            "smartphone, plan a guarded contact press within the fragility limit, and verify contact "
+            "from fresh images and telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "left",
+        "target_body": "scene_object_01",
+        "target_prompt": "flat dark smartphone",
+        "cameras": ["cam_overhead", "cam_corner_close", "cam_oblique"],
         "selector": {"color": "dark", "color_min": 0.30, "max_extent": 0.22, "min_cells": 3, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 0, -90],
-        "force_n": 2.0, "max_press_distance_m": 0.095, "scene_seed": 1025,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 0, -90],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.095,
+        "scene_seed": 1025,
     },
     "cable_routing_a": {
-        "objective": ("Inspect the patch panel and cable workspace, locate the blue Ethernet plug on its "
-                      "cable, plan a collision-free hover approach with clearance and safety checks, and "
-                      "verify the safe hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "main", "target_body": "ethernet_plug_blue",
-        "target_prompt": "blue ethernet plug", "cameras": ["overhead", "wrist"],
-        "selector": {"color": "blue", "color_min": 0.15, "max_extent": 0.20, "min_cells": 3, "rank": "largest", "max_height_above_plane_m": 0.06},
-        "pitch_candidates": [150, 162, 135], "yaw_candidates": [0, 90, -90],
-        "clearance_m": 0.08, "scene_seed": 1026,
+        "objective": (
+            "Inspect the patch panel and cable workspace, locate the blue Ethernet plug on its "
+            "cable, plan a collision-free hover approach with clearance and safety checks, and "
+            "verify the safe hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "main",
+        "target_body": "ethernet_plug_blue",
+        "target_prompt": "blue ethernet plug",
+        "cameras": ["overhead", "wrist"],
+        "selector": {
+            "color": "blue",
+            "color_min": 0.15,
+            "max_extent": 0.20,
+            "min_cells": 3,
+            "rank": "largest",
+            "max_height_above_plane_m": 0.06,
+        },
+        "pitch_candidates": [150, 162, 135],
+        "yaw_candidates": [0, 90, -90],
+        "clearance_m": 0.08,
+        "scene_seed": 1026,
     },
     "cable_routing_b": {
-        "objective": ("Inspect the patch panel and cable workspace, locate the blue Ethernet plug on its "
-                      "coiled cable, plan a clearance-aware grasp with bounded force, lift it slightly, and "
-                      "verify the lift from fresh images and telemetry."),
-        "action": "grasp_lift", "arm": "main", "target_body": "ethernet_plug_blue",
-        "target_prompt": "blue ethernet plug", "cameras": ["overhead", "wrist"],
-        "selector": {"color": "blue", "color_min": 0.12, "max_extent": 0.18, "min_cells": 2, "rank": "largest", "max_height_above_plane_m": 0.06},
-        "pitch_candidates": [150, 162, 135], "yaw_candidates": [0, 90, -90],
-        "force_n": 1.2, "scene_seed": 1027,
+        "objective": (
+            "Inspect the patch panel and cable workspace, locate the blue Ethernet plug on its "
+            "coiled cable, plan a clearance-aware grasp with bounded force, lift it slightly, and "
+            "verify the lift from fresh images and telemetry."
+        ),
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "ethernet_plug_blue",
+        "target_prompt": "blue ethernet plug",
+        "cameras": ["overhead", "wrist"],
+        "selector": {
+            "color": "blue",
+            "color_min": 0.12,
+            "max_extent": 0.18,
+            "min_cells": 2,
+            "rank": "largest",
+            "max_height_above_plane_m": 0.06,
+        },
+        "pitch_candidates": [150, 162, 135],
+        "yaw_candidates": [0, 90, -90],
+        "force_n": 1.2,
+        "scene_seed": 1027,
     },
     "usb_port_matrix_a": {
-        "objective": ("Inspect the port panel and cable workspace, locate the blue USB-A plug, plan a "
-                      "collision-free hover approach with clearance and safety checks, and verify the safe "
-                      "hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "main", "target_body": "usb_plug_usb_a_blue",
-        "target_prompt": "blue usb plug", "cameras": ["overhead", "wrist"],
-        "selector": {"color": "blue", "color_min": 0.16, "max_extent": 0.18, "min_cells": 8, "rank": "largest", "max_height_above_plane_m": 0.06},
-        "pitch_candidates": [150, 162, 135], "yaw_candidates": [0, 90, -90],
-        "clearance_m": 0.08, "scene_seed": 1028,
+        "objective": (
+            "Inspect the port panel and cable workspace, locate the blue USB-A plug, plan a "
+            "collision-free hover approach with clearance and safety checks, and verify the safe "
+            "hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "main",
+        "target_body": "usb_plug_usb_a_blue",
+        "target_prompt": "blue usb plug",
+        "cameras": ["overhead", "wrist"],
+        "selector": {
+            "color": "blue",
+            "color_min": 0.16,
+            "max_extent": 0.18,
+            "min_cells": 8,
+            "rank": "largest",
+            "max_height_above_plane_m": 0.06,
+        },
+        "pitch_candidates": [150, 162, 135],
+        "yaw_candidates": [0, 90, -90],
+        "clearance_m": 0.08,
+        "scene_seed": 1028,
     },
     "usb_port_matrix_b": {
-        "objective": ("Inspect the port panel and cable workspace, locate the yellow USB-A plug, plan a "
-                      "collision-free hover approach with clearance and safety checks, and verify the safe "
-                      "hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "main", "target_body": "usb_plug_usb_a_yellow",
-        "target_prompt": "yellow usb plug", "cameras": ["overhead", "wrist"],
-        "selector": {"color": "yellow", "color_min": 0.15, "max_extent": 0.18, "min_cells": 2, "rank": "largest", "max_height_above_plane_m": 0.06},
-        "pitch_candidates": [162, 150, 135], "yaw_candidates": [-45, 0, 90, -90],
-        "clearance_m": 0.08, "scene_seed": 1029,
+        "objective": (
+            "Inspect the port panel and cable workspace, locate the yellow USB-A plug, plan a "
+            "collision-free hover approach with clearance and safety checks, and verify the safe "
+            "hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "main",
+        "target_body": "usb_plug_usb_a_yellow",
+        "target_prompt": "yellow usb plug",
+        "cameras": ["overhead", "wrist"],
+        "selector": {
+            "color": "yellow",
+            "color_min": 0.15,
+            "max_extent": 0.18,
+            "min_cells": 2,
+            "rank": "largest",
+            "max_height_above_plane_m": 0.06,
+        },
+        "pitch_candidates": [162, 150, 135],
+        "yaw_candidates": [-45, 0, 90, -90],
+        "clearance_m": 0.08,
+        "scene_seed": 1029,
     },
     "rj45_latch_unplug": {
-        "objective": ("Inspect both arms and the latch workspace, then with the right arm locate the blue "
-                      "RJ45 plug, plan a collision-free hover approach with clearance and safety checks, and "
-                      "verify the safe hover pose from fresh images and telemetry."),
-        "action": "safe_approach", "arm": "right", "target_body": "rj45_latch_plug",
-        "target_prompt": "blue rj45 plug", "cameras": ["overhead", "right_wrist", "left_wrist"],
+        "objective": (
+            "Inspect both arms and the latch workspace, then with the right arm locate the blue "
+            "RJ45 plug, plan a collision-free hover approach with clearance and safety checks, and "
+            "verify the safe hover pose from fresh images and telemetry."
+        ),
+        "action": "safe_approach",
+        "arm": "right",
+        "target_body": "rj45_latch_plug",
+        "target_prompt": "blue rj45 plug",
+        "cameras": ["overhead", "right_wrist", "left_wrist"],
         "selector": {"color": "blue", "color_min": 0.15, "max_extent": 0.20, "min_cells": 3, "rank": "largest"},
-        "pitch_candidates": [135, 150, 120], "yaw_candidates": [90, 0, -90, 180],
-        "clearance_m": 0.09, "scene_seed": 1030,
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [90, 0, -90, 180],
+        "clearance_m": 0.09,
+        "scene_seed": 1030,
     },
     "cable_slip_oily": {
-        "objective": ("Inspect the cable workspace, locate the blue Ethernet plug on the smooth cable, "
-                      "plan a guarded contact press on its visible upper housing with bounded force, and "
-                      "verify contact from fresh images and force telemetry."),
-        "action": "contact_press", "arm": "main", "target_body": "oily_plug",
-        "target_prompt": "blue ethernet plug", "cameras": ["wrist", "overhead"],
-        "selector": {"color": "dark", "color_min": 0.40, "max_extent": 0.16, "min_cells": 5, "max_cells": 1000, "rank": "largest"},
-        "pitch_candidates": [150, 135, 120, 162], "yaw_candidates": [0, 90, -90, 45],
-        "force_n": 2.0, "max_press_distance_m": 0.07, "scene_seed": 1031,
+        "objective": (
+            "Inspect the cable workspace, locate the blue Ethernet plug on the smooth cable, "
+            "plan a guarded contact press on its visible upper housing with bounded force, and "
+            "verify contact from fresh images and force telemetry."
+        ),
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "oily_plug",
+        "target_prompt": "blue ethernet plug",
+        "cameras": ["wrist", "overhead"],
+        "selector": {
+            "color": "dark",
+            "color_min": 0.40,
+            "max_extent": 0.16,
+            "min_cells": 5,
+            "max_cells": 1000,
+            "rank": "largest",
+        },
+        "pitch_candidates": [150, 135, 120, 162],
+        "yaw_candidates": [0, 90, -90, 45],
+        "force_n": 2.0,
+        "max_press_distance_m": 0.07,
+        "scene_seed": 1031,
     },
 }
 
 
 # Short natural human-style prompt for each task.
 PROMPTS: dict[str, str] = {
-    'pick_place': 'pick up the red cube and put it in the green bin',
-    'sorting': 'sort the red cube, blue block, and yellow cylinder into their matching colored zones',
-    'connector': 'plug the blue ethernet cable into the port on the server',
-    'upgrade_pc_cpu': 'put the small silver CPU into the socket on the motherboard',
-    'upgrade_eu_plug': 'plug the white EU power plug into the outlet on the power strip',
-    'upgrade_net_patch': 'plug the network cable into the port on the dark network switch',
-    'upgrade_mech_valve': 'put the ball valve with the lever handle upright on the mounting jig',
-    'upgrade_hh_pour': 'pick up the blue bottle, pour it into the mug, and set it back upright',
-    'pcb_snap_case': 'snap the white enclosure lid onto its case',
-    'usb_charger_insert': 'plug the USB-C cable into the charger',
-    'outlet_plug': 'plug the dark US power plug into the outlet',
-    'audio_35mm_insert': 'plug the headphone cable into the audio interface jack',
-    'nvme_awkward_insert': 'plug the USB-C cable into the grey NVMe enclosure',
-    'flat_phone_grasp': 'pick up the flat dark phone from the table and hold it upright',
-    'cup_stack': 'stack the blue, red, and yellow cups into one nested stack',
-    'table_button_press': 'press the green table button all the way down and let it pop back up',
-    'din_terminal_screw': 'use the precision screwdriver to tighten the screw on the green DIN terminal block',
-    'dual_hub_usb': 'hold the grey USB hub with the left arm and plug the USB-C cable into it with the right arm',
-    'dual_hub_flash': 'hold the grey USB hub with the left arm and plug the USB flash drive into it with the right arm',
-    'dual_strip_plug': 'hold the dark power strip with the left arm and plug the US power plug into its outlet with the right arm',
-    'dual_chassis_nvme': 'hold the small white circuit board with the left arm and plug the USB-C cable into the NVMe enclosure with the right arm',
-    'dual_pcb_snap_lid': 'hold the small white circuit board with the left arm and snap the white lid onto the base with the right arm',
-    'dual_audio_headphone': 'hold the grey audio interface with the left arm and plug the headphone cable into its jack with the right arm',
-    'dual_handoff_nvme': 'hand the grey NVMe enclosure from the left arm to the right arm, place it label-up with the port facing the hub, then plug the USB-C cable into the enclosure',
-    'dual_handoff_phone': 'hand the flat dark phone from the left arm to the right arm, place it screen-up on the mat',
-    'cable_routing_a': 'plug the blue, yellow, and green ethernet cables into the matching colored ports on the patch panel',
-    'cable_routing_b': 'plug the blue, yellow, and green ethernet cables into the matching colored ports on the patch panel',
-    'usb_port_matrix_a': 'plug the blue USB-A cable into the blue port and the green USB-C cable into the green port',
-    'usb_port_matrix_b': 'plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port',
-    'rj45_latch_unplug': 'press the latch down and unplug the blue ethernet cable from the port',
-    'cable_slip_oily': 'grab the blue ethernet plug on the slippery cable and hold it up without dropping it',
+    "pick_place": "pick up the red cube and put it in the green bin",
+    "sorting": "sort the red cube, blue block, and yellow cylinder into their matching colored zones",
+    "connector": "plug the blue ethernet cable into the port on the server",
+    "upgrade_pc_cpu": "put the small silver CPU into the socket on the motherboard",
+    "upgrade_eu_plug": "plug the white EU power plug into the outlet on the power strip",
+    "upgrade_net_patch": "plug the network cable into the port on the dark network switch",
+    "upgrade_mech_valve": "put the ball valve with the lever handle upright on the mounting jig",
+    "upgrade_hh_pour": "pick up the blue bottle, pour it into the mug, and set it back upright",
+    "pcb_snap_case": "snap the white enclosure lid onto its case",
+    "usb_charger_insert": "plug the USB-C cable into the charger",
+    "outlet_plug": "plug the dark US power plug into the outlet",
+    "audio_35mm_insert": "plug the headphone cable into the audio interface jack",
+    "nvme_awkward_insert": "plug the USB-C cable into the grey NVMe enclosure",
+    "flat_phone_grasp": "pick up the flat dark phone from the table and hold it upright",
+    "cup_stack": "stack the blue, red, and yellow cups into one nested stack",
+    "table_button_press": "press the green table button all the way down and let it pop back up",
+    "din_terminal_screw": "use the precision screwdriver to tighten the screw on the green DIN terminal block",
+    "dual_hub_usb": "hold the grey USB hub with the left arm and plug the USB-C cable into it with the right arm",
+    "dual_hub_flash": "hold the grey USB hub with the left arm and plug the USB flash drive into it with the right arm",
+    "dual_strip_plug": "hold the dark power strip with the left arm and plug the US power plug into its outlet with the right arm",
+    "dual_chassis_nvme": "hold the small white circuit board with the left arm and plug the USB-C cable into the NVMe enclosure with the right arm",
+    "dual_pcb_snap_lid": "hold the small white circuit board with the left arm and snap the white lid onto the base with the right arm",
+    "dual_audio_headphone": "hold the grey audio interface with the left arm and plug the headphone cable into its jack with the right arm",
+    "dual_handoff_nvme": "hand the grey NVMe enclosure from the left arm to the right arm, place it label-up with the port facing the hub, then plug the USB-C cable into the enclosure",
+    "dual_handoff_phone": "hand the flat dark phone from the left arm to the right arm, place it screen-up on the mat",
+    "cable_routing_a": "plug the blue, yellow, and green ethernet cables into the matching colored ports on the patch panel",
+    "cable_routing_b": "plug the blue, yellow, and green ethernet cables into the matching colored ports on the patch panel",
+    "usb_port_matrix_a": "plug the blue USB-A cable into the blue port and the green USB-C cable into the green port",
+    "usb_port_matrix_b": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
+    "rj45_latch_unplug": "press the latch down and unplug the blue ethernet cable from the port",
+    "cable_slip_oily": "grab the blue ethernet plug on the slippery cable and hold it up without dropping it",
 }
 
 for _task_id, _prompt in PROMPTS.items():
@@ -373,318 +659,318 @@ for _task_id, _prompt in PROMPTS.items():
 
 # Alternative English prompt paraphrases and Brazilian Portuguese prompt variants.
 PROMPT_VARIATIONS: dict[str, list[str]] = {
-    'pick_place': [
-        'grab the red cube and drop it in the green bin',
-        'put the red cube inside the green bin',
-        'take the red cube and place it in the green bin',
+    "pick_place": [
+        "grab the red cube and drop it in the green bin",
+        "put the red cube inside the green bin",
+        "take the red cube and place it in the green bin",
     ],
-    'sorting': [
-        'put the red cube, blue block, and yellow cylinder in their matching colored zones',
-        'separate the red cube, blue block, and yellow cylinder into the matching colored areas',
-        'move the red cube, blue block, and yellow cylinder to their matching colored zones',
+    "sorting": [
+        "put the red cube, blue block, and yellow cylinder in their matching colored zones",
+        "separate the red cube, blue block, and yellow cylinder into the matching colored areas",
+        "move the red cube, blue block, and yellow cylinder to their matching colored zones",
     ],
-    'connector': [
-        'connect the blue ethernet cable to the server port',
-        'plug the blue ethernet cable into the server',
-        'insert the blue ethernet plug into the port on the server',
+    "connector": [
+        "connect the blue ethernet cable to the server port",
+        "plug the blue ethernet cable into the server",
+        "insert the blue ethernet plug into the port on the server",
     ],
-    'upgrade_pc_cpu': [
-        'place the small silver CPU in the motherboard socket',
-        'install the silver CPU into the socket on the motherboard',
-        'pick up the small silver CPU and seat it in the motherboard socket',
+    "upgrade_pc_cpu": [
+        "place the small silver CPU in the motherboard socket",
+        "install the silver CPU into the socket on the motherboard",
+        "pick up the small silver CPU and seat it in the motherboard socket",
     ],
-    'upgrade_eu_plug': [
-        'plug the white European power plug into the power strip outlet',
-        'connect the white EU plug to the outlet on the power strip',
-        'insert the white EU power plug into the power strip socket',
+    "upgrade_eu_plug": [
+        "plug the white European power plug into the power strip outlet",
+        "connect the white EU plug to the outlet on the power strip",
+        "insert the white EU power plug into the power strip socket",
     ],
-    'upgrade_net_patch': [
-        'connect the network cable to the port on the dark switch',
-        'insert the network cable into the dark network switch port',
-        'plug the ethernet cable into the port on the dark network switch',
+    "upgrade_net_patch": [
+        "connect the network cable to the port on the dark switch",
+        "insert the network cable into the dark network switch port",
+        "plug the ethernet cable into the port on the dark network switch",
     ],
-    'upgrade_mech_valve': [
-        'place the ball valve upright on the mounting jig',
-        'set the lever handle ball valve upright on its fixture',
-        'put the ball valve upright onto the jig',
+    "upgrade_mech_valve": [
+        "place the ball valve upright on the mounting jig",
+        "set the lever handle ball valve upright on its fixture",
+        "put the ball valve upright onto the jig",
     ],
-    'upgrade_hh_pour': [
-        'grab the blue bottle, pour it into the mug, then put it back upright',
-        'pick up the blue bottle and pour it into the mug before setting it back down upright',
-        'take the blue bottle, pour into the mug, and place it upright again',
+    "upgrade_hh_pour": [
+        "grab the blue bottle, pour it into the mug, then put it back upright",
+        "pick up the blue bottle and pour it into the mug before setting it back down upright",
+        "take the blue bottle, pour into the mug, and place it upright again",
     ],
-    'pcb_snap_case': [
-        'snap the white lid onto the enclosure case',
-        'press the white lid onto the case until it snaps shut',
-        'put the white snap-fit lid onto the enclosure base',
+    "pcb_snap_case": [
+        "snap the white lid onto the enclosure case",
+        "press the white lid onto the case until it snaps shut",
+        "put the white snap-fit lid onto the enclosure base",
     ],
-    'usb_charger_insert': [
-        'connect the USB-C cable to the charger',
-        'insert the USB-C cable into the port on the charger',
-        'plug the USB-C connector into the charger socket',
+    "usb_charger_insert": [
+        "connect the USB-C cable to the charger",
+        "insert the USB-C cable into the port on the charger",
+        "plug the USB-C connector into the charger socket",
     ],
-    'outlet_plug': [
-        'plug the dark US plug into the wall outlet',
-        'connect the dark US power plug to the outlet',
-        'insert the dark US plug into the outlet',
+    "outlet_plug": [
+        "plug the dark US plug into the wall outlet",
+        "connect the dark US power plug to the outlet",
+        "insert the dark US plug into the outlet",
     ],
-    'audio_35mm_insert': [
-        'connect the headphone cable to the audio interface jack',
-        'insert the headphone plug into the jack on the audio interface',
-        'plug the 3.5mm headphone plug into the audio interface',
+    "audio_35mm_insert": [
+        "connect the headphone cable to the audio interface jack",
+        "insert the headphone plug into the jack on the audio interface",
+        "plug the 3.5mm headphone plug into the audio interface",
     ],
-    'nvme_awkward_insert': [
-        'connect the USB-C cable to the grey NVMe enclosure',
-        'insert the USB-C cable into the port on the grey NVMe drive enclosure',
-        'plug the USB-C connector into the grey NVMe case',
+    "nvme_awkward_insert": [
+        "connect the USB-C cable to the grey NVMe enclosure",
+        "insert the USB-C cable into the port on the grey NVMe drive enclosure",
+        "plug the USB-C connector into the grey NVMe case",
     ],
-    'flat_phone_grasp': [
-        'grab the flat dark phone off the table and keep it upright',
-        'pick up the flat black phone and hold it up vertically',
-        'lift the flat dark smartphone from the table and hold it up',
+    "flat_phone_grasp": [
+        "grab the flat dark phone off the table and keep it upright",
+        "pick up the flat black phone and hold it up vertically",
+        "lift the flat dark smartphone from the table and hold it up",
     ],
-    'cup_stack': [
-        'nest the blue, red, and yellow cups together into one stack',
-        'stack the three colored cups inside each other',
-        'put the blue, red, and yellow cups together in one stack',
+    "cup_stack": [
+        "nest the blue, red, and yellow cups together into one stack",
+        "stack the three colored cups inside each other",
+        "put the blue, red, and yellow cups together in one stack",
     ],
-    'table_button_press': [
-        'push the green button down fully and release it so it comes back up',
-        'press the green button all the way down and then let go',
-        'push the raised green button in and let it pop back out',
+    "table_button_press": [
+        "push the green button down fully and release it so it comes back up",
+        "press the green button all the way down and then let go",
+        "push the raised green button in and let it pop back out",
     ],
-    'din_terminal_screw': [
-        'tighten the screw on the green DIN terminal block with the precision screwdriver',
-        'use the small screwdriver to engage and tighten the terminal screw',
-        'screw in the contact on the green DIN terminal block using the precision screwdriver',
+    "din_terminal_screw": [
+        "tighten the screw on the green DIN terminal block with the precision screwdriver",
+        "use the small screwdriver to engage and tighten the terminal screw",
+        "screw in the contact on the green DIN terminal block using the precision screwdriver",
     ],
-    'dual_hub_usb': [
-        'hold the grey USB hub steady with the left arm while the right arm plugs in the USB-C cable',
-        'use the left arm to hold the grey USB hub and the right arm to connect the USB-C cable',
-        'stabilize the grey USB hub with the left arm and insert the USB-C cable with the right arm',
+    "dual_hub_usb": [
+        "hold the grey USB hub steady with the left arm while the right arm plugs in the USB-C cable",
+        "use the left arm to hold the grey USB hub and the right arm to connect the USB-C cable",
+        "stabilize the grey USB hub with the left arm and insert the USB-C cable with the right arm",
     ],
-    'dual_hub_flash': [
-        'hold the grey USB hub steady with the left arm while the right arm inserts the flash drive',
-        'use the left arm to hold the grey USB hub and the right arm to plug in the USB flash drive',
-        'stabilize the grey USB hub with the left arm and insert the USB flash drive with the right arm',
+    "dual_hub_flash": [
+        "hold the grey USB hub steady with the left arm while the right arm inserts the flash drive",
+        "use the left arm to hold the grey USB hub and the right arm to plug in the USB flash drive",
+        "stabilize the grey USB hub with the left arm and insert the USB flash drive with the right arm",
     ],
-    'dual_strip_plug': [
-        'hold the dark power strip steady with the left arm while the right arm plugs the US plug into it',
-        'use the left arm to hold the black power strip and the right arm to insert the US power plug',
-        'stabilize the dark power strip with the left arm and plug the US plug into the outlet with the right arm',
+    "dual_strip_plug": [
+        "hold the dark power strip steady with the left arm while the right arm plugs the US plug into it",
+        "use the left arm to hold the black power strip and the right arm to insert the US power plug",
+        "stabilize the dark power strip with the left arm and plug the US plug into the outlet with the right arm",
     ],
-    'dual_chassis_nvme': [
-        'hold the small white circuit board steady with the left arm while the right arm plugs the USB-C cable into the NVMe enclosure',
-        'use the left arm to hold the small white board and the right arm to connect the USB-C cable to the NVMe enclosure',
-        'stabilize the small white circuit board with the left arm and insert the USB-C plug into the NVMe drive with the right arm',
+    "dual_chassis_nvme": [
+        "hold the small white circuit board steady with the left arm while the right arm plugs the USB-C cable into the NVMe enclosure",
+        "use the left arm to hold the small white board and the right arm to connect the USB-C cable to the NVMe enclosure",
+        "stabilize the small white circuit board with the left arm and insert the USB-C plug into the NVMe drive with the right arm",
     ],
-    'dual_pcb_snap_lid': [
-        'hold the small white circuit board steady with the left arm while the right arm snaps the white lid onto the base',
-        'use the left arm to hold the small white board and the right arm to press the lid onto the case',
-        'stabilize the small white circuit board with the left arm and snap the white lid onto the enclosure base with the right arm',
+    "dual_pcb_snap_lid": [
+        "hold the small white circuit board steady with the left arm while the right arm snaps the white lid onto the base",
+        "use the left arm to hold the small white board and the right arm to press the lid onto the case",
+        "stabilize the small white circuit board with the left arm and snap the white lid onto the enclosure base with the right arm",
     ],
-    'dual_audio_headphone': [
-        'hold the grey audio interface steady with the left arm while the right arm plugs in the headphone cable',
-        'use the left arm to hold the grey audio interface and the right arm to insert the headphone plug',
-        'stabilize the grey audio interface with the left arm and connect the headphone cable to its jack with the right arm',
+    "dual_audio_headphone": [
+        "hold the grey audio interface steady with the left arm while the right arm plugs in the headphone cable",
+        "use the left arm to hold the grey audio interface and the right arm to insert the headphone plug",
+        "stabilize the grey audio interface with the left arm and connect the headphone cable to its jack with the right arm",
     ],
-    'dual_handoff_nvme': [
-        'pass the grey NVMe enclosure from the left arm to the right arm, set it down label-up with the port toward the hub, then connect the USB-C cable',
-        'left arm hands the grey NVMe enclosure to the right arm, which puts it label-up facing the hub and plugs in the USB-C cable',
-        'hand off the grey NVMe drive from left to right, place it label-up with the port aimed at the hub, and insert the USB-C cable',
+    "dual_handoff_nvme": [
+        "pass the grey NVMe enclosure from the left arm to the right arm, set it down label-up with the port toward the hub, then connect the USB-C cable",
+        "left arm hands the grey NVMe enclosure to the right arm, which puts it label-up facing the hub and plugs in the USB-C cable",
+        "hand off the grey NVMe drive from left to right, place it label-up with the port aimed at the hub, and insert the USB-C cable",
     ],
-    'dual_handoff_phone': [
-        'pass the flat dark phone from the left arm to the right arm and set it down screen-up on the mat',
-        'left arm hands the flat dark phone to the right arm, which places it screen-up on the mat',
-        'hand off the flat dark smartphone from left to right and put it on the mat facing up',
+    "dual_handoff_phone": [
+        "pass the flat dark phone from the left arm to the right arm and set it down screen-up on the mat",
+        "left arm hands the flat dark phone to the right arm, which places it screen-up on the mat",
+        "hand off the flat dark smartphone from left to right and put it on the mat facing up",
     ],
-    'cable_routing_a': [
-        'connect the blue, yellow, and green ethernet cables to the matching colored patch panel ports',
-        'insert the blue, yellow, and green ethernet plugs into the ports with the matching colors',
-        'plug each ethernet cable, blue, yellow, and green, into the same-colored port on the patch panel',
+    "cable_routing_a": [
+        "connect the blue, yellow, and green ethernet cables to the matching colored patch panel ports",
+        "insert the blue, yellow, and green ethernet plugs into the ports with the matching colors",
+        "plug each ethernet cable, blue, yellow, and green, into the same-colored port on the patch panel",
     ],
-    'cable_routing_b': [
-        'plug the blue, yellow, and green ethernet cables into their matching colored ports on the patch panel',
-        'connect each blue, yellow, and green ethernet cable to the port with the same color',
-        'insert the blue, yellow, and green ethernet connectors into the matching colored patch panel ports',
+    "cable_routing_b": [
+        "plug the blue, yellow, and green ethernet cables into their matching colored ports on the patch panel",
+        "connect each blue, yellow, and green ethernet cable to the port with the same color",
+        "insert the blue, yellow, and green ethernet connectors into the matching colored patch panel ports",
     ],
-    'usb_port_matrix_a': [
-        'connect the blue USB-A cable to the blue port and the green USB-C cable to the green port',
-        'plug the green USB-C cable into the green port and the blue USB-A cable into the blue port',
-        'insert the blue USB-A plug into the blue port and the green USB-C plug into the green port',
+    "usb_port_matrix_a": [
+        "connect the blue USB-A cable to the blue port and the green USB-C cable to the green port",
+        "plug the green USB-C cable into the green port and the blue USB-A cable into the blue port",
+        "insert the blue USB-A plug into the blue port and the green USB-C plug into the green port",
     ],
-    'usb_port_matrix_b': [
-        'connect the yellow USB-A cable to the yellow port and the green USB-C cable to the green port',
-        'plug the green USB-C cable into the green port and the yellow USB-A cable into the yellow port',
-        'insert the yellow USB-A plug into the yellow port and the green USB-C plug into the green port',
+    "usb_port_matrix_b": [
+        "connect the yellow USB-A cable to the yellow port and the green USB-C cable to the green port",
+        "plug the green USB-C cable into the green port and the yellow USB-A cable into the yellow port",
+        "insert the yellow USB-A plug into the yellow port and the green USB-C plug into the green port",
     ],
-    'rj45_latch_unplug': [
-        'push the latch down and pull the blue ethernet plug out of the port',
-        'unplug the blue ethernet cable by pressing the latch down',
-        'press the clip on the blue ethernet plug and remove it from the port',
+    "rj45_latch_unplug": [
+        "push the latch down and pull the blue ethernet plug out of the port",
+        "unplug the blue ethernet cable by pressing the latch down",
+        "press the clip on the blue ethernet plug and remove it from the port",
     ],
-    'cable_slip_oily': [
-        'pick up the blue ethernet plug from the slippery cable and hold it up without dropping it',
-        'grasp the blue ethernet plug on the smooth cable and keep a firm hold as you lift it',
-        'hold up the blue ethernet plug on the slick cable without letting it slip',
+    "cable_slip_oily": [
+        "pick up the blue ethernet plug from the slippery cable and hold it up without dropping it",
+        "grasp the blue ethernet plug on the smooth cable and keep a firm hold as you lift it",
+        "hold up the blue ethernet plug on the slick cable without letting it slip",
     ],
 }
 
 PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
-    'pick_place': [
-        'pega o cubo vermelho e coloca na caixa verde',
-        'coloca o cubo vermelho dentro da caixa verde',
-        'pega o cubo vermelho e põe dentro da caixa verde',
+    "pick_place": [
+        "pega o cubo vermelho e coloca na caixa verde",
+        "coloca o cubo vermelho dentro da caixa verde",
+        "pega o cubo vermelho e põe dentro da caixa verde",
     ],
-    'sorting': [
-        'coloca o cubo vermelho, o bloco azul e o cilindro amarelo nas zonas da mesma cor',
-        'separa o cubo vermelho, o bloco azul e o cilindro amarelo nas áreas coloridas correspondentes',
-        'leva o cubo vermelho, o bloco azul e o cilindro amarelo para as zonas da cor certa',
+    "sorting": [
+        "coloca o cubo vermelho, o bloco azul e o cilindro amarelo nas zonas da mesma cor",
+        "separa o cubo vermelho, o bloco azul e o cilindro amarelo nas áreas coloridas correspondentes",
+        "leva o cubo vermelho, o bloco azul e o cilindro amarelo para as zonas da cor certa",
     ],
-    'connector': [
-        'liga o cabo de rede azul na porta do servidor',
-        'conecta o cabo ethernet azul na porta do servidor',
-        'plugue o cabo de rede azul na porta do servidor',
+    "connector": [
+        "liga o cabo de rede azul na porta do servidor",
+        "conecta o cabo ethernet azul na porta do servidor",
+        "plugue o cabo de rede azul na porta do servidor",
     ],
-    'upgrade_pc_cpu': [
-        'coloca o processador prateado pequeno no soquete da placa-mãe',
-        'instala o CPU prateado no soquete da placa-mãe',
-        'pega o processador prateado pequeno e encaixa no soquete da placa-mãe',
+    "upgrade_pc_cpu": [
+        "coloca o processador prateado pequeno no soquete da placa-mãe",
+        "instala o CPU prateado no soquete da placa-mãe",
+        "pega o processador prateado pequeno e encaixa no soquete da placa-mãe",
     ],
-    'upgrade_eu_plug': [
-        'liga o plugue branco europeu na tomada do filtro de linha',
-        'conecta o plugue branco EU na tomada do filtro de linha',
-        'conecta o plugue branco europeu na tomada do filtro de linha',
+    "upgrade_eu_plug": [
+        "liga o plugue branco europeu na tomada do filtro de linha",
+        "conecta o plugue branco EU na tomada do filtro de linha",
+        "conecta o plugue branco europeu na tomada do filtro de linha",
     ],
-    'upgrade_net_patch': [
-        'liga o cabo de rede na porta do switch escuro',
-        'conecta o cabo de rede na porta do switch de rede escuro',
-        'plugue o cabo ethernet na porta do switch escuro',
+    "upgrade_net_patch": [
+        "liga o cabo de rede na porta do switch escuro",
+        "conecta o cabo de rede na porta do switch de rede escuro",
+        "plugue o cabo ethernet na porta do switch escuro",
     ],
-    'upgrade_mech_valve': [
-        'coloca a válvula esfera com alavanca em pé no suporte de montagem',
-        'posiciona a válvula esfera na vertical no gabarito de montagem',
-        'coloca a válvula com alavanca em pé no suporte',
+    "upgrade_mech_valve": [
+        "coloca a válvula esfera com alavanca em pé no suporte de montagem",
+        "posiciona a válvula esfera na vertical no gabarito de montagem",
+        "coloca a válvula com alavanca em pé no suporte",
     ],
-    'upgrade_hh_pour': [
-        'pega a garrafa azul, despeja na caneca e coloca ela de pé de novo',
-        'pega a garrafa azul, serve na caneca e volta ela na posição vertical',
-        'pega a garrafa azul, despeja o conteúdo na caneca e deixa ela em pé outra vez',
+    "upgrade_hh_pour": [
+        "pega a garrafa azul, despeja na caneca e coloca ela de pé de novo",
+        "pega a garrafa azul, serve na caneca e volta ela na posição vertical",
+        "pega a garrafa azul, despeja o conteúdo na caneca e deixa ela em pé outra vez",
     ],
-    'pcb_snap_case': [
-        'encaixa a tampa branca na caixa do gabinete',
-        'fecha a caixa encaixando a tampa branca com pressão',
-        'coloca a tampa branca de encaixe na base do gabinete',
+    "pcb_snap_case": [
+        "encaixa a tampa branca na caixa do gabinete",
+        "fecha a caixa encaixando a tampa branca com pressão",
+        "coloca a tampa branca de encaixe na base do gabinete",
     ],
-    'usb_charger_insert': [
-        'conecta o cabo USB-C no carregador',
-        'liga o cabo USB-C na porta do carregador',
-        'plugue o conector USB-C na entrada do carregador',
+    "usb_charger_insert": [
+        "conecta o cabo USB-C no carregador",
+        "liga o cabo USB-C na porta do carregador",
+        "plugue o conector USB-C na entrada do carregador",
     ],
-    'outlet_plug': [
-        'liga o plugue americano escuro na tomada',
-        'conecta o plugue US escuro na tomada da parede',
-        'coloca o plugue escuro americano na tomada',
+    "outlet_plug": [
+        "liga o plugue americano escuro na tomada",
+        "conecta o plugue US escuro na tomada da parede",
+        "coloca o plugue escuro americano na tomada",
     ],
-    'audio_35mm_insert': [
-        'conecta o cabo do fone na entrada da interface de áudio',
-        'liga o plugue do fone de ouvido na interface de áudio',
-        'coloca o conector P2 do fone na entrada da interface de áudio',
+    "audio_35mm_insert": [
+        "conecta o cabo do fone na entrada da interface de áudio",
+        "liga o plugue do fone de ouvido na interface de áudio",
+        "coloca o conector P2 do fone na entrada da interface de áudio",
     ],
-    'nvme_awkward_insert': [
-        'conecta o cabo USB-C na caixa cinza do NVMe',
-        'liga o cabo USB-C na porta do gabinete NVMe cinza',
-        'plugue o conector USB-C no case NVMe cinza',
+    "nvme_awkward_insert": [
+        "conecta o cabo USB-C na caixa cinza do NVMe",
+        "liga o cabo USB-C na porta do gabinete NVMe cinza",
+        "plugue o conector USB-C no case NVMe cinza",
     ],
-    'flat_phone_grasp': [
-        'pega o celular escuro e fino da mesa e segura ele em pé',
-        'pega o celular preto deitado na mesa e mantém ele na vertical',
-        'levanta o celular escuro e chato da mesa e segura firme em pé',
+    "flat_phone_grasp": [
+        "pega o celular escuro e fino da mesa e segura ele em pé",
+        "pega o celular preto deitado na mesa e mantém ele na vertical",
+        "levanta o celular escuro e chato da mesa e segura firme em pé",
     ],
-    'cup_stack': [
-        'empilha os copos azul, vermelho e amarelo um dentro do outro',
-        'encaixa os copos azul, vermelho e amarelo numa pilha só',
-        'junta os três copos coloridos empilhados',
+    "cup_stack": [
+        "empilha os copos azul, vermelho e amarelo um dentro do outro",
+        "encaixa os copos azul, vermelho e amarelo numa pilha só",
+        "junta os três copos coloridos empilhados",
     ],
-    'table_button_press': [
-        'aperta o botão verde da mesa até o fundo e solta para ele voltar',
-        'pressiona o botão verde até o fim e deixa ele subir de novo',
-        'aperta o botão verde e solta para ele voltar à posição',
+    "table_button_press": [
+        "aperta o botão verde da mesa até o fundo e solta para ele voltar",
+        "pressiona o botão verde até o fim e deixa ele subir de novo",
+        "aperta o botão verde e solta para ele voltar à posição",
     ],
-    'din_terminal_screw': [
-        'usa a chave de precisão para apertar o parafuso do bloco de terminais DIN verde',
-        'aperta o parafuso do bloco DIN verde com a chave de fenda de precisão',
-        'usa a chave pequena para encaixar e apertar o parafuso do borne verde',
+    "din_terminal_screw": [
+        "usa a chave de precisão para apertar o parafuso do bloco de terminais DIN verde",
+        "aperta o parafuso do bloco DIN verde com a chave de fenda de precisão",
+        "usa a chave pequena para encaixar e apertar o parafuso do borne verde",
     ],
-    'dual_hub_usb': [
-        'segura o hub USB cinza com o braço esquerdo e conecta o cabo USB-C com o braço direito',
-        'segura o hub USB cinza firme com a esquerda e pluga o cabo USB-C com a direita',
-        'mantém o hub USB cinza parado com o braço esquerdo enquanto o direito liga o cabo USB-C',
+    "dual_hub_usb": [
+        "segura o hub USB cinza com o braço esquerdo e conecta o cabo USB-C com o braço direito",
+        "segura o hub USB cinza firme com a esquerda e pluga o cabo USB-C com a direita",
+        "mantém o hub USB cinza parado com o braço esquerdo enquanto o direito liga o cabo USB-C",
     ],
-    'dual_hub_flash': [
-        'segura o hub USB cinza com o braço esquerdo e conecta o pendrive com o braço direito',
-        'segura o hub USB cinza firme com a esquerda e pluga o pen drive com a direita',
-        'mantém o hub USB cinza parado com o braço esquerdo enquanto o direito insere o pendrive',
+    "dual_hub_flash": [
+        "segura o hub USB cinza com o braço esquerdo e conecta o pendrive com o braço direito",
+        "segura o hub USB cinza firme com a esquerda e pluga o pen drive com a direita",
+        "mantém o hub USB cinza parado com o braço esquerdo enquanto o direito insere o pendrive",
     ],
-    'dual_strip_plug': [
-        'segura o filtro de linha escuro com o braço esquerdo e conecta o plugue americano na tomada com o braço direito',
-        'segura o filtro de linha preto firme com a esquerda e pluga o plugue US com a direita',
-        'mantém o filtro de linha escuro parado com o braço esquerdo enquanto o direito insere o plugue americano na tomada',
+    "dual_strip_plug": [
+        "segura o filtro de linha escuro com o braço esquerdo e conecta o plugue americano na tomada com o braço direito",
+        "segura o filtro de linha preto firme com a esquerda e pluga o plugue US com a direita",
+        "mantém o filtro de linha escuro parado com o braço esquerdo enquanto o direito insere o plugue americano na tomada",
     ],
-    'dual_chassis_nvme': [
-        'segura a pequena placa branca com o braço esquerdo e conecta o cabo USB-C no gabinete NVMe com o braço direito',
-        'segura a plaquinha branca firme com a esquerda e pluga o cabo USB-C no NVMe com a direita',
-        'mantém a pequena placa de circuito branca parada com o braço esquerdo enquanto o direito liga o cabo USB-C no NVMe',
+    "dual_chassis_nvme": [
+        "segura a pequena placa branca com o braço esquerdo e conecta o cabo USB-C no gabinete NVMe com o braço direito",
+        "segura a plaquinha branca firme com a esquerda e pluga o cabo USB-C no NVMe com a direita",
+        "mantém a pequena placa de circuito branca parada com o braço esquerdo enquanto o direito liga o cabo USB-C no NVMe",
     ],
-    'dual_pcb_snap_lid': [
-        'segura a pequena placa branca com o braço esquerdo e encaixa a tampa branca na base com o braço direito',
-        'segura a plaquinha branca firme com a esquerda e pressiona a tampa branca na base com a direita',
-        'mantém a pequena placa branca parada com o braço esquerdo enquanto o direito fecha a tampa branca na base',
+    "dual_pcb_snap_lid": [
+        "segura a pequena placa branca com o braço esquerdo e encaixa a tampa branca na base com o braço direito",
+        "segura a plaquinha branca firme com a esquerda e pressiona a tampa branca na base com a direita",
+        "mantém a pequena placa branca parada com o braço esquerdo enquanto o direito fecha a tampa branca na base",
     ],
-    'dual_audio_headphone': [
-        'segura a interface de áudio cinza com o braço esquerdo e conecta o cabo do fone na entrada com o braço direito',
-        'segura a interface de áudio cinza firme com a esquerda e pluga o fone com a direita',
-        'mantém a interface de áudio cinza parada com o braço esquerdo enquanto o direito liga o cabo do fone na entrada',
+    "dual_audio_headphone": [
+        "segura a interface de áudio cinza com o braço esquerdo e conecta o cabo do fone na entrada com o braço direito",
+        "segura a interface de áudio cinza firme com a esquerda e pluga o fone com a direita",
+        "mantém a interface de áudio cinza parada com o braço esquerdo enquanto o direito liga o cabo do fone na entrada",
     ],
-    'dual_handoff_nvme': [
-        'passa o gabinete NVMe cinza do braço esquerdo para o direito, coloca ele com o rótulo para cima e a porta virada para o hub, e depois pluga o cabo USB-C no gabinete',
-        'entrega o NVMe cinza da esquerda para a direita, apoia ele com a etiqueta para cima e a porta voltada para o hub, e conecta o cabo USB-C',
-        'passa o drive NVMe cinza de um braço para o outro, deixa ele com o rótulo para cima e a porta apontada para o hub, e encaixa o cabo USB-C',
+    "dual_handoff_nvme": [
+        "passa o gabinete NVMe cinza do braço esquerdo para o direito, coloca ele com o rótulo para cima e a porta virada para o hub, e depois pluga o cabo USB-C no gabinete",
+        "entrega o NVMe cinza da esquerda para a direita, apoia ele com a etiqueta para cima e a porta voltada para o hub, e conecta o cabo USB-C",
+        "passa o drive NVMe cinza de um braço para o outro, deixa ele com o rótulo para cima e a porta apontada para o hub, e encaixa o cabo USB-C",
     ],
-    'dual_handoff_phone': [
-        'passa o celular escuro e fino do braço esquerdo para o direito e coloca ele com a tela para cima na esteira',
-        'entrega o celular escuro da esquerda para a direita e apoia ele com a tela voltada para cima no tapete',
-        'passa o smartphone escuro de um braço para o outro e deixa ele na esteira com a tela para cima',
+    "dual_handoff_phone": [
+        "passa o celular escuro e fino do braço esquerdo para o direito e coloca ele com a tela para cima na esteira",
+        "entrega o celular escuro da esquerda para a direita e apoia ele com a tela voltada para cima no tapete",
+        "passa o smartphone escuro de um braço para o outro e deixa ele na esteira com a tela para cima",
     ],
-    'cable_routing_a': [
-        'conecta os cabos de rede azul, amarelo e verde nas portas correspondentes da mesma cor no patch panel',
-        'liga os cabos ethernet azul, amarelo e verde nas portas coloridas equivalentes do painel',
-        'pluga os cabos de rede azul, amarelo e verde nas portas da mesma cor do patch panel',
+    "cable_routing_a": [
+        "conecta os cabos de rede azul, amarelo e verde nas portas correspondentes da mesma cor no patch panel",
+        "liga os cabos ethernet azul, amarelo e verde nas portas coloridas equivalentes do painel",
+        "pluga os cabos de rede azul, amarelo e verde nas portas da mesma cor do patch panel",
     ],
-    'cable_routing_b': [
-        'conecta os cabos de rede azul, amarelo e verde nas portas de mesma cor no painel',
-        'liga cada cabo ethernet azul, amarelo e verde na porta da cor correspondente',
-        'pluga os conectores azul, amarelo e verde nas portas coloridas iguais do patch panel',
+    "cable_routing_b": [
+        "conecta os cabos de rede azul, amarelo e verde nas portas de mesma cor no painel",
+        "liga cada cabo ethernet azul, amarelo e verde na porta da cor correspondente",
+        "pluga os conectores azul, amarelo e verde nas portas coloridas iguais do patch panel",
     ],
-    'usb_port_matrix_a': [
-        'conecta o cabo USB-A azul na porta azul e o cabo USB-C verde na porta verde',
-        'pluga o cabo USB-A azul na porta azul e o cabo USB-C verde na porta verde',
-        'liga o cabo azul USB-A na entrada azul e o verde USB-C na entrada verde',
+    "usb_port_matrix_a": [
+        "conecta o cabo USB-A azul na porta azul e o cabo USB-C verde na porta verde",
+        "pluga o cabo USB-A azul na porta azul e o cabo USB-C verde na porta verde",
+        "liga o cabo azul USB-A na entrada azul e o verde USB-C na entrada verde",
     ],
-    'usb_port_matrix_b': [
-        'conecta o cabo USB-A amarelo na porta amarela e o cabo USB-C verde na porta verde',
-        'pluga o cabo USB-A amarelo na porta amarela e o cabo USB-C verde na porta verde',
-        'liga o cabo amarelo USB-A na entrada amarela e o verde USB-C na entrada verde',
+    "usb_port_matrix_b": [
+        "conecta o cabo USB-A amarelo na porta amarela e o cabo USB-C verde na porta verde",
+        "pluga o cabo USB-A amarelo na porta amarela e o cabo USB-C verde na porta verde",
+        "liga o cabo amarelo USB-A na entrada amarela e o verde USB-C na entrada verde",
     ],
-    'rj45_latch_unplug': [
-        'aperta a trava para baixo e tira o cabo de rede azul da porta',
-        'desconecta o cabo de rede azul da porta apertando a trava',
-        'aperta o clipe do plugue azul e puxa ele para fora da porta',
+    "rj45_latch_unplug": [
+        "aperta a trava para baixo e tira o cabo de rede azul da porta",
+        "desconecta o cabo de rede azul da porta apertando a trava",
+        "aperta o clipe do plugue azul e puxa ele para fora da porta",
     ],
-    'cable_slip_oily': [
-        'pega o plugue de rede azul no cabo escorregadio e segura ele no alto sem deixar cair',
-        'segura o plugue azul do cabo liso e levanta ele sem escorregar',
-        'agarra o plugue de rede azul no cabo escorregadio e mantém ele levantado sem deixar cair',
+    "cable_slip_oily": [
+        "pega o plugue de rede azul no cabo escorregadio e segura ele no alto sem deixar cair",
+        "segura o plugue azul do cabo liso e levanta ele sem escorregar",
+        "agarra o plugue de rede azul no cabo escorregadio e mantém ele levantado sem deixar cair",
     ],
 }
 

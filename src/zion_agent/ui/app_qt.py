@@ -20,17 +20,35 @@ def main(argv: list[str] | None = None) -> int:
         ``--no-connect``    Start without connecting the configured robot/simulation.
         ``--log-level``     DEBUG/INFO/WARNING (default INFO).
     """
-    parser = argparse.ArgumentParser(prog="zion_agent", description="Zion Agent agentic robotics harness (Stage 1 desktop UI)")
+    parser = argparse.ArgumentParser(
+        prog="zion_agent", description="Zion Agent agentic robotics harness (Stage 1 desktop UI)"
+    )
     parser.add_argument("--config", default=None, help="Path to config YAML (default: data/config.yaml when present)")
     parser.add_argument("--data-dir", default=None, help="Override data directory")
     parser.add_argument("--no-connect", action="store_true", help="Do not connect the configured robot at startup")
-    parser.add_argument("--smoke-seconds", type=float, default=0.0, help="Quit automatically after N seconds (startup smoke test)")
-    parser.add_argument("--page", default="", help="Initial UI page (Agent, Live Sim, Environment, Usage, Configuration, Data, Testing)")
-    parser.add_argument("--skip-setup", action="store_true", help="Start with the embedded Source setup panel collapsed (workspace is always visible)")
-    parser.add_argument("--testing-api-port", type=int, default=0, help="Also start the localhost testing/POV HTTP API on this port (0 = off)")
+    parser.add_argument(
+        "--smoke-seconds", type=float, default=0.0, help="Quit automatically after N seconds (startup smoke test)"
+    )
+    parser.add_argument(
+        "--page", default="", help="Initial UI page (Agent, Live Sim, Environment, Usage, Configuration, Data, Testing)"
+    )
+    parser.add_argument(
+        "--skip-setup",
+        action="store_true",
+        help="Start with the embedded Source setup panel collapsed (workspace is always visible)",
+    )
+    parser.add_argument(
+        "--testing-api-port",
+        type=int,
+        default=0,
+        help="Also start the localhost testing/POV HTTP API on this port (0 = off)",
+    )
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args(argv)
-    logging.basicConfig(level=getattr(logging, str(args.log_level).upper(), logging.INFO), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=getattr(logging, str(args.log_level).upper(), logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     logging.getLogger("PIL").setLevel(logging.WARNING)
 
     try:

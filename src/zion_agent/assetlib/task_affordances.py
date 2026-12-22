@@ -10,6 +10,7 @@ hold the real asset/connector geometry.  Optional per-task collider overrides
 live under ``task_affordance_plugins/<task_id>.py`` and must likewise only
 adjust realistic physical collision geometry (never add debug visuals).
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -24,52 +25,155 @@ CUP_ASSETS = {"stacking_cup_blue", "stacking_cup_red", "stacking_cup_yellow", "s
 # geometry is emitted for these).  Kept as reference/measurement metadata for
 # policies/verifiers that resolve a port using the observed fixture pose.
 TARGET_FRAMES: dict[tuple[str, str], dict[str, Any]] = {
-    ("pc_align_cpu_orientation_notch", "motherboard_atx"): {"pos": [-0.058, 0.020925, 0.0185], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("elec_insert_eu_plug_into_strip", "power_strip_6outlet"): {"pos": [-0.01385, 0.006, 0.0445], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("usb_plug_cable_into_charger_brick", "usb_charger_brick"): {"pos": [0.01, -0.0272, 0.013], "normal": [0, -1, 0], "roll": [1, 0, 0]},
-    ("power_insert_us_plug_wall_outlet", "wall_outlet_duplex"): {"pos": [-0.012, -0.0093, 0.066], "normal": [0, -1, 0], "roll": [1, 0, 0]},
-    ("audio_insert_35mm_headphone_plug", "audio_interface_usb"): {"pos": [0.014875, -0.0234, 0.010], "normal": [0, -1, 0], "roll": [1, 0, 0]},
-    ("pcb_close_snapfit_case_lid", "pcb_enclosure_base"): {"pos": [0.0005, 0.0045, 0.036], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("dual_stabilize_hub_insert_usb_cable", "usb_hub_tight_4port"): {"pos": [-0.0126, -0.0190, 0.007], "normal": [0, -1, 0], "roll": [1, 0, 0]},
-    ("dual_stabilize_hub_insert_flash_drive", "usb_hub_tight_4port"): {"pos": [-0.0126, -0.0190, 0.007], "normal": [0, -1, 0], "roll": [1, 0, 0]},
-    ("dual_stabilize_power_strip_insert_plug", "power_strip_6outlet"): {"pos": [-0.01385, 0.006, 0.0445], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("dual_hold_audio_interface_insert_headphone", "audio_interface_usb"): {"pos": [0.014875, -0.0234, 0.010], "normal": [0, -1, 0], "roll": [1, 0, 0]},
-    ("dual_hold_chassis_insert_nvme", "nvme_usb_enclosure"): {"pos": [-0.05625, 0.0, 0.009], "normal": [-1, 0, 0], "roll": [0, 1, 0]},
+    ("pc_align_cpu_orientation_notch", "motherboard_atx"): {
+        "pos": [-0.058, 0.020925, 0.0185],
+        "normal": [0, 0, 1],
+        "roll": [1, 0, 0],
+    },
+    ("elec_insert_eu_plug_into_strip", "power_strip_6outlet"): {
+        "pos": [-0.01385, 0.006, 0.0445],
+        "normal": [0, 0, 1],
+        "roll": [1, 0, 0],
+    },
+    ("usb_plug_cable_into_charger_brick", "usb_charger_brick"): {
+        "pos": [0.01, -0.0272, 0.013],
+        "normal": [0, -1, 0],
+        "roll": [1, 0, 0],
+    },
+    ("power_insert_us_plug_wall_outlet", "wall_outlet_duplex"): {
+        "pos": [-0.012, -0.0093, 0.066],
+        "normal": [0, -1, 0],
+        "roll": [1, 0, 0],
+    },
+    ("audio_insert_35mm_headphone_plug", "audio_interface_usb"): {
+        "pos": [0.014875, -0.0234, 0.010],
+        "normal": [0, -1, 0],
+        "roll": [1, 0, 0],
+    },
+    ("pcb_close_snapfit_case_lid", "pcb_enclosure_base"): {
+        "pos": [0.0005, 0.0045, 0.036],
+        "normal": [0, 0, 1],
+        "roll": [1, 0, 0],
+    },
+    ("dual_stabilize_hub_insert_usb_cable", "usb_hub_tight_4port"): {
+        "pos": [-0.0126, -0.0190, 0.007],
+        "normal": [0, -1, 0],
+        "roll": [1, 0, 0],
+    },
+    ("dual_stabilize_hub_insert_flash_drive", "usb_hub_tight_4port"): {
+        "pos": [-0.0126, -0.0190, 0.007],
+        "normal": [0, -1, 0],
+        "roll": [1, 0, 0],
+    },
+    ("dual_stabilize_power_strip_insert_plug", "power_strip_6outlet"): {
+        "pos": [-0.01385, 0.006, 0.0445],
+        "normal": [0, 0, 1],
+        "roll": [1, 0, 0],
+    },
+    ("dual_hold_audio_interface_insert_headphone", "audio_interface_usb"): {
+        "pos": [0.014875, -0.0234, 0.010],
+        "normal": [0, -1, 0],
+        "roll": [1, 0, 0],
+    },
+    ("dual_hold_chassis_insert_nvme", "nvme_usb_enclosure"): {
+        "pos": [-0.05625, 0.0, 0.009],
+        "normal": [-1, 0, 0],
+        "roll": [0, 1, 0],
+    },
     ("new_place_demo", "pcb_enclosure_base"): {"pos": [0.0005, 0.0045, 0.036], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("dual_hold_pcb_press_snapfit_lid", "pcb_enclosure_base"): {"pos": [0.0005, 0.0045, 0.036], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("dual_bimanual_handoff_phone_reorient", "electronics_bench_mat"): {"pos": [0.11, 0.0, 0.014], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("dual_bimanual_handoff_nvme_orientation", "nvme_usb_enclosure"): {"pos": [-0.05625, 0.0, 0.009], "normal": [-1, 0, 0], "roll": [0, 1, 0]},
-    ("nvme_connect_via_cable_to_hub_awkward_rotation", "nvme_usb_enclosure"): {"pos": [-0.05625, 0.0, 0.009], "normal": [-1, 0, 0], "roll": [0, 1, 0]},
+    ("dual_hold_pcb_press_snapfit_lid", "pcb_enclosure_base"): {
+        "pos": [0.0005, 0.0045, 0.036],
+        "normal": [0, 0, 1],
+        "roll": [1, 0, 0],
+    },
+    ("dual_bimanual_handoff_phone_reorient", "electronics_bench_mat"): {
+        "pos": [0.11, 0.0, 0.014],
+        "normal": [0, 0, 1],
+        "roll": [1, 0, 0],
+    },
+    ("dual_bimanual_handoff_nvme_orientation", "nvme_usb_enclosure"): {
+        "pos": [-0.05625, 0.0, 0.009],
+        "normal": [-1, 0, 0],
+        "roll": [0, 1, 0],
+    },
+    ("nvme_connect_via_cable_to_hub_awkward_rotation", "nvme_usb_enclosure"): {
+        "pos": [-0.05625, 0.0, 0.009],
+        "normal": [-1, 0, 0],
+        "roll": [0, 1, 0],
+    },
     ("hh_003_bottle_pour_into_mug", "ceramic_mug"): {"pos": [0.0, 0.0, 0.10], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("din_terminal_tighten_screw_with_precision_driver", "terminal_block_din_4way"): {"pos": [-0.0057, -0.00425, 0.0375], "normal": [0, 0, 1], "roll": [1, 0, 0]},
-    ("net_insert_ethernet_behind_patch_panel_crowded", "network_switch_8port"): {"pos": [0.09555, -0.0840, 0.02576], "normal": [0, -1, 0], "roll": [1, 0, 0]},
+    ("din_terminal_tighten_screw_with_precision_driver", "terminal_block_din_4way"): {
+        "pos": [-0.0057, -0.00425, 0.0375],
+        "normal": [0, 0, 1],
+        "roll": [1, 0, 0],
+    },
+    ("net_insert_ethernet_behind_patch_panel_crowded", "network_switch_8port"): {
+        "pos": [0.09555, -0.0840, 0.02576],
+        "normal": [0, -1, 0],
+        "roll": [1, 0, 0],
+    },
 }
 
 WORLD_TARGETS: dict[str, dict[str, Any]] = {
-    "mech_ball_valve_inline_install": {"pos": [0.0040, -0.0549, 0.8010], "normal": [0, 0, 1], "roll": [0.996, 0.087, 0]},
+    "mech_ball_valve_inline_install": {
+        "pos": [0.0040, -0.0549, 0.8010],
+        "normal": [0, 0, 1],
+        "roll": [0.996, 0.087, 0],
+    },
 }
 
 
-def _col(prefix: str, name: str, typ: str, size: str, pos: str, mass: float = 0.01,
-         quat: str | None = None, friction: str = "0.55 0.01 0.001") -> ET.Element:
-    attrs = {"name": f"{prefix}__{name}", "type": typ, "size": size, "pos": pos,
-             "group": "3", "contype": "1", "conaffinity": "1", "mass": f"{mass:.5g}",
-             "friction": friction, "solref": "0.004 1", "solimp": "0.95 0.99 0.001"}
+def _col(
+    prefix: str,
+    name: str,
+    typ: str,
+    size: str,
+    pos: str,
+    mass: float = 0.01,
+    quat: str | None = None,
+    friction: str = "0.55 0.01 0.001",
+) -> ET.Element:
+    attrs = {
+        "name": f"{prefix}__{name}",
+        "type": typ,
+        "size": size,
+        "pos": pos,
+        "group": "3",
+        "contype": "1",
+        "conaffinity": "1",
+        "mass": f"{mass:.5g}",
+        "friction": friction,
+        "solref": "0.004 1",
+        "solimp": "0.95 0.99 0.001",
+    }
     if quat:
         attrs["quat"] = quat
     return ET.Element("geom", attrs)
 
 
 def _box_el(prefix: str, name: str, center: list[float], half: list[float], mass: float = 0.01) -> ET.Element:
-    return _col(prefix, name, "box", f"{half[0]:.6g} {half[1]:.6g} {half[2]:.6g}",
-                f"{center[0]:.6g} {center[1]:.6g} {center[2]:.6g}", mass)
+    return _col(
+        prefix,
+        name,
+        "box",
+        f"{half[0]:.6g} {half[1]:.6g} {half[2]:.6g}",
+        f"{center[0]:.6g} {center[1]:.6g} {center[2]:.6g}",
+        mass,
+    )
 
 
-def _hollow_remainder(body: ET.Element, prefix: str, name_prefix: str,
-                      box_center: list[float], box_half: list[float],
-                      p_hit: list[float], normal: list[float],
-                      window_half: list[float], depth: float,
-                      mass_frac: float = 1.0) -> list[str]:
+def _hollow_remainder(
+    body: ET.Element,
+    prefix: str,
+    name_prefix: str,
+    box_center: list[float],
+    box_half: list[float],
+    p_hit: list[float],
+    normal: list[float],
+    window_half: list[float],
+    depth: float,
+    mass_frac: float = 1.0,
+) -> list[str]:
     """Replace an axis-aligned box with the same box minus a port tunnel."""
     ax = max(range(3), key=lambda k: abs(float(normal[k])))
     sgn = 1.0 if float(normal[ax]) >= 0 else -1.0
@@ -127,8 +231,7 @@ SOCKET_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
-def _apply_socket_affordance(body: ET.Element, prefix: str, asset_id: str,
-                             frame: dict[str, Any] | None) -> None:
+def _apply_socket_affordance(body: ET.Element, prefix: str, asset_id: str, frame: dict[str, Any] | None) -> None:
     if frame is None or asset_id not in SOCKET_SPECS:
         return
     spec = SOCKET_SPECS[asset_id]
@@ -159,13 +262,20 @@ def _apply_socket_affordance(body: ET.Element, prefix: str, asset_id: str,
             chosen = max(boxes, key=lambda rec: rec[2][0] * rec[2][1] * rec[2][2])
         body.remove(chosen[0])
         center, half = chosen[1], chosen[2]
-    _hollow_remainder(body, prefix, f"hollow_{asset_id}", center, half,
-                      [float(v) for v in frame["pos"]], [float(v) for v in frame["normal"]],
-                      list(spec["window"]), float(spec["depth"]))
+    _hollow_remainder(
+        body,
+        prefix,
+        f"hollow_{asset_id}",
+        center,
+        half,
+        [float(v) for v in frame["pos"]],
+        [float(v) for v in frame["normal"]],
+        list(spec["window"]),
+        float(spec["depth"]),
+    )
 
 
-def _replace_colliders(body: ET.Element, prefix: str, asset_id: str,
-                       frame: dict[str, Any] | None = None) -> None:
+def _replace_colliders(body: ET.Element, prefix: str, asset_id: str, frame: dict[str, Any] | None = None) -> None:
     cols = [ch for ch in list(body) if ch.tag == "geom" and ch.get("group") == "3"]
     if frame is not None and asset_id in SOCKET_SPECS:
         _apply_socket_affordance(body, prefix, asset_id, frame)
@@ -179,9 +289,18 @@ def _replace_colliders(body: ET.Element, prefix: str, asset_id: str,
                 ang = 2 * math.pi * k / 10.0
                 x, y = rad * math.cos(ang), rad * math.sin(ang)
                 quat = f"{math.cos(ang / 2):.6f} 0 0 {math.sin(ang / 2):.6f}"
-                body.append(_col(prefix, f"cup_wall_{ring}_{k}", "box", "0.0004 0.0094 0.016",
-                                 f"{x:.6g} {y:.6g} {z:.6g}", 0.000833, quat=quat,
-                                 friction="0.55 0.01 0.001"))
+                body.append(
+                    _col(
+                        prefix,
+                        f"cup_wall_{ring}_{k}",
+                        "box",
+                        "0.0004 0.0094 0.016",
+                        f"{x:.6g} {y:.6g} {z:.6g}",
+                        0.000833,
+                        quat=quat,
+                        friction="0.55 0.01 0.001",
+                    )
+                )
         return
     if asset_id == "terminal_block_din_4way":
         for ch in list(body):
@@ -189,44 +308,101 @@ def _replace_colliders(body: ET.Element, prefix: str, asset_id: str,
             if ch.tag == "geom" and ("screw_1_" in nm or "screw_slot_1_" in nm):
                 body.remove(ch)
         screw = ET.SubElement(body, "body", {"name": f"{prefix}_screw", "pos": "-0.0057 -0.00425 0.034"})
-        ET.SubElement(screw, "joint", {
-            "name": f"{prefix}_screw_joint", "type": "hinge", "axis": "0 0 1",
-            "range": "0 1.75", "damping": "0.00008", "stiffness": "0.0",
-            "frictionloss": "0.00001", "armature": "0.00005"})
+        ET.SubElement(
+            screw,
+            "joint",
+            {
+                "name": f"{prefix}_screw_joint",
+                "type": "hinge",
+                "axis": "0 0 1",
+                "range": "0 1.75",
+                "damping": "0.00008",
+                "stiffness": "0.0",
+                "frictionloss": "0.00001",
+                "armature": "0.00005",
+            },
+        )
         ET.SubElement(screw, "inertial", {"pos": "0 0 0.002", "mass": "0.002", "diaginertia": "2e-8 2e-8 2e-8"})
-        ET.SubElement(screw, "geom", {
-            "type": "cylinder", "size": "0.0038 0.0015", "pos": "0 0 0.0015",
-            "material": "mat_metal_steel", "group": "1", "contype": "0",
-            "conaffinity": "0", "density": "0", "castshadow": "false",
-            "name": f"{prefix}__screw_head_vis"})
-        ET.SubElement(screw, "geom", {
-            "type": "box", "size": "0.0026 0.0007 0.0007", "pos": "0 0 0.0028",
-            "material": "mat_port_dark", "group": "1", "contype": "0",
-            "conaffinity": "0", "density": "0", "castshadow": "false",
-            "name": f"{prefix}__screw_slot_vis"})
-        bar = _col(prefix, "screw_slot_col", "box", "0.0026 0.0007 0.0007",
-                   "0 0 0.0028", 0.0005, friction="0.9 0.02 0.002")
+        ET.SubElement(
+            screw,
+            "geom",
+            {
+                "type": "cylinder",
+                "size": "0.0038 0.0015",
+                "pos": "0 0 0.0015",
+                "material": "mat_metal_steel",
+                "group": "1",
+                "contype": "0",
+                "conaffinity": "0",
+                "density": "0",
+                "castshadow": "false",
+                "name": f"{prefix}__screw_head_vis",
+            },
+        )
+        ET.SubElement(
+            screw,
+            "geom",
+            {
+                "type": "box",
+                "size": "0.0026 0.0007 0.0007",
+                "pos": "0 0 0.0028",
+                "material": "mat_port_dark",
+                "group": "1",
+                "contype": "0",
+                "conaffinity": "0",
+                "density": "0",
+                "castshadow": "false",
+                "name": f"{prefix}__screw_slot_vis",
+            },
+        )
+        bar = _col(
+            prefix, "screw_slot_col", "box", "0.0026 0.0007 0.0007", "0 0 0.0028", 0.0005, friction="0.9 0.02 0.002"
+        )
         screw.append(bar)
         return
     if asset_id == "table_button_box":
         for c in cols:
             body.remove(c)
-        body.append(_col(prefix, "button_base_col", "box", "0.035 0.03 0.015", "0 0.003 0.015", 0.08,
-                         friction="0.62 0.01 0.001"))
-        cap_geoms = [ch for ch in list(body) if ch.tag == "geom" and ch.get("group") != "3" and
-                     ("table_button_box_cap_" in (ch.get("name") or "") or "table_button_box_cap_top_" in (ch.get("name") or ""))]
+        body.append(
+            _col(
+                prefix, "button_base_col", "box", "0.035 0.03 0.015", "0 0.003 0.015", 0.08, friction="0.62 0.01 0.001"
+            )
+        )
+        cap_geoms = [
+            ch
+            for ch in list(body)
+            if ch.tag == "geom"
+            and ch.get("group") != "3"
+            and (
+                "table_button_box_cap_" in (ch.get("name") or "")
+                or "table_button_box_cap_top_" in (ch.get("name") or "")
+            )
+        ]
         for ch in cap_geoms:
             body.remove(ch)
         cap = ET.SubElement(body, "body", {"name": f"{prefix}_button_cap", "pos": "0 0 0"})
-        ET.SubElement(cap, "joint", {
-            "name": f"{prefix}_button_cap_joint", "type": "slide", "axis": "0 0 -1",
-            "range": "0 0.006", "stiffness": "80", "damping": "0.35",
-            "frictionloss": "0.02", "armature": "0.0005", "springref": "0",
-        })
+        ET.SubElement(
+            cap,
+            "joint",
+            {
+                "name": f"{prefix}_button_cap_joint",
+                "type": "slide",
+                "axis": "0 0 -1",
+                "range": "0 0.006",
+                "stiffness": "80",
+                "damping": "0.35",
+                "frictionloss": "0.02",
+                "armature": "0.0005",
+                "springref": "0",
+            },
+        )
         for ch in cap_geoms:
             cap.append(ch)
-        cap.append(_col(prefix, "button_cap_col", "cylinder", "0.0145 0.005", "0 0.003 0.056", 0.005,
-                        friction="0.62 0.01 0.001"))
+        cap.append(
+            _col(
+                prefix, "button_cap_col", "cylinder", "0.0145 0.005", "0 0.003 0.056", 0.005, friction="0.62 0.01 0.001"
+            )
+        )
         return
     if asset_id == "power_plug_us":
         for c in cols:
@@ -236,28 +412,79 @@ def _replace_colliders(body: ET.Element, prefix: str, asset_id: str,
                 break
         # Faithful colliders matching the actual visual US plug geometry:
         # compact body + face plate and two slim brass prongs (plus earth pin).
-        body.append(_col(prefix, "plug_body_col", "box", "0.019 0.015 0.016",
-                         "0 -0.02825 0.016", 0.035, friction="0.55 0.01 0.001"))
-        body.append(_col(prefix, "plug_face_col", "box", "0.018 0.004 0.016",
-                         "0 -0.04525 0.016", 0.010, friction="0.55 0.01 0.001"))
-        body.append(_col(prefix, "prong_0_col", "box", "0.00225 0.010 0.00325",
-                         "-0.01 -0.06025 0.018", 0.002, friction="0.55 0.01 0.001"))
-        body.append(_col(prefix, "prong_1_col", "box", "0.00225 0.010 0.00325",
-                         "0.01 -0.06025 0.018", 0.002, friction="0.55 0.01 0.001"))
+        body.append(
+            _col(
+                prefix,
+                "plug_body_col",
+                "box",
+                "0.019 0.015 0.016",
+                "0 -0.02825 0.016",
+                0.035,
+                friction="0.55 0.01 0.001",
+            )
+        )
+        body.append(
+            _col(
+                prefix,
+                "plug_face_col",
+                "box",
+                "0.018 0.004 0.016",
+                "0 -0.04525 0.016",
+                0.010,
+                friction="0.55 0.01 0.001",
+            )
+        )
+        body.append(
+            _col(
+                prefix,
+                "prong_0_col",
+                "box",
+                "0.00225 0.010 0.00325",
+                "-0.01 -0.06025 0.018",
+                0.002,
+                friction="0.55 0.01 0.001",
+            )
+        )
+        body.append(
+            _col(
+                prefix,
+                "prong_1_col",
+                "box",
+                "0.00225 0.010 0.00325",
+                "0.01 -0.06025 0.018",
+                0.002,
+                friction="0.55 0.01 0.001",
+            )
+        )
         return
     if asset_id == "power_plug_eu":
         for c in cols:
             body.remove(c)
-        body.append(_col(prefix, "plug_body_col", "box", "0.019 0.015 0.015",
-                         "0 -0.02625 0.015", 0.050))
-        body.append(_col(prefix, "plug_face_col", "box", "0.020 0.005 0.018",
-                         "0 -0.04425 0.018", 0.010))
-        body.append(_col(prefix, "plug_rear_col", "box", "0.018 0.016 0.015",
-                         "0 -0.002 0.016", 0.020))
-        body.append(_col(prefix, "prong_0_col", "box", "0.0025 0.010 0.0025",
-                         "-0.009 -0.06225 0.018", 0.003, friction="0.6 0.01 0.001"))
-        body.append(_col(prefix, "prong_1_col", "box", "0.0025 0.010 0.0025",
-                         "0.009 -0.06225 0.018", 0.003, friction="0.6 0.01 0.001"))
+        body.append(_col(prefix, "plug_body_col", "box", "0.019 0.015 0.015", "0 -0.02625 0.015", 0.050))
+        body.append(_col(prefix, "plug_face_col", "box", "0.020 0.005 0.018", "0 -0.04425 0.018", 0.010))
+        body.append(_col(prefix, "plug_rear_col", "box", "0.018 0.016 0.015", "0 -0.002 0.016", 0.020))
+        body.append(
+            _col(
+                prefix,
+                "prong_0_col",
+                "box",
+                "0.0025 0.010 0.0025",
+                "-0.009 -0.06225 0.018",
+                0.003,
+                friction="0.6 0.01 0.001",
+            )
+        )
+        body.append(
+            _col(
+                prefix,
+                "prong_1_col",
+                "box",
+                "0.0025 0.010 0.0025",
+                "0.009 -0.06225 0.018",
+                0.003,
+                friction="0.6 0.01 0.001",
+            )
+        )
         for ch in body:
             if ch.tag == "inertial":
                 ch.set("pos", "0 -0.026 0.012")
@@ -276,10 +503,22 @@ def _replace_colliders(body: ET.Element, prefix: str, asset_id: str,
                 c.set("size", "0.05 0.005 0.007")
                 c.set("pos", "0.01375 0 0.007")
                 c.set("friction", "2.0 0.05 0.01")
-        body.append(_col(prefix, "usb_c_shell_col", "box", "0.011 0.005 0.004",
-                         "-0.13625 0 0.005", 0.006, friction="2.0 0.05 0.01"))
-        body.append(_col(prefix, "usb_a_boot_col", "box", "0.007 0.007 0.006",
-                         "0.11875 0 0.006", 0.02, friction="2.0 0.05 0.01"))
+        body.append(
+            _col(
+                prefix,
+                "usb_c_shell_col",
+                "box",
+                "0.011 0.005 0.004",
+                "-0.13625 0 0.005",
+                0.006,
+                friction="2.0 0.05 0.01",
+            )
+        )
+        body.append(
+            _col(
+                prefix, "usb_a_boot_col", "box", "0.007 0.007 0.006", "0.11875 0 0.006", 0.02, friction="2.0 0.05 0.01"
+            )
+        )
         return
 
 

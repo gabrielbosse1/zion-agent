@@ -46,8 +46,17 @@ _GRIPPER_NAME_RE = re.compile(r"(gripper|jaw|finger|thumb|claw|pinch)", re.IGNOR
 _FINGER_BODY_RE = re.compile(r"(finger|jaw|thumb|claw)", re.IGNORECASE)
 _WRIST_CAM_RE = re.compile(r"(wrist|hand|gripper|ee|camera)", re.IGNORECASE)
 _SITE_PRIORITY = (
-    "tcp", "gripperframe", "pinch_site", "attachment_site", "link_tcp",
-    "grasp_site", "tcp_site", "gripper", "end", "end_effector", "ee_site",
+    "tcp",
+    "gripperframe",
+    "pinch_site",
+    "attachment_site",
+    "link_tcp",
+    "grasp_site",
+    "tcp_site",
+    "gripper",
+    "end",
+    "end_effector",
+    "ee_site",
 )
 
 # MuJoCo transmission types (values are stable across 3.x/4.x).
@@ -297,9 +306,12 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
                 return True
         return False
 
-    actuated_joints = [j for j in range(int(model.njnt))
-                       if int(model.jnt_type[j]) in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE))
-                       and (j in joint_act or any(t == j for t in act_joint.values()))]
+    actuated_joints = [
+        j
+        for j in range(int(model.njnt))
+        if int(model.jnt_type[j]) in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE))
+        and (j in joint_act or any(t == j for t in act_joint.values()))
+    ]
     gripper_joint_ids = sorted({j for j in range(int(model.njnt)) if is_gripper_joint(j)})
     # Tendon actuators (e.g. Panda gripper) are gripper actuators even without a joint transmission.
     gripper_act_ids: list[int] = []
@@ -322,7 +334,10 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
     for a in gripper_act_ids:
         if a in act_joint:
             j = act_joint[a]
-            if j not in gripper_joint_ids and int(model.jnt_type[j]) in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE)):
+            if j not in gripper_joint_ids and int(model.jnt_type[j]) in (
+                int(mujoco.mjtJoint.mjJNT_HINGE),
+                int(mujoco.mjtJoint.mjJNT_SLIDE),
+            ):
                 gripper_joint_ids.append(j)
     # Equality partners of detected gripper joints.
     if gripper_joint_ids:
@@ -345,6 +360,7 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
     for j in range(int(model.njnt)):
         body_joints.setdefault(int(model.jnt_bodyid[j]), []).append(j)
     roots = [b for b in range(1, int(model.nbody)) if int(model.body_parentid[b]) == 0]
+
     # Root body = ancestor of the arm joints; prefer the root with the most arm joints in its subtree.
     def subtree_arm_joints(root: int) -> list[int]:
         out: list[int] = []
@@ -440,10 +456,12 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
         gripper_actuators = tuple(act_names[a] for a in gripper_act_ids)
         # Driver joint: prefer a joint literally named gripper/jaw/finger, else first gripper joint.
         if gripper_joint_ids:
+
             def _jscore(jid: int) -> tuple[int, int]:
                 nm = joint_names[jid].lower()
                 exact = 0 if nm in ("gripper", "jaw", "finger") else (1 if _GRIPPER_NAME_RE.search(nm) else 2)
                 return (exact, jid)
+
             driver_jid = sorted(gripper_joint_ids, key=_jscore)[0]
             gripper_mjcf_joint = joint_names[driver_jid]
         else:
@@ -562,8 +580,15 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
         rep_data.qpos[:] = home_qpos_full
     mujoco.mj_forward(model, rep_data)
     tcp_info = _compute_tcp_frame(
-        model, rep_data, body_names, body_joints, body_children, ee_base_id,
-        finger_bodies, gripper_joint_ids, joint_names,
+        model,
+        rep_data,
+        body_names,
+        body_joints,
+        body_children,
+        ee_base_id,
+        finger_bodies,
+        gripper_joint_ids,
+        joint_names,
     )
 
     # ---- cameras -------------------------------------------------------- #
@@ -577,7 +602,8 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
         cname = _name(model, mujoco.mjtObj.mjOBJ_CAMERA, c) or f"camera_{c}"
         cb = body_names[int(model.cam_bodyid[c])]
         rec = {
-            "name": cname, "body": cb,
+            "name": cname,
+            "body": cb,
             "pos": [float(v) for v in model.cam_pos[c]],
             "quat": [float(v) for v in model.cam_quat[c]],
             "fovy": float(model.cam_fovy[c]),
@@ -620,7 +646,7 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
                 ny = 1.0
         y_axis /= ny
         x_axis = np.cross(y_axis, z_axis)
-        x_axis /= (np.linalg.norm(x_axis) or 1.0)
+        x_axis /= np.linalg.norm(x_axis) or 1.0
         R_cam_world = np.column_stack([x_axis, y_axis, z_axis])
         R_cam_local = R_body.T @ R_cam_world
         pos_local = R_body.T @ (cam_world - p_body)
@@ -673,8 +699,10 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
                     ready_pose_deg = rp
                     break
     seeds: list[tuple[float, ...]] = []
+
     def _seed_from(pose: dict[str, float]) -> tuple[float, ...]:
         return tuple(float(pose.get(j, 0.0)) for j in arm_joints)
+
     seeds.append(_seed_from(home_pose_deg))
     seeds.append(_seed_from(ready_pose_deg))
     seeds.append(tuple((arm_limits_deg[j][0] + arm_limits_deg[j][1]) / 2.0 for j in arm_joints))
@@ -700,8 +728,7 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
             for jid in arm_joint_ids:
                 jn = joint_names[jid]
                 lo, hi = arm_limits_deg[jn]
-                rep_data.qpos[model.jnt_qposadr[jid]] = math.radians(
-                    lo + (hi - lo) * float(rng.uniform()))
+                rep_data.qpos[model.jnt_qposadr[jid]] = math.radians(lo + (hi - lo) * float(rng.uniform()))
             mujoco.mj_kinematics(model, rep_data)
             p = np.asarray(rep_data.xpos[ee_base_id], dtype=float)
             # Add TCP offset estimate.
@@ -712,9 +739,14 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
     if pts:
         arr = np.asarray(pts, dtype=float)
         workspace = {
-            "bounds_m": [round(float(arr[:, 0].min()), 4), round(float(arr[:, 0].max()), 4),
-                         round(float(arr[:, 1].min()), 4), round(float(arr[:, 1].max()), 4),
-                         round(float(arr[:, 2].min()), 4), round(float(arr[:, 2].max()), 4)],
+            "bounds_m": [
+                round(float(arr[:, 0].min()), 4),
+                round(float(arr[:, 0].max()), 4),
+                round(float(arr[:, 1].min()), 4),
+                round(float(arr[:, 1].max()), 4),
+                round(float(arr[:, 2].min()), 4),
+                round(float(arr[:, 2].max()), 4),
+            ],
             "reach_m": round(float(reach), 4),
             "table_z_m": 0.0,
             "estimated": True,
@@ -795,7 +827,9 @@ def introspect_robot(xml_path: str | Path, *, model_id: str = "") -> Introspecte
         home_keyframe=home_key,
         keyframe_home_qpos=tuple(float(v) for v in (home_qpos_full if home_qpos_full is not None else [])),
         home_qpos_by_joint={
-            joint_names[j]: float((home_qpos_full if home_qpos_full is not None else model.qpos0)[int(model.jnt_qposadr[j])])
+            joint_names[j]: float(
+                (home_qpos_full if home_qpos_full is not None else model.qpos0)[int(model.jnt_qposadr[j])]
+            )
             for j in range(int(model.njnt))
             if int(model.jnt_type[j]) in (int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE))
         },
@@ -889,7 +923,7 @@ def _compute_tcp_frame(
     existing_tcp_site = False
     if chosen_site is not None:
         s, sname, sbid = chosen_site
-        existing_tcp_site = (sname == "tcp")
+        existing_tcp_site = sname == "tcp"
         p_tcp_world = np.asarray(data.site_xpos[s], dtype=float)
         R_site_world = np.asarray(data.site_xmat[s], dtype=float).reshape(3, 3)
         # Use the site position; derive approach from geometry if the site has no
@@ -919,7 +953,7 @@ def _compute_tcp_frame(
     if float(np.linalg.norm(approach_world)) < 1e-5:
         approach_world = R_base @ np.array([0.0, 0.0, 1.0])
     approach_world = np.asarray(approach_world, dtype=float)
-    approach_world /= (np.linalg.norm(approach_world) or 1.0)
+    approach_world /= np.linalg.norm(approach_world) or 1.0
     # Finger open axis from finger body centroids (or moving jaw vs fixed base).
     finger_axis_world = None
     moving_ids = [name_to_body[b] for b in finger_bodies if b in name_to_body and name_to_body[b] != ee_base_id]
@@ -954,7 +988,7 @@ def _compute_tcp_frame(
                 best_orth = n
                 best = orth / (n or 1.0)
         finger_axis_world = best if best is not None else np.array([0.0, 1.0, 0.0])
-    finger_axis_world /= (np.linalg.norm(finger_axis_world) or 1.0)
+    finger_axis_world /= np.linalg.norm(finger_axis_world) or 1.0
     x_axis = approach_world
     y_axis = finger_axis_world
     z_axis = np.cross(x_axis, y_axis)
@@ -964,9 +998,9 @@ def _compute_tcp_frame(
         tmp = np.array([0.0, 0.0, 1.0]) if abs(x_axis[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
         z_axis = np.cross(x_axis, tmp)
         nz = float(np.linalg.norm(z_axis))
-    z_axis /= (nz or 1.0)
+    z_axis /= nz or 1.0
     y_axis = np.cross(z_axis, x_axis)
-    y_axis /= (np.linalg.norm(y_axis) or 1.0)
+    y_axis /= np.linalg.norm(y_axis) or 1.0
     R_tcp_world = np.column_stack([x_axis, y_axis, z_axis])
     # Express TCP frame in the ee_base body frame (site must be attached to that body).
     if sbid != ee_base_id and chosen_site is not None:

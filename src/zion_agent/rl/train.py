@@ -40,8 +40,9 @@ class ZeroPolicy:
         return np.zeros(self.action_space.shape, dtype=np.float32)
 
 
-def flatten_observation(obs: dict[str, Any], obs_space: DictSpace | None = None,
-                        *, skip_keys: Iterable[str] = ()) -> np.ndarray:
+def flatten_observation(
+    obs: dict[str, Any], obs_space: DictSpace | None = None, *, skip_keys: Iterable[str] = ()
+) -> np.ndarray:
     """Flatten a dict observation into a float32 vector (sorted keys)."""
     skip = set(skip_keys)
     keys = sorted(k for k in obs.keys() if k not in skip)
@@ -165,6 +166,7 @@ class PPOConfig:
 def _torch_available() -> bool:
     try:
         import torch  # noqa: F401
+
         return True
     except Exception:
         return False
@@ -281,7 +283,7 @@ def train_ppo(
         for _ in range(int(cfg.epochs)):
             perm = torch.randperm(n, device=device)
             for start in range(0, n, max(1, int(cfg.minibatch_size))):
-                idx = perm[start:start + max(1, int(cfg.minibatch_size))]
+                idx = perm[start : start + max(1, int(cfg.minibatch_size))]
                 mean, value = model(obs_t[idx])
                 std = model.log_std.exp().expand_as(mean)
                 dist = torch.distributions.Normal(mean, std)
@@ -376,24 +378,28 @@ def train_across_configs(
                     ppo_cfg = PPOConfig(**{**ppo.__dict__, "total_steps": total_steps, "seed": seed + idx})
                 train = train_ppo(env, config=ppo_cfg, seed=seed + idx, progress_callback=progress_callback)
                 ev = evaluate_policy(env, train["policy"], episodes=eval_episodes, seed=seed + 1000 + idx)
-                entry.update({
-                    "trained": True,
-                    "trainer": "ppo",
-                    "train": {k: v for k, v in train.items() if k != "policy"},
-                    "eval": ev,
-                    "policy": train["policy"],
-                })
+                entry.update(
+                    {
+                        "trained": True,
+                        "trainer": "ppo",
+                        "train": {k: v for k, v in train.items() if k != "policy"},
+                        "eval": ev,
+                        "policy": train["policy"],
+                    }
+                )
             else:
                 pol = RandomPolicy(env.action_space, seed=seed + idx)
                 roll = collect_rollout(env, pol, steps=min(64, max(16, total_steps)), seed=seed + idx)
                 ev = evaluate_policy(env, pol, episodes=eval_episodes, seed=seed + 1000 + idx)
-                entry.update({
-                    "trained": False,
-                    "trainer": "random_rollout_only",
-                    "reason": "PyTorch is not installed; ran a random-policy rollout smoke test instead.",
-                    "rollout_reward_mean": float(np.mean(roll["rewards"])) if roll["rewards"] else 0.0,
-                    "eval": ev,
-                })
+                entry.update(
+                    {
+                        "trained": False,
+                        "trainer": "random_rollout_only",
+                        "reason": "PyTorch is not installed; ran a random-policy rollout smoke test instead.",
+                        "rollout_reward_mean": float(np.mean(roll["rewards"])) if roll["rewards"] else 0.0,
+                        "eval": ev,
+                    }
+                )
             results.append(entry)
         finally:
             env.close()

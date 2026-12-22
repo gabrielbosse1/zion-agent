@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from zion_agent.assetlib import procedural_assets  # noqa: E402
+from zion_agent.assetlib import procedural_assets
 
 
 def main() -> int:

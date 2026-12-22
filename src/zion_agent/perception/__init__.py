@@ -9,4 +9,4 @@ from .base import (  # noqa: F401
     rle_decode,
     rle_encode,
 )
-from .remote import RemoteSegmentationProvider, SAM31_MODEL_ID  # noqa: F401
+from .remote import SAM31_MODEL_ID, RemoteSegmentationProvider  # noqa: F401

@@ -45,8 +45,7 @@ class SFTTrainingError(Exception):
         return {"code": self.code, "message": self.message, "details": self.details}
 
 
-def cosine_lr(step: int, *, total_steps: int, base_lr: float, warmup_steps: int = 0,
-              min_ratio: float = 0.05) -> float:
+def cosine_lr(step: int, *, total_steps: int, base_lr: float, warmup_steps: int = 0, min_ratio: float = 0.05) -> float:
     """Deterministic warmup + cosine decay schedule (step is 1-based)."""
     total = max(1, int(total_steps))
     s = max(1, int(step))
@@ -63,8 +62,16 @@ def _forward_batch(model: Any, batch: dict[str, Any]) -> Any:
     for key, value in batch.items():
         if key.startswith("_"):
             continue
-        if key in ("input_ids", "attention_mask", "labels", "pixel_values", "image_grid_thw",
-                   "mm_token_type_ids", "token_type_ids", "pixel_attention_mask"):
+        if key in (
+            "input_ids",
+            "attention_mask",
+            "labels",
+            "pixel_values",
+            "image_grid_thw",
+            "mm_token_type_ids",
+            "token_type_ids",
+            "pixel_attention_mask",
+        ):
             kwargs[key] = value
     if "labels" not in kwargs:
         raise SFTTrainingError("missing_labels", "Collator batch has no labels tensor.")
@@ -96,8 +103,16 @@ def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
     for key, value in batch.items():
         if key.startswith("_"):
             continue
-        if key in ("input_ids", "attention_mask", "labels", "pixel_values", "image_grid_thw",
-                   "mm_token_type_ids", "token_type_ids", "pixel_attention_mask"):
+        if key in (
+            "input_ids",
+            "attention_mask",
+            "labels",
+            "pixel_values",
+            "image_grid_thw",
+            "mm_token_type_ids",
+            "token_type_ids",
+            "pixel_attention_mask",
+        ):
             kwargs[key] = value
     if "labels" not in kwargs:
         raise SFTTrainingError("missing_labels", "Collator batch has no labels tensor.")
@@ -155,8 +170,13 @@ class SFTTrainer(StageTrainer):
 
     stage = "sft"
 
-    def __init__(self, config: SFTConfig | dict[str, Any], *,
-                 model_loader: Callable[..., LoadedQwen35] | None = None, **shared: Any):
+    def __init__(
+        self,
+        config: SFTConfig | dict[str, Any],
+        *,
+        model_loader: Callable[..., LoadedQwen35] | None = None,
+        **shared: Any,
+    ):
         super().__init__(config if isinstance(config, SFTConfig) else SFTConfig(**config), **shared)
         self.model_loader = model_loader or load_qwen35_model
         self._order: list[int] = []
@@ -167,13 +187,14 @@ class SFTTrainer(StageTrainer):
 
     def _load_extra_state(self, state: dict[str, Any]) -> None:
         if len(state["order"]) != len(self._order):
-            raise CheckpointError(f"checkpoint was trained on {len(state['order'])} samples, "
-                                  f"this run has {len(self._order)}")
+            raise CheckpointError(
+                f"checkpoint was trained on {len(state['order'])} samples, this run has {len(self._order)}"
+            )
         self._order, self._cursor = list(state["order"]), int(state["cursor"])
 
     def _next_indices(self, count: int) -> list[int]:
         """Take the next samples, reshuffling after every full pass over the data."""
-        out = []
+        out: list[int] = []
         while len(out) < count:
             if self._cursor >= len(self._order):
                 self.rng_streams["order"].shuffle(self._order)
@@ -183,16 +204,19 @@ class SFTTrainer(StageTrainer):
         return out
 
     def _set_lr(self, step: int, total_steps: int, warmup_steps: int) -> float:
-        lr = cosine_lr(step, total_steps=total_steps, base_lr=self.config.learning_rate,
-                       warmup_steps=warmup_steps)
+        lr = cosine_lr(step, total_steps=total_steps, base_lr=self.config.learning_rate, warmup_steps=warmup_steps)
         for group in self._optimizer.param_groups:
             group["lr"] = lr
         return lr
 
-    def fit(self, samples: list[dict[str, Any]], *,
-            model_id: str = "Qwen/Qwen3.5-0.8B",
-            revision: str | None = None,
-            local_files_only: bool = False) -> dict[str, Any]:
+    def fit(
+        self,
+        samples: list[dict[str, Any]],
+        *,
+        model_id: str = "Qwen/Qwen3.5-0.8B",
+        revision: str | None = None,
+        local_files_only: bool = False,
+    ) -> dict[str, Any]:
         """Run SFT on compact samples; returns metrics, checkpoints and history."""
         try:
             import torch
@@ -206,14 +230,18 @@ class SFTTrainer(StageTrainer):
             if errs:
                 invalid.append({"index": i, "sample_id": s.get("sample_id"), "errors": errs})
         if invalid:
-            raise SFTTrainingError("invalid_samples", "SFT samples failed structural validation.",
-                                   {"count": len(invalid), "first": invalid[:5]})
+            raise SFTTrainingError(
+                "invalid_samples",
+                "SFT samples failed structural validation.",
+                {"count": len(invalid), "first": invalid[:5]},
+            )
         seed = int(self.config.seed)
         self.rng_streams = {"order": python_random(seed, "sft", "order")}
         self._order = list(range(len(samples)))
         self._cursor = len(samples)  # forces a shuffle before the first batch
         self.loaded = self.model_loader(
-            model_id, revision,
+            model_id,
+            revision,
             adapter_mode=self.config.adapter_mode,
             quantization=self.config.quantization,
             lora_rank=self.config.lora_rank,
@@ -235,14 +263,18 @@ class SFTTrainer(StageTrainer):
         if not params:
             raise SFTTrainingError("no_trainable_parameters", "Loaded model has no trainable parameters.")
         self._optimizer = torch.optim.AdamW(
-            params, lr=float(self.config.learning_rate),
-            weight_decay=float(self.config.weight_decay), betas=(0.9, 0.95),
+            params,
+            lr=float(self.config.learning_rate),
+            weight_decay=float(self.config.weight_decay),
+            betas=(0.9, 0.95),
         )
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
 
         collator = Qwen35LossMaskedCollator(
-            processor, tokenizer=tokenizer, max_length=int(self.config.max_length),
+            processor,
+            tokenizer=tokenizer,
+            max_length=int(self.config.max_length),
             include_images=bool(self.config.include_images),
             base_dir=(self.config.image_base_dir or self.output_dir),
         )
@@ -298,7 +330,8 @@ class SFTTrainer(StageTrainer):
                 metrics = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
                 metrics["step"] = self.global_step
                 metrics["training_stability"] = training_stability_metrics(
-                    losses=losses, entropy_values=entropy_values, grad_norms=grad_norms, lr_values=lrs)
+                    losses=losses, entropy_values=entropy_values, grad_norms=grad_norms, lr_values=lrs
+                )
                 self._apply_gate(entry, metrics, float(metrics.get("overall_accuracy", 0.0)))
             if self.global_step % max(1, int(self.config.save_every)) == 0 and self.global_step < total_steps:
                 self._save_checkpoint()
@@ -317,7 +350,8 @@ class SFTTrainer(StageTrainer):
             "best_metric": self.best_metric,
             "final_checkpoint": str(final_ckpt),
             "stability": training_stability_metrics(
-                losses=losses, entropy_values=entropy_values, grad_norms=grad_norms, lr_values=lrs),
+                losses=losses, entropy_values=entropy_values, grad_norms=grad_norms, lr_values=lrs
+            ),
             "history": self.history,
             "elapsed_s": round(time.time() - started, 2),
         }

@@ -32,8 +32,14 @@ DEFAULT_REWARD_WEIGHTS: dict[str, float] = {
 }
 
 _SAFETY_FAIL_CODES = {
-    "unsafe_motion", "estop_latched", "emergency_stop_latched", "collision",
-    "collision_detected", "safety_violation", "overload", "force_limit_violation",
+    "unsafe_motion",
+    "estop_latched",
+    "emergency_stop_latched",
+    "collision",
+    "collision_detected",
+    "safety_violation",
+    "overload",
+    "force_limit_violation",
     "damage_detected",
 }
 
@@ -87,8 +93,13 @@ def _safety_score(trace: list[dict[str, Any]], telemetry: dict[str, Any] | None)
         score = 0.0
     else:
         score = 1.0
-    return score, {"damaged": dam, "overload": overload, "unsafe_calls": unsafe_calls,
-                   "limit_violation": limit_violation, "peak_force_n": peak}
+    return score, {
+        "damaged": dam,
+        "overload": overload,
+        "unsafe_calls": unsafe_calls,
+        "limit_violation": limit_violation,
+        "peak_force_n": peak,
+    }
 
 
 def _recovery_credit(trace: list[dict[str, Any]], label: str | None) -> float:
@@ -100,8 +111,8 @@ def _recovery_credit(trace: list[dict[str, Any]], label: str | None) -> float:
             ok = bool(tr.get("ok"))
             data = ((tr.get("result") or {}).get("data") or {}) if isinstance(tr.get("result"), dict) else {}
             unconfirmed = tr.get("name") == "verify_grasp" and (
-                data.get("confirmed") is False or
-                (isinstance(data.get("verification"), dict) and data["verification"].get("confirmed") is False)
+                data.get("confirmed") is False
+                or (isinstance(data.get("verification"), dict) and data["verification"].get("confirmed") is False)
             )
             reached_false = isinstance(data.get("ok"), bool) and data.get("ok") is False
             if not ok or unconfirmed or reached_false:
@@ -110,8 +121,13 @@ def _recovery_credit(trace: list[dict[str, Any]], label: str | None) -> float:
                 later_ok = True
         return 1.0 if (had_failure and later_ok) else 0.0
     if label == "autocorrected":
-        return 1.0 if any(tr.get("name") in ("assess_grip_stability", "inspect_multiview", "get_force_telemetry")
-                          for tr in trace) else 0.25
+        return (
+            1.0
+            if any(
+                tr.get("name") in ("assess_grip_stability", "inspect_multiview", "get_force_telemetry") for tr in trace
+            )
+            else 0.25
+        )
     return 0.0
 
 
@@ -193,15 +209,18 @@ def compute_grpo_rewards(
     return {
         "rewards": components,
         "total": round(total, 4),
-        "details": {"safety": safety_details, "total_tool_calls": total_calls,
-                    "valid_tool_calls": valid_calls, "label": label},
+        "details": {
+            "safety": safety_details,
+            "total_tool_calls": total_calls,
+            "valid_tool_calls": valid_calls,
+            "label": label,
+        },
     }
 
 
 def compute_grpo_group_advantages(rollouts: list[dict[str, Any]], *, eps: float = 1e-6) -> list[dict[str, Any]]:
     """Assign normalized GRPO advantages ``(r - mean) / (std + eps)`` within a group."""
-    vals = [float((r.get("total") if "total" in r else (r.get("rewards") or {}).get("total")) or 0.0)
-            for r in rollouts]
+    vals = [float((r.get("total") if "total" in r else (r.get("rewards") or {}).get("total")) or 0.0) for r in rollouts]
     if not vals:
         return []
     mean = sum(vals) / len(vals)

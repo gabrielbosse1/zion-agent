@@ -8,10 +8,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-
 # --------------------------------------------------------------------------- #
 # Recovery tools
 # --------------------------------------------------------------------------- #
+
 
 class _FakeRobot:
     robot_id = "test://fake"
@@ -37,8 +37,7 @@ class _FakeRobot:
 def _tools_with_fake(effort, telemetry, state=None):
     from zion_agent.tools import Services, ToolContext, ToolRegistry, register_builtin_tools
 
-    robot = _FakeRobot(effort, telemetry, state or SimpleNamespace(
-        gripper_open_percent=20.0, joint_positions_deg={}))
+    robot = _FakeRobot(effort, telemetry, state or SimpleNamespace(gripper_open_percent=20.0, joint_positions_deg={}))
     reg = register_builtin_tools(ToolRegistry())
     ctx = ToolContext(Services(robot_provider=lambda *a, **k: robot), origin="llm")
     return reg, ctx
@@ -46,13 +45,18 @@ def _tools_with_fake(effort, telemetry, state=None):
 
 def test_assess_grip_stability_slip_hold_backoff_and_no_feedback():
     tele_slip = {
-        "force_source": "sim_contact", "slip": True, "slip_bodies": ["plug"],
-        "active_slip": True, "active_slip_bodies": ["plug"],
-        "bodies": {"plug": {"slip": True}}, "contact_impulses_ns": [{"body": "plug"}],
+        "force_source": "sim_contact",
+        "slip": True,
+        "slip_bodies": ["plug"],
+        "active_slip": True,
+        "active_slip_bodies": ["plug"],
+        "bodies": {"plug": {"slip": True}},
+        "contact_impulses_ns": [{"body": "plug"}],
         "configured_force_limits": {"plug": {"max_force_n": 14.0, "fragile_force_n": 18.0}},
     }
-    reg, ctx = _tools_with_fake({"force_source": "sim_contact", "contact_force_n": 2.0,
-                                 "opening_percent": 19.0, "width_m": 0.019}, tele_slip)
+    reg, ctx = _tools_with_fake(
+        {"force_source": "sim_contact", "contact_force_n": 2.0, "opening_percent": 19.0, "width_m": 0.019}, tele_slip
+    )
     r = reg.execute("assess_grip_stability", {}, ctx)
     assert r.ok
     assert r.data["slip_detected"] is True and r.data["safe_max_force_n"] == pytest.approx(11.2)
@@ -62,33 +66,40 @@ def test_assess_grip_stability_slip_hold_backoff_and_no_feedback():
 
     # Stable hold: historical slip flag but active hold with force -> hold.
     tele_hold = {
-        "force_source": "sim_contact", "slip": True, "slip_bodies": ["plug"],
-        "active_slip": False, "active_slip_bodies": [], "bodies": {},
+        "force_source": "sim_contact",
+        "slip": True,
+        "slip_bodies": ["plug"],
+        "active_slip": False,
+        "active_slip_bodies": [],
+        "bodies": {},
         "contact_impulses_ns": [{"body": "plug"}],
         "configured_force_limits": {"plug": {"max_force_n": 14.0, "fragile_force_n": 18.0}},
     }
-    reg2, ctx2 = _tools_with_fake({"force_source": "sim_contact", "contact_force_n": 8.7,
-                                   "opening_percent": 18.5, "width_m": 0.0185}, tele_hold)
+    reg2, ctx2 = _tools_with_fake(
+        {"force_source": "sim_contact", "contact_force_n": 8.7, "opening_percent": 18.5, "width_m": 0.0185}, tele_hold
+    )
     r2 = reg2.execute("assess_grip_stability", {}, ctx2)
     assert r2.data["slip_detected"] is False
     assert r2.data["recommended_action"] == "hold"
     # Slip persists at the ceiling -> do not squeeze harder; release/regrasp.
-    reg3, ctx3 = _tools_with_fake({"force_source": "sim_contact", "contact_force_n": 11.2,
-                                   "opening_percent": 18.5, "width_m": 0.0185},
-                                  {**tele_slip, "active_slip": True})
+    reg3, ctx3 = _tools_with_fake(
+        {"force_source": "sim_contact", "contact_force_n": 11.2, "opening_percent": 18.5, "width_m": 0.0185},
+        {**tele_slip, "active_slip": True},
+    )
     r3 = reg3.execute("assess_grip_stability", {"regrasp": True}, ctx3)
     assert r3.data["recommended_action"] == "release_and_regrasp"
     assert r3.data["suggested_target_force_n"] is None
     # Overload/damage -> back off.
-    reg4, ctx4 = _tools_with_fake({"force_source": "sim_contact", "contact_force_n": 14.2,
-                                   "opening_percent": 18.5, "width_m": 0.0185},
-                                  {**tele_hold, "overload": True,
-                                   "damage": {"damaged": True}})
+    reg4, ctx4 = _tools_with_fake(
+        {"force_source": "sim_contact", "contact_force_n": 14.2, "opening_percent": 18.5, "width_m": 0.0185},
+        {**tele_hold, "overload": True, "damage": {"damaged": True}},
+    )
     r4 = reg4.execute("assess_grip_stability", {}, ctx4)
     assert r4.data["recommended_action"] == "back_off"
     # No force feedback -> explicit no_force_feedback.
-    reg5, ctx5 = _tools_with_fake({"force_source": "none", "contact_force_n": None,
-                                   "opening_percent": 0.0}, {"force_source": "none"})
+    reg5, ctx5 = _tools_with_fake(
+        {"force_source": "none", "contact_force_n": None, "opening_percent": 0.0}, {"force_source": "none"}
+    )
     r5 = reg5.execute("assess_grip_stability", {}, ctx5)
     assert r5.data["recommended_action"] == "no_force_feedback"
 
@@ -97,11 +108,9 @@ def test_inspect_multiview_and_plan_regrasp_on_sim(sim_app):
     app = sim_app
     ctx = app.tool_context(origin="llm")
     app.tool_registry.execute("reset_simulation", {}, ctx)
-    r = app.tool_registry.execute("inspect_multiview",
-                                 {"cameras": ["overhead"], "prompts": ["red cube"]}, ctx)
+    r = app.tool_registry.execute("inspect_multiview", {"cameras": ["overhead"], "prompts": ["red cube"]}, ctx)
     assert r.ok and r.data["camera_count"] == 1
-    assert all(ref["kind"] in ("camera_image", "segmentation_overlay")
-               for ref in r.data["llm_images"])
+    assert all(ref["kind"] in ("camera_image", "segmentation_overlay") for ref in r.data["llm_images"])
     p = app.tool_registry.execute("plan_regrasp", {"object_prompt": "red cube", "max_candidates": 3}, ctx)
     assert p.ok and p.data["robot_moved"] is False
     assert p.data["candidates"], p.data
@@ -121,9 +130,19 @@ def test_rotate_tcp_and_servo_contact_move_free_space(sim_app):
     assert np.linalg.norm(np.asarray(before) - np.asarray(after)) > 1e-3
     # Free-space guarded move with unreachable-force target runs to max distance.
     tcp0 = app.robot.get_state().tcp_pose.position
-    s = app.tool_registry.execute("servo_contact_move", {
-        "direction": [0.0, 0.0, 1.0], "max_distance_m": 0.004, "step_m": 0.002,
-        "target_force_n": 20.0, "max_force_n": 30.0, "step_duration_s": 0.08, "timeout_s": 10.0}, ctx)
+    s = app.tool_registry.execute(
+        "servo_contact_move",
+        {
+            "direction": [0.0, 0.0, 1.0],
+            "max_distance_m": 0.004,
+            "step_m": 0.002,
+            "target_force_n": 20.0,
+            "max_force_n": 30.0,
+            "step_duration_s": 0.08,
+            "timeout_s": 10.0,
+        },
+        ctx,
+    )
     assert s.ok and s.data["steps"] == 2 and s.data["backed_off"] is False
     tcp1 = app.robot.get_state().tcp_pose.position
     assert 0.002 < (tcp1[2] - tcp0[2]) < 0.012
@@ -132,6 +151,7 @@ def test_rotate_tcp_and_servo_contact_move_free_space(sim_app):
 # --------------------------------------------------------------------------- #
 # Hardened cable scenarios
 # --------------------------------------------------------------------------- #
+
 
 @pytest.fixture(scope="module")
 def cable_manifest():
@@ -145,8 +165,14 @@ def test_cable_scene_registry_manifest_and_randomized_variants(cable_manifest):
 
     names = set(cable_manifest["scenes"])
     assert names <= set(SCENES)
-    assert {"cable_routing_a", "cable_routing_b", "usb_port_matrix_a",
-            "usb_port_matrix_b", "rj45_latch_unplug", "cable_slip_oily"} <= names
+    assert {
+        "cable_routing_a",
+        "cable_routing_b",
+        "usb_port_matrix_a",
+        "usb_port_matrix_b",
+        "rj45_latch_unplug",
+        "cable_slip_oily",
+    } <= names
     assert cable_manifest["evaluation_only"] is True
     a = cable_manifest["scenes"]["cable_routing_a"]
     b = cable_manifest["scenes"]["cable_routing_b"]
@@ -168,9 +194,9 @@ def test_cable_scene_registry_manifest_and_randomized_variants(cable_manifest):
 
 
 def test_cables_are_flexible_chains_and_do_not_collapse_like_bricks(cable_manifest):
-    from zion_agent.sim.cable_scenarios import cable_shape_report
-    from zion_agent.robots.registry import RobotRegistry
     from zion_agent.config import AppConfig
+    from zion_agent.robots.registry import RobotRegistry
+    from zion_agent.sim.cable_scenarios import cable_shape_report
 
     cfg = AppConfig()
     for scene in ("cable_routing_a", "cable_routing_b"):
@@ -193,9 +219,11 @@ def test_cables_are_flexible_chains_and_do_not_collapse_like_bricks(cable_manife
             # and the chain bends (not a rigid brick translation).
             body = report["cables"][0]["plug"]
             before = np.asarray(engine.body_pose(body)["position_m"])
-            anchor_before = engine.body_position(report["cables"][0]["anchor_position_m"]
-                                                 and f"cable_{cable_manifest['scenes'][scene]['cables'][0]['cable_color']}_anchor"
-                                                 or "")
+            anchor_before = engine.body_position(
+                report["cables"][0]["anchor_position_m"]
+                and f"cable_{cable_manifest['scenes'][scene]['cables'][0]['cable_color']}_anchor"
+                or ""
+            )
             # Apply a gentle upward external force for 0.2 s (evaluation physics probe).
             import mujoco
 
@@ -206,7 +234,9 @@ def test_cables_are_flexible_chains_and_do_not_collapse_like_bricks(cable_manife
             engine.data.xfrc_applied[:] = 0.0
             after = np.asarray(engine.body_pose(body)["position_m"])
             assert float(after[2] - before[2]) > 0.01
-            anchor_after = engine.body_position(f"cable_{cable_manifest['scenes'][scene]['cables'][0]['cable_color']}_anchor")
+            anchor_after = engine.body_position(
+                f"cable_{cable_manifest['scenes'][scene]['cables'][0]['cable_color']}_anchor"
+            )
             assert np.linalg.norm(np.asarray(anchor_after) - np.asarray(anchor_before)) < 1e-6
         finally:
             try:
@@ -248,12 +278,15 @@ def test_usb_port_matrix_type_specific_tunnels_and_assignments(cable_manifest):
 
 def test_rj45_latch_blocks_pull_until_depressed_then_extracts(cable_manifest):
     import mujoco
-    from zion_agent.sim.engine import MuJoCoEngine
+
     from zion_agent.sim.cable_scenarios import evaluate_latch_unplug, scene_manifest
+    from zion_agent.sim.engine import MuJoCoEngine
 
     m = scene_manifest("rj45_latch_unplug")
-    mounts = [{"name": "left", "pos": [0.22, -0.52, 0.0], "yaw_deg": 90.0},
-              {"name": "right", "pos": [0.52, -0.52, 0.0], "yaw_deg": 90.0}]
+    mounts = [
+        {"name": "left", "pos": [0.22, -0.52, 0.0], "yaw_deg": 90.0},
+        {"name": "right", "pos": [0.52, -0.52, 0.0], "yaw_deg": 90.0},
+    ]
 
     def pull(depress_latch: bool, force_n: float = 8.0, steps: int = 250):
         e = MuJoCoEngine("rj45_latch_unplug", robots=mounts, width=100, height=80)
@@ -266,7 +299,7 @@ def test_rj45_latch_blocks_pull_until_depressed_then_extracts(cable_manifest):
             for _ in range(steps):
                 if depress_latch:
                     e.data.qpos[j.qposadr[0]] = -0.40
-                    e.data.qvel[j.dofadr[0]:j.dofadr[0] + 3] = 0.0
+                    e.data.qvel[j.dofadr[0] : j.dofadr[0] + 3] = 0.0
                 e.data.xfrc_applied[bid][:3] = [-abs(force_n), 0.0, 0.0]
                 e.step(1)
             e.data.xfrc_applied[:] = 0.0
@@ -319,15 +352,20 @@ def test_low_friction_slip_detection_and_adaptive_grip_with_force_limit(make_con
         quat = [float(v) for v in quat_mul(qy, ORIENTATION_CANDIDATES[0])]
 
         def approach():
-            app.call_tool("move_to_pose", {"x": x, "y": y, "z": 0.20, "quaternion": quat,
-                                           "duration_s": 0.25}, origin="test")
+            app.call_tool(
+                "move_to_pose", {"x": x, "y": y, "z": 0.20, "quaternion": quat, "duration_s": 0.25}, origin="test"
+            )
             app.call_tool("set_gripper", {"open_percent": 100}, origin="test")
-            app.call_tool("move_to_pose", {"x": x, "y": y, "z": 0.110, "quaternion": quat,
-                                           "duration_s": 0.18}, origin="test")
+            app.call_tool(
+                "move_to_pose", {"x": x, "y": y, "z": 0.110, "quaternion": quat, "duration_s": 0.18}, origin="test"
+            )
 
         approach()
-        g1 = app.call_tool("grasp_object", {"target_force_n": 1.5, "step_percent": 3,
-                                            "fine_step_percent": 1, "timeout_s": 6}, origin="test")
+        g1 = app.call_tool(
+            "grasp_object",
+            {"target_force_n": 1.5, "step_percent": 3, "fine_step_percent": 1, "timeout_s": 6},
+            origin="test",
+        )
         assert g1.ok and g1.data["state"] == "force_reached"
         robot.get_force_telemetry()
         app.call_tool("move_relative", {"dx": 0, "dy": 0, "dz": 0.05, "duration_s": 0.25}, origin="test")
@@ -341,8 +379,11 @@ def test_low_friction_slip_detection_and_adaptive_grip_with_force_limit(make_con
         assert target <= a1.data["safe_max_force_n"] + 1e-6 < fragile
         # Re-grasp at the bounded suggested force and lift.
         approach()
-        g2 = app.call_tool("grasp_object", {"target_force_n": target, "step_percent": 3,
-                                            "fine_step_percent": 1, "timeout_s": 8}, origin="test")
+        g2 = app.call_tool(
+            "grasp_object",
+            {"target_force_n": target, "step_percent": 3, "fine_step_percent": 1, "timeout_s": 8},
+            origin="test",
+        )
         assert g2.ok and g2.data["state"] == "force_reached"
         app.call_tool("move_relative", {"dx": 0, "dy": 0, "dz": 0.05, "duration_s": 0.25}, origin="test")
         tel2 = robot.get_force_telemetry()

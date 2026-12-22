@@ -53,8 +53,13 @@ def test_only_real_b601_model_is_supported_and_files_are_present():
 def test_lerobot_rs_profile_fields_are_encoded_exactly():
     # Mirrors LeRobot rebot_b601_follower/motor_family.py RS_PROFILE.
     assert JOINT_NAMES == (
-        "shoulder_pan", "shoulder_lift", "elbow_flex",
-        "wrist_flex", "wrist_yaw", "wrist_roll", "gripper",
+        "shoulder_pan",
+        "shoulder_lift",
+        "elbow_flex",
+        "wrist_flex",
+        "wrist_yaw",
+        "wrist_roll",
+        "gripper",
     )
     assert JOINT_DIRECTIONS == {j: -1.0 for j in JOINT_NAMES}
     assert LEROBOT_PUBLIC_LIMITS_DEG == {
@@ -76,16 +81,31 @@ def test_lerobot_rs_profile_fields_are_encoded_exactly():
         "gripper": (0.0, 270.0),
     }
     assert MIT_KP == {
-        "shoulder_pan": 50.0, "shoulder_lift": 150.0, "elbow_flex": 150.0,
-        "wrist_flex": 50.0, "wrist_yaw": 50.0, "wrist_roll": 50.0, "gripper": 12.0,
+        "shoulder_pan": 50.0,
+        "shoulder_lift": 150.0,
+        "elbow_flex": 150.0,
+        "wrist_flex": 50.0,
+        "wrist_yaw": 50.0,
+        "wrist_roll": 50.0,
+        "gripper": 12.0,
     }
     assert MIT_KD == {
-        "shoulder_pan": 3.0, "shoulder_lift": 10.0, "elbow_flex": 10.0,
-        "wrist_flex": 5.0, "wrist_yaw": 4.0, "wrist_roll": 4.0, "gripper": 0.05,
+        "shoulder_pan": 3.0,
+        "shoulder_lift": 10.0,
+        "elbow_flex": 10.0,
+        "wrist_flex": 5.0,
+        "wrist_yaw": 4.0,
+        "wrist_roll": 4.0,
+        "gripper": 0.05,
     }
     assert MOTOR_MODELS == {
-        "shoulder_pan": "rs-06", "shoulder_lift": "rs-06", "elbow_flex": "rs-06",
-        "wrist_flex": "rs-00", "wrist_yaw": "rs-00", "wrist_roll": "rs-00", "gripper": "rs-00",
+        "shoulder_pan": "rs-06",
+        "shoulder_lift": "rs-06",
+        "elbow_flex": "rs-06",
+        "wrist_flex": "rs-00",
+        "wrist_yaw": "rs-00",
+        "wrist_roll": "rs-00",
+        "gripper": "rs-00",
     }
     assert {j: v[0] for j, v in MOTOR_CAN_IDS.items()} == {j: i + 1 for i, j in enumerate(JOINT_NAMES)}
     assert all(v[1] == 0xFD for v in MOTOR_CAN_IDS.values())
@@ -124,14 +144,37 @@ def test_simulation_and_hardware_b601_parity():
     try:
         sim = SimRobot(engine, "sim://rebot_b601_rs/pick_place")
         sim_info, hw_info = _norm(sim.get_info()), _norm(hw.get_info())
-        for key in ("model", "model_label", "manufacturer", "joints", "arm_joints", "dof", "arm_dof",
-                    "joint_frame", "lerobot_config", "home_pose_deg", "ready_pose_deg",
-                    "calibration", "workspace", "approximation"):
+        for key in (
+            "model",
+            "model_label",
+            "manufacturer",
+            "joints",
+            "arm_joints",
+            "dof",
+            "arm_dof",
+            "joint_frame",
+            "lerobot_config",
+            "home_pose_deg",
+            "ready_pose_deg",
+            "calibration",
+            "workspace",
+            "approximation",
+        ):
             assert sim_info[key] == hw_info[key], key
         assert _norm(sim.get_joint_limits()) == _norm(hw.get_joint_limits()) == _norm(EFFECTIVE_LIMITS_DEG)
         sc, hc = _norm(sim.get_capabilities().to_dict()), _norm(hw.get_capabilities().to_dict())
-        for key in ("model", "manufacturer", "arm_dof", "dof", "joint_names", "arm_joint_names",
-                    "gripper_joint", "joints", "end_effector", "approximation"):
+        for key in (
+            "model",
+            "manufacturer",
+            "arm_dof",
+            "dof",
+            "joint_names",
+            "arm_joint_names",
+            "gripper_joint",
+            "joints",
+            "end_effector",
+            "approximation",
+        ):
             assert sc[key] == hc[key], key
         # Home/zero offsets and calibration fields are the same defaults in both modes.
         assert hw_info["calibration"]["fields"] == sim_info["calibration"]["fields"]
@@ -153,8 +196,13 @@ def test_removed_robots_are_marked_and_rejected():
     assert {"sim://so101_approx/<scene>", "hardware://lerobot/so101", "mock://rebot_b601_rs"} <= removed_ids
     cfg = AppConfig()
     entries = {d.robot_id: d for d in RobotRegistry.discover(cfg)}
-    for rid in ("sim://so101_approx/pick_place", "sim://so101_approx/sorting",
-                "hardware://lerobot/so101", "hardware://lerobot/so100", "mock://rebot_b601_rs"):
+    for rid in (
+        "sim://so101_approx/pick_place",
+        "sim://so101_approx/sorting",
+        "hardware://lerobot/so101",
+        "hardware://lerobot/so100",
+        "mock://rebot_b601_rs",
+    ):
         d = entries[rid]
         assert d.available is False
         assert "removed" in (d.label + " " + d.reason).lower()
@@ -178,8 +226,10 @@ def test_removed_robots_are_marked_and_rejected():
         bad_sim = app.apply_source_setup("simulation", simulation_id="sim://so101_approx/pick_place", save=False)
         assert bad_sim["ok"] is False and "removed" in bad_sim["error"].lower()
         bad_usb = app.apply_source_setup(
-            "usb", usb_robots=[{"arm_id": "x", "port": "can0", "kind": "lerobot/so101"}],
-            usb_cameras=[{"name": "front", "camera_id": "cam_front"}], save=False,
+            "usb",
+            usb_robots=[{"arm_id": "x", "port": "can0", "kind": "lerobot/so101"}],
+            usb_cameras=[{"name": "front", "camera_id": "cam_front"}],
+            save=False,
         )
         assert bad_usb["ok"] is False and "unsupported/removed" in bad_usb["error"].lower()
     finally:

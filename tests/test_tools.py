@@ -1,6 +1,15 @@
 import pytest
 
-from zion_agent.tools import Tool, ToolContext, ToolError, ToolRegistry, Services, prop, register_builtin_tools, tool_schema
+from zion_agent.tools import (
+    Services,
+    Tool,
+    ToolContext,
+    ToolError,
+    ToolRegistry,
+    prop,
+    register_builtin_tools,
+    tool_schema,
+)
 from zion_agent.tools.base import apply_defaults, validate_schema
 
 
@@ -14,29 +23,43 @@ def _echo_tool(**extra):
         return {"text": out.upper() if upper else out}
 
     return Tool(
-        name="echo", category="meta", description="Echo text.", handler=handler,
-        input_schema=tool_schema({
-            "text": prop("string", "Text to echo.", minLength=1, maxLength=20),
-            "times": prop("integer", "Repetitions.", minimum=1, maximum=5, default=1),
-            "upper": prop("boolean", "Uppercase.", default=False),
-        }, required=["text"]),
-        side_effects="none", **extra,
+        name="echo",
+        category="meta",
+        description="Echo text.",
+        handler=handler,
+        input_schema=tool_schema(
+            {
+                "text": prop("string", "Text to echo.", minLength=1, maxLength=20),
+                "times": prop("integer", "Repetitions.", minimum=1, maximum=5, default=1),
+                "upper": prop("boolean", "Uppercase.", default=False),
+            },
+            required=["text"],
+        ),
+        side_effects="none",
+        **extra,
     )
 
 
 # -- schema validation ------------------------------------------------------ #
 
+
 def test_validate_schema_types_and_constraints():
-    schema = tool_schema({
-        "s": prop("string", "", minLength=2, maxLength=4),
-        "i": prop("integer", "", minimum=0, maximum=10),
-        "n": prop("number", "", minimum=0.5),
-        "b": prop("boolean", ""),
-        "arr": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2},
-        "e": prop("string", "", enum=["a", "b"]),
-        "obj": {"type": "object", "properties": {"k": {"type": "integer"}}, "additionalProperties": False},
-    }, required=["s"])
-    assert validate_schema({"s": "abc", "i": 3, "n": 0.7, "b": True, "arr": ["x"], "e": "a", "obj": {"k": 1}}, schema) == []
+    schema = tool_schema(
+        {
+            "s": prop("string", "", minLength=2, maxLength=4),
+            "i": prop("integer", "", minimum=0, maximum=10),
+            "n": prop("number", "", minimum=0.5),
+            "b": prop("boolean", ""),
+            "arr": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2},
+            "e": prop("string", "", enum=["a", "b"]),
+            "obj": {"type": "object", "properties": {"k": {"type": "integer"}}, "additionalProperties": False},
+        },
+        required=["s"],
+    )
+    assert (
+        validate_schema({"s": "abc", "i": 3, "n": 0.7, "b": True, "arr": ["x"], "e": "a", "obj": {"k": 1}}, schema)
+        == []
+    )
     cases = [
         ({}, "missing required"),
         ({"s": 5}, "expected string"),
@@ -61,13 +84,19 @@ def test_validate_schema_types_and_constraints():
 
 
 def test_apply_defaults_fills_and_preserves():
-    schema = tool_schema({"a": prop("integer", "", default=3), "b": {"type": "object", "properties": {"c": prop("string", "", default="x")}}})
+    schema = tool_schema(
+        {
+            "a": prop("integer", "", default=3),
+            "b": {"type": "object", "properties": {"c": prop("string", "", default="x")}},
+        }
+    )
     out = apply_defaults({"b": {}}, schema)
     assert out == {"a": 3, "b": {"c": "x"}}
     assert apply_defaults({"a": 7}, schema)["a"] == 7
 
 
 # -- registry ---------------------------------------------------------------- #
+
 
 def test_register_execute_and_result_structure():
     reg = ToolRegistry()
@@ -85,7 +114,9 @@ def test_execute_invalid_unknown_and_error_mapping():
     reg = ToolRegistry()
     reg.register(_echo_tool())
     r = reg.execute("echo", {"text": "hi", "times": 99})
-    assert not r.ok and r.error["code"] == "invalid_arguments" and any("<= 5" in e for e in r.error["details"]["errors"])
+    assert (
+        not r.ok and r.error["code"] == "invalid_arguments" and any("<= 5" in e for e in r.error["details"]["errors"])
+    )
     r = reg.execute("echo", {"times": 1})
     assert not r.ok and "missing required property 'text'" in " ".join(r.error["details"]["errors"])
     r = reg.execute("echo", {"text": 5})
@@ -134,7 +165,9 @@ def test_listing_categories_and_hidden():
 def test_tool_format_converters():
     t = _echo_tool()
     oa = t.to_openai_tool()
-    assert oa["type"] == "function" and oa["function"]["name"] == "echo" and oa["function"]["parameters"] == t.input_schema
+    assert (
+        oa["type"] == "function" and oa["function"]["name"] == "echo" and oa["function"]["parameters"] == t.input_schema
+    )
     an = t.to_anthropic_tool()
     assert an["name"] == "echo" and an["input_schema"] == t.input_schema
     mc = t.to_mcp_tool()
@@ -172,21 +205,62 @@ def test_builtin_tools_registered_with_unique_names_and_valid_schemas():
     cats = reg.categories()
     assert {"observation", "control", "perception", "vla", "task", "code", "meta"} <= set(cats)
     expected = {
-        "inspect_multiview", "assess_grip_stability", "rotate_tcp", "servo_contact_move", "plan_regrasp",
-        "get_robot_state", "get_robot_status", "get_joint_positions", "get_tcp_pose", "get_camera_list",
-        "get_image", "get_depth_map", "get_environment_state", "get_camera_intrinsics",
-        "move_to_joints", "move_joint", "solve_ik", "move_to_pose", "move_linear", "move_relative", "set_gripper", "open_gripper",
-        "close_gripper", "move_home", "move_ready", "stop_motion", "emergency_stop", "release_emergency_stop",
-        "wait_until", "localize_object", "get_perception_status", "get_segmentation_overlay",
-        "wam_act", "wam_status", "wam_status", "wam_wait", "stop_wam", "wam_list_executions",
-        "todo_add", "todo_complete", "todo_list", "todo_reorder", "todo_fail", "todo_verify", "todo_reopen",
-        "todo_set_objective", "execute_python", "list_tools", "get_tool_schema", "wait",
+        "inspect_multiview",
+        "assess_grip_stability",
+        "rotate_tcp",
+        "servo_contact_move",
+        "plan_regrasp",
+        "get_robot_state",
+        "get_robot_status",
+        "get_joint_positions",
+        "get_tcp_pose",
+        "get_camera_list",
+        "get_image",
+        "get_depth_map",
+        "get_environment_state",
+        "get_camera_intrinsics",
+        "move_to_joints",
+        "move_joint",
+        "solve_ik",
+        "move_to_pose",
+        "move_linear",
+        "move_relative",
+        "set_gripper",
+        "open_gripper",
+        "close_gripper",
+        "move_home",
+        "move_ready",
+        "stop_motion",
+        "emergency_stop",
+        "release_emergency_stop",
+        "wait_until",
+        "localize_object",
+        "get_perception_status",
+        "get_segmentation_overlay",
+        "wam_act",
+        "wam_status",
+        "wam_status",
+        "wam_wait",
+        "stop_wam",
+        "wam_list_executions",
+        "todo_add",
+        "todo_complete",
+        "todo_list",
+        "todo_reorder",
+        "todo_fail",
+        "todo_verify",
+        "todo_reopen",
+        "todo_set_objective",
+        "execute_python",
+        "list_tools",
+        "get_tool_schema",
+        "wait",
     }
     assert expected <= set(names)
     for t in reg.list():
         assert t.description and t.input_schema.get("type") == "object"
         assert t.handler is not None
-        reg.get_tool_schema_by_name = None  # noqa: B018 - placeholder for readability
+        reg.get_tool_schema_by_name = None
     # execute_python and code tools are never exposed to the sandbox
     assert all(t.category != "code" for t in reg.sandbox_tools())
     assert "execute_python" not in [t.name for t in reg.sandbox_tools()]
@@ -195,11 +269,23 @@ def test_builtin_tools_registered_with_unique_names_and_valid_schemas():
 def test_tools_without_services_report_unavailable():
     reg = register_builtin_tools(ToolRegistry())
     ctx = ToolContext(Services(registry=reg))
-    for name, args in (("get_robot_state", {}), ("get_camera_list", {}), ("get_perception_status", {}),
-                       ("wam_status", {}), ("todo_list", {}), ("execute_python", {"code": "1+1"})):
+    for name, args in (
+        ("get_robot_state", {}),
+        ("get_camera_list", {}),
+        ("get_perception_status", {}),
+        ("wam_status", {}),
+        ("todo_list", {}),
+        ("execute_python", {"code": "1+1"}),
+    ):
         r = reg.execute(name, args, ctx)
-        assert r.ok is False and r.error["code"] in ("robot_unavailable", "cameras_unavailable", "perception_unavailable",
-                                                      "vla_unavailable", "task_manager_unavailable", "python_unavailable"), (name, r.error)
+        assert r.ok is False and r.error["code"] in (
+            "robot_unavailable",
+            "cameras_unavailable",
+            "perception_unavailable",
+            "vla_unavailable",
+            "task_manager_unavailable",
+            "python_unavailable",
+        ), (name, r.error)
 
 
 def test_list_tools_and_get_tool_schema():

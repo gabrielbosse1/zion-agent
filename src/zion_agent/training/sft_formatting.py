@@ -25,9 +25,9 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
-from .contracts import ALLOWED_THINK_MAX_CHARS
 from ..agent.prompt_files import load_prompt
-from .physical_reasoning import PHYSICAL_SYSTEM_PROMPT, PHYSICAL_SCHEMA
+from .contracts import ALLOWED_THINK_MAX_CHARS
+from .physical_reasoning import PHYSICAL_SCHEMA, PHYSICAL_SYSTEM_PROMPT
 from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_variation
 from .qwen35_chat import POLICY_TOOLS, policy_tools
 
@@ -36,9 +36,21 @@ SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
 COMPACT_ROBOTICS_SYSTEM_PROMPT = load_prompt("qwen35").text
 
 _DROP_KEYS = {
-    "llm_images", "saved_path", "source_image_path", "overlay_path", "npy_path",
-    "image_base64", "mask_rle", "mask", "binary_mask", "raw", "debug",
-    "media_files", "source_menu", "base64_length", "data_omitted",
+    "llm_images",
+    "saved_path",
+    "source_image_path",
+    "overlay_path",
+    "npy_path",
+    "image_base64",
+    "mask_rle",
+    "mask",
+    "binary_mask",
+    "raw",
+    "debug",
+    "media_files",
+    "source_menu",
+    "base64_length",
+    "data_omitted",
 }
 
 
@@ -63,11 +75,14 @@ def _compact_value(value: Any, *, max_str: int = 180, max_list: int = 8, depth: 
         return out
     if isinstance(value, list):
         if len(value) > max_list:
-            return [_compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1)
-                    for v in value[: max_list // 2]] + [
-                f"<{len(value) - max_list} more items omitted>"] + [
-                _compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1)
-                for v in value[-(max_list // 2):]]
+            return (
+                [_compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1) for v in value[: max_list // 2]]
+                + [f"<{len(value) - max_list} more items omitted>"]
+                + [
+                    _compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1)
+                    for v in value[-(max_list // 2) :]
+                ]
+            )
         return [_compact_value(v, max_str=max_str, max_list=max_list, depth=depth + 1) for v in value]
     if isinstance(value, str):
         if len(value) > max_str:
@@ -128,8 +143,9 @@ def compact_user_message(content: str, *, max_chars: int = 1200) -> str:
     return out
 
 
-def _collect_image_refs(row: dict[str, Any], message_indices: set[int],
-                        base_dir: str | Path | None = None, max_images: int = 2) -> tuple[dict[int, list[Any]], list[dict[str, Any]]]:
+def _collect_image_refs(
+    row: dict[str, Any], message_indices: set[int], base_dir: str | Path | None = None, max_images: int = 2
+) -> tuple[dict[int, list[Any]], list[dict[str, Any]]]:
     """Load optional PIL images for selected messages and keep compact refs."""
     from PIL import Image
 
@@ -150,7 +166,7 @@ def _collect_image_refs(row: dict[str, Any], message_indices: set[int],
             if isinstance(img, dict):
                 candidates.append((mi, img))
     # Prefer the most recent images.
-    candidates = candidates[-max(1, int(max_images)):]
+    candidates = candidates[-max(1, int(max_images)) :]
     for mi, ref in candidates:
         raw_path = str(ref.get("path") or "")
         if not raw_path:
@@ -165,11 +181,14 @@ def _collect_image_refs(row: dict[str, Any], message_indices: set[int],
         except Exception:
             continue
         by_msg.setdefault(mi, []).append(im)
-        refs.append({
-            "message_index": mi, "path": str(ref.get("path") or p.name),
-            "kind": ref.get("kind") or "camera_image",
-            "caption": str(ref.get("caption") or "")[:160],
-        })
+        refs.append(
+            {
+                "message_index": mi,
+                "path": str(ref.get("path") or p.name),
+                "kind": ref.get("kind") or "camera_image",
+                "caption": str(ref.get("caption") or "")[:160],
+            }
+        )
     return by_msg, refs
 
 
@@ -186,14 +205,18 @@ def build_decision_point_samples(
     messages = list(row.get("messages") or [])
     if not messages:
         return []
-    row_id = str(row.get("sample_id") or row.get("metadata", {}).get("sample_id")
-                 or hashlib.sha1(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:10])
+    row_id = str(
+        row.get("sample_id")
+        or row.get("metadata", {}).get("sample_id")
+        or hashlib.sha1(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:10]
+    )
     label = str((row.get("metadata") or {}).get("label") or row.get("label") or "one_shot")
     masked_ids = list((row.get("metadata") or {}).get("masked_tool_call_ids") or [])
     variations = list(variations or [])
     samples: list[dict[str, Any]] = []
-    assistant_indices = [i for i, m in enumerate(messages)
-                         if str(m.get("role")) == "assistant" and (m.get("tool_calls") or [])]
+    assistant_indices = [
+        i for i, m in enumerate(messages) if str(m.get("role")) == "assistant" and (m.get("tool_calls") or [])
+    ]
     tools = policy_tools(row["tools"])
     for order, idx in enumerate(assistant_indices):
         target = messages[idx]
@@ -294,31 +317,33 @@ def build_auxiliary_sft_samples(
             if m.get("role") == "user":
                 question = str(m.get("content") or "")
                 break
-        out.append({
-            "schema": SFT_SAMPLE_SCHEMA,
-            "sample_id": str(row.get("id") or f"physical_{i}"),
-            "messages": [
-                {"role": "system", "content": PHYSICAL_SYSTEM_PROMPT},
-                {"role": "user", "content": question},
-                {"role": "assistant", "content": answer},
-            ],
-            "tools": [],
-            "images": [],
-            "images_by_message": {},
-            "metadata": {
-                "auxiliary_target": True,
-                "allow_short_think": False,
-                "label": "one_shot",
-                "task_id": str(row.get("task_type") or "physical_reasoning"),
-                "task_type": row.get("task_type"),
-                "language": row.get("language"),
-                "split": row.get("split"),
-                "robot_id": row.get("robot_id"),
-                "difficulty": row.get("difficulty"),
-                "source_kind": "physical_reasoning_auxiliary",
-                "synthetic_relational_supervision": True,
-            },
-        })
+        out.append(
+            {
+                "schema": SFT_SAMPLE_SCHEMA,
+                "sample_id": str(row.get("id") or f"physical_{i}"),
+                "messages": [
+                    {"role": "system", "content": PHYSICAL_SYSTEM_PROMPT},
+                    {"role": "user", "content": question},
+                    {"role": "assistant", "content": answer},
+                ],
+                "tools": [],
+                "images": [],
+                "images_by_message": {},
+                "metadata": {
+                    "auxiliary_target": True,
+                    "allow_short_think": False,
+                    "label": "one_shot",
+                    "task_id": str(row.get("task_type") or "physical_reasoning"),
+                    "task_type": row.get("task_type"),
+                    "language": row.get("language"),
+                    "split": row.get("split"),
+                    "robot_id": row.get("robot_id"),
+                    "difficulty": row.get("difficulty"),
+                    "source_kind": "physical_reasoning_auxiliary",
+                    "synthetic_relational_supervision": True,
+                },
+            }
+        )
     return out
 
 
@@ -353,18 +378,27 @@ def build_sft_sample_set(
                 # Select deterministic subset of variants (train wording).
                 rng = hashlib.sha256(f"{seed}:{task_id}".encode()).digest()
                 off = rng[0] % len(candidates)
-                row_variants = [candidates[(off + k) % len(candidates)]
-                                for k in range(min(max(1, int(variants_per_task)), len(candidates)))]
-        decision_samples.extend(build_decision_point_samples(
-            r, variations=row_variants, base_dir=base_dir, include_images=include_images,
-        ))
+                row_variants = [
+                    candidates[(off + k) % len(candidates)]
+                    for k in range(min(max(1, int(variants_per_task)), len(candidates)))
+                ]
+        decision_samples.extend(
+            build_decision_point_samples(
+                r,
+                variations=row_variants,
+                base_dir=base_dir,
+                include_images=include_images,
+            )
+        )
     aux: list[dict[str, Any]] = []
     if physical_rows:
         train_phys = [p for p in physical_rows if p.get("split") == "train"]
         aux = build_auxiliary_sft_samples(train_phys, max_samples=max_auxiliary)
     # Mix auxiliary examples proportionally (deterministic interleave).
     n_main = len(decision_samples)
-    n_aux_target = int(round(n_main * max(0.0, float(auxiliary_ratio)) / max(1e-6, 1.0 - float(auxiliary_ratio)))) if n_main else 0
+    n_aux_target = (
+        int(round(n_main * max(0.0, float(auxiliary_ratio)) / max(1e-6, 1.0 - float(auxiliary_ratio)))) if n_main else 0
+    )
     aux_mix: list[dict[str, Any]] = []
     if aux and n_aux_target > 0:
         for i in range(n_aux_target):

@@ -136,23 +136,27 @@ def compute_spatial(
             grasp_world = p_world[k]
             lo = np.percentile(p_world, 2, axis=0)
             hi = np.percentile(p_world, 98, axis=0)
-            spatial.update({
-                "camera_pose_convention": convention,
-                "centroid_world_m": [round(float(v), 4) for v in centroid_w],
-                "grasp_point_world_m": [round(float(v), 4) for v in grasp_world],
-                "bbox_3d_min_m": [round(float(v), 4) for v in lo],
-                "bbox_3d_max_m": [round(float(v), 4) for v in hi],
-                "extent_m": [round(float(v), 4) for v in (hi - lo)],
-            })
+            spatial.update(
+                {
+                    "camera_pose_convention": convention,
+                    "centroid_world_m": [round(float(v), 4) for v in centroid_w],
+                    "grasp_point_world_m": [round(float(v), 4) for v in grasp_world],
+                    "bbox_3d_min_m": [round(float(v), 4) for v in lo],
+                    "bbox_3d_max_m": [round(float(v), 4) for v in hi],
+                    "extent_m": [round(float(v), 4) for v in (hi - lo)],
+                }
+            )
             # Uncertainty: robust spread of the visible points and of the centroid estimate.
             std = np.std(p_world, axis=0)
             n_pts = max(1, len(p_world))
-            spatial.update({
-                "depth_std_m": round(float(np.std(z)), 4),
-                "position_std_m": [round(float(v), 4) for v in std],
-                "centroid_std_m": [round(float(v / math.sqrt(n_pts)), 4) for v in std],
-                "sample_count": int(n_pts),
-            })
+            spatial.update(
+                {
+                    "depth_std_m": round(float(np.std(z)), 4),
+                    "position_std_m": [round(float(v), 4) for v in std],
+                    "centroid_std_m": [round(float(v / math.sqrt(n_pts)), 4) for v in std],
+                    "sample_count": int(n_pts),
+                }
+            )
             # Local surface orientation from PCA of the visible surface points.
             if len(p_world) >= 10:
                 try:
@@ -169,11 +173,13 @@ def compute_spatial(
                     tilt = math.degrees(math.acos(max(-1.0, min(1.0, abs(float(normal[2]))))))
                     lam_min = max(float(vals[0]), 0.0)
                     lam_mid = max(float(vals[1]), 1e-12)
-                    spatial.update({
-                        "surface_normal_world": [round(float(v), 4) for v in normal],
-                        "surface_tilt_deg": round(float(tilt), 2),
-                        "surface_planarity": round(float(math.sqrt(lam_min / lam_mid)), 4),
-                    })
+                    spatial.update(
+                        {
+                            "surface_normal_world": [round(float(v), 4) for v in normal],
+                            "surface_tilt_deg": round(float(tilt), 2),
+                            "surface_planarity": round(float(math.sqrt(lam_min / lam_mid)), 4),
+                        }
+                    )
                 except Exception:  # pragma: no cover - degenerate point sets
                     pass
             # 2-D principal axis of the visible surface in the world XY plane.
@@ -191,11 +197,13 @@ def compute_spatial(
                     len_major = float(np.percentile(proj_major, 98) - np.percentile(proj_major, 2))
                     len_minor = float(np.percentile(proj_minor, 98) - np.percentile(proj_minor, 2))
                     yaw = math.degrees(math.atan2(float(major[1]), float(major[0])))
-                    spatial.update({
-                        "principal_axis_world_xy": [round(float(major[0]), 4), round(float(major[1]), 4)],
-                        "yaw_deg": round(yaw, 2),
-                        "footprint_m": [round(len_minor, 4), round(len_major, 4)],
-                    })
+                    spatial.update(
+                        {
+                            "principal_axis_world_xy": [round(float(major[0]), 4), round(float(major[1]), 4)],
+                            "yaw_deg": round(yaw, 2),
+                            "footprint_m": [round(len_minor, 4), round(len_major, 4)],
+                        }
+                    )
                 except Exception:  # pragma: no cover - degenerate point sets
                     pass
         inst.spatial = spatial
@@ -233,16 +241,36 @@ def build_pose_and_grasp(spatial: dict[str, Any] | None) -> dict[str, Any] | Non
     grasp_z = max(0.106, min(max(zmid, top_z - 0.022), top_z - 0.002))
     grasp_point = [round(float(gp[0]), 4), round(float(gp[1]), 4), round(grasp_z, 4)]
     candidates = [
-        {"approach_pitch_deg": 135.0, "approach_yaw_deg": 0.0, "label": "tilted: 45 deg below horizontal, leaning toward +X (robot side)",
-         "note": "recommended first try; wrist stays inside its limits"},
-        {"approach_pitch_deg": 150.0, "approach_yaw_deg": 0.0, "label": "steeper: 30 deg below horizontal",
-         "note": "use if 135 is blocked or the object is close to the robot"},
-        {"approach_pitch_deg": 120.0, "approach_yaw_deg": 0.0, "label": "shallower: 60 deg below horizontal",
-         "note": "use for tall objects or obstacles beside the object"},
-        {"approach_pitch_deg": 90.0, "approach_yaw_deg": 0.0, "label": "horizontal from the robot side",
-         "note": "side grasp; TCP height must be at the object's mid-height"},
-        {"approach_pitch_deg": 180.0, "approach_yaw_deg": 0.0, "label": "vertical top-down",
-         "note": "often infeasible (wrist_flex limit +/-90 deg) and may collide with the table; try only after solve_ik confirms"},
+        {
+            "approach_pitch_deg": 135.0,
+            "approach_yaw_deg": 0.0,
+            "label": "tilted: 45 deg below horizontal, leaning toward +X (robot side)",
+            "note": "recommended first try; wrist stays inside its limits",
+        },
+        {
+            "approach_pitch_deg": 150.0,
+            "approach_yaw_deg": 0.0,
+            "label": "steeper: 30 deg below horizontal",
+            "note": "use if 135 is blocked or the object is close to the robot",
+        },
+        {
+            "approach_pitch_deg": 120.0,
+            "approach_yaw_deg": 0.0,
+            "label": "shallower: 60 deg below horizontal",
+            "note": "use for tall objects or obstacles beside the object",
+        },
+        {
+            "approach_pitch_deg": 90.0,
+            "approach_yaw_deg": 0.0,
+            "label": "horizontal from the robot side",
+            "note": "side grasp; TCP height must be at the object's mid-height",
+        },
+        {
+            "approach_pitch_deg": 180.0,
+            "approach_yaw_deg": 0.0,
+            "label": "vertical top-down",
+            "note": "often infeasible (wrist_flex limit +/-90 deg) and may collide with the table; try only after solve_ik confirms",
+        },
     ]
     suggestion = {
         "expected_width_m": expected_width,
@@ -258,8 +286,10 @@ def build_pose_and_grasp(spatial: dict[str, Any] | None) -> dict[str, Any] | Non
             "grasp_object(expected_width_m=expected_width_m, target_force_n=...) closes using force feedback",
             "verify_grasp(object_prompt=...) lifts slightly and looks before confirming",
         ],
-        "note": ("expected_width_m is the smaller horizontal footprint of the visible surface (top face); "
-                 "compare it with grasp_object's measured final_width_m / opening at contact."),
+        "note": (
+            "expected_width_m is the smaller horizontal footprint of the visible surface (top face); "
+            "compare it with grasp_object's measured final_width_m / opening at contact."
+        ),
     }
     return {
         "estimate_type": "2.5D (top-surface centroid, footprint, yaw); not a full 6-DoF mesh pose",
@@ -382,11 +412,17 @@ def probe_pixel_geometry(
             proj = centered @ vecs[:, 1]
             lo_ext = np.percentile(proj, 5)
             hi_ext = np.percentile(proj, 95)
-            out.update({
-                "surface_normal_world" if has_pose else "surface_normal_camera": [round(float(v), 4) for v in normal],
-                "surface_planarity": round(float(math.sqrt(max(float(vals[0]), 0.0) / max(float(vals[1]), 1e-12))), 4),
-                "local_extent_m": round(float(hi_ext - lo_ext), 4),
-            })
+            out.update(
+                {
+                    "surface_normal_world" if has_pose else "surface_normal_camera": [
+                        round(float(v), 4) for v in normal
+                    ],
+                    "surface_planarity": round(
+                        float(math.sqrt(max(float(vals[0]), 0.0) / max(float(vals[1]), 1e-12))), 4
+                    ),
+                    "local_extent_m": round(float(hi_ext - lo_ext), 4),
+                }
+            )
             if tilt is not None:
                 out["surface_tilt_deg"] = round(float(tilt), 2)
         except Exception:  # pragma: no cover

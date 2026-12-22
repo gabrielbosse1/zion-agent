@@ -41,13 +41,13 @@ from .rebot_b601_config import (
     LEROBOT_RAW_LIMITS_DEG,
     MIT_KD,
     MIT_KP,
+    MJCF_LIGHT_PATH,
     MOTOR_CAN_IDS,
     MOTOR_MODELS,
     READY_POSE_DEG,
     URDF_PATH,
-    MJCF_LIGHT_PATH,
-    parity_report as static_parity_report,
 )
+from .rebot_b601_config import parity_report as static_parity_report
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BUNDLED_LEROBOT_REF = REPO_ROOT / "docs" / "evidence" / "lerobot_rs_profile.json"
@@ -62,7 +62,9 @@ def _find_lerobot_motor_family() -> Path | None:
     for venv in (REPO_ROOT / ".venv-ai", REPO_ROOT / ".venv"):
         site = venv / "lib"
         if site.is_dir():
-            candidates.extend(sorted(site.glob("python*/site-packages/lerobot/robots/rebot_b601_follower/motor_family.py")))
+            candidates.extend(
+                sorted(site.glob("python*/site-packages/lerobot/robots/rebot_b601_follower/motor_family.py"))
+            )
     try:
         spec = importlib.util.find_spec("lerobot.robots.rebot_b601_follower.motor_family")
     except (ImportError, ValueError):
@@ -113,8 +115,9 @@ def lerobot_reference_report() -> dict[str, Any]:
                 "gripper_torque_ratio": prof.gripper_torque_ratio,
                 "gripper_torque_limit": prof.gripper_torque_limit,
                 "gripper_hold_torque_limit": prof.gripper_hold_torque_limit,
-                "pos_vel_velocity": ({j: float(v) for j, v in prof.pos_vel_velocity.items()}
-                                     if prof.pos_vel_velocity else None),
+                "pos_vel_velocity": (
+                    {j: float(v) for j, v in prof.pos_vel_velocity.items()} if prof.pos_vel_velocity else None
+                ),
             }
             # Bimanual robot source: verify left_/right_ namespacing exists.
             bi_files = sorted(path.parents[1].glob("bi_rebot_b601_follower/*.py"))
@@ -123,8 +126,7 @@ def lerobot_reference_report() -> dict[str, Any]:
                 "source_files": [str(p) for p in bi_files],
                 "left_prefix": "left_" in bi_text,
                 "right_prefix": "right_" in bi_text,
-                "composes_two_rebot_follower_configs": (
-                    "left_arm_config" in bi_text and "right_arm_config" in bi_text),
+                "composes_two_rebot_follower_configs": ("left_arm_config" in bi_text and "right_arm_config" in bi_text),
                 "joint_order": [f"left_{j}" for j in joints] + [f"right_{j}" for j in joints],
             }
         except Exception as exc:  # pragma: no cover - optional dependency
@@ -145,11 +147,17 @@ def _lerobot_checks(ref: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "problems": problems}
     if tuple(ref["joint_names"]) != JOINT_NAMES:
         problems.append(f"LeRobot joint order {ref['joint_names']} != canonical {list(JOINT_NAMES)}")
-    if {j: float(v) for j, v in ref.get("joint_directions", {}).items()} != {j: float(v) for j, v in JOINT_DIRECTIONS.items()}:
+    if {j: float(v) for j, v in ref.get("joint_directions", {}).items()} != {
+        j: float(v) for j, v in JOINT_DIRECTIONS.items()
+    }:
         problems.append("LeRobot joint_directions differ from canonical config")
     limits = {j: tuple(float(v) for v in ref.get("joint_limits", {}).get(j, ())) for j in JOINT_NAMES}
-    if any(len(limits[j]) != 2 or abs(limits[j][0] - LEROBOT_PUBLIC_LIMITS_DEG[j][0]) > 1e-6
-           or abs(limits[j][1] - LEROBOT_PUBLIC_LIMITS_DEG[j][1]) > 1e-6 for j in JOINT_NAMES):
+    if any(
+        len(limits[j]) != 2
+        or abs(limits[j][0] - LEROBOT_PUBLIC_LIMITS_DEG[j][0]) > 1e-6
+        or abs(limits[j][1] - LEROBOT_PUBLIC_LIMITS_DEG[j][1]) > 1e-6
+        for j in JOINT_NAMES
+    ):
         problems.append("LeRobot public joint_limits differ from canonical config")
     for key, ours in (("mit_kp", MIT_KP), ("mit_kd", MIT_KD), ("motor_models", MOTOR_MODELS)):
         their = ref.get(key) or {}
@@ -167,7 +175,9 @@ def _lerobot_checks(ref: dict[str, Any]) -> dict[str, Any]:
     if ref.get("source") == "installed_lerobot":
         bi = ref.get("bimanual") or {}
         if not (bi.get("left_prefix") and bi.get("right_prefix") and bi.get("composes_two_rebot_follower_configs")):
-            problems.append("installed LeRobot bimanual robot does not expose left_/right_ prefixes over two Rebot configs")
+            problems.append(
+                "installed LeRobot bimanual robot does not expose left_/right_ prefixes over two Rebot configs"
+            )
     return {
         "ok": not problems,
         "problems": problems,
@@ -191,44 +201,65 @@ def _urdf_mjcf_joint_rows() -> list[dict[str, Any]]:
     uj = {el.get("name"): el for el in urdf.findall("joint")}
     mj = {el.get("name"): el for el in mjcf.iter("joint")}
     rows = []
-    for i, canon in enumerate(("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll"), start=1):
+    for i, canon in enumerate(
+        ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll"), start=1
+    ):
         u = uj.get(f"joint{i}")
         m = mj.get(f"joint{i}")
-        u_axis = [float(v) for v in (u.find("axis").get("xyz") if u is not None and u.find("axis") is not None else "0 0 1").split()]
+        u_axis = [
+            float(v)
+            for v in (u.find("axis").get("xyz") if u is not None and u.find("axis") is not None else "0 0 1").split()
+        ]
         m_axis = [float(v) for v in ((m.get("axis") if m is not None else None) or "0 0 1").split()]
         axis_ok = float(np.linalg.norm(np.array(u_axis) - np.array(m_axis))) <= 1e-3
-        rows.append({
-            "joint": canon, "canonical_order": i, "urdf_joint": f"joint{i}", "mjcf_joint": f"joint{i}",
-            "urdf_axis": u_axis, "mjcf_axis": m_axis, "axis_match": axis_ok,
-            "direction": float(JOINT_DIRECTIONS[canon]),
-            "urdf_limits_deg": [round(v, 4) for v in static["kinematics"]["urdf_limits_deg"][canon]],
-            "mjcf_limits_deg": [round(v, 4) for v in static["kinematics"]["mjcf_limits_deg"][canon]],
-            "lerobot_public_limits_deg": [float(v) for v in LEROBOT_PUBLIC_LIMITS_DEG[canon]],
-            "raw_limits_deg": [float(v) for v in LEROBOT_RAW_LIMITS_DEG[canon]],
-            "effective_limits_deg": [float(v) for v in EFFECTIVE_LIMITS_DEG[canon]],
-            "motor_model": MOTOR_MODELS[canon],
-            "can_ids": list(MOTOR_CAN_IDS[canon]),
-            "calibration": dict(DEFAULT_CALIBRATION[canon]),
-            "home_deg": float(HOME_POSE_DEG[canon]),
-            "ready_deg": float(READY_POSE_DEG[canon]),
-            "zero_offset_deg": float(DEFAULT_JOINT_OFFSETS_DEG[canon]),
-        })
+        rows.append(
+            {
+                "joint": canon,
+                "canonical_order": i,
+                "urdf_joint": f"joint{i}",
+                "mjcf_joint": f"joint{i}",
+                "urdf_axis": u_axis,
+                "mjcf_axis": m_axis,
+                "axis_match": axis_ok,
+                "direction": float(JOINT_DIRECTIONS[canon]),
+                "urdf_limits_deg": [round(v, 4) for v in static["kinematics"]["urdf_limits_deg"][canon]],
+                "mjcf_limits_deg": [round(v, 4) for v in static["kinematics"]["mjcf_limits_deg"][canon]],
+                "lerobot_public_limits_deg": [float(v) for v in LEROBOT_PUBLIC_LIMITS_DEG[canon]],
+                "raw_limits_deg": [float(v) for v in LEROBOT_RAW_LIMITS_DEG[canon]],
+                "effective_limits_deg": [float(v) for v in EFFECTIVE_LIMITS_DEG[canon]],
+                "motor_model": MOTOR_MODELS[canon],
+                "can_ids": list(MOTOR_CAN_IDS[canon]),
+                "calibration": dict(DEFAULT_CALIBRATION[canon]),
+                "home_deg": float(HOME_POSE_DEG[canon]),
+                "ready_deg": float(READY_POSE_DEG[canon]),
+                "zero_offset_deg": float(DEFAULT_JOINT_OFFSETS_DEG[canon]),
+            }
+        )
     # Gripper row (LeRobot motor + canonical calibration; not a URDF revolute joint).
     g = "gripper"
-    rows.append({
-        "joint": g, "canonical_order": 7, "urdf_joint": None, "mjcf_joint": "joint7",
-        "urdf_axis": [0.0, 0.0, 1.0], "mjcf_axis": [0.0, 0.0, 1.0], "axis_match": True,
-        "direction": float(JOINT_DIRECTIONS[g]),
-        "urdf_limits_deg": list(LEROBOT_RAW_LIMITS_DEG[g]),
-        "mjcf_limits_deg": list(LEROBOT_RAW_LIMITS_DEG[g]),
-        "lerobot_public_limits_deg": [float(v) for v in LEROBOT_PUBLIC_LIMITS_DEG[g]],
-        "raw_limits_deg": [float(v) for v in LEROBOT_RAW_LIMITS_DEG[g]],
-        "effective_limits_deg": [float(v) for v in EFFECTIVE_LIMITS_DEG[g]],
-        "motor_model": MOTOR_MODELS[g], "can_ids": list(MOTOR_CAN_IDS[g]),
-        "calibration": dict(DEFAULT_CALIBRATION[g]),
-        "home_deg": float(HOME_POSE_DEG[g]), "ready_deg": float(READY_POSE_DEG[g]),
-        "zero_offset_deg": float(DEFAULT_JOINT_OFFSETS_DEG[g]),
-    })
+    rows.append(
+        {
+            "joint": g,
+            "canonical_order": 7,
+            "urdf_joint": None,
+            "mjcf_joint": "joint7",
+            "urdf_axis": [0.0, 0.0, 1.0],
+            "mjcf_axis": [0.0, 0.0, 1.0],
+            "axis_match": True,
+            "direction": float(JOINT_DIRECTIONS[g]),
+            "urdf_limits_deg": list(LEROBOT_RAW_LIMITS_DEG[g]),
+            "mjcf_limits_deg": list(LEROBOT_RAW_LIMITS_DEG[g]),
+            "lerobot_public_limits_deg": [float(v) for v in LEROBOT_PUBLIC_LIMITS_DEG[g]],
+            "raw_limits_deg": [float(v) for v in LEROBOT_RAW_LIMITS_DEG[g]],
+            "effective_limits_deg": [float(v) for v in EFFECTIVE_LIMITS_DEG[g]],
+            "motor_model": MOTOR_MODELS[g],
+            "can_ids": list(MOTOR_CAN_IDS[g]),
+            "calibration": dict(DEFAULT_CALIBRATION[g]),
+            "home_deg": float(HOME_POSE_DEG[g]),
+            "ready_deg": float(READY_POSE_DEG[g]),
+            "zero_offset_deg": float(DEFAULT_JOINT_OFFSETS_DEG[g]),
+        }
+    )
     return rows
 
 
@@ -246,22 +277,40 @@ def _sign_roundtrip_checks() -> dict[str, Any]:
         ok = abs(public_from_motor - canonical) < 1e-6 and abs(canonical_back - canonical) < 1e-6
         if not ok:
             problems.append(f"{j}: sign conversion mismatch (public={public_from_motor}, back={canonical_back})")
-        rows.append({"joint": j, "canonical_deg": canonical, "motor_rad": motor_rad,
-                     "lerobot_public_deg": public_from_motor, "canonical_back_deg": canonical_back,
-                     "ok": ok})
-    return {"ok": not problems, "problems": problems, "rows": rows,
-            "adapter_formula": "motor_rad = radians(-(canonical_deg + offset)); canonical = -degrees(motor.pos) - offset"}
+        rows.append(
+            {
+                "joint": j,
+                "canonical_deg": canonical,
+                "motor_rad": motor_rad,
+                "lerobot_public_deg": public_from_motor,
+                "canonical_back_deg": canonical_back,
+                "ok": ok,
+            }
+        )
+    return {
+        "ok": not problems,
+        "problems": problems,
+        "rows": rows,
+        "adapter_formula": "motor_rad = radians(-(canonical_deg + offset)); canonical = -degrees(motor.pos) - offset",
+    }
 
 
 def _fk_compare(engine: Any, arm_name: str, mount: dict[str, Any], kin: Any) -> dict[str, Any]:
     """Compare pure-NumPy hardware FK vs MuJoCo engine FK for one mounted arm."""
     from ..mathutil import quat_angle_between
+
     arm_joints = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll")
     samples = [
         {j: 0.0 for j in arm_joints},
         dict(READY_POSE_DEG),
-        {"shoulder_pan": 12.0, "shoulder_lift": 55.0, "elbow_flex": 70.0,
-         "wrist_flex": -25.0, "wrist_yaw": 15.0, "wrist_roll": -20.0},
+        {
+            "shoulder_pan": 12.0,
+            "shoulder_lift": 55.0,
+            "elbow_flex": 70.0,
+            "wrist_flex": -25.0,
+            "wrist_yaw": 15.0,
+            "wrist_roll": -20.0,
+        },
     ]
     pos_errs: list[float] = []
     rot_errs: list[float] = []
@@ -293,7 +342,8 @@ def _fk_compare(engine: Any, arm_name: str, mount: dict[str, Any], kin: Any) -> 
         base_mj = np.asarray(engine.forward_kinematics(base)["position_m"], dtype=float)
     direction_checks = {}
     for j in arm_joints:
-        q = dict(base); q[j] = 10.0
+        q = dict(base)
+        q[j] = 10.0
         lp, _ = kin.forward(q)
         exp = quat_rotate(q_mount, lp) + mpos
         with engine.arm_context(arm_name):
@@ -301,13 +351,16 @@ def _fk_compare(engine: Any, arm_name: str, mount: dict[str, Any], kin: Any) -> 
         delta_hw = exp - base_expected
         delta_mj = mj - base_mj
         same = bool(np.linalg.norm(delta_hw - delta_mj) <= max(2e-4, 0.1 * max(np.linalg.norm(delta_hw), 1e-6)))
-        direction_checks[j] = {"same_direction": same,
-                               "delta_hw_m": [round(float(v), 5) for v in delta_hw],
-                               "delta_mj_m": [round(float(v), 5) for v in delta_mj]}
+        direction_checks[j] = {
+            "same_direction": same,
+            "delta_hw_m": [round(float(v), 5) for v in delta_hw],
+            "delta_mj_m": [round(float(v), 5) for v in delta_mj],
+        }
         if not same:
             problems.append(f"{arm_name}: +10 deg {j} moves TCP differently in hardware vs sim FK")
     return {
-        "ok": not problems, "problems": problems,
+        "ok": not problems,
+        "problems": problems,
         "max_position_error_m": round(max(pos_errs), 8) if pos_errs else None,
         "max_rotation_error_rad": round(max(rot_errs), 8) if rot_errs else None,
         "joint_sign_probes": direction_checks,
@@ -353,8 +406,11 @@ def verify_robots_parity(*, include_simulation: bool = True) -> dict[str, Any]:
             sys1, eng1 = RobotRegistry.create_system("sim://rebot_b601_rs/pick_place", cfg)
             try:
                 arm1 = sys1.arm_names[0]
-                mount1 = {"name": arm1, "pos": list(eng1._mounts[0].get("pos", [0, 0, 0])),
-                          "yaw_deg": float(eng1._mounts[0].get("yaw_deg", 0.0))}
+                mount1 = {
+                    "name": arm1,
+                    "pos": list(eng1._mounts[0].get("pos", [0, 0, 0])),
+                    "yaw_deg": float(eng1._mounts[0].get("yaw_deg", 0.0)),
+                }
                 fk1 = _fk_compare(eng1, arm1, mount1, kin)
                 info1 = sys1.primary.get_info()
                 lc1 = info1.get("lerobot_config") or {}
@@ -364,14 +420,21 @@ def verify_robots_parity(*, include_simulation: bool = True) -> dict[str, Any]:
                     and lc1.get("joint_directions") == {j: -1.0 for j in JOINT_NAMES}
                     and lc1.get("default_calibration") == {j: dict(DEFAULT_CALIBRATION[j]) for j in JOINT_NAMES}
                 )
-                arms.append({
-                    "setup": "single_arm", "robot_count": 1, "arm_id": arm1,
-                    "joint_order": list(JOINT_NAMES), "lerobot_prefix": "",
-                    "mount": mount1, "fk_parity": fk1,
-                    "info_joint_order_ok": bool(lc_ok),
-                    "per_joint": rows, "sign_roundtrip": sign,
-                    "quarantined": [] if (fk1["ok"] and lc_ok) else [arm1],
-                })
+                arms.append(
+                    {
+                        "setup": "single_arm",
+                        "robot_count": 1,
+                        "arm_id": arm1,
+                        "joint_order": list(JOINT_NAMES),
+                        "lerobot_prefix": "",
+                        "mount": mount1,
+                        "fk_parity": fk1,
+                        "info_joint_order_ok": bool(lc_ok),
+                        "per_joint": rows,
+                        "sign_roundtrip": sign,
+                        "quarantined": [] if (fk1["ok"] and lc_ok) else [arm1],
+                    }
+                )
                 if not fk1["ok"]:
                     problems.extend(f"1-arm {p}" for p in fk1["problems"])
                 if not lc_ok:
@@ -389,9 +452,11 @@ def verify_robots_parity(*, include_simulation: bool = True) -> dict[str, Any]:
             sys2, eng2 = RobotRegistry.create_system(dual_rid, cfg)
             try:
                 for idx, (arm_id, robot) in enumerate(sys2.items()):
-                    mount = {"name": arm_id,
-                             "pos": list(eng2._mounts[idx].get("pos", [0, 0, 0])),
-                             "yaw_deg": float(eng2._mounts[idx].get("yaw_deg", 0.0))}
+                    mount = {
+                        "name": arm_id,
+                        "pos": list(eng2._mounts[idx].get("pos", [0, 0, 0])),
+                        "yaw_deg": float(eng2._mounts[idx].get("yaw_deg", 0.0)),
+                    }
                     fk2 = _fk_compare(eng2, arm_id, mount, kin)
                     info = robot.get_info()
                     lc = info.get("lerobot_config") or {}
@@ -402,14 +467,21 @@ def verify_robots_parity(*, include_simulation: bool = True) -> dict[str, Any]:
                         and (lc.get("default_calibration") == {j: dict(DEFAULT_CALIBRATION[j]) for j in JOINT_NAMES})
                     )
                     quarantined = [] if (fk2["ok"] and order_ok) else [arm_id]
-                    arms.append({
-                        "setup": "dual_arm", "robot_count": 2, "arm_id": arm_id,
-                        "joint_order": [f"{arm_id}_{j}" for j in JOINT_NAMES],
-                        "lerobot_prefix": f"{arm_id}_", "mount": mount,
-                        "fk_parity": fk2, "info_joint_order_ok": bool(order_ok),
-                        "per_joint": rows, "sign_roundtrip": sign,
-                        "quarantined": quarantined,
-                    })
+                    arms.append(
+                        {
+                            "setup": "dual_arm",
+                            "robot_count": 2,
+                            "arm_id": arm_id,
+                            "joint_order": [f"{arm_id}_{j}" for j in JOINT_NAMES],
+                            "lerobot_prefix": f"{arm_id}_",
+                            "mount": mount,
+                            "fk_parity": fk2,
+                            "info_joint_order_ok": bool(order_ok),
+                            "per_joint": rows,
+                            "sign_roundtrip": sign,
+                            "quarantined": quarantined,
+                        }
+                    )
                     if not fk2["ok"]:
                         problems.extend(f"dual-arm {arm_id}: {p}" for p in fk2["problems"])
                     if not order_ok:
@@ -471,8 +543,14 @@ def validate_slot_parity(slot: Any, arm_id: str) -> None:
         if not math.isfinite(fv):
             errs.append({"arm": arm_id, "joint": str(j), "reason": "non_finite_offset"})
         elif abs(fv) > 45.0:
-            errs.append({"arm": arm_id, "joint": str(j), "reason": f"offset {fv} deg exceeds +/-45 deg sanity bound",
-                         "value_deg": fv})
+            errs.append(
+                {
+                    "arm": arm_id,
+                    "joint": str(j),
+                    "reason": f"offset {fv} deg exceeds +/-45 deg sanity bound",
+                    "value_deg": fv,
+                }
+            )
     limits = getattr(slot, "limits_deg", None) or {}
     for j, rng in limits.items():
         if str(j) not in JOINT_NAMES:

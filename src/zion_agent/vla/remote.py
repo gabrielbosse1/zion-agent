@@ -63,7 +63,9 @@ class RemoteSmolVLABackend(VLABackend):
 
     # -- HTTP --------------------------------------------------------------- #
 
-    def _request(self, method: str, path: str, payload: dict[str, Any] | None = None, timeout: float | None = None) -> dict[str, Any]:
+    def _request(
+        self, method: str, path: str, payload: dict[str, Any] | None = None, timeout: float | None = None
+    ) -> dict[str, Any]:
         import requests
 
         url = f"{self.base_url}{path}"
@@ -75,7 +77,9 @@ class RemoteSmolVLABackend(VLABackend):
         except requests.exceptions.Timeout as exc:
             raise VLAError("timeout", f"VLA server timed out at {url}: {exc}") from exc
         except requests.exceptions.ConnectionError as exc:
-            raise VLAError("unavailable", f"Cannot reach VLA server at {self.base_url}. Is scripts/vla_server.py running? ({exc})") from exc
+            raise VLAError(
+                "unavailable", f"Cannot reach VLA server at {self.base_url}. Is scripts/vla_server.py running? ({exc})"
+            ) from exc
         except Exception as exc:
             raise VLAError("unavailable", f"VLA server request failed: {exc}") from exc
         try:
@@ -84,7 +88,9 @@ class RemoteSmolVLABackend(VLABackend):
             body = None
         if resp.status_code >= 400:
             err = (body or {}).get("error") if isinstance(body, dict) else None
-            msg = err.get("message", f"HTTP {resp.status_code}") if isinstance(err, dict) else f"HTTP {resp.status_code}"
+            msg = (
+                err.get("message", f"HTTP {resp.status_code}") if isinstance(err, dict) else f"HTTP {resp.status_code}"
+            )
             raise VLAError("execution_failed", f"VLA server error: {msg}")
         if not isinstance(body, dict):
             raise VLAError("invalid_response", "VLA server returned non-JSON response.")
@@ -128,20 +134,32 @@ class RemoteSmolVLABackend(VLABackend):
             h = self.health(timeout=2.0)
         except VLAError as exc:
             return VLAStatus(
-                backend=self.name, kind=self.kind, is_smolvla=True, available=False, loaded=False,
+                backend=self.name,
+                kind=self.kind,
+                is_smolvla=True,
+                available=False,
+                loaded=False,
                 reason=f"SmolVLA server unavailable at {self.base_url}: {exc.message}",
-                model_id=self.checkpoint, details=details,
+                model_id=self.checkpoint,
+                details=details,
             )
-        details.update({k: h.get(k) for k in ("ram_mb", "device", "backend", "dtype", "load_seconds", "chunk_size") if k in h})
+        details.update(
+            {k: h.get(k) for k in ("ram_mb", "device", "backend", "dtype", "load_seconds", "chunk_size") if k in h}
+        )
         loaded = bool(h.get("loaded"))
         return VLAStatus(
-            backend=self.name, kind=self.kind, is_smolvla=True, available=True, loaded=loaded,
+            backend=self.name,
+            kind=self.kind,
+            is_smolvla=True,
+            available=True,
+            loaded=loaded,
             reason=(
                 f"Remote SmolVLA server healthy at {self.base_url} "
                 f"({'loaded' if loaded else 'model not loaded; loads on /load or first predict'}, "
                 f"RAM {h.get('ram_mb', '?')} MB)."
             ),
-            model_id=self.model_id, details=details,
+            model_id=self.model_id,
+            details=details,
         )
 
     # -- execution ---------------------------------------------------------- #
@@ -203,10 +221,14 @@ class RemoteSmolVLABackend(VLABackend):
                 "options": dict(request.options),
             }
             hooks.check()
-            body = self._request("POST", "/predict", payload, timeout=min(max(self.timeout_s, 5.0), max(1.0, hooks.remaining_s())))
+            body = self._request(
+                "POST", "/predict", payload, timeout=min(max(self.timeout_s, 5.0), max(1.0, hooks.remaining_s()))
+            )
             if not body.get("ok", False):
                 err = body.get("error") or {}
-                raise VLAError("execution_failed", f"VLA server prediction failed: {err.get('message', 'unknown error')}")
+                raise VLAError(
+                    "execution_failed", f"VLA server prediction failed: {err.get('message', 'unknown error')}"
+                )
             actions = body.get("actions") or []
             last_latency = body.get("latency_ms", last_latency)
             if body.get("model_id"):
@@ -218,19 +240,30 @@ class RemoteSmolVLABackend(VLABackend):
             for action in actions:
                 hooks.check()
                 targets, _vlim, map_note = map_action_to_joint_targets(
-                    action, robot, control_dt=control_dt, options=request.options,
+                    action,
+                    robot,
+                    control_dt=control_dt,
+                    options=request.options,
                 )
                 hooks.log("action_mapping", "ok", note=map_note, action_dim=len(action), step=step + 1)
                 res = robot.command_joints(
                     {k: v for k, v in targets.items() if k != "gripper"},
-                    duration_s=control_dt, timeout_s=min(5.0, max(0.5, hooks.remaining_s())),
+                    duration_s=control_dt,
+                    timeout_s=min(5.0, max(0.5, hooks.remaining_s())),
                 )
-                robot.set_gripper(max(0.0, min(100.0, targets["gripper"] / 2.7)), timeout_s=min(3.0, max(0.5, hooks.remaining_s())))
+                robot.set_gripper(
+                    max(0.0, min(100.0, targets["gripper"] / 2.7)), timeout_s=min(3.0, max(0.5, hooks.remaining_s()))
+                )
                 step += 1
                 execution.progress = min(0.99, step / max(1, max_steps))
                 execution.message = f"Executing SmolVLA actions (step {step}/{max_steps})"
-                hooks.log("execute_action", "ok" if res.ok else "failed", step=step, reached=res.reached,
-                          message=str(res.message)[:120])
+                hooks.log(
+                    "execute_action",
+                    "ok" if res.ok else "failed",
+                    step=step,
+                    reached=res.reached,
+                    message=str(res.message)[:120],
+                )
                 if step >= max_steps or body.get("done"):
                     break
             if body.get("done"):

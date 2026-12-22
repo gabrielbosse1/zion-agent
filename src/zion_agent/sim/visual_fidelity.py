@@ -33,6 +33,7 @@ attributes such as ``material metallic/roughness`` and photometric
 All functions are deterministic, side-effect free except where explicitly
 documented (``apply_preset``, ``apply_render_flags``, ``make_scene_option``).
 """
+
 from __future__ import annotations
 
 import math
@@ -47,6 +48,7 @@ Color4 = tuple[float, float, float, float]
 # ---------------------------------------------------------------------------
 # Formatting and validation helpers (pure Python)
 # ---------------------------------------------------------------------------
+
 
 def _num(value: float) -> str:
     """Format a float compactly for MJCF attributes."""
@@ -136,6 +138,7 @@ def _scale_color(value: Sequence[float], factor: float, name: str = "color") -> 
 # ---------------------------------------------------------------------------
 # Quality presets
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class RenderPreset:
@@ -414,6 +417,7 @@ def get_preset(name: str) -> RenderPreset:
 # ---------------------------------------------------------------------------
 # Lighting rigs
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class HeadlightSpec:
@@ -931,6 +935,7 @@ def resolve_condition(condition: str | LightingCondition) -> LightingCondition:
 # ---------------------------------------------------------------------------
 # XML fragment generators
 # ---------------------------------------------------------------------------
+
 
 def _escape_name(name: str, what: str = "name") -> str:
     """Validate a non-empty MJCF identifier/name string."""
@@ -1456,8 +1461,10 @@ def visual_xml(
     ss = int(shadowsize)
     if ss <= 0:
         raise ValueError(f"shadowsize must be > 0, got {shadowsize!r}")
-    hl = headlight if headlight is not None else HeadlightSpec(
-        active=True, ambient=(0.1, 0.1, 0.1), diffuse=(0.4, 0.4, 0.4), specular=(0.5, 0.5, 0.5)
+    hl = (
+        headlight
+        if headlight is not None
+        else HeadlightSpec(active=True, ambient=(0.1, 0.1, 0.1), diffuse=(0.4, 0.4, 0.4), specular=(0.5, 0.5, 0.5))
     )
     if isinstance(hl.active, bool):
         active_token: Any = _bool(hl.active)
@@ -1577,8 +1584,7 @@ class RoomVisualBlock:
         """All fragments concatenated with placement comments."""
         return "\n".join(
             [
-                "<!-- Place visual and asset content directly under mujoco; "
-                "place light elements inside worldbody. -->",
+                "<!-- Place visual and asset content directly under mujoco; place light elements inside worldbody. -->",
                 self.visual,
                 "<asset>",
                 self.asset,
@@ -1679,9 +1685,7 @@ def room_visual_fragments(
             + "/>"
         )
         asset_parts.append(sky)
-    asset_parts.append(
-        f"<!-- Material {ground_mat_name!r} is for ground_xml(..., material={ground_mat_name!r}). -->"
-    )
+    asset_parts.append(f"<!-- Material {ground_mat_name!r} is for ground_xml(..., material={ground_mat_name!r}). -->")
     asset_parts.append(
         ground_asset_xml(
             ground_mat_name,
@@ -1831,7 +1835,7 @@ def demo_room_mjcf(
             "<asset>",
             block.asset,
             "</asset>",
-            "<statistic center=\"%s\" extent=\"0.62\"/>" % _vec(c),
+            '<statistic center="%s" extent="0.62"/>' % _vec(c),
             "<worldbody>",
             block.lights,
             ground_xml("room_floor", half_size=(2.0, 2.0), material="room_ground"),
@@ -1852,6 +1856,7 @@ def demo_room_mjcf(
 # ---------------------------------------------------------------------------
 # Runtime application to MuJoCo models/renderers (lazy mujoco import)
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class RenderOptions:
@@ -1960,11 +1965,15 @@ def apply_preset(
         vis.map.shadowclip = float(p.shadowclip)
         vis.map.shadowscale = float(p.shadowscale)
 
-        hl = cond.headlight if cond is not None else HeadlightSpec(
-            active=p.headlight_active,
-            ambient=p.headlight_ambient,
-            diffuse=p.headlight_diffuse,
-            specular=p.headlight_specular,
+        hl = (
+            cond.headlight
+            if cond is not None
+            else HeadlightSpec(
+                active=p.headlight_active,
+                ambient=p.headlight_ambient,
+                diffuse=p.headlight_diffuse,
+                specular=p.headlight_specular,
+            )
         )
         if isinstance(hl.active, bool):
             vis.headlight.active = 1 if hl.active else 0

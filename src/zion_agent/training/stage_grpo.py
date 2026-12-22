@@ -54,18 +54,46 @@ class GRPOTrainingError(Exception):
 # Reward construction (pure/testable)
 # --------------------------------------------------------------------------- #
 
+
 def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
     """Small, non-gameable physical/process reward components."""
     trace = rollout.get("tool_trace") or []
     names = [str(t.get("name") or "") for t in trace]
-    obs_tools = {"get_image", "get_depth_map", "get_camera_intrinsics", "localize_object",
-                 "inspect_multiview", "get_robot_state", "get_robot_capabilities", "get_tcp_pose",
-                 "get_joint_positions", "probe_geometry", "get_force_telemetry", "get_effort"}
+    obs_tools = {
+        "get_image",
+        "get_depth_map",
+        "get_camera_intrinsics",
+        "localize_object",
+        "inspect_multiview",
+        "get_robot_state",
+        "get_robot_capabilities",
+        "get_tcp_pose",
+        "get_joint_positions",
+        "probe_geometry",
+        "get_force_telemetry",
+        "get_effort",
+    }
     measured = sum(1 for n in names if n in obs_tools)
-    motion = sum(1 for n in names if n in {"move_to_pose", "move_linear", "move_relative",
-                                           "move_joints", "move_to_joints", "move_joint",
-                                           "plan_trajectory", "solve_ik", "check_collision",
-                                           "grasp_object", "set_gripper", "open_gripper", "close_gripper"})
+    motion = sum(
+        1
+        for n in names
+        if n
+        in {
+            "move_to_pose",
+            "move_linear",
+            "move_relative",
+            "move_joints",
+            "move_to_joints",
+            "move_joint",
+            "plan_trajectory",
+            "solve_ik",
+            "check_collision",
+            "grasp_object",
+            "set_gripper",
+            "open_gripper",
+            "close_gripper",
+        }
+    )
     # Reward useful measurement/planning coverage only when paired with bounded action count.
     measurement = min(1.0, measured / 3.0) if names else 0.0
     efficiency = 1.0 if 1 <= len(trace) <= 24 else (0.5 if 25 <= len(trace) <= 40 else 0.0)
@@ -75,14 +103,41 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
             valid += 1
     validity = valid / max(1, len(trace)) if trace else 0.0
     # Verification must happen after the last motion/grasp call.
-    last_motion = max([i for i, n in enumerate(names) if n in {
-        "move_to_pose", "move_linear", "move_relative", "move_joints", "move_to_joints",
-        "grasp_object", "set_gripper", "open_gripper", "close_gripper"}], default=-1)
+    last_motion = max(
+        [
+            i
+            for i, n in enumerate(names)
+            if n
+            in {
+                "move_to_pose",
+                "move_linear",
+                "move_relative",
+                "move_joints",
+                "move_to_joints",
+                "grasp_object",
+                "set_gripper",
+                "open_gripper",
+                "close_gripper",
+            }
+        ],
+        default=-1,
+    )
     post_verify = 0.0
     if last_motion >= 0:
-        after = names[last_motion + 1:]
-        if any(n in {"get_image", "inspect_multiview", "verify_grasp", "get_robot_state",
-                     "get_force_telemetry", "assess_grip_stability", "get_tcp_pose"} for n in after):
+        after = names[last_motion + 1 :]
+        if any(
+            n
+            in {
+                "get_image",
+                "inspect_multiview",
+                "verify_grasp",
+                "get_robot_state",
+                "get_force_telemetry",
+                "assess_grip_stability",
+                "get_tcp_pose",
+            }
+            for n in after
+        ):
             post_verify = 1.0
     elif names:
         post_verify = 1.0 if any(n in obs_tools for n in names) else 0.0
@@ -107,9 +162,13 @@ def compute_stage2_reward(
 ) -> dict[str, Any]:
     """Combine verifier-backed rewards with bounded process rewards."""
     base = compute_grpo_rewards(
-        tool_trace=tool_trace, session_record=session_record,
-        verification=verification, telemetry=telemetry,
-        thinking_text=thinking_text, label=label, weights=weights,
+        tool_trace=tool_trace,
+        session_record=session_record,
+        verification=verification,
+        telemetry=telemetry,
+        thinking_text=thinking_text,
+        label=label,
+        weights=weights,
     )
     rollout_proxy = {"tool_trace": tool_trace or []}
     proc = _process_reward_components(rollout_proxy)
@@ -137,6 +196,7 @@ def compute_stage2_reward(
 # Rollout collection
 # --------------------------------------------------------------------------- #
 
+
 def _prompt_messages(reset_info: dict[str, Any]) -> list[dict[str, Any]]:
     user_text = ""
     for m in reset_info.get("messages") or []:
@@ -151,8 +211,15 @@ def _prompt_messages(reset_info: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _generate_text(loaded: LoadedQwen35, prompt_text: str, *, max_new_tokens: int,
-                   temperature: float, top_p: float, seed: int | None = None) -> tuple[str, list[int], list[int]]:
+def _generate_text(
+    loaded: LoadedQwen35,
+    prompt_text: str,
+    *,
+    max_new_tokens: int,
+    temperature: float,
+    top_p: float,
+    seed: int | None = None,
+) -> tuple[str, list[int], list[int]]:
     import torch
 
     tok = loaded.tokenizer
@@ -179,20 +246,29 @@ def _generate_text(loaded: LoadedQwen35, prompt_text: str, *, max_new_tokens: in
         kwargs.update(do_sample=False)
     with generation_mode(model), torch.no_grad():
         gen = model.generate(input_ids=input_ids, attention_mask=attention, **kwargs)
-    new_ids = gen[0, input_ids.shape[1]:].tolist()
+    new_ids = gen[0, input_ids.shape[1] :].tolist()
     text = tok.decode(new_ids, skip_special_tokens=True).strip()
     return text, input_ids[0].tolist(), new_ids
 
 
 def _render_with_budget(
-    messages: list[dict[str, Any]], tok: Any, tools: list[dict[str, Any]], *,
-    max_prompt_tokens: int, enable_thinking: bool,
+    messages: list[dict[str, Any]],
+    tok: Any,
+    tools: list[dict[str, Any]],
+    *,
+    max_prompt_tokens: int,
+    enable_thinking: bool,
 ) -> tuple[str, list[int], list[dict[str, Any]]]:
     """Render a GRPO prompt, trimming oldest completed turns to fit the budget."""
+
     def render(msgs: list[dict[str, Any]]) -> tuple[str, list[int]]:
         text, _ = render_qwen35_chat(
-            msgs, tok, tools=tools, add_generation_prompt=True,
-            enable_thinking=bool(enable_thinking), include_images=False,
+            msgs,
+            tok,
+            tools=tools,
+            add_generation_prompt=True,
+            enable_thinking=bool(enable_thinking),
+            include_images=False,
         )
         return text, tok(text, add_special_tokens=False)["input_ids"]
 
@@ -202,8 +278,7 @@ def _render_with_budget(
     if len(messages) <= 2:
         raise GRPOTrainingError(
             "prompt_too_long",
-            f"Base prompt length {len(ids)} exceeds max_prompt_tokens={max_prompt_tokens}; "
-            "raise max_prompt_tokens.",
+            f"Base prompt length {len(ids)} exceeds max_prompt_tokens={max_prompt_tokens}; raise max_prompt_tokens.",
         )
     head = messages[:2]
     tail = messages[2:]
@@ -225,8 +300,7 @@ def _render_with_budget(
             return prompt_text, ids, trimmed
     raise GRPOTrainingError(
         "prompt_too_long",
-        f"Prompt still exceeds max_prompt_tokens={max_prompt_tokens} after trimming turns; "
-        "raise max_prompt_tokens.",
+        f"Prompt still exceeds max_prompt_tokens={max_prompt_tokens} after trimming turns; raise max_prompt_tokens.",
     )
 
 
@@ -257,9 +331,13 @@ def collect_grpo_rollout(
     compare different problems.
     """
     reset = env.reset(
-        task_id=task_id, robot_model=robot_model, seed=int(seed),
-        language=language, variation_index=variation_index,
-        randomize_objects=randomize_objects, randomization_m=randomization_m,
+        task_id=task_id,
+        robot_model=robot_model,
+        seed=int(seed),
+        language=language,
+        variation_index=variation_index,
+        randomize_objects=randomize_objects,
+        randomization_m=randomization_m,
     )
     messages = _prompt_messages(reset)
     tools = policy_tools(reset["tools"])
@@ -270,45 +348,75 @@ def collect_grpo_rollout(
     tok = loaded.tokenizer
     for turn in range(max(1, int(max_turns))):
         prompt_text, prompt_ids, messages = _render_with_budget(
-            messages, tok, tools, max_prompt_tokens=max_prompt_tokens,
+            messages,
+            tok,
+            tools,
+            max_prompt_tokens=max_prompt_tokens,
             enable_thinking=bool(enable_thinking),
         )
         text, prompt_ids2, completion_ids = _generate_text(
-            loaded, prompt_text, max_new_tokens=max_new_tokens,
-            temperature=temperature, top_p=top_p, seed=derive_seed(sampling_seed, "turn", turn),
+            loaded,
+            prompt_text,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            top_p=top_p,
+            seed=derive_seed(sampling_seed, "turn", turn),
         )
         generated_texts.append(text)
-        segments.append({
-            "turn": turn, "prompt_text": prompt_text, "completion_text": text,
-            "prompt_ids": prompt_ids2, "completion_ids": completion_ids,
-        })
+        segments.append(
+            {
+                "turn": turn,
+                "prompt_text": prompt_text,
+                "completion_text": text,
+                "prompt_ids": prompt_ids2,
+                "completion_ids": completion_ids,
+            }
+        )
         calls, parse_errors = parse_qwen35_tool_calls_with_errors(text)
         if not calls:
             break
         normalized_calls = []
         for i, c in enumerate(calls):
-            normalized_calls.append({
-                "id": f"g{turn}_{i}", "name": c["name"], "arguments": c["arguments"],
-            })
+            normalized_calls.append(
+                {
+                    "id": f"g{turn}_{i}",
+                    "name": c["name"],
+                    "arguments": c["arguments"],
+                }
+            )
         assistant_text = text
         step_out = env.step(normalized_calls, assistant_text=assistant_text)
         results = step_out.get("results") or []
-        messages.append({
-            "role": "assistant", "content": assistant_text,
-            "tool_calls": normalized_calls,
-        })
+        messages.append(
+            {
+                "role": "assistant",
+                "content": assistant_text,
+                "tool_calls": normalized_calls,
+            }
+        )
         for i, c in enumerate(normalized_calls):
-            res = results[i] if i < len(results) else {"ok": False, "error": {"code": "missing_result"}}
+            res: dict[str, Any] = results[i] if i < len(results) else {"ok": False, "error": {"code": "missing_result"}}
             ok = bool(res.get("ok")) if "ok" in res else bool((res.get("error") or {}).get("code") in (None, ""))
             err = res.get("error")
-            tool_trace.append({
-                "name": c["name"], "arguments": c["arguments"], "ok": ok, "error": err,
-                "result": res, "parse_error": "",
-            })
+            tool_trace.append(
+                {
+                    "name": c["name"],
+                    "arguments": c["arguments"],
+                    "ok": ok,
+                    "error": err,
+                    "result": res,
+                    "parse_error": "",
+                }
+            )
             content = compact_tool_result(json.dumps(res, ensure_ascii=False, default=str), max_chars=450)
-            messages.append({
-                "role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": content,
-            })
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": c["id"],
+                    "name": c["name"],
+                    "content": content,
+                }
+            )
             total_calls += 1
         # A tool error from the environment is useful context; stop if too many calls.
         if total_calls >= 32:
@@ -317,21 +425,33 @@ def collect_grpo_rollout(
     verification = verification_bundle.get("verification") or {}
     telemetry = verification_bundle.get("telemetry") or {}
     reward = compute_stage2_reward(
-        verification=verification, telemetry=telemetry, tool_trace=tool_trace,
-        thinking_text=" ".join(generated_texts), label="one_shot", weights=reward_weights,
+        verification=verification,
+        telemetry=telemetry,
+        tool_trace=tool_trace,
+        thinking_text=" ".join(generated_texts),
+        label="one_shot",
+        weights=reward_weights,
     )
     return {
-        "task_id": task_id, "robot_model": robot_model, "language": language,
-        "variant_id": reset.get("variant_id"), "seed": int(seed),
-        "segments": segments, "tool_trace": tool_trace,
-        "verification": verification, "verification_bundle": {
+        "task_id": task_id,
+        "robot_model": robot_model,
+        "language": language,
+        "variant_id": reset.get("variant_id"),
+        "seed": int(seed),
+        "segments": segments,
+        "tool_trace": tool_trace,
+        "verification": verification,
+        "verification_bundle": {
             "outcome": verification_bundle.get("outcome"),
             "verified": verification_bundle.get("verified"),
             "success": verification_bundle.get("success"),
             "classification": verification_bundle.get("classification"),
         },
-        "telemetry": telemetry, "reward": reward["total"], "reward_components": reward["rewards"],
-        "reward_details": reward["details"], "completion": "\n".join(generated_texts),
+        "telemetry": telemetry,
+        "reward": reward["total"],
+        "reward_components": reward["rewards"],
+        "reward_details": reward["details"],
+        "completion": "\n".join(generated_texts),
         "tool_call_count": total_calls,
     }
 
@@ -340,8 +460,10 @@ def collect_grpo_rollout(
 # Token log-probability / KL helpers
 # --------------------------------------------------------------------------- #
 
-def _forward_logprobs(model: Any, input_ids: Any, completion_len: int, *,
-                      temperature: float = 1.0, requires_grad: bool = False) -> tuple[Any, Any]:
+
+def _forward_logprobs(
+    model: Any, input_ids: Any, completion_len: int, *, temperature: float = 1.0, requires_grad: bool = False
+) -> tuple[Any, Any]:
     """Return per-token completion logprobs and entropy of the sampling distribution."""
     import torch
 
@@ -382,13 +504,16 @@ def _segment_tensors(loaded: LoadedQwen35, segment: dict[str, Any], device: Any)
     return torch.tensor([ids], dtype=torch.long, device=device), len(completion_ids)
 
 
-def _recompute_logprobs(loaded: LoadedQwen35, segments: list[dict[str, Any]],
-                        *, temperature: float = 1.0, requires_grad: bool = False) -> list[dict[str, Any]]:
+def _recompute_logprobs(
+    loaded: LoadedQwen35, segments: list[dict[str, Any]], *, temperature: float = 1.0, requires_grad: bool = False
+) -> list[dict[str, Any]]:
     device = next(loaded.model.parameters()).device
     out = []
     for seg in segments:
         ids, clen = _segment_tensors(loaded, seg, device)
-        token_lp, entropy = _forward_logprobs(loaded.model, ids, clen, temperature=temperature, requires_grad=requires_grad)
+        token_lp, entropy = _forward_logprobs(
+            loaded.model, ids, clen, temperature=temperature, requires_grad=requires_grad
+        )
         out.append({"ids": ids, "clen": clen, "logp": token_lp, "entropy": entropy})
     return out
 
@@ -402,10 +527,15 @@ class GRPOTrainer(StageTrainer):
 
     stage = "grpo"
 
-    def __init__(self, config: GRPOConfig | dict[str, Any], *,
-                 model_loader: Callable[..., LoadedQwen35] | None = None,
-                 env_factory: Callable[..., ToolTaskEnvironment] | None = None,
-                 sam: SegmentationProvider | None = None, **shared: Any):
+    def __init__(
+        self,
+        config: GRPOConfig | dict[str, Any],
+        *,
+        model_loader: Callable[..., LoadedQwen35] | None = None,
+        env_factory: Callable[..., ToolTaskEnvironment] | None = None,
+        sam: SegmentationProvider | None = None,
+        **shared: Any,
+    ):
         super().__init__(config if isinstance(config, GRPOConfig) else GRPOConfig(**config), **shared)
         self.model_loader = model_loader or load_qwen35_model
         self.env_factory = env_factory
@@ -425,14 +555,22 @@ class GRPOTrainer(StageTrainer):
         if self.env_factory is not None:
             return self.env_factory(variation_store=variation_store)
         return ToolTaskEnvironment(
-            self.config.tasks[0], robot_model=self.config.robots[0],
-            variation_store=variation_store, data_dir=self.output_dir / "env",
-            render_width=self.config.render_width, render_height=self.config.render_height,
+            self.config.tasks[0],
+            robot_model=self.config.robots[0],
+            variation_store=variation_store,
+            data_dir=self.output_dir / "env",
+            render_width=self.config.render_width,
+            render_height=self.config.render_height,
             sam=self.sam,
         )
 
-    def _grpo_update(self, rollouts: list[dict[str, Any]], collator: Qwen35LossMaskedCollator,
-                     replay_samples: list[dict[str, Any]], step_idx: int) -> dict[str, Any]:
+    def _grpo_update(
+        self,
+        rollouts: list[dict[str, Any]],
+        collator: Qwen35LossMaskedCollator,
+        replay_samples: list[dict[str, Any]],
+        step_idx: int,
+    ) -> dict[str, Any]:
         import torch
 
         model = self.loaded.model
@@ -446,14 +584,17 @@ class GRPOTrainer(StageTrainer):
         if not all_segments:
             return {"skipped": True, "reason": "no_generated_tokens", "loss": 0.0, "kl": 0.0, "entropy": 0.0}
         # Old policy log-probs (collection policy).
-        old = _recompute_logprobs(self.loaded, [x["segment"] for x in all_segments], temperature=self.config.temperature)
+        old = _recompute_logprobs(
+            self.loaded, [x["segment"] for x in all_segments], temperature=self.config.temperature
+        )
         ref_logp: list[Any] | None = None
         if self.reference is not None and self.config.kl_coef > 0:
             live = self.reference.swap_in()
             try:
                 with torch.no_grad():
-                    ref_vals = _recompute_logprobs(self.loaded, [x["segment"] for x in all_segments],
-                                                   temperature=self.config.temperature)
+                    ref_vals = _recompute_logprobs(
+                        self.loaded, [x["segment"] for x in all_segments], temperature=self.config.temperature
+                    )
                     ref_logp = [v["logp"].detach().clone() for v in ref_vals]
             finally:
                 self.reference.swap_out(live)
@@ -476,7 +617,8 @@ class GRPOTrainer(StageTrainer):
                 adv = float(item["advantage"])
                 ids, clen = _segment_tensors(self.loaded, seg, device)
                 token_lp, entropy = _forward_logprobs(
-                    model, ids, clen, temperature=self.config.temperature, requires_grad=True)
+                    model, ids, clen, temperature=self.config.temperature, requires_grad=True
+                )
                 old_lp = old[i]["logp"].detach().to(device)
                 log_ratio = (token_lp - old_lp).clamp(-20.0, 20.0)
                 ratio = log_ratio.exp()
@@ -498,8 +640,12 @@ class GRPOTrainer(StageTrainer):
                 total_kl += float(kl_val.detach().cpu().item())
                 total_ent += float(ent_val.detach().cpu().item())
                 total_ratio += float(ratio.mean().detach().cpu().item())
-            if epoch == 0 and replay_samples and self.config.replay_weight > 0 and (
-                    step_idx % max(1, int(self.config.replay_every)) == 0):
+            if (
+                epoch == 0
+                and replay_samples
+                and self.config.replay_weight > 0
+                and (step_idx % max(1, int(self.config.replay_every)) == 0)
+            ):
                 replay_loss_val = self._add_replay_gradient(collator, replay_samples[step_idx % len(replay_samples)])
             norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
             grad_norm = max(grad_norm, float(norm))
@@ -523,19 +669,25 @@ class GRPOTrainer(StageTrainer):
         from .stage_sft import _forward_loss
 
         device = next(self.loaded.model.parameters()).device
-        batch = {k: (v.to(device) if hasattr(v, "to") else v)
-                 for k, v in collator([sample]).items() if k != "_unlocated"}
+        batch = {
+            k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
+        }
         loss, _, _ = _forward_loss(self.loaded.model, batch)
         if not torch.isfinite(loss):
             raise GRPOTrainingError("replay_failed", "Stage-1 replay loss is not finite.")
         (self.config.replay_weight * loss).backward()
         return float(loss.detach())
 
-    def fit(self, *, model_id: str = "Qwen/Qwen3.5-0.8B", revision: str | None = None,
-            variation_store: PromptVariationStore | None = None,
-            replay_samples: list[dict[str, Any]] | None = None,
-            existing_adapter_state: dict[str, Any] | None = None,
-            local_files_only: bool = False) -> dict[str, Any]:
+    def fit(
+        self,
+        *,
+        model_id: str = "Qwen/Qwen3.5-0.8B",
+        revision: str | None = None,
+        variation_store: PromptVariationStore | None = None,
+        replay_samples: list[dict[str, Any]] | None = None,
+        existing_adapter_state: dict[str, Any] | None = None,
+        local_files_only: bool = False,
+    ) -> dict[str, Any]:
         import torch
 
         if not self.config.tasks:
@@ -544,13 +696,20 @@ class GRPOTrainer(StageTrainer):
             raise GRPOTrainingError("invalid_group_size", "GRPO group_size must be >= 2 for group advantages.")
         seed = int(self.config.seed)
         self.loaded = self.model_loader(
-            model_id, revision,
-            adapter_mode="lora", quantization="none",
+            model_id,
+            revision,
+            adapter_mode="lora",
+            quantization="none",
             # No dropout: it would change the probability ratios between identical weights.
-            lora_rank=self.config.lora_rank, lora_alpha=self.config.lora_alpha, lora_dropout=0.0,
+            lora_rank=self.config.lora_rank,
+            lora_alpha=self.config.lora_alpha,
+            lora_dropout=0.0,
             include_vision=self.config.include_vision,
-            train_linear_attention=self.config.train_linear_attention, dtype="auto", local_files_only=bool(local_files_only),
-            gradient_checkpointing=True, lora_seed=derive_seed(seed, "adapter_init"),
+            train_linear_attention=self.config.train_linear_attention,
+            dtype="auto",
+            local_files_only=bool(local_files_only),
+            gradient_checkpointing=True,
+            lora_seed=derive_seed(seed, "adapter_init"),
             existing_adapter_state=existing_adapter_state,
         )
         seed_torch(seed, "grpo")
@@ -559,14 +718,19 @@ class GRPOTrainer(StageTrainer):
         params = trainable_parameters(model)
         if not params:
             raise GRPOTrainingError("no_trainable_parameters", "Loaded model has no trainable LoRA parameters.")
-        self._optimizer = torch.optim.AdamW(params, lr=float(self.config.learning_rate),
-                                           weight_decay=float(self.config.weight_decay), betas=(0.9, 0.95))
+        self._optimizer = torch.optim.AdamW(
+            params, lr=float(self.config.learning_rate), weight_decay=float(self.config.weight_decay), betas=(0.9, 0.95)
+        )
         if self.config.kl_coef > 0:
             self.reference = ReferenceAdapter(model)
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
-        collator = Qwen35LossMaskedCollator(self.loaded.processor, tokenizer=self.loaded.tokenizer,
-                                            max_length=self.config.replay_max_length, include_images=False)
+        collator = Qwen35LossMaskedCollator(
+            self.loaded.processor,
+            tokenizer=self.loaded.tokenizer,
+            max_length=self.config.replay_max_length,
+            include_images=False,
+        )
         env = self._make_env(variation_store)
         replay = list(replay_samples or [])
         rewards_hist: list[float] = []
@@ -586,12 +750,19 @@ class GRPOTrainer(StageTrainer):
                 rollouts: list[dict[str, Any]] = []
                 for g in range(int(self.config.group_size)):
                     rollout = collect_grpo_rollout(
-                        env, self.loaded, task_id=task_id, robot_model=robot,
-                        seed=scene_seed, sampling_seed=derive_seed(seed, "grpo", step_idx, "sample", g),
-                        language=language, variation_index=step_idx,
-                        max_turns=self.config.max_turns, max_new_tokens=self.config.max_new_tokens,
+                        env,
+                        self.loaded,
+                        task_id=task_id,
+                        robot_model=robot,
+                        seed=scene_seed,
+                        sampling_seed=derive_seed(seed, "grpo", step_idx, "sample", g),
+                        language=language,
+                        variation_index=step_idx,
+                        max_turns=self.config.max_turns,
+                        max_new_tokens=self.config.max_new_tokens,
                         max_prompt_tokens=self.config.max_prompt_tokens,
-                        temperature=self.config.temperature, top_p=self.config.top_p,
+                        temperature=self.config.temperature,
+                        top_p=self.config.top_p,
                         enable_thinking=self.config.enable_thinking,
                         randomize_objects=self.config.randomize_objects,
                         randomization_m=self.config.randomization_m,
@@ -615,28 +786,44 @@ class GRPOTrainer(StageTrainer):
                 grad_hist.append(float(update.get("grad_norm", 0.0)))
                 lr_hist.append(float(self.config.learning_rate))
                 entry = {
-                    "step": step_idx, "task": task_id, "robot": robot, "language": language,
-                    "mean_reward": round(mean_r, 4), "max_reward": round(max(vals), 4),
-                    "min_reward": round(min(vals), 4), "reward_std": round(std_r, 4),
-                    "success_rate": round(sum(1 for r in rollouts if (r.get("verification_bundle") or {}).get("success")) / len(rollouts), 4),
+                    "step": step_idx,
+                    "task": task_id,
+                    "robot": robot,
+                    "language": language,
+                    "mean_reward": round(mean_r, 4),
+                    "max_reward": round(max(vals), 4),
+                    "min_reward": round(min(vals), 4),
+                    "reward_std": round(std_r, 4),
+                    "success_rate": round(
+                        sum(1 for r in rollouts if (r.get("verification_bundle") or {}).get("success")) / len(rollouts),
+                        4,
+                    ),
                     "update": update,
                     "elapsed_s": round(time.time() - started, 2),
                 }
                 self.history.append(entry)
                 if step_idx % max(1, int(self.config.log_every)) == 0:
-                    print(f"[GRPO] step {step_idx}/{self.config.max_steps} task={task_id} "
-                          f"reward={mean_r:.3f} kl={update.get('kl', 0):.4f} ent={update.get('entropy', 0):.3f}")
+                    print(
+                        f"[GRPO] step {step_idx}/{self.config.max_steps} task={task_id} "
+                        f"reward={mean_r:.3f} kl={update.get('kl', 0):.4f} ent={update.get('entropy', 0):.3f}"
+                    )
                 hacking = detect_reward_hacking(rollouts)
                 if hacking.get("reward_hacking_detected"):
                     entry["reward_hacking"] = hacking
                 if self.eval_cases and step_idx % max(1, int(self.config.eval_every)) == 0:
                     metrics = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
                     metrics["training_stability"] = training_stability_metrics(
-                        losses=losses_hist, kl_values=kl_hist, entropy_values=entropy_hist,
-                        reward_values=rewards_hist, grad_norms=grad_hist, lr_values=lr_hist)
+                        losses=losses_hist,
+                        kl_values=kl_hist,
+                        entropy_values=entropy_hist,
+                        reward_values=rewards_hist,
+                        grad_norms=grad_hist,
+                        lr_values=lr_hist,
+                    )
                     metrics["reward_hacking"] = hacking
-                    self._apply_gate(entry, metrics, float(metrics.get("overall_accuracy", 0.0)),
-                                     kl=float(update.get("kl", 0.0)))
+                    self._apply_gate(
+                        entry, metrics, float(metrics.get("overall_accuracy", 0.0)), kl=float(update.get("kl", 0.0))
+                    )
                 if step_idx % max(1, int(self.config.save_every)) == 0 and step_idx < int(self.config.max_steps):
                     self._save_checkpoint()
         finally:
@@ -653,8 +840,13 @@ class GRPOTrainer(StageTrainer):
             "best_metric": self.best_metric,
             "final_checkpoint": str(final_ckpt),
             "stability": training_stability_metrics(
-                losses=losses_hist, kl_values=kl_hist, entropy_values=entropy_hist,
-                reward_values=rewards_hist, grad_norms=grad_hist, lr_values=lr_hist),
+                losses=losses_hist,
+                kl_values=kl_hist,
+                entropy_values=entropy_hist,
+                reward_values=rewards_hist,
+                grad_norms=grad_hist,
+                lr_values=lr_hist,
+            ),
             "history": self.history,
             "elapsed_s": round(time.time() - started, 2),
         }

@@ -36,8 +36,9 @@ def test_manual_pov_grasp_cube_with_verified_lift(gt_app):
     app.testing.execute_tool(sid, "reset_simulation", {})
     app.testing.execute_tool(sid, "move_ready", {"duration_s": 0.3})
     app.testing.execute_tool(sid, "set_gripper", {"open_percent": 100.0, "duration_s": 0.2})
-    loc = app.testing.execute_tool(sid, "localize_object", {
-        "camera": "overhead", "prompts": ["red cube"], "max_masks": 2})
+    loc = app.testing.execute_tool(
+        sid, "localize_object", {"camera": "overhead", "prompts": ["red cube"], "max_masks": 2}
+    )
     assert loc["ok"] and loc["data"]["instances"], loc
     inst = max(loc["data"]["instances"], key=lambda i: i.get("score", 0.0))
     spatial = inst.get("spatial") or {}
@@ -64,12 +65,12 @@ def test_manual_pov_grasp_cube_with_verified_lift(gt_app):
                 break
     assert approached, "IK/approach failed for all candidate grasp orientations"
     expected_w = (inst.get("grasp_suggestion") or {}).get("expected_width_m", 0.04)
-    grasp = app.testing.execute_tool(sid, "grasp_object", {
-        "expected_width_m": float(expected_w), "target_force_n": 4.0, "timeout_s": 5.0})
+    grasp = app.testing.execute_tool(
+        sid, "grasp_object", {"expected_width_m": float(expected_w), "target_force_n": 4.0, "timeout_s": 5.0}
+    )
     assert grasp["ok"] and grasp["data"]["ok"] is True
     assert grasp["data"].get("confirmed") is False and grasp["data"].get("awaiting_verification") is True
-    ver = app.testing.execute_tool(sid, "verify_grasp", {
-        "object_prompt": "red cube", "lift_m": 0.04, "timeout_s": 6.0})
+    ver = app.testing.execute_tool(sid, "verify_grasp", {"object_prompt": "red cube", "lift_m": 0.04, "timeout_s": 6.0})
     assert ver["ok"]
     after = np.asarray(_obj(app, "red_cube"), dtype=float)
     lifted = float(after[2] - before[2])
@@ -89,8 +90,9 @@ def test_demonstration_vla_pick_place_is_verified_independently(gt_app):
     sid = session.session_id
     app.testing.execute_tool(sid, "reset_simulation", {})
     app.testing.execute_tool(sid, "move_ready", {"duration_s": 0.3})
-    r = app.testing.execute_tool(sid, "wam_act", {
-        "task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 30.0})
+    r = app.testing.execute_tool(
+        sid, "wam_act", {"task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 30.0}
+    )
     assert r["ok"] and r["data"]["state"] == "succeeded"
     assert r["data"]["needs_verification"] is True
     assert "NOT verified" in r["data"]["message"] or "verification" in r["data"]["message"].lower()
@@ -107,34 +109,64 @@ def test_autonomous_evaluation_success_dataset_review_and_export(gt_app, tmp_pat
         in_bin = 0.405 <= x <= 0.535 and 0.135 <= y <= 0.305 and 0.118 <= z <= 0.22
         trace = (ctx.session_record or {}).get("tool_calls") or []
         called_act = any(t.get("name") == "wam_act" and t.get("ok") for t in trace)
-        return {"outcome": "success" if (in_bin and called_act) else "failure", "verified": True,
-                "checks": [{"id": "cube_in_bin", "description": "red cube in green bin (ground truth)",
-                            "passed": in_bin, "evidence": {"position_m": [x, y, z]}},
-                           {"id": "vla_delegated", "description": "wam_act tool executed",
-                            "passed": called_act}]}
+        return {
+            "outcome": "success" if (in_bin and called_act) else "failure",
+            "verified": True,
+            "checks": [
+                {
+                    "id": "cube_in_bin",
+                    "description": "red cube in green bin (ground truth)",
+                    "passed": in_bin,
+                    "evidence": {"position_m": [x, y, z]},
+                },
+                {"id": "vla_delegated", "description": "wam_act tool executed", "passed": called_act},
+            ],
+        }
 
-    register_scenario(ScenarioDefinition(
-        id=scenario_id, name="Campaign pick and place", description="place red cube in bin",
-        objective="Pick up the red cube and place it in the green bin; verify the result.",
-        category="campaign", scene="pick_place", criteria=[
-            {"id": "cube_in_bin", "description": "red cube inside green bin"},
-            {"id": "vla_delegated", "description": "delegation tool executed"}],
-        verifier=verifier,
-    ), replace=True)
+    register_scenario(
+        ScenarioDefinition(
+            id=scenario_id,
+            name="Campaign pick and place",
+            description="place red cube in bin",
+            objective="Pick up the red cube and place it in the green bin; verify the result.",
+            category="campaign",
+            scene="pick_place",
+            criteria=[
+                {"id": "cube_in_bin", "description": "red cube inside green bin"},
+                {"id": "vla_delegated", "description": "delegation tool executed"},
+            ],
+            verifier=verifier,
+        ),
+        replace=True,
+    )
     try:
-        provider = MockLLMProvider([
-            {"tool_calls": [{"id": "v1", "name": "wam_act", "arguments": {
-                "task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 30.0}}]},
-            {"text": "Pick-and-place completed; independently verify the cube is in the bin."},
-        ])
+        provider = MockLLMProvider(
+            [
+                {
+                    "tool_calls": [
+                        {
+                            "id": "v1",
+                            "name": "wam_act",
+                            "arguments": {
+                                "task": "pick up the red cube and place it in the green bin",
+                                "wait": True,
+                                "timeout_s": 30.0,
+                            },
+                        }
+                    ]
+                },
+                {"text": "Pick-and-place completed; independently verify the cube is in the bin."},
+            ]
+        )
         rec = app.testing.evaluate_scenario(scenario_id, provider=provider, max_iterations=4)
         assert rec["classification"] == "success"
         assert rec["verification"]["verified"] is True and rec["verification"]["outcome"] == "success"
         sample = [s for s in app.testing.dataset.list_samples() if s["session_id"] == rec["session_id"]][0]
         assert sample["confirmation_status"] == "confirmed_successful"
         assert sample["suitable_for_training"] is False
-        reviewed = app.testing.dataset.review(sample["id"], reviewer="campaign_reviewer", decision="approve",
-                                              notes="verified in simulation")
+        reviewed = app.testing.dataset.review(
+            sample["id"], reviewer="campaign_reviewer", decision="approve", notes="verified in simulation"
+        )
         assert reviewed["suitable_for_training"] is True
         out = app.testing.export_dataset(tmp_path / "campaign_export")
         assert out["qwen_sft"]["rows"] == 1

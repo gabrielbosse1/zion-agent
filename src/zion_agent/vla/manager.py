@@ -87,8 +87,12 @@ class MockVLABackend(VLABackend):
 
     def status(self) -> VLAStatus:
         return VLAStatus(
-            backend=self.name, kind=self.kind, is_smolvla=False, available=self.available,
-            loaded=self._loaded, reason="mock backend" if self.available else "mock backend unavailable",
+            backend=self.name,
+            kind=self.kind,
+            is_smolvla=False,
+            available=self.available,
+            loaded=self._loaded,
+            reason="mock backend" if self.available else "mock backend unavailable",
             model_id=self.model_id,
         )
 
@@ -165,14 +169,21 @@ class VLAManager:
             return DemonstrationVLABackend(self._ctx)
         if name == "remote":
             return RemoteSmolVLABackend(
-                cfg.remote_url, checkpoint=cfg.checkpoint, timeout_s=cfg.remote_timeout_s,
-                control_fps=cfg.control_fps, context_provider=self._ctx,
+                cfg.remote_url,
+                checkpoint=cfg.checkpoint,
+                timeout_s=cfg.remote_timeout_s,
+                control_fps=cfg.control_fps,
+                context_provider=self._ctx,
             )
         if name == "local":
             return LocalSmolVLABackend(
-                cfg.checkpoint, device=cfg.device, control_fps=cfg.control_fps,
-                required_free_ram_mb=cfg.required_free_ram_mb, allow_low_memory=cfg.allow_low_memory,
-                monitor=self.monitor, context_provider=self._ctx,
+                cfg.checkpoint,
+                device=cfg.device,
+                control_fps=cfg.control_fps,
+                required_free_ram_mb=cfg.required_free_ram_mb,
+                allow_low_memory=cfg.allow_low_memory,
+                monitor=self.monitor,
+                context_provider=self._ctx,
             )
         if name == "mock":
             return MockVLABackend()
@@ -204,14 +215,26 @@ class VLAManager:
     def status(self) -> dict[str, Any]:
         """Status of the active backend plus running execution info."""
         if self._backend is None:
-            st = VLAStatus(backend="none", kind="none", is_smolvla=False, available=False, loaded=False,
-                           reason="VLA delegation is disabled (backend='none').")
+            st = VLAStatus(
+                backend="none",
+                kind="none",
+                is_smolvla=False,
+                available=False,
+                loaded=False,
+                reason="VLA delegation is disabled (backend='none').",
+            )
         else:
             try:
                 st = self._backend.status()
             except Exception as exc:  # pragma: no cover
-                st = VLAStatus(backend=self.cfg.backend, kind="error", is_smolvla=False, available=False,
-                               loaded=False, reason=f"status failed: {exc}")
+                st = VLAStatus(
+                    backend=self.cfg.backend,
+                    kind="error",
+                    is_smolvla=False,
+                    available=False,
+                    loaded=False,
+                    reason=f"status failed: {exc}",
+                )
         d = st.to_dict()
         d["configured_backend"] = self.cfg.backend
         with self._lock:
@@ -255,8 +278,14 @@ class VLAManager:
             req = task
             req.requested_by = req.requested_by or origin
         else:
-            req = VLARequest(task=task, cameras=cameras, timeout_s=timeout_s, max_steps=max_steps,
-                             options=dict(options or {}), requested_by=origin)
+            req = VLARequest(
+                task=task,
+                cameras=cameras,
+                timeout_s=timeout_s,
+                max_steps=max_steps,
+                options=dict(options or {}),
+                requested_by=origin,
+            )
         req.task = (req.task or "").strip()
         if not req.task:
             raise VLAError("invalid_arguments", "task must be a non-empty natural-language instruction.")
@@ -265,8 +294,11 @@ class VLAManager:
             if backend is None:
                 raise VLAError("unavailable", "VLA delegation is disabled (backend='none').")
             if self._active_id is not None:
-                raise VLAError("busy", f"VLA execution {self._active_id} is still running.",
-                               {"running_execution_id": self._active_id})
+                raise VLAError(
+                    "busy",
+                    f"VLA execution {self._active_id} is still running.",
+                    {"running_execution_id": self._active_id},
+                )
             st = backend.status()
             if not st.available:
                 raise VLAError("unavailable", f"VLA backend {backend.name!r} is not available: {st.reason}")
@@ -278,9 +310,15 @@ class VLAManager:
                 raise VLAError("invalid_arguments", "max_steps must be between 1 and 10000.")
             exec_id = "vla_" + uuid.uuid4().hex[:10]
             execution = VLAExecution(
-                id=exec_id, task=req.task, backend=backend.name, backend_kind=backend.kind,
-                is_smolvla=bool(backend.is_smolvla), state="queued", timeout_s=eff_timeout,
-                max_steps=eff_steps, request=req.to_dict(),
+                id=exec_id,
+                task=req.task,
+                backend=backend.name,
+                backend_kind=backend.kind,
+                is_smolvla=bool(backend.is_smolvla),
+                state="queued",
+                timeout_s=eff_timeout,
+                max_steps=eff_steps,
+                request=req.to_dict(),
             )
             hooks = VLAHooks(execution, time.monotonic() + eff_timeout)
             self._executions[exec_id] = execution
@@ -292,14 +330,24 @@ class VLAManager:
             self._hooks[exec_id] = hooks
             self._active_id = exec_id
             self._cond.notify_all()
-        self._emit("vla.started", {
-            "execution_id": exec_id, "task": req.task, "backend": backend.name,
-            "backend_kind": backend.kind, "is_smolvla": bool(backend.is_smolvla),
-            "timeout_s": eff_timeout, "max_steps": eff_steps, "requested_by": req.requested_by,
-        })
+        self._emit(
+            "vla.started",
+            {
+                "execution_id": exec_id,
+                "task": req.task,
+                "backend": backend.name,
+                "backend_kind": backend.kind,
+                "is_smolvla": bool(backend.is_smolvla),
+                "timeout_s": eff_timeout,
+                "max_steps": eff_steps,
+                "requested_by": req.requested_by,
+            },
+        )
         thread = threading.Thread(
-            target=self._worker, args=(execution, req, hooks, backend),
-            name=f"vla-{exec_id}", daemon=True,
+            target=self._worker,
+            args=(execution, req, hooks, backend),
+            name=f"vla-{exec_id}",
+            daemon=True,
         )
         with self._lock:
             self._threads[exec_id] = thread
@@ -328,7 +376,11 @@ class VLAManager:
                 error = {"code": "execution_failed", "message": message}
         except VLAStop as stop:
             state = "cancelled" if stop.reason == "cancelled" else "timed_out"
-            message = "Execution was cancelled." if state == "cancelled" else f"Execution exceeded its {execution.timeout_s:g} s timeout."
+            message = (
+                "Execution was cancelled."
+                if state == "cancelled"
+                else f"Execution exceeded its {execution.timeout_s:g} s timeout."
+            )
             error = {"code": state, "message": message}
         except VLAError as exc:
             state = "timed_out" if exc.code == "timeout" else "failed"
@@ -364,24 +416,41 @@ class VLAManager:
                 self._threads.pop(execution.id, None)
                 snapshot = execution.to_dict(include_steps=False)
             event_kind = {
-                "succeeded": "vla.finished", "failed": "vla.failed",
-                "timed_out": "vla.timed_out", "cancelled": "vla.cancelled",
+                "succeeded": "vla.finished",
+                "failed": "vla.failed",
+                "timed_out": "vla.timed_out",
+                "cancelled": "vla.cancelled",
             }[state]
-            self._emit(event_kind, {
-                "execution_id": execution.id, "task": execution.task, "state": state,
-                "backend": execution.backend, "backend_kind": execution.backend_kind,
-                "is_smolvla": execution.is_smolvla, "needs_verification": execution.needs_verification,
-                "message": execution.message, "error": error, "result": {k: v for k, v in result.items() if not isinstance(v, (bytes, bytearray))},
-                "warnings": warnings, "duration_s": snapshot["duration_s"], "steps": len(execution.steps),
-            })
+            self._emit(
+                event_kind,
+                {
+                    "execution_id": execution.id,
+                    "task": execution.task,
+                    "state": state,
+                    "backend": execution.backend,
+                    "backend_kind": execution.backend_kind,
+                    "is_smolvla": execution.is_smolvla,
+                    "needs_verification": execution.needs_verification,
+                    "message": execution.message,
+                    "error": error,
+                    "result": {k: v for k, v in result.items() if not isinstance(v, (bytes, bytearray))},
+                    "warnings": warnings,
+                    "duration_s": snapshot["duration_s"],
+                    "steps": len(execution.steps),
+                },
+            )
             if state == "succeeded":
-                self._emit("vla.verification_required", {
-                    "execution_id": execution.id, "task": execution.task,
-                    "instruction": (
-                        "The VLA execution finished. Capture fresh observations and verify that the "
-                        "objective was actually achieved before marking any task complete."
-                    ),
-                })
+                self._emit(
+                    "vla.verification_required",
+                    {
+                        "execution_id": execution.id,
+                        "task": execution.task,
+                        "instruction": (
+                            "The VLA execution finished. Capture fresh observations and verify that the "
+                            "objective was actually achieved before marking any task complete."
+                        ),
+                    },
+                )
             with self._lock:
                 self._cond.notify_all()
 
@@ -390,14 +459,15 @@ class VLAManager:
         with self._lock:
             ex = self._executions.get(execution_id)
             if ex is None:
-                raise VLAError("not_found", f"VLA execution {execution_id!r} does not exist.",
-                               {"known": list(self._executions)})
+                raise VLAError(
+                    "not_found", f"VLA execution {execution_id!r} does not exist.", {"known": list(self._executions)}
+                )
             return ex.to_dict()
 
     def list_executions(self, limit: int = 10) -> list[dict[str, Any]]:
         """Most recent executions (newest first, without step lists)."""
         with self._lock:
-            ids = list(self._order)[-max(1, int(limit)):]
+            ids = list(self._order)[-max(1, int(limit)) :]
             return [self._executions[i].to_dict(include_steps=False) for i in reversed(ids) if i in self._executions]
 
     def wait(self, execution_id: str, timeout_s: float | None = None) -> dict[str, Any]:

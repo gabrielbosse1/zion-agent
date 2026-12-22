@@ -63,47 +63,63 @@ class ObservationInspector:
         obs_id = str(payload.get("observation_id") or f"obs_{len(self._order)}_{int(time.time() * 1000)}")
         data = copy.deepcopy(payload.get("result_data") or {})
         tool = str(payload.get("tool") or "")
-        camera = (data.get("camera") or data.get("camera_name") or payload.get("camera") or "")
+        camera = data.get("camera") or data.get("camera_name") or payload.get("camera") or ""
         ts = data.get("ts") or data.get("timestamp") or payload.get("ts") or time.time()
         original_path = _first_existing(
-            data.get("saved_path"), data.get("source_image_path"),
+            data.get("saved_path"),
+            data.get("source_image_path"),
             payload.get("path") if payload.get("kind") == "camera_image" else None,
         )
         overlay_path = _first_existing(data.get("overlay_path"))
         depth_path = _first_existing(data.get("npy_path"))
         images = [
-            {"role": "original_rgb", "path": original_path, "exists": bool(original_path and Path(original_path).exists()),
-             "source": "tool_result", "note": "Original image saved by the tool/observation."},
-            {"role": "annotated_overlay", "path": overlay_path,
-             "exists": bool(overlay_path and Path(overlay_path).exists()),
-             "source": "tool_result", "note": "Overlay image saved by the tool if available."},
+            {
+                "role": "original_rgb",
+                "path": original_path,
+                "exists": bool(original_path and Path(original_path).exists()),
+                "source": "tool_result",
+                "note": "Original image saved by the tool/observation.",
+            },
+            {
+                "role": "annotated_overlay",
+                "path": overlay_path,
+                "exists": bool(overlay_path and Path(overlay_path).exists()),
+                "source": "tool_result",
+                "note": "Overlay image saved by the tool if available.",
+            },
         ]
         # If this payload only references one image path (e.g. camera image), reflect it.
         if not original_path and payload.get("path"):
             original_path = str(payload["path"])
-            images[0] = {"role": "original_rgb", "path": original_path,
-                         "exists": Path(original_path).exists(), "source": "tool_result",
-                         "note": "Original image saved by the tool."}
+            images[0] = {
+                "role": "original_rgb",
+                "path": original_path,
+                "exists": Path(original_path).exists(),
+                "source": "tool_result",
+                "note": "Original image saved by the tool.",
+            }
         depth_info = self._depth_info(data, depth_path)
         instances = data.get("instances") if isinstance(data.get("instances"), list) else []
         masks: list[dict[str, Any]] = []
         for idx, inst in enumerate(instances):
             if not isinstance(inst, dict):
                 continue
-            masks.append({
-                "mask_index": idx,
-                "id": inst.get("id", idx),
-                "label": inst.get("label"),
-                "score": inst.get("score"),
-                "bbox_xyxy": inst.get("bbox_xyxy"),
-                "area_px": inst.get("area_px"),
-                "centroid_px": inst.get("centroid_px"),
-                "mask_rle": inst.get("mask_rle"),
-                "mask_rle_available": isinstance(inst.get("mask_rle"), dict),
-                "spatial": inst.get("spatial"),
-                "zip": inst.get("zip"),
-                "source": "exact tool result",
-            })
+            masks.append(
+                {
+                    "mask_index": idx,
+                    "id": inst.get("id", idx),
+                    "label": inst.get("label"),
+                    "score": inst.get("score"),
+                    "bbox_xyxy": inst.get("bbox_xyxy"),
+                    "area_px": inst.get("area_px"),
+                    "centroid_px": inst.get("centroid_px"),
+                    "mask_rle": inst.get("mask_rle"),
+                    "mask_rle_available": isinstance(inst.get("mask_rle"), dict),
+                    "spatial": inst.get("spatial"),
+                    "zip": inst.get("zip"),
+                    "source": "exact tool result",
+                }
+            )
         record = {
             "observation_id": obs_id,
             "session_id": session_id,
@@ -132,13 +148,17 @@ class ObservationInspector:
                 "request_id": data.get("request_id"),
                 "note": data.get("note"),
                 "instance_count": len(instances),
-            } if (instances or tool in ("localize_object", "get_segmentation_overlay", "get_perception_status")) else None,
+            }
+            if (instances or tool in ("localize_object", "get_segmentation_overlay", "get_perception_status"))
+            else None,
             "masks": masks,
             "metadata": {
                 "intrinsics": data.get("intrinsics") or data.get("rgb_intrinsics"),
                 "depth_intrinsics": data.get("depth_intrinsics"),
                 "camera_pose": data.get("camera_pose"),
-                "resolution": ([data.get("width"), data.get("height")] if data.get("width") else data.get("depth_resolution")),
+                "resolution": (
+                    [data.get("width"), data.get("height")] if data.get("width") else data.get("depth_resolution")
+                ),
                 "units": data.get("units"),
                 "frame_convention": data.get("frame_convention"),
                 "rgb_aligned": data.get("rgb_aligned"),
@@ -170,12 +190,22 @@ class ObservationInspector:
                 if not isinstance(ref, dict):
                     continue
                 obs_id = f"obs_{sid}_{tr.get('id', '')}_{i}"
-                out.append(self.register(sid, {
-                    "observation_id": obs_id, "session_id": sid, "tool": tr.get("name"),
-                    "kind": ref.get("kind", "image"), "path": ref.get("path"),
-                    "caption": ref.get("caption", ""), "turn_index": tr.get("turn_index"),
-                    "result_data": data, "arguments": tr.get("arguments"),
-                }))
+                out.append(
+                    self.register(
+                        sid,
+                        {
+                            "observation_id": obs_id,
+                            "session_id": sid,
+                            "tool": tr.get("name"),
+                            "kind": ref.get("kind", "image"),
+                            "path": ref.get("path"),
+                            "caption": ref.get("caption", ""),
+                            "turn_index": tr.get("turn_index"),
+                            "result_data": data,
+                            "arguments": tr.get("arguments"),
+                        },
+                    )
+                )
         return out
 
     def _depth_info(self, data: dict[str, Any], depth_path: str | None) -> dict[str, Any]:
@@ -187,8 +217,12 @@ class ObservationInspector:
                 stats = _depth_stats(arr)
                 resolution = [int(arr.shape[1]), int(arr.shape[0])]
             except Exception as exc:  # pragma: no cover - corrupt/missing file
-                return {"available": False, "reason": f"depth file unreadable: {exc}",
-                        "path": depth_path, "units": data.get("units") or "metres"}
+                return {
+                    "available": False,
+                    "reason": f"depth file unreadable: {exc}",
+                    "path": depth_path,
+                    "units": data.get("units") or "metres",
+                }
             return {
                 "available": True,
                 "derived_available": True,
@@ -212,8 +246,10 @@ class ObservationInspector:
                 "available": False,
                 "depth_map_available": False,
                 "spatial_depth_available": True,
-                "reason": ("This tool returned depth-derived statistics/spatial geometry but did not save a "
-                           "depth map array; no depth image is fabricated. Call get_depth_map to capture the map."),
+                "reason": (
+                    "This tool returned depth-derived statistics/spatial geometry but did not save a "
+                    "depth map array; no depth image is fabricated. Call get_depth_map to capture the map."
+                ),
                 "units": data.get("units") or "metres",
                 "stats": stats,
                 "depth_m": data.get("depth_m"),
@@ -222,8 +258,10 @@ class ObservationInspector:
         return {
             "available": False,
             "depth_map_available": False,
-            "reason": ("No depth map or depth-derived spatial data was returned by this tool result; "
-                       "no depth image is fabricated."),
+            "reason": (
+                "No depth map or depth-derived spatial data was returned by this tool result; "
+                "no depth image is fabricated."
+            ),
             "units": "metres (when available)",
         }
 
@@ -231,8 +269,14 @@ class ObservationInspector:
     # Queries
     # ------------------------------------------------------------------ #
 
-    def list(self, session_id: str | None = None, *, camera: str | None = None,
-             tool: str | None = None, include_raw: bool = False) -> list[dict[str, Any]]:
+    def list(
+        self,
+        session_id: str | None = None,
+        *,
+        camera: str | None = None,
+        tool: str | None = None,
+        include_raw: bool = False,
+    ) -> list[dict[str, Any]]:
         """List observations (timeline order), optionally filtered by session/camera/tool."""
         with self._lock:
             recs = [self._records[oid] for oid in self._order if oid in self._records]
@@ -245,9 +289,13 @@ class ObservationInspector:
             if tool is not None and r.get("tool") != tool:
                 continue
             item = {
-                "observation_id": r["observation_id"], "session_id": r["session_id"],
-                "tool": r["tool"], "kind": r["kind"], "camera": r["camera"],
-                "timestamp": r["timestamp"], "caption": r["caption"],
+                "observation_id": r["observation_id"],
+                "session_id": r["session_id"],
+                "tool": r["tool"],
+                "kind": r["kind"],
+                "camera": r["camera"],
+                "timestamp": r["timestamp"],
+                "caption": r["caption"],
                 "original_image_path": r["original_image_path"],
                 "overlay_path": r["overlay_path"],
                 "sim_generation": r.get("sim_generation"),
@@ -299,9 +347,9 @@ class ObservationInspector:
     # Asset encoding
     # ------------------------------------------------------------------ #
 
-    def asset_bytes(self, observation_id: str, kind: str, *,
-                    mask_index: int | None = None,
-                    selected_masks: list[int] | None = None) -> tuple[bytes, str, dict[str, Any]]:
+    def asset_bytes(
+        self, observation_id: str, kind: str, *, mask_index: int | None = None, selected_masks: list[int] | None = None
+    ) -> tuple[bytes, str, dict[str, Any]]:
         """Return ``(bytes, media_type, metadata)`` for an inspection asset.
 
         Kinds: ``original``, ``overlay``, ``mask`` (needs mask_index),
@@ -314,15 +362,17 @@ class ObservationInspector:
         if kind == "original":
             p = rec.get("original_image_path")
             if not p or not Path(p).exists():
-                raise ObservationError("unavailable", "Original image is not available for this observation.",
-                                       {"path": p})
+                raise ObservationError(
+                    "unavailable", "Original image is not available for this observation.", {"path": p}
+                )
             meta.update({"source": "exact stored tool image", "path": p})
             return Path(p).read_bytes(), _media_type(p), meta
         if kind == "overlay":
             p = rec.get("overlay_path")
             if not p or not Path(p).exists():
-                raise ObservationError("unavailable", "No annotated overlay image was saved for this observation.",
-                                       {"path": p})
+                raise ObservationError(
+                    "unavailable", "No annotated overlay image was saved for this observation.", {"path": p}
+                )
             meta.update({"source": "exact overlay saved by the tool", "path": p})
             return Path(p).read_bytes(), _media_type(p), meta
         if kind == "depth_npy":
@@ -336,17 +386,21 @@ class ObservationInspector:
             if not p or not Path(p).exists():
                 raise ObservationError("unavailable", rec.get("depth", {}).get("reason") or "No depth map saved.")
             arr = np.load(p, allow_pickle=False).astype(np.float32)
-            from ..perception.overlay import depth_to_preview
             from PIL import Image
+
+            from ..perception.overlay import depth_to_preview
 
             preview = depth_to_preview(arr)
             buf = io.BytesIO()
             Image.fromarray(preview, mode="RGB").save(buf, format="PNG")
-            meta.update({
-                "source": "derived colour preview of the saved metric depth array",
-                "units": "metres", "stats": _depth_stats(arr),
-                "note": "Preview only; the exact metric array is available via kind=depth_npy.",
-            })
+            meta.update(
+                {
+                    "source": "derived colour preview of the saved metric depth array",
+                    "units": "metres",
+                    "stats": _depth_stats(arr),
+                    "note": "Preview only; the exact metric array is available via kind=depth_npy.",
+                }
+            )
             return buf.getvalue(), "image/png", meta
         if kind == "mask":
             if mask_index is None:
@@ -365,11 +419,14 @@ class ObservationInspector:
 
             buf = io.BytesIO()
             Image.fromarray(merged, mode="RGB").save(buf, format="PNG")
-            meta.update({
-                "source": "derived composite of the original image and selected mask (no standalone B&W mask)",
-                "mask": _mask_public(masks[int(mask_index)]), "width": int(merged.shape[1]),
-                "height": int(merged.shape[0]),
-            })
+            meta.update(
+                {
+                    "source": "derived composite of the original image and selected mask (no standalone B&W mask)",
+                    "mask": _mask_public(masks[int(mask_index)]),
+                    "width": int(merged.shape[1]),
+                    "height": int(merged.shape[0]),
+                }
+            )
             return buf.getvalue(), "image/png", meta
         if kind == "combined":
             src = _load_image(rec.get("original_image_path"))
@@ -385,13 +442,19 @@ class ObservationInspector:
 
             buf = io.BytesIO()
             Image.fromarray(merged, mode="RGB").save(buf, format="PNG")
-            meta.update({
-                "source": "derived composite of the original image and selected exact recorded masks",
-                "selected_masks": idxs, "renderer": "zion_agent.testing.observations",
-            })
+            meta.update(
+                {
+                    "source": "derived composite of the original image and selected exact recorded masks",
+                    "selected_masks": idxs,
+                    "renderer": "zion_agent.testing.observations",
+                }
+            )
             return buf.getvalue(), "image/png", meta
-        raise ObservationError("invalid_arguments", f"Unknown asset kind {kind!r}.",
-                               {"valid": ["original", "overlay", "depth", "depth_npy", "mask", "combined"]})
+        raise ObservationError(
+            "invalid_arguments",
+            f"Unknown asset kind {kind!r}.",
+            {"valid": ["original", "overlay", "depth", "depth_npy", "mask", "combined"]},
+        )
 
     def pointcloud(self, observation_id: str, *, max_points: int = 5000, stride: int = 1) -> dict[str, Any]:
         """Deproject saved metric depth to world points when intrinsics/pose exist.
@@ -402,16 +465,25 @@ class ObservationInspector:
         rec = self.get(observation_id)
         depth_info = rec.get("depth") or {}
         p = depth_info.get("path")
-        intr = (depth_info.get("intrinsics") or rec.get("metadata", {}).get("intrinsics")
-                or rec.get("metadata", {}).get("depth_intrinsics"))
+        intr = (
+            depth_info.get("intrinsics")
+            or rec.get("metadata", {}).get("intrinsics")
+            or rec.get("metadata", {}).get("depth_intrinsics")
+        )
         pose = depth_info.get("camera_pose") or rec.get("metadata", {}).get("camera_pose")
         if not p or not Path(p).exists():
-            return {"available": False, "reason": depth_info.get("reason") or "depth map not recorded",
-                    "observation_id": observation_id}
+            return {
+                "available": False,
+                "reason": depth_info.get("reason") or "depth map not recorded",
+                "observation_id": observation_id,
+            }
         if not intr:
-            return {"available": False, "reason": "depth intrinsics were not recorded with this observation; "
-                                                  "call get_camera_intrinsics/get_depth_map when capturing.",
-                    "observation_id": observation_id}
+            return {
+                "available": False,
+                "reason": "depth intrinsics were not recorded with this observation; "
+                "call get_camera_intrinsics/get_depth_map when capturing.",
+                "observation_id": observation_id,
+            }
         d = np.load(p, allow_pickle=False).astype(np.float32)
         hd, wd = d.shape
         intr = dict(intr)
@@ -493,8 +565,14 @@ def _depth_stats(arr: np.ndarray) -> dict[str, Any]:
     valid = np.isfinite(d) & (d > 0)
     n = int(valid.sum())
     if n == 0:
-        return {"valid_fraction": 0.0, "min_m": None, "max_m": None, "median_m": None,
-                "valid_pixels": 0, "total_pixels": int(d.size)}
+        return {
+            "valid_fraction": 0.0,
+            "min_m": None,
+            "max_m": None,
+            "median_m": None,
+            "valid_pixels": 0,
+            "total_pixels": int(d.size),
+        }
     vals = d[valid]
     return {
         "valid_fraction": round(float(n) / float(max(1, d.size)), 4),
@@ -530,8 +608,9 @@ def _load_image(path: str | None) -> np.ndarray | None:
 
 
 def _composite_masks(src: np.ndarray, masks: list[dict[str, Any]], idxs: list[int]) -> np.ndarray:
-    from ..perception.overlay import PALETTE
     from PIL import Image
+
+    from ..perception.overlay import PALETTE
 
     out = np.ascontiguousarray(src, dtype=np.float32).copy()
     h, w = out.shape[:2]

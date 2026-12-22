@@ -16,15 +16,19 @@ def test_observer_render_method_is_free_camera_and_not_a_tool():
 
     engine = MuJoCoEngine("connector", width=160, height=120)
     try:
-        rgb1, depth = engine.render_observer(width=160, height=120, depth=True,
-                                             lookat=(0.4, 0.0, 0.15), distance=0.7, azimuth=140.0, elevation=-25.0)
-        rgb2, _ = engine.render_observer(width=160, height=120, lookat=(0.4, 0.0, 0.15),
-                                         distance=0.7, azimuth=220.0, elevation=-25.0)
+        rgb1, depth = engine.render_observer(
+            width=160, height=120, depth=True, lookat=(0.4, 0.0, 0.15), distance=0.7, azimuth=140.0, elevation=-25.0
+        )
+        rgb2, _ = engine.render_observer(
+            width=160, height=120, lookat=(0.4, 0.0, 0.15), distance=0.7, azimuth=220.0, elevation=-25.0
+        )
         assert rgb1.shape == (120, 160, 3) and rgb1.dtype == np.uint8
         assert depth is not None and depth.shape == (120, 160) and float(np.nanmin(depth)) > 0.0
         assert not np.array_equal(rgb1, rgb2)
         # Observer camera rendering is human/debug only: no tool exposes it.
-        names = [t.name for t in __import__("zion_agent.tools", fromlist=["register_builtin_tools"]).ToolRegistry().list()]
+        names = [
+            t.name for t in __import__("zion_agent.tools", fromlist=["register_builtin_tools"]).ToolRegistry().list()
+        ]
         assert not any("observer" in n or "visualizer" in n for n in names)
     finally:
         engine.close()

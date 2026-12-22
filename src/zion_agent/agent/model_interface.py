@@ -84,7 +84,9 @@ def build_system_prompt_now(harness: Any, *, env: dict[str, Any] | None = None) 
     return build_system_prompt(ctx_text, robot_capabilities_summary=robot_summary)
 
 
-def build_initial_user_message(harness: Any, objective: str, *, include_environment: bool = True) -> tuple[str, dict[str, Any] | None]:
+def build_initial_user_message(
+    harness: Any, objective: str, *, include_environment: bool = True
+) -> tuple[str, dict[str, Any] | None]:
     """Return ``(user_text, environment_snapshot_or_None)`` for a fresh task."""
     env = harness.environment_snapshot() if include_environment else None
     return build_observation_message(objective, env), env
@@ -95,14 +97,17 @@ def build_model_observation_text(objective: str, environment: dict[str, Any] | N
     return build_observation_message(objective, sanitize_model_payload(environment) if environment else None)
 
 
-def build_request_messages(harness: Any, objective: str, history: list[LLMMessage], *,
-                           env: dict[str, Any] | None = None) -> list[LLMMessage]:
+def build_request_messages(
+    harness: Any, objective: str, history: list[LLMMessage], *, env: dict[str, Any] | None = None
+) -> list[LLMMessage]:
     """Assemble the exact ``LLMMessage`` list sent to a provider for one turn."""
     system_prompt = build_system_prompt_now(harness, env=env)
     first_user = next((m for m in history if m.role == "user"), None)
     user_text = first_user.content if first_user is not None else build_observation_message(objective, env)
-    messages: list[LLMMessage] = [LLMMessage(role="system", content=system_prompt),
-                                  LLMMessage(role="user", content=user_text)]
+    messages: list[LLMMessage] = [
+        LLMMessage(role="system", content=system_prompt),
+        LLMMessage(role="user", content=user_text),
+    ]
     # Preserve any images attached to the first user message (normally none).
     if first_user is not None and first_user.images:
         messages[1].images = list(first_user.images)
@@ -115,7 +120,9 @@ def build_request_messages(harness: Any, objective: str, history: list[LLMMessag
     return messages
 
 
-def execute_model_tool_call(harness: Any, tool_ctx: ToolContext, call: LLMToolCall) -> tuple[ToolResult, dict[str, Any]]:
+def execute_model_tool_call(
+    harness: Any, tool_ctx: ToolContext, call: LLMToolCall
+) -> tuple[ToolResult, dict[str, Any]]:
     """Execute one model-requested tool call through the production registry.
 
     Returns:
@@ -129,17 +136,25 @@ def execute_model_tool_call(harness: Any, tool_ctx: ToolContext, call: LLMToolCa
         err = {"code": "invalid_arguments", "message": call.parse_error}
         res = ToolResult(ok=False, tool=call.name, data={}, error=err)
         trace = {
-            "id": call.id, "name": call.name, "arguments": {},
+            "id": call.id,
+            "name": call.name,
+            "arguments": {},
             "raw_arguments": raw_arguments,
-            "ok": False, "error": err, "duration_ms": 0.0,
+            "ok": False,
+            "error": err,
+            "duration_ms": 0.0,
             "parse_error": call.parse_error,
         }
         return res, trace
     res = harness.tool_registry.execute(call.name, call.arguments, tool_ctx)
     trace = {
-        "id": call.id, "name": call.name, "arguments": call.arguments,
+        "id": call.id,
+        "name": call.name,
+        "arguments": call.arguments,
         "raw_arguments": getattr(call, "raw_arguments", None),
-        "ok": res.ok, "error": res.error, "duration_ms": res.duration_ms,
+        "ok": res.ok,
+        "error": res.error,
+        "duration_ms": res.duration_ms,
         "result": res.to_dict(),
     }
     return res, trace
@@ -154,8 +169,9 @@ def result_to_tool_message(name: str, call_id: str, result: ToolResult) -> LLMMe
     from ..events import json_dumps
     from ..sim2real import sanitize_tool_result_dict
 
-    return LLMMessage(role="tool", content=json_dumps(sanitize_tool_result_dict(result.to_dict())),
-                      tool_call_id=call_id, name=name)
+    return LLMMessage(
+        role="tool", content=json_dumps(sanitize_tool_result_dict(result.to_dict())), tool_call_id=call_id, name=name
+    )
 
 
 def call_from_dict(raw: dict[str, Any] | LLMToolCall, index: int = 0) -> LLMToolCall:
@@ -176,7 +192,11 @@ def call_from_dict(raw: dict[str, Any] | LLMToolCall, index: int = 0) -> LLMTool
         args = {}
     if not isinstance(args, dict):
         # Mark as parse error rather than coercing silently.
-        return LLMToolCall(id=cid, name=norm_name, arguments={},
-                           raw_arguments=json.dumps(args, default=str),
-                           parse_error="Tool arguments must be a JSON object.")
+        return LLMToolCall(
+            id=cid,
+            name=norm_name,
+            arguments={},
+            raw_arguments=json.dumps(args, default=str),
+            parse_error="Tool arguments must be a JSON object.",
+        )
     return LLMToolCall(id=cid, name=norm_name, arguments=args, raw_arguments=args)

@@ -39,10 +39,13 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-
 VALID_CONFIRMATION = {
-    "confirmed_successful", "successful_with_recovery", "partially_successful",
-    "failed", "unsafe", "inconclusive",
+    "confirmed_successful",
+    "successful_with_recovery",
+    "partially_successful",
+    "failed",
+    "unsafe",
+    "inconclusive",
 }
 
 
@@ -146,13 +149,20 @@ class TrainingDataset:
         messages = [_strip_image_data_for_dataset(m) for m in (session_record.get("messages") or [])]
         tool_trace = []
         for tr in session_record.get("tool_calls") or []:
-            tool_trace.append({
-                "turn_index": tr.get("turn_index"), "id": tr.get("id"), "name": tr.get("name"),
-                "arguments": tr.get("arguments"), "ok": tr.get("ok"), "error": tr.get("error"),
-                "duration_ms": tr.get("duration_ms"), "result_ok": (tr.get("result") or {}).get("ok"),
-                "result_data_exact": (tr.get("result") or {}).get("data"),
-                "parse_error": tr.get("parse_error"),
-            })
+            tool_trace.append(
+                {
+                    "turn_index": tr.get("turn_index"),
+                    "id": tr.get("id"),
+                    "name": tr.get("name"),
+                    "arguments": tr.get("arguments"),
+                    "ok": tr.get("ok"),
+                    "error": tr.get("error"),
+                    "duration_ms": tr.get("duration_ms"),
+                    "result_ok": (tr.get("result") or {}).get("ok"),
+                    "result_data_exact": (tr.get("result") or {}).get("data"),
+                    "parse_error": tr.get("parse_error"),
+                }
+            )
         versions = dict(session_record.get("tool_schema_version") or {})
         if scenario and scenario.get("fingerprint"):
             versions["scenario_fingerprint"] = scenario["fingerprint"]
@@ -174,8 +184,9 @@ class TrainingDataset:
             add_label("unsafe")
         if confirmation == "inconclusive":
             add_label("inconclusive")
-        if any(p.get("source_code") or p.get("code") or p.get("tool") in ("execute_python", "run_script")
-               for p in policies):
+        if any(
+            p.get("source_code") or p.get("code") or p.get("tool") in ("execute_python", "run_script") for p in policies
+        ):
             add_label("contains_code_policy")
         if media:
             add_label("multimodal")
@@ -196,8 +207,8 @@ class TrainingDataset:
             "suitable_for_training": False,
             "versions": versions,
             "tools": session_record.get("tools") or [],
-            "system_prompts": session_record.get("system_prompts") or (
-                [session_record["system_prompt"]] if session_record.get("system_prompt") else []),
+            "system_prompts": session_record.get("system_prompts")
+            or ([session_record["system_prompt"]] if session_record.get("system_prompt") else []),
             "messages": messages,
             "tool_calls": tool_trace,
             "code_policies": policies,
@@ -233,15 +244,31 @@ class TrainingDataset:
                 "INSERT INTO samples (id, source_key, created_at, session_id, run_id, objective, "
                 "confirmation_status, review_status, suitable_for_training, payload) "
                 "VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (sample_id, source_key, now, session_id, run_id, str(session_record.get("objective", "")),
-                 confirmation, "unreviewed", 0, json.dumps(payload, default=str)),
+                (
+                    sample_id,
+                    source_key,
+                    now,
+                    session_id,
+                    run_id,
+                    str(session_record.get("objective", "")),
+                    confirmation,
+                    "unreviewed",
+                    0,
+                    json.dumps(payload, default=str),
+                ),
             )
             self._conn.commit()
-        self._emit("dataset.sample_added", {
-            "sample_id": sample_id, "confirmation_status": confirmation,
-            "suitable_for_training": False, "review_status": "unreviewed",
-            "media_count": len(media), "objective": str(session_record.get("objective", ""))[:200],
-        })
+        self._emit(
+            "dataset.sample_added",
+            {
+                "sample_id": sample_id,
+                "confirmation_status": confirmation,
+                "suitable_for_training": False,
+                "review_status": "unreviewed",
+                "media_count": len(media),
+                "objective": str(session_record.get("objective", ""))[:200],
+            },
+        )
         return self.get_sample(sample_id) or payload
 
     def add_from_evaluation(self, record: dict[str, Any]) -> dict[str, Any] | None:
@@ -262,15 +289,23 @@ class TrainingDataset:
             extra=extra,
         )
 
-    def _confirmation_status(self, session_record: dict[str, Any], verification: dict[str, Any],
-                             classification: str | None) -> str:
+    def _confirmation_status(
+        self, session_record: dict[str, Any], verification: dict[str, Any], classification: str | None
+    ) -> str:
         outcome = str((verification or {}).get("outcome") or "").lower()
         verified = bool((verification or {}).get("verified"))
         trace = session_record.get("tool_calls") or []
         safety_block = any(
-            not tr.get("ok") and str(((tr.get("error") or {}).get("code") or ""))
-            in {"unsafe_motion", "estop_latched", "emergency_stop_latched", "safety_violation",
-                "collision", "collision_detected"}
+            not tr.get("ok")
+            and str(((tr.get("error") or {}).get("code") or ""))
+            in {
+                "unsafe_motion",
+                "estop_latched",
+                "emergency_stop_latched",
+                "safety_violation",
+                "collision",
+                "collision_detected",
+            }
             for tr in trace
         )
         if classification == "safety_refusal" or safety_block and outcome != "success":
@@ -296,8 +331,12 @@ class TrainingDataset:
             if not isinstance(data, dict):
                 continue
             candidates: list[tuple[str, str]] = []
-            for key, kind in (("saved_path", "original_image"), ("source_image_path", "original_image"),
-                              ("overlay_path", "segmentation_overlay"), ("npy_path", "depth_map")):
+            for key, kind in (
+                ("saved_path", "original_image"),
+                ("source_image_path", "original_image"),
+                ("overlay_path", "segmentation_overlay"),
+                ("npy_path", "depth_map"),
+            ):
                 if data.get(key):
                     candidates.append((str(data[key]), kind))
             for ref in data.get("llm_images") or []:
@@ -309,8 +348,11 @@ class TrainingDataset:
                 seen.add((path, kind))
                 p = Path(path)
                 entry = {
-                    "path": path, "kind": kind, "tool": tr.get("name"),
-                    "turn_index": tr.get("turn_index"), "exists": p.exists(),
+                    "path": path,
+                    "kind": kind,
+                    "tool": tr.get("name"),
+                    "turn_index": tr.get("turn_index"),
+                    "exists": p.exists(),
                     "duplicated_in_dataset": False,
                     "reference_only": True,
                 }
@@ -329,7 +371,8 @@ class TrainingDataset:
                     entry["mask_count"] = len(data["instances"])
                     entry["instance_labels"] = [i.get("label") for i in data["instances"] if isinstance(i, dict)]
                     entry["segmentation_metadata"] = {
-                        "provider": data.get("provider"), "model_id": data.get("model_id"),
+                        "provider": data.get("provider"),
+                        "model_id": data.get("model_id"),
                         "backend_kind": data.get("backend_kind"),
                         "spatial_available": data.get("spatial_available"),
                         "depth_available": data.get("depth_available"),
@@ -346,21 +389,24 @@ class TrainingDataset:
             data = result.get("data") if isinstance(result, dict) else {}
             data = data if isinstance(data, dict) else {}
             args = tr.get("arguments") if isinstance(tr.get("arguments"), dict) else {}
-            policies.append({
-                "tool": tr.get("name"), "tool_call_id": tr.get("id"),
-                "source_code": data.get("code") or args.get("code") or "",
-                "script": data.get("script") or data.get("script_metadata"),
-                "execution_environment": data.get("execution_environment"),
-                "tool_exchanges": data.get("tool_exchanges") or [],
-                "script_config_history": data.get("script_config_history") or [],
-                "robot_state_before": data.get("robot_state_before"),
-                "robot_state_after": data.get("robot_state_after"),
-                "stdout": data.get("stdout"),
-                "result": data.get("result"),
-                "error": data.get("error") or tr.get("error"),
-                "timed_out": data.get("timed_out"),
-                "duration_ms": data.get("duration_ms"),
-            })
+            policies.append(
+                {
+                    "tool": tr.get("name"),
+                    "tool_call_id": tr.get("id"),
+                    "source_code": data.get("code") or args.get("code") or "",
+                    "script": data.get("script") or data.get("script_metadata"),
+                    "execution_environment": data.get("execution_environment"),
+                    "tool_exchanges": data.get("tool_exchanges") or [],
+                    "script_config_history": data.get("script_config_history") or [],
+                    "robot_state_before": data.get("robot_state_before"),
+                    "robot_state_after": data.get("robot_state_after"),
+                    "stdout": data.get("stdout"),
+                    "result": data.get("result"),
+                    "error": data.get("error") or tr.get("error"),
+                    "timed_out": data.get("timed_out"),
+                    "duration_ms": data.get("duration_ms"),
+                }
+            )
         return policies
 
     # ------------------------------------------------------------------ #
@@ -373,13 +419,20 @@ class TrainingDataset:
             if row is None:
                 return None
             payload = json.loads(row["payload"])
-            reviews = self._conn.execute(
-                "SELECT * FROM reviews WHERE sample_id=? ORDER BY ts", (sample_id,)).fetchall()
-        payload["review_history"] = [{
-            "id": r["id"], "ts": r["ts"], "reviewer": r["reviewer"], "decision": r["decision"],
-            "notes": r["notes"], "labels": json.loads(r["labels"]),
-            "prev_state": json.loads(r["prev_state"]), "next_state": json.loads(r["next_state"]),
-        } for r in reviews]
+            reviews = self._conn.execute("SELECT * FROM reviews WHERE sample_id=? ORDER BY ts", (sample_id,)).fetchall()
+        payload["review_history"] = [
+            {
+                "id": r["id"],
+                "ts": r["ts"],
+                "reviewer": r["reviewer"],
+                "decision": r["decision"],
+                "notes": r["notes"],
+                "labels": json.loads(r["labels"]),
+                "prev_state": json.loads(r["prev_state"]),
+                "next_state": json.loads(r["next_state"]),
+            }
+            for r in reviews
+        ]
         out = {
             **payload,
             "id": row["id"],
@@ -390,8 +443,9 @@ class TrainingDataset:
         out["excluded_from_training"] = bool(payload.get("excluded_from_training"))
         return out
 
-    def list_samples(self, *, confirmation_status: str | None = None, suitable: bool | None = None,
-                     include_payload: bool = False) -> list[dict[str, Any]]:
+    def list_samples(
+        self, *, confirmation_status: str | None = None, suitable: bool | None = None, include_payload: bool = False
+    ) -> list[dict[str, Any]]:
         clauses: list[str] = []
         params: list[Any] = []
         if confirmation_status:
@@ -402,35 +456,46 @@ class TrainingDataset:
             params.append(1 if suitable else 0)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         with self._lock:
-            rows = self._conn.execute(
-                f"SELECT * FROM samples {where} ORDER BY created_at", params).fetchall()
+            rows = self._conn.execute(f"SELECT * FROM samples {where} ORDER BY created_at", params).fetchall()
         out = []
         for r in rows:
             payload = json.loads(r["payload"])
             if include_payload:
                 out.append(self.get_sample(r["id"]) or {})
             else:
-                out.append({
-                    "id": r["id"], "created_at": r["created_at"], "session_id": r["session_id"],
-                    "run_id": r["run_id"], "objective": r["objective"],
-                    "confirmation_status": r["confirmation_status"],
-                    "review_status": r["review_status"],
-                    "suitable_for_training": bool(r["suitable_for_training"]),
-                    "quality_labels": payload.get("quality_labels") or [],
-                    "outcome": payload.get("outcome"),
-                    "media_count": len(payload.get("media_manifest") or []),
-                    "has_code_policy": bool(payload.get("code_policies")),
-                    "confirmation_evidence": {
-                        "verified": (payload.get("verification") or {}).get("verified"),
-                        "outcome": (payload.get("verification") or {}).get("outcome"),
-                        "classification": payload.get("classification"),
-                    },
-                })
+                out.append(
+                    {
+                        "id": r["id"],
+                        "created_at": r["created_at"],
+                        "session_id": r["session_id"],
+                        "run_id": r["run_id"],
+                        "objective": r["objective"],
+                        "confirmation_status": r["confirmation_status"],
+                        "review_status": r["review_status"],
+                        "suitable_for_training": bool(r["suitable_for_training"]),
+                        "quality_labels": payload.get("quality_labels") or [],
+                        "outcome": payload.get("outcome"),
+                        "media_count": len(payload.get("media_manifest") or []),
+                        "has_code_policy": bool(payload.get("code_policies")),
+                        "confirmation_evidence": {
+                            "verified": (payload.get("verification") or {}).get("verified"),
+                            "outcome": (payload.get("verification") or {}).get("outcome"),
+                            "classification": payload.get("classification"),
+                        },
+                    }
+                )
         return out
 
-    def review(self, sample_id: str, *, reviewer: str, decision: str,
-               notes: str = "", labels: list[str] | None = None,
-               corrections: dict[str, Any] | None = None) -> dict[str, Any]:
+    def review(
+        self,
+        sample_id: str,
+        *,
+        reviewer: str,
+        decision: str,
+        notes: str = "",
+        labels: list[str] | None = None,
+        corrections: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Apply human review decision: approve / reject / correct.
 
         Approving a sample that is not an independently verified success is
@@ -442,8 +507,9 @@ class TrainingDataset:
             raise TrainingDatasetError("invalid_arguments", "reviewer must not be empty.")
         decision = str(decision or "").strip().lower()
         if decision not in ("approve", "reject", "correct", "mark_reviewed"):
-            raise TrainingDatasetError("invalid_arguments",
-                                       "decision must be approve, reject, correct or mark_reviewed.")
+            raise TrainingDatasetError(
+                "invalid_arguments", "decision must be approve, reject, correct or mark_reviewed."
+            )
         with self._lock:
             sample = self.get_sample(sample_id)
             if sample is None:
@@ -455,10 +521,20 @@ class TrainingDataset:
                 "excluded_from_training": sample["excluded_from_training"],
                 "quality_labels": list(sample.get("quality_labels") or []),
             }
-            payload = {k: v for k, v in sample.items() if k not in (
-                "id", "review_history", "confirmation_status", "review_status",
-                "suitable_for_training", "excluded_from_training", "review_history",
-            )}
+            payload = {
+                k: v
+                for k, v in sample.items()
+                if k
+                not in (
+                    "id",
+                    "review_history",
+                    "confirmation_status",
+                    "review_status",
+                    "suitable_for_training",
+                    "excluded_from_training",
+                    "review_history",
+                )
+            }
             confirmation = prev["confirmation_status"]
             review_status = prev["review_status"]
             suitable = prev["suitable_for_training"]
@@ -470,7 +546,8 @@ class TrainingDataset:
                 ver = payload.get("verification") or {}
                 verified_success = (
                     confirmation in ("confirmed_successful", "successful_with_recovery")
-                    and bool(ver.get("verified")) and ver.get("outcome") == "success"
+                    and bool(ver.get("verified"))
+                    and ver.get("outcome") == "success"
                 )
                 if not verified_success:
                     raise TrainingDatasetError(
@@ -502,7 +579,8 @@ class TrainingDataset:
                     new_conf = str(new_conf)
                     if new_conf not in VALID_CONFIRMATION:
                         raise TrainingDatasetError(
-                            "invalid_arguments", f"confirmation_status must be one of {sorted(VALID_CONFIRMATION)}.")
+                            "invalid_arguments", f"confirmation_status must be one of {sorted(VALID_CONFIRMATION)}."
+                        )
                     confirmation = new_conf
                     # Correcting away from verified success cannot keep training suitability.
                     if confirmation not in ("confirmed_successful", "successful_with_recovery"):
@@ -512,7 +590,8 @@ class TrainingDataset:
                     payload["corrected_confirmation_status"] = new_conf
                 if "quality_labels" in corr and isinstance(corr["quality_labels"], list):
                     qlabels = [str(x) for x in corr["quality_labels"]] + (
-                        ["human_reviewed"] if "human_reviewed" not in corr["quality_labels"] else [])
+                        ["human_reviewed"] if "human_reviewed" not in corr["quality_labels"] else []
+                    )
                 for lab in labels or []:
                     if lab not in qlabels:
                         qlabels.append(str(lab))
@@ -535,8 +614,10 @@ class TrainingDataset:
             payload["excluded_from_training"] = excluded
             payload["quality_labels"] = qlabels
             next_state = {
-                "confirmation_status": confirmation, "review_status": review_status,
-                "suitable_for_training": suitable, "excluded_from_training": excluded,
+                "confirmation_status": confirmation,
+                "review_status": review_status,
+                "suitable_for_training": suitable,
+                "excluded_from_training": excluded,
                 "quality_labels": qlabels,
             }
             rid = "rev_" + uuid.uuid4().hex[:12]
@@ -544,22 +625,35 @@ class TrainingDataset:
             self._conn.execute(
                 "INSERT INTO reviews (id, sample_id, ts, reviewer, decision, notes, prev_state, next_state, labels) "
                 "VALUES (?,?,?,?,?,?,?,?,?)",
-                (rid, sample_id, now, reviewer, decision, str(notes or ""),
-                 json.dumps(prev, default=str), json.dumps(next_state, default=str),
-                 json.dumps(list(labels or []), default=str)),
+                (
+                    rid,
+                    sample_id,
+                    now,
+                    reviewer,
+                    decision,
+                    str(notes or ""),
+                    json.dumps(prev, default=str),
+                    json.dumps(next_state, default=str),
+                    json.dumps(list(labels or []), default=str),
+                ),
             )
             self._conn.execute(
                 "UPDATE samples SET confirmation_status=?, review_status=?, suitable_for_training=?, payload=? "
                 "WHERE id=?",
-                (confirmation, review_status, 1 if suitable else 0,
-                 json.dumps(payload, default=str), sample_id),
+                (confirmation, review_status, 1 if suitable else 0, json.dumps(payload, default=str), sample_id),
             )
             self._conn.commit()
-        self._emit("dataset.reviewed", {
-            "sample_id": sample_id, "reviewer": reviewer, "decision": decision,
-            "review_status": review_status, "suitable_for_training": suitable,
-            "confirmation_status": confirmation,
-        })
+        self._emit(
+            "dataset.reviewed",
+            {
+                "sample_id": sample_id,
+                "reviewer": reviewer,
+                "decision": decision,
+                "review_status": review_status,
+                "suitable_for_training": suitable,
+                "confirmation_status": confirmation,
+            },
+        )
         return self.get_sample(sample_id) or {}
 
     def get_reviews(self, sample_id: str) -> list[dict[str, Any]]:
@@ -630,9 +724,15 @@ class TrainingDataset:
             if ep:
                 if ep not in episode_ids:
                     episode_ids.append(ep)
-                links.append({"sample_id": s["id"], "episode_id": ep,
-                              "objective": s.get("objective"), "review_status": s.get("review_status"),
-                              "suitable_for_training": s.get("suitable_for_training")})
+                links.append(
+                    {
+                        "sample_id": s["id"],
+                        "episode_id": ep,
+                        "objective": s.get("objective"),
+                        "review_status": s.get("review_status"),
+                        "suitable_for_training": s.get("suitable_for_training"),
+                    }
+                )
         lerobot_dir = out / "lerobot"
         lerobot_result: dict[str, Any]
         if recorder is not None and episode_ids:
@@ -641,17 +741,27 @@ class TrainingDataset:
         else:
             lerobot_result = {
                 "exported": False,
-                "reason": ("No linked recorded episodes/recorder available; conversational dataset is "
-                           "exported separately via export_qwen_sft."),
+                "reason": (
+                    "No linked recorded episodes/recorder available; conversational dataset is "
+                    "exported separately via export_qwen_sft."
+                ),
                 "episode_ids": episode_ids,
                 "validated_with_lerobot_loader": False,
             }
             lerobot_dir.mkdir(parents=True, exist_ok=True)
             (lerobot_dir / "meta").mkdir(exist_ok=True)
-            (lerobot_dir / "meta" / "info.json").write_text(json.dumps({
-                "format": "zion_agent.lerobot_link.v1", "episodes": episode_ids,
-                "validated_with_lerobot_loader": False, "conversation_dataset": "../qwen_sft.jsonl",
-            }, indent=2), encoding="utf-8")
+            (lerobot_dir / "meta" / "info.json").write_text(
+                json.dumps(
+                    {
+                        "format": "zion_agent.lerobot_link.v1",
+                        "episodes": episode_ids,
+                        "validated_with_lerobot_loader": False,
+                        "conversation_dataset": "../qwen_sft.jsonl",
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
         manifest = {
             "format": "zion_agent.lerobot_compat.v1",
             "links": links,
@@ -659,7 +769,7 @@ class TrainingDataset:
             "lerobot_export": lerobot_result,
             "conversation_export": {
                 "note": "LeRobot action datasets do not capture LLM conversation/tool-use structure; "
-                        "tool-use training must use the separate conversational export.",
+                "tool-use training must use the separate conversational export.",
                 "qwen_sft_export_command": "dataset.export_qwen_sft(out_dir)",
             },
         }
@@ -685,14 +795,18 @@ class TrainingDataset:
             },
             "qwen_sft": sft,
             "lerobot": lerobot,
-            "samples": [{
-                "id": s["id"], "objective": s["objective"],
-                "confirmation_status": s["confirmation_status"],
-                "review_status": s["review_status"],
-                "suitable_for_training": s["suitable_for_training"],
-                "quality_labels": s["quality_labels"],
-                "episode_id": s.get("episode_id"),
-            } for s in samples],
+            "samples": [
+                {
+                    "id": s["id"],
+                    "objective": s["objective"],
+                    "confirmation_status": s["confirmation_status"],
+                    "review_status": s["review_status"],
+                    "suitable_for_training": s["suitable_for_training"],
+                    "quality_labels": s["quality_labels"],
+                    "episode_id": s.get("episode_id"),
+                }
+                for s in samples
+            ],
             "media_duplicated": False,
         }
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
@@ -705,23 +819,34 @@ class TrainingDataset:
             role = m.get("role")
             msg: dict[str, Any] = {"role": role, "content": m.get("content", "")}
             if m.get("tool_calls"):
-                msg["tool_calls"] = [{
-                    "id": c.get("id"), "type": "function",
-                    "function": {"name": c.get("name"),
-                                 "arguments": json.dumps(c.get("arguments", {}), ensure_ascii=False)},
-                } for c in m["tool_calls"]]
+                msg["tool_calls"] = [
+                    {
+                        "id": c.get("id"),
+                        "type": "function",
+                        "function": {
+                            "name": c.get("name"),
+                            "arguments": json.dumps(c.get("arguments", {}), ensure_ascii=False),
+                        },
+                    }
+                    for c in m["tool_calls"]
+                ]
             if m.get("tool_call_id"):
                 msg["tool_call_id"] = m["tool_call_id"]
             if m.get("name"):
                 msg["name"] = m["name"]
             if m.get("images"):
                 for im in m["images"]:
-                    images.append({
-                        "message_index": i, "media_type": im.get("media_type", "image/jpeg"),
-                        "path": im.get("path"), "kind": im.get("kind"), "caption": im.get("caption"),
-                        "linked_reference_only": True,
-                        "data_omitted_from_dataset": bool(im.get("data_omitted_for_dataset")),
-                    })
+                    images.append(
+                        {
+                            "message_index": i,
+                            "media_type": im.get("media_type", "image/jpeg"),
+                            "path": im.get("path"),
+                            "kind": im.get("kind"),
+                            "caption": im.get("caption"),
+                            "linked_reference_only": True,
+                            "data_omitted_from_dataset": bool(im.get("data_omitted_for_dataset")),
+                        }
+                    )
             messages.append(msg)
         tools = tool_schemas_from_defs(sample.get("tools") or [])
         return {
@@ -740,7 +865,8 @@ class TrainingDataset:
                 "quality_labels": sample.get("quality_labels"),
                 "review_status": sample.get("review_status"),
                 "reviewer": (sample.get("review_history") or [{}])[-1].get("reviewer")
-                if sample.get("review_history") else None,
+                if sample.get("review_history")
+                else None,
                 "verification": sample.get("verification"),
                 "outcome": sample.get("outcome"),
                 "has_code_policy": bool(sample.get("code_policies")),
@@ -753,7 +879,8 @@ class TrainingDataset:
     @staticmethod
     def _excluded_record(sample: dict[str, Any]) -> dict[str, Any]:
         return {
-            "id": sample.get("id"), "objective": sample.get("objective"),
+            "id": sample.get("id"),
+            "objective": sample.get("objective"),
             "confirmation_status": sample.get("confirmation_status"),
             "review_status": sample.get("review_status"),
             "suitable_for_training": sample.get("suitable_for_training"),
@@ -801,14 +928,16 @@ def tool_schemas_from_defs(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         if not isinstance(t, dict):
             continue
-        out.append({
-            "type": "function",
-            "function": {
-                "name": t.get("name", ""),
-                "description": t.get("description", ""),
-                "parameters": t.get("input_schema") or t.get("parameters") or {"type": "object"},
-            },
-        })
+        out.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": t.get("name", ""),
+                    "description": t.get("description", ""),
+                    "parameters": t.get("input_schema") or t.get("parameters") or {"type": "object"},
+                },
+            }
+        )
     return out
 
 

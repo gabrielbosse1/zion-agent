@@ -62,6 +62,7 @@ RELEASE_OPEN_PERCENT = 60.0
 def _debug(tag: str, **vals: Any) -> None:
     if os.environ.get("DEBUG_USB_CHARGER"):
         import sys
+
         print("USBDDBG", tag, vals, file=sys.stderr)
 
 
@@ -106,8 +107,7 @@ def _detect_charger_and_port(obs: dict[str, Any]) -> dict[str, Any] | None:
         sat = float(max(rgb) - min(rgb))
         h = float(comp.get("height_above_plane_m", 0.0))
         ext = float(comp.get("max_horizontal_extent_m", 0.0))
-        if (0.015 <= h <= 0.038 and 0.030 <= ext <= 0.090 and
-                bright >= 145.0 and sat <= 65.0):
+        if 0.015 <= h <= 0.038 and 0.030 <= ext <= 0.090 and bright >= 145.0 and sat <= 65.0:
             if charger is None or int(comp.get("cells", 0)) > int(charger.get("cells", 0)):
                 charger = comp
     if charger is None:
@@ -120,9 +120,14 @@ def _detect_charger_and_port(obs: dict[str, Any]) -> dict[str, Any] | None:
     top_z_guess = float(hi[2])
     pts = np.zeros((0, 3), dtype=float)
     if len(white):
-        keep = ((white[:, 0] >= lo[0] - 0.025) & (white[:, 0] <= hi[0] + 0.025) &
-                (white[:, 1] >= lo[1] - 0.025) & (white[:, 1] <= hi[1] + 0.025) &
-                (white[:, 2] >= top_z_guess - 0.004) & (white[:, 2] <= top_z_guess + 0.010))
+        keep = (
+            (white[:, 0] >= lo[0] - 0.025)
+            & (white[:, 0] <= hi[0] + 0.025)
+            & (white[:, 1] >= lo[1] - 0.025)
+            & (white[:, 1] <= hi[1] + 0.025)
+            & (white[:, 2] >= top_z_guess - 0.004)
+            & (white[:, 2] <= top_z_guess + 0.010)
+        )
         pts = white[keep]
     if len(pts) >= 6:
         x0, x1 = np.percentile(pts[:, 0], [5.0, 95.0])
@@ -141,8 +146,7 @@ def _detect_charger_and_port(obs: dict[str, Any]) -> dict[str, Any] | None:
     normal_xy = None
     if len(dark):
         r2 = (dark[:, 0] - center_xy[0]) ** 2 + (dark[:, 1] - center_xy[1]) ** 2
-        keep = ((r2 <= 0.060 ** 2) &
-                (dark[:, 2] >= plane + 0.006) & (dark[:, 2] <= top_z - 0.002))
+        keep = (r2 <= 0.060**2) & (dark[:, 2] >= plane + 0.006) & (dark[:, 2] <= top_z - 0.002)
         face_pts = dark[keep]
     else:
         face_pts = np.zeros((0, 3), dtype=float)
@@ -172,20 +176,35 @@ def _detect_charger_and_port(obs: dict[str, Any]) -> dict[str, Any] | None:
     n3 = np.array([normal_xy[0], normal_xy[1], 0.0], dtype=float)
     local_x = np.array([-n3[1], n3[0], 0.0], dtype=float)
     port_z = top_z - (CHARGER_TOP_Z_M - CHARGER_USBC_Z_M)
-    port_front = np.array([
-        center_xy[0] + local_x[0] * CHARGER_USBC_LOCAL_X_M + n3[0] * (-CHARGER_USBC_FRONT_Y_M),
-        center_xy[1] + local_x[1] * CHARGER_USBC_LOCAL_X_M + n3[1] * (-CHARGER_USBC_FRONT_Y_M),
-        port_z,
-    ], dtype=float)
+    port_front = np.array(
+        [
+            center_xy[0] + local_x[0] * CHARGER_USBC_LOCAL_X_M + n3[0] * (-CHARGER_USBC_FRONT_Y_M),
+            center_xy[1] + local_x[1] * CHARGER_USBC_LOCAL_X_M + n3[1] * (-CHARGER_USBC_FRONT_Y_M),
+            port_z,
+        ],
+        dtype=float,
+    )
     inward = -n3
     tangent = local_x
-    _debug("charger", center_xy=np.round(center_xy, 4).tolist(), top_z=round(top_z, 4),
-           normal=np.round(n3, 3).tolist(), port=np.round(port_front, 4).tolist(),
-           plane=round(plane, 4), face_pts=int(len(face_pts)))
+    _debug(
+        "charger",
+        center_xy=np.round(center_xy, 4).tolist(),
+        top_z=round(top_z, 4),
+        normal=np.round(n3, 3).tolist(),
+        port=np.round(port_front, 4).tolist(),
+        plane=round(plane, 4),
+        face_pts=int(len(face_pts)),
+    )
     return {
-        "plane_z": plane, "center_xy": center_xy, "top_z": top_z,
-        "normal": n3, "local_x": local_x, "port_front": port_front,
-        "port_z": port_z, "inward": inward, "tangent": tangent,
+        "plane_z": plane,
+        "center_xy": center_xy,
+        "top_z": top_z,
+        "normal": n3,
+        "local_x": local_x,
+        "port_front": port_front,
+        "port_z": port_z,
+        "inward": inward,
+        "tangent": tangent,
     }
 
 
@@ -209,9 +228,11 @@ def _detect_usb_c_plug_shell(obs: dict[str, Any], charger: dict[str, Any]) -> di
         return None
     metal = np.concatenate(pts_list, axis=0)
     # Tabletop-height metal only, outside the charger's own footprint/face.
-    keep = ((metal[:, 2] >= plane + 0.0025) & (metal[:, 2] <= plane + 0.017) &
-            ((np.abs(metal[:, 0] - center_xy[0]) >= 0.044) |
-             (np.abs(metal[:, 1] - center_xy[1]) >= 0.044)))
+    keep = (
+        (metal[:, 2] >= plane + 0.0025)
+        & (metal[:, 2] <= plane + 0.017)
+        & ((np.abs(metal[:, 0] - center_xy[0]) >= 0.044) | (np.abs(metal[:, 1] - center_xy[1]) >= 0.044))
+    )
     metal = metal[keep]
     if len(metal) < 3:
         return None
@@ -251,11 +272,13 @@ def _detect_usb_c_plug_shell(obs: dict[str, Any], charger: dict[str, Any]) -> di
     tip_sign_set = False
     tip_dir = -major.copy()
     if len(dark):
-        r2 = ((dark[:, 0] - shell_center[0]) ** 2 + (dark[:, 1] - shell_center[1]) ** 2)
-        keep = ((r2 <= 0.068 ** 2) &
-                (dark[:, 2] >= plane + 0.002) & (dark[:, 2] <= plane + 0.018) &
-                ~((np.abs(dark[:, 0] - center_xy[0]) < 0.044) &
-                  (np.abs(dark[:, 1] - center_xy[1]) < 0.044)))
+        r2 = (dark[:, 0] - shell_center[0]) ** 2 + (dark[:, 1] - shell_center[1]) ** 2
+        keep = (
+            (r2 <= 0.068**2)
+            & (dark[:, 2] >= plane + 0.002)
+            & (dark[:, 2] <= plane + 0.018)
+            & ~((np.abs(dark[:, 0] - center_xy[0]) < 0.044) & (np.abs(dark[:, 1] - center_xy[1]) < 0.044))
+        )
         dpts = dark[keep]
     else:
         dpts = np.zeros((0, 3), dtype=float)
@@ -279,12 +302,22 @@ def _detect_usb_c_plug_shell(obs: dict[str, Any], charger: dict[str, Any]) -> di
     tip_dir = tip_dir / max(float(np.linalg.norm(tip_dir)), 1e-9)
     cable_dir = -tip_dir
 
-    _debug("shell", center=np.round(shell_center, 4).tolist(), top_z=round(top_z, 4),
-           tip=np.round(tip_dir, 3).tolist(), pts=int(len(shell_pts)),
-           dist_to_port=round(float(np.linalg.norm(shell_center[:2] - port_front[:2])), 4))
+    _debug(
+        "shell",
+        center=np.round(shell_center, 4).tolist(),
+        top_z=round(top_z, 4),
+        tip=np.round(tip_dir, 3).tolist(),
+        pts=int(len(shell_pts)),
+        dist_to_port=round(float(np.linalg.norm(shell_center[:2] - port_front[:2])), 4),
+    )
     return {
-        "center": shell_center, "top_z": top_z, "tip_dir": tip_dir,
-        "cable_dir": cable_dir, "major": major, "minor": minor, "points": shell_pts,
+        "center": shell_center,
+        "top_z": top_z,
+        "tip_dir": tip_dir,
+        "cable_dir": cable_dir,
+        "major": major,
+        "minor": minor,
+        "points": shell_pts,
     }
 
 
@@ -323,44 +356,55 @@ def POLICY(d: Any) -> tuple[bool, str]:
     want_tip_z = plane + 0.0045
     s_back = max(0.0, float(grip_target[2] - want_tip_z) / max(-float(adir[2]), 1e-6))
     tcp_grasp = grip_target + s_back * np.asarray(adir, dtype=float)
-    ori = {"approach_pitch_deg": GRASP_PITCH_DEG, "approach_yaw_deg": GRASP_YAW_DEG,
-           "roll_deg": GRASP_ROLL_DEG}
-    hover = [round(float(tcp_grasp[0]), 4), round(float(tcp_grasp[1]), 4),
-             round(float(tcp_grasp[2] + 0.065), 4)]
+    ori = {"approach_pitch_deg": GRASP_PITCH_DEG, "approach_yaw_deg": GRASP_YAW_DEG, "roll_deg": GRASP_ROLL_DEG}
+    hover = [round(float(tcp_grasp[0]), 4), round(float(tcp_grasp[1]), 4), round(float(tcp_grasp[2] + 0.065), 4)]
     grasp_xyz = [round(float(v), 4) for v in tcp_grasp]
-    ik_g = d.call("solve_ik", {**d.arm_args(d.arm), "x": hover[0], "y": hover[1], "z": hover[2],
-                               **ori},
-                  text="Check IK for the collision-free hover above the real USB-C plug boot.")
+    ik_g = d.call(
+        "solve_ik",
+        {**d.arm_args(d.arm), "x": hover[0], "y": hover[1], "z": hover[2], **ori},
+        text="Check IK for the collision-free hover above the real USB-C plug boot.",
+    )
     ikd = ik_g.get("data") or {}
     if not d.ok(ik_g) or not ikd.get("converged"):
         return False, "usb_c_grasp_hover_ik_unreachable"
     joints_h = ikd.get("joint_positions_deg") or {}
-    coll = d.call("check_collision", {**d.arm_args(d.arm), "joint_positions_deg": joints_h},
-                  text="Verify the grasp hover configuration is collision-free.")
+    coll = d.call(
+        "check_collision",
+        {**d.arm_args(d.arm), "joint_positions_deg": joints_h},
+        text="Verify the grasp hover configuration is collision-free.",
+    )
     cd = coll.get("data") or {}
     if not d.ok(coll) or not (cd.get("supported", True) and cd.get("collision_free")):
         return False, "usb_c_grasp_hover_collision"
     if not d.set_gripper(d.arm, GRASP_OPEN_PERCENT, duration_s=0.45):
         return False, "usb_c_gripper_preopen_failed"
-    mv_h = d.call("move_to_joints", {**d.arm_args(d.arm), "positions": joints_h,
-                                     "duration_s": 1.0, "timeout_s": 18.0},
-                  text="Move through the checked joint configuration to hover above the USB-C plug boot.")
+    mv_h = d.call(
+        "move_to_joints",
+        {**d.arm_args(d.arm), "positions": joints_h, "duration_s": 1.0, "timeout_s": 18.0},
+        text="Move through the checked joint configuration to hover above the USB-C plug boot.",
+    )
     if not d.ok(mv_h):
         return False, "usb_c_grasp_hover_failed"
-    ok_d, _ = d._move_linear_candidates(d.arm, grasp_xyz, ori,
-                                        max_step_m=0.004, duration_s=0.5)
+    ok_d, _ = d._move_linear_candidates(d.arm, grasp_xyz, ori, max_step_m=0.004, duration_s=0.5)
     if not ok_d:
         return False, "usb_c_grasp_descend_failed"
-    gr = d.call("grasp_object", {**d.arm_args(d.arm), "target_force_n": 10.0,
-                                 "step_percent": 4.0, "fine_step_percent": 1.0,
-                                 "expected_width_m": 0.012, "timeout_s": 16.0},
-                text="Close the parallel fingers with force feedback around the real USB-C boot.")
+    gr = d.call(
+        "grasp_object",
+        {
+            **d.arm_args(d.arm),
+            "target_force_n": 10.0,
+            "step_percent": 4.0,
+            "fine_step_percent": 1.0,
+            "expected_width_m": 0.012,
+            "timeout_s": 16.0,
+        },
+        text="Close the parallel fingers with force feedback around the real USB-C boot.",
+    )
     gd = gr.get("data") or {}
     if not d.ok(gr) or gd.get("state") != "force_reached":
         return False, f"usb_c_boot_pick_failed:{gd.get('state')}"
 
-    cur = d.call("get_tcp_pose", dict(d.arm_args()),
-                 text="Read the TCP pose while holding the real USB-C plug boot.")
+    cur = d.call("get_tcp_pose", dict(d.arm_args()), text="Read the TCP pose while holding the real USB-C plug boot.")
     td = cur.get("data") or {}
     p_now = np.asarray(td.get("position_m") or tcp_grasp, dtype=float)
 
@@ -373,43 +417,62 @@ def POLICY(d: Any) -> tuple[bool, str]:
     outward = -inward
     tcp_pre = tcp_insert + outward * 0.022
     z_transit = float(max(p_now[2], tcp_insert[2]) + 0.045)
-    _debug("plan", p_now=np.round(p_now, 4).tolist(),
-           shell=np.round(shell_center, 4).tolist(),
-           seat=np.round(seat_shell_center, 4).tolist(),
-           tcp_insert=np.round(tcp_insert, 4).tolist(),
-           tcp_pre=np.round(tcp_pre, 4).tolist(),
-           align_dot=round(align_dot, 3))
+    _debug(
+        "plan",
+        p_now=np.round(p_now, 4).tolist(),
+        shell=np.round(shell_center, 4).tolist(),
+        seat=np.round(seat_shell_center, 4).tolist(),
+        tcp_insert=np.round(tcp_insert, 4).tolist(),
+        tcp_pre=np.round(tcp_pre, 4).tolist(),
+        align_dot=round(align_dot, 3),
+    )
 
     def _lin(xyz: np.ndarray, step: float, dur: float, text: str) -> bool:
-        return d.move_linear_current(d.arm, [round(float(v), 4) for v in xyz],
-                                     max_step_m=float(step), duration_s=float(dur))
+        return d.move_linear_current(
+            d.arm, [round(float(v), 4) for v in xyz], max_step_m=float(step), duration_s=float(dur)
+        )
 
     # Lift clear, transit above the port, descend in front of the socket, then
     # insert straight along the observed inward normal.
-    if not _lin(np.array([p_now[0], p_now[1], z_transit]), 0.004, 0.8,
-                "Lift the held USB-C plug clear of the table."):
+    if not _lin(np.array([p_now[0], p_now[1], z_transit]), 0.004, 0.8, "Lift the held USB-C plug clear of the table."):
         return False, "usb_c_clear_lift_failed"
-    if not _lin(np.array([tcp_pre[0], tcp_pre[1], z_transit]), 0.004, 1.1,
-                "Transit above the observed charger socket with the held plug."):
+    if not _lin(
+        np.array([tcp_pre[0], tcp_pre[1], z_transit]),
+        0.004,
+        1.1,
+        "Transit above the observed charger socket with the held plug.",
+    ):
         return False, "usb_c_transit_above_port_failed"
-    if not _lin(np.array([tcp_pre[0], tcp_pre[1], tcp_insert[2]]), 0.003, 0.8,
-                "Lower the aligned plug to the observed socket entrance."):
+    if not _lin(
+        np.array([tcp_pre[0], tcp_pre[1], tcp_insert[2]]),
+        0.003,
+        0.8,
+        "Lower the aligned plug to the observed socket entrance.",
+    ):
         return False, "usb_c_descend_to_socket_failed"
-    if not _lin(np.array([tcp_insert[0], tcp_insert[1], tcp_insert[2]]), 0.0016, 0.9,
-                "Insert the real USB-C plug straight into the observed charger socket."):
+    if not _lin(
+        np.array([tcp_insert[0], tcp_insert[1], tcp_insert[2]]),
+        0.0016,
+        0.9,
+        "Insert the real USB-C plug straight into the observed charger socket.",
+    ):
         return False, "usb_c_insert_motion_failed"
 
     if not d.set_gripper(d.arm, RELEASE_OPEN_PERCENT, duration_s=0.65):
         return False, "usb_c_release_failed"
-    if not _lin(np.array([tcp_insert[0] + outward[0] * 0.055,
-                          tcp_insert[1] + outward[1] * 0.055,
-                          tcp_insert[2]]), 0.004, 0.7,
-                "Retract the open gripper clear of the seated plug."):
+    if not _lin(
+        np.array([tcp_insert[0] + outward[0] * 0.055, tcp_insert[1] + outward[1] * 0.055, tcp_insert[2]]),
+        0.004,
+        0.7,
+        "Retract the open gripper clear of the seated plug.",
+    ):
         return False, "usb_c_retract_failed"
-    if not _lin(np.array([tcp_insert[0] + outward[0] * 0.055,
-                          tcp_insert[1] + outward[1] * 0.055,
-                          z_transit]), 0.004, 0.6,
-                "Lift the open gripper clear after seating the plug."):
+    if not _lin(
+        np.array([tcp_insert[0] + outward[0] * 0.055, tcp_insert[1] + outward[1] * 0.055, z_transit]),
+        0.004,
+        0.6,
+        "Lift the open gripper clear after seating the plug.",
+    ):
         return False, "usb_c_clear_after_release_failed"
 
     d.result.privileged["goal_evidence"] = {
@@ -423,8 +486,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
     return True, ""
 
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Independent post-attempt check of real plug seating in the real socket."""
     import mujoco
 
@@ -436,11 +498,18 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
     plug_pose = _body_final_pose(eng, "scene_object_01")
     shell_center = _geom_world_position(eng, "scene_object_01__usb_c_shell_col")
     if fixture_pose is None or plug_pose is None or shell_center is None:
-        checks.append({"id": "usb_c_plug_seated_in_charger_socket", "passed": False,
-                       "evidence": {"reason": "fixture_plug_or_shell_geometry_unavailable",
-                                    "fixture": fixture_pose is not None,
-                                    "plug": plug_pose is not None,
-                                    "shell": shell_center is not None}})
+        checks.append(
+            {
+                "id": "usb_c_plug_seated_in_charger_socket",
+                "passed": False,
+                "evidence": {
+                    "reason": "fixture_plug_or_shell_geometry_unavailable",
+                    "fixture": fixture_pose is not None,
+                    "plug": plug_pose is not None,
+                    "shell": shell_center is not None,
+                },
+            }
+        )
         return {"ok": False, "checks": checks, "metrics": metrics}
 
     f_pos = np.asarray(fixture_pose["position_m"], dtype=float)
@@ -448,8 +517,9 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
     R_fix = quat_to_mat(f_q)
     # Real charger asset frame: USB-C opening centre at local (0.010, -0.02375,
     # 0.013), opening normal = local +Y (into brick), tangent = local +X.
-    port_front = f_pos + R_fix @ np.array([
-        CHARGER_USBC_LOCAL_X_M, CHARGER_USBC_FRONT_Y_M, CHARGER_USBC_Z_M], dtype=float)
+    port_front = f_pos + R_fix @ np.array(
+        [CHARGER_USBC_LOCAL_X_M, CHARGER_USBC_FRONT_Y_M, CHARGER_USBC_Z_M], dtype=float
+    )
     inward = R_fix @ np.array([0.0, 1.0, 0.0], dtype=float)
     tangent = R_fix @ np.array([1.0, 0.0, 0.0], dtype=float)
     up = np.array([0.0, 0.0, 1.0], dtype=float)
@@ -471,35 +541,40 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
 
     # Real opening/cavity bounds from the hollow charger collision boxes.
     seated = bool(
-        0.0050 <= tip_depth <= CHARGER_USBC_CAVITY_DEPTH_M + 0.0015 and
-        abs(lateral_x) <= 0.0075 and abs(vertical) <= 0.0085 and
-        -0.002 <= shell_depth <= CHARGER_USBC_CAVITY_DEPTH_M and
-        axis_dot >= 0.85
+        0.0050 <= tip_depth <= CHARGER_USBC_CAVITY_DEPTH_M + 0.0015
+        and abs(lateral_x) <= 0.0075
+        and abs(vertical) <= 0.0085
+        and -0.002 <= shell_depth <= CHARGER_USBC_CAVITY_DEPTH_M
+        and axis_dot >= 0.85
     )
-    metrics.update({
-        "socket_front_m": [round(float(v), 4) for v in port_front],
-        "socket_inward": [round(float(v), 3) for v in inward],
-        "plug_shell_m": [round(float(v), 4) for v in shell],
-        "plug_tip_m": [round(float(v), 4) for v in tip_world],
-        "plug_tip_dir": [round(float(v), 3) for v in tip_dir],
-        "insertion_depth_m": round(tip_depth, 4),
-        "lateral_x_error_m": round(lateral_x, 4),
-        "vertical_error_m": round(vertical, 4),
-        "shell_depth_m": round(shell_depth, 4),
-        "plug_axis_dot_inward": round(axis_dot, 3),
-    })
-    checks.append({
-        "id": "usb_c_plug_seated_in_charger_socket",
-        "passed": seated,
-        "evidence": {
+    metrics.update(
+        {
+            "socket_front_m": [round(float(v), 4) for v in port_front],
+            "socket_inward": [round(float(v), 3) for v in inward],
+            "plug_shell_m": [round(float(v), 4) for v in shell],
+            "plug_tip_m": [round(float(v), 4) for v in tip_world],
+            "plug_tip_dir": [round(float(v), 3) for v in tip_dir],
             "insertion_depth_m": round(tip_depth, 4),
-            "depth_range_m": [0.0050, CHARGER_USBC_CAVITY_DEPTH_M + 0.0015],
             "lateral_x_error_m": round(lateral_x, 4),
             "vertical_error_m": round(vertical, 4),
             "shell_depth_m": round(shell_depth, 4),
             "plug_axis_dot_inward": round(axis_dot, 3),
-        },
-    })
+        }
+    )
+    checks.append(
+        {
+            "id": "usb_c_plug_seated_in_charger_socket",
+            "passed": seated,
+            "evidence": {
+                "insertion_depth_m": round(tip_depth, 4),
+                "depth_range_m": [0.0050, CHARGER_USBC_CAVITY_DEPTH_M + 0.0015],
+                "lateral_x_error_m": round(lateral_x, 4),
+                "vertical_error_m": round(vertical, 4),
+                "shell_depth_m": round(shell_depth, 4),
+                "plug_axis_dot_inward": round(axis_dot, 3),
+            },
+        }
+    )
 
     # Real contact evidence between the cable/plug body and charger fixture.
     contacts = 0
@@ -516,13 +591,13 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
             if "usb_c_shell" in g1 or "usb_c_shell" in g2:
                 shell_contacts += 1
     contact_ok = bool(contacts >= 1)
-    metrics.update({"plug_charger_contacts": contacts,
-                    "plug_shell_charger_contacts": shell_contacts})
-    checks.append({
-        "id": "plug_supported_in_charger_socket_by_contact",
-        "passed": contact_ok,
-        "evidence": {"plug_charger_contacts": contacts,
-                     "plug_shell_charger_contacts": shell_contacts},
-    })
+    metrics.update({"plug_charger_contacts": contacts, "plug_shell_charger_contacts": shell_contacts})
+    checks.append(
+        {
+            "id": "plug_supported_in_charger_socket_by_contact",
+            "passed": contact_ok,
+            "evidence": {"plug_charger_contacts": contacts, "plug_shell_charger_contacts": shell_contacts},
+        }
+    )
     ok = bool(seated and contact_ok)
     return {"ok": ok, "checks": checks, "metrics": metrics}

@@ -25,7 +25,7 @@ def ui(make_config, qtbot):
     cfg.perception.provider = "mock"
     app = HarnessApp(cfg)
     app.start()
-    qtbot.addWidget  # noqa: B018 - fixture ensures QApplication exists
+    qtbot.addWidget
     QApplication = __import__("PyQt6.QtWidgets", fromlist=["QApplication"]).QApplication
     QApplication.instance().setStyleSheet(STYLESHEET)
     win = MainWindow(app)
@@ -73,7 +73,9 @@ def test_tool_runner_and_python_runner_in_ui(ui, qtbot):
     av.run_tool()
     qtbot.waitUntil(lambda: "invalid_joint" in av.tool_result.toPlainText(), timeout=5000)
     # Python runner
-    av.python_edit.setPlainText("s = get_robot_state()\nprint('hello from sandbox')\n{'joints': len(s['joint_positions_deg'])}")
+    av.python_edit.setPlainText(
+        "s = get_robot_state()\nprint('hello from sandbox')\n{'joints': len(s['joint_positions_deg'])}"
+    )
     av.python_run_btn.click()
     qtbot.waitUntil(lambda: "── result ──" in av.python_output.toPlainText(), timeout=8000)
     out = av.python_output.toPlainText()
@@ -107,7 +109,9 @@ def test_environment_camera_segmentation_and_robot_controls(ui, qtbot):
     qtbot.waitUntil(lambda: ev.camera_combo.count() == 2, timeout=3000)
     assert ev.camera_combo.currentText().startswith("overhead")
     # Live preview renders into the label
-    qtbot.waitUntil(lambda: ev.preview_label.pixmap() is not None and not ev.preview_label.pixmap().isNull(), timeout=6000)
+    qtbot.waitUntil(
+        lambda: ev.preview_label.pixmap() is not None and not ev.preview_label.pixmap().isNull(), timeout=6000
+    )
     ev.live_check.setChecked(False)
     # Segmentation via UI (mock provider => deterministic 2 instances)
     assert ev.seg_table.rowCount() == 0
@@ -132,7 +136,9 @@ def test_environment_camera_segmentation_and_robot_controls(ui, qtbot):
     ev._run_control_tool("move_home", {})
     qtbot.waitUntil(lambda: abs(app.robot.get_state().joint_positions_deg["shoulder_lift"]) < 2.0, timeout=8000)
     # Cartesian move
-    ev.pose_spins["x"].setValue(0.32); ev.pose_spins["y"].setValue(0.02); ev.pose_spins["z"].setValue(0.30)
+    ev.pose_spins["x"].setValue(0.32)
+    ev.pose_spins["y"].setValue(0.02)
+    ev.pose_spins["z"].setValue(0.30)
     ev.move_duration.setValue(0.5)
     ev.move_tcp()
     qtbot.waitUntil(lambda: "TCP move" in ev.motion_status.text() and "…" not in ev.motion_status.text(), timeout=8000)
@@ -185,7 +191,10 @@ def test_config_save_and_apply_writes_data_dir_config(ui, qtbot):
     import yaml
 
     reloaded = yaml.safe_load(cfg_file.read_text(encoding="utf-8"))
-    assert reloaded["llm"]["model"] == "local-test-model" and reloaded["perception"]["remote_url"] == "http://192.0.2.10:8765"
+    assert (
+        reloaded["llm"]["model"] == "local-test-model"
+        and reloaded["perception"]["remote_url"] == "http://192.0.2.10:8765"
+    )
     # Config file lives in the data dir (not in the working directory).
     assert str(cfg_file).startswith(str(app.data_dir))
     # Camera form lists the simulation cameras and can apply an alias.
@@ -208,8 +217,13 @@ def test_mode_switch_and_robot_switch_from_topbar(ui, qtbot):
     assert idx >= 0
     win.robot_combo.setCurrentIndex(idx)
     win.robot_combo.activated.emit(idx)
-    qtbot.waitUntil(lambda: app.engine is not None and app.engine.scene == "sorting" and win.robot_combo.isEnabled(), timeout=12000)
-    assert sorted(c["camera_id"] for c in app.cameras.list_cameras()) == ["sim:sorting:overhead_rgb", "sim:sorting:wrist_rgb"]
+    qtbot.waitUntil(
+        lambda: app.engine is not None and app.engine.scene == "sorting" and win.robot_combo.isEnabled(), timeout=12000
+    )
+    assert sorted(c["camera_id"] for c in app.cameras.list_cameras()) == [
+        "sim:sorting:overhead_rgb",
+        "sim:sorting:wrist_rgb",
+    ]
     qtbot.waitUntil(lambda: win.environment_view.camera_combo.count() == 2, timeout=4000)
     assert win.environment_view.camera_combo.itemData(0) == "sim:sorting:overhead_rgb"
     assert app.robot.kind == "simulation" and app.robot.is_connected
@@ -250,7 +264,9 @@ def test_usage_and_data_views(ui, qtbot):
     dv.export_all()
     qtbot.waitUntil(lambda: "Export complete" in dv.export_label.text(), timeout=15000)
     exports = list((app.data_dir / "exports").glob("export_*"))
-    assert exports and (exports[0] / "manifest.json").exists() and (exports[0] / "lerobot" / "meta" / "info.json").exists()
+    assert (
+        exports and (exports[0] / "manifest.json").exists() and (exports[0] / "lerobot" / "meta" / "info.json").exists()
+    )
     assert "not been validated" in dv.export_label.text()
     uv.refresh()
     assert "NOT SmolVLA" in uv.wam_status.text() or "SmolVLA" in uv.wam_status.text()
@@ -266,8 +282,11 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
     # Default orientation mode is the grasp-pitch convention: 0=up, 90=horizontal, 135=45 deg below horizontal, 180=down.
     assert ev.ori_combo.currentIndex() == 0 and ev.pitch_spin.value() == 135.0
     assert "135" in ev.ori_hint.text() and "45° below horizontal" in ev.ori_hint.text()
-    ev.pose_spins["x"].setValue(0.30); ev.pose_spins["y"].setValue(-0.08); ev.pose_spins["z"].setValue(0.22)
-    ev.yaw_spin.setValue(0.0); ev.ee_duration.setValue(0.5)
+    ev.pose_spins["x"].setValue(0.30)
+    ev.pose_spins["y"].setValue(-0.08)
+    ev.pose_spins["z"].setValue(0.22)
+    ev.yaw_spin.setValue(0.0)
+    ev.ee_duration.setValue(0.5)
     # Preview IK must not move the robot.
     pos0 = list(app.robot.get_state().tcp_pose.position)
     ev.ik_preview_btn.click()
@@ -285,7 +304,8 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
     assert abs(pitch - 135.0) < 1.5 and abs(yaw) < 1.5
     # Linear move keeping the current orientation (mode index 1) to a lower pose.
     ev.ori_combo.setCurrentIndex(1)
-    ev.pose_spins["z"].setValue(0.19); ev.ee_duration.setValue(0.5)
+    ev.pose_spins["z"].setValue(0.19)
+    ev.ee_duration.setValue(0.5)
     ev.move_linear_btn.click()
     qtbot.waitUntil(lambda: ev.motion_status.text().startswith("Linear move: reached"), timeout=12000)
     assert "waypoints" in ev.motion_status.text()
@@ -306,11 +326,29 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
     assert not av.agent_run_btn.isEnabled() and "not configured" in av.llm_pill.text()
     from zion_agent.llm.providers import MockLLMProvider
 
-    app.llm.set_provider(MockLLMProvider([
-        {"tool_calls": [{"id": "1", "name": "move_to_pose", "arguments": {
-            "x": 0.31, "y": -0.04, "z": 0.26, "approach_pitch_deg": 140, "approach_yaw_deg": 0, "duration_s": 0.5}}]},
-        {"text": "Moved the TCP; please verify."},
-    ]))
+    app.llm.set_provider(
+        MockLLMProvider(
+            [
+                {
+                    "tool_calls": [
+                        {
+                            "id": "1",
+                            "name": "move_to_pose",
+                            "arguments": {
+                                "x": 0.31,
+                                "y": -0.04,
+                                "z": 0.26,
+                                "approach_pitch_deg": 140,
+                                "approach_yaw_deg": 0,
+                                "duration_s": 0.5,
+                            },
+                        }
+                    ]
+                },
+                {"text": "Moved the TCP; please verify."},
+            ]
+        )
+    )
     av.refresh_llm_status()
     assert av.agent_run_btn.isEnabled() and "LLM connected" in av.llm_pill.text()
     av.objective_edit.setText("Move the gripper to a 40-degree tilted pose")

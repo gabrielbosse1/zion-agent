@@ -26,17 +26,21 @@ pytestmark = pytest.mark.integration
 # Grasp orientation convention
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("pitch,yaw,expected_dir", [
-    (0.0, 0.0, [0.0, 0.0, 1.0]),            # 0 = straight up
-    (90.0, 0.0, [1.0, 0.0, 0.0]),           # 90 = horizontal toward +X (forward)
-    (90.0, 90.0, [0.0, 1.0, 0.0]),          # horizontal toward +Y (left)
-    (90.0, 180.0, [-1.0, 0.0, 0.0]),        # horizontal toward -X (back)
-    (90.0, -90.0, [0.0, -1.0, 0.0]),        # horizontal toward -Y (right)
-    (135.0, 0.0, [math.sqrt(0.5), 0.0, -math.sqrt(0.5)]),   # 45 degrees below horizontal toward +X
-    (180.0, 0.0, [0.0, 0.0, -1.0]),         # 180 = straight down
-    (180.0, 45.0, [0.0, 0.0, -1.0]),        # looking straight down: yaw is irrelevant
-    (45.0, 0.0, [math.sqrt(0.5), 0.0, math.sqrt(0.5)]),     # 45 degrees above horizontal
-])
+
+@pytest.mark.parametrize(
+    "pitch,yaw,expected_dir",
+    [
+        (0.0, 0.0, [0.0, 0.0, 1.0]),  # 0 = straight up
+        (90.0, 0.0, [1.0, 0.0, 0.0]),  # 90 = horizontal toward +X (forward)
+        (90.0, 90.0, [0.0, 1.0, 0.0]),  # horizontal toward +Y (left)
+        (90.0, 180.0, [-1.0, 0.0, 0.0]),  # horizontal toward -X (back)
+        (90.0, -90.0, [0.0, -1.0, 0.0]),  # horizontal toward -Y (right)
+        (135.0, 0.0, [math.sqrt(0.5), 0.0, -math.sqrt(0.5)]),  # 45 degrees below horizontal toward +X
+        (180.0, 0.0, [0.0, 0.0, -1.0]),  # 180 = straight down
+        (180.0, 45.0, [0.0, 0.0, -1.0]),  # looking straight down: yaw is irrelevant
+        (45.0, 0.0, [math.sqrt(0.5), 0.0, math.sqrt(0.5)]),  # 45 degrees above horizontal
+    ],
+)
 def test_approach_pitch_from_up_convention(pitch, yaw, expected_dir):
     v = approach_direction(pitch, yaw)
     np.testing.assert_allclose(v, expected_dir, atol=1e-9)
@@ -67,7 +71,9 @@ def test_roll_spins_about_approach_axis_and_downward_helper():
     assert abs(float(np.dot(f0, f1))) < 1e-9  # 90 deg apart
     # Legacy helper: tilt 0 = straight down, tilt 45 = 45 deg below horizontal.
     np.testing.assert_allclose(quat_rotate(downward_approach_quat(0.0), [1, 0, 0]), [0, 0, -1], atol=1e-9)
-    np.testing.assert_allclose(quat_rotate(downward_approach_quat(45.0), [1, 0, 0]), [math.sqrt(0.5), 0, -math.sqrt(0.5)], atol=1e-9)
+    np.testing.assert_allclose(
+        quat_rotate(downward_approach_quat(45.0), [1, 0, 0]), [math.sqrt(0.5), 0, -math.sqrt(0.5)], atol=1e-9
+    )
     with pytest.raises(ValueError):
         approach_angles_from_direction([0, 0, 0])
 
@@ -75,6 +81,7 @@ def test_roll_spins_about_approach_axis_and_downward_helper():
 # --------------------------------------------------------------------------- #
 # Kinematics model
 # --------------------------------------------------------------------------- #
+
 
 def test_kinematics_limits_match_upstream_ranges():
     k = default_b601_kinematics()
@@ -116,9 +123,11 @@ def test_pure_numpy_ik_agrees_with_mujoco_ik_and_is_fast():
     k = B601Kinematics()
     engine = MuJoCoEngine("pick_place", width=64, height=48)
     try:
-        cases = [([0.30, -0.08, 0.17], approach_quat(135.0).tolist()),
-                 ([0.34, 0.05, 0.32], None),
-                 ([0.30, -0.08, 0.20], approach_quat(150.0, 20.0).tolist())]
+        cases = [
+            ([0.30, -0.08, 0.17], approach_quat(135.0).tolist()),
+            ([0.34, 0.05, 0.32], None),
+            ([0.30, -0.08, 0.20], approach_quat(150.0, 20.0).tolist()),
+        ]
         for target, quat in cases:
             ik = k.solve_ik(target, quat, position_tolerance_m=0.002, rotation_tolerance_rad=0.02)
             ref = engine.solve_ik(target, quat)
@@ -126,6 +135,7 @@ def test_pure_numpy_ik_agrees_with_mujoco_ik_and_is_fast():
             assert isinstance(ik, IKResult)
             pos, q = k.forward(ik.joint_positions_deg)
             from zion_agent.robots.b601_kinematics import _IK_SEEDS_DEG  # noqa: F401 - ensure module constants exist
+
             assert np.linalg.norm(pos - np.array(target)) < 0.004
             if quat is not None:
                 assert quat_angle_between(q, quat) < 0.04
@@ -161,7 +171,9 @@ def test_plan_linear_path_waypoints_lie_on_the_straight_line():
         rel = pos - p0
         s = float(np.dot(rel, line))
         perp = rel - s * line
-        assert np.linalg.norm(perp) < 0.004, f"waypoint deviates {np.linalg.norm(perp) * 1000:.1f} mm from the straight line"
+        assert np.linalg.norm(perp) < 0.004, (
+            f"waypoint deviates {np.linalg.norm(perp) * 1000:.1f} mm from the straight line"
+        )
         assert s > prev_s - 1e-6
         prev_s = s
     end_pos, end_quat = k.forward(plan["waypoints_deg"][-1])

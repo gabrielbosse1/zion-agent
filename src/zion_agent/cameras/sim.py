@@ -23,7 +23,7 @@ def default_sim_alias(camera_name: str) -> str:
     if camera_name in _SIM_ALIASES:
         return _SIM_ALIASES[camera_name]
     if camera_name.endswith("_wrist_rgb"):
-        return camera_name[:-len("_wrist_rgb")] + "_wrist"
+        return camera_name[: -len("_wrist_rgb")] + "_wrist"
     return camera_name
 
 
@@ -98,7 +98,12 @@ class SimCameraSource(CameraSource):
             "height": h,
             "fps": self.fps,
             "intrinsics": {
-                "width": w, "height": h, "fx": ci["fx"], "fy": ci["fy"], "cx": ci["cx"], "cy": ci["cy"],
+                "width": w,
+                "height": h,
+                "fx": ci["fx"],
+                "fy": ci["fy"],
+                "cx": ci["cx"],
+                "cy": ci["cy"],
             },
             "fovy_deg": ci["fovy_deg"],
             "camera_pose": {
@@ -146,7 +151,10 @@ class SimCameraSource(CameraSource):
             intrinsics=info["intrinsics"],
             camera_pose=info["camera_pose"],
             source_kind=self.kind,
-            extra={"camera_name": self.camera_name, "render_ms": round(elapsed_ms, 2),
-                   "sim_generation": getattr(self.engine, "generation", None),
-                   "sim_scene": self.scene},
+            extra={
+                "camera_name": self.camera_name,
+                "render_ms": round(elapsed_ms, 2),
+                "sim_generation": getattr(self.engine, "generation", None),
+                "sim_scene": self.scene,
+            },
         )

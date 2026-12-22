@@ -117,8 +117,15 @@ def task_prompt_records() -> list[dict[str, Any]]:
     """Curated wording of every task, taken from the task definitions."""
     from .tasks_v2 import TASKS_V2
 
-    return [{"task_id": task_id, "prompt": task["objective"], "variations": task["prompt_variations"],
-             "variations_pt_br": task["prompt_variations_pt_br"]} for task_id, task in sorted(TASKS_V2.items())]
+    return [
+        {
+            "task_id": task_id,
+            "prompt": task["objective"],
+            "variations": task["prompt_variations"],
+            "variations_pt_br": task["prompt_variations_pt_br"],
+        }
+        for task_id, task in sorted(TASKS_V2.items())
+    ]
 
 
 def _variants_from_record(rec: dict[str, Any], *, task_meta: dict[str, Any] | None = None) -> list[PromptVariant]:
@@ -135,11 +142,18 @@ def _variants_from_record(rec: dict[str, Any], *, task_meta: dict[str, Any] | No
     def add(lang: str, structure: str, text: str, source: str) -> None:
         idx = len([v for v in out if v.language == lang])
         split = "train" if structure in _TRAIN_STRUCTURES else "eval_heldout"
-        out.append(PromptVariant(
-            variant_id=f"{task_id}__{lang}__{structure}__{idx}",
-            task_id=task_id, language=lang, structure=structure, text=text,
-            split=split, semantic_contract=dict(contract), source=source,
-        ))
+        out.append(
+            PromptVariant(
+                variant_id=f"{task_id}__{lang}__{structure}__{idx}",
+                task_id=task_id,
+                language=lang,
+                structure=structure,
+                text=text,
+                split=split,
+                semantic_contract=dict(contract),
+                source=source,
+            )
+        )
 
     add("en", "canonical", base_en, "curated_canonical")
     for i, text in enumerate(en_paraphrases):
@@ -228,8 +242,9 @@ class PromptVariationStore:
     def tasks(self) -> list[str]:
         return sorted(self._by_task)
 
-    def variants_for(self, task_id: str, *, language: str | None = None,
-                     split: str | None = None) -> list[PromptVariant]:
+    def variants_for(
+        self, task_id: str, *, language: str | None = None, split: str | None = None
+    ) -> list[PromptVariant]:
         out = list(self._by_task.get(str(task_id), []))
         if language is not None:
             out = [v for v in out if v.language == language]

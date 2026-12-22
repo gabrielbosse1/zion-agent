@@ -68,4 +68,36 @@ markers = [
     "integration: tests that use the real MuJoCo simulation (no hardware/model weights)",
     "ui: graphical smoke tests (run with QT_QPA_PLATFORM=offscreen in CI)",
     "slow: slower tests",
+    "ai: needs the optional `ai` dependencies (PyTorch and Transformers)",
 ]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "W", "B006", "B008", "B017", "B023", "RUF100"]
+# E402: scripts extend sys.path first. E741: `l` is used for lengths.
+ignore = ["E402", "E741"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+# Add a module here once it is clean; CI keeps it that way.
+files = [
+    "src/zion_agent/config.py",
+    "src/zion_agent/rng.py",
+    "src/zion_agent/agent/prompt_files.py",
+    "src/zion_agent/training/checkpointing.py",
+    "src/zion_agent/training/pipeline.py",
+    "src/zion_agent/training/recording.py",
+    "src/zion_agent/training/reconstruct.py",
+    "src/zion_agent/training/settings.py",
+    "src/zion_agent/training/stage_grpo.py",
+    "src/zion_agent/training/stage_rl.py",
+    "src/zion_agent/training/stage_sft.py",
+    "src/zion_agent/training/trainer_base.py",
+    "src/zion_agent/training/trajectories.py",
+]
+follow_imports = "silent"

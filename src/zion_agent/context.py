@@ -162,7 +162,9 @@ class ContextManager:
             self.state.objective = snap["objective"]
         self.state.completed_tasks = [
             {
-                "id": t["id"], "title": t["title"], "status": t["status"],
+                "id": t["id"],
+                "title": t["title"],
+                "status": t["status"],
                 "verification_status": t["verification_status"],
                 "verification_note": t["verification_note"],
                 "completed_at": t["completed_at"],
@@ -173,9 +175,7 @@ class ContextManager:
         self.state.remaining_todos = remaining
         in_prog = [t for t in snap["remaining"] if t["status"] == "in_progress"]
         in_prog.sort(key=lambda t: (-t["priority"], t["order_index"]))
-        self.state.current_task = (
-            {"id": in_prog[0]["id"], "title": in_prog[0]["title"]} if in_prog else None
-        )
+        self.state.current_task = {"id": in_prog[0]["id"], "title": in_prog[0]["title"]} if in_prog else None
 
     # -- ingestion ---------------------------------------------------------- #
 
@@ -224,8 +224,11 @@ class ContextManager:
             if kind == "context.decision" or kind == "agent.decision":
                 self._add_bounded(
                     st.decisions,
-                    {"ts": ts, "decision": str(data.get("decision", data.get("text", "")))[:1000],
-                     "reason": str(data.get("reason", ""))[:1000]},
+                    {
+                        "ts": ts,
+                        "decision": str(data.get("decision", data.get("text", "")))[:1000],
+                        "reason": str(data.get("reason", ""))[:1000],
+                    },
                     cfg.max_decisions,
                 )
             if kind.startswith("todo."):
@@ -334,8 +337,17 @@ class ContextManager:
         if kind in ("robot.connected", "robot.state", "robot.command", "environment.observed"):
             env.setdefault("robot", {})
             if isinstance(brief, dict):
-                for key in ("robot_id", "name", "robot", "kind", "joints", "joint_positions_deg",
-                            "gripper_open_percent", "tcp_pose", "reached"):
+                for key in (
+                    "robot_id",
+                    "name",
+                    "robot",
+                    "kind",
+                    "joints",
+                    "joint_positions_deg",
+                    "gripper_open_percent",
+                    "tcp_pose",
+                    "reached",
+                ):
                     if key in brief:
                         env["robot"][key] = brief[key]
 
@@ -375,8 +387,19 @@ class ContextManager:
     def _add_key_action(self, e: dict[str, Any]) -> None:
         kind = e.get("kind", "")
         significant = (
-            kind in ("tool.result", "python.executed", "vla.finished", "vla.failed", "vla.timed_out",
-                     "vla.cancelled", "todo.completed", "todo.failed", "todo.added", "error")
+            kind
+            in (
+                "tool.result",
+                "python.executed",
+                "vla.finished",
+                "vla.failed",
+                "vla.timed_out",
+                "vla.cancelled",
+                "todo.completed",
+                "todo.failed",
+                "todo.added",
+                "error",
+            )
             or (kind.startswith("perception.") and e.get("provider") is not None)
             or kind in ("robot.command", "robot.emergency_stop", "robot.connected")
         )
@@ -493,28 +516,31 @@ class ContextManager:
         lines.append(self.todos.render_text(include_completed=False) or "- (none)")
         lines.append("## Important Observations")
         if st.important_observations:
-            for o in st.important_observations[-self.config.max_observations:]:
-                lines.append(f"- [{o.get('kind')}] {o.get('summary', '')}"
-                             + (f" (x{o['count']})" if o.get("count") else ""))
+            for o in st.important_observations[-self.config.max_observations :]:
+                lines.append(
+                    f"- [{o.get('kind')}] {o.get('summary', '')}" + (f" (x{o['count']})" if o.get("count") else "")
+                )
         else:
             lines.append("- (none)")
         lines.append("## Environment State")
         lines.append("```json\n" + json.dumps(st.environment_state, default=str, indent=1)[:2000] + "\n```")
         lines.append("## Important Tool Outputs")
         if st.important_tool_outputs:
-            for t in st.important_tool_outputs[-self.config.max_tool_outputs:]:
+            for t in st.important_tool_outputs[-self.config.max_tool_outputs :]:
                 lines.append(f"- {t.get('summary', '')}" + (f" (x{t['count']})" if t.get("count") else ""))
         else:
             lines.append("- (none)")
         lines.append("## Failures and Recoveries")
         if st.failures_and_recoveries:
-            for f in st.failures_and_recoveries[-self.config.max_failures:]:
-                lines.append(f"- [{f.get('kind')}] {f.get('summary', '')}" + (f" (x{f['count']})" if f.get("count") else ""))
+            for f in st.failures_and_recoveries[-self.config.max_failures :]:
+                lines.append(
+                    f"- [{f.get('kind')}] {f.get('summary', '')}" + (f" (x{f['count']})" if f.get("count") else "")
+                )
         else:
             lines.append("- (none)")
         lines.append("## Important Decisions")
         if st.decisions:
-            for d in st.decisions[-self.config.max_decisions:]:
+            for d in st.decisions[-self.config.max_decisions :]:
                 lines.append(f"- {d.get('decision', '')}" + (f" — {d['reason']}" if d.get("reason") else ""))
         else:
             lines.append("- (none)")
@@ -529,7 +555,7 @@ class ContextManager:
             lines.append("- (nothing compacted yet)")
         lines.append("## Recent Events")
         if st.recent_events:
-            for e in st.recent_events[-self.config.keep_recent_events:]:
+            for e in st.recent_events[-self.config.keep_recent_events :]:
                 lines.append(f"- [{e.get('kind')}] {e.get('summary', '')}")
         else:
             lines.append("- (none)")

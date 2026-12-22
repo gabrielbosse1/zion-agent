@@ -28,7 +28,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from specs import MATERIALS, OBJECTS, TABLES  # noqa: E402
+from specs import MATERIALS, OBJECTS, TABLES
 
 LIB = ROOT / "library"
 TABLES_DIR = LIB / "tables"
@@ -66,9 +66,16 @@ def _mat_xml(asset_el: ET.Element, material_key: str, extra_materials: dict | No
             OBJECTS_DIR / m["_object_id"] / "textures" / Path(tex_png).name
         else:
             pass
-        mat = ET.SubElement(asset_el, "material", {
-            "name": name, "specular": "0.3", "shininess": "0.25", "reflectance": "0.05",
-        })
+        mat = ET.SubElement(
+            asset_el,
+            "material",
+            {
+                "name": name,
+                "specular": "0.3",
+                "shininess": "0.25",
+                "reflectance": "0.05",
+            },
+        )
         return mat
     spec = MATERIALS.get(material_key, {"rgba": [0.7, 0.7, 0.7, 1.0], "roughness": 0.5})
     hint = spec.get("texture_hint")
@@ -78,16 +85,28 @@ def _mat_xml(asset_el: ET.Element, material_key: str, extra_materials: dict | No
         if rel is not None:
             tex_name = f"tex_{material_key}"
             if asset_el.find(f"texture[@name='{tex_name}']") is None:
-                ET.SubElement(asset_el, "texture", {
-                    "type": "2d", "name": tex_name, "file": rel,
-                })
+                ET.SubElement(
+                    asset_el,
+                    "texture",
+                    {
+                        "type": "2d",
+                        "name": tex_name,
+                        "file": rel,
+                    },
+                )
             spec_attr = "0.25" if hint in ("white_logo_decal", "cup_label") else "0.18"
-            mat = ET.SubElement(asset_el, "material", {
-                "name": name, "texture": tex_name,
-                "texrepeat": f"{repeat:g} {repeat:g}",
-                "specular": spec_attr, "shininess": "0.25",
-                "reflectance": str(spec.get("reflectance", 0.04)),
-            })
+            mat = ET.SubElement(
+                asset_el,
+                "material",
+                {
+                    "name": name,
+                    "texture": tex_name,
+                    "texrepeat": f"{repeat:g} {repeat:g}",
+                    "specular": spec_attr,
+                    "shininess": "0.25",
+                    "reflectance": str(spec.get("reflectance", 0.04)),
+                },
+            )
             return mat
     rgba = " ".join(f"{v:g}" for v in spec.get("rgba", [0.7, 0.7, 0.7, 1.0]))
     attrs = {"name": name, "rgba": rgba}
@@ -105,14 +124,24 @@ def _quat_from_yaw(yaw_deg: float) -> str:
     return f"{math.cos(a):.6f} 0 0 {math.sin(a):.6f}"
 
 
-def _add_collider_geoms(body: ET.Element, colliders: list[dict], mesh_prefix: str,
-                        asset_el: ET.Element, mesh_files: dict[str, str],
-                        physics: dict, prefix: str, mass_each: float | None = None,
-                        soft: bool = False, mesh_dir: str | None = None):
+def _add_collider_geoms(
+    body: ET.Element,
+    colliders: list[dict],
+    mesh_prefix: str,
+    asset_el: ET.Element,
+    mesh_files: dict[str, str],
+    physics: dict,
+    prefix: str,
+    mass_each: float | None = None,
+    soft: bool = False,
+    mesh_dir: str | None = None,
+):
     for i, c in enumerate(colliders):
         common = {
             "name": f"col_{prefix}_{c.get('name', i)}",
-            "group": "3", "contype": "1", "conaffinity": "1",
+            "group": "3",
+            "contype": "1",
+            "conaffinity": "1",
             "friction": " ".join(str(v) for v in physics.get("friction", [1.0, 0.01, 0.001])),
             "solref": physics.get("solref", "0.004 1"),
             "solimp": physics.get("solimp", "0.95 0.99 0.001"),
@@ -131,15 +160,18 @@ def _add_collider_geoms(body: ET.Element, colliders: list[dict], mesh_prefix: st
             attrs = dict(common, type="mesh", mesh=mesh_name)
         elif c["type"] == "box":
             sx, sy, sz = c["size"]
-            attrs = dict(common, type="box",
-                         size=f"{sx/2:g} {sy/2:g} {sz/2:g}",
-                         pos=" ".join(f"{v:g}" for v in c["pos"]))
+            attrs = dict(
+                common, type="box", size=f"{sx / 2:g} {sy / 2:g} {sz / 2:g}", pos=" ".join(f"{v:g}" for v in c["pos"])
+            )
             if abs(float(c.get("yaw_deg", 0.0))) > 1e-9:
                 attrs["quat"] = _quat_from_yaw(float(c["yaw_deg"]))
         elif c["type"] == "cylinder":
-            attrs = dict(common, type="cylinder",
-                         size=f"{c['radius']:g} {c['height']/2:g}",
-                         pos=" ".join(f"{v:g}" for v in c["pos"]))
+            attrs = dict(
+                common,
+                type="cylinder",
+                size=f"{c['radius']:g} {c['height'] / 2:g}",
+                pos=" ".join(f"{v:g}" for v in c["pos"]),
+            )
             axis = c.get("axis", "z")
             if axis == "x":
                 attrs["quat"] = "0.707107 0 0.707107 0"
@@ -171,15 +203,31 @@ def build_table_xml(tid: str, meta: dict) -> ET.Element:
     wb = ET.SubElement(root, "worldbody")
     body = ET.SubElement(wb, "body", {"name": tid, "pos": "0 0 0"})
     for p in meta["parts"]:
-        ET.SubElement(body, "geom", {
-            "name": f"vis_{tid}_{p['part']}",
-            "type": "mesh", "mesh": f"{tid}__{p['part']}",
-            "material": f"mat_{p['material']}",
-            "group": "1", "contype": "0", "conaffinity": "0", "density": "0",
-        })
+        ET.SubElement(
+            body,
+            "geom",
+            {
+                "name": f"vis_{tid}_{p['part']}",
+                "type": "mesh",
+                "mesh": f"{tid}__{p['part']}",
+                "material": f"mat_{p['material']}",
+                "group": "1",
+                "contype": "0",
+                "conaffinity": "0",
+                "density": "0",
+            },
+        )
     mesh_files = {}
-    _add_collider_geoms(body, meta["colliders"], tid, asset_el, mesh_files,
-                        meta.get("physics", {}), prefix=tid, mesh_dir=f"tables/{tid}")
+    _add_collider_geoms(
+        body,
+        meta["colliders"],
+        tid,
+        asset_el,
+        mesh_files,
+        meta.get("physics", {}),
+        prefix=tid,
+        mesh_dir=f"tables/{tid}",
+    )
     for mesh_name, rel in mesh_files.items():
         ET.SubElement(asset_el, "mesh", {"name": mesh_name, "file": rel})
     return root
@@ -223,20 +271,38 @@ def build_object_xml(oid: str, meta: dict) -> ET.Element:
             m = extra[mk]
             tex = m.get("output_texture")
             if tex:
-                ET.SubElement(asset_el, "texture", {
-                    "type": "2d", "name": f"tex_{mk}",
-                    "file": f"objects/{oid}/{tex}",
-                })
-                ET.SubElement(asset_el, "material", {
-                    "name": f"mat_{mk}", "texture": f"tex_{mk}",
-                    "texrepeat": "1 1", "specular": "0.3", "shininess": "0.25",
-                    "reflectance": "0.04",
-                })
+                ET.SubElement(
+                    asset_el,
+                    "texture",
+                    {
+                        "type": "2d",
+                        "name": f"tex_{mk}",
+                        "file": f"objects/{oid}/{tex}",
+                    },
+                )
+                ET.SubElement(
+                    asset_el,
+                    "material",
+                    {
+                        "name": f"mat_{mk}",
+                        "texture": f"tex_{mk}",
+                        "texrepeat": "1 1",
+                        "specular": "0.3",
+                        "shininess": "0.25",
+                        "reflectance": "0.04",
+                    },
+                )
             else:
-                ET.SubElement(asset_el, "material", {
-                    "name": f"mat_{mk}", "rgba": "0.7 0.7 0.7 1",
-                    "specular": "0.2", "shininess": "0.2",
-                })
+                ET.SubElement(
+                    asset_el,
+                    "material",
+                    {
+                        "name": f"mat_{mk}",
+                        "rgba": "0.7 0.7 0.7 1",
+                        "specular": "0.2",
+                        "shininess": "0.2",
+                    },
+                )
         else:
             _mat_xml(asset_el, mk)
     ext = bool(extra)
@@ -247,10 +313,14 @@ def build_object_xml(oid: str, meta: dict) -> ET.Element:
         ET.SubElement(asset_el, "mesh", mattrs)
     hull = meta.get("collision", {}).get("hull_mesh")
     if hull:
-        ET.SubElement(asset_el, "mesh", {
-            "name": f"{oid}__collision_hull",
-            "file": f"objects/{oid}/{hull}",
-        })
+        ET.SubElement(
+            asset_el,
+            "mesh",
+            {
+                "name": f"{oid}__collision_hull",
+                "file": f"objects/{oid}/{hull}",
+            },
+        )
     wb = ET.SubElement(root, "worldbody")
     body = ET.SubElement(wb, "body", {"name": oid, "pos": "0 0 0"})
     phys = meta.get("physical_properties", {})
@@ -274,28 +344,40 @@ def build_object_xml(oid: str, meta: dict) -> ET.Element:
     ixx = max(ixx, (iyy + izz) * 0.5001)
     iyy = max(iyy, (ixx + izz) * 0.5001)
     izz = max(izz, (ixx + iyy) * 0.5001)
-    ET.SubElement(body, "inertial", {
-        "pos": f"{cx:g} {cy:g} {cz:g}", "mass": f"{mass:g}",
-        "diaginertia": f"{ixx:.8g} {iyy:.8g} {izz:.8g}",
-    })
+    ET.SubElement(
+        body,
+        "inertial",
+        {
+            "pos": f"{cx:g} {cy:g} {cz:g}",
+            "mass": f"{mass:g}",
+            "diaginertia": f"{ixx:.8g} {iyy:.8g} {izz:.8g}",
+        },
+    )
     for p in meta["parts"]:
-        ET.SubElement(body, "geom", {
-            "name": f"vis_{oid}_{p['part']}",
-            "type": "mesh", "mesh": f"{oid}__{p['part']}",
-            "material": f"mat_{p['material']}",
-            "group": "1", "contype": "0", "conaffinity": "0", "density": "0",
-        })
+        ET.SubElement(
+            body,
+            "geom",
+            {
+                "name": f"vis_{oid}_{p['part']}",
+                "type": "mesh",
+                "mesh": f"{oid}__{p['part']}",
+                "material": f"mat_{p['material']}",
+                "group": "1",
+                "contype": "0",
+                "conaffinity": "0",
+                "density": "0",
+            },
+        )
     colliders = meta.get("colliders") or []
-    physics = {"friction": [friction, 0.01, 0.001], "solref": "0.004 1",
-               "solimp": "0.95 0.99 0.001"}
+    physics = {"friction": [friction, 0.01, 0.001], "solref": "0.004 1", "solimp": "0.95 0.99 0.001"}
     soft = bool(phys.get("soft_contact", False))
     if colliders:
         mass_each = mass / max(1, len(colliders))
-        _add_collider_geoms(body, colliders, oid, asset_el, {}, physics,
-                            prefix=oid, mass_each=mass_each, soft=soft)
+        _add_collider_geoms(body, colliders, oid, asset_el, {}, physics, prefix=oid, mass_each=mass_each, soft=soft)
     elif hull:
-        _add_collider_geoms(body, [{"name": "hull", "mesh": hull}], oid, asset_el, {},
-                            physics, prefix=oid, mass_each=mass, soft=soft)
+        _add_collider_geoms(
+            body, [{"name": "hull", "mesh": hull}], oid, asset_el, {}, physics, prefix=oid, mass_each=mass, soft=soft
+        )
     else:
         raise ValueError(f"object {oid} has no collision representation")
     return root
@@ -374,7 +456,12 @@ def main():
             "source": meta["source"],
             "source_url": meta.get("source_url"),
             "author": meta.get("author"),
-            "license": meta.get("license", "CC0-1.0 (project-generated)" if meta.get("source", "").startswith("reconstructed") or meta.get("source") == "library_object" else "see source"),
+            "license": meta.get(
+                "license",
+                "CC0-1.0 (project-generated)"
+                if meta.get("source", "").startswith("reconstructed") or meta.get("source") == "library_object"
+                else "see source",
+            ),
             "reference_images": meta.get("reference_images", []),
             "dimensions_m": meta["dimensions_m"],
             "parts_count": len(meta["parts"]),
@@ -393,16 +480,26 @@ def main():
         objects_manifest.append(entry)
         (d / "asset.json").write_text(json.dumps(entry, indent=2))
 
-    (MANIFEST_DIR / "tables.json").write_text(json.dumps({
-        "schema": "zion_agent.assetlib.tables.v1",
-        "count": len(tables_manifest),
-        "tables": tables_manifest,
-    }, indent=2))
-    (MANIFEST_DIR / "objects.json").write_text(json.dumps({
-        "schema": "zion_agent.assetlib.objects.v1",
-        "count": len(objects_manifest),
-        "objects": objects_manifest,
-    }, indent=2))
+    (MANIFEST_DIR / "tables.json").write_text(
+        json.dumps(
+            {
+                "schema": "zion_agent.assetlib.tables.v1",
+                "count": len(tables_manifest),
+                "tables": tables_manifest,
+            },
+            indent=2,
+        )
+    )
+    (MANIFEST_DIR / "objects.json").write_text(
+        json.dumps(
+            {
+                "schema": "zion_agent.assetlib.objects.v1",
+                "count": len(objects_manifest),
+                "objects": objects_manifest,
+            },
+            indent=2,
+        )
+    )
     print(f"WROTE {len(tables_manifest)} table XMLs, {len(objects_manifest)} object XMLs")
 
 

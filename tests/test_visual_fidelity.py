@@ -5,6 +5,7 @@ tests parse generated XML strings; optional compile tests use
 ``mujoco.MjModel.from_xml_string`` on tiny models and skip if MuJoCo is not
 installed.
 """
+
 from __future__ import annotations
 
 import math
@@ -23,6 +24,7 @@ def _root(fragment: str) -> ET.Element:
 # ---------------------------------------------------------------------------
 # Presets
 # ---------------------------------------------------------------------------
+
 
 def test_presets_registry_and_metadata():
     all_presets = vf.presets()
@@ -77,6 +79,7 @@ def test_preset_progression_is_ordered():
 # Camera helper
 # ---------------------------------------------------------------------------
 
+
 def test_camera_xml_look_at_orientation():
     xml = vf.camera_xml("cam", (0.0, -1.0, 0.5), (0.0, 0.0, 0.0), fovy=50)
     el = ET.fromstring(xml)
@@ -128,17 +131,14 @@ def test_camera_xml_validation_and_options():
 # Lights and lighting rigs
 # ---------------------------------------------------------------------------
 
+
 def test_light_xml_types_and_validation():
-    el = ET.fromstring(
-        vf.light_xml("key", kind="directional", pos=(0, 0, 2), target=(0, 0, 0), castshadow=True)
-    )
+    el = ET.fromstring(vf.light_xml("key", kind="directional", pos=(0, 0, 2), target=(0, 0, 0), castshadow=True))
     assert el.attrib["type"] == "directional"
     assert el.attrib["dir"] == "0 0 -1"
     assert el.attrib["castshadow"] == "true"
 
-    spot = ET.fromstring(
-        vf.light_xml("lamp", kind="spot", pos=(0, 0, 1), direction=(0, 0, -2), cutoff=50, exponent=4)
-    )
+    spot = ET.fromstring(vf.light_xml("lamp", kind="spot", pos=(0, 0, 1), direction=(0, 0, -2), cutoff=50, exponent=4))
     assert spot.attrib["type"] == "spot"
     assert spot.attrib["dir"] == "0 0 -1"
     assert spot.attrib["cutoff"] == "50"
@@ -209,6 +209,7 @@ def test_lighting_rig_cast_shadow_and_scale_overrides():
 # ---------------------------------------------------------------------------
 # Materials / ground / visual XML
 # ---------------------------------------------------------------------------
+
 
 def test_material_xml_classic_and_pbr_fields():
     el = ET.fromstring(
@@ -329,6 +330,7 @@ def test_room_visual_fragments_shape(condition):
 # MuJoCo compilation / runtime-vis integration (tiny models only)
 # ---------------------------------------------------------------------------
 
+
 def test_demo_room_mjcf_compiles_for_all_conditions():
     mujoco = pytest.importorskip("mujoco")
     for condition in vf.LIGHTING_CONDITIONS:
@@ -351,9 +353,7 @@ def test_compiled_room_scene_shadow_override_and_camera_pose():
     model = mujoco.MjModel.from_xml_string(xml)
     assert list(model.light_castshadow) == [1, 0, 0]
 
-    xml_no_shadow = vf.room_visual_fragments(
-        "evening_lamp", preset="balanced", cast_shadows=False
-    )
+    xml_no_shadow = vf.room_visual_fragments("evening_lamp", preset="balanced", cast_shadows=False)
     model2 = mujoco.MjModel.from_xml_string(
         "<mujoco>"
         + xml_no_shadow.visual
@@ -367,9 +367,7 @@ def test_compiled_room_scene_shadow_override_and_camera_pose():
 
     # Camera helper compiles and looks at its target.
     cam_xml = vf.camera_xml("look", (0.5, -0.5, 0.5), (0.0, 0.0, 0.1), fovy=45)
-    cam_model = mujoco.MjModel.from_xml_string(
-        f"<mujoco><worldbody>{cam_xml}</worldbody></mujoco>"
-    )
+    cam_model = mujoco.MjModel.from_xml_string(f"<mujoco><worldbody>{cam_xml}</worldbody></mujoco>")
     data = mujoco.MjData(cam_model)
     mujoco.mj_forward(cam_model, data)
     pos = data.cam_xpos[0]
@@ -430,8 +428,18 @@ def test_apply_preset_and_renderer_helpers():
     assert renderer.scene.flags[mujoco.mjtRndFlag.mjRND_SKYBOX] == 1
     assert renderer.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION] == 0
     with pytest.raises(ValueError):
-        vf.apply_render_flags(renderer, vf.RenderOptions(
-            preset_name="x", width=1, height=1, offwidth=1, offheight=1, max_geom=1,
-            geomgroup=(1, 1, 0, 0, 0, 0), scene_flags={"mjRND_NOT_A_FLAG": True},
-            offsamples=0, shadowsize=1,
-        ))
+        vf.apply_render_flags(
+            renderer,
+            vf.RenderOptions(
+                preset_name="x",
+                width=1,
+                height=1,
+                offwidth=1,
+                offheight=1,
+                max_geom=1,
+                geomgroup=(1, 1, 0, 0, 0, 0),
+                scene_flags={"mjRND_NOT_A_FLAG": True},
+                offsamples=0,
+                shadowsize=1,
+            ),
+        )

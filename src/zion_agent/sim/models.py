@@ -183,19 +183,21 @@ class RobotModelSpec:
 
 
 _B601_ARM = (
-    "shoulder_pan", "shoulder_lift", "elbow_flex",
-    "wrist_flex", "wrist_yaw", "wrist_roll",
+    "shoulder_pan",
+    "shoulder_lift",
+    "elbow_flex",
+    "wrist_flex",
+    "wrist_yaw",
+    "wrist_roll",
 )
 
-from ..robots.rebot_b601_config import (  # noqa: E402 - light constants only
-    EFFECTIVE_LIMITS_DEG as _B601_EFFECTIVE_LIMITS,
-    HOME_POSE_DEG as _B601_HOME,
-    JOINT_NAMES as _B601_JOINT_NAMES,
-    MJCF_ACTUATOR_MAP as _B601_ACTUATORS,
-    MJCF_JOINT_MAP as _B601_JOINTS,
-    READY_POSE_DEG as _B601_READY,
-    WORKSPACE as _B601_WORKSPACE,
-)
+from ..robots.rebot_b601_config import EFFECTIVE_LIMITS_DEG as _B601_EFFECTIVE_LIMITS
+from ..robots.rebot_b601_config import HOME_POSE_DEG as _B601_HOME
+from ..robots.rebot_b601_config import JOINT_NAMES as _B601_JOINT_NAMES
+from ..robots.rebot_b601_config import MJCF_ACTUATOR_MAP as _B601_ACTUATORS
+from ..robots.rebot_b601_config import MJCF_JOINT_MAP as _B601_JOINTS
+from ..robots.rebot_b601_config import READY_POSE_DEG as _B601_READY
+from ..robots.rebot_b601_config import WORKSPACE as _B601_WORKSPACE
 
 REBOT_B601_MODEL = RobotModelSpec(
     name="rebot_b601_rs",
@@ -224,8 +226,17 @@ REBOT_B601_MODEL = RobotModelSpec(
     gripper_gap_travel_m=0.100,
     finger_bodies=("gripper_left", "gripper_right"),
     robot_bodies=(
-        "base_link", "link1", "link2", "link3", "link4", "link5", "link6",
-        "gripper_end", "gripper_coupler", "gripper_left", "gripper_right",
+        "base_link",
+        "link1",
+        "link2",
+        "link3",
+        "link4",
+        "link5",
+        "link6",
+        "gripper_end",
+        "gripper_coupler",
+        "gripper_left",
+        "gripper_right",
     ),
     home_pose_deg={j: float(_B601_HOME[j]) for j in _B601_JOINT_NAMES},
     ready_pose_deg={j: float(_B601_READY[j]) for j in _B601_JOINT_NAMES},
@@ -263,8 +274,7 @@ REBOT_B601_MODEL = RobotModelSpec(
     actuator_ctrl_scale={j: 1.0 for j in _B601_JOINT_NAMES},
     actuator_ctrl_offset={j: 0.0 for j in _B601_JOINT_NAMES},
     actuator_order=tuple(_B601_ACTUATORS[j] for j in _B601_JOINT_NAMES),
-    joint_limits_deg={**{j: tuple(_B601_EFFECTIVE_LIMITS[j]) for j in _B601_ARM},
-                      "gripper": (0.0, 270.0)},
+    joint_limits_deg={**{j: tuple(_B601_EFFECTIVE_LIMITS[j]) for j in _B601_ARM}, "gripper": (0.0, 270.0)},
     gripper_actuators=(_B601_ACTUATORS["gripper"],),
     gripper_closed_q=0.0,
     gripper_open_q=0.05,
@@ -306,7 +316,8 @@ def _menagerie_placeholder(model_id: str) -> RobotModelSpec:
         xml_file=f"menagerie/{info.repo_dir}/{info.entry_xml}",
         gripper_name=None,
         approximation=False,
-        notes=tuple(info.notes) + (
+        notes=tuple(info.notes)
+        + (
             f"MuJoCo Menagerie model directory {info.repo_dir!r} (pinned ref {DEFAULT_REF[:12]}); "
             "joints, actuators, gripper, TCP frame and cameras are introspected automatically from the MJCF.",
         ),

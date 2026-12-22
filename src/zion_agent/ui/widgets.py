@@ -14,7 +14,7 @@ import time
 from typing import Any, Callable
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QPixmap, QImage
+from PyQt6.QtGui import QFont, QImage, QPixmap
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -50,8 +50,12 @@ class TaskRunner(QObject):
         self._done.connect(self._on_done)
         self._error.connect(self._on_error)
 
-    def submit(self, fn: Callable[[], Any], on_done: Callable[[Any], None] | None = None,
-               on_error: Callable[[str], None] | None = None) -> int:
+    def submit(
+        self,
+        fn: Callable[[], Any],
+        on_done: Callable[[Any], None] | None = None,
+        on_error: Callable[[str], None] | None = None,
+    ) -> int:
         """Execute ``fn`` on a worker thread; callbacks run on the UI thread."""
         with self._lock:
             self._next += 1
@@ -188,7 +192,12 @@ def frame_to_pixmap(rgb: Any, max_width: int | None = None) -> QPixmap:
 
 def event_color(kind: str) -> str:
     """Colour hint for an event kind in the execution trace."""
-    if kind in ("tool.result",) or kind.endswith(".error") or "failed" in kind or kind in ("vla.failed", "vla.timed_out", "robot.emergency_stop"):
+    if (
+        kind in ("tool.result",)
+        or kind.endswith(".error")
+        or "failed" in kind
+        or kind in ("vla.failed", "vla.timed_out", "robot.emergency_stop")
+    ):
         return theme.DANGER
     if kind in ("tool.call", "agent.llm_response", "python.executed"):
         return theme.ACCENT
@@ -214,13 +223,32 @@ def format_event_line(event: Any) -> str:
             err = d.get("error") or {}
             text = f"{d.get('tool')} FAILED [{err.get('code')}]: {err.get('message')}"
     elif kind == "python.executed":
-        text = f"python {'ok' if d.get('ok') else 'FAILED'} ({d.get('duration_ms', 0):.0f} ms) tools={d.get('tool_calls')}"
+        text = (
+            f"python {'ok' if d.get('ok') else 'FAILED'} ({d.get('duration_ms', 0):.0f} ms) tools={d.get('tool_calls')}"
+        )
     elif kind.startswith("robot."):
-        text = json.dumps({k: v for k, v in d.items() if k in ("tool", "ok", "reached", "message", "error", "targets", "warning")}, default=str)[:260]
+        text = json.dumps(
+            {k: v for k, v in d.items() if k in ("tool", "ok", "reached", "message", "error", "targets", "warning")},
+            default=str,
+        )[:260]
     elif kind.startswith("perception."):
-        text = json.dumps({k: v for k, v in d.items() if k in ("prompts", "provider", "model_id", "instance_count", "latency_ms", "error", "reason")}, default=str)[:260]
+        text = json.dumps(
+            {
+                k: v
+                for k, v in d.items()
+                if k in ("prompts", "provider", "model_id", "instance_count", "latency_ms", "error", "reason")
+            },
+            default=str,
+        )[:260]
     elif kind.startswith("vla."):
-        text = json.dumps({k: v for k, v in d.items() if k in ("execution_id", "task", "state", "needs_verification", "message", "error", "backend")}, default=str)[:260]
+        text = json.dumps(
+            {
+                k: v
+                for k, v in d.items()
+                if k in ("execution_id", "task", "state", "needs_verification", "message", "error", "backend")
+            },
+            default=str,
+        )[:260]
     elif kind.startswith("todo."):
         task = d.get("task") if isinstance(d.get("task"), dict) else {}
         text = f"{d.get('action', '')} {task.get('id', '')} {task.get('title', d.get('objective', ''))}".strip()

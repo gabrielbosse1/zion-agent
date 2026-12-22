@@ -15,18 +15,21 @@ from pathlib import Path
 
 from . import catalog
 
-ROBOT_XML = (catalog.REPO_ROOT / "src" / "zion_agent" / "sim" / "assets" /
-             "rebot_rs" / "mjcf" / "rs_arm_light.xml")
+ROBOT_XML = catalog.REPO_ROOT / "src" / "zion_agent" / "sim" / "assets" / "rebot_rs" / "mjcf" / "rs_arm_light.xml"
 
 
 def _key(el: ET.Element) -> tuple[str, str]:
     return el.tag, el.get("name") or el.get("file") or ""
 
 
-def attach_rebot(scene_xml: str, *, elevation_m: float = 0.65,
-                 robot_xml: Path = ROBOT_XML,
-                 pedestal_size_m: tuple[float, float] = (0.24, 0.24),
-                 add_legacy_camera: bool = True) -> str:
+def attach_rebot(
+    scene_xml: str,
+    *,
+    elevation_m: float = 0.65,
+    robot_xml: Path = ROBOT_XML,
+    pedestal_size_m: tuple[float, float] = (0.24, 0.24),
+    add_legacy_camera: bool = True,
+) -> str:
     """Return a new scene XML string with the ReBot arm mounted on a pedestal.
 
     ``elevation_m`` is the height of the robot base above the floor.  The
@@ -72,28 +75,50 @@ def attach_rebot(scene_xml: str, *, elevation_m: float = 0.65,
     # Pedestal under the robot (visual + collision), with a dark metal finish.
     mat_name = "robot_pedestal_mat"
     if not any(m.get("name") == mat_name for m in asset_el.findall("material")):
-        ET.SubElement(asset_el, "material", {
-            "name": mat_name, "rgba": "0.08 0.085 0.09 1",
-            "specular": "0.35", "shininess": "0.35", "reflectance": "0.06",
-        })
+        ET.SubElement(
+            asset_el,
+            "material",
+            {
+                "name": mat_name,
+                "rgba": "0.08 0.085 0.09 1",
+                "specular": "0.35",
+                "shininess": "0.35",
+                "reflectance": "0.06",
+            },
+        )
     sx, sy = pedestal_size_m
     # pedestal is a static child of worldbody: box from floor to elevation
     pedestal = ET.Element("body", {"name": "robot_pedestal", "pos": "0 0 0"})
-    ET.SubElement(pedestal, "geom", {
-        "name": "robot_pedestal_geom", "type": "box",
-        "size": f"{sx/2:g} {sy/2:g} {max(elevation_m, 0.01)/2:g}",
-        "pos": f"0 0 {max(elevation_m, 0.01)/2:g}",
-        "material": mat_name, "group": "0", "contype": "1",
-        "conaffinity": "1", "friction": "0.9 0.01 0.001",
-    })
+    ET.SubElement(
+        pedestal,
+        "geom",
+        {
+            "name": "robot_pedestal_geom",
+            "type": "box",
+            "size": f"{sx / 2:g} {sy / 2:g} {max(elevation_m, 0.01) / 2:g}",
+            "pos": f"0 0 {max(elevation_m, 0.01) / 2:g}",
+            "material": mat_name,
+            "group": "0",
+            "contype": "1",
+            "conaffinity": "1",
+            "friction": "0.9 0.01 0.001",
+        },
+    )
     # Top flange plate
-    ET.SubElement(pedestal, "geom", {
-        "name": "robot_pedestal_plate", "type": "cylinder",
-        "size": f"{max(sx, sy)*0.62:g} {0.008:g}",
-        "pos": f"0 0 {max(elevation_m, 0.01) - 0.008:g}",
-        "material": mat_name, "group": "0", "contype": "1",
-        "conaffinity": "1",
-    })
+    ET.SubElement(
+        pedestal,
+        "geom",
+        {
+            "name": "robot_pedestal_plate",
+            "type": "cylinder",
+            "size": f"{max(sx, sy) * 0.62:g} {0.008:g}",
+            "pos": f"0 0 {max(elevation_m, 0.01) - 0.008:g}",
+            "material": mat_name,
+            "group": "0",
+            "contype": "1",
+            "conaffinity": "1",
+        },
+    )
     wb.insert(0, pedestal)
 
     # Insert robot bodies before room geoms/cameras (order does not matter for
@@ -117,8 +142,7 @@ def attach_rebot(scene_xml: str, *, elevation_m: float = 0.65,
         insert_at += 1
 
     # Copy a legacy-compatible camera name alias if the scene has cam_overhead.
-    if add_legacy_camera and not any(
-            c.get("name") == "overhead_rgb" for c in wb.findall("camera")):
+    if add_legacy_camera and not any(c.get("name") == "overhead_rgb" for c in wb.findall("camera")):
         for cam in wb.findall("camera"):
             if cam.get("name") == "cam_overhead":
                 alias = ET.Element("camera", dict(cam.attrib))

@@ -26,6 +26,7 @@ from .base import (
 # Test-double limits: use the same canonical effective limits as the real
 # B601 simulation/hardware adapters so tests never exercise a mismatched range.
 from .rebot_b601_config import EFFECTIVE_LIMITS_DEG
+
 MOCK_LIMITS: dict[str, tuple[float, float]] = dict(EFFECTIVE_LIMITS_DEG)
 
 
@@ -74,8 +75,9 @@ class MockReBot(RobotInterface):
             joint_positions_deg=dict(self._joints),
             joint_velocities_deg_s={j: 0.0 for j in JOINT_NAMES},
             gripper_open_percent=grip_pct,
-            tcp_pose=Pose(position=[0.35, 0.0, 0.30 + 0.001 * self._joints["shoulder_lift"]],
-                          quaternion=[1.0, 0.0, 0.0, 0.0]),
+            tcp_pose=Pose(
+                position=[0.35, 0.0, 0.30 + 0.001 * self._joints["shoulder_lift"]], quaternion=[1.0, 0.0, 0.0, 0.0]
+            ),
             estop_latched=self._estop.is_set(),
             extra={"commands": self._cmd_count, "mock": True},
         )
@@ -93,8 +95,12 @@ class MockReBot(RobotInterface):
         self._joints.update(targets)
         self._cmd_count += 1
         return CommandResult(
-            ok=True, message="mock motion applied", reached=True, clipped=clipped,
-            final_state=self.get_state(), duration_ms=0.0,
+            ok=True,
+            message="mock motion applied",
+            reached=True,
+            clipped=clipped,
+            final_state=self.get_state(),
+            duration_ms=0.0,
         )
 
     def set_gripper(
@@ -113,7 +119,8 @@ class MockReBot(RobotInterface):
     ) -> CommandResult:
         self._begin_motion()
         return CommandResult(
-            ok=False, message="Cartesian motion is not supported by the mock robot.",
+            ok=False,
+            message="Cartesian motion is not supported by the mock robot.",
             error={"code": "unsupported", "message": "MockReBot has no kinematics; use move_to_joints."},
         )
 

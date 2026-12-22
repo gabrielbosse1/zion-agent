@@ -4,6 +4,9 @@ inputs:
   groups:
     description: Space-separated optional dependency groups (see pyproject.toml).
     default: sim dev
+  sam:
+    description: Set to "true" to provide the pinned SAM 3.1 weights in models/sam3.1.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -27,3 +30,20 @@ runs:
         echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
         echo "MUJOCO_GL=egl" >> "$GITHUB_ENV"
         echo "QT_QPA_PLATFORM=offscreen" >> "$GITHUB_ENV"
+    - name: Restore SAM 3.1 weights
+      if: inputs.sam == 'true'
+      id: sam
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: models/sam3.1
+        key: sam31-${{ hashFiles('src/zion_agent/perception/sam31.py') }}
+    - name: Download the pinned SAM 3.1 weights
+      if: inputs.sam == 'true' && steps.sam.outputs.cache-hit != 'true'
+      shell: bash
+      run: python scripts/download_models.py --sam
+    - name: Save SAM 3.1 weights
+      if: inputs.sam == 'true' && steps.sam.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: models/sam3.1
+        key: sam31-${{ hashFiles('src/zion_agent/perception/sam31.py') }}

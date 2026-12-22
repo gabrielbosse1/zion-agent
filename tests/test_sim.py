@@ -102,7 +102,9 @@ def test_command_joints_limits_clipping_and_errors(robot):
     robot.reset_simulation()
     res = robot.command_joints({"j1": 500.0, "shoulder_lift": 40.0}, duration_s=0.5)
     assert res.ok and res.clipped == {"shoulder_pan": 500.0}
-    assert abs(robot.get_state().joint_positions_deg["shoulder_pan"] - robot.get_joint_limits()["shoulder_pan"][1]) < 1.0
+    assert (
+        abs(robot.get_state().joint_positions_deg["shoulder_pan"] - robot.get_joint_limits()["shoulder_pan"][1]) < 1.0
+    )
     with pytest.raises(RobotError) as exc:
         robot.command_joints({"unknown_joint": 1.0})
     assert exc.value.code == "invalid_joint"

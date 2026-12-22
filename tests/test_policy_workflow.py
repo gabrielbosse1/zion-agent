@@ -17,10 +17,10 @@ from zion_agent.sandbox import PythonSandbox
 from zion_agent.script_library import ScriptLibrary, ScriptLibraryError
 from zion_agent.tools import Services, ToolContext, ToolRegistry
 
-
 # --------------------------------------------------------------------------- #
 # Script library
 # --------------------------------------------------------------------------- #
+
 
 def test_script_library_save_list_get_overwrite_delete(tmp_path):
     lib = ScriptLibrary(tmp_path)
@@ -61,19 +61,16 @@ def test_script_library_save_list_get_overwrite_delete(tmp_path):
 
 def test_script_tools_save_list_get_run_delete_through_app(mock_app):
     app = mock_app
-    code = (
-        "state = get_robot_state()\n"
-        "ans = state['gripper_open_percent']\n"
-        "print('script ran', ans)\n"
-        "ans\n"
+    code = "state = get_robot_state()\nans = state['gripper_open_percent']\nprint('script ran', ans)\nans\n"
+    saved = app.call_tool(
+        "save_script", {"name": "read_gripper", "folder": "diagnostics", "description": "Reads opening", "code": code}
     )
-    saved = app.call_tool("save_script", {"name": "read_gripper", "folder": "diagnostics",
-                                          "description": "Reads opening", "code": code})
     assert saved.ok and saved.data["version"] == 1 and saved.data["folder"] == "diagnostics"
     assert Path(saved.data["path"]).exists()
     listed = app.call_tool("list_scripts", {})
-    assert listed.ok and any(s["name"] == "read_gripper" and s["folder"] == "diagnostics"
-                             for s in listed.data["scripts"])
+    assert listed.ok and any(
+        s["name"] == "read_gripper" and s["folder"] == "diagnostics" for s in listed.data["scripts"]
+    )
     got = app.call_tool("get_script", {"name": "read_gripper"})
     assert got.ok and got.data["code"] == code
     app.call_tool("set_gripper", {"open_percent": 100})
@@ -84,7 +81,9 @@ def test_script_tools_save_list_get_run_delete_through_app(mock_app):
     # Duplicate save requires overwrite; deleting removes it.
     dup = app.call_tool("save_script", {"name": "read_gripper", "folder": "diagnostics", "code": code})
     assert not dup.ok and dup.error["code"] == "already_exists"
-    upd = app.call_tool("save_script", {"name": "read_gripper", "folder": "diagnostics", "code": code, "overwrite": True})
+    upd = app.call_tool(
+        "save_script", {"name": "read_gripper", "folder": "diagnostics", "code": code, "overwrite": True}
+    )
     assert upd.ok and upd.data["version"] == 2
     dele = app.call_tool("delete_script", {"name": "read_gripper"})
     assert dele.ok and dele.data["deleted"] is True
@@ -101,6 +100,7 @@ def test_script_tools_save_list_get_run_delete_through_app(mock_app):
 # ask_model inside code-as-policy
 # --------------------------------------------------------------------------- #
 
+
 def test_sandbox_ask_model_success_error_and_deadline():
     reg = ToolRegistry()
     seen = {}
@@ -110,8 +110,11 @@ def test_sandbox_ask_model_success_error_and_deadline():
         return {"firm": True, "reason": "force held"}
 
     sb = PythonSandbox(reg, ask_model_handler=handler)
-    r = sb.run("a = ask_model('Is the grip firm?', schema={'type': 'object', 'properties': {'firm': {'type': 'boolean'}}}, context={'force_n': 4.2})\na",
-               ToolContext(Services()), timeout_s=5.0)
+    r = sb.run(
+        "a = ask_model('Is the grip firm?', schema={'type': 'object', 'properties': {'firm': {'type': 'boolean'}}}, context={'force_n': 4.2})\na",
+        ToolContext(Services()),
+        timeout_s=5.0,
+    )
     assert r.ok and r.result == {"firm": True, "reason": "force held"}
     assert seen["question"] == "Is the grip firm?" and seen["context"] == {"force_n": 4.2}
     assert r.model_queries and r.model_queries[0]["ok"] and r.model_queries[0]["schema_keys"] == ["firm"]
@@ -124,7 +127,11 @@ def test_sandbox_ask_model_success_error_and_deadline():
     sb2 = PythonSandbox(reg, ask_model_handler=failing)
     r2 = sb2.run("ask_model('q')", ToolContext(Services()), timeout_s=5.0)
     assert not r2.ok and "ask_model failed [not_configured]" in r2.error["message"]
-    r3 = sb2.run("try:\n    ask_model('q')\nexcept Exception as e:\n    msg = str(e)\nmsg", ToolContext(Services()), timeout_s=5.0)
+    r3 = sb2.run(
+        "try:\n    ask_model('q')\nexcept Exception as e:\n    msg = str(e)\nmsg",
+        ToolContext(Services()),
+        timeout_s=5.0,
+    )
     assert r3.ok and "no provider" in r3.result
 
     sb3 = PythonSandbox(reg)  # no handler configured
@@ -134,16 +141,23 @@ def test_sandbox_ask_model_success_error_and_deadline():
 
 def test_ask_model_from_policy_uses_configured_llm_with_schema_and_retry(mock_app):
     app = mock_app
-    schema = {"type": "object", "properties": {"firm": {"type": "boolean"}, "reason": {"type": "string"}},
-              "required": ["firm", "reason"], "additionalProperties": False}
-    provider = MockLLMProvider([
-        "not json at all",  # first answer invalid -> retry once
-        '```json\n{"firm": true, "reason": "object lifted with gripper"}\n```',
-    ])
+    schema = {
+        "type": "object",
+        "properties": {"firm": {"type": "boolean"}, "reason": {"type": "string"}},
+        "required": ["firm", "reason"],
+        "additionalProperties": False,
+    }
+    provider = MockLLMProvider(
+        [
+            "not json at all",  # first answer invalid -> retry once
+            '```json\n{"firm": true, "reason": "object lifted with gripper"}\n```',
+        ]
+    )
     app.llm.set_provider(provider)
     code = (
-        "ans = ask_model('Is the grip firm? Reply JSON.', schema=" + repr(schema) +
-        ", context={'contact_force_n': 5.0, 'opening_percent': 45.0})\n"
+        "ans = ask_model('Is the grip firm? Reply JSON.', schema="
+        + repr(schema)
+        + ", context={'contact_force_n': 5.0, 'opening_percent': 45.0})\n"
         "ans\n"
     )
     res = app.call_tool("execute_python", {"code": code, "timeout_s": 10})
@@ -170,6 +184,7 @@ def test_ask_model_from_policy_uses_configured_llm_with_schema_and_retry(mock_ap
 # Force-feedback grasping and look-before-confirming in the real simulation
 # --------------------------------------------------------------------------- #
 
+
 def test_force_feedback_grasp_predict_look_confirm_and_negative_cases(sim_app):
     app = sim_app
     cube = next(o for o in app.engine.ground_truth_objects() if o["name"] == "red_cube")
@@ -186,11 +201,14 @@ def test_force_feedback_grasp_predict_look_confirm_and_negative_cases(sim_app):
 
     # Predict ("expected_width_m" from localize_object), position, close using force feedback.
     app.call_tool("set_gripper", {"open_percent": 100})
-    mv = app.call_tool("move_to_pose", {"x": x, "y": y, "z": z + 0.003,
-                                        "approach_pitch_deg": 135.0, "approach_yaw_deg": 0.0, "duration_s": 0.5})
+    mv = app.call_tool(
+        "move_to_pose",
+        {"x": x, "y": y, "z": z + 0.003, "approach_pitch_deg": 135.0, "approach_yaw_deg": 0.0, "duration_s": 0.5},
+    )
     assert mv.ok and mv.data["reached"] is True
-    g = app.call_tool("grasp_object", {"expected_width_m": sug["expected_width_m"], "target_force_n": 4.0,
-                                       "step_duration_s": 0.05})
+    g = app.call_tool(
+        "grasp_object", {"expected_width_m": sug["expected_width_m"], "target_force_n": 4.0, "step_duration_s": 0.05}
+    )
     assert g.ok and g.data["state"] == "force_reached" and g.data["force_reached"] is True
     assert g.data["force_source"] == "sim_contact" and g.data["contact_force_n"] >= 4.0
     assert g.data["left_force_n"] > 0 and g.data["right_force_n"] > 0
@@ -203,16 +221,19 @@ def test_force_feedback_grasp_predict_look_confirm_and_negative_cases(sim_app):
     assert eff["force_source"] == "sim_contact" and eff["contact_force_n"] >= 1.0 and eff["width_m"] > 0
 
     # Look before confirming: lifts the TCP and verifies the cube rose with the gripper.
-    v = app.call_tool("verify_grasp", {"object_prompt": "red cube", "camera": "overhead",
-                                       "lift_m": 0.03, "lift_duration_s": 0.3})
+    v = app.call_tool(
+        "verify_grasp", {"object_prompt": "red cube", "camera": "overhead", "lift_m": 0.03, "lift_duration_s": 0.3}
+    )
     assert v.ok and v.data["confirmed"] is True
     assert v.data["basis"] == "force+opening+visual" and v.data["force_ok"] is True
     assert v.data["visual"]["visual_ok"] is True and v.data["visual"]["object_rose_with_gripper"] is True
     assert v.data["lift"]["performed"] is True and v.data["lift"]["reached"] is True
 
     # Negative case: closing on empty air never reaches force and is never confirmed.
-    app.call_tool("move_to_pose", {"x": 0.32, "y": 0.12, "z": 0.25, "approach_pitch_deg": 135.0,
-                                   "approach_yaw_deg": 0.0, "duration_s": 0.4})
+    app.call_tool(
+        "move_to_pose",
+        {"x": 0.32, "y": 0.12, "z": 0.25, "approach_pitch_deg": 135.0, "approach_yaw_deg": 0.0, "duration_s": 0.4},
+    )
     app.call_tool("set_gripper", {"open_percent": 100})
     empty = app.call_tool("grasp_object", {"target_force_n": 4.0, "step_duration_s": 0.02})
     assert empty.ok and empty.data["state"] == "closed" and empty.data["force_reached"] is False
@@ -225,21 +246,28 @@ def test_force_feedback_grasp_predict_look_confirm_and_negative_cases(sim_app):
 # Overlay + images for the model
 # --------------------------------------------------------------------------- #
 
+
 def test_render_overlay_has_labels_centroids_grid_and_jpeg_is_attached(sim_app):
     from zion_agent.perception.base import SegmentationInstance, rle_encode
     from zion_agent.perception.overlay import render_overlay
 
     mask = np.zeros((120, 160), dtype=bool)
     mask[40:80, 50:100] = True
-    inst = SegmentationInstance(id=1, label="red cube", score=0.9, bbox_xyxy=[50, 40, 100, 80],
-                                area_px=int(mask.sum()), centroid_px=[75.0, 60.0],
-                                mask_rle=rle_encode(mask))
+    inst = SegmentationInstance(
+        id=1,
+        label="red cube",
+        score=0.9,
+        bbox_xyxy=[50, 40, 100, 80],
+        area_px=int(mask.sum()),
+        centroid_px=[75.0, 60.0],
+        mask_rle=rle_encode(mask),
+    )
     rgb = np.full((120, 160, 3), 60, dtype=np.uint8)
     out = render_overlay(rgb, [inst], alpha=0.4)
     assert out.shape == rgb.shape and out.dtype == np.uint8
     assert not np.array_equal(out, rgb)
     # Grid lines and label/centroid pixels differ from the plain image.
-    assert (out[0:120:15].sum() != rgb[0:120:15].sum())
+    assert out[0:120:15].sum() != rgb[0:120:15].sum()
 
     app = sim_app
     app.perception._provider = GroundTruthSegmentationProvider(app.engine)
@@ -256,11 +284,20 @@ def test_render_overlay_has_labels_centroids_grid_and_jpeg_is_attached(sim_app):
 def test_agent_loop_attaches_annotated_image_for_vision_provider(sim_app):
     app = sim_app
     app.perception._provider = GroundTruthSegmentationProvider(app.engine)
-    provider = MockLLMProvider([
-        {"tool_calls": [{"id": "c1", "name": "localize_object",
-                         "arguments": {"camera": "overhead", "prompts": ["red cube"], "save_overlay": True}}]},
-        {"text": "I can see the annotated mask for #0 red cube."},
-    ])
+    provider = MockLLMProvider(
+        [
+            {
+                "tool_calls": [
+                    {
+                        "id": "c1",
+                        "name": "localize_object",
+                        "arguments": {"camera": "overhead", "prompts": ["red cube"], "save_overlay": True},
+                    }
+                ]
+            },
+            {"text": "I can see the annotated mask for #0 red cube."},
+        ]
+    )
     res = app.run_agent("Inspect the red cube", provider=provider)
     assert res.ok and res.stop_reason == "final_answer"
     second = provider.calls[1]["messages"]

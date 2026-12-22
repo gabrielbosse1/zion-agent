@@ -48,15 +48,17 @@ class TestingManager:
         self._sessions: dict[str, POVSession] = {}
         self._lock = threading.RLock()
         self.tester = AutonomousTester(
-            app, sessions_dir=self.sessions_dir, evaluations_dir=self.evaluations_dir,
-            execution_lock=self.execution_lock, on_record=self._on_eval_record,
+            app,
+            sessions_dir=self.sessions_dir,
+            evaluations_dir=self.evaluations_dir,
+            execution_lock=self.execution_lock,
+            on_record=self._on_eval_record,
         )
         self.loop = IterativeEvaluationLoop(self.tester, app, evaluations_dir=self.evaluations_dir)
         self._api_server: Any = None
         self.last_evaluation: dict[str, Any] | None = None
         self._attempt_recorders: dict[int, AttemptRecorder] = {}
         self._attempt_lock = threading.RLock()
-
 
     # ------------------------------------------------------------------ #
     # Per-attempt MP4/video + diagnostic bundle recording
@@ -87,20 +89,34 @@ class TestingManager:
         if session is None and session_id:
             session = self.get_live_session(session_id)
         if session is None and objective:
-            session = self.create_session(str(objective), manual=True,
-                                          metadata={"attempt_task_id": str(task_id)})
+            session = self.create_session(str(objective), manual=True, metadata={"attempt_task_id": str(task_id)})
         recorder = AttemptRecorder(
-            self.app, task_id, attempt=attempt, session=session, output_root=output_root,
-            fps=fps, mode=mode, mode_lock=mode_lock, observer_camera=observer_camera,
+            self.app,
+            task_id,
+            attempt=attempt,
+            session=session,
+            output_root=output_root,
+            fps=fps,
+            mode=mode,
+            mode_lock=mode_lock,
+            observer_camera=observer_camera,
             auto_start=True,
         )
         with self._attempt_lock:
             self._attempt_recorders[id(recorder)] = recorder
-        self.app.events.publish(self.app.make_event("attempt.recording_started", {
-            "task_id": str(task_id), "attempt": recorder.attempt,
-            "bundle_dir": str(recorder.bundle_dir), "session_id": getattr(session, "session_id", ""),
-            "mode": recorder.mode,
-        }, "testing"))
+        self.app.events.publish(
+            self.app.make_event(
+                "attempt.recording_started",
+                {
+                    "task_id": str(task_id),
+                    "attempt": recorder.attempt,
+                    "bundle_dir": str(recorder.bundle_dir),
+                    "session_id": getattr(session, "session_id", ""),
+                    "mode": recorder.mode,
+                },
+                "testing",
+            )
+        )
         return recorder
 
     def stop_attempt_recording(
@@ -124,14 +140,20 @@ class TestingManager:
             if target is None:
                 raise POVError("not_found", f"No active attempt recorder for task {task_id!r}.")
             self._attempt_recorders.pop(id(target), None)
-        summary = target.stop(verification=verification, diagnosis=diagnosis,
-                              privileged=privileged, meta=meta)
-        self.app.events.publish(self.app.make_event("attempt.recording_finished", {
-            "task_id": target.task_id, "attempt": target.attempt,
-            "bundle_dir": summary.get("bundle_dir"),
-            "video_path": summary.get("video_path"),
-            "verification": summary.get("verification"),
-        }, "testing"))
+        summary = target.stop(verification=verification, diagnosis=diagnosis, privileged=privileged, meta=meta)
+        self.app.events.publish(
+            self.app.make_event(
+                "attempt.recording_finished",
+                {
+                    "task_id": target.task_id,
+                    "attempt": target.attempt,
+                    "bundle_dir": summary.get("bundle_dir"),
+                    "video_path": summary.get("video_path"),
+                    "verification": summary.get("verification"),
+                },
+                "testing",
+            )
+        )
         return summary
 
     def active_attempt_recorders(self) -> list[AttemptRecorder]:
@@ -154,17 +176,19 @@ class TestingManager:
                     meta = json.loads(meta_path.read_text(encoding="utf-8"))
                 except Exception:
                     continue
-                out.append({
-                    "task_id": meta.get("task_id", root.name),
-                    "attempt": meta.get("attempt"),
-                    "bundle_dir": str(bundle),
-                    "video_path": meta.get("video_path", ""),
-                    "started_at": meta.get("started_at"),
-                    "duration_s": meta.get("duration_s"),
-                    "mode": meta.get("mode"),
-                    "frames_captured": meta.get("frames_captured"),
-                    "verification": meta.get("hud_verification"),
-                })
+                out.append(
+                    {
+                        "task_id": meta.get("task_id", root.name),
+                        "attempt": meta.get("attempt"),
+                        "bundle_dir": str(bundle),
+                        "video_path": meta.get("video_path", ""),
+                        "started_at": meta.get("started_at"),
+                        "duration_s": meta.get("duration_s"),
+                        "mode": meta.get("mode"),
+                        "frames_captured": meta.get("frames_captured"),
+                        "verification": meta.get("hud_verification"),
+                    }
+                )
         out.sort(key=lambda d: float(d.get("started_at") or 0.0))
         return out
 
@@ -173,9 +197,15 @@ class TestingManager:
     # ------------------------------------------------------------------ #
 
     def create_session(
-        self, objective: str = "", *, take_over: bool = False, session_id: str | None = None,
-        manual: bool = True, metadata: dict[str, Any] | None = None,
-        start: bool = True, include_environment: bool = True,
+        self,
+        objective: str = "",
+        *,
+        take_over: bool = False,
+        session_id: str | None = None,
+        manual: bool = True,
+        metadata: dict[str, Any] | None = None,
+        start: bool = True,
+        include_environment: bool = True,
     ) -> POVSession:
         """Create (and by default start) a manual POV session isolated by id/lock."""
         sid = session_id or ("pov_" if manual else "auto_") + uuid.uuid4().hex[:12]
@@ -184,8 +214,11 @@ class TestingManager:
             if sid in self._sessions:
                 raise POVError("already_exists", f"Session {sid!r} already exists.")
             session = POVSession(
-                self.app, session_id=sid, execution_lock=self.execution_lock,
-                origin="llm", metadata=meta,
+                self.app,
+                session_id=sid,
+                execution_lock=self.execution_lock,
+                origin="llm",
+                metadata=meta,
             )
             self._sessions[sid] = session
             if start:
@@ -200,8 +233,9 @@ class TestingManager:
         with self._lock:
             s = self._sessions.get(session_id)
         if s is None:
-            raise POVError("not_found", f"No live testing session {session_id!r}.",
-                           {"live_sessions": sorted(self._sessions)})
+            raise POVError(
+                "not_found", f"No live testing session {session_id!r}.", {"live_sessions": sorted(self._sessions)}
+            )
         return s
 
     def get_session_record(self, session_id: str) -> dict[str, Any]:
@@ -227,7 +261,8 @@ class TestingManager:
     def _record_to_snapshot(self, record: dict[str, Any]) -> dict[str, Any]:
         messages = record.get("messages") or []
         system_prompt = record.get("system_prompt") or (
-            (record.get("system_prompts") or [""])[-1] if record.get("system_prompts") else "")
+            (record.get("system_prompts") or [""])[-1] if record.get("system_prompts") else ""
+        )
         tools = record.get("tools") or []
         from ..context import estimate_tokens
 
@@ -246,8 +281,12 @@ class TestingManager:
             "ended_at": record.get("ended_at"),
             "loaded_from_disk": True,
             "model_facing": {
-                "provider": {"name": "recorded", "model": "", "available": False,
-                             "reason": "Loaded historical session record; provider not attached."},
+                "provider": {
+                    "name": "recorded",
+                    "model": "",
+                    "available": False,
+                    "reason": "Loaded historical session record; provider not attached.",
+                },
                 "system_prompt": system_prompt,
                 "messages": messages,
                 "tools": tools,
@@ -285,20 +324,24 @@ class TestingManager:
             if tr.get("name") in ("execute_python", "run_script"):
                 data = (tr.get("result") or {}).get("data") or {}
                 if isinstance(data, dict):
-                    out.append({
-                        "tool": tr.get("name"), "tool_call_id": tr.get("id"),
-                        "script": data.get("script"),
-                        "code": data.get("code") or (tr.get("arguments") or {}).get("code"),
-                        "result": data,
-                    })
+                    out.append(
+                        {
+                            "tool": tr.get("name"),
+                            "tool_call_id": tr.get("id"),
+                            "script": data.get("script"),
+                            "code": data.get("code") or (tr.get("arguments") or {}).get("code"),
+                            "result": data,
+                        }
+                    )
         return out
 
     def submit_response(self, session_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Submit a manual model response (text or structured tool calls)."""
         return self.get_live_session(session_id).submit_response(payload)
 
-    def submit_tool_calls(self, session_id: str, calls: list[dict[str, Any]],
-                          assistant_text: str = "") -> dict[str, Any]:
+    def submit_tool_calls(
+        self, session_id: str, calls: list[dict[str, Any]], assistant_text: str = ""
+    ) -> dict[str, Any]:
         return self.get_live_session(session_id).submit_tool_calls(calls, assistant_text=assistant_text)
 
     def execute_tool(self, session_id: str, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -312,8 +355,7 @@ class TestingManager:
     def interrupt(self, session_id: str, reason: str = "operator_interrupt") -> dict[str, Any]:
         return self.get_live_session(session_id).interrupt(reason)
 
-    def reset_session(self, session_id: str, objective: str | None = None,
-                      take_over: bool = False) -> dict[str, Any]:
+    def reset_session(self, session_id: str, objective: str | None = None, take_over: bool = False) -> dict[str, Any]:
         return self.get_live_session(session_id).reset(objective, take_over=take_over)
 
     def tools(self, session_id: str | None = None) -> dict[str, Any]:
@@ -322,26 +364,45 @@ class TestingManager:
             try:
                 s = self.get_live_session(session_id)
                 tools = s.current_tools()
-                return {"session_id": session_id, "count": len(tools), "tools": tools,
-                        "provider_dialect": s.model_request()["tools_provider_dialect"]}
+                return {
+                    "session_id": session_id,
+                    "count": len(tools),
+                    "tools": tools,
+                    "provider_dialect": s.model_request()["tools_provider_dialect"],
+                }
             except POVError:
                 rec = self.get_session_record(session_id)
                 tools = rec.get("tools") or []
                 return {"session_id": session_id, "count": len(tools), "tools": tools, "provider_dialect": tools}
         tools = [t.to_dict() for t in self.app.tool_registry.list()]
-        metadata = [{"name": t.name, "category": t.category, "side_effects": t.side_effects,
-                     "returns": t.returns, "destructive": t.destructive,
-                     "exposed_to_sandbox": t.exposed_to_sandbox} for t in self.app.tool_registry.list()]
+        metadata = [
+            {
+                "name": t.name,
+                "category": t.category,
+                "side_effects": t.side_effects,
+                "returns": t.returns,
+                "destructive": t.destructive,
+                "exposed_to_sandbox": t.exposed_to_sandbox,
+            }
+            for t in self.app.tool_registry.list()
+        ]
         return {"session_id": None, "count": len(tools), "tools": tools, "metadata": metadata}
 
     def list_sessions(self) -> list[dict[str, Any]]:
         live = []
         with self._lock:
             for sid, s in self._sessions.items():
-                live.append({"session_id": sid, "objective": s.objective, "status": s.status,
-                             "kind": "manual" if s.metadata.get("manual") else "automated",
-                             "live": True, "updated_at": s.updated_at,
-                             "tool_calls": len(s.tool_call_trace)})
+                live.append(
+                    {
+                        "session_id": sid,
+                        "objective": s.objective,
+                        "status": s.status,
+                        "kind": "manual" if s.metadata.get("manual") else "automated",
+                        "live": True,
+                        "updated_at": s.updated_at,
+                        "tool_calls": len(s.tool_call_trace),
+                    }
+                )
         on_disk = []
         if self.sessions_dir.exists():
             for p in sorted(self.sessions_dir.glob("*.json")):
@@ -350,12 +411,17 @@ class TestingManager:
                     continue
                 try:
                     rec = json.loads(p.read_text(encoding="utf-8"))
-                    on_disk.append({"session_id": rec.get("session_id", sid),
-                                    "objective": rec.get("objective", ""),
-                                    "status": rec.get("status", ""),
-                                    "kind": rec.get("kind", "recorded"), "live": False,
-                                    "updated_at": rec.get("updated_at"),
-                                    "tool_calls": len(rec.get("tool_calls") or [])})
+                    on_disk.append(
+                        {
+                            "session_id": rec.get("session_id", sid),
+                            "objective": rec.get("objective", ""),
+                            "status": rec.get("status", ""),
+                            "kind": rec.get("kind", "recorded"),
+                            "live": False,
+                            "updated_at": rec.get("updated_at"),
+                            "tool_calls": len(rec.get("tool_calls") or []),
+                        }
+                    )
                 except Exception:
                     continue
         return live + on_disk
@@ -367,11 +433,16 @@ class TestingManager:
         p = Path(out_path)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
-        return {"session_id": session_id, "path": str(p), "format": record.get("format"),
-                "messages": len(record.get("messages") or [])}
+        return {
+            "session_id": session_id,
+            "path": str(p),
+            "format": record.get("format"),
+            "messages": len(record.get("messages") or []),
+        }
 
-    def replay(self, session_id_or_record: str | dict[str, Any], *, execute_tools: bool = False,
-               reset_environment: bool = True) -> dict[str, Any]:
+    def replay(
+        self, session_id_or_record: str | dict[str, Any], *, execute_tools: bool = False, reset_environment: bool = True
+    ) -> dict[str, Any]:
         """Replay a recorded session transcript or re-execute its tool calls live."""
         if isinstance(session_id_or_record, dict):
             record = session_id_or_record
@@ -379,11 +450,16 @@ class TestingManager:
             record = self.get_session_record(session_id_or_record)
         transcript = replay_transcript(record)
         if not execute_tools:
-            return {"mode": "transcript", "session_id": record.get("session_id"),
-                    "transcript": transcript, "reproducible": transcript["valid"]}
+            return {
+                "mode": "transcript",
+                "session_id": record.get("session_id"),
+                "transcript": transcript,
+                "reproducible": transcript["valid"],
+            }
         prep = self.reset_environment() if reset_environment else {"ok": True, "method": "skipped"}
         session = self.create_session(
-            record.get("objective", ""), manual=True,
+            record.get("objective", ""),
+            manual=True,
             metadata={"replay_of": record.get("session_id"), "manual": True},
         )
         comparisons: list[dict[str, Any]] = []
@@ -394,7 +470,8 @@ class TestingManager:
                     calls = m.get("tool_calls") or []
                     if calls:
                         out = session.submit_tool_calls(
-                            calls, assistant_text=str(m.get("content", "")),
+                            calls,
+                            assistant_text=str(m.get("content", "")),
                         )
                         old_results = []
                         # Pair recorded tool messages following this assistant message.
@@ -416,9 +493,12 @@ class TestingManager:
                     elif m.get("content") and i == len(msgs) - 1:
                         session.submit_text(str(m.get("content", "")))
             return {
-                "mode": "live", "source_session_id": record.get("session_id"),
-                "replay_session_id": session.session_id, "initial_reset": prep,
-                "transcript": transcript, "comparisons": comparisons,
+                "mode": "live",
+                "source_session_id": record.get("session_id"),
+                "replay_session_id": session.session_id,
+                "initial_reset": prep,
+                "transcript": transcript,
+                "comparisons": comparisons,
                 "all_results_match": all(c.get("match") for c in comparisons),
                 "reproducible": bool(transcript["valid"] and all(c.get("match") for c in comparisons)),
                 "status": session.status,
@@ -428,9 +508,14 @@ class TestingManager:
                 session.interrupt(f"replay_error:{exc}")
             except Exception:
                 pass
-            return {"mode": "live", "source_session_id": record.get("session_id"),
-                    "replay_session_id": session.session_id, "error": f"{type(exc).__name__}: {exc}",
-                    "reproducible": False, "comparisons": comparisons}
+            return {
+                "mode": "live",
+                "source_session_id": record.get("session_id"),
+                "replay_session_id": session.session_id,
+                "error": f"{type(exc).__name__}: {exc}",
+                "reproducible": False,
+                "comparisons": comparisons,
+            }
 
     # ------------------------------------------------------------------ #
     # Environment reset (safe)
@@ -444,14 +529,20 @@ class TestingManager:
         kind = getattr(robot, "kind", "")
         if kind == "simulation" and getattr(self.app, "engine", None) is not None:
             res = self.app.call_tool("reset_simulation", {}, origin="testing")
-            return {"ok": res.ok, "method": "simulation_reset", "error": res.error,
-                    "state": res.data.get("state") if isinstance(res.data, dict) else None}
+            return {
+                "ok": res.ok,
+                "method": "simulation_reset",
+                "error": res.error,
+                "state": res.data.get("state") if isinstance(res.data, dict) else None,
+            }
         return {
             "ok": False,
             "code": "unsupported" if kind == "mock" else "unsafe_reset_refused",
             "kind": kind,
-            "reason": ("Automatic reset is only implemented for the MuJoCo simulation; physical/mock robots "
-                       "require explicit human procedures so safety limits/e-stops are never bypassed."),
+            "reason": (
+                "Automatic reset is only implemented for the MuJoCo simulation; physical/mock robots "
+                "require explicit human procedures so safety limits/e-stops are never bypassed."
+            ),
         }
 
     # ------------------------------------------------------------------ #
@@ -473,13 +564,22 @@ class TestingManager:
         register_scenario(scenario, replace=replace)
         return scenario.to_dict()
 
-    def evaluate_scenario(self, scenario_id: str, *, provider: Any = None,
-                          max_iterations: int | None = None, record_episode: bool = False,
-                          metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+    def evaluate_scenario(
+        self,
+        scenario_id: str,
+        *,
+        provider: Any = None,
+        max_iterations: int | None = None,
+        record_episode: bool = False,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Run one autonomous attempt at a scenario and record/import the result."""
         return self.tester.run_attempt(
-            scenario_id, provider=provider, max_iterations=max_iterations,
-            record_episode=record_episode, metadata=metadata,
+            scenario_id,
+            provider=provider,
+            max_iterations=max_iterations,
+            record_episode=record_episode,
+            metadata=metadata,
         )
 
     def run_evaluation_loop(self, scenario_id: str, **kwargs: Any) -> dict[str, Any]:
@@ -494,12 +594,18 @@ class TestingManager:
             try:
                 d = json.loads(p.read_text(encoding="utf-8"))
                 if d.get("format") == "zion_agent.evaluation_run.v1":
-                    out.append({"run_id": d.get("run_id"), "scenario_id": (d.get("scenario") or {}).get("id"),
-                                "classification": d.get("classification"), "status": d.get("status"),
-                                "started_at": d.get("started_at"),
-                                "verified": (d.get("verification") or {}).get("verified"),
-                                "outcome": (d.get("verification") or {}).get("outcome"),
-                                "diagnosis_component": (d.get("diagnosis") or {}).get("primary_component")})
+                    out.append(
+                        {
+                            "run_id": d.get("run_id"),
+                            "scenario_id": (d.get("scenario") or {}).get("id"),
+                            "classification": d.get("classification"),
+                            "status": d.get("status"),
+                            "started_at": d.get("started_at"),
+                            "verified": (d.get("verification") or {}).get("verified"),
+                            "outcome": (d.get("verification") or {}).get("outcome"),
+                            "diagnosis_component": (d.get("diagnosis") or {}).get("primary_component"),
+                        }
+                    )
             except Exception:
                 continue
             if len(out) >= limit:
@@ -523,58 +629,86 @@ class TestingManager:
     # Dataset convenience
     # ------------------------------------------------------------------ #
 
-    def add_training_sample(self, session_id: str, *, verification: dict[str, Any] | None = None,
-                            classification: str | None = None, episode_id: str | None = None) -> dict[str, Any]:
+    def add_training_sample(
+        self,
+        session_id: str,
+        *,
+        verification: dict[str, Any] | None = None,
+        classification: str | None = None,
+        episode_id: str | None = None,
+    ) -> dict[str, Any]:
         record = self.get_session_record(session_id)
         return self.dataset.add_sample(
-            record, verification=verification, classification=classification,
-            episode_id=episode_id, source="manual_export",
+            record,
+            verification=verification,
+            classification=classification,
+            episode_id=episode_id,
+            source="manual_export",
         )
 
     def export_dataset(self, out_dir: str | Path | None = None) -> dict[str, Any]:
         target = Path(out_dir) if out_dir else self.exports_dir / time.strftime("dataset_%Y%m%d_%H%M%S")
         manifest = self.dataset.export_all(target, recorder=getattr(self.app, "recorder", None))
-        self.app.events.publish(self.app.make_event("dataset.exported", {
-            "out_dir": str(target), "total": (manifest.get("counts") or {}).get("total"),
-            "suitable_for_training": (manifest.get("counts") or {}).get("suitable_for_training"),
-            "format": manifest.get("format"),
-        }, "dataset"))
+        self.app.events.publish(
+            self.app.make_event(
+                "dataset.exported",
+                {
+                    "out_dir": str(target),
+                    "total": (manifest.get("counts") or {}).get("total"),
+                    "suitable_for_training": (manifest.get("counts") or {}).get("suitable_for_training"),
+                    "format": manifest.get("format"),
+                },
+                "dataset",
+            )
+        )
         return manifest
 
     # ------------------------------------------------------------------ #
     # Logs / source inspection (read-only, bounded)
     # ------------------------------------------------------------------ #
 
-    def logs(self, session_id: str | None = None, *, limit: int = 200,
-             kind_prefix: str | None = None) -> dict[str, Any]:
+    def logs(
+        self, session_id: str | None = None, *, limit: int = 200, kind_prefix: str | None = None
+    ) -> dict[str, Any]:
         events = []
         try:
             for ev in self.app.events.history():
                 if kind_prefix and not ev.kind.startswith(kind_prefix):
                     continue
-                events.append({"ts": ev.ts, "kind": ev.kind, "source": ev.source,
-                               "session_id": ev.session_id, "data": ev.data})
+                events.append(
+                    {"ts": ev.ts, "kind": ev.kind, "source": ev.source, "session_id": ev.session_id, "data": ev.data}
+                )
         except Exception:
             pass
-        events = events[-int(limit):]
+        events = events[-int(limit) :]
         session_trace = None
         if session_id:
             try:
                 rec = self.get_session_record(session_id)
                 session_trace = {
-                    "session_id": session_id, "status": rec.get("status"),
+                    "session_id": session_id,
+                    "status": rec.get("status"),
                     "objective": rec.get("objective"),
                     "tool_calls": [
-                        {"turn_index": t.get("turn_index"), "id": t.get("id"), "name": t.get("name"),
-                         "arguments": t.get("arguments"), "ok": t.get("ok"), "error": t.get("error"),
-                         "duration_ms": t.get("duration_ms")}
+                        {
+                            "turn_index": t.get("turn_index"),
+                            "id": t.get("id"),
+                            "name": t.get("name"),
+                            "arguments": t.get("arguments"),
+                            "ok": t.get("ok"),
+                            "error": t.get("error"),
+                            "duration_ms": t.get("duration_ms"),
+                        }
                         for t in rec.get("tool_calls") or []
                     ],
                 }
             except Exception as exc:
                 session_trace = {"error": str(exc)}
-        return {"events": events, "session_trace": session_trace,
-                "event_store_path": str(Path(self.app.data_dir) / "zion_agent.db")}
+        return {
+            "events": events,
+            "session_trace": session_trace,
+            "event_store_path": str(Path(self.app.data_dir) / "zion_agent.db"),
+        }
 
     def read_project_file(self, relative_path: str, *, max_bytes: int = 200_000) -> dict[str, Any]:
         """Read-only project source/config inspection for OpenCode (path traversal blocked)."""
@@ -618,8 +752,11 @@ class TestingManager:
                 target.relative_to(root.resolve())
             except ValueError:
                 continue
-            files = [target] if target.is_file() else (sorted(target.rglob("*.py")) + sorted(target.rglob("*.md"))
-                                                      if target.exists() else [])
+            files = (
+                [target]
+                if target.is_file()
+                else (sorted(target.rglob("*.py")) + sorted(target.rglob("*.md")) if target.exists() else [])
+            )
             for fp in files:
                 if len(hits) >= limit:
                     break
@@ -629,8 +766,9 @@ class TestingManager:
                     continue
                 for i, line in enumerate(lines, 1):
                     if q.lower() in line.lower():
-                        hits.append({"file": str(fp.relative_to(root)), "line": i,
-                                     "text": _redact_text(line.strip()[:300])})
+                        hits.append(
+                            {"file": str(fp.relative_to(root)), "line": i, "text": _redact_text(line.strip()[:300])}
+                        )
                         if len(hits) >= limit:
                             break
         return {"query": q, "roots": search_roots, "count": len(hits), "hits": hits}
@@ -639,8 +777,14 @@ class TestingManager:
     # OpenCode HTTP API lifecycle
     # ------------------------------------------------------------------ #
 
-    def start_api(self, *, host: str = "127.0.0.1", port: int = 8770,
-                  token: str | None = None, token_env: str = "ZION_AGENT_TESTING_TOKEN") -> dict[str, Any]:
+    def start_api(
+        self,
+        *,
+        host: str = "127.0.0.1",
+        port: int = 8770,
+        token: str | None = None,
+        token_env: str = "ZION_AGENT_TESTING_TOKEN",
+    ) -> dict[str, Any]:
         from .opencode_api import OpenCodeAPIServer
 
         if self._api_server is not None:
@@ -678,9 +822,24 @@ class TestingManager:
 
 def compare_tool_results(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     """Compare recorded and replayed tool result payloads ignoring volatile fields."""
-    volatile = {"duration_ms", "started_at", "finished_at", "ts", "timestamp", "frame_id",
-                "saved_path", "overlay_path", "source_image_path", "npy_path", "request_id",
-                "camera_frame_id", "latency_ms", "duration_s", "elapsed_s", "time"}
+    volatile = {
+        "duration_ms",
+        "started_at",
+        "finished_at",
+        "ts",
+        "timestamp",
+        "frame_id",
+        "saved_path",
+        "overlay_path",
+        "source_image_path",
+        "npy_path",
+        "request_id",
+        "camera_frame_id",
+        "latency_ms",
+        "duration_s",
+        "elapsed_s",
+        "time",
+    }
 
     def norm(obj: Any) -> Any:
         if isinstance(obj, dict):
@@ -698,8 +857,10 @@ def compare_tool_results(old: dict[str, Any], new: dict[str, Any]) -> dict[str, 
     matching = (old_ok == new_ok) and (old_err == new_err) and (a == b)
     return {
         "match": bool(matching),
-        "old_ok": old_ok, "new_ok": new_ok,
-        "old_error_code": old_err, "new_error_code": new_err,
+        "old_ok": old_ok,
+        "new_ok": new_ok,
+        "old_error_code": old_err,
+        "new_error_code": new_err,
         "data_equal_excluding_volatile_fields": a == b,
         "mismatch_summary": "" if matching else _diff_keys(a, b),
     }
@@ -725,7 +886,9 @@ def _readable_from_record(record: dict[str, Any]) -> str:
         for c in m.get("tool_calls") or []:
             lines.append(f"tool_call id={c.get('id')} name={c.get('name')} arguments={json_dumps(c.get('arguments'))}")
         for im in m.get("images") or []:
-            lines.append(f"[image media_type={im.get('media_type')} kind={im.get('kind', '')} path={im.get('path', '')}]")
+            lines.append(
+                f"[image media_type={im.get('media_type')} kind={im.get('kind', '')} path={im.get('path', '')}]"
+            )
     return "\n".join(lines)
 
 

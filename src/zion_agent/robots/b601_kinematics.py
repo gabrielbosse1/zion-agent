@@ -86,11 +86,13 @@ def _rpy_matrix(rpy: Sequence[float]) -> np.ndarray:
     cr, sr = math.cos(r), math.sin(r)
     cp, sp = math.cos(p), math.sin(p)
     cy, sy = math.cos(y), math.sin(y)
-    return np.array([
-        [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
-        [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
-        [-sp, cp * sr, cp * cr],
-    ])
+    return np.array(
+        [
+            [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+            [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+            [-sp, cp * sr, cp * cr],
+        ]
+    )
 
 
 def _axis_angle_matrix(axis: np.ndarray, angle: float) -> np.ndarray:
@@ -98,11 +100,13 @@ def _axis_angle_matrix(axis: np.ndarray, angle: float) -> np.ndarray:
     x, y, z = axis
     c, s = math.cos(angle), math.sin(angle)
     C = 1.0 - c
-    return np.array([
-        [c + x * x * C, x * y * C - z * s, x * z * C + y * s],
-        [y * x * C + z * s, c + y * y * C, y * z * C - x * s],
-        [z * x * C - y * s, z * y * C + x * s, c + z * z * C],
-    ])
+    return np.array(
+        [
+            [c + x * x * C, x * y * C - z * s, x * z * C + y * s],
+            [y * x * C + z * s, c + y * y * C, y * z * C - x * s],
+            [z * x * C - y * s, z * y * C + x * s, c + z * z * C],
+        ]
+    )
 
 
 def _transform(pos: Sequence[float], rot: np.ndarray) -> np.ndarray:
@@ -210,7 +214,9 @@ class B601Kinematics:
         pos, _ = self.forward(q_deg)
         return {"x": float(pos[0]), "y": float(pos[1]), "z": float(pos[2])}
 
-    def jacobian(self, q_rad: np.ndarray, target_quat: np.ndarray | None = None, eps: float = 1e-6) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    def jacobian(
+        self, q_rad: np.ndarray, target_quat: np.ndarray | None = None, eps: float = 1e-6
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Numerical geometric Jacobian (6×6) by central differences.
 
         Returns:
@@ -224,8 +230,10 @@ class B601Kinematics:
         Jp = np.zeros((3, 6))
         Jr = np.zeros((3, 6))
         for i in range(6):
-            qp = list(q_deg); qp[i] += math.degrees(eps)
-            qm = list(q_deg); qm[i] -= math.degrees(eps)
+            qp = list(q_deg)
+            qp[i] += math.degrees(eps)
+            qm = list(q_deg)
+            qm[i] -= math.degrees(eps)
             Tp = self.forward_matrix(qp)
             Tm = self.forward_matrix(qm)
             Jp[:, i] = (Tp[:3, 3] - Tm[:3, 3]) / (2.0 * eps)
@@ -290,9 +298,19 @@ class B601Kinematics:
         best: IKResult | None = None
         best_cost = float("inf")
         for seed in seeds:
-            res = self._ik_from_seed(target_pos, target_quat, np.clip(seed, lo, hi),
-                                     max_iterations, position_tolerance_m, rotation_tolerance_rad,
-                                     damping, orientation_weight, max_step_rad, lo, hi)
+            res = self._ik_from_seed(
+                target_pos,
+                target_quat,
+                np.clip(seed, lo, hi),
+                max_iterations,
+                position_tolerance_m,
+                rotation_tolerance_rad,
+                damping,
+                orientation_weight,
+                max_step_rad,
+                lo,
+                hi,
+            )
             cost = res.position_error_m + 0.1 * res.rotation_error_rad
             if cost < best_cost:
                 best, best_cost = res, cost
@@ -310,9 +328,18 @@ class B601Kinematics:
         return lo, hi
 
     def _ik_from_seed(
-        self, target_pos: np.ndarray, target_quat: np.ndarray | None, q: np.ndarray,
-        max_iterations: int, pos_tol: float, rot_tol: float, damping: float,
-        orientation_weight: float, max_step_rad: float, lo: np.ndarray | None = None, hi: np.ndarray | None = None,
+        self,
+        target_pos: np.ndarray,
+        target_quat: np.ndarray | None,
+        q: np.ndarray,
+        max_iterations: int,
+        pos_tol: float,
+        rot_tol: float,
+        damping: float,
+        orientation_weight: float,
+        max_step_rad: float,
+        lo: np.ndarray | None = None,
+        hi: np.ndarray | None = None,
     ) -> IKResult:
         lo = self._lo if lo is None else lo
         hi = self._hi if hi is None else hi
@@ -419,23 +446,40 @@ class B601Kinematics:
             wp_pos = p0 + (p1 - p0) * s
             wp_quat = quat_slerp(q0, q1, s)
             ik = self.solve_ik(
-                wp_pos, wp_quat, q_init_deg=prev_seed, max_iterations=100,
-                position_tolerance_m=position_tolerance_m, rotation_tolerance_rad=rotation_tolerance_rad,
-                try_ready_seed=(k == 1), limits_deg=limits_deg,
+                wp_pos,
+                wp_quat,
+                q_init_deg=prev_seed,
+                max_iterations=100,
+                position_tolerance_m=position_tolerance_m,
+                rotation_tolerance_rad=rotation_tolerance_rad,
+                try_ready_seed=(k == 1),
+                limits_deg=limits_deg,
             )
             if not ik.converged:
                 return {
-                    "ok": False, "waypoints_deg": waypoints, "count": len(waypoints),
-                    "path_length_m": dist, "failed_index": k - 1,
-                    "position_error_m": ik.position_error_m, "rotation_error_rad": ik.rotation_error_rad,
-                    "message": (f"Waypoint {k}/{n} is not reachable (position error {ik.position_error_m * 100:.2f} cm, "
-                                f"rotation error {math.degrees(ik.rotation_error_rad):.1f} deg); the robot did not move."),
+                    "ok": False,
+                    "waypoints_deg": waypoints,
+                    "count": len(waypoints),
+                    "path_length_m": dist,
+                    "failed_index": k - 1,
+                    "position_error_m": ik.position_error_m,
+                    "rotation_error_rad": ik.rotation_error_rad,
+                    "message": (
+                        f"Waypoint {k}/{n} is not reachable (position error {ik.position_error_m * 100:.2f} cm, "
+                        f"rotation error {math.degrees(ik.rotation_error_rad):.1f} deg); the robot did not move."
+                    ),
                 }
             prev_seed = [ik.joint_positions_deg[j] for j in ARM_JOINT_NAMES]
             waypoints.append(prev_seed)
         return {
-            "ok": True, "waypoints_deg": waypoints, "count": len(waypoints), "path_length_m": dist,
-            "failed_index": None, "position_error_m": 0.0, "rotation_error_rad": 0.0, "message": "path planned",
+            "ok": True,
+            "waypoints_deg": waypoints,
+            "count": len(waypoints),
+            "path_length_m": dist,
+            "failed_index": None,
+            "position_error_m": 0.0,
+            "rotation_error_rad": 0.0,
+            "message": "path planned",
         }
 
 

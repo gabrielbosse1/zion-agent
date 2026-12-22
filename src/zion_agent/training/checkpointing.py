@@ -72,8 +72,10 @@ class HuggingFaceHub:
         out = {}
         for entry in self.api.list_repo_tree(self.repo_id, recursive=True):
             if isinstance(entry, RepoFile) and entry.path.startswith(self.prefix + "/"):
-                out[entry.path[len(self.prefix) + 1:]] = {
-                    "size": entry.size, "sha256": entry.lfs.sha256 if entry.lfs else None}
+                out[entry.path[len(self.prefix) + 1 :]] = {
+                    "size": entry.size,
+                    "sha256": entry.lfs.sha256 if entry.lfs else None,
+                }
         return out
 
     def read(self, path: str) -> bytes:
@@ -83,8 +85,12 @@ class HuggingFaceHub:
             return Path(self.api.hf_hub_download(self.repo_id, f"{self.prefix}/{path}", local_dir=tmp)).read_bytes()
 
     def upload(self, folder: Path, ref: str) -> None:
-        self.api.upload_folder(repo_id=self.repo_id, folder_path=str(folder),
-                               path_in_repo=f"{self.prefix}/{ref}", commit_message=f"Checkpoint {ref}")
+        self.api.upload_folder(
+            repo_id=self.repo_id,
+            folder_path=str(folder),
+            path_in_repo=f"{self.prefix}/{ref}",
+            commit_message=f"Checkpoint {ref}",
+        )
 
     def download(self, ref: str, target: Path) -> None:
         root = target.parent / f".hub-{target.name}"
@@ -126,8 +132,11 @@ def verify(path: str | Path) -> dict[str, Any]:
 def check_compatible(manifest: dict[str, Any], identity: dict[str, Any]) -> list[str]:
     """Refuse a checkpoint of another model or adapter; return the harmless differences."""
     saved = manifest.get("identity") or {}
-    broken = [f"{k}: checkpoint {saved.get(k)!r}, run {identity.get(k)!r}"
-              for k in STRICT_KEYS if saved.get(k) != identity.get(k)]
+    broken = [
+        f"{k}: checkpoint {saved.get(k)!r}, run {identity.get(k)!r}"
+        for k in STRICT_KEYS
+        if saved.get(k) != identity.get(k)
+    ]
     if broken:
         raise CheckpointError("incompatible checkpoint; " + "; ".join(broken))
     return [k for k in sorted(set(saved) | set(identity)) if saved.get(k) != identity.get(k)]
@@ -166,8 +175,16 @@ class CheckpointStore:
         upload_attempts: Tries per upload, with exponential waits in between.
     """
 
-    def __init__(self, root: str | Path, identity: dict[str, Any], *, hub: Hub | None = None,
-                 keep_last: int = 3, upload_attempts: int = 4, sleep: Callable[[float], None] = time.sleep):
+    def __init__(
+        self,
+        root: str | Path,
+        identity: dict[str, Any],
+        *,
+        hub: Hub | None = None,
+        keep_last: int = 3,
+        upload_attempts: int = 4,
+        sleep: Callable[[float], None] = time.sleep,
+    ):
         self.root, self.identity, self.hub = Path(root), dict(identity), hub
         self.keep_last, self.upload_attempts, self._sleep = max(1, keep_last), max(1, upload_attempts), sleep
         self.root.mkdir(parents=True, exist_ok=True)
@@ -176,8 +193,9 @@ class CheckpointStore:
 
     # -- writing ------------------------------------------------------------ #
 
-    def save(self, stage: str, step: int, write: Callable[[Path], None], *, complete: bool = False,
-             best: str = "") -> Path:
+    def save(
+        self, stage: str, step: int, write: Callable[[Path], None], *, complete: bool = False, best: str = ""
+    ) -> Path:
         """Write one checkpoint atomically, then upload it.
 
         ``write`` receives an empty directory. A failed upload does not stop training: the
@@ -189,10 +207,21 @@ class CheckpointStore:
         shutil.rmtree(staging, ignore_errors=True)
         staging.mkdir(parents=True)
         write(staging)
-        files = {p.relative_to(staging).as_posix(): {"size": p.stat().st_size, "sha256": _sha256(p)}
-                 for p in sorted(staging.rglob("*")) if p.is_file()}
-        manifest = {"format": CHECKPOINT_FORMAT, "stage": stage, "step": step, "complete": complete,
-                    "best": best, "identity": self.identity, "created": time.time(), "files": files}
+        files = {
+            p.relative_to(staging).as_posix(): {"size": p.stat().st_size, "sha256": _sha256(p)}
+            for p in sorted(staging.rglob("*"))
+            if p.is_file()
+        }
+        manifest = {
+            "format": CHECKPOINT_FORMAT,
+            "stage": stage,
+            "step": step,
+            "complete": complete,
+            "best": best,
+            "identity": self.identity,
+            "created": time.time(),
+            "files": files,
+        }
         with (staging / MANIFEST).open("w", encoding="utf-8") as handle:
             json.dump(manifest, handle, indent=1)
             handle.flush()

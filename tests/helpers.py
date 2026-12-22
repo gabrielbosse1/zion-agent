@@ -67,11 +67,25 @@ class GroundTruthSegmentationProvider(SegmentationProvider):
         pass
 
     def status(self) -> ProviderStatus:
-        return ProviderStatus(name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-                              available=True, loaded=True, reason="test double")
+        return ProviderStatus(
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            available=True,
+            loaded=True,
+            reason="test double",
+        )
 
-    def segment(self, image_rgb: np.ndarray, prompts: list[str], *, box_threshold: float = 0.5,
-                mask_threshold: float = 0.5, max_masks: int = 8, timeout_s: float | None = None) -> SegmentationResponse:
+    def segment(
+        self,
+        image_rgb: np.ndarray,
+        prompts: list[str],
+        *,
+        box_threshold: float = 0.5,
+        mask_threshold: float = 0.5,
+        max_masks: int = 8,
+        timeout_s: float | None = None,
+    ) -> SegmentationResponse:
         img, prompt_list = self._validate_request(image_rgb, prompts)
         if self.fail_next is not None:
             exc, self.fail_next = self.fail_next, None
@@ -92,17 +106,28 @@ class GroundTruthSegmentationProvider(SegmentationProvider):
             if not mask.any():
                 continue
             ys, xs = np.nonzero(mask)
-            instances.append(SegmentationInstance(
-                id=len(instances), label=prompt, score=0.95,
-                bbox_xyxy=[float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)],
-                area_px=int(mask.sum()), centroid_px=[float(xs.mean()), float(ys.mean())],
-                mask_rle=_rle(mask),
-            ))
+            instances.append(
+                SegmentationInstance(
+                    id=len(instances),
+                    label=prompt,
+                    score=0.95,
+                    bbox_xyxy=[float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)],
+                    area_px=int(mask.sum()),
+                    centroid_px=[float(xs.mean()), float(ys.mean())],
+                    mask_rle=_rle(mask),
+                )
+            )
             if len(instances) >= max_masks:
                 break
         return SegmentationResponse(
-            provider=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            prompts=prompt_list, instances=instances, latency_ms=1.0, image_width=w, image_height=h,
+            provider=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            prompts=prompt_list,
+            instances=instances,
+            latency_ms=1.0,
+            image_width=w,
+            image_height=h,
             note="Test double: ground-truth masks from the simulator renderer (NOT SAM 3.1).",
         )
 

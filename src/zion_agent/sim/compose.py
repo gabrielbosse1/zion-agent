@@ -47,18 +47,29 @@ def c_numeric_locale():
             except Exception:
                 pass
 
+
 from ..mathutil import quat_mul, quat_to_mat
 from .models import RobotModelSpec
 from .scenes import SceneSpec
 
 ROBOT_LEGACY_BODY_NAMES = {
-    "base_link", "link1", "link2", "link3", "link4", "link5", "link6",
-    "gripper_end", "gripper_coupler", "gripper_left", "gripper_right",
+    "base_link",
+    "link1",
+    "link2",
+    "link3",
+    "link4",
+    "link5",
+    "link6",
+    "gripper_end",
+    "gripper_coupler",
+    "gripper_left",
+    "gripper_right",
 }
 
 
-def _resolve_asset_paths(root: ET.Element, file_dir: Path, meshdir: str | None = None,
-                         texturedir: str | None = None) -> None:
+def _resolve_asset_paths(
+    root: ET.Element, file_dir: Path, meshdir: str | None = None, texturedir: str | None = None
+) -> None:
     comp = root.find("compiler")
     assetdir = comp.get("assetdir") if comp is not None else None
     if comp is not None:
@@ -141,6 +152,7 @@ def load_mjcf(path: str | Path, *, drop_root_includes: bool = False) -> ET.Eleme
 
 def _convert_degrees_to_radians(root: ET.Element) -> None:
     """Best-effort conversion for MJCF files authored with angle="degree"."""
+
     def conv_attr(el: ET.Element, attr: str, factor: float) -> None:
         val = el.get(attr)
         if val is None:
@@ -190,8 +202,11 @@ def prepare_robot_root(spec: RobotModelSpec) -> ET.Element:
     # them up by name (spec.actuator_order mirrors compiled actuator order).
     actuator = root.find("actuator")
     if actuator is not None and spec.actuator_order:
-        actual = [a for a in list(actuator) if a.tag in (
-            "general", "motor", "position", "velocity", "intvelocity", "cylinder", "muscle", "adhesion")]
+        actual = [
+            a
+            for a in list(actuator)
+            if a.tag in ("general", "motor", "position", "velocity", "intvelocity", "cylinder", "muscle", "adhesion")
+        ]
         for i, el in enumerate(actual):
             if not el.get("name") and i < len(spec.actuator_order):
                 el.set("name", spec.actuator_order[i])
@@ -206,14 +221,18 @@ def prepare_robot_root(spec: RobotModelSpec) -> ET.Element:
                 existing.set("size", "0.005")
                 existing.set("group", "4")
             else:
-                ET.SubElement(body, "site", {
-                    "name": spec.tcp_site,
-                    "pos": " ".join(f"{v:.9g}" for v in spec.tcp_local_pos),
-                    "quat": " ".join(f"{v:.9g}" for v in spec.tcp_local_quat),
-                    "size": "0.005",
-                    "rgba": "1 0 0 0.45",
-                    "group": "4",
-                })
+                ET.SubElement(
+                    body,
+                    "site",
+                    {
+                        "name": spec.tcp_site,
+                        "pos": " ".join(f"{v:.9g}" for v in spec.tcp_local_pos),
+                        "quat": " ".join(f"{v:.9g}" for v in spec.tcp_local_quat),
+                        "size": "0.005",
+                        "rgba": "1 0 0 0.45",
+                        "group": "4",
+                    },
+                )
     # Standardized wrist camera.
     if spec.synthesize_wrist_camera and spec.wrist_camera_body:
         body = _find_body(root, spec.wrist_camera_body)
@@ -224,12 +243,16 @@ def prepare_robot_root(spec: RobotModelSpec) -> ET.Element:
                 existing.set("quat", " ".join(f"{v:.9g}" for v in spec.wrist_camera_local_quat))
                 existing.set("fovy", f"{spec.wrist_camera_fovy:g}")
             else:
-                ET.SubElement(body, "camera", {
-                    "name": "wrist_rgb",
-                    "pos": " ".join(f"{v:.9g}" for v in spec.wrist_camera_local_pos),
-                    "quat": " ".join(f"{v:.9g}" for v in spec.wrist_camera_local_quat),
-                    "fovy": f"{spec.wrist_camera_fovy:g}",
-                })
+                ET.SubElement(
+                    body,
+                    "camera",
+                    {
+                        "name": "wrist_rgb",
+                        "pos": " ".join(f"{v:.9g}" for v in spec.wrist_camera_local_pos),
+                        "quat": " ".join(f"{v:.9g}" for v in spec.wrist_camera_local_quat),
+                        "fovy": f"{spec.wrist_camera_fovy:g}",
+                    },
+                )
     elif spec.wrist_camera_name and spec.wrist_camera_name != "wrist_rgb":
         cam = _find_element_by_name(root, "camera", spec.wrist_camera_name)
         if cam is not None:
@@ -325,8 +348,14 @@ def merge_defaults(scene_root: ET.Element, robot_root: ET.Element, *, prefix: st
     scene_root.append(copy.deepcopy(rdef))
 
 
-def merge_assets(scene_root: ET.Element, robot_root: ET.Element, *, prefix: str = "",
-                 skip_duplicates: bool = True, prepend: bool = False) -> None:
+def merge_assets(
+    scene_root: ET.Element,
+    robot_root: ET.Element,
+    *,
+    prefix: str = "",
+    skip_duplicates: bool = True,
+    prepend: bool = False,
+) -> None:
     """Merge robot assets into the scene asset block with conflict-safe renaming."""
     dst = scene_root.find("asset")
     if dst is None:
@@ -377,9 +406,13 @@ def merge_assets(scene_root: ET.Element, robot_root: ET.Element, *, prefix: str 
                     el.set(attr, rename[(tag, v)])
 
 
-def merge_sections(scene_root: ET.Element, robot_root: ET.Element, *,
-                   contact_el: ET.Element | None = None,
-                   prefix_contact_bodies: str = "") -> None:
+def merge_sections(
+    scene_root: ET.Element,
+    robot_root: ET.Element,
+    *,
+    contact_el: ET.Element | None = None,
+    prefix_contact_bodies: str = "",
+) -> None:
     """Merge robot constraint/actuator/tendon/sensor/contact sections into the scene."""
     for tag in ("tendon", "equality", "actuator", "sensor"):
         src = robot_root.find(tag)
@@ -407,10 +440,17 @@ def merge_sections(scene_root: ET.Element, robot_root: ET.Element, *,
             existing.add((b2, b1))
 
 
-def mount_robot_worldbody(scene_root: ET.Element, robot_root: ET.Element, mount: dict[str, Any], *,
-                          prefix: str = "", rename: bool = False, camera_arm_name: str = "",
-                          camera_arm_map: dict[str, str] | None = None,
-                          prepend: bool = False) -> list[ET.Element]:
+def mount_robot_worldbody(
+    scene_root: ET.Element,
+    robot_root: ET.Element,
+    mount: dict[str, Any],
+    *,
+    prefix: str = "",
+    rename: bool = False,
+    camera_arm_name: str = "",
+    camera_arm_map: dict[str, str] | None = None,
+    prepend: bool = False,
+) -> list[ET.Element]:
     """Insert robot worldbody children at the mount pose; returns inserted bodies."""
     scene_wb = scene_root.find("worldbody")
     robot_wb = robot_root.find("worldbody")
@@ -421,8 +461,21 @@ def mount_robot_worldbody(scene_root: ET.Element, robot_root: ET.Element, mount:
     qa = math.radians(yaw) / 2.0
     mount_quat = [math.cos(qa), 0.0, 0.0, math.sin(qa)]
     R_mount = quat_to_mat(mount_quat)
-    ref_attrs = ("joint", "joint1", "joint2", "body", "body1", "body2",
-                 "geom", "geom1", "geom2", "site", "tendon", "mesh", "camera")
+    ref_attrs = (
+        "joint",
+        "joint1",
+        "joint2",
+        "body",
+        "body1",
+        "body2",
+        "geom",
+        "geom1",
+        "geom2",
+        "site",
+        "tendon",
+        "mesh",
+        "camera",
+    )
     inserted: list[ET.Element] = []
     for child in list(robot_wb):
         if child.tag == "light":
@@ -432,6 +485,7 @@ def mount_robot_worldbody(scene_root: ET.Element, robot_root: ET.Element, mount:
             continue
         body = copy.deepcopy(child)
         if rename and prefix:
+
             def _rewrite(el: ET.Element) -> None:
                 if el.tag == "asset":
                     return
@@ -443,6 +497,7 @@ def mount_robot_worldbody(scene_root: ET.Element, robot_root: ET.Element, mount:
                         el.set(attr, f"{prefix}{v}")
                 for ch in list(el):
                     _rewrite(ch)
+
             _rewrite(body)
         # Preserve the robot's own root-body transform and compose with mount.
         orig_pos = [float(v) for v in (body.get("pos") or "0 0 0").split()]
@@ -459,7 +514,7 @@ def mount_robot_worldbody(scene_root: ET.Element, robot_root: ET.Element, mount:
                 if not cname:
                     continue
                 if prefix and cname.startswith(prefix):
-                    tail = cname[len(prefix):]
+                    tail = cname[len(prefix) :]
                 else:
                     tail = cname
                 new_name = f"{camera_arm_name}_{tail}"
@@ -485,19 +540,42 @@ def add_tool_geoms(scene_root: ET.Element, tool_geom_slots: int = 8) -> None:
     scene_wb = scene_root.find("worldbody")
     if scene_wb is None:
         raise ValueError("Scene MJCF has no <worldbody>")
-    tool_body = ET.SubElement(scene_wb, "body", {
-        "name": "__script_tool__", "pos": "0 0 0", "gravcomp": "1",
-    })
-    ET.SubElement(tool_body, "inertial", {
-        "pos": "0 0 0", "mass": "0.001", "diaginertia": "1e-6 1e-6 1e-6",
-    })
+    tool_body = ET.SubElement(
+        scene_wb,
+        "body",
+        {
+            "name": "__script_tool__",
+            "pos": "0 0 0",
+            "gravcomp": "1",
+        },
+    )
+    ET.SubElement(
+        tool_body,
+        "inertial",
+        {
+            "pos": "0 0 0",
+            "mass": "0.001",
+            "diaginertia": "1e-6 1e-6 1e-6",
+        },
+    )
     ET.SubElement(tool_body, "freejoint", {"name": "__script_tool_freejoint__"})
     for k in range(int(tool_geom_slots)):
-        ET.SubElement(tool_body, "geom", {
-            "name": f"__tool_geom_{k}", "type": "sphere", "size": "0.001 0.001 0.001",
-            "pos": "0 0 -10", "quat": "1 0 0 0", "contype": "0", "conaffinity": "0",
-            "density": "0", "group": "3", "rgba": "0 0 0 0",
-        })
+        ET.SubElement(
+            tool_body,
+            "geom",
+            {
+                "name": f"__tool_geom_{k}",
+                "type": "sphere",
+                "size": "0.001 0.001 0.001",
+                "pos": "0 0 -10",
+                "quat": "1 0 0 0",
+                "contype": "0",
+                "conaffinity": "0",
+                "density": "0",
+                "group": "3",
+                "rgba": "0 0 0 0",
+            },
+        )
 
 
 def ensure_contact_excludes(contact_el: ET.Element | None, pairs: list[tuple[str, str]]) -> None:
@@ -525,6 +603,7 @@ def auto_contact_excludes(robot_root: ET.Element, *, prefix: str = "") -> list[t
         nm = body.get("name")
         if nm:
             parent_name[nm] = ""
+
     # Build child -> parent mapping from nested structure.
     def walk(el: ET.Element, parent: str) -> None:
         for child in list(el):
@@ -534,6 +613,7 @@ def auto_contact_excludes(robot_root: ET.Element, *, prefix: str = "") -> list[t
             if nm and parent:
                 pairs.append((f"{prefix}{parent}", f"{prefix}{nm}"))
             walk(child, nm or parent)
+
     wb = robot_root.find("worldbody")
     if wb is not None:
         walk(wb, "")

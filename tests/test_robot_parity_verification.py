@@ -59,8 +59,9 @@ def test_lerobot_reference_states_rs_profile_and_bimanual_prefixes():
 
 
 def test_quarantine_rejects_unknown_or_out_of_range_joint_configuration():
-    good = RobotSlotConfig(arm_id="left", port="can0", calibration={"gripper": 1.0},
-                           limits_deg={"shoulder_pan": (-100.0, 100.0)})
+    good = RobotSlotConfig(
+        arm_id="left", port="can0", calibration={"gripper": 1.0}, limits_deg={"shoulder_pan": (-100.0, 100.0)}
+    )
     validate_slot_parity(good, "left")
     bad_cases = [
         RobotSlotConfig(arm_id="left", port="can0", calibration={"not_a_joint": 1.0}),

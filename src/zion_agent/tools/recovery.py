@@ -59,6 +59,7 @@ def _robot_error(exc: RobotError) -> None:
 # inspect_multiview
 # --------------------------------------------------------------------------- #
 
+
 def _inspect_multiview(
     ctx: ToolContext,
     cameras: Any = None,
@@ -82,7 +83,7 @@ def _inspect_multiview(
         names = [cameras]
     else:
         names = [str(c) for c in cameras]
-    names = [n for n in names if n][:max(1, min(int(max_views), 4))]
+    names = [n for n in names if n][: max(1, min(int(max_views), 4))]
     if not names:
         raise ToolError("cameras_unavailable", "No enabled cameras available for multi-view inspection.")
     views: list[dict[str, Any]] = []
@@ -90,10 +91,10 @@ def _inspect_multiview(
     for name in names:
         entry: dict[str, Any] = {"camera": name}
         try:
-            img = _get_image(ctx, camera=name, width=int(width), height=int(height),
-                             format="jpeg_file", quality=int(quality))
-            entry["image"] = {k: img.get(k) for k in
-                              ("saved_path", "width", "height", "frame_id", "intrinsics", "ts")}
+            img = _get_image(
+                ctx, camera=name, width=int(width), height=int(height), format="jpeg_file", quality=int(quality)
+            )
+            entry["image"] = {k: img.get(k) for k in ("saved_path", "width", "height", "frame_id", "intrinsics", "ts")}
             for ref in img.get("llm_images") or []:
                 if len(llm_images) < 4:
                     llm_images.append(ref)
@@ -101,16 +102,25 @@ def _inspect_multiview(
             entry["image_error"] = exc.to_dict()
         if prompts is not None and (not isinstance(prompts, list) or prompts):
             try:
-                loc = _localize_object(ctx, camera=name, prompts=prompts, compute_spatial=True,
-                                       save_overlay=True, include_masks=False,
-                                       auto_relax_threshold=bool(auto_relax_threshold))
+                loc = _localize_object(
+                    ctx,
+                    camera=name,
+                    prompts=prompts,
+                    compute_spatial=True,
+                    save_overlay=True,
+                    include_masks=False,
+                    auto_relax_threshold=bool(auto_relax_threshold),
+                )
                 entry["localization"] = {
-                    "provider": loc.get("provider"), "model_id": loc.get("model_id"),
-                    "backend_kind": loc.get("backend_kind"), "is_sam31": loc.get("is_sam31"),
+                    "provider": loc.get("provider"),
+                    "model_id": loc.get("model_id"),
+                    "backend_kind": loc.get("backend_kind"),
+                    "is_sam31": loc.get("is_sam31"),
                     "instance_count": loc.get("instance_count"),
-                    "instances": [{k: i.get(k) for k in
-                                   ("id", "label", "score", "bbox_xyxy", "centroid_px", "spatial", "pose")}
-                                  for i in (loc.get("instances") or [])[:8]],
+                    "instances": [
+                        {k: i.get(k) for k in ("id", "label", "score", "bbox_xyxy", "centroid_px", "spatial", "pose")}
+                        for i in (loc.get("instances") or [])[:8]
+                    ],
                     "overlay_path": loc.get("overlay_path"),
                     "threshold_relaxation": loc.get("threshold_relaxation"),
                     "tracking": loc.get("tracking"),
@@ -126,14 +136,17 @@ def _inspect_multiview(
         "camera_count": len(views),
         "views": views,
         "llm_images": llm_images,
-        "note": ("Multi-view RGB (and optional segmentation overlays composited on the same RGB frames); "
-                 "no standalone mask images. Re-observe after failures or occlusion before replanning."),
+        "note": (
+            "Multi-view RGB (and optional segmentation overlays composited on the same RGB frames); "
+            "no standalone mask images. Re-observe after failures or occlusion before replanning."
+        ),
     }
 
 
 # --------------------------------------------------------------------------- #
 # assess_grip_stability
 # --------------------------------------------------------------------------- #
+
 
 def _assess_grip_stability(
     ctx: ToolContext,
@@ -156,8 +169,9 @@ def _assess_grip_stability(
     if force is None:
         force = tel.get("contact_force_n")
     force = None if force is None else float(force)
-    opening = float(eff.get("opening_percent") if eff.get("opening_percent") is not None
-                    else state.gripper_open_percent)
+    opening = float(
+        eff.get("opening_percent") if eff.get("opening_percent") is not None else state.gripper_open_percent
+    )
     width = eff.get("width_m") if eff.get("width_m") is not None else tel.get("width_m")
     limits = (tel.get("limits") or {}) if isinstance(tel, dict) else {}
     configured = (tel.get("configured_force_limits") or {}) if isinstance(tel, dict) else {}
@@ -168,8 +182,9 @@ def _assess_grip_stability(
                 body_limits.setdefault(str(body), {}).update(vals)
     # Which bodies are currently in contact (informatics only; names are opaque
     # in task scenes and are reported by real contact/force telemetry).
-    contact_bodies = [str(i.get("body")) for i in (tel.get("contact_impulses_ns") or [])
-                      if isinstance(i, dict) and i.get("body")]
+    contact_bodies = [
+        str(i.get("body")) for i in (tel.get("contact_impulses_ns") or []) if isinstance(i, dict) and i.get("body")
+    ]
     slip_bodies: list[str] = []
     active_slip_bodies: list[str] = []
     if isinstance(tel, dict):
@@ -179,15 +194,20 @@ def _assess_grip_stability(
             if isinstance(rec, dict) and rec.get("slip") and str(b) not in slip_bodies:
                 slip_bodies.append(str(b))
     slip_history = bool((isinstance(tel, dict) and tel.get("slip")) or slip_bodies)
-    slip_active = bool((isinstance(tel, dict) and tel.get("active_slip")) or active_slip_bodies
-                       or (isinstance(eff, dict) and eff.get("slip_detected")))
+    slip_active = bool(
+        (isinstance(tel, dict) and tel.get("active_slip"))
+        or active_slip_bodies
+        or (isinstance(eff, dict) and eff.get("slip_detected"))
+    )
     damaged = bool(isinstance(tel, dict) and (tel.get("damage") or {}).get("damaged"))
     overload = bool(isinstance(tel, dict) and tel.get("overload"))
     # Historical slip is still a slip when the object is no longer being held
     # (force dropped); once a fresh contact carries >= min_target stably, the
     # grip is considered recovered unless slip is currently active.
-    slip_detected = bool(slip_active or (slip_history and (
-        force is None or float(force) < (0.25 if min_force_n is None else float(min_force_n)))))
+    slip_detected = bool(
+        slip_active
+        or (slip_history and (force is None or float(force) < (0.25 if min_force_n is None else float(min_force_n))))
+    )
     # Safe upper bound: explicit argument > tightest active-body limit (80 % of
     # the fracture force limit) > default conservative 12 N.
     candidates: list[float] = []
@@ -208,15 +228,19 @@ def _assess_grip_stability(
     limit_body = None
     if contact_bodies and body_limits:
         try:
-            limit_body = min(body_limits, key=lambda b: float(
-                body_limits[b].get("fragile_force_n", body_limits[b].get("max_force_n", 1e9))))
+            limit_body = min(
+                body_limits,
+                key=lambda b: float(body_limits[b].get("fragile_force_n", body_limits[b].get("max_force_n", 1e9))),
+            )
         except Exception:
             limit_body = None
     if force_source == "none" or (force is None and opening <= 0.5):
         action = "no_force_feedback"
         suggested = None
-        rationale = ("No force/contact feedback is available or fingers appear fully closed; "
-                     "use localize_object + verify_grasp or set_gripper with a predicted opening.")
+        rationale = (
+            "No force/contact feedback is available or fingers appear fully closed; "
+            "use localize_object + verify_grasp or set_gripper with a predicted opening."
+        )
     elif damaged or overload:
         action = "back_off"
         suggested = max(0.0, current - max(increment, 0.5))
@@ -224,8 +248,10 @@ def _assess_grip_stability(
     elif slip_detected and force is not None and current >= safe_max - 1e-6:
         action = "release_and_regrasp" if regrasp else "reposition"
         suggested = None
-        rationale = ("Slip persists at the safe force ceiling; do not exceed the fracture limit — "
-                     "reposition/re-grasp on a better surface instead of squeezing harder.")
+        rationale = (
+            "Slip persists at the safe force ceiling; do not exceed the fracture limit — "
+            "reposition/re-grasp on a better surface instead of squeezing harder."
+        )
     elif slip_detected and current < safe_max - 1e-6:
         # Ramp toward the safe cap in bounded increments; after a drop (no
         # current contact) start at a firm mid-high force below the safe cap.
@@ -235,8 +261,10 @@ def _assess_grip_stability(
             step = min(max(increment, 0.5), max(0.25, safe_max - current))
         suggested = round(min(safe_max, current + step), 3)
         action = "increase_grip"
-        rationale = ("Slip/micro-slide detected; increase grip force within the connector's force limit, "
-                     "then re-verify the hold before moving.")
+        rationale = (
+            "Slip/micro-slide detected; increase grip force within the connector's force limit, "
+            "then re-verify the hold before moving."
+        )
     elif force is not None and current >= 0.95 * safe_max:
         action = "back_off"
         suggested = round(0.75 * safe_max, 3)
@@ -268,14 +296,17 @@ def _assess_grip_stability(
         "recommended_action": action,
         "suggested_target_force_n": suggested,
         "rationale": rationale,
-        "note": ("Force limits are configured safety thresholds; for hardware force_source='motor_torque' is an "
-                 "estimate without an F/T sensor. Always re-verify hold with verify_grasp after adjusting."),
+        "note": (
+            "Force limits are configured safety thresholds; for hardware force_source='motor_torque' is an "
+            "estimate without an F/T sensor. Always re-verify hold with verify_grasp after adjusting."
+        ),
     }
 
 
 # --------------------------------------------------------------------------- #
 # rotate_tcp
 # --------------------------------------------------------------------------- #
+
 
 def _rotate_tcp(
     ctx: ToolContext,
@@ -324,11 +355,16 @@ def _rotate_tcp(
     chosen = pre.get("chosen") if isinstance(pre, dict) else None
     if chosen is not None:
         eff_duration, timing = _safe_motion_duration(
-            ctx, robot, {k: float(v) for k, v in chosen["joint_positions_deg"].items()},
-            _safety_dict(ctx, ee_cfg), requested_duration_s=duration_s)
+            ctx,
+            robot,
+            {k: float(v) for k, v in chosen["joint_positions_deg"].items()},
+            _safety_dict(ctx, ee_cfg),
+            requested_duration_s=duration_s,
+        )
     try:
-        res = robot.move_cartesian(flange_pos, flange_q, duration_s=eff_duration,
-                                   timeout_s=float(timeout_s or ctx_timeout(ctx)))
+        res = robot.move_cartesian(
+            flange_pos, flange_q, duration_s=eff_duration, timeout_s=float(timeout_s or ctx_timeout(ctx))
+        )
     except RobotError as exc:
         _robot_error(exc)
         raise AssertionError("unreachable")
@@ -340,8 +376,13 @@ def _rotate_tcp(
         "rotation_error_rad": round(float(quat_angle_between(q_cur, q_target)), 5),
         "approach_direction_world": [round(float(v), 4) for v in quat_rotate(q_target, [1.0, 0.0, 0.0])],
     }
-    extra = {"target_pose_m": target_eff, "target_quaternion_wxyz": q_target,
-             "flange_target_pose_m": flange_pos, "orientation": orientation, "mode": "rotate_in_place"}
+    extra = {
+        "target_pose_m": target_eff,
+        "target_quaternion_wxyz": q_target,
+        "flange_target_pose_m": flange_pos,
+        "orientation": orientation,
+        "mode": "rotate_in_place",
+    }
     if timing is not None:
         extra["motion_timing"] = timing
     if not ee_cfg.is_default():
@@ -352,6 +393,7 @@ def _rotate_tcp(
 # --------------------------------------------------------------------------- #
 # servo_contact_move
 # --------------------------------------------------------------------------- #
+
 
 def _servo_contact_move(
     ctx: ToolContext,
@@ -382,7 +424,9 @@ def _servo_contact_move(
     if max_force_n < target_force_n:
         raise ToolError("invalid_arguments", "max_force_n must be >= target_force_n.")
     if max_distance_m > 0.15:
-        raise ToolError("invalid_arguments", "max_distance_m is limited to 0.15 m per guarded move; split longer moves.")
+        raise ToolError(
+            "invalid_arguments", "max_distance_m is limited to 0.15 m per guarded move; split longer moves."
+        )
     deadline = time.monotonic() + float(timeout_s or ctx_timeout(ctx))
     try:
         eff0 = robot.get_effort()
@@ -390,13 +434,16 @@ def _servo_contact_move(
         _robot_error(exc)
         raise AssertionError("unreachable")
     if eff0.get("force_source", "none") == "none" and eff0.get("contact_force_n") is None:
-        raise ToolError("force_unavailable", "Guarded contact move needs force feedback (or use short move_linear steps).")
+        raise ToolError(
+            "force_unavailable", "Guarded contact move needs force feedback (or use short move_linear steps)."
+        )
     trace: list[dict[str, Any]] = []
     travelled = 0.0
     backed_off = False
     reason = "max_distance"
     steps = int(math.ceil(max_distance_m / step_m))
     last_force = float(eff0.get("contact_force_n") or 0.0)
+
     def _step(delta_vec: np.ndarray, duration: float, timeout: float) -> dict[str, Any]:
         # Compute the target from the current EFFECTIVE TCP so script-scoped
         # tool offsets are respected, then move via move_linear with a tight
@@ -410,9 +457,17 @@ def _servo_contact_move(
         tgt = [float(p_eff[i] + float(delta_vec[i])) for i in range(3)]
         d_norm = float(np.linalg.norm(delta_vec))
         tol = max(0.0005, min(0.001, max(d_norm * 0.3, 0.0005)))
-        return _move_linear(ctx, x=tgt[0], y=tgt[1], z=tgt[2], keep_orientation=True,
-                            duration_s=float(duration), timeout_s=float(timeout),
-                            position_tolerance_m=tol, rotation_tolerance_rad=0.01)
+        return _move_linear(
+            ctx,
+            x=tgt[0],
+            y=tgt[1],
+            z=tgt[2],
+            keep_orientation=True,
+            duration_s=float(duration),
+            timeout_s=float(timeout),
+            position_tolerance_m=tol,
+            rotation_tolerance_rad=0.01,
+        )
 
     for k in range(1, steps + 1):
         if getattr(robot, "estop_latched", False):
@@ -444,19 +499,27 @@ def _servo_contact_move(
             eff, tel = {}, {}
         force_now = float(eff.get("contact_force_n") or 0.0)
         overload = bool(isinstance(tel, dict) and tel.get("overload"))
-        trace.append({"step": k, "distance_m": round(travelled, 4),
-                      "contact_force_n": round(force_now, 4),
-                      "opening_percent": eff.get("opening_percent"), "overload": overload})
+        trace.append(
+            {
+                "step": k,
+                "distance_m": round(travelled, 4),
+                "contact_force_n": round(force_now, 4),
+                "opening_percent": eff.get("opening_percent"),
+                "overload": overload,
+            }
+        )
         spike = force_now - last_force > max(0.5, target_force_n)
         if overload or force_now > max_force_n or spike:
             # Back off one step in the opposite direction; never keep pushing
             # through a contact spike or an overloaded fragile body.
-            reason = "overload_backoff" if overload else ("force_limit_backoff" if force_now > max_force_n
-                                                           else "contact_spike_backoff")
+            reason = (
+                "overload_backoff"
+                if overload
+                else ("force_limit_backoff" if force_now > max_force_n else "contact_spike_backoff")
+            )
             backed_off = True
             try:
-                _step(vec * (-d), step_duration_s,
-                      max(1.0, min(2.0, deadline - time.monotonic())))
+                _step(vec * (-d), step_duration_s, max(1.0, min(2.0, deadline - time.monotonic())))
             except Exception:
                 pass
             break
@@ -484,14 +547,17 @@ def _servo_contact_move(
         "steps": len(trace),
         "force_trace": trace[-20:],
         "final_tcp_pose": final_tcp,
-        "note": ("Guarded incremental contact motion; backs off on overload/spike. "
-                 "Re-observe and verify seating/grasp after contact."),
+        "note": (
+            "Guarded incremental contact motion; backs off on overload/spike. "
+            "Re-observe and verify seating/grasp after contact."
+        ),
     }
 
 
 # --------------------------------------------------------------------------- #
 # plan_regrasp
 # --------------------------------------------------------------------------- #
+
 
 def _plan_regrasp(
     ctx: ToolContext,
@@ -507,10 +573,14 @@ def _plan_regrasp(
     caps = robot.get_capabilities()
     if not caps.supports_cartesian or not caps.supports_ik:
         raise ToolError("unsupported", f"{robot.name} does not support IK Cartesian regrasp planning.")
-    loc = _localize_object(ctx, camera=camera, prompts=[object_prompt], compute_spatial=True,
-                           save_overlay=True, include_masks=False)
-    valid = [i for i in (loc.get("instances") or [])
-             if (i.get("spatial") or {}).get("valid") and (i.get("spatial") or {}).get("centroid_world_m")]
+    loc = _localize_object(
+        ctx, camera=camera, prompts=[object_prompt], compute_spatial=True, save_overlay=True, include_masks=False
+    )
+    valid = [
+        i
+        for i in (loc.get("instances") or [])
+        if (i.get("spatial") or {}).get("valid") and (i.get("spatial") or {}).get("centroid_world_m")
+    ]
     if not valid:
         return {
             "ok": False,
@@ -518,7 +588,7 @@ def _plan_regrasp(
             "reason": "object_not_localised",
             "localization": {"provider": loc.get("provider"), "instance_count": loc.get("instance_count")},
             "suggested_action": "Re-observe from another camera/view (inspect_multiview), adjust prompt/threshold, "
-                               "or clear occluders before trying a different grasp.",
+            "or clear occluders before trying a different grasp.",
             "robot_moved": False,
         }
     best = max(valid, key=lambda i: float(i.get("score", 0.0)))
@@ -529,9 +599,14 @@ def _plan_regrasp(
     width = sug.get("expected_width_m") or spatial.get("footprint_m", [0.04])[0]
     candidates: list[dict[str, Any]] = []
     base_orients = []
-    for cand in (sug.get("candidate_orientations") or []):
-        base_orients.append((float(cand.get("approach_pitch_deg", 135.0)),
-                             float(cand.get("approach_yaw_deg", 0.0)), float(cand.get("roll_deg", 0.0))))
+    for cand in sug.get("candidate_orientations") or []:
+        base_orients.append(
+            (
+                float(cand.get("approach_pitch_deg", 135.0)),
+                float(cand.get("approach_yaw_deg", 0.0)),
+                float(cand.get("roll_deg", 0.0)),
+            )
+        )
     if not base_orients:
         base_orients = [(135.0, 0.0, 0.0), (150.0, 0.0, 0.0), (90.0, 0.0, 0.0)]
     # Alternative regrasp hints: opposite approach yaw, wrist-roll spins for
@@ -558,8 +633,8 @@ def _plan_regrasp(
         seen.add(key)
         try:
             q_eff, info = _resolve_orientation(
-                robot, approach_pitch_deg=pitch, approach_yaw_deg=yaw, roll_deg=roll,
-                ee_config=ee_cfg)
+                robot, approach_pitch_deg=pitch, approach_yaw_deg=yaw, roll_deg=roll, ee_config=ee_cfg
+            )
             flange_pos, flange_q = default_pose_from_effective(gp, q_eff, ee_cfg)
             from ..robots.end_effector import merge_ik_options
 
@@ -568,33 +643,39 @@ def _plan_regrasp(
                 continue
             ranked = _rank_ik_solutions(ctx, robot, sols, ref, ee_config=ee_cfg)
             top = ranked[0]
-            candidates.append({
-                "label": label,
-                "approach_pitch_deg": pitch,
-                "approach_yaw_deg": yaw,
-                "roll_deg": roll,
-                "orientation": info,
-                "grasp_point_world_m": [round(float(v), 4) for v in gp],
-                "pre_hover_m": [round(float(gp[0]), 4), round(float(gp[1]), 4), round(float(gp[2]) + 0.08, 4)],
-                "expected_width_m": round(float(width), 4) if width else None,
-                "joint_positions_deg": top.get("joint_positions_deg"),
-                "position_error_m": top.get("position_error_m"),
-                "rotation_error_rad": top.get("rotation_error_rad"),
-                "collision_free": top.get("collision_free"),
-                "limit_margin_deg": top.get("limit_margin_deg"),
-                "joint_travel_deg": top.get("joint_travel_deg"),
-                "near_singularity": top.get("near_singularity"),
-                "score": [0 if top.get("collision_free") is False else 1,
-                          0 if top.get("near_singularity") else 1,
-                          -float(top.get("joint_travel_deg") or 999.0)],
-            })
+            candidates.append(
+                {
+                    "label": label,
+                    "approach_pitch_deg": pitch,
+                    "approach_yaw_deg": yaw,
+                    "roll_deg": roll,
+                    "orientation": info,
+                    "grasp_point_world_m": [round(float(v), 4) for v in gp],
+                    "pre_hover_m": [round(float(gp[0]), 4), round(float(gp[1]), 4), round(float(gp[2]) + 0.08, 4)],
+                    "expected_width_m": round(float(width), 4) if width else None,
+                    "joint_positions_deg": top.get("joint_positions_deg"),
+                    "position_error_m": top.get("position_error_m"),
+                    "rotation_error_rad": top.get("rotation_error_rad"),
+                    "collision_free": top.get("collision_free"),
+                    "limit_margin_deg": top.get("limit_margin_deg"),
+                    "joint_travel_deg": top.get("joint_travel_deg"),
+                    "near_singularity": top.get("near_singularity"),
+                    "score": [
+                        0 if top.get("collision_free") is False else 1,
+                        0 if top.get("near_singularity") else 1,
+                        -float(top.get("joint_travel_deg") or 999.0),
+                    ],
+                }
+            )
         except (RobotError, ToolError):
             continue
     candidates.sort(key=lambda c: tuple(c.get("score", [])))
     safe_max = float(max_force_n) if max_force_n is not None else 8.0
     if slip_detected:
-        action = ("open, re-observe and re-grasp at a candidate orientation/point; ramp grip in increments "
-                  f"up to {min(safe_max, (float(current_force_n or 0.0) + 2.0)):.2f} N and never exceed {safe_max:.2f} N")
+        action = (
+            "open, re-observe and re-grasp at a candidate orientation/point; ramp grip in increments "
+            f"up to {min(safe_max, (float(current_force_n or 0.0) + 2.0)):.2f} N and never exceed {safe_max:.2f} N"
+        )
     else:
         action = "approach the top candidate, close with force feedback, then verify_grasp before lifting"
     return {
@@ -605,17 +686,21 @@ def _plan_regrasp(
         "is_sam31": loc.get("is_sam31"),
         "object_world_m": [round(float(v), 4) for v in spatial.get("centroid_world_m", [])],
         "expected_width_m": round(float(width), 4) if width else None,
-        "candidates": candidates[:max(1, int(max_candidates))],
+        "candidates": candidates[: max(1, int(max_candidates))],
         "candidate_count": len(candidates),
         "overlay_path": loc.get("overlay_path"),
         "llm_images": loc.get("llm_images") or [],
         "suggested_action": action,
-        "force_plan": {"slip_detected": bool(slip_detected),
-                       "current_force_n": current_force_n,
-                       "safe_max_force_n": safe_max},
+        "force_plan": {
+            "slip_detected": bool(slip_detected),
+            "current_force_n": current_force_n,
+            "safe_max_force_n": safe_max,
+        },
         "robot_moved": False,
-        "message": ("Regrasp candidates ranked by collision-free status, singularity and joint travel. "
-                    "The robot did not move; approach the chosen candidate and verify the grasp."),
+        "message": (
+            "Regrasp candidates ranked by collision-free status, singularity and joint travel. "
+            "The robot did not move; approach the chosen candidate and verify the grasp."
+        ),
     }
 
 
@@ -623,7 +708,8 @@ def recovery_tools() -> list[Tool]:
     """Build recovery/contact-hardening tool definitions."""
     return [
         Tool(
-            name="inspect_multiview", category="observation",
+            name="inspect_multiview",
+            category="observation",
             description=(
                 "Capture RGB from several cameras in one call (default: all enabled cameras, up to 4) and, when "
                 "prompts are given, localize objects in each view with annotated overlays composited on the real "
@@ -631,97 +717,184 @@ def recovery_tools() -> list[Tool]:
                 "or verify an action from multiple viewpoints. Requires no prior model of the robot; inspect "
                 "get_robot_capabilities/get_robot_state first."
             ),
-            input_schema=tool_schema({
-                "cameras": {"type": ["string", "array"], "items": {"type": "string"},
-                            "description": "Camera id/alias or list (default all enabled cameras)."},
-                "prompts": {"type": ["string", "array"], "items": {"type": "string"},
-                            "description": "Optional segmentation prompts to localize in every view."},
-                "width": prop("integer", "Capture width (0 = configured).", minimum=0, maximum=2048, default=0),
-                "height": prop("integer", "Capture height (0 = configured).", minimum=0, maximum=2048, default=0),
-                "quality": prop("integer", "JPEG quality.", minimum=30, maximum=95, default=85),
-                "max_views": prop("integer", "Maximum number of views.", minimum=1, maximum=4, default=4),
-                "auto_relax_threshold": prop("boolean", "Allow one threshold relaxation for empty localization.", default=True),
-            }),
+            input_schema=tool_schema(
+                {
+                    "cameras": {
+                        "type": ["string", "array"],
+                        "items": {"type": "string"},
+                        "description": "Camera id/alias or list (default all enabled cameras).",
+                    },
+                    "prompts": {
+                        "type": ["string", "array"],
+                        "items": {"type": "string"},
+                        "description": "Optional segmentation prompts to localize in every view.",
+                    },
+                    "width": prop("integer", "Capture width (0 = configured).", minimum=0, maximum=2048, default=0),
+                    "height": prop("integer", "Capture height (0 = configured).", minimum=0, maximum=2048, default=0),
+                    "quality": prop("integer", "JPEG quality.", minimum=30, maximum=95, default=85),
+                    "max_views": prop("integer", "Maximum number of views.", minimum=1, maximum=4, default=4),
+                    "auto_relax_threshold": prop(
+                        "boolean", "Allow one threshold relaxation for empty localization.", default=True
+                    ),
+                }
+            ),
             handler=_inspect_multiview,
             returns="ok, camera_count, views[{camera, image, localization|localization_error}], llm_images",
             side_effects="Captures camera frames and (with prompts) saves overlays; records frames if an episode is active.",
             exposed_to_sandbox=True,
         ),
         Tool(
-            name="assess_grip_stability", category="observation",
+            name="assess_grip_stability",
+            category="observation",
             description=(
                 "Assess current grip contact from force/opening/telemetry: detects slip/micro-slide, overload or "
                 "damage, computes the safe maximum force from the contacted object's fracture limit, and returns a "
                 "bounded recommended action (increase_grip within limit, hold, back_off, release_and_regrasp). "
                 "Use in a closed loop after lifting/slipping instead of blindly squeezing."
             ),
-            input_schema=tool_schema({
-                "regrasp": prop("boolean", "Hint that a regrasp is possible if slip persists at the force ceiling.", default=False),
-                "max_force_n": prop("number", "Optional explicit safe force ceiling (N); tighter than object limit.", minimum=0.1, maximum=60.0),
-                "min_force_n": prop("number", "Minimum firm-grip force threshold (N).", minimum=0.05, maximum=30.0),
-                "proposed_increment_n": prop("number", "Grip force increment to recommend on slip (N).", minimum=0.05, maximum=10.0, default=1.0),
-            }),
+            input_schema=tool_schema(
+                {
+                    "regrasp": prop(
+                        "boolean",
+                        "Hint that a regrasp is possible if slip persists at the force ceiling.",
+                        default=False,
+                    ),
+                    "max_force_n": prop(
+                        "number",
+                        "Optional explicit safe force ceiling (N); tighter than object limit.",
+                        minimum=0.1,
+                        maximum=60.0,
+                    ),
+                    "min_force_n": prop("number", "Minimum firm-grip force threshold (N).", minimum=0.05, maximum=30.0),
+                    "proposed_increment_n": prop(
+                        "number",
+                        "Grip force increment to recommend on slip (N).",
+                        minimum=0.05,
+                        maximum=10.0,
+                        default=1.0,
+                    ),
+                }
+            ),
             handler=_assess_grip_stability,
             returns="force_source, slip_detected, current_force_n, safe_max_force_n, recommended_action, suggested_target_force_n, rationale",
             side_effects="Reads robot effort/state/telemetry only.",
             exposed_to_sandbox=True,
         ),
         Tool(
-            name="rotate_tcp", category="control", destructive=True,
+            name="rotate_tcp",
+            category="control",
+            destructive=True,
             description=(
                 "Rotate the tool in place about the current effective-TCP approach axis (default; spins the gripper "
                 "like wrist roll) or a TCP/world axis, with the same IK, collision and safety preflight as move_* tools. "
                 "Useful for aligning USB/RJ45 plugs, cable bends and latch/roll orientations without translating."
             ),
-            input_schema=tool_schema({
-                "angle_deg": prop("number", "Rotation angle in degrees (positive = right-hand rule about the axis).", minimum=-180.0, maximum=180.0),
-                "axis": prop("string", "Rotation axis.", enum=["approach", "tcp_x", "tcp_y", "tcp_z", "world_x", "world_y", "world_z"], default="approach"),
-                "duration_s": prop("number", "Motion duration in seconds (omit for safe automatic).", minimum=0.02, maximum=30.0),
-                "timeout_s": prop("number", "Wall-clock timeout in seconds.", minimum=0.5, maximum=60.0),
-            }, required=["angle_deg"]),
+            input_schema=tool_schema(
+                {
+                    "angle_deg": prop(
+                        "number",
+                        "Rotation angle in degrees (positive = right-hand rule about the axis).",
+                        minimum=-180.0,
+                        maximum=180.0,
+                    ),
+                    "axis": prop(
+                        "string",
+                        "Rotation axis.",
+                        enum=["approach", "tcp_x", "tcp_y", "tcp_z", "world_x", "world_y", "world_z"],
+                        default="approach",
+                    ),
+                    "duration_s": prop(
+                        "number", "Motion duration in seconds (omit for safe automatic).", minimum=0.02, maximum=30.0
+                    ),
+                    "timeout_s": prop("number", "Wall-clock timeout in seconds.", minimum=0.5, maximum=60.0),
+                },
+                required=["angle_deg"],
+            ),
             handler=_rotate_tcp,
             returns="ok, reached, final_state, orientation{axis_world, angle_deg, quaternion_wxyz, approach_direction_world}, motion_timing",
             side_effects="Moves the robot wrist/arm in place after safety preflight; no motion on IK/collision refusal.",
             timeout_s=30.0,
         ),
         Tool(
-            name="servo_contact_move", category="control", destructive=True,
+            name="servo_contact_move",
+            category="control",
+            destructive=True,
             description=(
                 "Guarded incremental linear motion along a world/base-frame direction until contact force reaches "
                 "target_force_n, max_distance_m is travelled, a force spike/overload occurs (back off one step) or "
                 "motion is refused. Use for latch/clip depression, connector seating or clip actuation in short "
                 "controlled steps while watching force."
             ),
-            input_schema=tool_schema({
-                "direction": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
-                              "description": "World-frame direction [x, y, z] (normalised internally)."},
-                "max_distance_m": prop("number", "Maximum travel along direction (<= 0.15 m).", minimum=0.0005, maximum=0.15, default=0.02),
-                "target_force_n": prop("number", "Stop when contact force reaches this value (N).", minimum=0.1, maximum=60.0, default=2.0),
-                "max_force_n": prop("number", "Force ceiling; exceed -> back off one step (N).", minimum=0.1, maximum=60.0, default=8.0),
-                "step_m": prop("number", "Incremental step distance (m).", minimum=0.0005, maximum=0.02, default=0.002),
-                "step_duration_s": prop("number", "Duration per incremental step (s).", minimum=0.02, maximum=1.0, default=0.12),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=120.0),
-            }, required=["direction"]),
+            input_schema=tool_schema(
+                {
+                    "direction": {
+                        "type": "array",
+                        "items": {"type": "number"},
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "description": "World-frame direction [x, y, z] (normalised internally).",
+                    },
+                    "max_distance_m": prop(
+                        "number",
+                        "Maximum travel along direction (<= 0.15 m).",
+                        minimum=0.0005,
+                        maximum=0.15,
+                        default=0.02,
+                    ),
+                    "target_force_n": prop(
+                        "number",
+                        "Stop when contact force reaches this value (N).",
+                        minimum=0.1,
+                        maximum=60.0,
+                        default=2.0,
+                    ),
+                    "max_force_n": prop(
+                        "number",
+                        "Force ceiling; exceed -> back off one step (N).",
+                        minimum=0.1,
+                        maximum=60.0,
+                        default=8.0,
+                    ),
+                    "step_m": prop(
+                        "number", "Incremental step distance (m).", minimum=0.0005, maximum=0.02, default=0.002
+                    ),
+                    "step_duration_s": prop(
+                        "number", "Duration per incremental step (s).", minimum=0.02, maximum=1.0, default=0.12
+                    ),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=120.0),
+                },
+                required=["direction"],
+            ),
             handler=_servo_contact_move,
             returns="ok, reason, contact_reached, backed_off, distance_moved_m, contact_force_n, force_trace, final_tcp_pose",
             side_effects="Moves the TCP incrementally via move_relative with full safety preflight; backs off on contact spike/overload.",
             timeout_s=120.0,
         ),
         Tool(
-            name="plan_regrasp", category="control",
+            name="plan_regrasp",
+            category="control",
             description=(
                 "Re-localize an object from the camera and plan alternative grasp candidates (nominal, opposite-yaw, "
                 "90-deg wrist-roll spins, tilted approaches) with IK, collision, limit-margin and travel checks. "
                 "Returns a ranked plan and a force strategy after slip; never moves the robot."
             ),
-            input_schema=tool_schema({
-                "object_prompt": prop("string", "Segmentation prompt identifying the object/connector.", minLength=1, maxLength=200),
-                "camera": prop("string", "Camera id/alias.", default="overhead"),
-                "max_candidates": prop("integer", "Maximum ranked candidates returned.", minimum=1, maximum=12, default=6),
-                "slip_detected": prop("boolean", "True when the previous grasp slipped.", default=False),
-                "current_force_n": prop("number", "Force measured during the failed/slipping grasp (N).", minimum=0.0, maximum=60.0),
-                "max_force_n": prop("number", "Safe object force ceiling (N).", minimum=0.1, maximum=60.0),
-            }, required=["object_prompt"]),
+            input_schema=tool_schema(
+                {
+                    "object_prompt": prop(
+                        "string", "Segmentation prompt identifying the object/connector.", minLength=1, maxLength=200
+                    ),
+                    "camera": prop("string", "Camera id/alias.", default="overhead"),
+                    "max_candidates": prop(
+                        "integer", "Maximum ranked candidates returned.", minimum=1, maximum=12, default=6
+                    ),
+                    "slip_detected": prop("boolean", "True when the previous grasp slipped.", default=False),
+                    "current_force_n": prop(
+                        "number", "Force measured during the failed/slipping grasp (N).", minimum=0.0, maximum=60.0
+                    ),
+                    "max_force_n": prop("number", "Safe object force ceiling (N).", minimum=0.1, maximum=60.0),
+                },
+                required=["object_prompt"],
+            ),
             handler=_plan_regrasp,
             returns="ok, object_world_m, expected_width_m, candidates[{label, orientation, grasp_point_world_m, pre_hover_m, joint_positions_deg, collision_free, limit_margin_deg, joint_travel_deg}], suggested_action, robot_moved=false",
             side_effects="Runs perception/localization and IK queries only; saves an overlay image; does not move the robot.",

@@ -36,8 +36,11 @@ MIN_DUAL_MOUNT_SEPARATION_M = 0.30
 
 
 def robot_mounts_for_table(
-    table_id: str, table_pose: dict[str, Any], robot_count: int = 1,
-    *, arm_names: list[str] | None = None,
+    table_id: str,
+    table_pose: dict[str, Any],
+    robot_count: int = 1,
+    *,
+    arm_names: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Return local+world robot mount records for a table/scene.
 
@@ -62,8 +65,7 @@ def robot_mounts_for_table(
     y_local = -(W / 2.0) - EDGE_SETBACK_M
     if robot_count >= 2:
         names = list(arm_names or ["left", "right"])[:2]
-        half_sep = max(MIN_DUAL_MOUNT_SEPARATION_M / 2.0 + 0.01,
-                       min(0.24, max(0.16, L * 0.18)))
+        half_sep = max(MIN_DUAL_MOUNT_SEPARATION_M / 2.0 + 0.01, min(0.24, max(0.16, L * 0.18)))
         xs = [-half_sep, half_sep]
     else:
         names = list(arm_names or ["main"])[:1] or ["main"]
@@ -74,19 +76,21 @@ def robot_mounts_for_table(
         ly = y_local
         wx = tx + lx * math.cos(h) - ly * math.sin(h)
         wy = ty + lx * math.sin(h) + ly * math.cos(h)
-        out.append({
-            "arm_id": arm,
-            "name": arm,
-            "local_x": round(lx, 4),
-            "local_y": round(ly, 4),
-            "pos": [round(wx, 4), round(wy, 4), round(elev, 4)],
-            "yaw_deg": round((yaw_t + 90.0) % 360.0, 3),
-            "elevation_m": round(elev, 4),
-            "mount_radius_m": BASE_RADIUS_M,
-            "reach_radius_m": REACH_RADIUS_M,
-            "table_z_above_base_m": TABLE_Z_ABOVE_BASE_M,
-            "pedestal_body": f"robot_pedestal_{idx + 1:02d}",
-        })
+        out.append(
+            {
+                "arm_id": arm,
+                "name": arm,
+                "local_x": round(lx, 4),
+                "local_y": round(ly, 4),
+                "pos": [round(wx, 4), round(wy, 4), round(elev, 4)],
+                "yaw_deg": round((yaw_t + 90.0) % 360.0, 3),
+                "elevation_m": round(elev, 4),
+                "mount_radius_m": BASE_RADIUS_M,
+                "reach_radius_m": REACH_RADIUS_M,
+                "table_z_above_base_m": TABLE_Z_ABOVE_BASE_M,
+                "pedestal_body": f"robot_pedestal_{idx + 1:02d}",
+            }
+        )
     return out
 
 
@@ -97,13 +101,11 @@ def _mount_local_view(mounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
             out.append(m)
             continue
         # Fallback: treat pos as already table-local x/y.
-        out.append({**m, "local_x": float(m.get("pos", [0, 0, 0])[0]),
-                    "local_y": float(m.get("pos", [0, 0, 0])[1])})
+        out.append({**m, "local_x": float(m.get("pos", [0, 0, 0])[0]), "local_y": float(m.get("pos", [0, 0, 0])[1])})
     return out
 
 
-def point_arm_reachable(lx: float, ly: float, mount: dict[str, Any], *,
-                        radius_m: float = REACH_RADIUS_M) -> bool:
+def point_arm_reachable(lx: float, ly: float, mount: dict[str, Any], *, radius_m: float = REACH_RADIUS_M) -> bool:
     """Whether a table-local point is inside one arm's conservative envelope."""
     mx = float(mount.get("local_x", 0.0))
     my = float(mount.get("local_y", 0.0))
@@ -117,8 +119,7 @@ def point_arm_reachable(lx: float, ly: float, mount: dict[str, Any], *,
     return math.hypot(fwd, lat) <= float(radius_m) + eps
 
 
-def reachable_arms(lx: float, ly: float, mounts: list[dict[str, Any]],
-                   allowed: list[str] | None = None) -> list[str]:
+def reachable_arms(lx: float, ly: float, mounts: list[dict[str, Any]], allowed: list[str] | None = None) -> list[str]:
     """Return arm ids that can reach a table-local point."""
     arms: list[str] = []
     for m in _mount_local_view(mounts):
@@ -130,14 +131,13 @@ def reachable_arms(lx: float, ly: float, mounts: list[dict[str, Any]],
     return arms
 
 
-def point_reachable(lx: float, ly: float, mounts: list[dict[str, Any]],
-                    allowed: list[str] | None = None) -> bool:
+def point_reachable(lx: float, ly: float, mounts: list[dict[str, Any]], allowed: list[str] | None = None) -> bool:
     return bool(reachable_arms(lx, ly, mounts, allowed))
 
 
-def footprint_reachable(lx: float, ly: float, hx: float, hy: float,
-                        mounts: list[dict[str, Any]],
-                        allowed: list[str] | None = None) -> bool:
+def footprint_reachable(
+    lx: float, ly: float, hx: float, hy: float, mounts: list[dict[str, Any]], allowed: list[str] | None = None
+) -> bool:
     """Whether any point of an axis-aligned footprint (half extents hx,hy) is reachable.
 
     Used for static fixtures (mats, cases, racks) where the fixture body may
@@ -147,8 +147,16 @@ def footprint_reachable(lx: float, ly: float, hx: float, hy: float,
     """
     if point_reachable(lx, ly, mounts, allowed):
         return True
-    pts = [(lx - hx, ly - hy), (lx + hx, ly - hy), (lx - hx, ly + hy), (lx + hx, ly + hy),
-           (lx, ly - hy), (lx, ly + hy), (lx - hx, ly), (lx + hx, ly)]
+    pts = [
+        (lx - hx, ly - hy),
+        (lx + hx, ly - hy),
+        (lx - hx, ly + hy),
+        (lx + hx, ly + hy),
+        (lx, ly - hy),
+        (lx, ly + hy),
+        (lx - hx, ly),
+        (lx + hx, ly),
+    ]
     for px, py in pts:
         if point_reachable(px, py, mounts, allowed):
             return True
@@ -169,17 +177,17 @@ def footprint_reachable(lx: float, ly: float, hx: float, hy: float,
     return False
 
 
-def nearest_arm(lx: float, ly: float, mounts: list[dict[str, Any]],
-                allowed: list[str] | None = None) -> str:
+def nearest_arm(lx: float, ly: float, mounts: list[dict[str, Any]], allowed: list[str] | None = None) -> str:
     """Nearest reachable arm id (falls back to closest arm even if slightly outside)."""
     ms = _mount_local_view(mounts)
     if allowed:
         ms = [m for m in ms if str(m.get("arm_id") or m.get("name")) in allowed] or ms
     if not ms:
         return "main"
+
     def d(m: dict[str, Any]) -> float:
-        return math.hypot(float(lx) - float(m.get("local_x", 0.0)),
-                          float(ly) - float(m.get("local_y", 0.0)))
+        return math.hypot(float(lx) - float(m.get("local_x", 0.0)), float(ly) - float(m.get("local_y", 0.0)))
+
     m = min(ms, key=d)
     return str(m.get("arm_id") or m.get("name") or "main")
 
@@ -192,25 +200,28 @@ def _lens_area(r: float, d: float) -> float:
     return 2.0 * r * r * math.acos(d / (2.0 * r)) - 0.5 * d * math.sqrt(max(0.0, 4.0 * r * r - d * d))
 
 
-def workspace_overlap(mounts: list[dict[str, Any]],
-                      radius_m: float = REACH_RADIUS_M) -> dict[str, Any]:
+def workspace_overlap(mounts: list[dict[str, Any]], radius_m: float = REACH_RADIUS_M) -> dict[str, Any]:
     """Quantify overlapping workspace of two arms (lens area / fraction)."""
     ms = _mount_local_view(mounts)
     if len(ms) < 2:
         return {"dual": False, "overlap_area_m2": 0.0, "overlap_fraction": 0.0}
     m1, m2 = ms[0], ms[1]
-    d = math.hypot(float(m1.get("local_x", 0.0)) - float(m2.get("local_x", 0.0)),
-                   float(m1.get("local_y", 0.0)) - float(m2.get("local_y", 0.0)))
+    d = math.hypot(
+        float(m1.get("local_x", 0.0)) - float(m2.get("local_x", 0.0)),
+        float(m1.get("local_y", 0.0)) - float(m2.get("local_y", 0.0)),
+    )
     area = _lens_area(float(radius_m), d)
     total = math.pi * float(radius_m) ** 2
-    return {"dual": True, "mount_separation_m": round(d, 4),
-            "overlap_area_m2": round(area, 5),
-            "overlap_fraction": round(area / total, 4) if total else 0.0,
-            "note": "Coordinated shared workspace requires inter-robot collision checks."}
+    return {
+        "dual": True,
+        "mount_separation_m": round(d, 4),
+        "overlap_area_m2": round(area, 5),
+        "overlap_fraction": round(area / total, 4) if total else 0.0,
+        "note": "Coordinated shared workspace requires inter-robot collision checks.",
+    }
 
 
-def validate_scene_reachability(params: dict[str, Any],
-                                ground_truth: dict[str, Any] | None = None) -> dict[str, Any]:
+def validate_scene_reachability(params: dict[str, Any], ground_truth: dict[str, Any] | None = None) -> dict[str, Any]:
     """Validate base placement, reachability, clearance and inter-arm separation.
 
     Returns a compact report with ``ok`` / ``issues`` plus per-object arm
@@ -226,6 +237,7 @@ def validate_scene_reachability(params: dict[str, Any],
     tid = table.get("asset_id", "proc_packing_table")
     try:
         from . import scenes as S
+
         tL, tW, tH = S._table_dims(tid)
     except Exception:
         tL, tW, tH = 1.4, 0.75, 0.75
@@ -252,10 +264,12 @@ def validate_scene_reachability(params: dict[str, Any],
         if abs((tH - elev) - TABLE_Z_ABOVE_BASE_M) > 0.015:
             issues.append(f"robot base {m.get('arm_id')} elevation puts table off the 0.10 m parity height")
     if len(mounts) == 2:
-        d = math.hypot(float(mounts[0].get("local_x", 0)) - float(mounts[1].get("local_x", 0)),
-                       float(mounts[0].get("local_y", 0)) - float(mounts[1].get("local_y", 0)))
+        d = math.hypot(
+            float(mounts[0].get("local_x", 0)) - float(mounts[1].get("local_x", 0)),
+            float(mounts[0].get("local_y", 0)) - float(mounts[1].get("local_y", 0)),
+        )
         if d < 2.0 * BASE_RADIUS_M + 0.04:
-            issues.append(f"dual robot pedestals too close ({d:.3f} m < {2*BASE_RADIUS_M+0.04:.3f} m)")
+            issues.append(f"dual robot pedestals too close ({d:.3f} m < {2 * BASE_RADIUS_M + 0.04:.3f} m)")
     # Objects & fixtures
     obj_recs = list(params.get("objects") or [])
     fix_recs = list(params.get("fixtures") or [])
@@ -278,16 +292,24 @@ def validate_scene_reachability(params: dict[str, Any],
             else:
                 ok_reach = bool(arms)
             if not ok_reach:
-                issues.append(f"{kind} {r.get('asset_id')} (idx {i}) outside reachable workspace of "
-                              f"{'specified arm ' + str(allowed) if allowed else 'all arms'}")
+                issues.append(
+                    f"{kind} {r.get('asset_id')} (idx {i}) outside reachable workspace of "
+                    f"{'specified arm ' + str(allowed) if allowed else 'all arms'}"
+                )
             rec_arm = r.get("arm_id") or (arms[0] if arms else nearest_arm(lx, ly, mounts))
-            reach_summary.append({"asset_id": r.get("asset_id"), "kind": kind,
-                                  "local_x": round(lx, 4), "local_y": round(ly, 4),
-                                  "reachable_arms": arms, "arm_id": rec_arm})
+            reach_summary.append(
+                {
+                    "asset_id": r.get("asset_id"),
+                    "kind": kind,
+                    "local_x": round(lx, 4),
+                    "local_y": round(ly, 4),
+                    "reachable_arms": arms,
+                    "arm_id": rec_arm,
+                }
+            )
             if r.get("assigned_arm"):
                 aa = str(r.get("assigned_arm"))
-                ok_assigned = (footprint_reachable(lx, ly, hxr, hyr, mounts, [aa])
-                               if is_anchor else aa in arms)
+                ok_assigned = footprint_reachable(lx, ly, hxr, hyr, mounts, [aa]) if is_anchor else aa in arms
                 if not ok_assigned:
                     issues.append(f"{kind} {r.get('asset_id')} not reachable by assigned arm {aa}")
             # Near table edge / approach clearance (dynamic objects only, base margin)
@@ -296,8 +318,12 @@ def validate_scene_reachability(params: dict[str, Any],
                 if abs(lx) - dx / 2 < -tL / 2 + 0.005 or abs(ly) - dy / 2 < -tW / 2 + 0.005:
                     issues.append(f"object {r.get('asset_id')} overhangs table edge")
     # Pairwise AABB gaps (approach finger clearance)
-    all_recs = [(k, r) for k, recs in (("object", obj_recs), ("fixture", fix_recs))
-                for r in recs if r.get("placed") is not False]
+    all_recs = [
+        (k, r)
+        for k, recs in (("object", obj_recs), ("fixture", fix_recs))
+        for r in recs
+        if r.get("placed") is not False
+    ]
     for i in range(len(all_recs)):
         ki, ri = all_recs[i]
         xi, yi = float(ri.get("local_x", 0)), float(ri.get("local_y", 0))
@@ -321,8 +347,10 @@ def validate_scene_reachability(params: dict[str, Any],
                 issues.append(f"placement overlap between {ri.get('asset_id')} and {rj.get('asset_id')}")
             elif gap < APPROACH_CLEARANCE_M - 0.008 and ki == "object" and kj == "object":
                 # Flag only clearly blocked approach gaps; fixtures may be adjacent by design.
-                issues.append(f"object approach clearance tight: {ri.get('asset_id')} / {rj.get('asset_id')} "
-                              f"gap {gap*1000:.1f} mm < {APPROACH_CLEARANCE_M*1000:.0f} mm")
+                issues.append(
+                    f"object approach clearance tight: {ri.get('asset_id')} / {rj.get('asset_id')} "
+                    f"gap {gap * 1000:.1f} mm < {APPROACH_CLEARANCE_M * 1000:.0f} mm"
+                )
     overlap = workspace_overlap(mounts)
     if len(mounts) == 2 and not overlap.get("overlap_area_m2", 0.0) > 0:
         issues.append("dual-arm workspaces do not overlap; coordinated handoff tasks may be infeasible")

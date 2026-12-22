@@ -45,6 +45,7 @@ class PerceptionError(Exception):
 # RLE mask encoding (COCO-style, column-major, starts with a zero run)
 # --------------------------------------------------------------------------- #
 
+
 def rle_encode(mask: np.ndarray) -> dict[str, Any]:
     """Encode a 2-D boolean mask as COCO-style uncompressed RLE.
 
@@ -85,7 +86,7 @@ def rle_decode(rle: dict[str, Any]) -> np.ndarray:
         if c < 0 or pos + c > flat.size:
             raise ValueError("RLE counts do not match mask size")
         if val and c:
-            flat[pos:pos + c] = True
+            flat[pos : pos + c] = True
         pos += c
         val = not val
     if pos != flat.size:
@@ -103,6 +104,7 @@ def rle_area(rle: dict[str, Any]) -> int:
 # --------------------------------------------------------------------------- #
 # Result data types
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class SegmentationInstance:
@@ -212,6 +214,7 @@ class ProviderStatus:
 # Provider interface
 # --------------------------------------------------------------------------- #
 
+
 class SegmentationProvider(abc.ABC):
     """Abstract segmentation backend.
 
@@ -274,9 +277,15 @@ class SegmentationProvider(abc.ABC):
         """Convert arrays returned by a backend into instances with RLE masks."""
         h, w = image_hw
         insts: list[SegmentationInstance] = []
-        masks_np = np.asarray(masks, dtype=bool) if masks is not None and len(masks) else np.zeros((0, h, w), dtype=bool)
-        boxes_np = np.asarray(boxes, dtype=float).reshape(-1, 4) if boxes is not None and len(boxes) else np.zeros((0, 4))
-        scores_np = np.asarray(scores, dtype=float).reshape(-1) if scores is not None and len(scores) else np.zeros((0,))
+        masks_np = (
+            np.asarray(masks, dtype=bool) if masks is not None and len(masks) else np.zeros((0, h, w), dtype=bool)
+        )
+        boxes_np = (
+            np.asarray(boxes, dtype=float).reshape(-1, 4) if boxes is not None and len(boxes) else np.zeros((0, 4))
+        )
+        scores_np = (
+            np.asarray(scores, dtype=float).reshape(-1) if scores is not None and len(scores) else np.zeros((0,))
+        )
         n = min(len(scores_np), len(boxes_np), len(masks_np))
         order = np.argsort(-scores_np[:n]) if n else np.array([], dtype=int)
         for idx in order:
@@ -286,9 +295,7 @@ class SegmentationProvider(abc.ABC):
             if mask.shape != (h, w):
                 from PIL import Image
 
-                mask = np.asarray(
-                    Image.fromarray(mask.astype(np.uint8) * 255).resize((w, h), Image.NEAREST)
-                ) > 127
+                mask = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize((w, h), Image.NEAREST)) > 127
             area = int(mask.sum())
             if area == 0:
                 continue

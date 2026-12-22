@@ -8,6 +8,7 @@ the gripper can hold the actual connector strain relief (not an artificial
 grip aid) and seat the plug fully without the fingers entering the audio
 interface front wall.  No visual/marker geometry is added.
 """
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -31,17 +32,21 @@ def apply(body: ET.Element, prefix: str, asset_id: str) -> None:
         gname = f"{prefix}__col_{name}"
         if gname in existing:
             continue
-        ET.SubElement(body, "geom", {
-            "name": gname,
-            "type": "cylinder",
-            "size": size,
-            "pos": pos,
-            "quat": "0.707107 0 0.707107 0",
-            "group": "3",
-            "contype": "1",
-            "conaffinity": "1",
-            "mass": "0.0008",
-            "friction": "0.85 0.02 0.002",
-            "solref": "0.004 1",
-            "solimp": "0.95 0.99 0.001",
-        })
+        ET.SubElement(
+            body,
+            "geom",
+            {
+                "name": gname,
+                "type": "cylinder",
+                "size": size,
+                "pos": pos,
+                "quat": "0.707107 0 0.707107 0",
+                "group": "3",
+                "contype": "1",
+                "conaffinity": "1",
+                "mass": "0.0008",
+                "friction": "0.85 0.02 0.002",
+                "solref": "0.004 1",
+                "solimp": "0.95 0.99 0.001",
+            },
+        )

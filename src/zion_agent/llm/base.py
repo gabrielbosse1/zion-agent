@@ -120,6 +120,7 @@ class LLMUsage:
 
     def add(self, other: "LLMUsage") -> "LLMUsage":
         """Return the element-wise sum (None stays None, available = both/any)."""
+
         def s(a: int | None, b: int | None) -> int | None:
             if a is None and b is None:
                 return None
@@ -163,8 +164,10 @@ class LLMMessage:
             d["name"] = self.name
         if self.images:
             d["image_count"] = len(self.images)
-            d["images"] = [{"media_type": im.get("media_type", "image/jpeg"),
-                            "base64_length": len(im.get("data", ""))} for im in self.images]
+            d["images"] = [
+                {"media_type": im.get("media_type", "image/jpeg"), "base64_length": len(im.get("data", ""))}
+                for im in self.images
+            ]
         return d
 
 

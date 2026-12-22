@@ -25,8 +25,7 @@ import time
 from typing import Any
 
 import numpy as np
-from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
-from PyQt6.QtCore import QSize
+from PyQt6.QtCore import QPoint, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -128,7 +127,7 @@ class ObserverCanvas(QWidget):
         self.update()
 
     # -- painting -------------------------------------------------------- #
-    def paintEvent(self, event) -> None:  # noqa: N802
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.fillRect(self.rect(), QColor("#05070a"))
         top_h, bottom_h = 28, 28
@@ -138,7 +137,8 @@ class ObserverCanvas(QWidget):
         p.fillRect(0, self.height() - bottom_h, self.width(), bottom_h, QColor("#0c1117"))
         if self._image is not None and image_area.width() > 4 and image_area.height() > 4:
             img = self._image.scaled(
-                image_area.size(), Qt.AspectRatioMode.KeepAspectRatio,
+                image_area.size(),
+                Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation,
             )
             x = image_area.x() + (image_area.width() - img.width()) // 2
@@ -177,11 +177,11 @@ class ObserverCanvas(QWidget):
         la[2] = float(np.clip(la[2], 0.0, 1.2))
         self.set_camera(lookat=la.tolist())
 
-    def mousePressEvent(self, event) -> None:  # noqa: N802
+    def mousePressEvent(self, event) -> None:
         self._drag_btn = event.button()
         self._last_pos = event.position().toPoint()
 
-    def mouseMoveEvent(self, event) -> None:  # noqa: N802
+    def mouseMoveEvent(self, event) -> None:
         if self._drag_btn is None:
             return
         pos = event.position().toPoint()
@@ -189,8 +189,7 @@ class ObserverCanvas(QWidget):
         dy = pos.y() - self._last_pos.y()
         self._last_pos = pos
         if self._drag_btn == Qt.MouseButton.RightButton or (
-            self._drag_btn == Qt.MouseButton.LeftButton
-            and event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+            self._drag_btn == Qt.MouseButton.LeftButton and event.modifiers() & Qt.KeyboardModifier.ShiftModifier
         ):
             self._pan(dx, dy)
         else:
@@ -198,10 +197,10 @@ class ObserverCanvas(QWidget):
             el = float(np.clip(float(self.cam["elevation"]) - dy * 0.35, -89.0, 89.0))
             self.set_camera(azimuth=az, elevation=el)
 
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+    def mouseReleaseEvent(self, event) -> None:
         self._drag_btn = None
 
-    def wheelEvent(self, event) -> None:  # noqa: N802
+    def wheelEvent(self, event) -> None:
         delta = event.angleDelta().y()
         if not delta:
             return
@@ -305,11 +304,13 @@ class LiveSimView(QWidget):
         self.obs_fps_label = muted("waiting…", wrap=False)
         lhead.addWidget(self.obs_fps_label)
         ll.addLayout(lhead)
-        ll.addWidget(muted(
-            "Interactive MuJoCo free camera (drag = orbit · Shift/right-drag = pan · wheel = zoom). "
-            "Rendered from the same single simulation instance used by the robot/tools; never part of model context.",
-            wrap=True,
-        ))
+        ll.addWidget(
+            muted(
+                "Interactive MuJoCo free camera (drag = orbit · Shift/right-drag = pan · wheel = zoom). "
+                "Rendered from the same single simulation instance used by the robot/tools; never part of model context.",
+                wrap=True,
+            )
+        )
         self.observer = ObserverCanvas()
         self.observer.setMinimumSize(440, 300)
         ll.addWidget(self.observer, 1)
@@ -376,9 +377,14 @@ class LiveSimView(QWidget):
         phead2.addWidget(self.pov_camera_combo, 1)
         phead2.addWidget(QLabel("View"))
         self.pov_view_combo = QComboBox()
-        self.pov_view_combo.addItems([
-            "Live RGB (robot camera)", "Live Depth preview", "Latest model observation", "Latest SAM 3.1 overlay",
-        ])
+        self.pov_view_combo.addItems(
+            [
+                "Live RGB (robot camera)",
+                "Live Depth preview",
+                "Latest model observation",
+                "Latest SAM 3.1 overlay",
+            ]
+        )
         self.pov_view_combo.currentIndexChanged.connect(self._on_pov_view_changed)
         phead2.addWidget(self.pov_view_combo, 1)
         pl.addLayout(phead2)
@@ -400,7 +406,9 @@ class LiveSimView(QWidget):
         gal_lay = QVBoxLayout(gallery_tab)
         gal_lay.setContentsMargins(0, 6, 0, 0)
         gal_head = QHBoxLayout()
-        gal_head.addWidget(muted("Current simulation RGB frames & composited SAM 3.1 overlays — click to enlarge", wrap=False), 1)
+        gal_head.addWidget(
+            muted("Current simulation RGB frames & composited SAM 3.1 overlays — click to enlarge", wrap=False), 1
+        )
         self.gallery_refresh_btn = QPushButton("Refresh")
         self.gallery_refresh_btn.clicked.connect(lambda *_: self._refresh_image_gallery(force=True))
         gal_head.addWidget(self.gallery_refresh_btn)
@@ -454,8 +462,12 @@ class LiveSimView(QWidget):
     def _sync_cam_spins(self) -> None:
         c = self.observer.cam
         vals = {
-            "azimuth": c["azimuth"], "elevation": c["elevation"], "distance": c["distance"],
-            "lookat_x": c["lookat"][0], "lookat_y": c["lookat"][1], "lookat_z": c["lookat"][2],
+            "azimuth": c["azimuth"],
+            "elevation": c["elevation"],
+            "distance": c["distance"],
+            "lookat_x": c["lookat"][0],
+            "lookat_y": c["lookat"][1],
+            "lookat_z": c["lookat"][2],
         }
         for key, sp in self._cam_spins.items():
             sp.blockSignals(True)
@@ -520,8 +532,7 @@ class LiveSimView(QWidget):
         return int(getattr(self.app, "simulation_generation", 0))
 
     def _simulation_changed(self) -> bool:
-        return (self._current_generation() != self._last_generation
-                or self._current_scene() != self._last_scene)
+        return self._current_generation() != self._last_generation or self._current_scene() != self._last_scene
 
     def _on_pov_camera_changed(self, *_args: Any) -> None:
         self._robot_pov_in_flight = False
@@ -599,8 +610,10 @@ class LiveSimView(QWidget):
             # Physical/mock robots have no MuJoCo observer; keep POV camera feeds usable.
             self.observer.clear(
                 "no simulation observer (physical robots)",
-                placeholder=("External observer requires the MuJoCo simulation.\n"
-                             "Physical robot camera feeds are shown in Robot POV on the right."),
+                placeholder=(
+                    "External observer requires the MuJoCo simulation.\n"
+                    "Physical robot camera feeds are shown in Robot POV on the right."
+                ),
             )
             self.obs_fps_label.setText("observer n/a (no MuJoCo engine)")
         elif self.auto_orbit_check.isChecked():
@@ -614,8 +627,13 @@ class LiveSimView(QWidget):
             def _grab_obs() -> dict[str, Any]:
                 t0 = time.perf_counter()
                 rgb, _ = engine.render_observer(
-                    width=640, height=430, lookat=cam["lookat"], distance=cam["distance"],
-                    azimuth=cam["azimuth"], elevation=cam["elevation"], show_contacts=contact,
+                    width=640,
+                    height=430,
+                    lookat=cam["lookat"],
+                    distance=cam["distance"],
+                    azimuth=cam["azimuth"],
+                    elevation=cam["elevation"],
+                    show_contacts=contact,
                 )
                 return {"rgb": rgb, "ms": (time.perf_counter() - t0) * 1000.0, "generation": gen}
 
@@ -647,8 +665,12 @@ class LiveSimView(QWidget):
             def _grab_pov() -> dict[str, Any]:
                 frame = self.app.cameras.capture(str(camera), width=320, depth=want_depth, emit_event=False)
                 try:
-                    base = {"generation": frame.extra.get("sim_generation", gen), "camera": camera,
-                            "mode": mode, "seq": seq}
+                    base = {
+                        "generation": frame.extra.get("sim_generation", gen),
+                        "camera": camera,
+                        "mode": mode,
+                        "seq": seq,
+                    }
                     if want_depth:
                         if frame.depth is None:
                             return {**base, "error": "depth unavailable for this camera"}
@@ -658,18 +680,22 @@ class LiveSimView(QWidget):
                         if frame.rgb is None:
                             return {**base, "error": "camera returned no RGB"}
                         rgb = frame.rgb
-                        info = (f"{camera} · live RGB · 320×240 · frame {frame.frame_id} · "
-                                f"render {frame.extra.get('render_ms', '?')} ms")
+                        info = (
+                            f"{camera} · live RGB · 320×240 · frame {frame.frame_id} · "
+                            f"render {frame.extra.get('render_ms', '?')} ms"
+                        )
                     return {**base, "rgb": np.ascontiguousarray(rgb, dtype=np.uint8), "info": info}
                 finally:
                     frame.release()
 
             def _done_pov(res: dict[str, Any]) -> None:
                 self._robot_pov_in_flight = False
-                if (res.get("generation") != self._current_generation()
-                        or res.get("seq") != self._pov_seq
-                        or res.get("mode") != self.pov_view_combo.currentIndex()
-                        or self.pov_camera_combo.currentData() != res.get("camera")):
+                if (
+                    res.get("generation") != self._current_generation()
+                    or res.get("seq") != self._pov_seq
+                    or res.get("mode") != self.pov_view_combo.currentIndex()
+                    or self.pov_camera_combo.currentData() != res.get("camera")
+                ):
                     return
                 if "error" in res:
                     self.pov_label.setPixmap(QPixmap())
@@ -708,8 +734,8 @@ class LiveSimView(QWidget):
             self.pov_label.setPixmap(QPixmap())
             self.pov_label.setText(
                 "No current-generation model observation yet.\nRun get_image / localize_object in a POV session."
-                if mode == 2 else
-                "No current-generation SAM 3.1 overlay yet.\nRun localize_object in a POV session."
+                if mode == 2
+                else "No current-generation SAM 3.1 overlay yet.\nRun localize_object in a POV session."
             )
             self.pov_info.setText("No saved asset path for the active simulation; nothing is fabricated.")
             return
@@ -721,7 +747,9 @@ class LiveSimView(QWidget):
         last = self.app.perception.last_result() or {}
         same_asset = str(last.get("overlay_path") or "") == str(path)
         caption = str(last.get("note") or "") if same_asset else ""
-        kind = "SAM 3.1 overlay (composited on original image)" if mode == 3 else "latest model-supplied RGB observation"
+        kind = (
+            "SAM 3.1 overlay (composited on original image)" if mode == 3 else "latest model-supplied RGB observation"
+        )
         self.pov_info.setText(f"{kind} · {path}" + (f" · {caption[:120]}" if caption else ""))
 
     def _record_is_current(self, rec: dict[str, Any]) -> bool:
@@ -835,9 +863,14 @@ class LiveSimView(QWidget):
             pix = QPixmap(path)
             if pix.isNull():
                 continue
-            item = QListWidgetItem(QIcon(pix.scaled(QSize(104, 78), Qt.AspectRatioMode.KeepAspectRatio,
-                                                    Qt.TransformationMode.SmoothTransformation)),
-                                   label[:26])
+            item = QListWidgetItem(
+                QIcon(
+                    pix.scaled(
+                        QSize(104, 78), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+                    )
+                ),
+                label[:26],
+            )
             item.setToolTip(f"{label}\n{path}")
             item.setData(Qt.ItemDataRole.UserRole, path)
             self.image_list.addItem(item)
@@ -873,8 +906,9 @@ class LiveSimView(QWidget):
         size = self.image_preview.size()
         if size.width() < 50 or size.height() < 50:
             size = QSize(420, 240)
-        self.image_preview.setPixmap(pix.scaled(size, Qt.AspectRatioMode.KeepAspectRatio,
-                                                Qt.TransformationMode.SmoothTransformation))
+        self.image_preview.setPixmap(
+            pix.scaled(size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        )
         name = __import__("os").path.basename(path)
         self.gallery_caption.setText(f"{name} · {pix.width()}×{pix.height()} px · {path}")
 
@@ -912,8 +946,10 @@ class LiveSimView(QWidget):
         if self.app.robot_system is not None:
             estop = bool(getattr(self.app.robot_system, "estop_latched", False))
         else:
-            estop = bool(getattr(robot, "estop_latched", False) or (
-                getattr(robot, "_estop", None) is not None and robot._estop.is_set()))
+            estop = bool(
+                getattr(robot, "estop_latched", False)
+                or (getattr(robot, "_estop", None) is not None and robot._estop.is_set())
+            )
         if estop:
             set_pill(self.state_pill, "EMERGENCY STOP LATCHED", "dangerPill")
             return
@@ -925,7 +961,11 @@ class LiveSimView(QWidget):
             set_pill(self.state_pill, "LIVE / step-driven physics", "okPill")
         else:
             any_connected = any(a.get("connected") for a in arms)
-            set_pill(self.state_pill, "LIVE / connected" if any_connected else "OFFLINE", "okPill" if any_connected else "dangerPill")
+            set_pill(
+                self.state_pill,
+                "LIVE / connected" if any_connected else "OFFLINE",
+                "okPill" if any_connected else "dangerPill",
+            )
         ts = max(self._last_tool_call_ts, self._last_reset_ts)
         if engine is not None:
             self.observer.set_status(f"last action {fmt_ts(ts) if ts else '-'}")
@@ -1042,51 +1082,91 @@ class LiveSimView(QWidget):
                         if len(content_text) > 700:
                             content_text = content_text[:700] + f"… <{len(content_text)} chars>"
                         tc = []
-                        for call in (m.tool_calls or []):
+                        for call in m.tool_calls or []:
                             tc.append({"id": call.id, "name": call.name, "arguments": call.arguments})
-                        last_models.append({
-                            "role": m.role, "content": content_text,
-                            **({"tool_call_id": m.tool_call_id} if m.tool_call_id else {}),
-                            **({"tool_calls": tc} if tc else {}),
-                            **({"image_count": len(m.images)} if m.images else {}),
-                        })
+                        last_models.append(
+                            {
+                                "role": m.role,
+                                "content": content_text,
+                                **({"tool_call_id": m.tool_call_id} if m.tool_call_id else {}),
+                                **({"tool_calls": tc} if tc else {}),
+                                **({"image_count": len(m.images)} if m.images else {}),
+                            }
+                        )
                     trace = []
                     for t in live_sess.tool_call_trace[-8:]:
                         res_raw = t.get("result") or {}
                         res_data = res_raw.get("data") if isinstance(res_raw, dict) else {}
                         summary_data = {}
                         if isinstance(res_data, dict):
-                            for k in ("provider", "model_id", "backend_kind", "instance_count", "latency_ms",
-                                      "note", "reached", "message", "confirmed", "awaiting_verification",
-                                      "camera", "saved_path", "overlay_path", "source_image_path", "code",
-                                      "stdout", "error", "timed_out", "return_value"):
+                            for k in (
+                                "provider",
+                                "model_id",
+                                "backend_kind",
+                                "instance_count",
+                                "latency_ms",
+                                "note",
+                                "reached",
+                                "message",
+                                "confirmed",
+                                "awaiting_verification",
+                                "camera",
+                                "saved_path",
+                                "overlay_path",
+                                "source_image_path",
+                                "code",
+                                "stdout",
+                                "error",
+                                "timed_out",
+                                "return_value",
+                            ):
                                 if k in res_data:
                                     v = res_data[k]
                                     if isinstance(v, str) and len(v) > 500:
                                         v = v[:500] + f"… <{len(v)} chars>"
                                     summary_data[k] = v
-                        trace.append({
-                            "id": t.get("id"), "name": t.get("name"), "arguments": t.get("arguments"),
-                            "ok": t.get("ok"), "error": t.get("error"),
-                            "duration_ms": t.get("duration_ms"),
-                            "started_at": fmt_ts(t.get("started_at")),
-                            "finished_at": fmt_ts(t.get("finished_at")),
-                            "result_summary": summary_data,
-                        })
+                        trace.append(
+                            {
+                                "id": t.get("id"),
+                                "name": t.get("name"),
+                                "arguments": t.get("arguments"),
+                                "ok": t.get("ok"),
+                                "error": t.get("error"),
+                                "duration_ms": t.get("duration_ms"),
+                                "started_at": fmt_ts(t.get("started_at")),
+                                "finished_at": fmt_ts(t.get("finished_at")),
+                                "result_summary": summary_data,
+                            }
+                        )
                     policies = []
                     for t in live_sess.tool_call_trace:
                         if t.get("name") in ("execute_python", "run_script"):
-                            data = ((t.get("result") or {}).get("data") or {}) if isinstance(t.get("result"), dict) else {}
-                            policies.append({
-                                "tool": t.get("name"), "ok": t.get("ok"),
-                                "code": data.get("code") or (t.get("arguments") or {}).get("code"),
-                                "result": {
-                                    k: data.get(k) for k in
-                                    ("ok", "stdout", "result", "return_value", "error", "timed_out", "duration_ms",
-                                     "tool_exchanges", "script_config_history", "robot_state_after")
-                                    if k in data
-                                },
-                            })
+                            data = (
+                                ((t.get("result") or {}).get("data") or {}) if isinstance(t.get("result"), dict) else {}
+                            )
+                            policies.append(
+                                {
+                                    "tool": t.get("name"),
+                                    "ok": t.get("ok"),
+                                    "code": data.get("code") or (t.get("arguments") or {}).get("code"),
+                                    "result": {
+                                        k: data.get(k)
+                                        for k in (
+                                            "ok",
+                                            "stdout",
+                                            "result",
+                                            "return_value",
+                                            "error",
+                                            "timed_out",
+                                            "duration_ms",
+                                            "tool_exchanges",
+                                            "script_config_history",
+                                            "robot_state_after",
+                                        )
+                                        if k in data
+                                    },
+                                }
+                            )
                 pill_text = f"POV {live_sid} · {status}"
                 pill_kind = "okPill" if status == "active" else "pill"
                 lines.append("")
@@ -1103,7 +1183,9 @@ class LiveSimView(QWidget):
                 lines.append("")
                 lines.append(f"=== CODE-AS-POLICY SOURCE / EXECUTION (count={len(policies)}) ===")
                 for i, p in enumerate(policies[-3:]):
-                    lines.append(f"--- policy {len(policies) - min(3, len(policies)) + i} ({p.get('tool')}, ok={p.get('ok')}) ---")
+                    lines.append(
+                        f"--- policy {len(policies) - min(3, len(policies)) + i} ({p.get('tool')}, ok={p.get('ok')}) ---"
+                    )
                     if p.get("code"):
                         lines.append(str(p["code"])[:8000])
                     lines.append("result: " + json.dumps(p.get("result"), indent=2, default=str)[:6000])
@@ -1116,24 +1198,60 @@ class LiveSimView(QWidget):
             lines.append("")
             lines.append("No live POV session yet. Start a session in the Testing view (or via the Testing API);")
             lines.append("the same model-facing prompts, tool calls, Code-as-Policy scripts and results will be")
-            lines.append("streamed here. Observer and robot POV both render from the same single simulation instance; "
-                         "old scenes/attempt bundles and standalone masks are not shown in the gallery.")
+            lines.append(
+                "streamed here. Observer and robot POV both render from the same single simulation instance; "
+                "old scenes/attempt bundles and standalone masks are not shown in the gallery."
+            )
 
         lines.append("")
         lines.append("=== LATEST SAM 3.1 / PERCEPTION STATUS ===")
         try:
             st = app.perception.status()
-            lines.append(json_pretty({
-                k: st.get(k) for k in ("provider", "configured_provider", "model_id", "backend_kind",
-                                       "available", "loaded", "is_sam31", "reason", "last_latency_ms")
-            }, 1600))
+            lines.append(
+                json_pretty(
+                    {
+                        k: st.get(k)
+                        for k in (
+                            "provider",
+                            "configured_provider",
+                            "model_id",
+                            "backend_kind",
+                            "available",
+                            "loaded",
+                            "is_sam31",
+                            "reason",
+                            "last_latency_ms",
+                        )
+                    },
+                    1600,
+                )
+            )
             last = app.perception.last_result()
             if last:
-                lines.append("last_result: " + json_pretty({
-                    k: last.get(k) for k in ("request_id", "provider", "model_id", "backend_kind", "prompts",
-                                             "latency_ms", "camera", "instance_count", "spatial_available",
-                                             "depth_available", "overlay_path", "source_image_path", "note")
-                }, 2400))
+                lines.append(
+                    "last_result: "
+                    + json_pretty(
+                        {
+                            k: last.get(k)
+                            for k in (
+                                "request_id",
+                                "provider",
+                                "model_id",
+                                "backend_kind",
+                                "prompts",
+                                "latency_ms",
+                                "camera",
+                                "instance_count",
+                                "spatial_available",
+                                "depth_available",
+                                "overlay_path",
+                                "source_image_path",
+                                "note",
+                            )
+                        },
+                        2400,
+                    )
+                )
         except Exception as exc:
             lines.append(f"perception status unavailable: {exc}")
 
@@ -1143,14 +1261,20 @@ class LiveSimView(QWidget):
             active_recs = app.testing.active_attempt_recorders()
             if active_recs:
                 for r in active_recs:
-                    lines.append(f"● RECORDING {r.task_id} attempt {r.attempt:02d} · mode={r.mode} · "
-                                 f"frames={r.summary().get('frames_captured')} · bundle={r.bundle_dir}")
+                    lines.append(
+                        f"● RECORDING {r.task_id} attempt {r.attempt:02d} · mode={r.mode} · "
+                        f"frames={r.summary().get('frames_captured')} · bundle={r.bundle_dir}"
+                    )
             else:
-                lines.append("not recording (use 'Record attempt' in Live Sim; recorder writes data/testing/attempts/<task>/attempt_NN/)")
+                lines.append(
+                    "not recording (use 'Record attempt' in Live Sim; recorder writes data/testing/attempts/<task>/attempt_NN/)"
+                )
             recent = app.testing.list_attempts()[-3:]
             for a in recent:
-                lines.append(f"saved: {a['task_id']} attempt {a['attempt']:02d} · "
-                             f"video={'yes' if a.get('video_path') else 'no'} · {a.get('bundle_dir')}")
+                lines.append(
+                    f"saved: {a['task_id']} attempt {a['attempt']:02d} · "
+                    f"video={'yes' if a.get('video_path') else 'no'} · {a.get('bundle_dir')}"
+                )
         except Exception as exc:
             lines.append(f"attempt listing unavailable: {exc}")
 
@@ -1159,10 +1283,31 @@ class LiveSimView(QWidget):
         try:
             if hasattr(app, "simulation_snapshot"):
                 snap = app.simulation_snapshot()
-                lines.append(json_pretty({k: snap.get(k) for k in (
-                    "generation", "source", "kind", "robot_id", "primary_robot_id", "connected",
-                    "connected_count", "robot_count", "dual", "scene", "robot_model",
-                    "sim_time", "single_instance", "arms", "error")}, 3000))
+                lines.append(
+                    json_pretty(
+                        {
+                            k: snap.get(k)
+                            for k in (
+                                "generation",
+                                "source",
+                                "kind",
+                                "robot_id",
+                                "primary_robot_id",
+                                "connected",
+                                "connected_count",
+                                "robot_count",
+                                "dual",
+                                "scene",
+                                "robot_model",
+                                "sim_time",
+                                "single_instance",
+                                "arms",
+                                "error",
+                            )
+                        },
+                        3000,
+                    )
+                )
         except Exception as exc:
             lines.append(f"simulation snapshot unavailable: {exc}")
 
@@ -1176,16 +1321,25 @@ class LiveSimView(QWidget):
                 try:
                     r = app.get_robot(aid)
                     state = r.get_state() if getattr(r, "is_connected", False) else None
-                    entries.append({
-                        "arm_id": aid, "robot_id": getattr(r, "robot_id", a.get("robot_id", "")),
-                        "port": a.get("port", ""), "connected": bool(getattr(r, "is_connected", False)),
-                        "estop_latched": bool(getattr(r, "estop_latched", False)),
-                        "joint_positions_deg": ({k: round(float(v), 2) for k, v in state.joint_positions_deg.items()}
-                                                if state is not None else None),
-                        "gripper_open_percent": round(float(state.gripper_open_percent), 2) if state is not None else None,
-                        "tcp_pose": state.tcp_pose.to_dict() if state is not None and state.tcp_pose else None,
-                        "error": None if state is not None else "not connected/state unavailable",
-                    })
+                    entries.append(
+                        {
+                            "arm_id": aid,
+                            "robot_id": getattr(r, "robot_id", a.get("robot_id", "")),
+                            "port": a.get("port", ""),
+                            "connected": bool(getattr(r, "is_connected", False)),
+                            "estop_latched": bool(getattr(r, "estop_latched", False)),
+                            "joint_positions_deg": (
+                                {k: round(float(v), 2) for k, v in state.joint_positions_deg.items()}
+                                if state is not None
+                                else None
+                            ),
+                            "gripper_open_percent": round(float(state.gripper_open_percent), 2)
+                            if state is not None
+                            else None,
+                            "tcp_pose": state.tcp_pose.to_dict() if state is not None and state.tcp_pose else None,
+                            "error": None if state is not None else "not connected/state unavailable",
+                        }
+                    )
                 except Exception as exc:
                     entries.append({"arm_id": aid, "error": str(exc)})
             lines.append(json_pretty(entries, 4000))
@@ -1194,14 +1348,23 @@ class LiveSimView(QWidget):
             if robot is not None:
                 try:
                     state = robot.get_state()
-                    lines.append(json_pretty({
-                        "robot_id": robot.robot_id, "kind": robot.kind, "connected": bool(robot.is_connected),
-                        "estop_latched": bool(getattr(robot, "estop_latched", False)),
-                        "joint_positions_deg": {k: round(float(v), 2) for k, v in state.joint_positions_deg.items()},
-                        "gripper_open_percent": round(float(state.gripper_open_percent), 2),
-                        "tcp_pose": state.tcp_pose.to_dict() if state.tcp_pose else None,
-                        "ts": state.ts,
-                    }, 2200))
+                    lines.append(
+                        json_pretty(
+                            {
+                                "robot_id": robot.robot_id,
+                                "kind": robot.kind,
+                                "connected": bool(robot.is_connected),
+                                "estop_latched": bool(getattr(robot, "estop_latched", False)),
+                                "joint_positions_deg": {
+                                    k: round(float(v), 2) for k, v in state.joint_positions_deg.items()
+                                },
+                                "gripper_open_percent": round(float(state.gripper_open_percent), 2),
+                                "tcp_pose": state.tcp_pose.to_dict() if state.tcp_pose else None,
+                                "ts": state.ts,
+                            },
+                            2200,
+                        )
+                    )
                 except Exception as exc:
                     lines.append(f"robot state unavailable: {exc}")
             else:
@@ -1209,14 +1372,19 @@ class LiveSimView(QWidget):
 
         lines.append("")
         lines.append("=== RECENT VISUALIZER/TOOL TIMESTAMPS ===")
-        lines.append(json_pretty({
-            "last_tool_call": fmt_ts(self._last_tool_call_ts),
-            "last_tool_result": fmt_ts(self._last_tool_result_ts),
-            "last_reset": fmt_ts(self._last_reset_ts),
-            "visualizer_live": bool(self.live_check.isChecked()),
-            "note": "External observer and model-facing observations are shown in separate panels; "
+        lines.append(
+            json_pretty(
+                {
+                    "last_tool_call": fmt_ts(self._last_tool_call_ts),
+                    "last_tool_result": fmt_ts(self._last_tool_result_ts),
+                    "last_reset": fmt_ts(self._last_reset_ts),
+                    "visualizer_live": bool(self.live_check.isChecked()),
+                    "note": "External observer and model-facing observations are shown in separate panels; "
                     "the observer view is never supplied to the model.",
-        }, 800))
+                },
+                800,
+            )
+        )
         return {"text": "\n".join(lines), "pill_text": pill_text, "pill_kind": pill_kind}
 
     # ------------------------------------------------------------------ #
@@ -1241,7 +1409,6 @@ class LiveSimView(QWidget):
         else:
             err = getattr(res, "error", None) or {}
             set_pill(self.state_pill, f"RESET FAILED: {err.get('code', 'error')}", "dangerPill")
-
 
     # ------------------------------------------------------------------ #
     # Attempt MP4/bundle recording controls
@@ -1293,10 +1460,13 @@ class LiveSimView(QWidget):
         set_pill(self.rec_pill, "finalising MP4…", "warnPill")
 
         def _stop() -> dict[str, Any]:
-            return self.app.testing.stop_attempt_recording(verification={
-                "outcome": "pending", "verified": None,
-                "reason": "operator stopped live recording; verify outcome independently",
-            })
+            return self.app.testing.stop_attempt_recording(
+                verification={
+                    "outcome": "pending",
+                    "verified": None,
+                    "reason": "operator stopped live recording; verify outcome independently",
+                }
+            )
 
         def _done(res: dict[str, Any]) -> None:
             label = "saved MP4" if res.get("video_path") else f"saved (video: {res.get('video_error') or 'n/a'})"

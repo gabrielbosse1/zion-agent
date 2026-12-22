@@ -34,10 +34,10 @@ from zion_agent.perception.spatial import (
 )
 from zion_agent.resources import MemoryMonitor
 
-
 # --------------------------------------------------------------------------- #
 # RLE
 # --------------------------------------------------------------------------- #
+
 
 def test_rle_roundtrip_various_masks():
     rng = np.random.default_rng(0)
@@ -61,6 +61,7 @@ def test_rle_roundtrip_various_masks():
 # --------------------------------------------------------------------------- #
 # Spatial reasoning
 # --------------------------------------------------------------------------- #
+
 
 def test_spatial_on_synthetic_plane_with_identity_camera_pose():
     w, h = 64, 48
@@ -88,7 +89,11 @@ def test_spatial_world_frame_roundtrip_with_camera_pose():
     w, h = 64, 48
     depth = np.full((h, w), 1.0, dtype=np.float32)
     intr = {"width": w, "height": h, "fx": 50.0, "fy": 50.0, "cx": 32.0, "cy": 24.0}
-    pose = {"position_m": [0.0, 0.0, 1.0], "quaternion_wxyz": [1.0, 0.0, 0.0, 0.0], "frame_convention": "opengl_camera_to_world"}
+    pose = {
+        "position_m": [0.0, 0.0, 1.0],
+        "quaternion_wxyz": [1.0, 0.0, 0.0, 0.0],
+        "frame_convention": "opengl_camera_to_world",
+    }
     mask = np.zeros((h, w), dtype=bool)
     mask[10:14, 40:44] = True  # right (X+) and above centre (v < cy -> world Y+)
     inst = SegmentationInstance(0, "obj", 0.8, [40, 10, 44, 14], int(mask.sum()), [41.5, 11.5], rle_encode(mask))
@@ -103,7 +108,9 @@ def test_spatial_world_frame_roundtrip_with_camera_pose():
     proj = world_to_camera_pixel([cx_w, cy_w, cz_w], intr, pose)
     assert proj["visible"] and proj["u"] == pytest.approx(41.5, abs=0.6) and proj["v"] == pytest.approx(11.5, abs=0.6)
     assert proj["depth_m"] == pytest.approx(1.0, abs=0.01)
-    assert point_camera_to_world([(41.5 - 32) / 50.0, (11.5 - 24) / 50.0, 1.0], pose) == pytest.approx([cx_w, cy_w, cz_w], abs=1e-6)
+    assert point_camera_to_world([(41.5 - 32) / 50.0, (11.5 - 24) / 50.0, 1.0], pose) == pytest.approx(
+        [cx_w, cy_w, cz_w], abs=1e-6
+    )
 
 
 def test_spatial_handles_depth_resolution_different_from_mask():
@@ -122,6 +129,7 @@ def test_spatial_handles_depth_resolution_different_from_mask():
 # --------------------------------------------------------------------------- #
 # Mock, fallback, overlay
 # --------------------------------------------------------------------------- #
+
 
 def test_mock_provider_is_deterministic_and_tracks_lifecycle():
     img = np.zeros((120, 160, 3), dtype=np.uint8)
@@ -167,8 +175,8 @@ def coloured_scene():
     img = np.zeros((120, 160, 3), dtype=np.uint8)
     img[:, :] = (40, 45, 50)  # dark background
     yy, xx = np.mgrid[0:120, 0:160]
-    img[(xx - 40) ** 2 + (yy - 40) ** 2 < 18 ** 2] = (220, 30, 30)  # red disc
-    img[(xx - 115) ** 2 + (yy - 80) ** 2 < 22 ** 2] = (30, 70, 220)  # blue disc
+    img[(xx - 40) ** 2 + (yy - 40) ** 2 < 18**2] = (220, 30, 30)  # red disc
+    img[(xx - 115) ** 2 + (yy - 80) ** 2 < 22**2] = (30, 70, 220)  # blue disc
     img[95:115, 20:60] = (230, 190, 20)  # yellow rectangle
     return img
 
@@ -217,6 +225,7 @@ def test_overlay_and_depth_preview():
 # Remote provider + stub HTTP server + our SAM server handler
 # --------------------------------------------------------------------------- #
 
+
 def _load_script(name: str):
     path = Path(__file__).resolve().parents[1] / "scripts" / name
     spec = importlib.util.spec_from_file_location(name.replace(".py", "_mod"), path)
@@ -244,7 +253,9 @@ class StubSegHandler(BaseHTTPRequestHandler):
         if self.mode == "slow":
             time.sleep(0.5)
         if self.path == "/health":
-            self._send(200, {"status": "ok", "model": "SAM 3.1", "model_id": "stub-sam3.1", "loaded": True, "ram_mb": 123.0})
+            self._send(
+                200, {"status": "ok", "model": "SAM 3.1", "model_id": "stub-sam3.1", "loaded": True, "ram_mb": 123.0}
+            )
         else:
             self._send(404, {"error": {"code": "not_found", "message": self.path}})
 
@@ -267,10 +278,27 @@ class StubSegHandler(BaseHTTPRequestHandler):
         req = json.loads(raw)
         mask = np.zeros((10, 12), dtype=bool)
         mask[2:5, 3:7] = True
-        inst = {"id": 0, "label": req["prompts"][0], "score": 0.81, "bbox_xyxy": [3, 2, 7, 5], "area_px": 12,
-                "centroid_px": [4.5, 3.0], "mask_rle": {"size": [10, 12], "counts": rle_encode(mask)["counts"]}}
-        self._send(200, {"ok": True, "model_id": "stub-sam3.1", "latency_ms": 5.0, "image_width": 12, "image_height": 10,
-                         "instances": [inst], "model": "SAM 3.1 stub"})
+        inst = {
+            "id": 0,
+            "label": req["prompts"][0],
+            "score": 0.81,
+            "bbox_xyxy": [3, 2, 7, 5],
+            "area_px": 12,
+            "centroid_px": [4.5, 3.0],
+            "mask_rle": {"size": [10, 12], "counts": rle_encode(mask)["counts"]},
+        }
+        self._send(
+            200,
+            {
+                "ok": True,
+                "model_id": "stub-sam3.1",
+                "latency_ms": 5.0,
+                "image_width": 12,
+                "image_height": 10,
+                "instances": [inst],
+                "model": "SAM 3.1 stub",
+            },
+        )
 
 
 @pytest.fixture
@@ -344,16 +372,31 @@ def test_sam_server_handler_with_stub_engine():
         dtype_name = "bfloat16"
         model_dir = "/stub"
         threads = 1
-        def load(self): self.loaded = True
-        def unload(self): self.loaded = False
+
+        def load(self):
+            self.loaded = True
+
+        def unload(self):
+            self.loaded = False
+
         def segment(self, image, prompts, **kw):
             self.loaded = True
             w, h = image.size
-            mask = np.zeros((h, w), dtype=bool); mask[h // 4:h // 2, w // 4:w // 2] = True
+            mask = np.zeros((h, w), dtype=bool)
+            mask[h // 4 : h // 2, w // 4 : w // 2] = True
             self.inference_count += 1
-            return [{"id": i, "label": p, "score": 0.9 - 0.1 * i, "bbox_xyxy": [0, 0, float(w), float(h)],
-                     "area_px": int(mask.sum()), "centroid_px": [w / 4, h / 4], "mask_rle": sam.rle_encode(mask)}
-                    for i, p in enumerate(prompts)]
+            return [
+                {
+                    "id": i,
+                    "label": p,
+                    "score": 0.9 - 0.1 * i,
+                    "bbox_xyxy": [0, 0, float(w), float(h)],
+                    "area_px": int(mask.sum()),
+                    "centroid_px": [w / 4, h / 4],
+                    "mask_rle": sam.rle_encode(mask),
+                }
+                for i, p in enumerate(prompts)
+            ]
 
     engine = StubEngine()
     handler = sam._make_handler(engine, token="secret", max_body_bytes=1024 * 1024)
@@ -370,13 +413,33 @@ def test_sam_server_handler_with_stub_engine():
         img = np.zeros((20, 24, 3), dtype=np.uint8) + 120
         buf = __import__("io").BytesIO()
         from PIL import Image
+
         Image.fromarray(img).save(buf, format="PNG")
-        payload = {"image_base64": base64.b64encode(buf.getvalue()).decode(), "prompts": ["red cube", "bin"], "max_masks": 5}
+        payload = {
+            "image_base64": base64.b64encode(buf.getvalue()).decode(),
+            "prompts": ["red cube", "bin"],
+            "max_masks": 5,
+        }
         r = requests.post(f"{url}/segment", headers={"Authorization": "Bearer secret"}, json=payload, timeout=5).json()
         assert r["ok"] and r["model"] == "SAM 3.1" and len(r["instances"]) == 2 and engine.loaded
-        assert requests.post(f"{url}/load", headers={"Authorization": "Bearer secret"}, json={}, timeout=5).json()["loaded"] is True
-        assert requests.post(f"{url}/unload", headers={"Authorization": "Bearer secret"}, json={}, timeout=5).json()["loaded"] is False
-        bad = requests.post(f"{url}/segment", headers={"Authorization": "Bearer secret"}, json={"prompts": [], "image_base64": "x"}, timeout=5)
+        assert (
+            requests.post(f"{url}/load", headers={"Authorization": "Bearer secret"}, json={}, timeout=5).json()[
+                "loaded"
+            ]
+            is True
+        )
+        assert (
+            requests.post(f"{url}/unload", headers={"Authorization": "Bearer secret"}, json={}, timeout=5).json()[
+                "loaded"
+            ]
+            is False
+        )
+        bad = requests.post(
+            f"{url}/segment",
+            headers={"Authorization": "Bearer secret"},
+            json={"prompts": [], "image_base64": "x"},
+            timeout=5,
+        )
         assert bad.status_code == 400 and bad.json()["error"]["code"] == "invalid_arguments"
         # Real client against our real server handler with the stub engine.
         client = RemoteSegmentationProvider(url, timeout_s=5.0, token="secret")
@@ -391,6 +454,7 @@ def test_sam_server_handler_with_stub_engine():
 # --------------------------------------------------------------------------- #
 # SAM 3.1 local providers: capability gating and mocked inference
 # --------------------------------------------------------------------------- #
+
 
 def make_fake_model_dir(tmp_path: Path) -> Path:
     d = tmp_path / "sam31"
@@ -435,19 +499,40 @@ def test_sam31_local_preflight_rejects_missing_files_and_low_resources(tmp_path,
 
 class FakeTensor:
     """Minimal tensor double supporting the subset used by the local SAM provider."""
+
     def __init__(self, arr):
         self.arr = np.asarray(arr)
-    def is_floating_point(self): return self.arr.dtype.kind == "f"
+
+    def is_floating_point(self):
+        return self.arr.dtype.kind == "f"
+
     @property
-    def dtype(self): return "long" if self.arr.dtype.kind in "iu" else "float"
-    def long(self): return FakeTensor(self.arr.astype(np.int64))
-    def to(self, dtype=None, device=None): return self
-    def detach(self): return self
-    def to_float(self): return FakeTensor(self.arr.astype(np.float32))
-    def float(self): return FakeTensor(self.arr.astype(np.float32))
-    def cpu(self): return self
-    def numpy(self): return self.arr
-    def __len__(self): return len(self.arr)
+    def dtype(self):
+        return "long" if self.arr.dtype.kind in "iu" else "float"
+
+    def long(self):
+        return FakeTensor(self.arr.astype(np.int64))
+
+    def to(self, dtype=None, device=None):
+        return self
+
+    def detach(self):
+        return self
+
+    def to_float(self):
+        return FakeTensor(self.arr.astype(np.float32))
+
+    def float(self):
+        return FakeTensor(self.arr.astype(np.float32))
+
+    def cpu(self):
+        return self
+
+    def numpy(self):
+        return self.arr
+
+    def __len__(self):
+        return len(self.arr)
 
 
 def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypatch):
@@ -455,6 +540,7 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
     import contextlib
     import sys
     import types
+
     import zion_agent.perception.sam31 as sam_mod
 
     mdir = make_fake_model_dir(tmp_path)
@@ -462,42 +548,73 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
     calls = {"model_init": 0, "segment": 0, "threads": None, "dtype": None}
 
     class FakeTorch(types.ModuleType):
-        bfloat16 = "bf16"; float32 = "fp32"; int32 = "i32"; int16 = "i16"; int8 = "i8"
+        bfloat16 = "bf16"
+        float32 = "fp32"
+        int32 = "i32"
+        int16 = "i16"
+        int8 = "i8"
+
         class cuda:
             @staticmethod
-            def empty_cache(): pass
+            def empty_cache():
+                pass
+
         @staticmethod
-        def set_num_threads(n): calls["threads"] = n
+        def set_num_threads(n):
+            calls["threads"] = n
+
         @staticmethod
         @contextlib.contextmanager
         def inference_mode():
             yield
+
         @staticmethod
-        def tensor(a): return FakeTensor(np.asarray(a))
+        def tensor(a):
+            return FakeTensor(np.asarray(a))
 
     class FakeInputs(dict):
-        def to(self, device=None, dtype=None): return self
+        def to(self, device=None, dtype=None):
+            return self
 
     class FakeProcessor:
         def __call__(self, images=None, text=None, return_tensors=None):
             calls["segment"] += 1
-            return FakeInputs({"pixel_values": FakeTensor(np.zeros((1, 3, 4, 4), dtype=np.float32)), "input_ids": FakeTensor(np.ones((1, 4), dtype=np.int64))})
+            return FakeInputs(
+                {
+                    "pixel_values": FakeTensor(np.zeros((1, 3, 4, 4), dtype=np.float32)),
+                    "input_ids": FakeTensor(np.ones((1, 4), dtype=np.int64)),
+                }
+            )
+
         def post_process_instance_segmentation(self, outputs, threshold=0.3, mask_threshold=0.5, target_sizes=None):
             h, w = target_sizes[0]
-            mask = np.zeros((1, h, w), dtype=bool); mask[0, h // 4:h // 2, w // 4:w // 2] = True
+            mask = np.zeros((1, h, w), dtype=bool)
+            mask[0, h // 4 : h // 2, w // 4 : w // 2] = True
             score = 0.9 if "red" in outputs["prompt"] else 0.2
             if score < threshold:
-                return [{"masks": FakeTensor(np.zeros((0, 8, 8), dtype=bool)), "boxes": FakeTensor(np.zeros((0, 4))), "scores": FakeTensor([])}]
+                return [
+                    {
+                        "masks": FakeTensor(np.zeros((0, 8, 8), dtype=bool)),
+                        "boxes": FakeTensor(np.zeros((0, 4))),
+                        "scores": FakeTensor([]),
+                    }
+                ]
             return [{"masks": FakeTensor(mask), "boxes": FakeTensor([[2, 2, 6, 6]]), "scores": FakeTensor([score])}]
+
         @classmethod
-        def from_pretrained(cls, path): return cls()
+        def from_pretrained(cls, path):
+            return cls()
 
     class FakeModel:
-        def eval(self): return self
+        def eval(self):
+            return self
+
         @classmethod
         def from_pretrained(cls, path, dtype=None):
-            calls["model_init"] += 1; calls["dtype"] = dtype
+            calls["model_init"] += 1
+            calls["dtype"] = dtype
             return cls()
+
         def __call__(self, **inputs):
             return {"prompt": "red" if calls["segment"] % 2 == 1 else "other"}
 
@@ -508,7 +625,9 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
     monkeypatch.setitem(sys.modules, "transformers", fake_tf)
 
-    prov = Sam31LocalProvider(mdir, monitor=MemoryMonitor(), required_free_ram_mb=1, reserve_mb=0, num_threads=3, allow_low_memory=True)
+    prov = Sam31LocalProvider(
+        mdir, monitor=MemoryMonitor(), required_free_ram_mb=1, reserve_mb=0, num_threads=3, allow_low_memory=True
+    )
     st = prov.status()
     assert st.available and not st.loaded and prov.is_sam31 and st.backend_kind == "local_cpu"
     img = np.zeros((16, 16, 3), dtype=np.uint8)
@@ -524,9 +643,12 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
     assert not prov.is_loaded
     prov.segment(img, ["red cube"])
     assert calls["model_init"] == 2 and prov.is_loaded
+
     # Model failure is converted to PerceptionError.
     class Boom(FakeModel):
-        def __call__(self, **inputs): raise RuntimeError("bad tensor")
+        def __call__(self, **inputs):
+            raise RuntimeError("bad tensor")
+
     fake_tf.Sam3Model = Boom
     prov.unload()
     with pytest.raises(PerceptionError) as exc:
@@ -557,6 +679,7 @@ def test_local_subprocess_provider_preflight_and_status(tmp_path):
 # --------------------------------------------------------------------------- #
 # PerceptionManager (with simulation cameras)
 # --------------------------------------------------------------------------- #
+
 
 def test_manager_provider_switching_and_auto_never_falls_back(make_config, tmp_data):
     cfg = make_config()
@@ -615,19 +738,38 @@ def test_manager_end_to_end_segmentation_with_sim_camera(make_config, tmp_data, 
     last = app.perception.last_result()
     assert last["instance_count"] == 2 and "mask_rle" not in last["instances"][0]
     # Without spatial info
-    res2 = app.perception.segment(app.cameras, "overhead", "red cube", compute_spatial_info=False, save_overlay=False, include_rle=False)
-    assert res2["spatial_available"] is False and "mask_rle" not in res2["instances"][0] and res2["overlay_path"] is None
+    res2 = app.perception.segment(
+        app.cameras, "overhead", "red cube", compute_spatial_info=False, save_overlay=False, include_rle=False
+    )
+    assert (
+        res2["spatial_available"] is False and "mask_rle" not in res2["instances"][0] and res2["overlay_path"] is None
+    )
+
     # Errors surface as PerceptionError and emit perception.error
     class Failing(SegmentationProvider):
-        name = "failing"; model_id = "x"; backend_kind = "mock"; is_sam31 = False
+        name = "failing"
+        model_id = "x"
+        backend_kind = "mock"
+        is_sam31 = False
+
         @property
-        def is_loaded(self): return True
-        def load(self, *, force=False): pass
-        def unload(self): pass
+        def is_loaded(self):
+            return True
+
+        def load(self, *, force=False):
+            pass
+
+        def unload(self):
+            pass
+
         def status(self):
             from zion_agent.perception.base import ProviderStatus
+
             return ProviderStatus(name=self.name, model_id="x", backend_kind="mock", available=True, loaded=True)
-        def segment(self, *a, **k): raise PerceptionError("inference_failed", "boom")
+
+        def segment(self, *a, **k):
+            raise PerceptionError("inference_failed", "boom")
+
     app.perception._provider = Failing()
     with pytest.raises(PerceptionError):
         app.perception.segment(app.cameras, "overhead", ["x"])

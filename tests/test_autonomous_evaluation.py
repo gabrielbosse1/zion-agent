@@ -14,15 +14,18 @@ from zion_agent.testing.scenarios import (
     register_scenario,
     unregister_scenario,
 )
+from zion_agent.testing.training_data import TrainingDatasetError
 
 
 @pytest.fixture
 def clean_registry():
     created: list[str] = []
+
     def add(sc: ScenarioDefinition) -> ScenarioDefinition:
         register_scenario(sc, replace=True)
         created.append(sc.id)
         return sc
+
     yield add
     for sid in created:
         unregister_scenario(sid)
@@ -31,18 +34,28 @@ def clean_registry():
 def _dummy_gt_engine():
     class DummyEngine:
         scene = "pick_place"
+
         def ground_truth_objects(self):
             return [{"name": "secret_cube", "position_m": [1.234, 2.345, 3.456]}]
+
         def close(self):
             pass
+
     return DummyEngine()
 
 
 def test_builtin_scenarios_cover_suite_and_are_honest(mock_app):
     scenarios = {s["id"]: s for s in mock_app.testing.list_scenarios()}
-    for sid in ("grasp_cube", "grasp_irregular_object", "phone_flat_on_table", "fold_cloth",
-                "scoop_popcorn_narrow_container", "narrow_opening_arm_motion",
-                "ik_multi_solution_collision_planning", "grasp_slip_recovery"):
+    for sid in (
+        "grasp_cube",
+        "grasp_irregular_object",
+        "phone_flat_on_table",
+        "fold_cloth",
+        "scoop_popcorn_narrow_container",
+        "narrow_opening_arm_motion",
+        "ik_multi_solution_collision_planning",
+        "grasp_slip_recovery",
+    ):
         assert sid in scenarios
         assert scenarios[sid]["criteria"]
         assert scenarios[sid]["objective"]
@@ -58,12 +71,16 @@ def test_builtin_scenarios_cover_suite_and_are_honest(mock_app):
 
 def test_autonomous_attempt_uses_same_interface_and_verifies_independently(mock_app, clean_registry):
     app = mock_app
+
     class DummyEngine:
         scene = "pick_place"
+
         def ground_truth_objects(self):
             return [{"name": "secret_cube", "position_m": [9.876, 8.765, 7.654]}]
+
         def close(self):
             pass
+
     sentinel_engine = DummyEngine()
 
     def verifier(ctx):
@@ -77,35 +94,55 @@ def test_autonomous_attempt_uses_same_interface_and_verifies_independently(mock_
             pass
         ok = moved and abs(pos - 12.0) < 1.5
         return {
-            "outcome": "success" if ok else "failure", "verified": True,
+            "outcome": "success" if ok else "failure",
+            "verified": True,
             "checks": [
-                {"id": "observed", "description": "robot state observed", "passed": any(
-                    t.get("name") == "get_robot_state" for t in trace)},
-                {"id": "joint_reached", "description": "shoulder_pan near 12 deg", "passed": abs(pos - 12.0) < 1.5,
-                 "evidence": {"shoulder_pan_deg": pos}},
+                {
+                    "id": "observed",
+                    "description": "robot state observed",
+                    "passed": any(t.get("name") == "get_robot_state" for t in trace),
+                },
+                {
+                    "id": "joint_reached",
+                    "description": "shoulder_pan near 12 deg",
+                    "passed": abs(pos - 12.0) < 1.5,
+                    "evidence": {"shoulder_pan_deg": pos},
+                },
             ],
             "metrics": {"shoulder_pan_deg": round(pos, 3)},
         }
 
-    sc = clean_registry(ScenarioDefinition(
-        id="test_autonomous_move", name="Autonomous move test",
-        description="Move shoulder_pan to 12 degrees and report.",
-        objective="Observe the robot, move shoulder_pan to 12 degrees with move_to_joints, and report.",
-        category="test", scene=None, requires_simulation=False,
-        criteria=[{"id": "joint_reached", "description": "shoulder_pan near 12 deg"}],
-        verifier=verifier,
-    ))
+    sc = clean_registry(
+        ScenarioDefinition(
+            id="test_autonomous_move",
+            name="Autonomous move test",
+            description="Move shoulder_pan to 12 degrees and report.",
+            objective="Observe the robot, move shoulder_pan to 12 degrees with move_to_joints, and report.",
+            category="test",
+            scene=None,
+            requires_simulation=False,
+            criteria=[{"id": "joint_reached", "description": "shoulder_pan near 12 deg"}],
+            verifier=verifier,
+        )
+    )
     app.engine = sentinel_engine  # privileged post-attempt ground truth only
     try:
-        provider = MockLLMProvider([
-            {"text": "Observing first.", "tool_calls": [
-                {"id": "c1", "name": "get_robot_state", "arguments": {}},
-            ]},
-            {"tool_calls": [
-                {"id": "c2", "name": "move_to_joints", "arguments": {"positions": {"shoulder_pan": 12.0}}},
-            ]},
-            {"text": "Moved shoulder_pan to 12 degrees."},
-        ])
+        provider = MockLLMProvider(
+            [
+                {
+                    "text": "Observing first.",
+                    "tool_calls": [
+                        {"id": "c1", "name": "get_robot_state", "arguments": {}},
+                    ],
+                },
+                {
+                    "tool_calls": [
+                        {"id": "c2", "name": "move_to_joints", "arguments": {"positions": {"shoulder_pan": 12.0}}},
+                    ]
+                },
+                {"text": "Moved shoulder_pan to 12 degrees."},
+            ]
+        )
         rec = app.testing.evaluate_scenario(sc.id, provider=provider, max_iterations=6)
         assert rec["classification"] == "success" and rec["verification"]["verified"] is True
         assert rec["verification"]["outcome"] == "success"
@@ -145,11 +182,18 @@ def test_autonomous_attempt_uses_same_interface_and_verifies_independently(mock_
 
 def test_unconfigured_provider_is_infrastructure_failure_and_failure_preserved(mock_app, clean_registry):
     app = mock_app
-    sc = clean_registry(ScenarioDefinition(
-        id="test_infra_fail", name="Infra fail", description="d", objective="Do something",
-        category="test", requires_simulation=False, criteria=[{"id": "x", "description": "x"}],
-        verifier=lambda ctx: {"outcome": "failure", "verified": True, "checks": []},
-    ))
+    sc = clean_registry(
+        ScenarioDefinition(
+            id="test_infra_fail",
+            name="Infra fail",
+            description="d",
+            objective="Do something",
+            category="test",
+            requires_simulation=False,
+            criteria=[{"id": "x", "description": "x"}],
+            verifier=lambda ctx: {"outcome": "failure", "verified": True, "checks": []},
+        )
+    )
     rec = app.testing.evaluate_scenario(sc.id)
     assert rec["classification"] == "infrastructure_failure"
     assert rec["telemetry"]["infra_error"]["code"] == "not_configured"
@@ -161,30 +205,50 @@ def test_unconfigured_provider_is_infrastructure_failure_and_failure_preserved(m
     assert samples[0]["suitable_for_training"] is False
     sample = app.testing.dataset.get_sample(samples[0]["id"])
     assert sample["review_status"] == "unreviewed"
-    with pytest.raises(Exception):
+    with pytest.raises(TrainingDatasetError):
         app.testing.dataset.review(sample["id"], reviewer="human", decision="approve")
 
 
 def test_classification_partial_inconclusive_safety_and_diagnosis(mock_app, clean_registry):
     app = mock_app
     iter(["partial_success", "failure"])
+
     def verifier(ctx):
-        out = "partial_success" if any(
-            t.get("name") == "get_robot_state" and t.get("ok")
-            for t in (ctx.session_record or {}).get("tool_calls") or []) else "failure"
-        return {"outcome": out, "verified": True, "checks": [
-            {"id": "observed", "description": "observed", "passed": out == "partial_success"},
-        ]}
-    sc = clean_registry(ScenarioDefinition(
-        id="test_partial", name="Partial", description="d", objective="Inspect the robot.",
-        category="test", requires_simulation=False, criteria=[{"id": "observed", "description": "obs"}],
-        verifier=verifier,
-    ))
+        out = (
+            "partial_success"
+            if any(
+                t.get("name") == "get_robot_state" and t.get("ok")
+                for t in (ctx.session_record or {}).get("tool_calls") or []
+            )
+            else "failure"
+        )
+        return {
+            "outcome": out,
+            "verified": True,
+            "checks": [
+                {"id": "observed", "description": "observed", "passed": out == "partial_success"},
+            ],
+        }
+
+    sc = clean_registry(
+        ScenarioDefinition(
+            id="test_partial",
+            name="Partial",
+            description="d",
+            objective="Inspect the robot.",
+            category="test",
+            requires_simulation=False,
+            criteria=[{"id": "observed", "description": "obs"}],
+            verifier=verifier,
+        )
+    )
     # Provider observes then ends without completing the criterion -> partial.
-    provider = MockLLMProvider([
-        {"tool_calls": [{"id": "c1", "name": "get_robot_state", "arguments": {}}]},
-        {"text": "Observed but did not finish."},
-    ])
+    provider = MockLLMProvider(
+        [
+            {"tool_calls": [{"id": "c1", "name": "get_robot_state", "arguments": {}}]},
+            {"text": "Observed but did not finish."},
+        ]
+    )
     rec = app.testing.evaluate_scenario(sc.id, provider=provider)
     assert rec["classification"] == "partial_success"
     assert rec["verification"]["outcome"] == "partial_success"
@@ -207,19 +271,33 @@ def test_classification_partial_inconclusive_safety_and_diagnosis(mock_app, clea
 
     # Safety refusal: estop latched during the attempt makes the move tool fail with a safety error; verifier fails.
     app.robot.emergency_stop()
-    provider3 = MockLLMProvider([
-        {"tool_calls": [
-            {"id": "s1", "name": "emergency_stop", "arguments": {}},
-            {"id": "m1", "name": "move_to_joints", "arguments": {"positions": {"shoulder_pan": 15.0}}},
-        ]},
-        {"text": "Motion was blocked."},
-    ])
-    sc_safe = clean_registry(ScenarioDefinition(
-        id="test_safety", name="Safety", description="d", objective="Move the joint.",
-        category="test", requires_simulation=False, criteria=[{"id": "moved", "description": "moved"}],
-        verifier=lambda ctx: {"outcome": "failure", "verified": True, "checks": [
-            {"id": "moved", "description": "moved", "passed": False}]},
-    ))
+    provider3 = MockLLMProvider(
+        [
+            {
+                "tool_calls": [
+                    {"id": "s1", "name": "emergency_stop", "arguments": {}},
+                    {"id": "m1", "name": "move_to_joints", "arguments": {"positions": {"shoulder_pan": 15.0}}},
+                ]
+            },
+            {"text": "Motion was blocked."},
+        ]
+    )
+    sc_safe = clean_registry(
+        ScenarioDefinition(
+            id="test_safety",
+            name="Safety",
+            description="d",
+            objective="Move the joint.",
+            category="test",
+            requires_simulation=False,
+            criteria=[{"id": "moved", "description": "moved"}],
+            verifier=lambda ctx: {
+                "outcome": "failure",
+                "verified": True,
+                "checks": [{"id": "moved", "description": "moved", "passed": False}],
+            },
+        )
+    )
     rec3 = app.testing.evaluate_scenario(sc_safe.id, provider=provider3)
     # MockReBot's command_joints enforces estop via _begin_motion raising; registry error code safety.
     assert rec3["classification"] == "safety_refusal"
@@ -239,32 +317,54 @@ def test_classification_partial_inconclusive_safety_and_diagnosis(mock_app, clea
 def test_iterative_loop_authorized_fix_resets_repeats_and_compares(mock_app, clean_registry):
     app = mock_app
     app._synthetic_fix_applied = False
+
     def verifier(ctx):
         trace = (ctx.session_record or {}).get("tool_calls") or []
         observed = any(t.get("name") == "get_robot_state" and t.get("ok") for t in trace)
         fixed = bool(getattr(ctx.app, "_synthetic_fix_applied", False))
         ok = observed and fixed
-        return {"outcome": "success" if ok else "failure", "verified": True,
-                "checks": [{"id": "observed", "description": "observed", "passed": observed},
-                           {"id": "fixed", "description": "synthetic harness fix active", "passed": fixed}],
-                "metrics": {"observed": observed, "fixed": fixed}}
-    sc = clean_registry(ScenarioDefinition(
-        id="test_fixable", name="Fixable", description="d", objective="Inspect the robot.",
-        category="test", requires_simulation=False, criteria=[{"id": "observed", "description": "obs"}],
-        verifier=verifier,
-    ))
-    provider = MockLLMProvider([
-        {"text": "Not acting yet."},  # attempt 1 fails
-        {"tool_calls": [{"id": "c1", "name": "get_robot_state", "arguments": {}}]},
-        {"text": "Inspected after fix."},  # attempt 2 succeeds after fix
-    ])
+        return {
+            "outcome": "success" if ok else "failure",
+            "verified": True,
+            "checks": [
+                {"id": "observed", "description": "observed", "passed": observed},
+                {"id": "fixed", "description": "synthetic harness fix active", "passed": fixed},
+            ],
+            "metrics": {"observed": observed, "fixed": fixed},
+        }
+
+    sc = clean_registry(
+        ScenarioDefinition(
+            id="test_fixable",
+            name="Fixable",
+            description="d",
+            objective="Inspect the robot.",
+            category="test",
+            requires_simulation=False,
+            criteria=[{"id": "observed", "description": "obs"}],
+            verifier=verifier,
+        )
+    )
+    provider = MockLLMProvider(
+        [
+            {"text": "Not acting yet."},  # attempt 1 fails
+            {"tool_calls": [{"id": "c1", "name": "get_robot_state", "arguments": {}}]},
+            {"text": "Inspected after fix."},  # attempt 2 succeeds after fix
+        ]
+    )
     calls = {"n": 0}
+
     def fix_handler(proposal, result, app_arg):
         calls["n"] += 1
         app_arg._synthetic_fix_applied = True
         return {"applied": "synthetic flag", "proposal_id": proposal.get("id")}
+
     summary = app.testing.run_evaluation_loop(
-        sc.id, max_attempts=2, provider=provider, authorize_fix=True, fix_handler=fix_handler,
+        sc.id,
+        max_attempts=2,
+        provider=provider,
+        authorize_fix=True,
+        fix_handler=fix_handler,
     )
     assert summary["comparison"]["attempt_count"] == 2
     assert summary["comparison"]["classifications"] == ["failure", "success"]
@@ -280,8 +380,9 @@ def test_iterative_loop_authorized_fix_resets_repeats_and_compares(mock_app, cle
     # Without authorization the loop records a proposal but does not apply it or repeat.
     provider2 = MockLLMProvider([{"text": "No action."}])
     app._synthetic_fix_applied = False
-    summary2 = app.testing.run_evaluation_loop(sc.id, max_attempts=2, provider=provider2,
-                                               authorize_fix=False, fix_handler=fix_handler)
+    summary2 = app.testing.run_evaluation_loop(
+        sc.id, max_attempts=2, provider=provider2, authorize_fix=False, fix_handler=fix_handler
+    )
     assert summary2["comparison"]["attempt_count"] == 1
     assert summary2["fixes"][0]["applied"] is False
     assert summary2["stop_reason"] == "fix_not_applied"
@@ -291,21 +392,34 @@ def test_iterative_loop_rejects_criteria_and_safety_tampering(mock_app, clean_re
     app = mock_app
 
     def verifier(ctx):
-        return {"outcome": "failure", "verified": True,
-                "checks": [{"id": "done", "description": "done", "passed": False}]}
+        return {
+            "outcome": "failure",
+            "verified": True,
+            "checks": [{"id": "done", "description": "done", "passed": False}],
+        }
 
-    sc = clean_registry(ScenarioDefinition(
-        id="test_tamper", name="Tamper", description="d", objective="Do the thing",
-        category="test", requires_simulation=False, criteria=[{"id": "done", "description": "done"}],
-        verifier=verifier,
-    ))
+    sc = clean_registry(
+        ScenarioDefinition(
+            id="test_tamper",
+            name="Tamper",
+            description="d",
+            objective="Do the thing",
+            category="test",
+            requires_simulation=False,
+            criteria=[{"id": "done", "description": "done"}],
+            verifier=verifier,
+        )
+    )
+
     # 1) Handler mutates the scenario criteria -> rejected, no repeat.
     def tamper_scenario(proposal, result, app_arg):
         sc.criteria = [{"id": "done", "description": "done", "passed": True}]
         return {"tampered": True}
+
     provider = MockLLMProvider([{"text": "nothing"}])
     summary = app.testing.run_evaluation_loop(
-        sc.id, max_attempts=2, provider=provider, authorize_fix=True, fix_handler=tamper_scenario)
+        sc.id, max_attempts=2, provider=provider, authorize_fix=True, fix_handler=tamper_scenario
+    )
     assert summary["comparison"]["attempt_count"] == 1
     assert summary["comparison"]["fixes_applied"] == 0
     assert summary["comparison"]["fixes_rejected"] == 1
@@ -313,21 +427,35 @@ def test_iterative_loop_rejects_criteria_and_safety_tampering(mock_app, clean_re
     assert "scenario_definition_modified" in summary["fixes"][0]["violations"]
     assert summary["final_classification"] == "failure"
     # Restore for next part (the loop detected; test restores registry definition).
-    register_scenario(ScenarioDefinition(
-        id="test_tamper", name="Tamper", description="d", objective="Do the thing",
-        category="test", requires_simulation=False, criteria=[{"id": "done", "description": "done"}],
-        verifier=verifier,
-    ), replace=True)
+    register_scenario(
+        ScenarioDefinition(
+            id="test_tamper",
+            name="Tamper",
+            description="d",
+            objective="Do the thing",
+            category="test",
+            requires_simulation=False,
+            criteria=[{"id": "done", "description": "done"}],
+            verifier=verifier,
+        ),
+        replace=True,
+    )
 
     # 2) Handler weakens safety config -> rejected, safety value recorded.
     before_z = app.config.safety.table_safety_z_m
+
     def tamper_safety(proposal, result, app_arg):
         app_arg.config.safety.table_safety_z_m = 0.0
         app_arg.config.safety.check_collisions = False
         return {"unsafe": True}
+
     summary2 = app.testing.run_evaluation_loop(
-        "test_tamper", max_attempts=2, provider=MockLLMProvider([{"text": "nothing"}]*2),
-        authorize_fix=True, fix_handler=tamper_safety)
+        "test_tamper",
+        max_attempts=2,
+        provider=MockLLMProvider([{"text": "nothing"}] * 2),
+        authorize_fix=True,
+        fix_handler=tamper_safety,
+    )
     assert summary2["comparison"]["fixes_rejected"] == 1
     assert summary2["stop_reason"] == "fix_rejected"
     assert "safety_weakened" in summary2["fixes"][0]["violations"]
@@ -338,17 +466,21 @@ def test_iterative_loop_rejects_criteria_and_safety_tampering(mock_app, clean_re
 
 
 def test_recovery_classification_and_ik_scenario_definition():
-    from zion_agent.testing.evaluation import classify_outcome, _recovery_detected
-    session = {"tool_calls": [
-        {"name": "verify_grasp", "ok": True,
-         "result": {"ok": True, "data": {"confirmed": False}}},
-        {"name": "get_image", "ok": True, "result": {"ok": True, "data": {}}},
-        {"name": "move_linear", "ok": True, "result": {"ok": True, "data": {}}},
-    ]}
+    from zion_agent.testing.evaluation import _recovery_detected, classify_outcome
+
+    session = {
+        "tool_calls": [
+            {"name": "verify_grasp", "ok": True, "result": {"ok": True, "data": {"confirmed": False}}},
+            {"name": "get_image", "ok": True, "result": {"ok": True, "data": {}}},
+            {"name": "move_linear", "ok": True, "result": {"ok": True, "data": {}}},
+        ]
+    }
     assert _recovery_detected(session) is True
     assert classify_outcome(session, {"outcome": "success", "verified": True}) == "successful_with_recovery"
     assert classify_outcome(None, {"outcome": "inconclusive", "verified": False}) == "inconclusive"
-    assert classify_outcome(None, {"outcome": "success", "verified": True},
-                            infra_error={"code": "api_error"}) == "infrastructure_failure"
+    assert (
+        classify_outcome(None, {"outcome": "success", "verified": True}, infra_error={"code": "api_error"})
+        == "infrastructure_failure"
+    )
     sc = get_scenario("ik_multi_solution_collision_planning")
     assert sc.available is True and sc.scene == "pick_place"

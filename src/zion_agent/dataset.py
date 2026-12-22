@@ -64,8 +64,13 @@ class DatasetRecorder:
             of the active episode automatically.
     """
 
-    def __init__(self, db_path: str | Path, data_dir: str | Path, config: RecordingConfig | None = None,
-                 event_bus: EventBus | None = None):
+    def __init__(
+        self,
+        db_path: str | Path,
+        data_dir: str | Path,
+        config: RecordingConfig | None = None,
+        event_bus: EventBus | None = None,
+    ):
         self.db_path = Path(db_path)
         self.data_dir = Path(data_dir)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -151,8 +156,14 @@ class DatasetRecorder:
     def is_recording(self) -> bool:
         return self.active_episode_id is not None
 
-    def start_episode(self, objective: str, *, robot_id: str = "", metadata: dict[str, Any] | None = None,
-                      tags: list[str] | None = None) -> str:
+    def start_episode(
+        self,
+        objective: str,
+        *,
+        robot_id: str = "",
+        metadata: dict[str, Any] | None = None,
+        tags: list[str] | None = None,
+    ) -> str:
         """Start recording a new episode; any active episode is closed as ``truncated``."""
         with self._lock:
             if self._active is not None:
@@ -169,7 +180,9 @@ class DatasetRecorder:
             self._pending = []
         return ep_id
 
-    def end_episode(self, status: str = "completed", verification: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    def end_episode(
+        self, status: str = "completed", verification: dict[str, Any] | None = None
+    ) -> dict[str, Any] | None:
         """Finalise the active episode (records status + optional verification)."""
         with self._lock:
             if self._active is None:
@@ -212,8 +225,15 @@ class DatasetRecorder:
             if self._active is None:
                 return False
             ep_id = self._active["id"]
-            self._pending.append((ep_id, float(ev.get("ts", time.time())), str(ev.get("kind", "")),
-                                  str(ev.get("source", "")), json_dumps(ev.get("data") or {})))
+            self._pending.append(
+                (
+                    ep_id,
+                    float(ev.get("ts", time.time())),
+                    str(ev.get("kind", "")),
+                    str(ev.get("source", "")),
+                    json_dumps(ev.get("data") or {}),
+                )
+            )
             if len(self._pending) >= 25 or (time.time() - self._last_flush) > 1.0:
                 self._flush_locked()
             return True
@@ -277,15 +297,33 @@ class DatasetRecorder:
             cur = self._conn.execute(
                 "INSERT INTO frames (episode_id, ts, camera, rgb_path, depth_path, width, height, robot_state, meta) "
                 "VALUES (?,?,?,?,?,?,?,?,?)",
-                (ep_id, float(ts or time.time()), camera, rgb_path, depth_path, w, h,
-                 json_dumps(robot_state or {}), json_dumps(meta or {})),
+                (
+                    ep_id,
+                    float(ts or time.time()),
+                    camera,
+                    rgb_path,
+                    depth_path,
+                    w,
+                    h,
+                    json_dumps(robot_state or {}),
+                    json_dumps(meta or {}),
+                ),
             )
             self._conn.commit()
-            return {"frame_row_id": int(cur.lastrowid), "episode_id": ep_id, "rgb_path": rgb_path, "depth_path": depth_path}
+            return {
+                "frame_row_id": int(cur.lastrowid),
+                "episode_id": ep_id,
+                "rgb_path": rgb_path,
+                "depth_path": depth_path,
+            }
 
     def record_observation(
-        self, camera: str, frame: Any, robot_state: dict[str, Any] | None = None,
-        *, record_depth: bool | None = None,
+        self,
+        camera: str,
+        frame: Any,
+        robot_state: dict[str, Any] | None = None,
+        *,
+        record_depth: bool | None = None,
     ) -> dict[str, Any] | None:
         """Record a :class:`~zion_agent.cameras.base.CameraFrame` (RGB and/or depth).
 
@@ -295,9 +333,18 @@ class DatasetRecorder:
         if frame is None or self.active_episode_id is None:
             return None
         return self.record_frame(
-            frame.camera, rgb=frame.rgb, depth=frame.depth, ts=frame.ts, robot_state=robot_state,
-            meta={"frame_id": frame.frame_id, "width": frame.width, "height": frame.height,
-                  "intrinsics": frame.intrinsics, "camera_pose": frame.camera_pose},
+            frame.camera,
+            rgb=frame.rgb,
+            depth=frame.depth,
+            ts=frame.ts,
+            robot_state=robot_state,
+            meta={
+                "frame_id": frame.frame_id,
+                "width": frame.width,
+                "height": frame.height,
+                "intrinsics": frame.intrinsics,
+                "camera_pose": frame.camera_pose,
+            },
             record_depth=record_depth,
         )
 
@@ -310,7 +357,8 @@ class DatasetRecorder:
             rows = self._conn.execute(
                 "SELECT e.*, (SELECT COUNT(*) FROM episode_events ev WHERE ev.episode_id=e.id) AS event_count, "
                 "(SELECT COUNT(*) FROM frames f WHERE f.episode_id=e.id) AS frame_count "
-                "FROM episodes e ORDER BY started_at DESC LIMIT ?", (int(limit),)
+                "FROM episodes e ORDER BY started_at DESC LIMIT ?",
+                (int(limit),),
             ).fetchall()
         out = []
         for r in rows:
@@ -331,8 +379,12 @@ class DatasetRecorder:
             if r is None:
                 return None
             d = dict(r)
-            d["event_count"] = self._conn.execute("SELECT COUNT(*) FROM episode_events WHERE episode_id=?", (episode_id,)).fetchone()[0]
-            d["frame_count"] = self._conn.execute("SELECT COUNT(*) FROM frames WHERE episode_id=?", (episode_id,)).fetchone()[0]
+            d["event_count"] = self._conn.execute(
+                "SELECT COUNT(*) FROM episode_events WHERE episode_id=?", (episode_id,)
+            ).fetchone()[0]
+            d["frame_count"] = self._conn.execute(
+                "SELECT COUNT(*) FROM frames WHERE episode_id=?", (episode_id,)
+            ).fetchone()[0]
         d["metadata"] = _loads(d.get("metadata"), {})
         d["verification"] = _loads(d.get("verification"), {})
         d["tags"] = _loads(d.get("tags"), [])
@@ -347,14 +399,18 @@ class DatasetRecorder:
             rows = self._conn.execute(
                 "SELECT id, ts, kind, source, data FROM episode_events WHERE episode_id=? ORDER BY id", (episode_id,)
             ).fetchall()
-        return [{"id": r["id"], "ts": r["ts"], "kind": r["kind"], "source": r["source"], "data": _loads(r["data"], {})} for r in rows]
+        return [
+            {"id": r["id"], "ts": r["ts"], "kind": r["kind"], "source": r["source"], "data": _loads(r["data"], {})}
+            for r in rows
+        ]
 
     def get_frames(self, episode_id: str) -> list[dict[str, Any]]:
         """All frame rows of one episode in chronological order."""
         with self._lock:
             rows = self._conn.execute(
                 "SELECT id, ts, camera, rgb_path, depth_path, width, height, robot_state, meta FROM frames "
-                "WHERE episode_id=? ORDER BY id", (episode_id,)
+                "WHERE episode_id=? ORDER BY id",
+                (episode_id,),
             ).fetchall()
         out = []
         for r in rows:
@@ -419,6 +475,7 @@ class DatasetRecorder:
         try:
             import pyarrow as pa  # type: ignore
             import pyarrow.parquet as pq  # type: ignore
+
             has_pa = True
         except Exception:
             pa = None
@@ -450,26 +507,39 @@ class DatasetRecorder:
                         targets = cmd["data"]["targets_deg"]
                         action_vec = [float(targets.get(n, joints[n])) for n in names]
                         break
-                rows.append({
-                    "observation.state": state_vec,
-                    "action": action_vec,
-                    "timestamp": round(float(fr["ts"] - start_ts), 4),
-                    "frame_index": k,
-                    "episode_index": ep_index,
-                    "index": total_frames + k,
-                    "task_index": task_index,
-                    "camera": fr["camera"],
-                    "rgb_path": fr["rgb_path"],
-                    "depth_path": fr["depth_path"],
-                    "done": k == len(frames) - 1,
-                })
+                rows.append(
+                    {
+                        "observation.state": state_vec,
+                        "action": action_vec,
+                        "timestamp": round(float(fr["ts"] - start_ts), 4),
+                        "frame_index": k,
+                        "episode_index": ep_index,
+                        "index": total_frames + k,
+                        "task_index": task_index,
+                        "camera": fr["camera"],
+                        "rgb_path": fr["rgb_path"],
+                        "depth_path": fr["depth_path"],
+                        "done": k == len(frames) - 1,
+                    }
+                )
             if frames and not rows:
                 # Frames recorded without joint state: still export image rows.
                 for k, fr in enumerate(frames):
-                    rows.append({"observation.state": [], "action": [], "timestamp": round(float(fr["ts"] - start_ts), 4),
-                                 "frame_index": k, "episode_index": ep_index, "index": total_frames + k,
-                                 "task_index": task_index, "camera": fr["camera"], "rgb_path": fr["rgb_path"],
-                                 "depth_path": fr["depth_path"], "done": k == len(frames) - 1})
+                    rows.append(
+                        {
+                            "observation.state": [],
+                            "action": [],
+                            "timestamp": round(float(fr["ts"] - start_ts), 4),
+                            "frame_index": k,
+                            "episode_index": ep_index,
+                            "index": total_frames + k,
+                            "task_index": task_index,
+                            "camera": fr["camera"],
+                            "rgb_path": fr["rgb_path"],
+                            "depth_path": fr["depth_path"],
+                            "done": k == len(frames) - 1,
+                        }
+                    )
             jsonl_path = out / "data" / "chunk-000" / f"episode_{ep_index:06d}.jsonl"
             with jsonl_path.open("w", encoding="utf-8") as fh:
                 for row in rows:
@@ -479,10 +549,16 @@ class DatasetRecorder:
                 pq_path = out / "data" / "chunk-000" / f"episode_{ep_index:06d}.parquet"
                 _write_parquet(pq, pa, pq_path, rows)
                 files.append(str(pq_path.relative_to(out)))
-            episodes_meta.append({
-                "episode_index": ep_index, "episode_id": ep_id, "tasks": [objective],
-                "length": len(rows), "status": ep.get("status", ""), "verification": ep.get("verification", {}),
-            })
+            episodes_meta.append(
+                {
+                    "episode_index": ep_index,
+                    "episode_id": ep_id,
+                    "tasks": [objective],
+                    "length": len(rows),
+                    "status": ep.get("status", ""),
+                    "verification": ep.get("verification", {}),
+                }
+            )
             total_frames += len(rows)
         with (out / "meta" / "tasks.jsonl").open("w", encoding="utf-8") as fh:
             for i, t in enumerate(tasks):
@@ -500,7 +576,19 @@ class DatasetRecorder:
             "format": "parquet+jsonl" if has_pa else "jsonl",
             "validated_with_lerobot_loader": False,
             "features": {
-                "observation.state": {"dtype": "float32", "shape": [7], "names": ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll", "gripper"]},
+                "observation.state": {
+                    "dtype": "float32",
+                    "shape": [7],
+                    "names": [
+                        "shoulder_pan",
+                        "shoulder_lift",
+                        "elbow_flex",
+                        "wrist_flex",
+                        "wrist_yaw",
+                        "wrist_roll",
+                        "gripper",
+                    ],
+                },
                 "action": {"dtype": "float32", "shape": [7]},
                 "timestamp": {"dtype": "float32", "shape": [1]},
                 "frame_index": {"dtype": "int64", "shape": [1]},
@@ -520,12 +608,20 @@ class DatasetRecorder:
             "validated against the LeRobot dataset loader. See docs/dataset.md for conversion notes.\n",
             encoding="utf-8",
         )
-        manifest = {"format": info["format"], "out_dir": str(out), "episodes": len(episodes_meta),
-                    "frames": total_frames, "tasks": tasks, "files": files + ["meta/info.json", "meta/tasks.jsonl", "meta/episodes.jsonl"],
-                    "validated_with_lerobot_loader": False}
+        manifest = {
+            "format": info["format"],
+            "out_dir": str(out),
+            "episodes": len(episodes_meta),
+            "frames": total_frames,
+            "tasks": tasks,
+            "files": files + ["meta/info.json", "meta/tasks.jsonl", "meta/episodes.jsonl"],
+            "validated_with_lerobot_loader": False,
+        }
         return manifest
 
-    def export_vla_demonstrations(self, out_dir: str | Path, episode_ids: Iterable[str] | None = None) -> dict[str, Any]:
+    def export_vla_demonstrations(
+        self, out_dir: str | Path, episode_ids: Iterable[str] | None = None
+    ) -> dict[str, Any]:
         """Export frame-level observation/action rows for VLA training (JSONL)."""
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
@@ -538,7 +634,9 @@ class DatasetRecorder:
                 if ep is None:
                     continue
                 frames = self.get_frames(ep_id)
-                commands = [e for e in self.get_events(ep_id) if e["kind"] == "robot.command" and e["data"].get("targets_deg")]
+                commands = [
+                    e for e in self.get_events(ep_id) if e["kind"] == "robot.command" and e["data"].get("targets_deg")
+                ]
                 for k, fr in enumerate(frames):
                     state = fr["robot_state"] or {}
                     joints = state.get("joint_positions_deg") or {}
@@ -551,19 +649,25 @@ class DatasetRecorder:
                             action = [float(cmd["data"]["targets_deg"].get(nm, joints[nm])) for nm in names]
                             break
                     row = {
-                        "episode_id": ep_id, "objective": ep.get("objective", ""), "step": k,
+                        "episode_id": ep_id,
+                        "objective": ep.get("objective", ""),
+                        "step": k,
                         "timestamp": round(fr["ts"] - ep["started_at"], 4),
                         "observation.state": [float(joints[nm]) for nm in names],
                         "action": action if action is not None else [float(joints[nm]) for nm in names],
                         "action_source": "next_command" if action is not None else "state_hold",
-                        "camera": fr["camera"], "rgb_path": fr["rgb_path"], "depth_path": fr["depth_path"],
+                        "camera": fr["camera"],
+                        "rgb_path": fr["rgb_path"],
+                        "depth_path": fr["depth_path"],
                         "outcome": ep.get("status", ""),
                     }
                     fh.write(json_dumps(row) + "\n")
                     n += 1
         return {"dataset": "vla_demonstrations", "path": str(path), "rows": n, "episodes": len(ids)}
 
-    def _export_event_join(self, out_dir: str | Path, name: str, builder, episode_ids: Iterable[str] | None = None) -> dict[str, Any]:
+    def _export_event_join(
+        self, out_dir: str | Path, name: str, builder, episode_ids: Iterable[str] | None = None
+    ) -> dict[str, Any]:
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
         path = out / f"{name}.jsonl"
@@ -582,46 +686,79 @@ class DatasetRecorder:
 
     def export_tool_use(self, out_dir: str | Path, episode_ids: Iterable[str] | None = None) -> dict[str, Any]:
         """Export tool-call/result pairs (including failures) for tool-use training."""
+
         def build(ep: dict[str, Any], events: list[dict[str, Any]]):
             calls = [e for e in events if e["kind"] == "tool.call"]
             results = [e for e in events if e["kind"] == "tool.result"]
             for i, call in enumerate(calls):
                 res_data = (results[i]["data"] if i < len(results) else {}) or {}
                 yield {
-                    "episode_id": ep["id"], "objective": ep.get("objective", ""), "ts": call["ts"],
-                    "tool": call["data"].get("tool"), "arguments": call["data"].get("arguments"),
+                    "episode_id": ep["id"],
+                    "objective": ep.get("objective", ""),
+                    "ts": call["ts"],
+                    "tool": call["data"].get("tool"),
+                    "arguments": call["data"].get("arguments"),
                     "origin": call["data"].get("origin"),
-                    "result": res_data.get("data_summary"), "ok": res_data.get("ok"),
+                    "result": res_data.get("data_summary"),
+                    "ok": res_data.get("ok"),
                     "error": res_data.get("error"),
                 }
+
         return self._export_event_join(out_dir, "tool_use", build, episode_ids)
 
     def export_planning(self, out_dir: str | Path, episode_ids: Iterable[str] | None = None) -> dict[str, Any]:
         """Export objective + TODO transitions for planning research."""
+
         def build(ep: dict[str, Any], events: list[dict[str, Any]]):
-            transitions = [{"ts": e["ts"], "kind": e["kind"], "data": e["data"]} for e in events if e["kind"].startswith("todo.")]
-            yield {"episode_id": ep["id"], "objective": ep.get("objective", ""), "status": ep.get("status"),
-                   "todo_transitions": transitions, "verification": ep.get("verification", {})}
+            transitions = [
+                {"ts": e["ts"], "kind": e["kind"], "data": e["data"]} for e in events if e["kind"].startswith("todo.")
+            ]
+            yield {
+                "episode_id": ep["id"],
+                "objective": ep.get("objective", ""),
+                "status": ep.get("status"),
+                "todo_transitions": transitions,
+                "verification": ep.get("verification", {}),
+            }
+
         return self._export_event_join(out_dir, "planning", build, episode_ids)
 
     def export_verification(self, out_dir: str | Path, episode_ids: Iterable[str] | None = None) -> dict[str, Any]:
         """Export VLA completions and whether/how they were verified."""
+
         def build(ep: dict[str, Any], events: list[dict[str, Any]]):
             vla = [e for e in events if e["kind"].startswith("vla.") and e["kind"] != "vla.started"]
-            yield {"episode_id": ep["id"], "objective": ep.get("objective", ""), "status": ep.get("status"),
-                   "verification": ep.get("verification", {}), "vla_events": vla}
+            yield {
+                "episode_id": ep["id"],
+                "objective": ep.get("objective", ""),
+                "status": ep.get("status"),
+                "verification": ep.get("verification", {}),
+                "vla_events": vla,
+            }
+
         return self._export_event_join(out_dir, "verification", build, episode_ids)
 
     def export_failures(self, out_dir: str | Path, episode_ids: Iterable[str] | None = None) -> dict[str, Any]:
         """Export failed tool calls, failed/timed-out VLA executions and Python errors."""
+
         def build(ep: dict[str, Any], events: list[dict[str, Any]]):
             for e in events:
                 kind = e["kind"]
                 d = e["data"]
-                if (kind == "tool.result" and not d.get("ok")) or kind in ("vla.failed", "vla.timed_out", "vla.cancelled") \
-                        or (kind == "python.executed" and not d.get("ok")) or kind == "error":
-                    yield {"episode_id": ep["id"], "objective": ep.get("objective", ""), "ts": e["ts"],
-                           "kind": kind, "data": d}
+                if (
+                    (kind == "tool.result" and not d.get("ok"))
+                    or kind in ("vla.failed", "vla.timed_out", "vla.cancelled")
+                    or (kind == "python.executed" and not d.get("ok"))
+                    or kind == "error"
+                ):
+                    yield {
+                        "episode_id": ep["id"],
+                        "objective": ep.get("objective", ""),
+                        "ts": e["ts"],
+                        "kind": kind,
+                        "data": d,
+                    }
+
         return self._export_event_join(out_dir, "failures", build, episode_ids)
 
     def export_all(self, out_dir: str | Path, episode_ids: Iterable[str] | None = None) -> dict[str, Any]:

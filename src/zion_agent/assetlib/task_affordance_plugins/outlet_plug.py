@@ -10,6 +10,7 @@ This plugin only removes that occluding proxy visual for ``power_plug_us`` and
 moves the inertial origin into the real housing/face/prong mass centre so the
 plug rests flat on its real colliders.  It adds no markers or grip aids.
 """
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET

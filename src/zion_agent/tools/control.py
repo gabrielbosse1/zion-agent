@@ -40,13 +40,6 @@ import math
 import time
 from typing import Any
 
-from ..robots.end_effector import (
-    current_config,
-    default_pose_from_effective,
-    effective_constraint,
-    effective_pose_from_default,
-    merge_ik_options,
-)
 from ..mathutil import (
     approach_angles_from_direction,
     approach_quat,
@@ -63,6 +56,13 @@ from ..robots.base import (
     CommandResult,
     RobotError,
     normalize_joint_name,
+)
+from ..robots.end_effector import (
+    current_config,
+    default_pose_from_effective,
+    effective_constraint,
+    effective_pose_from_default,
+    merge_ik_options,
 )
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
 
@@ -101,24 +101,44 @@ def ctx_timeout(ctx: ToolContext) -> float:
     return float(getattr(getattr(cfg, "execution", None), "robot_motion_timeout_s", 20.0))
 
 
-def _motion_result(ctx: ToolContext, robot: Any, res: CommandResult, tool: str, targets: dict[str, Any] | None = None,
-                   extra: dict[str, Any] | None = None) -> dict[str, Any]:
+def _motion_result(
+    ctx: ToolContext,
+    robot: Any,
+    res: CommandResult,
+    tool: str,
+    targets: dict[str, Any] | None = None,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Convert a CommandResult to a tool payload and publish a ``robot.command`` event."""
     data = res.to_dict()
     if extra:
         data.update(extra)
     data["robot_id"] = robot.robot_id
-    ctx.emit("robot.command", {
-        "robot_id": robot.robot_id, "tool": tool, "targets": targets or {},
-        "ok": res.ok, "reached": res.reached, "message": res.message,
-        "error": res.error, "duration_ms": res.duration_ms,
-        **({"targets_deg": extra["targets_deg"]} if extra and "targets_deg" in extra else {}),
-    }, source="control")
+    ctx.emit(
+        "robot.command",
+        {
+            "robot_id": robot.robot_id,
+            "tool": tool,
+            "targets": targets or {},
+            "ok": res.ok,
+            "reached": res.reached,
+            "message": res.message,
+            "error": res.error,
+            "duration_ms": res.duration_ms,
+            **({"targets_deg": extra["targets_deg"]} if extra and "targets_deg" in extra else {}),
+        },
+        source="control",
+    )
     return data
 
 
-def _do_command(robot: Any, positions_deg: dict[str, float], duration_s: float | None, timeout_s: float,
-                max_velocity_deg_s: float | None) -> CommandResult:
+def _do_command(
+    robot: Any,
+    positions_deg: dict[str, float],
+    duration_s: float | None,
+    timeout_s: float,
+    max_velocity_deg_s: float | None,
+) -> CommandResult:
     try:
         return robot.command_joints(
             positions_deg, duration_s=duration_s, timeout_s=timeout_s, max_velocity_deg_s=max_velocity_deg_s
@@ -147,8 +167,9 @@ def _safety_dict(ctx: ToolContext, ee_config: Any = None) -> dict[str, Any]:
     return out
 
 
-def _effective_motion_limits(safety: dict[str, Any], max_velocity_deg_s: float | None = None,
-                             max_acceleration_deg_s2: float | None = None) -> tuple[float, float]:
+def _effective_motion_limits(
+    safety: dict[str, Any], max_velocity_deg_s: float | None = None, max_acceleration_deg_s2: float | None = None
+) -> tuple[float, float]:
     """Clamp requested motion limits to the configured safety limits (never loosen)."""
     vmax = float(safety["max_velocity_deg_s"])
     if max_velocity_deg_s is not None:
@@ -159,9 +180,15 @@ def _effective_motion_limits(safety: dict[str, Any], max_velocity_deg_s: float |
     return max(vmax, 1e-6), max(amax, 1e-6)
 
 
-def _minimum_safe_duration(ctx: ToolContext, robot: Any, start_deg: dict[str, float],
-                           target_deg: dict[str, float], safety: dict[str, Any],
-                           vmax: float, amax: float) -> float:
+def _minimum_safe_duration(
+    ctx: ToolContext,
+    robot: Any,
+    start_deg: dict[str, float],
+    target_deg: dict[str, float],
+    safety: dict[str, Any],
+    vmax: float,
+    amax: float,
+) -> float:
     """Minimum duration keeping joint speed/acceleration under the safe limits.
 
     Uses a conservative cosine-profile peak estimate (peak velocity ~1.875*D/T
@@ -191,11 +218,17 @@ def _minimum_safe_duration(ctx: ToolContext, robot: Any, start_deg: dict[str, fl
     return max(t_v, t_a, t_g)
 
 
-def _safe_motion_duration(ctx: ToolContext, robot: Any, target_deg: dict[str, float],
-                          safety: dict[str, Any], *, requested_duration_s: float | None = None,
-                          max_velocity_deg_s: float | None = None,
-                          max_acceleration_deg_s2: float | None = None,
-                          start_deg: dict[str, float] | None = None) -> tuple[float, dict[str, Any]]:
+def _safe_motion_duration(
+    ctx: ToolContext,
+    robot: Any,
+    target_deg: dict[str, float],
+    safety: dict[str, Any],
+    *,
+    requested_duration_s: float | None = None,
+    max_velocity_deg_s: float | None = None,
+    max_acceleration_deg_s2: float | None = None,
+    start_deg: dict[str, float] | None = None,
+) -> tuple[float, dict[str, Any]]:
     """Return a safe effective duration + timing metadata for a joint target.
 
     Requested shorter durations are extended to the minimum duration that keeps
@@ -211,16 +244,26 @@ def _safe_motion_duration(ctx: ToolContext, robot: Any, target_deg: dict[str, fl
         raise AssertionError("unreachable")
     min_d = _minimum_safe_duration(ctx, robot, start, target_deg, safety, vmax, amax)
     if min_d > 30.0:
-        ctx.emit("robot.motion_refused", {
-            "robot_id": getattr(robot, "robot_id", ""), "label": "duration_limit",
-            "violations": ["velocity_limit"], "minimum_safe_duration_s": round(min_d, 3),
-        }, source="control")
+        ctx.emit(
+            "robot.motion_refused",
+            {
+                "robot_id": getattr(robot, "robot_id", ""),
+                "label": "duration_limit",
+                "violations": ["velocity_limit"],
+                "minimum_safe_duration_s": round(min_d, 3),
+            },
+            source="control",
+        )
         raise ToolError(
             "unsafe_motion",
             f"Motion refused: respecting the velocity/acceleration safety limits requires ~{min_d:.1f} s "
             "(longer than the 30 s maximum per command). Split the motion into smaller steps.",
-            details={"violations": ["velocity_limit"], "minimum_safe_duration_s": round(min_d, 3),
-                     "max_velocity_deg_s": vmax, "max_acceleration_deg_s2": amax},
+            details={
+                "violations": ["velocity_limit"],
+                "minimum_safe_duration_s": round(min_d, 3),
+                "max_velocity_deg_s": vmax,
+                "max_acceleration_deg_s2": amax,
+            },
         )
     requested = float(requested_duration_s) if requested_duration_s is not None else None
     effective = max(requested or 0.0, min_d)
@@ -254,8 +297,9 @@ def _hardware_collision_gate(ctx: ToolContext, robot: Any, *, cartesian: bool) -
         )
 
 
-def _validate_joint_target(ctx: ToolContext, robot: Any, target_joints: dict[str, float], *,
-                           label: str, enforce_travel: bool = True) -> dict[str, Any]:
+def _validate_joint_target(
+    ctx: ToolContext, robot: Any, target_joints: dict[str, float], *, label: str, enforce_travel: bool = True
+) -> dict[str, Any]:
     """Validate a joint-space move (limits, travel, collision along interpolation) before motion.
 
     Returns a small summary dict; raises ``ToolError('unsafe_motion', ...)`` before any
@@ -267,8 +311,11 @@ def _validate_joint_target(ctx: ToolContext, robot: Any, target_joints: dict[str
     safety = _safety(ctx, ee_cfg)
     caps = robot.get_capabilities()
     if not caps.supports_collision_checking:
-        return {"collision_checked": False, "collision_free": None,
-                "end_effector_config": ee_cfg.summary() if not ee_cfg.is_default() else None}
+        return {
+            "collision_checked": False,
+            "collision_free": None,
+            "end_effector_config": ee_cfg.summary() if not ee_cfg.is_default() else None,
+        }
     # Collision-check overrides use gripper as open percent; tool targets use raw degrees.
     sim_target: dict[str, float] = {}
     for j, v in target_joints.items():
@@ -280,30 +327,45 @@ def _validate_joint_target(ctx: ToolContext, robot: Any, target_joints: dict[str
         else:
             sim_target[j] = float(v)
     plan = plan_joint_trajectory(
-        robot, sim_target, max_step_deg=15.0,
+        robot,
+        sim_target,
+        max_step_deg=15.0,
         check_collisions=bool(safety["check_collisions"]),
         collision_margin_m=safety["collision_margin_m"],
         max_joint_travel_deg=safety["max_joint_travel_deg"] if enforce_travel else None,
         min_limit_margin_deg=safety["min_limit_margin_deg"],
         end_effector_config=ee_cfg,
     )
-    bad = [v for v in plan["violations"]
-           if v in ("collision", "joint_travel") or v.startswith(("joint_limit", "limit_margin"))]
+    bad = [
+        v
+        for v in plan["violations"]
+        if v in ("collision", "joint_travel") or v.startswith(("joint_limit", "limit_margin"))
+    ]
     if bad:
-        ctx.emit("robot.motion_refused", {"robot_id": robot.robot_id, "label": label,
-                                          "violations": bad, "collisions": plan["collisions"][:4]}, source="control")
+        ctx.emit(
+            "robot.motion_refused",
+            {"robot_id": robot.robot_id, "label": label, "violations": bad, "collisions": plan["collisions"][:4]},
+            source="control",
+        )
         raise ToolError(
             "unsafe_motion",
             f"{label} refused before execution ({', '.join(bad)}). The robot did not move.",
-            details={"violations": bad, "collisions": plan["collisions"][:4],
-                     "max_joint_travel_deg": plan["max_joint_travel_deg"]},
+            details={
+                "violations": bad,
+                "collisions": plan["collisions"][:4],
+                "max_joint_travel_deg": plan["max_joint_travel_deg"],
+            },
         )
-    return {"collision_checked": plan["collision_checked"], "collision_free": plan["collision_free"],
-            "end_effector_config": ee_cfg.summary() if not ee_cfg.is_default() else None}
+    return {
+        "collision_checked": plan["collision_checked"],
+        "collision_free": plan["collision_free"],
+        "end_effector_config": ee_cfg.summary() if not ee_cfg.is_default() else None,
+    }
 
 
-def _validate_linear_path(ctx: ToolContext, robot: Any, target_pos: list[float],
-                          target_quat: list[float] | None, *, max_step_m: float = 0.01) -> dict[str, Any]:
+def _validate_linear_path(
+    ctx: ToolContext, robot: Any, target_pos: list[float], target_quat: list[float] | None, *, max_step_m: float = 0.01
+) -> dict[str, Any]:
     """Validate a straight-line TCP path (IK at sampled waypoints + collisions) before motion."""
     from ..mathutil import quat_angle_between, quat_normalize, quat_slerp
     from .geometry import _safety, plan_joint_trajectory
@@ -351,24 +413,35 @@ def _validate_linear_path(ctx: ToolContext, robot: Any, target_pos: list[float],
         final_ik = seed
         if safety["check_collisions"]:
             try:
-                rep = robot.check_collision(seed, margin_m=safety["collision_margin_m"],
-                                            end_effector_config=ee_cfg)
+                rep = robot.check_collision(seed, margin_m=safety["collision_margin_m"], end_effector_config=ee_cfg)
             except RobotError:
                 rep = {"supported": False}
             if rep.get("supported") and not rep.get("collision_free", True):
                 path_ok = False
-                collisions.append({"waypoint": k, "collisions": rep.get("collisions", []),
-                                   "self_collisions": rep.get("self_collisions", [])})
+                collisions.append(
+                    {
+                        "waypoint": k,
+                        "collisions": rep.get("collisions", []),
+                        "self_collisions": rep.get("self_collisions", []),
+                    }
+                )
     if final_ik is not None:
         plan = plan_joint_trajectory(
-            robot, final_ik, start_deg={j: float(state.joint_positions_deg.get(j, 0.0)) for j in caps.arm_joint_names},
-            max_step_deg=15.0, check_collisions=False,
-            max_joint_travel_deg=safety["max_joint_travel_deg"], min_limit_margin_deg=safety["min_limit_margin_deg"],
+            robot,
+            final_ik,
+            start_deg={j: float(state.joint_positions_deg.get(j, 0.0)) for j in caps.arm_joint_names},
+            max_step_deg=15.0,
+            check_collisions=False,
+            max_joint_travel_deg=safety["max_joint_travel_deg"],
+            min_limit_margin_deg=safety["min_limit_margin_deg"],
             end_effector_config=ee_cfg,
         )
         if any(v == "joint_travel" or v.startswith(("joint_limit", "limit_margin")) for v in plan["violations"]):
-            ctx.emit("robot.motion_refused", {"robot_id": robot.robot_id, "label": "move_linear",
-                                              "violations": plan["violations"]}, source="control")
+            ctx.emit(
+                "robot.motion_refused",
+                {"robot_id": robot.robot_id, "label": "move_linear", "violations": plan["violations"]},
+                source="control",
+            )
             raise ToolError(
                 "unsafe_motion",
                 f"Linear motion refused before execution ({', '.join(plan['violations'])}): solution would require "
@@ -376,8 +449,16 @@ def _validate_linear_path(ctx: ToolContext, robot: Any, target_pos: list[float],
                 details={"violations": plan["violations"], "max_joint_travel_deg": plan["max_joint_travel_deg"]},
             )
     if not path_ok:
-        ctx.emit("robot.motion_refused", {"robot_id": robot.robot_id, "label": "move_linear",
-                                          "violations": ["collision"], "collisions": collisions[:4]}, source="control")
+        ctx.emit(
+            "robot.motion_refused",
+            {
+                "robot_id": robot.robot_id,
+                "label": "move_linear",
+                "violations": ["collision"],
+                "collisions": collisions[:4],
+            },
+            source="control",
+        )
         raise ToolError(
             "unsafe_motion",
             "Linear motion refused before execution: the planned path collides with static environment or itself. "
@@ -387,8 +468,9 @@ def _validate_linear_path(ctx: ToolContext, robot: Any, target_pos: list[float],
     return {"collision_checked": True, "collision_free": True, "final_ik_deg": final_ik}
 
 
-def _preflight_pose(ctx: ToolContext, robot: Any, position: list[float], quaternion: list[float] | None,
-                    *, ee_config: Any = None) -> dict[str, Any]:
+def _preflight_pose(
+    ctx: ToolContext, robot: Any, position: list[float], quaternion: list[float] | None, *, ee_config: Any = None
+) -> dict[str, Any]:
     """Check IK safety (travel, limit margin, collision incl. tool geometry) before a Cartesian move.
 
     ``position`` / ``quaternion`` are in the DEFAULT (flange) TCP frame.  ``ee_config``
@@ -410,14 +492,21 @@ def _preflight_pose(ctx: ToolContext, robot: Any, position: list[float], quatern
         _raise_robot_error(exc)
         raise AssertionError("unreachable")
     if not sols:
-        return {"ranked": [], "chosen": None, "collision_checked": caps.supports_collision_checking,
-                "end_effector_config": ee_cfg}
+        return {
+            "ranked": [],
+            "chosen": None,
+            "collision_checked": caps.supports_collision_checking,
+            "end_effector_config": ee_cfg,
+        }
     ranked = _rank_ik_solutions(ctx, robot, sols, ref, ee_config=ee_cfg)
     best = ranked[0]
     margin = best.get("limit_margin_deg")
     if margin is not None and margin < safety["min_limit_margin_deg"]:
-        ctx.emit("robot.motion_refused", {"robot_id": robot.robot_id, "label": "cartesian",
-                                          "violations": ["limit_margin"]}, source="control")
+        ctx.emit(
+            "robot.motion_refused",
+            {"robot_id": robot.robot_id, "label": "cartesian", "violations": ["limit_margin"]},
+            source="control",
+        )
         raise ToolError(
             "unsafe_motion",
             f"Refusing Cartesian move: best IK solution leaves only {margin:.2f} deg joint-limit margin "
@@ -425,8 +514,16 @@ def _preflight_pose(ctx: ToolContext, robot: Any, position: list[float], quatern
             details={"violations": ["limit_margin"], "ik": best},
         )
     if best.get("collision_free") is False:
-        ctx.emit("robot.motion_refused", {"robot_id": robot.robot_id, "label": "cartesian",
-                                          "violations": ["collision"], "collisions": best.get("collisions", [])}, source="control")
+        ctx.emit(
+            "robot.motion_refused",
+            {
+                "robot_id": robot.robot_id,
+                "label": "cartesian",
+                "violations": ["collision"],
+                "collisions": best.get("collisions", []),
+            },
+            source="control",
+        )
         raise ToolError(
             "unsafe_motion",
             "Refusing Cartesian move: the best IK solution collides with static environment or itself "
@@ -435,8 +532,11 @@ def _preflight_pose(ctx: ToolContext, robot: Any, position: list[float], quatern
             details={"violations": ["collision"], "ik": best, "alternatives": ranked[:4]},
         )
     if float(best.get("joint_travel_deg", 0.0)) > safety["max_joint_travel_deg"] + 1e-9:
-        ctx.emit("robot.motion_refused", {"robot_id": robot.robot_id, "label": "cartesian",
-                                          "violations": ["joint_travel"]}, source="control")
+        ctx.emit(
+            "robot.motion_refused",
+            {"robot_id": robot.robot_id, "label": "cartesian", "violations": ["joint_travel"]},
+            source="control",
+        )
         raise ToolError(
             "unsafe_motion",
             f"Refusing Cartesian move: IK solution requires {best['joint_travel_deg']:.1f} deg joint travel "
@@ -444,33 +544,75 @@ def _preflight_pose(ctx: ToolContext, robot: Any, position: list[float], quatern
             details={"violations": ["joint_travel"], "ik": best, "alternatives": ranked[:4]},
         )
     if caps.supports_collision_checking and safety["check_collisions"]:
-        path = _validate_joint_target(ctx, robot, {k: float(v) for k, v in best["joint_positions_deg"].items()},
-                                      label="Cartesian move", enforce_travel=True)
+        path = _validate_joint_target(
+            ctx,
+            robot,
+            {k: float(v) for k, v in best["joint_positions_deg"].items()},
+            label="Cartesian move",
+            enforce_travel=True,
+        )
         best["path_collision_checked"] = path.get("collision_checked")
-    return {"ranked": ranked, "chosen": best, "collision_checked": caps.supports_collision_checking,
-            "end_effector_config": ee_cfg}
+    return {
+        "ranked": ranked,
+        "chosen": best,
+        "collision_checked": caps.supports_collision_checking,
+        "end_effector_config": ee_cfg,
+    }
 
 
 # --------------------------------------------------------------------------- #
 # Orientation resolution (grasp angle convention)
 # --------------------------------------------------------------------------- #
 
+
 def _orientation_props(*, default_keep_note: str = "", default_keep: bool = False) -> dict[str, Any]:
     """Schema properties shared by all end-effector tools."""
     return {
-        "quaternion": prop("array", "Full TCP orientation quaternion [w, x, y, z]. Overrides pitch/yaw/roll; mutually exclusive with them.",
-                           items={"type": "number"}, minItems=4, maxItems=4),
-        "euler_rpy_deg": prop("array", "TCP orientation as [roll, pitch, yaw] degrees (intrinsic XYZ, world frame). Mutually exclusive with quaternion/pitch/yaw/roll.",
-                              items={"type": "number"}, minItems=3, maxItems=3),
-        "approach_pitch_deg": prop("number", "Grasp angle from straight UP: 0 = pointing up, 90 = horizontal, 135 = 45 deg below horizontal, 180 = straight down. " + default_keep_note,
-                                   minimum=0.0, maximum=180.0),
-        "approach_yaw_deg": prop("number", "Horizontal lean direction of the approach: 0 = +X (forward), 90 = +Y (left), 180 = -X (back), -90 = -Y (right). Only used with approach_pitch_deg.",
-                                 minimum=-360.0, maximum=360.0),
-        "roll_deg": prop("number", "Spin about the approach axis in degrees. Only used with approach_pitch_deg.",
-                         minimum=-180.0, maximum=180.0),
-        "approach_direction": prop("array", "Explicit world-frame direction [x, y, z] the gripper points along (e.g. [0,0,-1] = straight down). Mutually exclusive with pitch/yaw/roll/quaternion.",
-                                   items={"type": "number"}, minItems=3, maxItems=3),
-        "keep_orientation": prop("boolean", "Keep the current TCP orientation (used only when no other orientation argument is given).", default=bool(default_keep)),
+        "quaternion": prop(
+            "array",
+            "Full TCP orientation quaternion [w, x, y, z]. Overrides pitch/yaw/roll; mutually exclusive with them.",
+            items={"type": "number"},
+            minItems=4,
+            maxItems=4,
+        ),
+        "euler_rpy_deg": prop(
+            "array",
+            "TCP orientation as [roll, pitch, yaw] degrees (intrinsic XYZ, world frame). Mutually exclusive with quaternion/pitch/yaw/roll.",
+            items={"type": "number"},
+            minItems=3,
+            maxItems=3,
+        ),
+        "approach_pitch_deg": prop(
+            "number",
+            "Grasp angle from straight UP: 0 = pointing up, 90 = horizontal, 135 = 45 deg below horizontal, 180 = straight down. "
+            + default_keep_note,
+            minimum=0.0,
+            maximum=180.0,
+        ),
+        "approach_yaw_deg": prop(
+            "number",
+            "Horizontal lean direction of the approach: 0 = +X (forward), 90 = +Y (left), 180 = -X (back), -90 = -Y (right). Only used with approach_pitch_deg.",
+            minimum=-360.0,
+            maximum=360.0,
+        ),
+        "roll_deg": prop(
+            "number",
+            "Spin about the approach axis in degrees. Only used with approach_pitch_deg.",
+            minimum=-180.0,
+            maximum=180.0,
+        ),
+        "approach_direction": prop(
+            "array",
+            "Explicit world-frame direction [x, y, z] the gripper points along (e.g. [0,0,-1] = straight down). Mutually exclusive with pitch/yaw/roll/quaternion.",
+            items={"type": "number"},
+            minItems=3,
+            maxItems=3,
+        ),
+        "keep_orientation": prop(
+            "boolean",
+            "Keep the current TCP orientation (used only when no other orientation argument is given).",
+            default=bool(default_keep),
+        ),
     }
 
 
@@ -504,13 +646,22 @@ def _resolve_orientation(
         ToolError: ``invalid_arguments`` for conflicting/invalid orientation arguments, or
             ``unsupported`` when ``keep_orientation`` is requested on a robot without TCP pose.
     """
-    given = [name for name, val in (("quaternion", quaternion), ("euler_rpy_deg", euler_rpy_deg),
-                                    ("approach_pitch_deg", approach_pitch_deg), ("approach_direction", approach_direction))
-             if val is not None]
+    given = [
+        name
+        for name, val in (
+            ("quaternion", quaternion),
+            ("euler_rpy_deg", euler_rpy_deg),
+            ("approach_pitch_deg", approach_pitch_deg),
+            ("approach_direction", approach_direction),
+        )
+        if val is not None
+    ]
     if len(given) > 1:
-        raise ToolError("invalid_arguments",
-                        f"Give at most one orientation specification, got: {', '.join(given)}. "
-                        "approach_yaw_deg/roll_deg only refine approach_pitch_deg.")
+        raise ToolError(
+            "invalid_arguments",
+            f"Give at most one orientation specification, got: {', '.join(given)}. "
+            "approach_yaw_deg/roll_deg only refine approach_pitch_deg.",
+        )
     extra_angles_given = approach_yaw_deg is not None or roll_deg is not None
     q: list[float] | None = None
     mode = "free"
@@ -566,7 +717,9 @@ def _resolve_orientation(
             _raise_robot_error(exc)
             raise AssertionError("unreachable")
         if state.tcp_pose is None:
-            raise ToolError("unsupported", f"{robot.name} does not report a TCP pose; cannot keep the current orientation.")
+            raise ToolError(
+                "unsupported", f"{robot.name} does not report a TCP pose; cannot keep the current orientation."
+            )
         q_raw = [float(v) for v in quat_normalize(state.tcp_pose.quaternion)]
         if ee_config is not None:
             q = [float(v) for v in quat_normalize(quat_mul(q_raw, ee_config.offset_quat()))]
@@ -576,10 +729,14 @@ def _resolve_orientation(
 
     if q is None:
         return None, {
-            "mode": "free", "quaternion_wxyz": None, "approach_direction_world": None,
-            "approach_pitch_deg": None, "approach_yaw_deg": None, "roll_deg": None,
+            "mode": "free",
+            "quaternion_wxyz": None,
+            "approach_direction_world": None,
+            "approach_pitch_deg": None,
+            "approach_yaw_deg": None,
+            "roll_deg": None,
             "note": "Position-only IK: orientation is unconstrained (the solver picks a feasible one). "
-                    "Use approach_pitch_deg/approach_yaw_deg/approach_direction/quaternion/keep_orientation to control the grasp orientation.",
+            "Use approach_pitch_deg/approach_yaw_deg/approach_direction/quaternion/keep_orientation to control the grasp orientation.",
         }
     direction = quat_rotate(q, [1.0, 0.0, 0.0])
     if mode in ("quaternion", "euler_rpy_deg", "keep_current"):
@@ -601,8 +758,9 @@ def _resolve_orientation(
     return q, info
 
 
-def _ik_options(ik_options: dict[str, Any] | None, *, pos_tol: float | None = None,
-                rot_tol: float | None = None) -> dict[str, Any]:
+def _ik_options(
+    ik_options: dict[str, Any] | None, *, pos_tol: float | None = None, rot_tol: float | None = None
+) -> dict[str, Any]:
     out = {k: v for k, v in (ik_options or {}).items() if v is not None}
     if pos_tol is not None:
         out["position_tolerance_m"] = float(pos_tol)
@@ -615,8 +773,14 @@ def _ik_options(ik_options: dict[str, Any] | None, *, pos_tol: float | None = No
 # Joint-space handlers
 # --------------------------------------------------------------------------- #
 
-def _move_to_joints(ctx: ToolContext, positions: dict[str, Any], duration_s: float | None = None,
-                 max_velocity_deg_s: float | None = None, timeout_s: float | None = None) -> dict[str, Any]:
+
+def _move_to_joints(
+    ctx: ToolContext,
+    positions: dict[str, Any],
+    duration_s: float | None = None,
+    max_velocity_deg_s: float | None = None,
+    timeout_s: float | None = None,
+) -> dict[str, Any]:
     robot = ctx.require_robot()
     if not positions:
         raise ToolError("invalid_arguments", "positions must contain at least one joint target.")
@@ -634,23 +798,33 @@ def _move_to_joints(ctx: ToolContext, positions: dict[str, Any], duration_s: flo
     pre = _validate_joint_target(ctx, robot, targets, label="move_to_joints")
     safety = _safety_dict(ctx, current_config(ctx, robot))
     eff_duration, timing = _safe_motion_duration(
-        ctx, robot, targets, safety, requested_duration_s=duration_s,
+        ctx,
+        robot,
+        targets,
+        safety,
+        requested_duration_s=duration_s,
         max_velocity_deg_s=max_velocity_deg_s,
     )
-    res = _do_command(robot, targets, eff_duration, float(timeout_s or ctx_timeout(ctx)),
-                      float(timing["max_velocity_deg_s"]))
+    res = _do_command(
+        robot, targets, eff_duration, float(timeout_s or ctx_timeout(ctx)), float(timing["max_velocity_deg_s"])
+    )
     ee_cfg = current_config(ctx, robot)
-    extra_j = {"targets_deg": {k: round(v, 3) for k, v in requested_raw.items()},
-               "safety": pre, "motion_timing": timing,
-               "targets_note": "targets_deg uses raw gripper degrees for the gripper joint."}
+    extra_j = {
+        "targets_deg": {k: round(v, 3) for k, v in requested_raw.items()},
+        "safety": pre,
+        "motion_timing": timing,
+        "targets_note": "targets_deg uses raw gripper degrees for the gripper joint.",
+    }
     if not ee_cfg.is_default():
         extra_j["end_effector_config"] = ee_cfg.summary()
-    return _motion_result(ctx, robot, res, "move_to_joints", targets=_readable_targets(requested_raw, limits, robot),
-                          extra=extra_j)
+    return _motion_result(
+        ctx, robot, res, "move_to_joints", targets=_readable_targets(requested_raw, limits, robot), extra=extra_j
+    )
 
 
-def _readable_targets(targets_raw: dict[str, float], limits: dict[str, tuple[float, float]],
-                      robot: Any | None = None) -> dict[str, float]:
+def _readable_targets(
+    targets_raw: dict[str, float], limits: dict[str, tuple[float, float]], robot: Any | None = None
+) -> dict[str, float]:
     out: dict[str, float] = {}
     for k, v in targets_raw.items():
         if k == "gripper" or k.endswith("_gripper"):
@@ -664,8 +838,9 @@ def _readable_targets(targets_raw: dict[str, float], limits: dict[str, tuple[flo
     return out
 
 
-def _move_joint(ctx: ToolContext, joint: str, position: float, duration_s: float | None = None,
-                timeout_s: float | None = None) -> dict[str, Any]:
+def _move_joint(
+    ctx: ToolContext, joint: str, position: float, duration_s: float | None = None, timeout_s: float | None = None
+) -> dict[str, Any]:
     robot = ctx.require_robot()
     name = _normalize_joint_for_robot(robot, joint)
     return _move_to_joints(ctx, positions={name: float(position)}, duration_s=duration_s, timeout_s=timeout_s)
@@ -674,6 +849,7 @@ def _move_joint(ctx: ToolContext, joint: str, position: float, duration_s: float
 # --------------------------------------------------------------------------- #
 # End-effector (IK) handlers
 # --------------------------------------------------------------------------- #
+
 
 def _require_cartesian(robot: Any) -> None:
     info = robot.get_info()
@@ -686,7 +862,9 @@ def _require_cartesian(robot: Any) -> None:
 
 def _solve_ik(
     ctx: ToolContext,
-    x: float, y: float, z: float,
+    x: float,
+    y: float,
+    z: float,
     quaternion: list[float] | None = None,
     euler_rpy_deg: list[float] | None = None,
     approach_pitch_deg: float | None = None,
@@ -704,14 +882,23 @@ def _solve_ik(
     robot = ctx.require_robot()
     _require_cartesian(robot)
     if keep_orientation:
-        raise ToolError("invalid_arguments",
-                        "keep_orientation is not applicable to solve_ik (which does not move the robot). Pass quaternion, "
-                        "euler_rpy_deg, approach_pitch_deg/yaw/roll, approach_direction, or omit all for position-only IK.")
+        raise ToolError(
+            "invalid_arguments",
+            "keep_orientation is not applicable to solve_ik (which does not move the robot). Pass quaternion, "
+            "euler_rpy_deg, approach_pitch_deg/yaw/roll, approach_direction, or omit all for position-only IK.",
+        )
     ee_cfg = current_config(ctx, robot)
     q, info = _resolve_orientation(
-        robot, quaternion=quaternion, euler_rpy_deg=euler_rpy_deg, approach_pitch_deg=approach_pitch_deg,
-        approach_yaw_deg=approach_yaw_deg, roll_deg=roll_deg, approach_direction=approach_direction,
-        keep_orientation=False, allow_keep=False, ee_config=ee_cfg,
+        robot,
+        quaternion=quaternion,
+        euler_rpy_deg=euler_rpy_deg,
+        approach_pitch_deg=approach_pitch_deg,
+        approach_yaw_deg=approach_yaw_deg,
+        roll_deg=roll_deg,
+        approach_direction=approach_direction,
+        keep_orientation=False,
+        allow_keep=False,
+        ee_config=ee_cfg,
     )
     target_eff = [float(x), float(y), float(z)]
     flange_pos, flange_q = default_pose_from_effective(target_eff, q, ee_cfg)
@@ -744,6 +931,7 @@ def _solve_ik(
     if not (0.0 < float(opts.get("position_tolerance_m", 0.004)) <= 0.2):
         raise ToolError("invalid_arguments", "position_tolerance_m must be in (0, 0.2].")
     from .geometry import _rank_ik_solutions
+
     try:
         sols = robot.find_ik_solutions(flange_pos, flange_q, q_init_deg=seed, **opts)
         ik = robot.solve_ik(flange_pos, flange_q, q_init_deg=seed, **opts)
@@ -758,16 +946,34 @@ def _solve_ik(
         ranked = []
     chosen = ranked[0] if ranked else None
     if chosen is not None:
-        for k in ("joint_positions_deg", "limit_margin_deg", "joint_travel_deg", "manipulability",
-                  "min_singular_value", "near_singularity", "collision_free", "collisions",
-                  "self_collisions", "min_clearance_m", "limit_margin_ok"):
+        for k in (
+            "joint_positions_deg",
+            "limit_margin_deg",
+            "joint_travel_deg",
+            "manipulability",
+            "min_singular_value",
+            "near_singularity",
+            "collision_free",
+            "collisions",
+            "self_collisions",
+            "min_clearance_m",
+            "limit_margin_ok",
+        ):
             if k in chosen:
                 data[k] = chosen[k]
-    ctx.emit("robot.ik_solved", {"robot_id": robot.robot_id, "target": target_eff,
-                                 "orientation_mode": info["mode"], "converged": data["converged"],
-                                 "position_error_m": data["position_error_m"],
-                                 "rotation_error_rad": data["rotation_error_rad"],
-                                 "alternatives": len(ranked)}, source="control")
+    ctx.emit(
+        "robot.ik_solved",
+        {
+            "robot_id": robot.robot_id,
+            "target": target_eff,
+            "orientation_mode": info["mode"],
+            "converged": data["converged"],
+            "position_error_m": data["position_error_m"],
+            "rotation_error_rad": data["rotation_error_rad"],
+            "alternatives": len(ranked),
+        },
+        source="control",
+    )
     out: dict[str, Any] = {
         "ok": bool(data["converged"]),
         "robot_id": robot.robot_id,
@@ -778,28 +984,48 @@ def _solve_ik(
         "orientation": info,
         **data,
         "alternatives": [
-            {k: e.get(k) for k in ("rank", "joint_positions_deg", "joint_travel_deg", "limit_margin_deg",
-                                   "collision_free", "min_clearance_m", "near_singularity", "manipulability",
-                                   "position_error_m", "rotation_error_rad")}
+            {
+                k: e.get(k)
+                for k in (
+                    "rank",
+                    "joint_positions_deg",
+                    "joint_travel_deg",
+                    "limit_margin_deg",
+                    "collision_free",
+                    "min_clearance_m",
+                    "near_singularity",
+                    "manipulability",
+                    "position_error_m",
+                    "rotation_error_rad",
+                )
+            }
             for e in ranked[:5]
         ],
         "note": (
             "IK solution only; the robot did NOT move. Solutions are ranked by safety (collision-free, limit "
             "margin, not near-singular, smallest joint travel from the current/seed pose). Pass "
             "joint_positions_deg to move_to_joints, or use move_to_pose / move_trajectory to validate and move."
-            + ("" if data["converged"] else " The solver did not reach the requested tolerances; the returned joints are the best found.")
+            + (
+                ""
+                if data["converged"]
+                else " The solver did not reach the requested tolerances; the returned joints are the best found."
+            )
         ),
     }
     if not ee_cfg.is_default():
         out["end_effector_config"] = ee_cfg.summary()
-        out["frame_convention"] = ("target_position_m is the EFFECTIVE TCP position; flange_target_position_m "
-                                   "is the converted default TCP/flange pose given to IK.")
+        out["frame_convention"] = (
+            "target_position_m is the EFFECTIVE TCP position; flange_target_position_m "
+            "is the converted default TCP/flange pose given to IK."
+        )
     return out
 
 
 def _move_to_pose(
     ctx: ToolContext,
-    x: float, y: float, z: float,
+    x: float,
+    y: float,
+    z: float,
     quaternion: list[float] | None = None,
     euler_rpy_deg: list[float] | None = None,
     approach_pitch_deg: float | None = None,
@@ -817,9 +1043,15 @@ def _move_to_pose(
     _require_cartesian(robot)
     ee_cfg = current_config(ctx, robot)
     q_eff, info = _resolve_orientation(
-        robot, quaternion=quaternion, euler_rpy_deg=euler_rpy_deg, approach_pitch_deg=approach_pitch_deg,
-        approach_yaw_deg=approach_yaw_deg, roll_deg=roll_deg, approach_direction=approach_direction,
-        keep_orientation=keep_orientation, ee_config=ee_cfg,
+        robot,
+        quaternion=quaternion,
+        euler_rpy_deg=euler_rpy_deg,
+        approach_pitch_deg=approach_pitch_deg,
+        approach_yaw_deg=approach_yaw_deg,
+        roll_deg=roll_deg,
+        approach_direction=approach_direction,
+        keep_orientation=keep_orientation,
+        ee_config=ee_cfg,
     )
     info = {**info, "frame": "effective_tcp" if not ee_cfg.is_default() else "tcp"}
     target_eff = [float(x), float(y), float(z)]
@@ -847,8 +1079,13 @@ def _move_to_pose(
         raise AssertionError("unreachable")
     use_chosen = False
     if chosen is not None and default_ik.converged:
-        diff = max((abs(float(chosen["joint_positions_deg"][j]) - float(default_ik.joint_positions_deg[j]))
-                    for j in chosen["joint_positions_deg"]), default=0.0)
+        diff = max(
+            (
+                abs(float(chosen["joint_positions_deg"][j]) - float(default_ik.joint_positions_deg[j]))
+                for j in chosen["joint_positions_deg"]
+            ),
+            default=0.0,
+        )
         use_chosen = diff > 1.0
     if use_chosen:
         timing_target = {k: float(v) for k, v in chosen["joint_positions_deg"].items()}
@@ -858,37 +1095,70 @@ def _move_to_pose(
         timing_target = None
     if timing_target is not None:
         eff_duration, timing = _safe_motion_duration(
-            ctx, robot, timing_target, _safety_dict(ctx, ee_cfg), requested_duration_s=duration_s)
+            ctx, robot, timing_target, _safety_dict(ctx, ee_cfg), requested_duration_s=duration_s
+        )
     else:
         eff_duration, timing = duration_s, None
     ee_extra: dict[str, Any] = {}
     if not ee_cfg.is_default():
-        ee_extra = {"end_effector_config": ee_cfg.summary(), "flange_target_pose_m": flange_pos,
-                    "flange_target_quaternion_wxyz": flange_q,
-                    "frame_convention": "target_pose_m/orientation refer to the EFFECTIVE TCP frame"}
+        ee_extra = {
+            "end_effector_config": ee_cfg.summary(),
+            "flange_target_pose_m": flange_pos,
+            "flange_target_quaternion_wxyz": flange_q,
+            "frame_convention": "target_pose_m/orientation refer to the EFFECTIVE TCP frame",
+        }
     if timing is not None:
         ee_extra["motion_timing"] = timing
     try:
         if use_chosen:
             # Execute the safely ranked alternative IK solution instead of the default solver pick.
-            res = robot.command_joints({k: float(v) for k, v in chosen["joint_positions_deg"].items()},
-                                       duration_s=eff_duration, timeout_s=float(timeout_s or ctx_timeout(ctx)))
+            res = robot.command_joints(
+                {k: float(v) for k, v in chosen["joint_positions_deg"].items()},
+                duration_s=eff_duration,
+                timeout_s=float(timeout_s or ctx_timeout(ctx)),
+            )
             data = res.to_dict()
-            data.update({"converged": True,
-                         "ik": {"joint_positions_deg": chosen["joint_positions_deg"], "selected_by": "safety_ranking"},
-                         "final_tcp_position_error_m": None, "robot_id": robot.robot_id,
-                         "target_pose_m": target_eff, "target_quaternion_wxyz": q_eff, "orientation": info, **ee_extra})
-            ctx.emit("robot.command", {"robot_id": robot.robot_id, "tool": "move_to_pose", "targets": target_eff,
-                                       "ok": res.ok, "reached": res.reached, "message": res.message,
-                                       "error": res.error, "duration_ms": res.duration_ms}, source="control")
+            data.update(
+                {
+                    "converged": True,
+                    "ik": {"joint_positions_deg": chosen["joint_positions_deg"], "selected_by": "safety_ranking"},
+                    "final_tcp_position_error_m": None,
+                    "robot_id": robot.robot_id,
+                    "target_pose_m": target_eff,
+                    "target_quaternion_wxyz": q_eff,
+                    "orientation": info,
+                    **ee_extra,
+                }
+            )
+            ctx.emit(
+                "robot.command",
+                {
+                    "robot_id": robot.robot_id,
+                    "tool": "move_to_pose",
+                    "targets": target_eff,
+                    "ok": res.ok,
+                    "reached": res.reached,
+                    "message": res.message,
+                    "error": res.error,
+                    "duration_ms": res.duration_ms,
+                },
+                source="control",
+            )
             res_payload = data
         else:
-            res = robot.move_cartesian(flange_pos, flange_q, duration_s=eff_duration,
-                                       timeout_s=float(timeout_s or ctx_timeout(ctx)), ik_options=opts or None)
+            res = robot.move_cartesian(
+                flange_pos,
+                flange_q,
+                duration_s=eff_duration,
+                timeout_s=float(timeout_s or ctx_timeout(ctx)),
+                ik_options=opts or None,
+            )
             extra: dict[str, Any] = {
-                "target_pose_m": target_eff, "target_quaternion_wxyz": q_eff, "orientation": info,
-                "mode": "ik_move", "safety": {"collision_checked": pre.get("collision_checked"),
-                                              "ik_ranked": len(pre.get("ranked", []))},
+                "target_pose_m": target_eff,
+                "target_quaternion_wxyz": q_eff,
+                "orientation": info,
+                "mode": "ik_move",
+                "safety": {"collision_checked": pre.get("collision_checked"), "ik_ranked": len(pre.get("ranked", []))},
                 **ee_extra,
             }
             if opts:
@@ -902,7 +1172,9 @@ def _move_to_pose(
 
 def _move_linear(
     ctx: ToolContext,
-    x: float, y: float, z: float,
+    x: float,
+    y: float,
+    z: float,
     quaternion: list[float] | None = None,
     euler_rpy_deg: list[float] | None = None,
     approach_pitch_deg: float | None = None,
@@ -920,9 +1192,15 @@ def _move_linear(
     _require_cartesian(robot)
     ee_cfg = current_config(ctx, robot)
     q_eff, info = _resolve_orientation(
-        robot, quaternion=quaternion, euler_rpy_deg=euler_rpy_deg, approach_pitch_deg=approach_pitch_deg,
-        approach_yaw_deg=approach_yaw_deg, roll_deg=roll_deg, approach_direction=approach_direction,
-        keep_orientation=keep_orientation, ee_config=ee_cfg,
+        robot,
+        quaternion=quaternion,
+        euler_rpy_deg=euler_rpy_deg,
+        approach_pitch_deg=approach_pitch_deg,
+        approach_yaw_deg=approach_yaw_deg,
+        roll_deg=roll_deg,
+        approach_direction=approach_direction,
+        keep_orientation=keep_orientation,
+        ee_config=ee_cfg,
     )
     info = {**info, "frame": "effective_tcp" if not ee_cfg.is_default() else "tcp"}
     target_eff = [float(x), float(y), float(z)]
@@ -949,35 +1227,50 @@ def _move_linear(
     eff_duration = duration_s
     if path_info.get("final_ik_deg"):
         eff_duration, timing = _safe_motion_duration(
-            ctx, robot, path_info["final_ik_deg"], _safety_dict(ctx, ee_cfg),
-            requested_duration_s=duration_s)
+            ctx, robot, path_info["final_ik_deg"], _safety_dict(ctx, ee_cfg), requested_duration_s=duration_s
+        )
     try:
         res = robot.move_linear_cartesian(
-            flange_pos, flange_q, duration_s=eff_duration,
-            timeout_s=float(timeout_s or ctx_timeout(ctx)), keep_orientation=bool(keep_orientation and q_eff is not None),
+            flange_pos,
+            flange_q,
+            duration_s=eff_duration,
+            timeout_s=float(timeout_s or ctx_timeout(ctx)),
+            keep_orientation=bool(keep_orientation and q_eff is not None),
             ik_options=opts,
         )
     except RobotError as exc:
         _raise_robot_error(exc)
         raise AssertionError("unreachable")
     extra: dict[str, Any] = {
-        "target_pose_m": target_eff, "target_quaternion_wxyz": q_eff, "orientation": info,
-        "path": "straight_line", "max_step_m": float(max_step_m),
+        "target_pose_m": target_eff,
+        "target_quaternion_wxyz": q_eff,
+        "orientation": info,
+        "path": "straight_line",
+        "max_step_m": float(max_step_m),
         "safety": {"collision_checked": bool(robot.get_capabilities().supports_collision_checking)},
     }
     if timing is not None:
         extra["motion_timing"] = timing
     if not ee_cfg.is_default():
-        extra.update({"end_effector_config": ee_cfg.summary(), "flange_target_pose_m": flange_pos,
-                      "flange_target_quaternion_wxyz": flange_q,
-                      "frame_convention": "target_pose_m/orientation refer to the EFFECTIVE TCP frame"})
+        extra.update(
+            {
+                "end_effector_config": ee_cfg.summary(),
+                "flange_target_pose_m": flange_pos,
+                "flange_target_quaternion_wxyz": flange_q,
+                "frame_convention": "target_pose_m/orientation refer to the EFFECTIVE TCP frame",
+            }
+        )
     return _motion_result(ctx, robot, res, "move_linear", targets=extra, extra=extra)
 
 
 def _move_relative(
     ctx: ToolContext,
-    dx: float, dy: float, dz: float,
-    droll_deg: float = 0.0, dpitch_deg: float = 0.0, dyaw_deg: float = 0.0,
+    dx: float,
+    dy: float,
+    dz: float,
+    droll_deg: float = 0.0,
+    dpitch_deg: float = 0.0,
+    dyaw_deg: float = 0.0,
     keep_orientation: bool = True,
     duration_s: float | None = None,
     timeout_s: float | None = None,
@@ -996,12 +1289,16 @@ def _move_relative(
     target_eff = [float(p_eff[0]) + float(dx), float(p_eff[1]) + float(dy), float(p_eff[2]) + float(dz)]
     zmin = _safety_dict(ctx, ee_cfg)["table_safety_z_m"]
     if target_eff[2] < zmin:
-        raise ToolError("invalid_arguments",
-                        f"Relative move would put the effective TCP at z={target_eff[2]:.3f} m, below the table safety height {zmin:.3f} m.")
+        raise ToolError(
+            "invalid_arguments",
+            f"Relative move would put the effective TCP at z={target_eff[2]:.3f} m, below the table safety height {zmin:.3f} m.",
+        )
     rot_delta_given = any(abs(float(v)) > 1e-9 for v in (droll_deg, dpitch_deg, dyaw_deg))
     q_eff_current = [float(v) for v in quat_normalize(q_eff)]
     if rot_delta_given:
-        q_delta = euler_rpy_to_quat(math.radians(float(droll_deg)), math.radians(float(dpitch_deg)), math.radians(float(dyaw_deg)))
+        q_delta = euler_rpy_to_quat(
+            math.radians(float(droll_deg)), math.radians(float(dpitch_deg)), math.radians(float(dyaw_deg))
+        )
         q_eff_target: list[float] | None = [float(v) for v in quat_normalize(quat_mul(q_delta, q_eff_current))]
         mode = "relative_euler_delta"
     elif keep_orientation:
@@ -1015,41 +1312,58 @@ def _move_relative(
         "mode": mode,
         "frame": "effective_tcp" if not ee_cfg.is_default() else "tcp",
         "quaternion_wxyz": [round(v, 6) for v in q_eff_target] if q_eff_target is not None else None,
-        "approach_direction_world": [round(float(v), 4) for v in quat_rotate(q_eff_target, [1.0, 0.0, 0.0])] if q_eff_target is not None else None,
+        "approach_direction_world": [round(float(v), 4) for v in quat_rotate(q_eff_target, [1.0, 0.0, 0.0])]
+        if q_eff_target is not None
+        else None,
         "delta_position_m": [float(dx), float(dy), float(dz)],
         "delta_rpy_deg": [float(droll_deg), float(dpitch_deg), float(dyaw_deg)],
-        "note": ("Rotation deltas are applied in the world frame on top of the current effective TCP orientation: "
-                 "R_target = Rz(dyaw) * Ry(dpitch) * Rx(droll) * R_current. droll rotates about world X (not the approach axis)."),
+        "note": (
+            "Rotation deltas are applied in the world frame on top of the current effective TCP orientation: "
+            "R_target = Rz(dyaw) * Ry(dpitch) * Rx(droll) * R_current. droll rotates about world X (not the approach axis)."
+        ),
     }
     pre = _preflight_pose(ctx, robot, flange_pos, flange_q, ee_config=ee_cfg)
     # Adaptive IK tolerance: a small guarded step (e.g. 2 mm contact servo)
     # must not be swallowed by the default 4 mm position tolerance.
     ik_opts = merge_ik_options(ee_cfg)
     delta_dist = math.sqrt(float(dx) ** 2 + float(dy) ** 2 + float(dz) ** 2)
-    delta_rot = max(abs(math.radians(float(droll_deg))), abs(math.radians(float(dpitch_deg))),
-                    abs(math.radians(float(dyaw_deg))))
+    delta_rot = max(
+        abs(math.radians(float(droll_deg))), abs(math.radians(float(dpitch_deg))), abs(math.radians(float(dyaw_deg)))
+    )
     if delta_dist > 1e-9:
-        ik_opts["position_tolerance_m"] = max(0.0005, min(float(ik_opts.get("position_tolerance_m", 0.004)),
-                                                          delta_dist * 0.25))
+        ik_opts["position_tolerance_m"] = max(
+            0.0005, min(float(ik_opts.get("position_tolerance_m", 0.004)), delta_dist * 0.25)
+        )
     if delta_rot > 1e-9:
-        ik_opts["rotation_tolerance_rad"] = max(0.005, min(float(ik_opts.get("rotation_tolerance_rad", 0.04)),
-                                                           delta_rot * 0.25))
+        ik_opts["rotation_tolerance_rad"] = max(
+            0.005, min(float(ik_opts.get("rotation_tolerance_rad", 0.04)), delta_rot * 0.25)
+        )
     timing = None
     eff_duration = duration_s
     chosen = pre.get("chosen") if isinstance(pre, dict) else None
     if chosen is not None:
         timing_target = {k: float(v) for k, v in chosen["joint_positions_deg"].items()}
         eff_duration, timing = _safe_motion_duration(
-            ctx, robot, timing_target, _safety_dict(ctx, ee_cfg), requested_duration_s=duration_s)
+            ctx, robot, timing_target, _safety_dict(ctx, ee_cfg), requested_duration_s=duration_s
+        )
     try:
-        res = robot.move_cartesian(flange_pos, flange_q, duration_s=eff_duration,
-                                   timeout_s=float(timeout_s or ctx_timeout(ctx)),
-                                   ik_options=ik_opts)
+        res = robot.move_cartesian(
+            flange_pos,
+            flange_q,
+            duration_s=eff_duration,
+            timeout_s=float(timeout_s or ctx_timeout(ctx)),
+            ik_options=ik_opts,
+        )
     except RobotError as exc:
         _raise_robot_error(exc)
         raise AssertionError("unreachable")
-    extra = {"target_pose_m": target_eff, "target_quaternion_wxyz": q_eff_target, "orientation": info,
-             "mode": "ik_relative", "flange_target_pose_m": flange_pos}
+    extra = {
+        "target_pose_m": target_eff,
+        "target_quaternion_wxyz": q_eff_target,
+        "orientation": info,
+        "mode": "ik_relative",
+        "flange_target_pose_m": flange_pos,
+    }
     if timing is not None:
         extra["motion_timing"] = timing
     if not ee_cfg.is_default():
@@ -1061,8 +1375,10 @@ def _move_relative(
 # Gripper, presets, stop, wait, sim reset
 # --------------------------------------------------------------------------- #
 
-def _set_gripper(ctx: ToolContext, open_percent: float, duration_s: float | None = None,
-                 timeout_s: float | None = None) -> dict[str, Any]:
+
+def _set_gripper(
+    ctx: ToolContext, open_percent: float, duration_s: float | None = None, timeout_s: float | None = None
+) -> dict[str, Any]:
     robot = ctx.require_robot()
     safety = _safety_dict(ctx, current_config(ctx, robot))
     try:
@@ -1072,15 +1388,21 @@ def _set_gripper(ctx: ToolContext, open_percent: float, duration_s: float | None
         raise AssertionError("unreachable")
     target = {"gripper": float(robot.gripper_percent_to_raw(float(open_percent)))}
     eff_duration, timing = _safe_motion_duration(
-        ctx, robot, target, safety, requested_duration_s=duration_s, start_deg=start)
+        ctx, robot, target, safety, requested_duration_s=duration_s, start_deg=start
+    )
     try:
         res = robot.set_gripper(float(open_percent), duration_s=eff_duration, timeout_s=float(timeout_s or 5.0))
     except RobotError as exc:
         _raise_robot_error(exc)
         raise AssertionError("unreachable")
-    return _motion_result(ctx, robot, res, "set_gripper",
-                          targets={"gripper_open_percent": float(open_percent)},
-                          extra={"motion_timing": timing})
+    return _motion_result(
+        ctx,
+        robot,
+        res,
+        "set_gripper",
+        targets={"gripper_open_percent": float(open_percent)},
+        extra={"motion_timing": timing},
+    )
 
 
 def _open_gripper(ctx: ToolContext, duration_s: float | None = None) -> dict[str, Any]:
@@ -1091,7 +1413,9 @@ def _close_gripper(ctx: ToolContext, duration_s: float | None = None) -> dict[st
     return _set_gripper(ctx, 0.0, duration_s=duration_s, timeout_s=6.0)
 
 
-def _move_pose_preset(ctx: ToolContext, tool: str, pose: dict[str, float], duration_s: float, timeout_s: float | None) -> dict[str, Any]:
+def _move_pose_preset(
+    ctx: ToolContext, tool: str, pose: dict[str, float], duration_s: float, timeout_s: float | None
+) -> dict[str, Any]:
     robot = ctx.require_robot()
     caps = robot.get_capabilities()
     available = set(caps.joint_names or robot.get_joint_limits())
@@ -1102,9 +1426,14 @@ def _move_pose_preset(ctx: ToolContext, tool: str, pose: dict[str, float], durat
     safety = _safety_dict(ctx, current_config(ctx, robot))
     eff_duration, timing = _safe_motion_duration(ctx, robot, targets, safety, requested_duration_s=duration_s)
     res = _do_command(robot, targets, eff_duration, float(timeout_s or ctx_timeout(ctx)), None)
-    return _motion_result(ctx, robot, res, tool, targets=_readable_targets(targets, {}, robot),
-                          extra={"targets_deg": {k: round(v, 3) for k, v in targets.items()},
-                                 "safety": pre, "motion_timing": timing})
+    return _motion_result(
+        ctx,
+        robot,
+        res,
+        tool,
+        targets=_readable_targets(targets, {}, robot),
+        extra={"targets_deg": {k: round(v, 3) for k, v in targets.items()}, "safety": pre, "motion_timing": timing},
+    )
 
 
 def _pose_from_robot(robot: Any, key: str, fallback: dict[str, float]) -> dict[str, float]:
@@ -1120,14 +1449,16 @@ def _pose_from_robot(robot: Any, key: str, fallback: dict[str, float]) -> dict[s
 
 def _move_home(ctx: ToolContext, duration_s: float = 1.8, timeout_s: float | None = None) -> dict[str, Any]:
     robot = ctx.require_robot()
-    return _move_pose_preset(ctx, "move_home", _pose_from_robot(robot, "home_pose_deg", HOME_POSE_DEG),
-                             duration_s, timeout_s)
+    return _move_pose_preset(
+        ctx, "move_home", _pose_from_robot(robot, "home_pose_deg", HOME_POSE_DEG), duration_s, timeout_s
+    )
 
 
 def _move_ready(ctx: ToolContext, duration_s: float = 1.5, timeout_s: float | None = None) -> dict[str, Any]:
     robot = ctx.require_robot()
-    return _move_pose_preset(ctx, "move_ready", _pose_from_robot(robot, "ready_pose_deg", READY_POSE_DEG),
-                             duration_s, timeout_s)
+    return _move_pose_preset(
+        ctx, "move_ready", _pose_from_robot(robot, "ready_pose_deg", READY_POSE_DEG), duration_s, timeout_s
+    )
 
 
 def _system_or_robot(ctx: ToolContext) -> list[tuple[str, Any]]:
@@ -1147,8 +1478,12 @@ def _stop_motion(ctx: ToolContext, **_: Any) -> dict[str, Any]:
         robot.stop_motion()
         out.append({"arm_id": arm_id, "robot_id": robot.robot_id})
         ctx.emit("robot.stop", {"robot_id": robot.robot_id, "arm_id": arm_id}, source="control")
-    return {"ok": True, "robot_id": out[0]["robot_id"], "arms": out,
-            "message": "Stop requested; the robot arm(s) are holding current pose."}
+    return {
+        "ok": True,
+        "robot_id": out[0]["robot_id"],
+        "arms": out,
+        "message": "Stop requested; the robot arm(s) are holding current pose.",
+    }
 
 
 def _emergency_stop(ctx: ToolContext, **_: Any) -> dict[str, Any]:
@@ -1161,10 +1496,12 @@ def _emergency_stop(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     for arm_id, robot in arms:
         robot.emergency_stop()
         out.append({"arm_id": arm_id, "robot_id": robot.robot_id, "kind": robot.kind})
-        ctx.emit("robot.emergency_stop", {"robot_id": robot.robot_id, "arm_id": arm_id,
-                                          "kind": robot.kind, "warning": warning}, source="control")
-    return {"ok": True, "robot_id": out[0]["robot_id"], "arms": out,
-            "estop_latched": True, "message": warning}
+        ctx.emit(
+            "robot.emergency_stop",
+            {"robot_id": robot.robot_id, "arm_id": arm_id, "kind": robot.kind, "warning": warning},
+            source="control",
+        )
+    return {"ok": True, "robot_id": out[0]["robot_id"], "arms": out, "estop_latched": True, "message": warning}
 
 
 def _release_emergency_stop(ctx: ToolContext, **_: Any) -> dict[str, Any]:
@@ -1178,22 +1515,35 @@ def _release_emergency_stop(ctx: ToolContext, **_: Any) -> dict[str, Any]:
             raise AssertionError("unreachable")
         out.append({"arm_id": arm_id, "robot_id": robot.robot_id})
         ctx.emit("robot.estop_released", {"robot_id": robot.robot_id, "arm_id": arm_id}, source="control")
-    return {"ok": True, "robot_id": out[0]["robot_id"], "arms": out, "estop_latched": False,
-            "message": "Emergency stop released. The robot arm(s) hold present pose until the next command."}
+    return {
+        "ok": True,
+        "robot_id": out[0]["robot_id"],
+        "arms": out,
+        "estop_latched": False,
+        "message": "Emergency stop released. The robot arm(s) hold present pose until the next command.",
+    }
 
 
 _METRICS = ("gripper_open_percent", "tcp_x_m", "tcp_y_m", "tcp_z_m", "gripper_force_n", "gripper_width_m")
 
 
-def _wait_until(ctx: ToolContext, joint: str = "gripper_open_percent", operator: str = "ge", value: float = 0.0,
-                timeout_s: float = 5.0, poll_s: float = 0.1) -> dict[str, Any]:
+def _wait_until(
+    ctx: ToolContext,
+    joint: str = "gripper_open_percent",
+    operator: str = "ge",
+    value: float = 0.0,
+    timeout_s: float = 5.0,
+    poll_s: float = 0.1,
+) -> dict[str, Any]:
     robot = ctx.require_robot()
     metric = str(joint)
     if metric not in _METRICS:
         try:
             metric = _normalize_joint_for_robot(robot, metric)
         except ToolError as exc:
-            raise ToolError(exc.code, f"Unsupported condition metric {joint!r}. Use a joint name or one of {_METRICS}.") from exc
+            raise ToolError(
+                exc.code, f"Unsupported condition metric {joint!r}. Use a joint name or one of {_METRICS}."
+            ) from exc
 
     def actual(state: Any) -> float:
         if metric == "gripper_open_percent":
@@ -1214,7 +1564,10 @@ def _wait_until(ctx: ToolContext, joint: str = "gripper_open_percent", operator:
 
     def check(val: float) -> bool:
         return {
-            "lt": val < value, "le": val <= value, "gt": val > value, "ge": val >= value,
+            "lt": val < value,
+            "le": val <= value,
+            "gt": val > value,
+            "ge": val >= value,
             "abs_lt": abs(val) < abs(value),
         }[operator]
 
@@ -1233,12 +1586,26 @@ def _wait_until(ctx: ToolContext, joint: str = "gripper_open_percent", operator:
         last_val = actual(state)
         samples += 1
         if check(last_val):
-            return {"satisfied": True, "metric": metric, "operator": operator, "value": float(value),
-                    "actual": round(last_val, 4), "elapsed_s": round(time.monotonic() - t0, 3), "samples": samples}
+            return {
+                "satisfied": True,
+                "metric": metric,
+                "operator": operator,
+                "value": float(value),
+                "actual": round(last_val, 4),
+                "elapsed_s": round(time.monotonic() - t0, 3),
+                "samples": samples,
+            }
         if time.monotonic() >= deadline:
-            return {"satisfied": False, "metric": metric, "operator": operator, "value": float(value),
-                    "actual": round(last_val, 4), "elapsed_s": round(time.monotonic() - t0, 3), "samples": samples,
-                    "message": f"Condition not satisfied within {timeout_s:g} s."}
+            return {
+                "satisfied": False,
+                "metric": metric,
+                "operator": operator,
+                "value": float(value),
+                "actual": round(last_val, 4),
+                "elapsed_s": round(time.monotonic() - t0, 3),
+                "samples": samples,
+                "message": f"Condition not satisfied within {timeout_s:g} s.",
+            }
         time.sleep(max(0.01, min(float(poll_s), max(0.0, deadline - time.monotonic()))))
 
 
@@ -1251,13 +1618,22 @@ def _reset_simulation(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     snapshot = None
     if app is not None and hasattr(app, "note_simulation_reset"):
         snapshot = app.note_simulation_reset()
-    ctx.emit("robot.reset", {"robot_id": robot.robot_id, "simulation_generation": getattr(app, "simulation_generation", None)},
-             source="control")
-    return {"ok": True, "robot_id": robot.robot_id,
-            "message": "Simulation reset: arm at home pose, objects restored.",
-            "state": robot.get_state().to_dict(),
-            **({"simulation_generation": snapshot.get("generation"), "simulation_scene": snapshot.get("scene")}
-               if isinstance(snapshot, dict) else {})}
+    ctx.emit(
+        "robot.reset",
+        {"robot_id": robot.robot_id, "simulation_generation": getattr(app, "simulation_generation", None)},
+        source="control",
+    )
+    return {
+        "ok": True,
+        "robot_id": robot.robot_id,
+        "message": "Simulation reset: arm at home pose, objects restored.",
+        "state": robot.get_state().to_dict(),
+        **(
+            {"simulation_generation": snapshot.get("generation"), "simulation_scene": snapshot.get("scene")}
+            if isinstance(snapshot, dict)
+            else {}
+        ),
+    }
 
 
 def _move_dual_arms(
@@ -1278,7 +1654,9 @@ def _move_dual_arms(
     if system is None or not getattr(system, "is_dual", False):
         raise ToolError("unsupported", "move_dual_arms requires a dual-robot system (2 arms).")
     if not isinstance(targets, dict) or len(targets) < 2:
-        raise ToolError("invalid_arguments", "targets must map both arm ids to joint targets, e.g. {'left': {...}, 'right': {...}}.")
+        raise ToolError(
+            "invalid_arguments", "targets must map both arm ids to joint targets, e.g. {'left': {...}, 'right': {...}}."
+        )
     resolved: dict[str, dict[str, float]] = {}
     for aid, tgt in targets.items():
         robot = system.resolve(aid)
@@ -1302,17 +1680,30 @@ def _move_dual_arms(
                     cfgs[aid][j] = c0 + (float(v) - c0) * step
             rep = system.check_inter_robot_collision(cfgs, margin_m=0.005)
             if rep.get("supported") and not rep.get("collision_free", False):
-                ctx.emit("robot.inter_robot_collision", {
-                    "tool": "move_dual_arms", "stage": f"path_{step}", "collisions": rep.get("inter_robot_collisions", []),
-                }, source="control")
-                raise ToolError("inter_robot_collision",
-                                "Dual-arm motion refused: inter-robot collision detected along the planned path.",
-                                details=rep)
+                ctx.emit(
+                    "robot.inter_robot_collision",
+                    {
+                        "tool": "move_dual_arms",
+                        "stage": f"path_{step}",
+                        "collisions": rep.get("inter_robot_collisions", []),
+                    },
+                    source="control",
+                )
+                raise ToolError(
+                    "inter_robot_collision",
+                    "Dual-arm motion refused: inter-robot collision detected along the planned path.",
+                    details=rep,
+                )
     from concurrent.futures import ThreadPoolExecutor
 
     def _run(aid: str, tgt: dict[str, float]) -> tuple[str, dict[str, Any]]:
-        sub_ctx = ToolContext(ctx.services, session_id=ctx.session_id, origin=ctx.origin,
-                              script_config=ctx.script_config, robot_selector=aid)
+        sub_ctx = ToolContext(
+            ctx.services,
+            session_id=ctx.session_id,
+            origin=ctx.origin,
+            script_config=ctx.script_config,
+            robot_selector=aid,
+        )
         try:
             return aid, _move_to_joints(sub_ctx, positions=tgt, duration_s=duration_s, timeout_s=timeout)
         except ToolError as exc:
@@ -1325,9 +1716,12 @@ def _move_dual_arms(
         results = dict(f.result() for f in futs)
     all_ok = all(bool(r.get("ok")) for r in results.values())
     return {
-        "ok": all_ok, "arms": results, "arm_names": list(resolved.keys()),
+        "ok": all_ok,
+        "arms": results,
+        "arm_names": list(resolved.keys()),
         "reached": {aid: bool(r.get("reached", False)) for aid, r in results.items()},
-        "synchronized": True, "duration_s": duration_s,
+        "synchronized": True,
+        "duration_s": duration_s,
         "inter_robot_collision_checked": bool(check_inter_robot_collision and system.engine is not None),
         "message": ("Both arms completed" if all_ok else "One or both arms failed/refused; see per-arm results."),
     }
@@ -1337,224 +1731,418 @@ def _move_dual_arms(
 # Registration
 # --------------------------------------------------------------------------- #
 
+
 def control_tools() -> list[Tool]:
     """Build the direct-control tool definitions."""
     return [
         Tool(
-            name="move_to_joints", category="control", destructive=True,
+            name="move_to_joints",
+            category="control",
+            destructive=True,
             description=(
                 "Move arm joints to target positions (degrees) in one smooth motion. Unspecified joints hold. "
                 "The 'gripper' entry is an opening percentage (0 closed .. 100 open)."
             ),
-            input_schema=tool_schema({
-                "positions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "number"},
-                              "description": "Joint name -> target. Arm joints in degrees (robot joint frame); gripper in open percent."},
-                "duration_s": prop("number", "Motion duration in seconds (omit for automatic, based on max velocity).", minimum=0.02, maximum=30.0),
-                "max_velocity_deg_s": prop("number", "Maximum joint speed for automatic duration (deg/s).", minimum=1.0, maximum=360.0),
-                "timeout_s": prop("number", "Wall-clock timeout (default from config, 20 s).", minimum=0.5, maximum=60.0),
-            }, required=["positions"]),
-            handler=_move_to_joints, side_effects="Moves the connected robot in joint space after safety validation.",
-            returns="ok, reached, message, final_state, clipped, targets_deg", timeout_s=30.0,
+            input_schema=tool_schema(
+                {
+                    "positions": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": {"type": "number"},
+                        "description": "Joint name -> target. Arm joints in degrees (robot joint frame); gripper in open percent.",
+                    },
+                    "duration_s": prop(
+                        "number",
+                        "Motion duration in seconds (omit for automatic, based on max velocity).",
+                        minimum=0.02,
+                        maximum=30.0,
+                    ),
+                    "max_velocity_deg_s": prop(
+                        "number", "Maximum joint speed for automatic duration (deg/s).", minimum=1.0, maximum=360.0
+                    ),
+                    "timeout_s": prop(
+                        "number", "Wall-clock timeout (default from config, 20 s).", minimum=0.5, maximum=60.0
+                    ),
+                },
+                required=["positions"],
+            ),
+            handler=_move_to_joints,
+            side_effects="Moves the connected robot in joint space after safety validation.",
+            returns="ok, reached, message, final_state, clipped, targets_deg",
+            timeout_s=30.0,
         ),
         Tool(
-            name="move_joint", category="control", destructive=True,
+            name="move_joint",
+            category="control",
+            destructive=True,
             description="Move a single joint. Arm joints: degrees. Gripper: opening percentage 0..100.",
-            input_schema=tool_schema({
-                "joint": prop("string", "Joint name from the joint_names reported by get_robot_capabilities."),
-                "position": prop("number", "Target value (degrees for arm joints, open percent for gripper)."),
-                "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
-            }, required=["joint", "position"]),
-            handler=_move_joint, side_effects="Moves one robot joint.", returns="ok, reached, final_state", timeout_s=30.0,
+            input_schema=tool_schema(
+                {
+                    "joint": prop("string", "Joint name from the joint_names reported by get_robot_capabilities."),
+                    "position": prop("number", "Target value (degrees for arm joints, open percent for gripper)."),
+                    "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                },
+                required=["joint", "position"],
+            ),
+            handler=_move_joint,
+            side_effects="Moves one robot joint.",
+            returns="ok, reached, final_state",
+            timeout_s=30.0,
         ),
         Tool(
-            name="solve_ik", category="control",
+            name="solve_ik",
+            category="control",
             description=(
                 "Compute an inverse-kinematics joint solution for a TCP pose WITHOUT moving the robot. "
                 + ORIENTATION_CONVENTION
             ),
-            input_schema=tool_schema({
-                "x": prop("number", "Target TCP X in metres (base frame, +X forward).", minimum=-2.0, maximum=2.0),
-                "y": prop("number", "Target TCP Y in metres (+Y left).", minimum=-2.0, maximum=2.0),
-                "z": prop("number", "Target TCP Z in metres (+Z up; workspace/table height is reported by get_robot_capabilities).", minimum=-1.0, maximum=2.0),
-                **_orientation_props(),
-                "seed_joint_positions": {"type": "object", "additionalProperties": {"type": "number"},
-                                         "description": "Optional IK seed: joint name -> degrees (default: current robot joints)."},
-                "max_iterations": prop("integer", "Iteration limit per seed (default 120).", minimum=10, maximum=500),
-                "position_tolerance_m": prop("number", "Position convergence tolerance in metres (default 0.004).", minimum=0.0005, maximum=0.05),
-                "rotation_tolerance_rad": prop("number", "Orientation convergence tolerance in radians (default 0.04).", minimum=0.005, maximum=0.5),
-                "orientation_weight": prop("number", "Weight of orientation vs position residual (default 0.5).", minimum=0.05, maximum=2.0),
-                "try_restarts": prop("boolean", "Also try deterministic alternative seeds when the first seed fails.", default=True),
-            }, required=["x", "y", "z"]),
+            input_schema=tool_schema(
+                {
+                    "x": prop("number", "Target TCP X in metres (base frame, +X forward).", minimum=-2.0, maximum=2.0),
+                    "y": prop("number", "Target TCP Y in metres (+Y left).", minimum=-2.0, maximum=2.0),
+                    "z": prop(
+                        "number",
+                        "Target TCP Z in metres (+Z up; workspace/table height is reported by get_robot_capabilities).",
+                        minimum=-1.0,
+                        maximum=2.0,
+                    ),
+                    **_orientation_props(),
+                    "seed_joint_positions": {
+                        "type": "object",
+                        "additionalProperties": {"type": "number"},
+                        "description": "Optional IK seed: joint name -> degrees (default: current robot joints).",
+                    },
+                    "max_iterations": prop(
+                        "integer", "Iteration limit per seed (default 120).", minimum=10, maximum=500
+                    ),
+                    "position_tolerance_m": prop(
+                        "number",
+                        "Position convergence tolerance in metres (default 0.004).",
+                        minimum=0.0005,
+                        maximum=0.05,
+                    ),
+                    "rotation_tolerance_rad": prop(
+                        "number",
+                        "Orientation convergence tolerance in radians (default 0.04).",
+                        minimum=0.005,
+                        maximum=0.5,
+                    ),
+                    "orientation_weight": prop(
+                        "number", "Weight of orientation vs position residual (default 0.5).", minimum=0.05, maximum=2.0
+                    ),
+                    "try_restarts": prop(
+                        "boolean", "Also try deterministic alternative seeds when the first seed fails.", default=True
+                    ),
+                },
+                required=["x", "y", "z"],
+            ),
             handler=_solve_ik,
             side_effects="None (pure computation; the robot does not move).",
             returns="converged, joint_positions_deg, position_error_m, rotation_error_rad, iterations, orientation{quaternion_wxyz, approach_direction_world, approach_pitch_deg, approach_yaw_deg, roll_deg}, robot_moved=false",
         ),
         Tool(
-            name="move_to_pose", category="control", destructive=True,
+            name="move_to_pose",
+            category="control",
+            destructive=True,
             description=(
-                "Move the TCP to a Cartesian pose using IK + joint-space motion in one call. "
-                + ORIENTATION_CONVENTION
+                "Move the TCP to a Cartesian pose using IK + joint-space motion in one call. " + ORIENTATION_CONVENTION
             ),
-            input_schema=tool_schema({
-                "x": prop("number", "Target TCP X in metres.", minimum=-2.0, maximum=2.0),
-                "y": prop("number", "Target TCP Y in metres.", minimum=-2.0, maximum=2.0),
-                "z": prop("number", "Target TCP Z in metres (use workspace/table height reported by get_robot_capabilities).", minimum=-1.0, maximum=2.0),
-                **_orientation_props(),
-                "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
-                "position_tolerance_m": prop("number", "IK position tolerance in metres (default 0.004).", minimum=0.0005, maximum=0.05),
-                "rotation_tolerance_rad": prop("number", "IK orientation tolerance in radians (default 0.04).", minimum=0.005, maximum=0.5),
-                "max_iterations": prop("integer", "IK iteration limit per seed (default 120).", minimum=10, maximum=500),
-            }, required=["x", "y", "z"]),
-            handler=_move_to_pose, side_effects="Moves the robot arm via inverse kinematics (no motion if IK fails: error ik_unreachable).",
+            input_schema=tool_schema(
+                {
+                    "x": prop("number", "Target TCP X in metres.", minimum=-2.0, maximum=2.0),
+                    "y": prop("number", "Target TCP Y in metres.", minimum=-2.0, maximum=2.0),
+                    "z": prop(
+                        "number",
+                        "Target TCP Z in metres (use workspace/table height reported by get_robot_capabilities).",
+                        minimum=-1.0,
+                        maximum=2.0,
+                    ),
+                    **_orientation_props(),
+                    "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "position_tolerance_m": prop(
+                        "number", "IK position tolerance in metres (default 0.004).", minimum=0.0005, maximum=0.05
+                    ),
+                    "rotation_tolerance_rad": prop(
+                        "number", "IK orientation tolerance in radians (default 0.04).", minimum=0.005, maximum=0.5
+                    ),
+                    "max_iterations": prop(
+                        "integer", "IK iteration limit per seed (default 120).", minimum=10, maximum=500
+                    ),
+                },
+                required=["x", "y", "z"],
+            ),
+            handler=_move_to_pose,
+            side_effects="Moves the robot arm via inverse kinematics (no motion if IK fails: error ik_unreachable).",
             returns="ok, reached, message, final_state, ik, converged, final_tcp_position_error_m, target_quaternion_wxyz, orientation, robot.command event",
             timeout_s=30.0,
         ),
         Tool(
-            name="move_linear", category="control", destructive=True,
+            name="move_linear",
+            category="control",
+            destructive=True,
             description=(
                 "Move the TCP along a STRAIGHT LINE to a target position, interpolating the orientation "
                 "(slerp) and solving IK for every waypoint. Best for precise insertion/approach motions where "
                 "the path must not arc. With no orientation arguments the current orientation is kept. "
                 + ORIENTATION_CONVENTION
             ),
-            input_schema=tool_schema({
-                "x": prop("number", "Target TCP X in metres.", minimum=-2.0, maximum=2.0),
-                "y": prop("number", "Target TCP Y in metres.", minimum=-2.0, maximum=2.0),
-                "z": prop("number", "Target TCP Z in metres (use workspace/table height reported by get_robot_capabilities).", minimum=-1.0, maximum=2.0),
-                **_orientation_props(default_keep_note="Default when omitted: keep the current TCP orientation.", default_keep=True),
-                "duration_s": prop("number", "Total motion duration in seconds (omit for automatic from joint path length).", minimum=0.05, maximum=30.0),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
-                "max_step_m": prop("number", "Maximum TCP translation between IK waypoints in metres.", minimum=0.001, maximum=0.02, default=0.004),
-                "position_tolerance_m": prop("number", "IK position tolerance per waypoint in metres (default 0.002).", minimum=0.0005, maximum=0.05),
-                "rotation_tolerance_rad": prop("number", "IK orientation tolerance per waypoint in radians (default 0.02).", minimum=0.005, maximum=0.5),
-            }, required=["x", "y", "z"]),
+            input_schema=tool_schema(
+                {
+                    "x": prop("number", "Target TCP X in metres.", minimum=-2.0, maximum=2.0),
+                    "y": prop("number", "Target TCP Y in metres.", minimum=-2.0, maximum=2.0),
+                    "z": prop(
+                        "number",
+                        "Target TCP Z in metres (use workspace/table height reported by get_robot_capabilities).",
+                        minimum=-1.0,
+                        maximum=2.0,
+                    ),
+                    **_orientation_props(
+                        default_keep_note="Default when omitted: keep the current TCP orientation.", default_keep=True
+                    ),
+                    "duration_s": prop(
+                        "number",
+                        "Total motion duration in seconds (omit for automatic from joint path length).",
+                        minimum=0.05,
+                        maximum=30.0,
+                    ),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "max_step_m": prop(
+                        "number",
+                        "Maximum TCP translation between IK waypoints in metres.",
+                        minimum=0.001,
+                        maximum=0.02,
+                        default=0.004,
+                    ),
+                    "position_tolerance_m": prop(
+                        "number",
+                        "IK position tolerance per waypoint in metres (default 0.002).",
+                        minimum=0.0005,
+                        maximum=0.05,
+                    ),
+                    "rotation_tolerance_rad": prop(
+                        "number",
+                        "IK orientation tolerance per waypoint in radians (default 0.02).",
+                        minimum=0.005,
+                        maximum=0.5,
+                    ),
+                },
+                required=["x", "y", "z"],
+            ),
             handler=_move_linear,
             side_effects="Moves the robot arm along a planned straight-line path (no motion if any waypoint is unreachable).",
             returns="ok, reached, message, final_state, waypoints, path_length_m, final_tcp_position_error_m, final_tcp_orientation_error_rad, target_quaternion_wxyz, orientation",
             timeout_s=60.0,
         ),
         Tool(
-            name="move_relative", category="control", destructive=True,
+            name="move_relative",
+            category="control",
+            destructive=True,
             description=(
                 "Offset the TCP by (dx, dy, dz) metres from its current pose, keeping the current orientation "
                 "by default. Optional (droll_deg, dpitch_deg, dyaw_deg) rotate the orientation as well: "
                 "R_target = Rz(dyaw)·Ry(dpitch)·Rx(droll)·R_current in the world frame (applied at the start of the move). "
                 + ORIENTATION_CONVENTION
             ),
-            input_schema=tool_schema({
-                "dx": prop("number", "Offset along X in metres.", minimum=-0.5, maximum=0.5),
-                "dy": prop("number", "Offset along Y in metres.", minimum=-0.5, maximum=0.5),
-                "dz": prop("number", "Offset along Z in metres.", minimum=-0.5, maximum=0.5),
-                "droll_deg": prop("number", "World-frame rotation about X in degrees.", minimum=-180.0, maximum=180.0, default=0.0),
-                "dpitch_deg": prop("number", "World-frame rotation about Y in degrees.", minimum=-180.0, maximum=180.0, default=0.0),
-                "dyaw_deg": prop("number", "World-frame rotation about Z in degrees.", minimum=-180.0, maximum=180.0, default=0.0),
-                "keep_orientation": prop("boolean", "Keep the current orientation when no rotation delta is given.", default=True),
-                "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
-            }, required=["dx", "dy", "dz"]),
-            handler=_move_relative, side_effects="Moves the robot arm relative to its current TCP pose.",
-            returns="ok, reached, final_state, target_pose_m, target_quaternion_wxyz, orientation", timeout_s=30.0,
+            input_schema=tool_schema(
+                {
+                    "dx": prop("number", "Offset along X in metres.", minimum=-0.5, maximum=0.5),
+                    "dy": prop("number", "Offset along Y in metres.", minimum=-0.5, maximum=0.5),
+                    "dz": prop("number", "Offset along Z in metres.", minimum=-0.5, maximum=0.5),
+                    "droll_deg": prop(
+                        "number", "World-frame rotation about X in degrees.", minimum=-180.0, maximum=180.0, default=0.0
+                    ),
+                    "dpitch_deg": prop(
+                        "number", "World-frame rotation about Y in degrees.", minimum=-180.0, maximum=180.0, default=0.0
+                    ),
+                    "dyaw_deg": prop(
+                        "number", "World-frame rotation about Z in degrees.", minimum=-180.0, maximum=180.0, default=0.0
+                    ),
+                    "keep_orientation": prop(
+                        "boolean", "Keep the current orientation when no rotation delta is given.", default=True
+                    ),
+                    "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                },
+                required=["dx", "dy", "dz"],
+            ),
+            handler=_move_relative,
+            side_effects="Moves the robot arm relative to its current TCP pose.",
+            returns="ok, reached, final_state, target_pose_m, target_quaternion_wxyz, orientation",
+            timeout_s=30.0,
         ),
         Tool(
-            name="set_gripper", category="control", destructive=True,
+            name="set_gripper",
+            category="control",
+            destructive=True,
             description="Set gripper opening: 0 = fully closed, 100 = fully open.",
-            input_schema=tool_schema({
-                "open_percent": prop("number", "Gripper opening percentage (0 closed .. 100 open).", minimum=0.0, maximum=100.0),
-                "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=20.0),
-            }, required=["open_percent"]),
-            handler=_set_gripper, side_effects="Opens or closes the gripper.", returns="ok, reached, final_state", timeout_s=20.0,
+            input_schema=tool_schema(
+                {
+                    "open_percent": prop(
+                        "number", "Gripper opening percentage (0 closed .. 100 open).", minimum=0.0, maximum=100.0
+                    ),
+                    "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=20.0),
+                },
+                required=["open_percent"],
+            ),
+            handler=_set_gripper,
+            side_effects="Opens or closes the gripper.",
+            returns="ok, reached, final_state",
+            timeout_s=20.0,
         ),
         Tool(
-            name="open_gripper", category="control", destructive=True,
+            name="open_gripper",
+            category="control",
+            destructive=True,
             description="Predefined safe action: fully open the gripper (100%).",
-            input_schema=tool_schema({"duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0)}),
-            handler=_open_gripper, side_effects="Opens the gripper fully.", returns="ok, reached, final_state",
+            input_schema=tool_schema(
+                {"duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0)}
+            ),
+            handler=_open_gripper,
+            side_effects="Opens the gripper fully.",
+            returns="ok, reached, final_state",
         ),
         Tool(
-            name="close_gripper", category="control", destructive=True,
+            name="close_gripper",
+            category="control",
+            destructive=True,
             description="Predefined safe action: fully close the gripper (0%).",
-            input_schema=tool_schema({"duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0)}),
-            handler=_close_gripper, side_effects="Closes the gripper fully (grasps objects in between).", returns="ok, reached, final_state",
+            input_schema=tool_schema(
+                {"duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0)}
+            ),
+            handler=_close_gripper,
+            side_effects="Closes the gripper fully (grasps objects in between).",
+            returns="ok, reached, final_state",
         ),
         Tool(
-            name="move_home", category="control", destructive=True,
+            name="move_home",
+            category="control",
+            destructive=True,
             description="Move to the connected robot's predefined home/transport pose (as configured/reported by the robot interface).",
-            input_schema=tool_schema({
-                "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.8),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
-            }),
-            handler=_move_home, side_effects="Moves the arm to the folded home pose.", returns="ok, reached, final_state",
+            input_schema=tool_schema(
+                {
+                    "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.8),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
+                }
+            ),
+            handler=_move_home,
+            side_effects="Moves the arm to the folded home pose.",
+            returns="ok, reached, final_state",
         ),
         Tool(
-            name="move_ready", category="control", destructive=True,
+            name="move_ready",
+            category="control",
+            destructive=True,
             description="Move to the connected robot's predefined ready/observation pose (as configured/reported by the robot interface; gripper held).",
-            input_schema=tool_schema({
-                "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.5),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
-            }),
-            handler=_move_ready, side_effects="Moves the arm to the ready pose.", returns="ok, reached, final_state",
+            input_schema=tool_schema(
+                {
+                    "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.5),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
+                }
+            ),
+            handler=_move_ready,
+            side_effects="Moves the arm to the ready pose.",
+            returns="ok, reached, final_state",
         ),
         Tool(
-            name="stop_motion", category="control",
+            name="stop_motion",
+            category="control",
             description="Stop the current motion and hold the present pose (does not latch an emergency stop).",
-            input_schema=tool_schema(), handler=_stop_motion,
-            side_effects="Brakes the current motion; the robot holds position.", returns="ok, message",
+            input_schema=tool_schema(),
+            handler=_stop_motion,
+            side_effects="Brakes the current motion; the robot holds position.",
+            returns="ok, message",
         ),
         Tool(
-            name="emergency_stop", category="control",
+            name="emergency_stop",
+            category="control",
             description="Latch the emergency stop immediately. Behaviour depends on the connected robot (it may hold pose or disable torque, in which case an arm can fall).",
-            input_schema=tool_schema(), handler=_emergency_stop,
+            input_schema=tool_schema(),
+            handler=_emergency_stop,
             side_effects="CRITICAL: stops all motion and latches e-stop until release_emergency_stop is called.",
             returns="ok, estop_latched, message",
         ),
         Tool(
-            name="release_emergency_stop", category="control",
+            name="release_emergency_stop",
+            category="control",
             description="Clear a latched emergency stop (does not move the robot; the next command starts from the present pose).",
-            input_schema=tool_schema(), handler=_release_emergency_stop,
-            side_effects="Clears the e-stop latch and re-enables hardware torque if connected.", returns="ok, estop_latched",
+            input_schema=tool_schema(),
+            handler=_release_emergency_stop,
+            side_effects="Clears the e-stop latch and re-enables hardware torque if connected.",
+            returns="ok, estop_latched",
         ),
         Tool(
-            name="wait_until", category="control",
+            name="wait_until",
+            category="control",
             description=(
                 "Wait until a robot condition becomes true, e.g. a joint reaches an angle or the gripper reaches an opening. "
                 "Metrics: any joint name (with operator abs_lt for 'within'), gripper_open_percent, tcp_x_m, tcp_y_m, "
                 "tcp_z_m, gripper_force_n (contact force in N), gripper_width_m (jaw gap in m)."
             ),
-            input_schema=tool_schema({
-                "joint": prop("string", "Joint name or metric (gripper_open_percent, tcp_x_m, tcp_y_m, tcp_z_m, gripper_force_n, gripper_width_m).", default="gripper_open_percent"),
-                "operator": prop("string", "Comparison operator.", enum=["lt", "le", "gt", "ge", "abs_lt"], default="ge"),
-                "value": prop("number", "Threshold value."),
-                "timeout_s": prop("number", "Maximum time to wait in seconds.", minimum=0.1, maximum=60.0, default=5.0),
-                "poll_s": prop("number", "Polling interval in seconds.", minimum=0.02, maximum=2.0, default=0.1),
-            }, required=["value"]),
-            handler=_wait_until, side_effects="Blocks (polling robot state) until the condition holds or times out.",
+            input_schema=tool_schema(
+                {
+                    "joint": prop(
+                        "string",
+                        "Joint name or metric (gripper_open_percent, tcp_x_m, tcp_y_m, tcp_z_m, gripper_force_n, gripper_width_m).",
+                        default="gripper_open_percent",
+                    ),
+                    "operator": prop(
+                        "string", "Comparison operator.", enum=["lt", "le", "gt", "ge", "abs_lt"], default="ge"
+                    ),
+                    "value": prop("number", "Threshold value."),
+                    "timeout_s": prop(
+                        "number", "Maximum time to wait in seconds.", minimum=0.1, maximum=60.0, default=5.0
+                    ),
+                    "poll_s": prop("number", "Polling interval in seconds.", minimum=0.02, maximum=2.0, default=0.1),
+                },
+                required=["value"],
+            ),
+            handler=_wait_until,
+            side_effects="Blocks (polling robot state) until the condition holds or times out.",
             returns="satisfied, metric, actual, elapsed_s, samples",
         ),
         Tool(
-            name="reset_simulation", category="control", destructive=True, hidden=True,
+            name="reset_simulation",
+            category="control",
+            destructive=True,
+            hidden=True,
             exposed_to_sandbox=False,
             description="Reset the active environment (robot home, objects initial) and clear the e-stop latch.",
-            input_schema=tool_schema(), handler=_reset_simulation,
-            side_effects="Resets the active environment.", returns="ok, state",
+            input_schema=tool_schema(),
+            handler=_reset_simulation,
+            side_effects="Resets the active environment.",
+            returns="ok, state",
         ),
         Tool(
-            name="move_dual_arms", category="control", destructive=True,
+            name="move_dual_arms",
+            category="control",
+            destructive=True,
             description=(
                 "Dual-robot coordination: move BOTH arms concurrently to target joint configurations after "
                 "validating inter-robot collisions along the interpolated path. Targets map arm ids "
                 "('left','right') to joint positions (degrees; gripper open percent). Refuses with "
                 "inter_robot_collision before moving if the arms would collide."
             ),
-            input_schema=tool_schema({
-                "targets": {"type": "object", "minProperties": 2, "additionalProperties": {"type": "object", "additionalProperties": {"type": "number"}},
-                            "description": "Mapping arm_id -> {joint: target degrees (gripper open percent)}."},
-                "duration_s": prop("number", "Per-arm motion duration in seconds (omit for automatic).", minimum=0.02, maximum=30.0),
-                "timeout_s": prop("number", "Per-arm wall-clock timeout (s).", minimum=0.5, maximum=60.0),
-                "check_inter_robot_collision": prop("boolean", "Validate inter-arm collision along path before moving.", default=True),
-            }, required=["targets"]),
+            input_schema=tool_schema(
+                {
+                    "targets": {
+                        "type": "object",
+                        "minProperties": 2,
+                        "additionalProperties": {"type": "object", "additionalProperties": {"type": "number"}},
+                        "description": "Mapping arm_id -> {joint: target degrees (gripper open percent)}.",
+                    },
+                    "duration_s": prop(
+                        "number", "Per-arm motion duration in seconds (omit for automatic).", minimum=0.02, maximum=30.0
+                    ),
+                    "timeout_s": prop("number", "Per-arm wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "check_inter_robot_collision": prop(
+                        "boolean", "Validate inter-arm collision along path before moving.", default=True
+                    ),
+                },
+                required=["targets"],
+            ),
             handler=_move_dual_arms,
             side_effects="Moves both robot arms concurrently after collision/safety validation.",
             returns="ok, arms{arm_id: move_result}, arm_names, reached{}, synchronized, inter_robot_collision_checked",

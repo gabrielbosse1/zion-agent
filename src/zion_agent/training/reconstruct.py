@@ -32,7 +32,7 @@ from .dataset_v2 import (
     seeds_for_task,
 )
 from .exporter_v2 import export_dataset_v2
-from .recording import task_runner
+from .recording import check_incomplete_rejected, task_runner
 
 PART_SCHEMA = "zion_agent.dataset_part.v1"
 # A detection counts as "on target" when it lies within this distance of the target's geometry.
@@ -58,7 +58,9 @@ class SharedSam(Sam31LocalProvider):
         """Segment one image, reusing the answer to an identical earlier request."""
         settings = {k: v for k, v in options.items() if k != "timeout_s"}
         image = np.ascontiguousarray(image_rgb)
-        key = hashlib.sha256(image.tobytes() + repr((image.shape, prompts, sorted(settings.items()))).encode()).hexdigest()
+        key = hashlib.sha256(
+            image.tobytes() + repr((image.shape, prompts, sorted(settings.items()))).encode()
+        ).hexdigest()
         if key not in self._answers:
             self._answers[key] = super().segment(image_rgb, prompts, **options)
         return copy.deepcopy(self._answers[key])
@@ -115,19 +117,30 @@ def check_perception(attempt: AttemptResult, distance: Callable[[Any], float] | 
     empty = [data.get("prompts") for data in calls if not data.get("instances")]
     if empty:
         raise ReconstructionError(f"no instance found for prompts {empty}")
-    points = [i["spatial"]["centroid_world_m"] for i in calls[0]["instances"]
-              if (i.get("spatial") or {}).get("centroid_world_m")]
+    points = [
+        i["spatial"]["centroid_world_m"]
+        for i in calls[0]["instances"]
+        if (i.get("spatial") or {}).get("centroid_world_m")
+    ]
     if not points:
         raise ReconstructionError("detections carry no world position")
     nearest = min(distance(p) for p in points) if distance else None
     if nearest is not None and nearest > TARGET_TOLERANCE_M:
         raise ReconstructionError(f"closest detection is {nearest:.3f} m from the target")
-    return {"requests": len(calls), "instances": [len(d["instances"]) for d in calls],
-            "target_distance_m": None if nearest is None else round(nearest, 4)}
+    return {
+        "requests": len(calls),
+        "instances": [len(d["instances"]) for d in calls],
+        "target_distance_m": None if nearest is None else round(nearest, 4),
+    }
 
 
-def probe_phrases(task_id: str, sam: SegmentationProvider, phrases: list[str], work_dir: str | Path,
-                  frames_dir: str | Path | None = None) -> Iterator[dict[str, Any]]:
+def probe_phrases(
+    task_id: str,
+    sam: SegmentationProvider,
+    phrases: list[str],
+    work_dir: str | Path,
+    frames_dir: str | Path | None = None,
+) -> Iterator[dict[str, Any]]:
     """Measure which phrases SAM 3.1 finds on a task's target, for every camera of the task.
 
     Use this to choose ``target_prompt`` when adding or changing a simulation.
@@ -143,10 +156,15 @@ def probe_phrases(task_id: str, sam: SegmentationProvider, phrases: list[str], w
                 found = (result.data or {}).get("instances") or [] if result.ok else []
                 points = [(i.get("spatial") or {}).get("centroid_world_m") for i in found]
                 distances = [distance_to_body(engine.model, engine.data, target, p) for p in points if p and target]
-                yield {"task_id": task_id, "camera": camera, "phrase": phrase, "instances": len(found),
-                             "scores": [round(float(i["score"]), 2) for i in found],
-                             "distances_m": [round(d, 3) for d in distances],
-                             "error": None if result.ok else str(result.error)}
+                yield {
+                    "task_id": task_id,
+                    "camera": camera,
+                    "phrase": phrase,
+                    "instances": len(found),
+                    "scores": [round(float(i["score"]), 2) for i in found],
+                    "distances_m": [round(d, 3) for d in distances],
+                    "error": None if result.ok else str(result.error),
+                }
             if frames_dir is not None:
                 Path(frames_dir).mkdir(parents=True, exist_ok=True)
                 name = camera if camera in engine.camera_names() else f"{camera}_rgb"
@@ -159,13 +177,25 @@ def _part_is_current(part: Path, fingerprints: dict[str, str], record: dict[str,
     if not path.is_file():
         return False
     saved = json.loads(path.read_text(encoding="utf-8"))
-    return (saved.get("schema") == PART_SCHEMA and saved.get("trajectory_digest") == store.digest(record["turns"])
-            and store.assess(saved["fingerprints"], fingerprints).sample == store.VALID)
+    return (
+        saved.get("schema") == PART_SCHEMA
+        and saved.get("trajectory_digest") == store.digest(record["turns"])
+        and store.assess(saved["fingerprints"], fingerprints).sample == store.VALID
+    )
 
 
-def rebuild_task(record: dict[str, Any], out: str | Path, *, sam: SegmentationProvider | None = None,
-                 work_dir: str | Path | None = None, allow_non_sam: bool = False) -> dict[str, Any]:
+def rebuild_task(
+    record: dict[str, Any],
+    out: str | Path,
+    *,
+    sam: SegmentationProvider | None = None,
+    work_dir: str | Path | None = None,
+    allow_non_sam: bool = False,
+    check_negatives: bool = False,
+) -> dict[str, Any]:
     """Replay one trajectory and publish ``<out>/<task_id>/{dataset/, provenance.json}``.
+
+    ``check_negatives`` also proves that the verifier rejects incomplete versions of it.
 
     Raises:
         ReconstructionError: SAM 3.1 is not in use, the replay failed, the verifier
@@ -173,8 +203,10 @@ def rebuild_task(record: dict[str, Any], out: str | Path, *, sam: SegmentationPr
     """
     task_id = record["task_id"]
     part = Path(out) / task_id
-    with tempfile.TemporaryDirectory(prefix="zion_rebuild_", dir=work_dir) as work, \
-            task_runner(task_id, work, sam=sam) as runner:
+    with (
+        tempfile.TemporaryDirectory(prefix="zion_rebuild_", dir=work_dir) as work,
+        task_runner(task_id, work, sam=sam) as runner,
+    ):
         app = runner.app
         status = app.perception.status()
         if not status["is_sam31"] and not allow_non_sam:
@@ -192,42 +224,64 @@ def rebuild_task(record: dict[str, Any], out: str | Path, *, sam: SegmentationPr
         if not attempt.success:
             raise ReconstructionError(f"replay rejected: {attempt.failure_reason}")
         perception = check_perception(
-            attempt, (lambda p: distance_to_body(model, start, target, p)) if target else None)
+            attempt, (lambda p: distance_to_body(model, start, target, p)) if target else None
+        )
+        rejected = check_incomplete_rejected(runner, record["turns"], record["seeds"]) if check_negatives else []
         verification = attempt.privileged["verification"]
         episode = {
-            "sample_id": f"{task_id}__{record['label']}", "task_id": task_id, "label": record["label"],
-            "objective": record["objective"], "final_session_record": attempt.session_record,
+            "sample_id": f"{task_id}__{record['label']}",
+            "task_id": task_id,
+            "label": record["label"],
+            "objective": record["objective"],
+            "final_session_record": attempt.session_record,
             "seeds": record["seeds"],
-            "replay_check": {"success": True, "canonical_signature": canonical_signature(attempt),
-                             "media_sha256": image_hashes(attempt)},
+            "replay_check": {
+                "success": True,
+                "canonical_signature": canonical_signature(attempt),
+                "media_sha256": image_hashes(attempt),
+            },
             "verification_clean": {
-                "outcome": "success", "verified": True, "independent": True,
-                "checks": [{"id": c["id"], "passed": bool(c["passed"])} for c in verification["checks"]]},
-            "reviewer": "independent_verifier", "approval_source": "replayed and verified trajectory",
+                "outcome": "success",
+                "verified": True,
+                "independent": True,
+                "checks": [{"id": c["id"], "passed": bool(c["passed"])} for c in verification["checks"]],
+            },
+            "reviewer": "independent_verifier",
+            "approval_source": "replayed and verified trajectory",
         }
         staging = Path(work) / "part"
-        note = ("Detections come from SAM 3.1 on rendered frames." if status["is_sam31"]
-                else "Detections come from the colour segmenter; not for training.")
+        note = (
+            "Detections come from SAM 3.1 on rendered frames."
+            if status["is_sam31"]
+            else "Detections come from the colour segmenter; not for training."
+        )
         export_dataset_v2([episode], staging / "dataset", manifest_extra={"perception_note": note})
         provenance = {
-            "schema": PART_SCHEMA, "task_id": task_id, "trajectory_id": record["trajectory_id"],
-            "trajectory_digest": store.digest(record["turns"]), "seeds": record["seeds"],
-            "fingerprints": fingerprints, "layers": store.assess(record["provenance"]["fingerprints"], fingerprints).__dict__,
+            "schema": PART_SCHEMA,
+            "task_id": task_id,
+            "trajectory_id": record["trajectory_id"],
+            "trajectory_digest": store.digest(record["turns"]),
+            "seeds": record["seeds"],
+            "fingerprints": fingerprints,
+            "layers": store.assess(record["provenance"]["fingerprints"], fingerprints).__dict__,
             "sam": store.sam_fingerprint(app.config.perception, status),
             "observation": {"width": app.config.sim.render_width, "height": app.config.sim.render_height},
-            "versions": store.software_versions(), "perception": perception,
+            "versions": store.software_versions(),
+            "perception": perception,
             "verification": {"outcome": "success", "metrics": verification["metrics"]},
         }
         (staging / "provenance.json").write_text(json.dumps(provenance, indent=1, default=str) + "\n", encoding="utf-8")
         shutil.rmtree(part, ignore_errors=True)
         part.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(staging), str(part))
-    return {"task_id": task_id, "status": "rebuilt", **perception}
+    return {"task_id": task_id, "status": "rebuilt", "rejected_variants": rejected, **perception}
 
 
 def merge_parts(parts_dir: str | Path, out: str | Path, tasks: list[str] | None = None) -> dict[str, Any]:
     """Combine per-task parts into the ``sft.jsonl`` + ``media/`` layout the trainers read."""
-    parts = sorted(p.parent for p in Path(parts_dir).glob("*/provenance.json") if tasks is None or p.parent.name in tasks)
+    parts = sorted(
+        p.parent for p in Path(parts_dir).glob("*/provenance.json") if tasks is None or p.parent.name in tasks
+    )
     missing = sorted(set(tasks or []) - {p.name for p in parts})
     if missing or not parts:
         raise ReconstructionError(f"missing dataset parts: {missing or 'all'}")
@@ -237,19 +291,26 @@ def merge_parts(parts_dir: str | Path, out: str | Path, tasks: list[str] | None 
         (staging / "media").mkdir()
         rows, provenance = [], []
         for part in parts:
-            rows += [json.loads(line) for line in (part / "dataset" / "sft.jsonl").read_text(encoding="utf-8").splitlines()]
+            rows += [
+                json.loads(line) for line in (part / "dataset" / "sft.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
             provenance.append(json.loads((part / "provenance.json").read_text(encoding="utf-8")))
             for image in (part / "dataset" / "media").iterdir():
                 shutil.copy2(image, staging / "media" / image.name)
         for index, row in enumerate(rows, 1):
             row["row_index"] = index
         (staging / "sft.jsonl").write_text(
-            "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
-        summary = {"rows": len(rows), "tasks": [p["task_id"] for p in provenance],
-                   "all_sam31": all(p["sam"]["is_sam31"] for p in provenance),
-                   "dataset_revision": store.digest([[p["trajectory_digest"], p["fingerprints"]] for p in provenance])}
+            "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows), encoding="utf-8"
+        )
+        summary = {
+            "rows": len(rows),
+            "tasks": [p["task_id"] for p in provenance],
+            "all_sam31": all(p["sam"]["is_sam31"] for p in provenance),
+            "dataset_revision": store.digest([[p["trajectory_digest"], p["fingerprints"]] for p in provenance]),
+        }
         (staging / "provenance.json").write_text(
-            json.dumps({**summary, "parts": provenance}, indent=1) + "\n", encoding="utf-8")
+            json.dumps({**summary, "parts": provenance}, indent=1) + "\n", encoding="utf-8"
+        )
         shutil.rmtree(out, ignore_errors=True)
         staging.rename(out)
     finally:

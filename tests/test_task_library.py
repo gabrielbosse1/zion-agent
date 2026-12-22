@@ -13,9 +13,12 @@ from pathlib import Path
 import pytest
 
 from zion_agent.assetlib import (
-    catalog, procedural_assets, task_library as TL, task_scenes as TS,
+    catalog,
+    procedural_assets,
     task_schemas,
 )
+from zion_agent.assetlib import task_library as TL
+from zion_agent.assetlib import task_scenes as TS
 
 LIB = catalog.LIBRARY_ROOT
 
@@ -40,9 +43,17 @@ def test_procedural_assets_manifest_and_compile_sample():
         assert tid in table_ids
         assert catalog.get_table(tid).xml_path.is_file()
     import mujoco
-    for aid in ("server_rack_1u", "ethernet_cable_1m", "power_plug_us",
-                "ram_stick_ddr", "screwdriver_phillips", "folded_towl_cloth",
-                "block_cube_blue", "flange_plate"):
+
+    for aid in (
+        "server_rack_1u",
+        "ethernet_cable_1m",
+        "power_plug_us",
+        "ram_stick_ddr",
+        "screwdriver_phillips",
+        "folded_towl_cloth",
+        "block_cube_blue",
+        "flange_plate",
+    ):
         m = mujoco.MjModel.from_xml_path(str(catalog.get_object(aid).xml_path))
         assert m.ngeom > 0
     for tid in ("proc_esd_electronics_bench", "proc_server_build_bench"):
@@ -87,6 +98,7 @@ def test_skill_coverage_matrix_complete():
 
 def test_task_scene_files_perception_and_reproducibility_sample():
     import mujoco
+
     scenes = _load(LIB / "manifests" / "task_scenes.json")["scenes"]
     sample = scenes[:: max(1, len(scenes) // 8)][:8]
     for s in sample:

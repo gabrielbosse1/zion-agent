@@ -39,6 +39,7 @@ class ConfigError(Exception):
 # Operating modes
 # --------------------------------------------------------------------------- #
 
+
 @dataclass(frozen=True)
 class ModePreset:
     """Resource profile selected by an operating mode.
@@ -129,14 +130,13 @@ def get_mode_preset(mode: str) -> ModePreset:
     try:
         return MODE_PRESETS[mode]
     except KeyError as exc:
-        raise ConfigError(
-            f"Unknown operating mode {mode!r}. Expected one of {sorted(MODE_PRESETS)}."
-        ) from exc
+        raise ConfigError(f"Unknown operating mode {mode!r}. Expected one of {sorted(MODE_PRESETS)}.") from exc
 
 
 # --------------------------------------------------------------------------- #
 # Configuration sections
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class StorageConfig:
@@ -342,7 +342,7 @@ class PerceptionConfig:
     provider: str = "auto"
     remote_url: str = "http://127.0.0.1:8765"
     remote_timeout_s: float = 120.0
-    local_model_dir: str = "models/sam3.1-bf16"
+    local_model_dir: str = "models/sam3.1"
     local_subprocess: bool = True
     local_impl: str = "transformers"
     # float32 is the usable CPU dtype: measured ~110 s per prompt on the 8 GB target. bfloat16 is
@@ -577,6 +577,7 @@ class AppConfig:
 # Dataclass (de)serialisation helpers
 # --------------------------------------------------------------------------- #
 
+
 def setting_level(section: Any, name: str) -> str:
     """Return ``user``, ``developer`` or ``internal`` for one field of a settings dataclass."""
     return next(f.metadata.get("level", "user") for f in fields(section) if f.name == name)
@@ -624,7 +625,7 @@ def _apply_environment(raw: dict[str, Any], environ: Any) -> dict[str, Any]:
     for variable in sorted(environ):
         if not variable.startswith("ZION__"):
             continue
-        path = variable[len("ZION__"):].lower().split("__")
+        path = variable[len("ZION__") :].lower().split("__")
         section, node = AppConfig, raw
         for depth, name in enumerate(path):
             hints = get_type_hints(section) if is_dataclass(section) else {}
@@ -661,12 +662,12 @@ def _coerce_field(field_type: Any, value: Any, name: str) -> Any:
         if not isinstance(value, dict):
             raise ConfigError(f"Field {name!r} must be a mapping")
         if args and is_dataclass(args[1]):
-            out = {}
+            entries = {}
             for k, v in value.items():
                 if not isinstance(v, dict):
                     raise ConfigError(f"Entry {name}.{k} must be a mapping")
-                out[str(k)] = _fill_dataclass(args[1], v)
-            return out
+                entries[str(k)] = _fill_dataclass(args[1], v)
+            return entries
         return dict(value)
     if field_type is bool:
         if isinstance(value, bool):
@@ -688,6 +689,7 @@ def _coerce_field(field_type: Any, value: Any, name: str) -> Any:
 # --------------------------------------------------------------------------- #
 # File IO
 # --------------------------------------------------------------------------- #
+
 
 def load_config(path: str | Path | None = None) -> AppConfig:
     """Load configuration from ``path``.

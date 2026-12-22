@@ -27,7 +27,7 @@ scripts/benchmark.sh --out docs                    # refresh docs/benchmark_resu
 scripts/benchmark.sh --sam-provider local_transformers   # only if the RAM check passes / or use remote
 scripts/setup_ai_env.sh --with-lerobot             # optional AI env (for SmolVLA server)
 .venv-ai/bin/python scripts/download_models.py --sam
-scripts/sam_server.sh --model-dir models/sam3.1-bf16 --port 8765
+scripts/sam_server.sh --model-dir models/sam3.1 --port 8765
 scripts/vla_server.sh --checkpoint lerobot/smolvla_base --port 8766
 PYTHONPATH=src .venv/bin/python -m zion_agent --help
 ```

@@ -27,7 +27,6 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from ..robots.end_effector import current_config
 from ..robots.base import (
     GRIPPER_GAP_CLOSED_M,
     GRIPPER_GAP_TRAVEL_M,
@@ -35,6 +34,7 @@ from ..robots.base import (
     gripper_gap_m,
     gripper_percent_for_gap_m,
 )
+from ..robots.end_effector import current_config
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
 
 # Force below which the fingers are considered not yet touching an object (newtons, total).
@@ -55,8 +55,11 @@ def _get_effort(ctx: ToolContext, **_: Any) -> dict[str, Any]:
         raise AssertionError("unreachable")
     try:
         state = robot.get_state()
-        eff = {**eff, "tcp_pose": state.tcp_pose.to_dict() if state.tcp_pose else None,
-               "gripper_open_percent": round(float(state.gripper_open_percent), 2)}
+        eff = {
+            **eff,
+            "tcp_pose": state.tcp_pose.to_dict() if state.tcp_pose else None,
+            "gripper_open_percent": round(float(state.gripper_open_percent), 2),
+        }
     except RobotError:
         pass
     if hasattr(robot, "get_force_telemetry"):
@@ -89,7 +92,9 @@ def _grasp_object(
     """
     robot = ctx.require_robot()
     cfg = getattr(ctx.services, "config", None)
-    timeout = float(timeout_s if timeout_s is not None else getattr(getattr(cfg, "execution", None), "robot_motion_timeout_s", 20.0))
+    timeout = float(
+        timeout_s if timeout_s is not None else getattr(getattr(cfg, "execution", None), "robot_motion_timeout_s", 20.0)
+    )
     deadline = time.monotonic() + max(1.0, timeout)
     t0 = time.monotonic()
     if target_force_n <= 0:
@@ -115,9 +120,11 @@ def _grasp_object(
         prediction = {
             "expected_width_m": round(float(expected_width_m), 4),
             "predicted_opening_percent": round(exp_pct, 1),
-            "note": ("Prediction of the jaw gap needed to just touch the object. If the measured opening at contact "
-                     "is much smaller, the fingers closed further than predicted (object narrower/slipped); if the "
-                     "target force is never reached the object may be wider than predicted."),
+            "note": (
+                "Prediction of the jaw gap needed to just touch the object. If the measured opening at contact "
+                "is much smaller, the fingers closed further than predicted (object narrower/slipped); if the "
+                "target force is never reached the object may be wider than predicted."
+            ),
         }
     try:
         if open_first:
@@ -143,13 +150,21 @@ def _grasp_object(
             if force_now >= target_force_n:
                 reason = "force_reached"
                 break
-            if command <= float(min_open_percent) + 1e-9 or float(eff.get("opening_percent") or 0.0) <= float(min_open_percent) + 0.5 and command <= float(min_open_percent) + fine_step_percent:
+            if (
+                command <= float(min_open_percent) + 1e-9
+                or float(eff.get("opening_percent") or 0.0) <= float(min_open_percent) + 0.5
+                and command <= float(min_open_percent) + fine_step_percent
+            ):
                 reason = "closed"
                 break
             step = fine_step_percent if contact_seen else step_percent
             command = max(float(min_open_percent), command - float(step))
             try:
-                res = robot.set_gripper(command, duration_s=float(step_duration_s), timeout_s=min(4.0, max(0.3, deadline - time.monotonic())))
+                res = robot.set_gripper(
+                    command,
+                    duration_s=float(step_duration_s),
+                    timeout_s=min(4.0, max(0.3, deadline - time.monotonic())),
+                )
             except RobotError as exc:
                 _robot_error(exc)
                 raise AssertionError("unreachable")
@@ -157,12 +172,14 @@ def _grasp_object(
                 err = res.error or {}
                 raise ToolError(err.get("code", "gripper_error"), f"Gripper motion failed during grasp: {res.message}")
             eff = robot.get_effort()
-            samples.append({
-                "commanded_percent": round(command, 2),
-                "opening_percent": round(float(eff.get("opening_percent") or 0.0), 2),
-                "contact_force_n": round(float(eff.get("contact_force_n") or 0.0), 3),
-                "width_m": round(float(eff.get("width_m") or 0.0), 4),
-            })
+            samples.append(
+                {
+                    "commanded_percent": round(command, 2),
+                    "opening_percent": round(float(eff.get("opening_percent") or 0.0), 2),
+                    "contact_force_n": round(float(eff.get("contact_force_n") or 0.0), 3),
+                    "width_m": round(float(eff.get("width_m") or 0.0), 4),
+                }
+            )
             if len(samples) > 80:  # bounded history (timeout guard for tiny step sizes)
                 samples = samples[-80:]
         # Stop commanding further closing as soon as the force target is reached; the last
@@ -199,21 +216,35 @@ def _grasp_object(
             "message": (
                 "Contact force target reached and the gripper stopped closing. NOT yet confirmed: call verify_grasp "
                 "(look before confirming) to check that the object actually rose with the gripper."
-                if reason == "force_reached" else
-                f"Gripper stopped ({reason}) without reaching the target force ({final_force:.2f} N of {target_force_n:.2f} N). "
+                if reason == "force_reached"
+                else f"Gripper stopped ({reason}) without reaching the target force ({final_force:.2f} N of {target_force_n:.2f} N). "
                 "Nothing may be between the fingers, or the object is narrower/wider than expected; inspect and retry "
                 "or use set_gripper directly."
             ),
         }
-        if reason == "force_reached" and abs((eff.get("opening_percent") or 0.0) - float(min_open_percent)) < 0.5 and final_force < target_force_n:
+        if (
+            reason == "force_reached"
+            and abs((eff.get("opening_percent") or 0.0) - float(min_open_percent)) < 0.5
+            and final_force < target_force_n
+        ):
             result["ok"] = False
-        ctx.emit("robot.grasp", {
-            "robot_id": robot.robot_id, "state": reason, "force_reached": result["force_reached"],
-            "contact_force_n": result["contact_force_n"], "target_force_n": float(target_force_n),
-            "final_opening_percent": result["final_opening_percent"], "closing_percent": result["closing_percent"],
-            "predicted_width_m": (prediction or {}).get("expected_width_m"), "final_width_m": result["final_width_m"],
-            "width_error_m": result["width_error_m"], "force_source": result["force_source"],
-        }, source="control")
+        ctx.emit(
+            "robot.grasp",
+            {
+                "robot_id": robot.robot_id,
+                "state": reason,
+                "force_reached": result["force_reached"],
+                "contact_force_n": result["contact_force_n"],
+                "target_force_n": float(target_force_n),
+                "final_opening_percent": result["final_opening_percent"],
+                "closing_percent": result["closing_percent"],
+                "predicted_width_m": (prediction or {}).get("expected_width_m"),
+                "final_width_m": result["final_width_m"],
+                "width_error_m": result["width_error_m"],
+                "force_source": result["force_source"],
+            },
+            source="control",
+        )
         return result
     except ToolError:
         raise
@@ -249,7 +280,9 @@ def _verify_grasp(
     """
     robot = ctx.require_robot()
     cfg = getattr(ctx.services, "config", None)
-    timeout = float(timeout_s if timeout_s is not None else getattr(getattr(cfg, "execution", None), "robot_motion_timeout_s", 20.0))
+    timeout = float(
+        timeout_s if timeout_s is not None else getattr(getattr(cfg, "execution", None), "robot_motion_timeout_s", 20.0)
+    )
     deadline = time.monotonic() + max(2.0, timeout)
     try:
         eff = robot.get_effort()
@@ -259,7 +292,9 @@ def _verify_grasp(
         raise AssertionError("unreachable")
     if state.tcp_pose is None:
         raise ToolError("unsupported", f"{robot.name} does not report a TCP pose; cannot lift to verify a grasp.")
-    opening = float(eff.get("opening_percent") if eff.get("opening_percent") is not None else state.gripper_open_percent)
+    opening = float(
+        eff.get("opening_percent") if eff.get("opening_percent") is not None else state.gripper_open_percent
+    )
     force = eff.get("contact_force_n")
     force_available = force is not None
     if min_force_n is None:
@@ -282,18 +317,34 @@ def _verify_grasp(
         st = perception.status()
         if not st.get("available"):
             return None
-        res = perception.segment(cameras, camera, [object_prompt], compute_spatial_info=True, save_overlay=False,
-                                 save_source=False, include_rle=False)
-        valid = [i for i in res.get("instances", []) if (i.get("spatial") or {}).get("valid") and (i.get("spatial") or {}).get("centroid_world_m")]
+        res = perception.segment(
+            cameras,
+            camera,
+            [object_prompt],
+            compute_spatial_info=True,
+            save_overlay=False,
+            save_source=False,
+            include_rle=False,
+        )
+        valid = [
+            i
+            for i in res.get("instances", [])
+            if (i.get("spatial") or {}).get("valid") and (i.get("spatial") or {}).get("centroid_world_m")
+        ]
         if not valid:
             return None
         best = max(valid, key=lambda i: i.get("score", 0.0))
         sp = best["spatial"]
-        return {"centroid_world_m": [float(v) for v in sp["centroid_world_m"]],
-                "centroid_camera_m": [float(v) for v in sp.get("centroid_camera_m", [])] or None,
-                "median_depth_m": sp.get("median_depth_m"), "score": best.get("score"),
-                "extent_m": sp.get("extent_m"), "label": best.get("label"),
-                "provider": res.get("provider"), "model_id": res.get("model_id")}
+        return {
+            "centroid_world_m": [float(v) for v in sp["centroid_world_m"]],
+            "centroid_camera_m": [float(v) for v in sp.get("centroid_camera_m", [])] or None,
+            "median_depth_m": sp.get("median_depth_m"),
+            "score": best.get("score"),
+            "extent_m": sp.get("extent_m"),
+            "label": best.get("label"),
+            "provider": res.get("provider"),
+            "model_id": res.get("model_id"),
+        }
 
     if object_prompt:
         before = None
@@ -303,8 +354,10 @@ def _verify_grasp(
             notes.append(f"Segmentation before lift failed: {exc}")
         visual["before"] = before
         if before is None:
-            notes.append("Object could not be localised before the lift (provider unavailable or no valid instance); "
-                         "visual confirmation skipped.")
+            notes.append(
+                "Object could not be localised before the lift (provider unavailable or no valid instance); "
+                "visual confirmation skipped."
+            )
         if before is not None and lift_m > 0:
             target = [tcp_before[0], tcp_before[1], tcp_before[2] + float(lift_m)]
             # Account for active script-scoped tool geometry before lifting.
@@ -314,8 +367,7 @@ def _verify_grasp(
                 try:
                     safety = getattr(getattr(ctx.services, "config", None), "safety", None)
                     margin = float(getattr(safety, "collision_margin_m", 0.005))
-                    rep = robot.check_cartesian_collision(target, q_before, margin_m=margin,
-                                                          end_effector_config=ee_cfg)
+                    rep = robot.check_cartesian_collision(target, q_before, margin_m=margin, end_effector_config=ee_cfg)
                     if not rep.get("collision_free", True):
                         raise ToolError(
                             "unsafe_motion",
@@ -328,14 +380,27 @@ def _verify_grasp(
                         raise ToolError(exc.code, exc.message, exc.details) from exc
             try:
                 remaining = max(0.5, deadline - time.monotonic())
-                res_lift = robot.move_linear_cartesian(target, None, duration_s=float(lift_duration_s), timeout_s=remaining,
-                                                      keep_orientation=True, ik_options={"max_step_m": 0.004})
+                res_lift = robot.move_linear_cartesian(
+                    target,
+                    None,
+                    duration_s=float(lift_duration_s),
+                    timeout_s=remaining,
+                    keep_orientation=True,
+                    ik_options={"max_step_m": 0.004},
+                )
             except RobotError as exc:
                 res_lift = None
                 notes.append(f"Lift move raised {exc.code}: {exc.message}")
             if res_lift is not None:
-                lift_info.update({"performed": True, "ok": bool(res_lift.ok), "reached": bool(res_lift.reached),
-                                  "message": res_lift.message, "target_m": [round(v, 4) for v in target]})
+                lift_info.update(
+                    {
+                        "performed": True,
+                        "ok": bool(res_lift.ok),
+                        "reached": bool(res_lift.reached),
+                        "message": res_lift.message,
+                        "target_m": [round(v, 4) for v in target],
+                    }
+                )
                 if not res_lift.ok:
                     notes.append(f"Lift move failed: {res_lift.message}")
             try:
@@ -352,21 +417,36 @@ def _verify_grasp(
             visual["after"] = after
             if after is not None:
                 dz = after["centroid_world_m"][2] - before["centroid_world_m"][2]
-                dxy = ((after["centroid_world_m"][0] - before["centroid_world_m"][0]) ** 2
-                       + (after["centroid_world_m"][1] - before["centroid_world_m"][1]) ** 2) ** 0.5
+                dxy = (
+                    (after["centroid_world_m"][0] - before["centroid_world_m"][0]) ** 2
+                    + (after["centroid_world_m"][1] - before["centroid_world_m"][1]) ** 2
+                ) ** 0.5
                 tcp_dz = tcp_after[2] - tcp_before[2]
                 moved = dz >= max(0.006, 0.35 * float(lift_m)) and (tcp_dz <= 0 or dz >= 0.35 * tcp_dz)
                 away = dxy <= 0.06
                 visual_ok = bool(moved and away)
-                visual.update({"delta_z_m": round(dz, 4), "delta_xy_m": round(dxy, 4), "tcp_delta_z_m": round(tcp_dz, 4),
-                               "object_rose_with_gripper": bool(moved), "visual_ok": visual_ok})
+                visual.update(
+                    {
+                        "delta_z_m": round(dz, 4),
+                        "delta_xy_m": round(dxy, 4),
+                        "tcp_delta_z_m": round(tcp_dz, 4),
+                        "object_rose_with_gripper": bool(moved),
+                        "visual_ok": visual_ok,
+                    }
+                )
                 if not visual_ok:
-                    notes.append("The object did not rise with the gripper (it stayed on the table or moved away) — grasp failed.")
+                    notes.append(
+                        "The object did not rise with the gripper (it stayed on the table or moved away) — grasp failed."
+                    )
             else:
-                notes.append("Object was not visible after the lift (occluded by the gripper or lost); visual confirmation "
-                             "inconclusive, falling back to force/opening evidence.")
+                notes.append(
+                    "Object was not visible after the lift (occluded by the gripper or lost); visual confirmation "
+                    "inconclusive, falling back to force/opening evidence."
+                )
     else:
-        notes.append("No object_prompt given: confirmation uses force and opening evidence only; pass object_prompt to look.")
+        notes.append(
+            "No object_prompt given: confirmation uses force and opening evidence only; pass object_prompt to look."
+        )
 
     if visual_ok is not None:
         confirmed = bool(visual_ok and (force_ok is not False) and (fingers_holding or float(lift_m) <= 0))
@@ -378,7 +458,10 @@ def _verify_grasp(
     result = {
         "confirmed": confirmed,
         "basis": basis,
-        "force": {k: eff.get(k) for k in ("force_source", "contact_force_n", "left_force_n", "right_force_n", "gripper_torque_nm")},
+        "force": {
+            k: eff.get(k)
+            for k in ("force_source", "contact_force_n", "left_force_n", "right_force_n", "gripper_torque_nm")
+        },
         "force_available": force_available,
         "force_ok": force_ok,
         "min_force_n": float(min_force_n),
@@ -390,8 +473,11 @@ def _verify_grasp(
         "tcp_before_m": [round(v, 4) for v in tcp_before],
         "tcp_after_m": [round(v, 4) for v in tcp_after],
         "notes": notes,
-        "message": ("Grasp CONFIRMED by the available evidence." if confirmed else
-                    "Grasp NOT confirmed — see force/opening/visual evidence and retry or recover."),
+        "message": (
+            "Grasp CONFIRMED by the available evidence."
+            if confirmed
+            else "Grasp NOT confirmed — see force/opening/visual evidence and retry or recover."
+        ),
     }
     try:
         ee_cfg_now = current_config(ctx, robot)
@@ -399,11 +485,21 @@ def _verify_grasp(
             result["end_effector_config"] = ee_cfg_now.summary()
     except Exception:  # pragma: no cover - config is auxiliary
         pass
-    ctx.emit("robot.grasp_verified", {
-        "robot_id": robot.robot_id, "object_prompt": object_prompt, "confirmed": confirmed, "basis": basis,
-        "force_ok": force_ok, "visual_ok": visual_ok, "opening_percent": result["opening_percent"],
-        "contact_force_n": eff.get("contact_force_n"), "lifted": lift_info.get("performed"),
-    }, source="control")
+    ctx.emit(
+        "robot.grasp_verified",
+        {
+            "robot_id": robot.robot_id,
+            "object_prompt": object_prompt,
+            "confirmed": confirmed,
+            "basis": basis,
+            "force_ok": force_ok,
+            "visual_ok": visual_ok,
+            "opening_percent": result["opening_percent"],
+            "contact_force_n": eff.get("contact_force_n"),
+            "lifted": lift_info.get("performed"),
+        },
+        source="control",
+    )
     return result
 
 
@@ -411,17 +507,21 @@ def manipulation_tools() -> list[Tool]:
     """Build force-aware grasping and effort observation tools."""
     return [
         Tool(
-            name="get_effort", category="observation",
+            name="get_effort",
+            category="observation",
             description=(
                 "Read gripper force/effort feedback: contact force on the fingers (newtons), opening percent, jaw width "
                 "(metres) and actuator torque. 'force_source' reports the source: 'contact_sensor' (measured contact "
                 "force), 'motor_torque' (estimate from motor torque; no force/torque sensor) or 'none'."
             ),
-            input_schema=tool_schema(), handler=_get_effort,
+            input_schema=tool_schema(),
+            handler=_get_effort,
             returns="force_source, contact_force_n, left_force_n?, right_force_n?, gripper_torque_nm, opening_percent, width_m, tcp_pose",
         ),
         Tool(
-            name="grasp_object", category="control", destructive=True,
+            name="grasp_object",
+            category="control",
+            destructive=True,
             description=(
                 "Close the gripper USING FORCE FEEDBACK: closes in steps, reads the finger contact force after each step "
                 "and stops when the total contact force reaches target_force_n (then holds at the contact opening). "
@@ -431,39 +531,98 @@ def manipulation_tools() -> list[Tool]:
                 "(left+right). This tool does NOT confirm the grasp: call verify_grasp to look and confirm. "
                 "Use the gripper geometry/curve reported by get_robot_capabilities to interpret opening/width."
             ),
-            input_schema=tool_schema({
-                "expected_width_m": prop("number", "Predicted object width across the fingers in metres (jaw gap at first contact).", minimum=0.001, maximum=0.25),
-                "target_force_n": prop("number", "Target total contact force on both fingers in newtons.", minimum=0.1, maximum=60.0, default=4.0),
-                "open_first": prop("boolean", "Fully open the gripper before closing.", default=True),
-                "open_percent": prop("number", "Opening used when open_first is true.", minimum=0.0, maximum=100.0, default=100.0),
-                "step_percent": prop("number", "Opening step before contact is detected.", minimum=0.5, maximum=20.0, default=5.0),
-                "fine_step_percent": prop("number", "Opening step after contact is detected.", minimum=0.25, maximum=5.0, default=1.0),
-                "step_duration_s": prop("number", "Time per closing step in seconds.", minimum=0.02, maximum=1.0, default=0.12),
-                "min_open_percent": prop("number", "Never command an opening below this percentage.", minimum=0.0, maximum=95.0, default=0.0),
-                "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=60.0),
-            }),
+            input_schema=tool_schema(
+                {
+                    "expected_width_m": prop(
+                        "number",
+                        "Predicted object width across the fingers in metres (jaw gap at first contact).",
+                        minimum=0.001,
+                        maximum=0.25,
+                    ),
+                    "target_force_n": prop(
+                        "number",
+                        "Target total contact force on both fingers in newtons.",
+                        minimum=0.1,
+                        maximum=60.0,
+                        default=4.0,
+                    ),
+                    "open_first": prop("boolean", "Fully open the gripper before closing.", default=True),
+                    "open_percent": prop(
+                        "number", "Opening used when open_first is true.", minimum=0.0, maximum=100.0, default=100.0
+                    ),
+                    "step_percent": prop(
+                        "number", "Opening step before contact is detected.", minimum=0.5, maximum=20.0, default=5.0
+                    ),
+                    "fine_step_percent": prop(
+                        "number", "Opening step after contact is detected.", minimum=0.25, maximum=5.0, default=1.0
+                    ),
+                    "step_duration_s": prop(
+                        "number", "Time per closing step in seconds.", minimum=0.02, maximum=1.0, default=0.12
+                    ),
+                    "min_open_percent": prop(
+                        "number",
+                        "Never command an opening below this percentage.",
+                        minimum=0.0,
+                        maximum=95.0,
+                        default=0.0,
+                    ),
+                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=60.0),
+                }
+            ),
             handler=_grasp_object,
             side_effects="Closes the gripper until contact force reaches the target, then stops closing. Never confirms a grasp by itself.",
             returns="ok, state (force_reached/closed/timeout), contact_force_n, target_force_n, final_opening_percent, final_width_m, closing_percent, prediction, width_error_m, prediction_matches, samples, awaiting_verification=true",
             timeout_s=60.0,
         ),
         Tool(
-            name="verify_grasp", category="control",
+            name="verify_grasp",
+            category="control",
             description=(
                 "Look before confirming a grasp: reads force + opening, and when object_prompt is given, localises the "
                 "object with localize_object (camera + depth), lifts the TCP by lift_m, localises it again and checks "
                 "that the object rose with the gripper. Returns confirmed=true only when the evidence agrees "
                 "(visual + force/opening, or force/opening when looking is unavailable/inconclusive)."
             ),
-            input_schema=tool_schema({
-                "object_prompt": prop("string", "Prompt identifying the grasped object (e.g. 'red cube'). Omit for force/opening-only confirmation.", maxLength=200),
-                "camera": prop("string", "Camera used for looking.", default="overhead"),
-                "lift_m": prop("number", "Small upward lift used to test the grasp, in metres (0 disables the lift).", minimum=0.0, maximum=0.15, default=0.02),
-                "min_force_n": prop("number", "Minimum total contact force for a firm grip (default 0.25 N).", minimum=0.0, maximum=60.0),
-                "min_opening_percent": prop("number", "Opening above which the fingers count as not fully closed.", minimum=0.0, maximum=50.0, default=1.5),
-                "lift_duration_s": prop("number", "Duration of the verification lift in seconds.", minimum=0.05, maximum=5.0, default=0.4),
-                "timeout_s": prop("number", "Wall-clock timeout for the verification (s).", minimum=2.0, maximum=60.0),
-            }),
+            input_schema=tool_schema(
+                {
+                    "object_prompt": prop(
+                        "string",
+                        "Prompt identifying the grasped object (e.g. 'red cube'). Omit for force/opening-only confirmation.",
+                        maxLength=200,
+                    ),
+                    "camera": prop("string", "Camera used for looking.", default="overhead"),
+                    "lift_m": prop(
+                        "number",
+                        "Small upward lift used to test the grasp, in metres (0 disables the lift).",
+                        minimum=0.0,
+                        maximum=0.15,
+                        default=0.02,
+                    ),
+                    "min_force_n": prop(
+                        "number",
+                        "Minimum total contact force for a firm grip (default 0.25 N).",
+                        minimum=0.0,
+                        maximum=60.0,
+                    ),
+                    "min_opening_percent": prop(
+                        "number",
+                        "Opening above which the fingers count as not fully closed.",
+                        minimum=0.0,
+                        maximum=50.0,
+                        default=1.5,
+                    ),
+                    "lift_duration_s": prop(
+                        "number",
+                        "Duration of the verification lift in seconds.",
+                        minimum=0.05,
+                        maximum=5.0,
+                        default=0.4,
+                    ),
+                    "timeout_s": prop(
+                        "number", "Wall-clock timeout for the verification (s).", minimum=2.0, maximum=60.0
+                    ),
+                }
+            ),
             handler=_verify_grasp,
             side_effects="Lifts the TCP by lift_m (when looking is possible) and captures camera/segmentation observations.",
             returns="confirmed, basis, force{...}, force_ok, opening_percent, fingers_holding, visual{before, after, delta_z_m, visual_ok, ...}, lift{...}, tcp_before_m, tcp_after_m, notes, message",

@@ -68,8 +68,17 @@ def test_check_resources_process_budget():
 
 def test_capability_detection_never_raises_and_reports_target():
     caps = detect_capabilities()
-    for key in ("platform", "python", "cpu_count", "ram_total_gb", "cuda_device_present", "packages",
-                "can_interfaces", "video_devices", "display"):
+    for key in (
+        "platform",
+        "python",
+        "cpu_count",
+        "ram_total_gb",
+        "cuda_device_present",
+        "packages",
+        "can_interfaces",
+        "video_devices",
+        "display",
+    ):
         assert key in caps
     assert caps["cpu_count"] >= 1
     assert isinstance(caps["packages"], dict)

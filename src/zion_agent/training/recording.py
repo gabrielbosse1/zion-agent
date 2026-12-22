@@ -35,8 +35,7 @@ class RecordingError(Exception):
 
 
 @contextmanager
-def task_runner(task_id: str, work_dir: str | Path, *,
-                sam: SegmentationProvider | None = None) -> Iterator[TaskRunner]:
+def task_runner(task_id: str, work_dir: str | Path, *, sam: SegmentationProvider | None = None) -> Iterator[TaskRunner]:
     """Run one task scene in a private data directory and always shut it down.
 
     Without ``sam`` detections come from the colour segmenter, which is only good for
@@ -73,9 +72,11 @@ def _plans(task: dict[str, Any], limit: int) -> list[dict[str, Any]]:
 
 def strip_turns(turns: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Keep only what a replay needs: plan text, tool names and arguments."""
-    return [{"text": t.get("text", ""),
-             "calls": [{"name": c["name"], "arguments": c["arguments"]} for c in t["calls"]]}
-            for t in turns if t.get("calls")]
+    return [
+        {"text": t.get("text", ""), "calls": [{"name": c["name"], "arguments": c["arguments"]} for c in t["calls"]]}
+        for t in turns
+        if t.get("calls")
+    ]
 
 
 def _select_calls(turns: list[dict[str, Any]], keep: Callable[[int, str], bool]) -> list[dict[str, Any]]:
@@ -96,8 +97,10 @@ def incomplete_variants(turns: list[dict[str, Any]]) -> dict[str, list[dict[str,
     names = [c["name"] for t in turns for c in t["calls"]]
     motions = [i for i, n in enumerate(names) if n in MOTION_TOOLS]
     middle = motions[len(motions) // 2]
-    return {"observation_only": _select_calls(turns, lambda i, n: n not in MOTION_TOOLS),
-            "stopped_half_way": _select_calls(turns, lambda i, n: i < middle)}
+    return {
+        "observation_only": _select_calls(turns, lambda i, n: n not in MOTION_TOOLS),
+        "stopped_half_way": _select_calls(turns, lambda i, n: i < middle),
+    }
 
 
 def check_incomplete_rejected(runner: TaskRunner, turns: list[dict[str, Any]], seeds: dict[str, Any]) -> list[str]:
@@ -109,8 +112,9 @@ def check_incomplete_rejected(runner: TaskRunner, turns: list[dict[str, Any]], s
     return sorted(variants)
 
 
-def record_trajectory(task_id: str, work_dir: str | Path, sam: SegmentationProvider, *,
-                      max_attempts: int = 6) -> dict[str, Any]:
+def record_trajectory(
+    task_id: str, work_dir: str | Path, sam: SegmentationProvider, *, max_attempts: int = 6
+) -> dict[str, Any]:
     """Return a verified, minimised and replay-checked trajectory record.
 
     The expert acts on SAM 3.1 detections, so the coordinates in its later calls come
@@ -135,8 +139,11 @@ def record_trajectory(task_id: str, work_dir: str | Path, sam: SegmentationProvi
         if not final.success or not ok:
             raise RecordingError(f"{task_id}: minimised trajectory rejected: {final.failure_reason or reason}")
         replay = replay_turns(runner, turns, attempt.seeds)
-        if not (replay.success and canonical_signature(final) == canonical_signature(replay)
-                and image_hashes(final) == image_hashes(replay)):
+        if not (
+            replay.success
+            and canonical_signature(final) == canonical_signature(replay)
+            and image_hashes(final) == image_hashes(replay)
+        ):
             raise RecordingError(f"{task_id}: replay was not identical to the recorded run")
         rejected = check_incomplete_rejected(runner, turns, attempt.seeds)
         tools = runner.tool_definitions()
@@ -153,9 +160,12 @@ def record_trajectory(task_id: str, work_dir: str | Path, sam: SegmentationProvi
             "seeds": attempt.seeds,
             "turns": turns,
             "final_text": replay.final_text,
-            "verification": {"outcome": verification["outcome"],
-                             "checks": [c["id"] for c in verification["checks"]],
-                             "metrics": verification["metrics"], "rejected_variants": rejected},
+            "verification": {
+                "outcome": verification["outcome"],
+                "checks": [c["id"] for c in verification["checks"]],
+                "metrics": verification["metrics"],
+                "rejected_variants": rejected,
+            },
             "provenance": {
                 "scene": task_id,
                 "robot": "rebot_b601_rs",

@@ -30,7 +30,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from zion_agent.assetlib import catalog, task_library as TL, task_scenes as TS, task_schemas  # noqa: E402
+from zion_agent.assetlib import catalog, task_schemas
+from zion_agent.assetlib import task_library as TL
+from zion_agent.assetlib import task_scenes as TS
 
 LIB = ROOT / "library"
 TASKS_DIR = LIB / "tasks"
@@ -50,8 +52,9 @@ def _write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def _write_markdown(tasks: list[dict[str, Any]], scenes: list[dict[str, Any]],
-                    coverage: dict[str, Any], source_errors: list[str]) -> None:
+def _write_markdown(
+    tasks: list[dict[str, Any]], scenes: list[dict[str, Any]], coverage: dict[str, Any], source_errors: list[str]
+) -> None:
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     # skill coverage matrix
     lines = [
@@ -124,8 +127,10 @@ def _write_markdown(tasks: list[dict[str, Any]], scenes: list[dict[str, Any]],
         scenes_by_task.setdefault(s["task_id"], []).append(s["scene_id"])
     for t in tasks:
         sids = scenes_by_task.get(t["task_id"], [])
-        inv.append(f"| `{t['task_id']}` | {t['domain']} | `{t['environment_template']}` | "
-                   f"{t['difficulty']} | {len(sids)} | {', '.join('`'+x+'`' for x in sids)} | {t['title']} |")
+        inv.append(
+            f"| `{t['task_id']}` | {t['domain']} | `{t['environment_template']}` | "
+            f"{t['difficulty']} | {len(sids)} | {', '.join('`' + x + '`' for x in sids)} | {t['title']} |"
+        )
     if source_errors:
         inv += ["", "## Source warnings", ""] + [f"- {e}" for e in source_errors[:100]]
     (DOCS_DIR / "INVENTORY.md").write_text("\n".join(inv) + "\n", encoding="utf-8")
@@ -194,19 +199,21 @@ def main() -> int:
                 perception = TL.perception_config(t, params["cameras"], sid)
                 _write_json(d / "perception.json", perception)
                 entry = dict(summary)
-                entry.update({
-                    "schema": "zion_agent.task_scene_manifest.v1",
-                    "generator_version": TS.TASK_SCENE_GENERATOR_VERSION,
-                    "xml": str((d / "scene.xml").relative_to(ROOT)),
-                    "params": str((d / "params.json").relative_to(ROOT)),
-                    "ground_truth": str((d / "ground_truth.json").relative_to(ROOT)),
-                    "perception": str((d / "perception.json").relative_to(ROOT)),
-                    "xml_sha256": _sha(xml),
-                    "params_sha256": _sha(json.dumps(params, sort_keys=True)),
-                    "packing": params.get("packing"),
-                    "status": "created",
-                    "validation": {},
-                })
+                entry.update(
+                    {
+                        "schema": "zion_agent.task_scene_manifest.v1",
+                        "generator_version": TS.TASK_SCENE_GENERATOR_VERSION,
+                        "xml": str((d / "scene.xml").relative_to(ROOT)),
+                        "params": str((d / "params.json").relative_to(ROOT)),
+                        "ground_truth": str((d / "ground_truth.json").relative_to(ROOT)),
+                        "perception": str((d / "perception.json").relative_to(ROOT)),
+                        "xml_sha256": _sha(xml),
+                        "params_sha256": _sha(json.dumps(params, sort_keys=True)),
+                        "packing": params.get("packing"),
+                        "status": "created",
+                        "validation": {},
+                    }
+                )
                 _write_json(d / "scene.json", entry)
                 scene_entries.append(entry)
             if (i + 1) % 40 == 0:
@@ -223,12 +230,15 @@ def main() -> int:
                     child.rmdir()
                 except OSError:
                     pass
-        _write_json(MAN_DIR / "task_scenes.json", {
-            "schema": "zion_agent.assetlib.task_scenes.v1",
-            "generator_version": TS.TASK_SCENE_GENERATOR_VERSION,
-            "count": len(scene_entries),
-            "scenes": sorted(scene_entries, key=lambda s: s["scene_id"]),
-        })
+        _write_json(
+            MAN_DIR / "task_scenes.json",
+            {
+                "schema": "zion_agent.assetlib.task_scenes.v1",
+                "generator_version": TS.TASK_SCENE_GENERATOR_VERSION,
+                "count": len(scene_entries),
+                "scenes": sorted(scene_entries, key=lambda s: s["scene_id"]),
+            },
+        )
 
     # tasks manifest (attach scene ids)
     scenes_by_task: dict[str, list[str]] = {}
@@ -236,13 +246,16 @@ def main() -> int:
         scenes_by_task.setdefault(s["task_id"], []).append(s["scene_id"])
     for spec in task_entries:
         spec["scene_ids"] = sorted(scenes_by_task.get(spec["task_id"], []))
-    _write_json(MAN_DIR / "tasks.json", {
-        "schema": "zion_agent.assetlib.tasks.v1",
-        "generator_version": TL.GENERATOR_VERSION,
-        "count": len(task_entries),
-        "source_errors": errors,
-        "tasks": sorted(task_entries, key=lambda t: t["task_id"]),
-    })
+    _write_json(
+        MAN_DIR / "tasks.json",
+        {
+            "schema": "zion_agent.assetlib.tasks.v1",
+            "generator_version": TL.GENERATOR_VERSION,
+            "count": len(task_entries),
+            "source_errors": errors,
+            "tasks": sorted(task_entries, key=lambda t: t["task_id"]),
+        },
+    )
     _write_json(MAN_DIR / "skill_coverage.json", coverage)
 
     # update library summary
@@ -260,13 +273,15 @@ def main() -> int:
     counts["skills"] = len(TL.SKILL_TAXONOMY)
     counts["schemas"] = len(task_schemas.SCHEMAS)
     manifests = summary.setdefault("manifests", {})
-    manifests.update({
-        "tasks": "library/manifests/tasks.json",
-        "task_scenes": "library/manifests/task_scenes.json",
-        "skill_coverage": "library/manifests/skill_coverage.json",
-        "validation_report_tasks": "library/manifests/validation_report_tasks.json",
-        "schemas": "library/schemas/",
-    })
+    manifests.update(
+        {
+            "tasks": "library/manifests/tasks.json",
+            "task_scenes": "library/manifests/task_scenes.json",
+            "skill_coverage": "library/manifests/skill_coverage.json",
+            "validation_report_tasks": "library/manifests/validation_report_tasks.json",
+            "schemas": "library/schemas/",
+        }
+    )
     _write_json(lib_path, summary)
 
     _write_markdown(task_entries, scene_entries, coverage, errors)

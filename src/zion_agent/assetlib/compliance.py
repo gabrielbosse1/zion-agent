@@ -12,29 +12,55 @@ from __future__ import annotations
 
 from typing import Any
 
+
 # (max_force_n, break_force_n, max_torque_nm)
-def _limits_for_asset(asset_id: str, tags: list[str], category: str | None,
-                      role: str | None) -> dict[str, float]:
+def _limits_for_asset(asset_id: str, tags: list[str], category: str | None, role: str | None) -> dict[str, float]:
     aid = (asset_id or "").lower()
     tset = {str(t).lower() for t in (tags or [])}
 
     def pick(max_f: float, break_f: float, max_t: float) -> dict[str, float]:
-        return {"max_force_n": float(max_f), "fragile_force_n": float(break_f),
-                "max_torque_nm": float(max_t)}
+        return {"max_force_n": float(max_f), "fragile_force_n": float(break_f), "max_torque_nm": float(max_t)}
 
-    if any(k in aid for k in ("glass", "phone", "smartphone", "vial", "mug", "ceramic",
-                              "bowl", "plate", "goblet", "screen")) or "fragile" in tset \
-            or "glass" in tset:
+    if (
+        any(
+            k in aid
+            for k in ("glass", "phone", "smartphone", "vial", "mug", "ceramic", "bowl", "plate", "goblet", "screen")
+        )
+        or "fragile" in tset
+        or "glass" in tset
+    ):
         return pick(10.0, 15.0, 0.5)
     if any(k in aid for k in ("snap", "lid", "case", "enclosure", "clip")) or "snap-fit" in tset:
         return pick(22.0, 32.0, 1.2)
-    if any(k in aid for k in ("pcb", "board", "cpu", "ram", "ssd", "nvme", "m2", "chip",
-                              "motherboard", "card", "hdd", "psu")) or "electronics" in tset:
+    if (
+        any(
+            k in aid
+            for k in ("pcb", "board", "cpu", "ram", "ssd", "nvme", "m2", "chip", "motherboard", "card", "hdd", "psu")
+        )
+        or "electronics" in tset
+    ):
         return pick(25.0, 36.0, 1.5)
-    if any(k in aid for k in ("usb", "charger", "plug", "jack", "connector", "cable",
-                              "hub", "headphone", "audio", "barrel", "rj45", "ethernet",
-                              "keystone", "terminal", "screw", "standoff")) \
-            or tset & {"connector", "plug", "usb", "audio", "precision"}:
+    if any(
+        k in aid
+        for k in (
+            "usb",
+            "charger",
+            "plug",
+            "jack",
+            "connector",
+            "cable",
+            "hub",
+            "headphone",
+            "audio",
+            "barrel",
+            "rj45",
+            "ethernet",
+            "keystone",
+            "terminal",
+            "screw",
+            "standoff",
+        )
+    ) or tset & {"connector", "plug", "usb", "audio", "precision"}:
         return pick(30.0, 42.0, 2.5)
     if any(k in aid for k in ("button", "switch", "breaker", "relay")) or "button" in tset:
         return pick(25.0, 38.0, 3.0)
@@ -42,8 +68,9 @@ def _limits_for_asset(asset_id: str, tags: list[str], category: str | None,
         return pick(28.0, 42.0, 1.5)
     if category == "fixture" or role == "fixture":
         return pick(80.0, 120.0, 8.0)
-    if "mechanical" in tset or any(k in aid for k in ("flange", "valve", "pipe", "gear",
-                                                      "bearing", "shaft", "bracket", "clamp", "vise")):
+    if "mechanical" in tset or any(
+        k in aid for k in ("flange", "valve", "pipe", "gear", "bearing", "shaft", "bracket", "clamp", "vise")
+    ):
         return pick(60.0, 90.0, 8.0)
     if "soft" in tset or "cloth" in aid or "towel" in aid or "pillow" in aid:
         return pick(20.0, 30.0, 1.0)

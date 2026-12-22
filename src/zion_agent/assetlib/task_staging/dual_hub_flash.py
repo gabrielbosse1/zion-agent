@@ -1,4 +1,5 @@
 """Alias staging module for harness task id ``dual_hub_flash``."""
+
 from __future__ import annotations
 
 from typing import Any

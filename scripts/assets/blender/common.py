@@ -19,18 +19,19 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-
 # ---------------------------------------------------------------------------
 # Scene / object utilities
 # ---------------------------------------------------------------------------
+
 
 def reset_scene() -> None:
     """Start from a completely empty Blender scene (no default cube/light)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def get_material(name: str, color=(0.8, 0.8, 0.8), roughness: float = 0.5,
-                 metallic: float = 0.0, image_path: str | None = None):
+def get_material(
+    name: str, color=(0.8, 0.8, 0.8), roughness: float = 0.5, metallic: float = 0.0, image_path: str | None = None
+):
     """Create (or fetch) a Principled BSDF material for Blender preview/export."""
     mat = bpy.data.materials.get(name)
     if mat is not None:
@@ -91,9 +92,15 @@ def add_bevel(obj, width: float, segments: int = 2, angle_deg: float = 35.0):
     return obj
 
 
-def make_box(name: str, size: Sequence[float], location: Sequence[float] = (0, 0, 0),
-             rotation: Sequence[float] = (0, 0, 0), bevel: float = 0.0,
-             segments: int = 2, material=None):
+def make_box(
+    name: str,
+    size: Sequence[float],
+    location: Sequence[float] = (0, 0, 0),
+    rotation: Sequence[float] = (0, 0, 0),
+    bevel: float = 0.0,
+    segments: int = 2,
+    material=None,
+):
     """Axis-aligned (optionally rotated) box centred at ``location``."""
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=location, rotation=rotation)
     obj = bpy.context.active_object
@@ -106,21 +113,35 @@ def make_box(name: str, size: Sequence[float], location: Sequence[float] = (0, 0
     return obj
 
 
-def make_cylinder(name: str, radius: float, depth: float,
-                  location: Sequence[float] = (0, 0, 0),
-                  rotation: Sequence[float] = (0, 0, 0), vertices: int = 48,
-                  bevel: float = 0.0, segments: int = 2, material=None,
-                  radius_top: float | None = None):
+def make_cylinder(
+    name: str,
+    radius: float,
+    depth: float,
+    location: Sequence[float] = (0, 0, 0),
+    rotation: Sequence[float] = (0, 0, 0),
+    vertices: int = 48,
+    bevel: float = 0.0,
+    segments: int = 2,
+    material=None,
+    radius_top: float | None = None,
+):
     """Cylinder (or tapered cone when ``radius_top`` is given) along local Z."""
     if radius_top is None:
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=vertices, radius=radius, depth=depth,
-            location=location, rotation=rotation,
+            vertices=vertices,
+            radius=radius,
+            depth=depth,
+            location=location,
+            rotation=rotation,
         )
     else:
         bpy.ops.mesh.primitive_cone_add(
-            vertices=vertices, radius1=radius, radius2=radius_top, depth=depth,
-            location=location, rotation=rotation,
+            vertices=vertices,
+            radius1=radius,
+            radius2=radius_top,
+            depth=depth,
+            location=location,
+            rotation=rotation,
         )
     obj = bpy.context.active_object
     obj.name = name
@@ -131,10 +152,12 @@ def make_cylinder(name: str, radius: float, depth: float,
     return obj
 
 
-def make_sphere(name: str, radius: float, location=(0, 0, 0), segments: int = 24,
-                rings: int = 16, material=None):
+def make_sphere(name: str, radius: float, location=(0, 0, 0), segments: int = 24, rings: int = 16, material=None):
     bpy.ops.mesh.primitive_uv_sphere_add(
-        segments=segments, ring_count=rings, radius=radius, location=location,
+        segments=segments,
+        ring_count=rings,
+        radius=radius,
+        location=location,
     )
     obj = bpy.context.active_object
     obj.name = name
@@ -143,12 +166,23 @@ def make_sphere(name: str, radius: float, location=(0, 0, 0), segments: int = 24
     return obj
 
 
-def make_torus(name: str, major: float, minor: float, location=(0, 0, 0),
-               rotation=(0, 0, 0), major_segments: int = 40, minor_segments: int = 10,
-               material=None):
+def make_torus(
+    name: str,
+    major: float,
+    minor: float,
+    location=(0, 0, 0),
+    rotation=(0, 0, 0),
+    major_segments: int = 40,
+    minor_segments: int = 10,
+    material=None,
+):
     bpy.ops.mesh.primitive_torus_add(
-        major_radius=major, minor_radius=minor, major_segments=major_segments,
-        minor_segments=minor_segments, location=location, rotation=rotation,
+        major_radius=major,
+        minor_radius=minor,
+        major_segments=major_segments,
+        minor_segments=minor_segments,
+        location=location,
+        rotation=rotation,
     )
     obj = bpy.context.active_object
     obj.name = name
@@ -161,8 +195,10 @@ def make_torus(name: str, major: float, minor: float, location=(0, 0, 0),
 # Rounded / custom outline solids
 # ---------------------------------------------------------------------------
 
-def rounded_rect_outline(length: float, width: float, radius: float,
-                         corner_segments: int = 8) -> list[tuple[float, float]]:
+
+def rounded_rect_outline(
+    length: float, width: float, radius: float, corner_segments: int = 8
+) -> list[tuple[float, float]]:
     """CCW outline of a rounded rectangle centred on the origin."""
     hx, hy = length / 2.0, width / 2.0
     r = max(0.0, min(radius, hx - 1e-5, hy - 1e-5))
@@ -182,9 +218,16 @@ def rounded_rect_outline(length: float, width: float, radius: float,
     return pts
 
 
-def make_prism(name: str, outline: Sequence[Sequence[float]], height: float,
-               z0: float = 0.0, location: Sequence[float] = (0, 0, 0),
-               bevel: float = 0.0, segments: int = 2, material=None):
+def make_prism(
+    name: str,
+    outline: Sequence[Sequence[float]],
+    height: float,
+    z0: float = 0.0,
+    location: Sequence[float] = (0, 0, 0),
+    bevel: float = 0.0,
+    segments: int = 2,
+    material=None,
+):
     """Extrude a closed 2D outline (CCW) from ``z0`` to ``z0 + height``."""
     mesh = bpy.data.meshes.new(name + "_mesh")
     bm = bmesh.new()
@@ -213,10 +256,18 @@ def make_prism(name: str, outline: Sequence[Sequence[float]], height: float,
     return obj
 
 
-def make_plate(name: str, length: float, width: float, height: float,
-               corner_radius: float = 0.0, center_z: float | None = None,
-               location=(0, 0, 0), bevel: float = 0.0, corner_segments: int = 8,
-               material=None):
+def make_plate(
+    name: str,
+    length: float,
+    width: float,
+    height: float,
+    corner_radius: float = 0.0,
+    center_z: float | None = None,
+    location=(0, 0, 0),
+    bevel: float = 0.0,
+    corner_segments: int = 8,
+    material=None,
+):
     """Rounded rectangular plate centred at ``location``.
 
     If ``center_z`` is given the plate spans ``center_z ± height/2`` in local Z;
@@ -225,21 +276,35 @@ def make_plate(name: str, length: float, width: float, height: float,
     outline = rounded_rect_outline(length, width, corner_radius, corner_segments)
     0.0 if center_z is None else center_z - height / 2.0
     (location[0], location[1], location[2] + (center_z or 0.0))
-    obj = make_prism(name, outline, height, z0=0.0 if center_z is None else center_z - height / 2.0,
-                     location=(location[0], location[1], location[2]),
-                     bevel=bevel, material=material)
+    obj = make_prism(
+        name,
+        outline,
+        height,
+        z0=0.0 if center_z is None else center_z - height / 2.0,
+        location=(location[0], location[1], location[2]),
+        bevel=bevel,
+        material=material,
+    )
     # make_prism uses z0 relative to object location; shift logic above keeps it simple
     return obj
 
 
 def make_ellipse_outline(rx: float, ry: float, segments: int = 48) -> list[tuple[float, float]]:
-    return [(rx * math.cos(2 * math.pi * i / segments),
-             ry * math.sin(2 * math.pi * i / segments)) for i in range(segments)]
+    return [
+        (rx * math.cos(2 * math.pi * i / segments), ry * math.sin(2 * math.pi * i / segments)) for i in range(segments)
+    ]
 
 
-def make_ring_prism(name: str, outer: Sequence[Sequence[float]], inner: Sequence[Sequence[float]],
-                    height: float, z0: float = 0.0, location=(0, 0, 0),
-                    bevel: float = 0.0, material=None):
+def make_ring_prism(
+    name: str,
+    outer: Sequence[Sequence[float]],
+    inner: Sequence[Sequence[float]],
+    height: float,
+    z0: float = 0.0,
+    location=(0, 0, 0),
+    bevel: float = 0.0,
+    material=None,
+):
     """Extruded closed ring (outer and inner outlines of equal vertex count)."""
     assert len(outer) == len(inner)
     mesh = bpy.data.meshes.new(name + "_mesh")
@@ -251,10 +316,10 @@ def make_ring_prism(name: str, outer: Sequence[Sequence[float]], inner: Sequence
     it = [bm.verts.new((float(x), float(y), float(z0 + height))) for x, y in inner]
     for i in range(n):
         j = (i + 1) % n
-        bm.faces.new((ob[i], ob[j], ot[j], ot[i]))      # outer wall
-        bm.faces.new((ib[j], ib[i], it[i], it[j]))      # inner wall
-        bm.faces.new((ot[i], ot[j], it[j], it[i]))      # top rim
-        bm.faces.new((ob[j], ob[i], ib[i], ib[j]))      # bottom rim
+        bm.faces.new((ob[i], ob[j], ot[j], ot[i]))  # outer wall
+        bm.faces.new((ib[j], ib[i], it[i], it[j]))  # inner wall
+        bm.faces.new((ot[i], ot[j], it[j], it[i]))  # top rim
+        bm.faces.new((ob[j], ob[i], ib[i], ib[j]))  # bottom rim
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.to_mesh(mesh)
     bm.free()
@@ -270,9 +335,16 @@ def make_ring_prism(name: str, outer: Sequence[Sequence[float]], inner: Sequence
     return obj
 
 
-def make_curve_tube(name: str, points: Sequence[Sequence[float]], radius: float,
-                    bevel_resolution: int = 3, resolution_u: int = 12,
-                    cyclic: bool = False, material=None, fill_caps: bool = True):
+def make_curve_tube(
+    name: str,
+    points: Sequence[Sequence[float]],
+    radius: float,
+    bevel_resolution: int = 3,
+    resolution_u: int = 12,
+    cyclic: bool = False,
+    material=None,
+    fill_caps: bool = True,
+):
     """Sweep a circular profile of ``radius`` along a 3D polyline using a curve."""
     curve = bpy.data.curves.new(name + "_curve", "CURVE")
     curve.dimensions = "3D"
@@ -377,6 +449,7 @@ def bake_world(obj) -> None:
 # UV projection
 # ---------------------------------------------------------------------------
 
+
 def uv_box_project(obj, scale: float = 1.0) -> None:
     """World-aligned box projection: UV = local metres * ``scale``."""
     mesh = obj.data
@@ -405,15 +478,19 @@ def uv_planar_01(obj, axes: str = "xy") -> None:
     uv_layer = mesh.uv_layers.active.data
     coords = [v.co for v in mesh.vertices]
     if axes == "xy":
-        a = [c.x for c in coords]; b = [c.y for c in coords]
+        a = [c.x for c in coords]
+        b = [c.y for c in coords]
     elif axes == "xz":
-        a = [c.x for c in coords]; b = [c.z for c in coords]
+        a = [c.x for c in coords]
+        b = [c.z for c in coords]
     elif axes == "yz":
-        a = [c.y for c in coords]; b = [c.z for c in coords]
+        a = [c.y for c in coords]
+        b = [c.z for c in coords]
     else:
         raise ValueError(axes)
     amin, amax, bmin, bmax = min(a), max(a), min(b), max(b)
-    da = max(amax - amin, 1e-9); db = max(bmax - bmin, 1e-9)
+    da = max(amax - amin, 1e-9)
+    db = max(bmax - bmin, 1e-9)
     for poly in mesh.polygons:
         for li in poly.loop_indices:
             c = mesh.vertices[mesh.loops[li].vertex_index].co
@@ -430,7 +507,8 @@ def uv_cylindrical(obj, around: str = "z", v_axis: str = "z") -> None:
     uv_layer = mesh.uv_layers.active.data
     coords = [v.co for v in mesh.vertices]
     if around == "z":
-        zs = [c.z for c in coords]; zmin, zmax = min(zs), max(zs)
+        zs = [c.z for c in coords]
+        zmin, zmax = min(zs), max(zs)
         dz = max(zmax - zmin, 1e-9)
     for poly in mesh.polygons:
         for li in poly.loop_indices:
@@ -443,7 +521,8 @@ def uv_cylindrical(obj, around: str = "z", v_axis: str = "z") -> None:
                 ang = math.atan2(c.z, c.x)
                 u = (ang + math.pi) / (2 * math.pi)
                 v = (c.y - min(cc.y for cc in coords)) / max(
-                    max(cc.y for cc in coords) - min(cc.y for cc in coords), 1e-9)
+                    max(cc.y for cc in coords) - min(cc.y for cc in coords), 1e-9
+                )
             uv_layer[li].uv = (u, v)
 
 
@@ -451,8 +530,8 @@ def uv_cylindrical(obj, around: str = "z", v_axis: str = "z") -> None:
 # Export / metadata
 # ---------------------------------------------------------------------------
 
-def export_part_obj(obj, path: str, uv_scale: float = 1.0,
-                    uv_mode: str = "box") -> dict:
+
+def export_part_obj(obj, path: str, uv_scale: float = 1.0, uv_mode: str = "box") -> dict:
     """Export one object as a triangulated OBJ in MuJoCo axes (Z-up)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if uv_mode == "box":

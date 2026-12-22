@@ -168,13 +168,27 @@ SKILL_TAXONOMY: dict[str, dict[str, Any]] = {
 }
 
 TOP_LEVEL_SKILLS = [
-    "object_identification", "localization", "segmentation_depth", "grasping",
-    "tool_manipulation", "cable_routing", "connector_insertion",
-    "electrical_manipulation", "computer_hardware_manipulation",
-    "precision_positioning", "mechanical_assembly", "deformable_manipulation",
-    "collision_avoidance", "multi_step_planning", "failure_recovery",
-    "reobservation_verification", "opening_closing", "pouring_scooping",
-    "sorting_organizing", "narrow_space_manipulation", "occlusion_handling",
+    "object_identification",
+    "localization",
+    "segmentation_depth",
+    "grasping",
+    "tool_manipulation",
+    "cable_routing",
+    "connector_insertion",
+    "electrical_manipulation",
+    "computer_hardware_manipulation",
+    "precision_positioning",
+    "mechanical_assembly",
+    "deformable_manipulation",
+    "collision_avoidance",
+    "multi_step_planning",
+    "failure_recovery",
+    "reobservation_verification",
+    "opening_closing",
+    "pouring_scooping",
+    "sorting_organizing",
+    "narrow_space_manipulation",
+    "occlusion_handling",
     "inspection_diagnosis",
 ]
 
@@ -229,7 +243,12 @@ ENV_TEMPLATES: dict[str, dict[str, Any]] = {
     "electronics_bench": {
         "label": "Electronics/ESD bench",
         "styles": ["lab_room", "small_office", "storage_room"],
-        "tables": ["proc_esd_electronics_bench", "proc_network_bench", "proc_lab_biology_bench", "ref_light_oak_work_table"],
+        "tables": [
+            "proc_esd_electronics_bench",
+            "proc_network_bench",
+            "proc_lab_biology_bench",
+            "ref_light_oak_work_table",
+        ],
         "room_floors": ["floor_tile", "floor_granite", "floor_carpet"],
         "lightings": ["lab_bright", "office_daylight", "overcast"],
         "default_fixtures": ["electronics_bench_mat"],
@@ -262,7 +281,12 @@ ENV_TEMPLATES: dict[str, dict[str, Any]] = {
     "workshop_bench": {
         "label": "Workshop bench",
         "styles": ["workshop_room", "storage_room", "lab_room"],
-        "tables": ["proc_workshop_heavy_bench", "proc_mech_assembly_bench", "proc_server_build_bench", "var_oak_sled_training_table"],
+        "tables": [
+            "proc_workshop_heavy_bench",
+            "proc_mech_assembly_bench",
+            "proc_server_build_bench",
+            "var_oak_sled_training_table",
+        ],
         "room_floors": ["floor_granite", "floor_wood", "floor_tile"],
         "lightings": ["lab_bright", "office_daylight", "dramatic_side", "overcast"],
         "default_fixtures": ["vise_bench"],
@@ -284,7 +308,12 @@ ENV_TEMPLATES: dict[str, dict[str, Any]] = {
     "household_table": {
         "label": "Household table",
         "styles": ["home_dining", "small_office", "wide_open_room"],
-        "tables": ["proc_household_dining_table", "var_oak_round_table", "proc_small_side_desk", "ref_light_oak_work_table"],
+        "tables": [
+            "proc_household_dining_table",
+            "var_oak_round_table",
+            "proc_small_side_desk",
+            "ref_light_oak_work_table",
+        ],
         "room_floors": ["floor_wood", "floor_plywood", "floor_tile"],
         "lightings": ["office_warm", "office_daylight", "evening_lamp"],
         "default_fixtures": [],
@@ -306,7 +335,12 @@ ENV_TEMPLATES: dict[str, dict[str, Any]] = {
     "sorting_station": {
         "label": "Sorting station",
         "styles": ["storage_room", "lab_room", "wide_open_room", "small_office"],
-        "tables": ["proc_packing_table", "proc_network_bench", "proc_mech_assembly_bench", "var_white_conference_small"],
+        "tables": [
+            "proc_packing_table",
+            "proc_network_bench",
+            "proc_mech_assembly_bench",
+            "var_white_conference_small",
+        ],
         "room_floors": ["floor_tile", "floor_wood", "floor_carpet"],
         "lightings": ["lab_bright", "office_daylight", "overcast"],
         "default_fixtures": ["tray_organizer", "storage_bin_small"],
@@ -395,10 +429,22 @@ DOMAIN_LABELS = {
 STYLE_ALIAS = {"workshop_room": "lab_room"}
 
 TASK_REQUIRED_KEYS = (
-    "task_id", "title", "domain", "objective", "environment_template",
-    "required_assets", "initial_state", "success_criteria", "variations",
-    "perception_prompts", "verification", "skills", "difficulty",
-    "estimated_steps", "safety_notes", "tags",
+    "task_id",
+    "title",
+    "domain",
+    "objective",
+    "environment_template",
+    "required_assets",
+    "initial_state",
+    "success_criteria",
+    "variations",
+    "perception_prompts",
+    "verification",
+    "skills",
+    "difficulty",
+    "estimated_steps",
+    "safety_notes",
+    "tags",
 )
 
 
@@ -474,8 +520,10 @@ def normalize_task(raw: dict[str, Any], source_file: str = "") -> dict[str, Any]
             cleaned[str(arm)] = [str(a) for a in aids]
         out["dual_arm_assignments"] = cleaned
     if robot_count == 2:
-        out.setdefault("dual_roles", {"left": "stabilize/hold the assembly",
-                                      "right": "align and insert/manipulate the mating part"})
+        out.setdefault(
+            "dual_roles",
+            {"left": "stabilize/hold the assembly", "right": "align and insert/manipulate the mating part"},
+        )
     out["schema"] = TASK_SCHEMA_VERSION
     out["generator_version"] = GENERATOR_VERSION
     out["source_file"] = source_file
@@ -537,7 +585,11 @@ def task_fixture_assets(task: dict[str, Any]) -> list[str]:
         e = entries.get(aid)
         if e is None:
             continue
-        if aid in (task.get("fixtures") or []) or e.data.get("manipulable") is False or e.data.get("category") == "fixture":
+        if (
+            aid in (task.get("fixtures") or [])
+            or e.data.get("manipulable") is False
+            or e.data.get("category") == "fixture"
+        ):
             if aid not in out:
                 out.append(aid)
     return out
@@ -569,9 +621,11 @@ def coverage_matrix(tasks: list[dict[str, Any]]) -> dict[str, Any]:
     for sid, meta in SKILL_TAXONOMY.items():
         task_ids = [t["task_id"] for t in tasks if sid in t["skills"]]
         by_skill[sid] = {
-            "name": meta["name"], "group": meta["group"],
+            "name": meta["name"],
+            "group": meta["group"],
             "top_level": sid in TOP_LEVEL_SKILLS,
-            "task_count": len(task_ids), "tasks": task_ids,
+            "task_count": len(task_ids),
+            "tasks": task_ids,
             "description": meta["description"],
         }
     by_domain: dict[str, int] = {}
@@ -604,8 +658,7 @@ def coverage_matrix(tasks: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def perception_config(task: dict[str, Any], cameras: list[dict[str, Any]],
-                      scene_id: str) -> dict[str, Any]:
+def perception_config(task: dict[str, Any], cameras: list[dict[str, Any]], scene_id: str) -> dict[str, Any]:
     """Return a prepared (not executed) SAM 3.1 + depth perception config."""
     cam_entries = []
     for cam in cameras:
@@ -614,13 +667,23 @@ def perception_config(task: dict[str, Any], cameras: list[dict[str, Any]],
         fovy = float(cam.get("fovy_deg", 55.0))
         fy = h / (2.0 * math.tan(math.radians(fovy) / 2.0))
         fx = fy  # square pixels
-        cam_entries.append({
-            "name": cam["name"], "role": cam.get("role"),
-            "width": w, "height": h, "fovy_deg": fovy,
-            "intrinsics": {"fx": round(fx, 4), "fy": round(fy, 4),
-                           "cx": round(w / 2.0, 4), "cy": round(h / 2.0, 4)},
-            "pos": cam.get("pos"), "target": cam.get("target"),
-        })
+        cam_entries.append(
+            {
+                "name": cam["name"],
+                "role": cam.get("role"),
+                "width": w,
+                "height": h,
+                "fovy_deg": fovy,
+                "intrinsics": {
+                    "fx": round(fx, 4),
+                    "fy": round(fy, 4),
+                    "cx": round(w / 2.0, 4),
+                    "cy": round(h / 2.0, 4),
+                },
+                "pos": cam.get("pos"),
+                "target": cam.get("target"),
+            }
+        )
     return {
         "schema": "zion_agent.perception_config.v1",
         "scene_id": scene_id,
@@ -629,11 +692,14 @@ def perception_config(task: dict[str, Any], cameras: list[dict[str, Any]],
         "model_id": "sam3.1",
         "segmentation": {
             "prompts": list(task.get("perception_prompts") or []),
-            "return_masks": True, "return_world_positions": True,
-            "mask_format": "rle", "min_score": 0.35,
+            "return_masks": True,
+            "return_world_positions": True,
+            "mask_format": "rle",
+            "min_score": 0.35,
         },
         "depth": {
-            "enabled": True, "units": "metres",
+            "enabled": True,
+            "units": "metres",
             "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
             "range_m": [0.05, 6.0],
         },
@@ -654,4 +720,4 @@ def perception_config(task: dict[str, Any], cameras: list[dict[str, Any]],
     }
 
 
-import math  # noqa: E402  (used by perception_config; kept late to keep module light)
+import math

@@ -135,8 +135,12 @@ class MainWindow(QMainWindow):
         self.data_view = DataView(app, self.runner)
         self.testing_view = TestingView(app, self.runner)
         self.views = {
-            "Agent": self.agent_view, "Live Sim": self.live_view, "Environment": self.environment_view,
-            "Usage": self.usage_view, "Configuration": self.config_view, "Data": self.data_view,
+            "Agent": self.agent_view,
+            "Live Sim": self.live_view,
+            "Environment": self.environment_view,
+            "Usage": self.usage_view,
+            "Configuration": self.config_view,
+            "Data": self.data_view,
             "Testing": self.testing_view,
         }
         for name in _PAGES:
@@ -305,7 +309,7 @@ class MainWindow(QMainWindow):
             count = len(arms)
             online = sum(1 for a in arms if a.get("connected"))
             if kind.startswith("multi_"):
-                base_kind = kind[len("multi_"):]
+                base_kind = kind[len("multi_") :]
                 if base_kind == "hardware":
                     if connected:
                         label = f"Connected Robot (USB) · {count} robots"
@@ -365,10 +369,15 @@ class MainWindow(QMainWindow):
         robot = self.app.robot
         arms = self.app.list_arms() if hasattr(self.app, "list_arms") else []
         if len(arms) > 1:
-            rname = (f"{len(arms)}-robot system " + ", ".join(
-                f"{a.get('arm_id')}:{'connected' if a.get('connected') else 'offline'}" for a in arms))
+            rname = f"{len(arms)}-robot system " + ", ".join(
+                f"{a.get('arm_id')}:{'connected' if a.get('connected') else 'offline'}" for a in arms
+            )
         else:
-            rname = f"{robot.name} ({'connected' if robot.is_connected else 'disconnected'})" if robot is not None else "no robot"
+            rname = (
+                f"{robot.name} ({'connected' if robot.is_connected else 'disconnected'})"
+                if robot is not None
+                else "no robot"
+            )
         return (
             f"Session {self.app.session_id} · {rname} · mode {self.app.config.mode} · "
             f"events {self.app.events.published_count} · no LLM required (Stage 1)"
@@ -427,13 +436,21 @@ class MainWindow(QMainWindow):
                 err = result.get("error") or "unknown error"
                 self.statusBar().showMessage(f"Robot {robot_id} could not be connected: {err}")
                 QMessageBox.warning(
-                    self, "Robot selection",
+                    self,
+                    "Robot selection",
                     f"Could not connect to {robot_id}:\n\n{err}\n\nThe harness stays usable; other tools and views still work. "
-                    "See Source setup / Configuration for hardware/camera settings."
+                    "See Source setup / Configuration for hardware/camera settings.",
                 )
 
-        self.runner.submit(lambda: self.app.select_robot(robot_id), done,
-                           lambda msg: (setattr(self, "_robot_switch_in_progress", False), self.robot_combo.setEnabled(True), self.statusBar().showMessage(f"Robot switch error: {msg}")))
+        self.runner.submit(
+            lambda: self.app.select_robot(robot_id),
+            done,
+            lambda msg: (
+                setattr(self, "_robot_switch_in_progress", False),
+                self.robot_combo.setEnabled(True),
+                self.statusBar().showMessage(f"Robot switch error: {msg}"),
+            ),
+        )
 
     def _on_mode_selected(self, index: int) -> None:
         mode = self.mode_combo.itemText(index)
@@ -453,7 +470,11 @@ class MainWindow(QMainWindow):
             self.config_view.load_from_config()
             self.statusBar().showMessage(self._status_text() + f" · preset: {self.app.config.preset.description[:80]}")
 
-        self.runner.submit(lambda: self.app.set_mode(mode), done, lambda msg: self.statusBar().showMessage(f"Mode switch failed: {msg}"))
+        self.runner.submit(
+            lambda: self.app.set_mode(mode),
+            done,
+            lambda msg: self.statusBar().showMessage(f"Mode switch failed: {msg}"),
+        )
 
     # ------------------------------------------------------------------ #
     # Event handling (UI thread)
@@ -476,7 +497,14 @@ class MainWindow(QMainWindow):
                 self.agent_view.refresh_objective()
             except Exception:  # pragma: no cover
                 pass
-        elif kind in ("vla.finished", "vla.failed", "vla.timed_out", "vla.cancelled", "vla.backend_changed", "vla.started"):
+        elif kind in (
+            "vla.finished",
+            "vla.failed",
+            "vla.timed_out",
+            "vla.cancelled",
+            "vla.backend_changed",
+            "vla.started",
+        ):
             try:
                 self.environment_view.refresh_wam_status()
             except Exception:  # pragma: no cover
@@ -486,8 +514,14 @@ class MainWindow(QMainWindow):
                 self.environment_view.refresh_perception_status()
             except Exception:  # pragma: no cover
                 pass
-        elif kind in ("app.config_changed", "robot.connected", "robot.disconnected", "robot.error",
-                      "simulation.changed", "app.source_setup_saved"):
+        elif kind in (
+            "app.config_changed",
+            "robot.connected",
+            "robot.disconnected",
+            "robot.error",
+            "simulation.changed",
+            "app.source_setup_saved",
+        ):
             self.statusBar().showMessage(self._status_text())
             self._populate_robots()
             self._refresh_connection_pill()
@@ -528,7 +562,7 @@ class MainWindow(QMainWindow):
     # Shutdown
     # ------------------------------------------------------------------ #
 
-    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+    def closeEvent(self, event: QCloseEvent) -> None:
         try:
             self._mem_timer.stop()
             self._usage_timer.stop()

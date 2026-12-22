@@ -73,8 +73,11 @@ class DataView(QWidget):
         self.episodes_table.setMinimumHeight(130)
         tl.addWidget(self.episodes_table)
         erow = QHBoxLayout()
-        for text, slot in (("Refresh", self.refresh_episodes), ("Delete selected", self.delete_selected_episode),
-                           ("Export all (LeRobot-style + derived datasets)", self.export_all)):
+        for text, slot in (
+            ("Refresh", self.refresh_episodes),
+            ("Delete selected", self.delete_selected_episode),
+            ("Export all (LeRobot-style + derived datasets)", self.export_all),
+        ):
             b = QPushButton(text)
             if text.startswith("Export"):
                 b.setObjectName("primary")
@@ -150,8 +153,16 @@ class DataView(QWidget):
             dur = (ep.get("ended_at") or 0) - ep.get("started_at", 0) if ep.get("ended_at") else 0
             ver = ep.get("verification") or {}
             verified = ("yes" if ver.get("verified") else "no") if ver else "-"
-            values = [ep["id"], ep.get("objective", ""), ep.get("status", ""), fmt_ts(ep.get("started_at")),
-                      fmt_duration(dur) if dur else "-", str(ep.get("event_count", 0)), str(ep.get("frame_count", 0)), verified]
+            values = [
+                ep["id"],
+                ep.get("objective", ""),
+                ep.get("status", ""),
+                fmt_ts(ep.get("started_at")),
+                fmt_duration(dur) if dur else "-",
+                str(ep.get("event_count", 0)),
+                str(ep.get("frame_count", 0)),
+                verified,
+            ]
             for c, v in enumerate(values):
                 item = QTableWidgetItem(str(v))
                 if c == 0:
@@ -164,7 +175,9 @@ class DataView(QWidget):
                 f"{'ON' if self.app.config.recording.record_depth else 'OFF'} (mode preset: {self.app.config.mode})."
             )
         else:
-            self.recording_label.setText("Not recording. Start an episode to capture frames, depth, robot states and events.")
+            self.recording_label.setText(
+                "Not recording. Start an episode to capture frames, depth, robot states and events."
+            )
 
     def start_recording(self) -> None:
         objective = self.record_edit.text().strip() or None
@@ -198,7 +211,10 @@ class DataView(QWidget):
         if not eid:
             self.export_label.setText("Select an episode row first.")
             return
-        if QMessageBox.question(self, "Delete episode", f"Delete episode {eid} and its frames?") != QMessageBox.StandardButton.Yes:
+        if (
+            QMessageBox.question(self, "Delete episode", f"Delete episode {eid} and its frames?")
+            != QMessageBox.StandardButton.Yes
+        ):
             return
         try:
             self.app.recorder.delete_episode(eid)
@@ -233,7 +249,9 @@ class DataView(QWidget):
         prefix = self.kind_filter.text().strip() or None
         search = self.search_edit.text().strip() or None
         try:
-            rows = self.app.event_store.query(kind_prefix=prefix, search=search, limit=int(self.limit_spin.value()), ascending=False)
+            rows = self.app.event_store.query(
+                kind_prefix=prefix, search=search, limit=int(self.limit_spin.value()), ascending=False
+            )
         except Exception as exc:
             self.event_detail.setPlainText(f"Event query failed: {exc}")
             return
@@ -245,7 +263,9 @@ class DataView(QWidget):
             for c, v in enumerate(vals):
                 self.events_table.setItem(r, c, QTableWidgetItem(v))
         self.events_table.resizeColumnToContents(4)
-        self.event_detail.setPlainText(f"{len(rows)} event(s) loaded (newest first). Select a row for the full payload.")
+        self.event_detail.setPlainText(
+            f"{len(rows)} event(s) loaded (newest first). Select a row for the full payload."
+        )
 
     def _show_selected_event(self) -> None:
         rows = self.events_table.selectionModel().selectedRows()

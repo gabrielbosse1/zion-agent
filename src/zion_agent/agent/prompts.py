@@ -19,8 +19,9 @@ from .prompt_files import load_prompt
 SYSTEM_PROMPT = load_prompt("agent").text
 
 
-def build_system_prompt(context_text: str = "", *, max_context_chars: int = 12000,
-                        robot_capabilities_summary: str = "") -> str:
+def build_system_prompt(
+    context_text: str = "", *, max_context_chars: int = 12000, robot_capabilities_summary: str = ""
+) -> str:
     """Return the system prompt followed by live robot info and compacted task context.
 
     Args:

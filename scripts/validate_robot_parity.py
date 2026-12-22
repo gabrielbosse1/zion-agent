@@ -46,9 +46,9 @@ def _normalize(obj: Any) -> Any:
 
 def check_parity() -> dict[str, Any]:
     from zion_agent.config import AppConfig
-    from zion_agent.robots.registry import RobotRegistry
     from zion_agent.robots.rebot_b601 import ReBotB601Config, ReBotB601RSAdapter
     from zion_agent.robots.rebot_b601_config import parity_report
+    from zion_agent.robots.registry import RobotRegistry
     from zion_agent.sim.models import ROBOT_MODELS
 
     static = parity_report()
@@ -71,8 +71,8 @@ def check_parity() -> dict[str, Any]:
     sim_caps: dict[str, Any] = {}
     engine_loaded = False
     try:
-        from zion_agent.sim.engine import MuJoCoEngine
         from zion_agent.robots.simulation import SimRobot
+        from zion_agent.sim.engine import MuJoCoEngine
 
         AppConfig()
         engine = MuJoCoEngine("pick_place", width=160, height=120)
@@ -88,10 +88,22 @@ def check_parity() -> dict[str, Any]:
         problems.append(f"simulation parity check could not load MuJoCo: {type(exc).__name__}: {exc}")
 
     if engine_loaded:
-        for key in ("model", "model_label", "manufacturer", "joints", "arm_joints",
-                    "dof", "arm_dof", "joint_frame", "lerobot_config",
-                    "home_pose_deg", "ready_pose_deg", "calibration", "workspace",
-                    "approximation"):
+        for key in (
+            "model",
+            "model_label",
+            "manufacturer",
+            "joints",
+            "arm_joints",
+            "dof",
+            "arm_dof",
+            "joint_frame",
+            "lerobot_config",
+            "home_pose_deg",
+            "ready_pose_deg",
+            "calibration",
+            "workspace",
+            "approximation",
+        ):
             if _normalize(sim_info.get(key)) != _normalize(hw_info.get(key)):
                 problems.append(f"sim/hardware get_info mismatch for {key!r}")
         if sim_limits != hw_limits:
@@ -114,9 +126,7 @@ def check_parity() -> dict[str, Any]:
         problems.append("registry parity report not ok")
     discover = RobotRegistry.discover(AppConfig())
     by_id = {d.robot_id: d for d in discover}
-    for removed_id in ("sim://so101_approx/pick_place",
-                       "hardware://lerobot/so101",
-                       "mock://rebot_b601_rs"):
+    for removed_id in ("sim://so101_approx/pick_place", "hardware://lerobot/so101", "mock://rebot_b601_rs"):
         d = by_id.get(removed_id)
         if d is None:
             problems.append(f"removed robot id {removed_id} missing from discovery status")
@@ -141,8 +151,7 @@ def check_parity() -> dict[str, Any]:
     try:
         arms_parity = verify_robots_parity(include_simulation=True)
     except Exception as exc:  # pragma: no cover
-        arms_parity = {"ok": False, "problems": [f"{type(exc).__name__}: {exc}"],
-                       "arms": [], "quarantined": []}
+        arms_parity = {"ok": False, "problems": [f"{type(exc).__name__}: {exc}"], "arms": [], "quarantined": []}
     if not arms_parity.get("ok"):
         problems.extend(f"arms_parity: {p}" for p in arms_parity.get("problems", [])[:8])
     if arms_parity.get("quarantined"):
@@ -157,10 +166,14 @@ def check_parity() -> dict[str, Any]:
         "removed": registry.get("removed", []),
         "sim_loaded": engine_loaded,
         "static": static,
-        "hardware": {"limits_deg": hw_limits, "lerobot_config": lc_hw,
-                     "calibration": hw_info.get("calibration")},
-        "simulation": {"limits_deg": sim_limits, "lerobot_config": sim_info.get("lerobot_config"),
-                       "calibration": sim_info.get("calibration")} if engine_loaded else None,
+        "hardware": {"limits_deg": hw_limits, "lerobot_config": lc_hw, "calibration": hw_info.get("calibration")},
+        "simulation": {
+            "limits_deg": sim_limits,
+            "lerobot_config": sim_info.get("lerobot_config"),
+            "calibration": sim_info.get("calibration"),
+        }
+        if engine_loaded
+        else None,
     }
 
 
@@ -174,13 +187,18 @@ def main() -> int:
         p = Path(args.out)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text + "\n", encoding="utf-8")
-    print(json.dumps({
-        "ok": report["ok"],
-        "problems": report["problems"],
-        "supported": [s["model"] for s in report["supported"]],
-        "removed_count": len(report["removed"]),
-        "sim_loaded": report["sim_loaded"],
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "ok": report["ok"],
+                "problems": report["problems"],
+                "supported": [s["model"] for s in report["supported"]],
+                "removed_count": len(report["removed"]),
+                "sim_loaded": report["sim_loaded"],
+            },
+            indent=2,
+        )
+    )
     return 0 if report["ok"] else 1
 
 

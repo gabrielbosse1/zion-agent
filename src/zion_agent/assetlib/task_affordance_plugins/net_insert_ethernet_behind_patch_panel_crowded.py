@@ -1,4 +1,5 @@
 """Loader for the upgrade_net_patch collider tweak on the source task scene."""
+
 from __future__ import annotations
 
 import importlib.util

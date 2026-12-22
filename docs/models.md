@@ -28,7 +28,7 @@ is 3.50 GB (fp32) and gated on Hugging Face (manual approval, SAM License). No
 Hugging Face Transformers integration exists in the official repo, but transformers ≥ 5 ships
 `Sam3Model`/`Sam3Processor`; the ungated re-quantisation `unsloth/sam3.1` provides the same
 weights in BF16 (`model.safetensors`, 1.68 GB) plus INT8/FP8 variants. We downloaded the BF16
-transformers-format checkpoint into `models/sam3.1-bf16` (1.6 GB, git-ignored) and installed
+transformers-format checkpoint into `models/sam3.1` (1.6 GB, git-ignored) and installed
 torch/torchvision CPU 2.16/0.29, transformers 5.27.1 in the separate AI environment `.venv-ai`.
 
 **Local CPU measurements on the target machine** (i5-1235U, 2 P-cores + 8 E-cores, AVX2 only,
@@ -110,7 +110,7 @@ If local inference is not desired, run on a GPU host:
 # on the GPU machine (CUDA torch):
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install "transformers>=5.0" safetensors huggingface_hub pillow numpy
-python scripts/sam_server.py --model-dir /path/to/sam3.1-bf16 --host 0.0.0.0 --port 8765 --preload --token SECRET
+python scripts/sam_server.py --model-dir /path/to/sam3.1 --host 0.0.0.0 --port 8765 --preload --token SECRET
 # in Zion Agent Configuration: provider = remote, Remote URL = http://gpu-host:8765
 ```
 

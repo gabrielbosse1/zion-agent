@@ -43,24 +43,73 @@ logger = logging.getLogger(__name__)
 
 # Modules that may be imported inside sandboxed code (pure, no OS access).
 ALLOWED_IMPORTS = {
-    "math", "cmath", "statistics", "json", "itertools", "functools",
-    "collections", "random", "re", "time", "decimal", "fractions",
+    "math",
+    "cmath",
+    "statistics",
+    "json",
+    "itertools",
+    "functools",
+    "collections",
+    "random",
+    "re",
+    "time",
+    "decimal",
+    "fractions",
 }
 
 # Builtins that are explicitly forbidden (defence in depth in addition to the
 # restricted builtin dict in the worker).
 FORBIDDEN_NAMES = {
-    "eval", "exec", "compile", "open", "input", "breakpoint", "globals", "locals",
-    "vars", "dir", "getattr", "setattr", "delattr", "hasattr", "type", "object",
-    "super", "memoryview", "help", "exit", "quit", "license", "credits",
-    "__import__", "__builtins__", "__loader__", "__spec__", "__file__", "__name__",
+    "eval",
+    "exec",
+    "compile",
+    "open",
+    "input",
+    "breakpoint",
+    "globals",
+    "locals",
+    "vars",
+    "dir",
+    "getattr",
+    "setattr",
+    "delattr",
+    "hasattr",
+    "type",
+    "object",
+    "super",
+    "memoryview",
+    "help",
+    "exit",
+    "quit",
+    "license",
+    "credits",
+    "__import__",
+    "__builtins__",
+    "__loader__",
+    "__spec__",
+    "__file__",
+    "__name__",
 }
 
 # Attribute names that are always forbidden even if not dunder.
 FORBIDDEN_ATTRS = {
-    "gi_frame", "gi_code", "cr_frame", "cr_code", "ag_frame", "ag_code",
-    "f_globals", "f_locals", "f_builtins", "f_back", "f_code", "tb_frame",
-    "tb_next", "mro", "func_globals", "func_code", "co_code",
+    "gi_frame",
+    "gi_code",
+    "cr_frame",
+    "cr_code",
+    "ag_frame",
+    "ag_code",
+    "f_globals",
+    "f_locals",
+    "f_builtins",
+    "f_back",
+    "f_code",
+    "tb_frame",
+    "tb_next",
+    "mro",
+    "func_globals",
+    "func_code",
+    "co_code",
 }
 
 
@@ -130,8 +179,13 @@ def _execute_tool_with_deadline(
         try:
             box["result"] = registry.execute(name, args, ctx).to_dict()
         except Exception as exc:  # pragma: no cover - registry.execute never raises
-            box["result"] = {"ok": False, "tool": name, "data": {}, "error": {"code": "internal_error", "message": str(exc)},
-                             "duration_ms": 0.0}
+            box["result"] = {
+                "ok": False,
+                "tool": name,
+                "data": {},
+                "error": {"code": "internal_error", "message": str(exc)},
+                "duration_ms": 0.0,
+            }
 
     thread = threading.Thread(target=_target, name=f"sandbox-tool-{name}", daemon=True)
     thread.start()
@@ -151,7 +205,7 @@ def _execute_ask_with_deadline(
         try:
             answer = handler(question, schema, context)
             box["reply"] = {"ok": True, "answer": answer}
-        except Exception as exc:  # noqa: BLE001 - errors become structured sandbox replies
+        except Exception as exc:
             code = getattr(exc, "code", None) or "llm_error"
             message = getattr(exc, "message", None) or str(exc)
             box["reply"] = {"ok": False, "error": {"code": str(code), "message": str(message)}}
@@ -301,7 +355,8 @@ class PythonSandbox:
             validate_code_ast(code)
         except SandboxViolation as exc:
             return SandboxResult(
-                ok=False, error={"type": "SandboxViolation", "message": str(exc), "traceback": ""},
+                ok=False,
+                error={"type": "SandboxViolation", "message": str(exc), "traceback": ""},
                 duration_ms=round((time.perf_counter() - t0) * 1000, 2),
                 execution_environment=execution_environment,
             )
@@ -323,10 +378,15 @@ class PythonSandbox:
         robot_state_before = _safe_robot_state(robot)
         script_config_history: list[dict[str, Any]] = []
         try:
-            script_config_history.append({
-                "phase": "initial", "ts": time.time(),
-                "config": script_config.get(robot).summary() if robot is not None else script_config._current.summary(),
-            })
+            script_config_history.append(
+                {
+                    "phase": "initial",
+                    "ts": time.time(),
+                    "config": script_config.get(robot).summary()
+                    if robot is not None
+                    else script_config._current.summary(),
+                }
+            )
         except Exception:
             pass
 
@@ -366,7 +426,8 @@ class PythonSandbox:
         except OSError as exc:
             script_config.close()
             return SandboxResult(
-                ok=False, error={"type": "SandboxStartError", "message": str(exc), "traceback": ""},
+                ok=False,
+                error={"type": "SandboxStartError", "message": str(exc), "traceback": ""},
                 duration_ms=round((time.perf_counter() - t0) * 1000, 2),
             )
 
@@ -432,8 +493,14 @@ class PythonSandbox:
                     started_ex = time.time()
                     if name not in allowed:
                         result_payload = {
-                            "ok": False, "tool": name, "data": {},
-                            "error": {"code": "unknown_tool", "message": f"Tool {name!r} is not callable from Python.", "details": {}},
+                            "ok": False,
+                            "tool": name,
+                            "data": {},
+                            "error": {
+                                "code": "unknown_tool",
+                                "message": f"Tool {name!r} is not callable from Python.",
+                                "details": {},
+                            },
                             "duration_ms": 0.0,
                         }
                     else:
@@ -441,8 +508,9 @@ class PythonSandbox:
                         if ctx is not None:
                             from .tools.base import ToolContext
 
-                            origin_ctx = ToolContext(ctx.services, session_id=ctx.session_id, origin="python",
-                                                     script_config=script_config)
+                            origin_ctx = ToolContext(
+                                ctx.services, session_id=ctx.session_id, origin="python", script_config=script_config
+                            )
                         remaining = deadline - time.monotonic()
                         if remaining <= 0:
                             timed_out = True
@@ -452,16 +520,23 @@ class PythonSandbox:
                         )
                         if tool_timed_out:
                             result_payload = {
-                                "ok": False, "tool": name, "data": {},
+                                "ok": False,
+                                "tool": name,
+                                "data": {},
                                 "error": {"code": "timeout", "message": "Tool call exceeded the sandbox deadline."},
                                 "duration_ms": 0.0,
                             }
-                            tool_exchanges.append({
-                                "name": name, "arguments": args, "result": result_payload,
-                                "started_at": started_ex, "finished_at": time.time(),
-                                "script_config": _config_summary(script_config, robot),
-                                "robot_state": _safe_robot_state(robot),
-                            })
+                            tool_exchanges.append(
+                                {
+                                    "name": name,
+                                    "arguments": args,
+                                    "result": result_payload,
+                                    "started_at": started_ex,
+                                    "finished_at": time.time(),
+                                    "script_config": _config_summary(script_config, robot),
+                                    "robot_state": _safe_robot_state(robot),
+                                }
+                            )
                             timed_out = True
                             break
                     try:
@@ -469,19 +544,33 @@ class PythonSandbox:
                         if cfg_summary is not None:
                             prev = script_config_history[-1]["config"] if script_config_history else None
                             if prev != cfg_summary:
-                                script_config_history.append({
-                                    "phase": f"after_tool:{name}", "ts": time.time(), "config": cfg_summary,
-                                })
-                        tool_exchanges.append({
-                            "name": name, "arguments": args, "result": result_payload,
-                            "started_at": started_ex, "finished_at": time.time(),
-                            "script_config": cfg_summary,
-                            "robot_state": _safe_robot_state(robot),
-                        })
+                                script_config_history.append(
+                                    {
+                                        "phase": f"after_tool:{name}",
+                                        "ts": time.time(),
+                                        "config": cfg_summary,
+                                    }
+                                )
+                        tool_exchanges.append(
+                            {
+                                "name": name,
+                                "arguments": args,
+                                "result": result_payload,
+                                "started_at": started_ex,
+                                "finished_at": time.time(),
+                                "script_config": cfg_summary,
+                                "robot_state": _safe_robot_state(robot),
+                            }
+                        )
                     except Exception:  # pragma: no cover - inspection never breaks execution
                         pass
                     try:
-                        proc.stdin.write(json.dumps({"type": "tool_result", "id": msg.get("id"), "result": result_payload}, default=str) + "\n")
+                        proc.stdin.write(
+                            json.dumps(
+                                {"type": "tool_result", "id": msg.get("id"), "result": result_payload}, default=str
+                            )
+                            + "\n"
+                        )
                         proc.stdin.flush()
                     except (BrokenPipeError, OSError):
                         break
@@ -490,10 +579,18 @@ class PythonSandbox:
                     schema = msg.get("schema") if isinstance(msg.get("schema"), dict) else None
                     qctx = msg.get("context") if isinstance(msg.get("context"), dict) else None
                     if not question.strip():
-                        reply = {"ok": False, "error": {"code": "invalid_arguments", "message": "question must not be empty"}}
+                        reply = {
+                            "ok": False,
+                            "error": {"code": "invalid_arguments", "message": "question must not be empty"},
+                        }
                     elif self.ask_model_handler is None:
-                        reply = {"ok": False, "error": {"code": "not_configured",
-                                                        "message": "No reasoning LLM is configured for ask_model."}}
+                        reply = {
+                            "ok": False,
+                            "error": {
+                                "code": "not_configured",
+                                "message": "No reasoning LLM is configured for ask_model.",
+                            },
+                        }
                     else:
                         remaining = deadline - time.monotonic()
                         if remaining <= 0:
@@ -506,14 +603,18 @@ class PythonSandbox:
                             timed_out = True
                             break
                     if len(model_queries) < 50:
-                        model_queries.append({
-                            "question": question[:500],
-                            "schema_keys": sorted((schema or {}).get("properties", {}).keys()) if schema else [],
-                            "ok": bool(reply.get("ok")),
-                            "answer_excerpt": str(reply.get("answer"))[:500] if reply.get("ok") else None,
-                        })
+                        model_queries.append(
+                            {
+                                "question": question[:500],
+                                "schema_keys": sorted((schema or {}).get("properties", {}).keys()) if schema else [],
+                                "ok": bool(reply.get("ok")),
+                                "answer_excerpt": str(reply.get("answer"))[:500] if reply.get("ok") else None,
+                            }
+                        )
                     try:
-                        proc.stdin.write(json.dumps({"type": "ask_model_result", "id": msg.get("id"), **reply}, default=str) + "\n")
+                        proc.stdin.write(
+                            json.dumps({"type": "ask_model_result", "id": msg.get("id"), **reply}, default=str) + "\n"
+                        )
                         proc.stdin.flush()
                     except (BrokenPipeError, OSError):
                         break
@@ -527,13 +628,21 @@ class PythonSandbox:
                 if cfg_summary is not None:
                     prev = script_config_history[-1]["config"] if script_config_history else None
                     if prev != cfg_summary:
-                        script_config_history.append({
-                            "phase": "final", "ts": time.time(), "config": cfg_summary,
-                        })
+                        script_config_history.append(
+                            {
+                                "phase": "final",
+                                "ts": time.time(),
+                                "config": cfg_summary,
+                            }
+                        )
                     else:
-                        script_config_history.append({
-                            "phase": "final", "ts": time.time(), "config": cfg_summary,
-                        })
+                        script_config_history.append(
+                            {
+                                "phase": "final",
+                                "ts": time.time(),
+                                "config": cfg_summary,
+                            }
+                        )
             except Exception:  # pragma: no cover
                 pass
             robot_state_after = _safe_robot_state(robot)
@@ -589,12 +698,17 @@ class PythonSandbox:
             )
         if cancelled:
             return SandboxResult(
-                ok=False, stdout="",
+                ok=False,
+                stdout="",
                 error={"type": "CancelledError", "message": "Execution was cancelled and terminated.", "traceback": ""},
-                duration_ms=duration_ms, timed_out=False,
-                tool_calls=tool_calls, model_queries=model_queries,
-                tool_exchanges=tool_exchanges, script_config_history=script_config_history,
-                robot_state_before=robot_state_before, robot_state_after=robot_state_after,
+                duration_ms=duration_ms,
+                timed_out=False,
+                tool_calls=tool_calls,
+                model_queries=model_queries,
+                tool_exchanges=tool_exchanges,
+                script_config_history=script_config_history,
+                robot_state_before=robot_state_before,
+                robot_state_after=robot_state_after,
                 execution_environment=execution_environment,
             )
         if timed_out:

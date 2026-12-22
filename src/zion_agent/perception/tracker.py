@@ -59,7 +59,9 @@ class ObjectTracker:
         ta, tb = set(a.replace("-", " ").split()), set(b.replace("-", " ").split())
         return bool(ta and tb and (ta <= tb or tb <= ta))
 
-    def assign(self, instances: list[dict[str, Any]], *, camera: str = "", ts: float | None = None) -> list[dict[str, Any]]:
+    def assign(
+        self, instances: list[dict[str, Any]], *, camera: str = "", ts: float | None = None
+    ) -> list[dict[str, Any]]:
         """Attach track information to ``instances`` (in place) and return them.
 
         Each instance with a valid world centroid gets ``track_id`` (stable string),
@@ -105,8 +107,14 @@ class ObjectTracker:
                     tid = f"obj_{self._next_id}"
                     self._next_id += 1
                     track = {
-                        "track_id": tid, "label": label, "first_seen_ts": now, "last_seen_ts": now,
-                        "seen_count": 0, "position_m": c, "camera": camera, "history": [],
+                        "track_id": tid,
+                        "label": label,
+                        "first_seen_ts": now,
+                        "last_seen_ts": now,
+                        "seen_count": 0,
+                        "position_m": c,
+                        "camera": camera,
+                        "history": [],
                         "velocity_m_s": None,
                     }
                     self._tracks[tid] = track
@@ -145,13 +153,18 @@ class ObjectTracker:
         with self._lock:
             tracks = []
             for tid, t in sorted(self._tracks.items(), key=lambda kv: kv[1]["last_seen_ts"], reverse=True):
-                tracks.append({
-                    "track_id": tid, "label": t["label"],
-                    "position_m": [round(float(v), 4) for v in t["position_m"]],
-                    "seen_count": int(t["seen_count"]), "camera": t.get("camera", ""),
-                    "last_seen_ts": t["last_seen_ts"], "velocity_m_s": t.get("velocity_m_s"),
-                    "history": t["history"][-6:],
-                })
+                tracks.append(
+                    {
+                        "track_id": tid,
+                        "label": t["label"],
+                        "position_m": [round(float(v), 4) for v in t["position_m"]],
+                        "seen_count": int(t["seen_count"]),
+                        "camera": t.get("camera", ""),
+                        "last_seen_ts": t["last_seen_ts"],
+                        "velocity_m_s": t.get("velocity_m_s"),
+                        "history": t["history"][-6:],
+                    }
+                )
             return {"count": len(tracks), "tracks": tracks, "gate_m": self.gate_m}
 
     def reset(self) -> None:

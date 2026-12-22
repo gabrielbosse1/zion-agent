@@ -10,33 +10,34 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("transformers")
 
-from test_checkpointing import FolderHub  # noqa: E402
-
-from zion_agent.agent.prompt_files import load_prompt  # noqa: E402
-from zion_agent.training import pipeline  # noqa: E402
-from zion_agent.training.evaluation import build_evaluation_suite  # noqa: E402
-from zion_agent.training.lora_adapter import (  # noqa: E402
+from test_checkpointing import FolderHub
+from zion_agent.agent.prompt_files import load_prompt
+from zion_agent.training import pipeline
+from zion_agent.training.evaluation import build_evaluation_suite
+from zion_agent.training.lora_adapter import (
     adapter_state_dict,
     inject_lora,
     load_adapter_state_dict,
 )
-from zion_agent.training.prompt_variation import (  # noqa: E402
+from zion_agent.training.prompt_variation import (
     PromptVariationStore,
     build_prompt_variation_set,
 )
-from zion_agent.training.qwen35_chat import POLICY_TOOLS  # noqa: E402
-from zion_agent.training.qwen35_model import LoadedQwen35, build_tiny_qwen35_model  # noqa: E402
-from zion_agent.training.settings import (  # noqa: E402
+from zion_agent.training.qwen35_chat import POLICY_TOOLS
+from zion_agent.training.qwen35_model import LoadedQwen35, build_tiny_qwen35_model
+from zion_agent.training.settings import (
     QWEN35_MODEL_ID,
     QWEN35_REVISION,
     TrainingConfig,
 )
-from zion_agent.training.sft_formatting import SFT_SAMPLE_SCHEMA  # noqa: E402
+from zion_agent.training.sft_formatting import SFT_SAMPLE_SCHEMA
 
 pytestmark = pytest.mark.ai
 
-TOOLS = [{"name": n, "description": n, "input_schema": {"type": "object", "properties": {"x": {"type": "number"}}}}
-         for n in POLICY_TOOLS]
+TOOLS = [
+    {"name": n, "description": n, "input_schema": {"type": "object", "properties": {"x": {"type": "number"}}}}
+    for n in POLICY_TOOLS
+]
 
 
 @pytest.fixture(scope="module")
@@ -55,19 +56,33 @@ def loader(tokenizer):
         if existing_adapter_state:
             assert load_adapter_state_dict(model, existing_adapter_state) == len(report.adapted_modules)
         return LoadedQwen35(model, tokenizer, tokenizer, model_id, revision, "lora")
+
     return load
 
 
 def sample(i):
     return {
-        "schema": SFT_SAMPLE_SCHEMA, "sample_id": f"s{i}", "tools": [], "images": [], "images_by_message": {},
+        "schema": SFT_SAMPLE_SCHEMA,
+        "sample_id": f"s{i}",
+        "tools": [],
+        "images": [],
+        "images_by_message": {},
         "messages": [
             {"role": "system", "content": "You control a robot."},
             {"role": "user", "content": f"Objective: move to {i}"},
-            {"role": "assistant", "content": "Plan: move.",
-             "tool_calls": [{"id": "c1", "name": "move_linear", "arguments": {"x": i / 10}}]}],
-        "metadata": {"label": "one_shot", "masked_tool_call_ids": [], "allow_short_think": True,
-                     "auxiliary_target": False, "train_assistant_indices": [2]},
+            {
+                "role": "assistant",
+                "content": "Plan: move.",
+                "tool_calls": [{"id": "c1", "name": "move_linear", "arguments": {"x": i / 10}}],
+            },
+        ],
+        "metadata": {
+            "label": "one_shot",
+            "masked_tool_call_ids": [],
+            "allow_short_think": True,
+            "auxiliary_target": False,
+            "train_assistant_indices": [2],
+        },
     }
 
 
@@ -81,8 +96,11 @@ class ToyToolEnv:
 
     def reset(self, **options):
         ToyToolEnv.resets.append((options["task_id"], options["seed"], options["variation_index"]))
-        return {"messages": [{"role": "user", "content": "Objective: pick the cube"}], "tools": TOOLS,
-                "variant_id": "v"}
+        return {
+            "messages": [{"role": "user", "content": "Objective: pick the cube"}],
+            "tools": TOOLS,
+            "variant_id": "v",
+        }
 
     def step(self, calls, assistant_text=""):
         return {"results": [{"ok": True, "data": {}} for _ in calls]}
@@ -91,8 +109,14 @@ class ToyToolEnv:
         self.count += 1
         ok = self.count % 2 == 0
         outcome = "success" if ok else "failure"
-        return {"verification": {"verified": True, "independent": True, "outcome": outcome},
-                "telemetry": {}, "outcome": outcome, "verified": True, "success": ok, "classification": outcome}
+        return {
+            "verification": {"verified": True, "independent": True, "outcome": outcome},
+            "telemetry": {},
+            "outcome": outcome,
+            "verified": True,
+            "success": ok,
+            "classification": outcome,
+        }
 
     def close(self):
         pass
@@ -110,8 +134,13 @@ class ToyRLEnv:
 
     def step(self, action):
         self.state, self.t = self.state + 0.1 * np.asarray(action), self.t + 1
-        return ({"tcp": self.state.round(4).tolist()}, -float(np.abs(self.state).sum()), False, self.t >= 3,
-                {"success": False})
+        return (
+            {"tcp": self.state.round(4).tolist()},
+            -float(np.abs(self.state).sum()),
+            False,
+            self.t >= 3,
+            {"success": False},
+        )
 
     def close(self):
         pass
@@ -136,10 +165,17 @@ def config(tmp_path, **changes):
 
 def run(cfg, loader, hub=None):
     data = pipeline.TrainingData(
-        [sample(i) for i in range(6)], build_evaluation_suite([])[:1],
-        PromptVariationStore(build_prompt_variation_set()), cfg.output_dir, "dataset-1", {})
-    options = {"grpo": {"env_factory": lambda variation_store: ToyToolEnv()},
-               "rl": {"env_factory": lambda cfg, seed: ToyRLEnv()}}
+        [sample(i) for i in range(6)],
+        build_evaluation_suite([])[:1],
+        PromptVariationStore(build_prompt_variation_set()),
+        cfg.output_dir,
+        "dataset-1",
+        {},
+    )
+    options = {
+        "grpo": {"env_factory": lambda variation_store: ToyToolEnv()},
+        "rl": {"env_factory": lambda cfg, seed: ToyRLEnv()},
+    }
     return pipeline.run_pipeline(cfg, data, sam=object(), model_loader=loader, hub=hub, trainer_options=options)
 
 
@@ -216,9 +252,12 @@ def test_prompt_and_tools_fit_the_grpo_budget(tokenizer):
 
     app = HarnessApp(AppConfig())
     tools = policy_tools([t.to_dict() for t in app.tool_registry.list()])
-    text, _ = render_qwen35_chat([{"role": "system", "content": load_prompt("qwen35").text},
-                                  {"role": "user", "content": "Objective: x"}], tokenizer, tools=tools,
-                                 add_generation_prompt=True)
+    text, _ = render_qwen35_chat(
+        [{"role": "system", "content": load_prompt("qwen35").text}, {"role": "user", "content": "Objective: x"}],
+        tokenizer,
+        tools=tools,
+        add_generation_prompt=True,
+    )
     used = len(tokenizer(text)["input_ids"])
     print("prompt + tools tokens:", used)
     assert used < TrainingConfig().grpo.max_prompt_tokens // 2

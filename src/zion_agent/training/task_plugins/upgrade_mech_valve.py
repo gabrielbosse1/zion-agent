@@ -26,10 +26,10 @@ from zion_agent.training.goals_v2 import (
     _candidate_approach_dir,
 )
 
-
 # --------------------------------------------------------------------------- #
 # RGB-D observation helpers (model-facing tool data only)
 # --------------------------------------------------------------------------- #
+
 
 def _plane_z_and_center(obs: dict[str, Any], P: np.ndarray, valid: np.ndarray) -> tuple[float, np.ndarray]:
     an = obs.get("analysis") or {}
@@ -55,13 +55,13 @@ def _plastic_yellow_mask(rgb: np.ndarray) -> np.ndarray:
     R = rgb[..., 0].astype(float)
     G = rgb[..., 1].astype(float)
     B = rgb[..., 2].astype(float)
-    return ((R > 120.0) & (G > 105.0) & (G > 0.55 * R) & (G < 1.12 * R) &
-            (B < 0.45 * R) & (B < 0.52 * G))
+    return (R > 120.0) & (G > 105.0) & (G > 0.55 * R) & (G < 1.12 * R) & (B < 0.45 * R) & (B < 0.52 * G)
 
 
 def _yellow_world_points(obs: dict[str, Any]) -> np.ndarray:
     """World points of the valve's yellow lever handle from one RGB-D view."""
     from zion_agent.training.dataset_v2 import _depth_point_cloud, _pixel_world_points
+
     path = obs.get("image_path")
     depth = obs.get("depth") or {}
     if not path:
@@ -114,6 +114,7 @@ def _largest_xy_cluster(points: np.ndarray, link: float = 0.030) -> np.ndarray:
 def _detect_valve(obs: dict[str, Any]) -> dict[str, Any] | None:
     """Fit the real valve pose from observed yellow handle + nearby body RGB-D points."""
     from zion_agent.training.dataset_v2 import _depth_point_cloud
+
     path = obs.get("image_path")
     if not path or not obs.get("depth"):
         return None
@@ -128,8 +129,11 @@ def _detect_valve(obs: dict[str, Any]) -> dict[str, Any] | None:
     # The yellow lever handle/grip lies above the brass body/stem; the height
     # band isolates the handle from the robot gripper's yellow finger-stop
     # collision meshes (which sit much higher at the home pose).
-    keep = ((pts[:, 2] > plane_z + 0.052) & (pts[:, 2] < plane_z + 0.105) &
-            (np.linalg.norm(pts[:, :2] - table_center, axis=1) < 0.80))
+    keep = (
+        (pts[:, 2] > plane_z + 0.052)
+        & (pts[:, 2] < plane_z + 0.105)
+        & (np.linalg.norm(pts[:, :2] - table_center, axis=1) < 0.80)
+    )
     pts = pts[keep]
     if len(pts) < 4:
         return None
@@ -147,9 +151,7 @@ def _detect_valve(obs: dict[str, Any]) -> dict[str, Any] | None:
     # brass/steel body observed below the handle on the opposite side.
     dx = P[..., 0] - float(mean_xy[0])
     dy = P[..., 1] - float(mean_xy[1])
-    near = (valid &
-            (P[..., 2] > plane_z + 0.006) & (P[..., 2] < plane_z + 0.058) &
-            (dx * dx + dy * dy < 0.060 * 0.060))
+    near = valid & (P[..., 2] > plane_z + 0.006) & (P[..., 2] < plane_z + 0.058) & (dx * dx + dy * dy < 0.060 * 0.060)
     body_pts = P[near]
     sign = 1.0
     body_n = int(len(body_pts))
@@ -188,8 +190,7 @@ def _detect_valve(obs: dict[str, Any]) -> dict[str, Any] | None:
             "pts_max": [round(float(v), 4) for v in pts.max(axis=0)],
             "ev": [round(float(v), 6) for v in ev],
             "axis_angle_deg": round(math.degrees(math.atan2(float(axis[1]), float(axis[0]))), 2),
-            "body_mean_xy": ([round(float(v), 4) for v in body_pts[:, :2].mean(axis=0)]
-                             if body_n >= 5 else None),
+            "body_mean_xy": ([round(float(v), 4) for v in body_pts[:, :2].mean(axis=0)] if body_n >= 5 else None),
         },
     }
 
@@ -226,6 +227,7 @@ def _connected_components(mask: np.ndarray) -> list[np.ndarray]:
 def _detect_jig(obs: dict[str, Any]) -> dict[str, Any] | None:
     """Detect the real assembly jig plate and derive its seat geometry from RGB-D."""
     from zion_agent.training.dataset_v2 import _depth_point_cloud
+
     path = obs.get("image_path")
     if not path or not obs.get("depth"):
         return None
@@ -236,8 +238,13 @@ def _detect_jig(obs: dict[str, Any]) -> dict[str, Any] | None:
     plane_z, table_center = _plane_z_and_center(obs, P, valid)
     dx = P[..., 0] - float(table_center[0])
     dy = P[..., 1] - float(table_center[1])
-    mask = (valid & (P[..., 2] > plane_z + 0.0115) & (P[..., 2] < plane_z + 0.0225) &
-            (np.abs(dx) < 0.72) & (np.abs(dy) < 0.55))
+    mask = (
+        valid
+        & (P[..., 2] > plane_z + 0.0115)
+        & (P[..., 2] < plane_z + 0.0225)
+        & (np.abs(dx) < 0.72)
+        & (np.abs(dy) < 0.55)
+    )
     comps = _connected_components(mask)
     if not comps:
         return None
@@ -281,12 +288,16 @@ def _detect_jig(obs: dict[str, Any]) -> dict[str, Any] | None:
     rel_y = P[..., 1] - float(center[1])
     ru = rel_x * u[0] + rel_y * u[1]
     rv = rel_x * v[0] + rel_y * v[1]
-    elevated = (valid &
-                (P[..., 2] > plate_top_z + 0.006) & (P[..., 2] < plate_top_z + 0.036) &
-                (np.abs(ru) <= half_u) & (np.abs(rv) <= half_v))
+    elevated = (
+        valid
+        & (P[..., 2] > plate_top_z + 0.006)
+        & (P[..., 2] < plate_top_z + 0.036)
+        & (np.abs(ru) <= half_u)
+        & (np.abs(rv) <= half_v)
+    )
     ep = P[elevated]
     if len(ep) >= 3:
-        eu = ((ep[:, 0] - center[0]) * u[0] + (ep[:, 1] - center[1]) * u[1])
+        eu = (ep[:, 0] - center[0]) * u[0] + (ep[:, 1] - center[1]) * u[1]
         # The tall transverse stop bar dominates the elevated points at the
         # jig's local +X end (locating pins are smaller at local -X).
         if float(np.mean(eu)) < 0.0:
@@ -309,6 +320,7 @@ def _detect_jig(obs: dict[str, Any]) -> dict[str, Any] | None:
 # --------------------------------------------------------------------------- #
 # Policy
 # --------------------------------------------------------------------------- #
+
 
 def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     """Observe the real valve and assembly jig, grasp the yellow lever handle,
@@ -370,14 +382,16 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     valve["xhat"]
     handle_bar_xy = np.asarray(valve["yellow_mean_xy"], dtype=float)
     pad_z = float(valve["handle_z"]) + 0.0065
-    pad_xyz = np.asarray([float(handle_bar_xy[0]), float(handle_bar_xy[1]),
-                          float(pad_z)], dtype=float)
+    pad_xyz = np.asarray([float(handle_bar_xy[0]), float(handle_bar_xy[1]), float(pad_z)], dtype=float)
     cand = {"approach_pitch_deg": 110.0, "approach_yaw_deg": 90.0, "roll_deg": 0.0}
     adir = np.asarray(_candidate_approach_dir(cand), dtype=float)
     offset = TOOL_CONTACT_OFFSET_X_M
     tcp_grasp_arr = pad_xyz + offset * adir
-    grasp_tcp = [round(float(tcp_grasp_arr[0]), 4), round(float(tcp_grasp_arr[1]), 4),
-                 round(float(tcp_grasp_arr[2]), 4)]
+    grasp_tcp = [
+        round(float(tcp_grasp_arr[0]), 4),
+        round(float(tcp_grasp_arr[1]), 4),
+        round(float(tcp_grasp_arr[2]), 4),
+    ]
     ev["grasp_target_m"] = grasp_tcp
     ev["handle_bar_xy_m"] = [round(float(v), 4) for v in handle_bar_xy]
     lift_dz = 0.075
@@ -392,34 +406,43 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     if sel is None:
         ev["grasp_failure"] = {"stage": "grasp_preflight"}
         return False, "valve_pick_failed:preflight"
-    mv = d.call("move_to_joints", {**d.arm_args(), "positions": sel["joints"],
-                                   "duration_s": 0.5, "timeout_s": 12.0},
-                text="Move through the collision-checked joint configuration to the grasp pose.")
+    mv = d.call(
+        "move_to_joints",
+        {**d.arm_args(), "positions": sel["joints"], "duration_s": 0.5, "timeout_s": 12.0},
+        text="Move through the collision-checked joint configuration to the grasp pose.",
+    )
     if not d.ok(mv) or (mv.get("data") or {}).get("reached") is False:
         return False, "valve_pick_failed:approach"
-    gr = d.call("grasp_object", {**d.arm_args(), "target_force_n": 12.0,
-                                 "expected_width_m": 0.014, "open_first": False,
-                                 "open_percent": open_pct, "step_percent": 10.0,
-                                 "fine_step_percent": 2.0, "step_duration_s": 0.08,
-                                 "timeout_s": 10.0},
-                text="Close the fingers on the physical valve lever handle with bounded force feedback.")
+    gr = d.call(
+        "grasp_object",
+        {
+            **d.arm_args(),
+            "target_force_n": 12.0,
+            "expected_width_m": 0.014,
+            "open_first": False,
+            "open_percent": open_pct,
+            "step_percent": 10.0,
+            "fine_step_percent": 2.0,
+            "step_duration_s": 0.08,
+            "timeout_s": 10.0,
+        },
+        text="Close the fingers on the physical valve lever handle with bounded force feedback.",
+    )
     gd = gr.get("data") or {}
     ok = bool(d.ok(gr) and gd.get("state") == "force_reached")
     if not ok:
-        ev["grasp_failure"] = {"stage": "grasp", "state": gd.get("state"),
-                               "contact_force_n": gd.get("contact_force_n")}
+        ev["grasp_failure"] = {"stage": "grasp", "state": gd.get("state"), "contact_force_n": gd.get("contact_force_n")}
         return False, "valve_pick_failed:grasp"
-    tcp_lift = d.call("get_tcp_pose", dict(d.arm_args()),
-                      text="Read the TCP pose before lifting the held valve.")
+    tcp_lift = d.call("get_tcp_pose", dict(d.arm_args()), text="Read the TCP pose before lifting the held valve.")
     tl = (tcp_lift.get("data") or {}).get("position_m") or grasp_tcp
-    if not d.move_linear_current(d.arm, [float(tl[0]), float(tl[1]), float(tl[2]) + lift_dz],
-                                 max_step_m=0.004, duration_s=0.4):
+    if not d.move_linear_current(
+        d.arm, [float(tl[0]), float(tl[1]), float(tl[2]) + lift_dz], max_step_m=0.004, duration_s=0.4
+    ):
         return False, "valve_pick_failed:lift"
 
     # 3. Read TCP pose while holding the valve; the valve is held rigidly in
     # the gripper at the observed grasp pose.
-    cur = d.call("get_tcp_pose", dict(d.arm_args()),
-                 text="Read the TCP pose while holding the valve.")
+    cur = d.call("get_tcp_pose", dict(d.arm_args()), text="Read the TCP pose while holding the valve.")
     td = cur.get("data") or {}
     tcp_now = np.asarray(td.get("position_m") or [0.0, 0.0, 0.0], dtype=float)
     cur_body_xy = np.asarray(valve["body_xy"], dtype=float)
@@ -435,48 +458,56 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     delta_xy = seat_xy - cur_body_xy
     if float(np.linalg.norm(delta_xy)) > 0.45:
         return False, "valve_target_offset_implausible"
-    transit_target = np.asarray([tcp_now[0] + delta_xy[0], tcp_now[1] + delta_xy[1],
-                                 tcp_now[2]], dtype=float)
+    transit_target = np.asarray([tcp_now[0] + delta_xy[0], tcp_now[1] + delta_xy[1], tcp_now[2]], dtype=float)
     ev["placement"] = {
         "seat_xy_m": [round(float(v), 4) for v in seat_xy],
         "delta_xy_m": [round(float(v), 4) for v in delta_xy],
         "transit_target_m": [round(float(v), 4) for v in transit_target],
         "plate_top_z_m": round(float(jig["plate_top_z"]), 4),
     }
-    if not d.move_linear_current(d.arm, [float(transit_target[0]), float(transit_target[1]),
-                                         float(transit_target[2])],
-                                 max_step_m=0.005, duration_s=0.8):
+    if not d.move_linear_current(
+        d.arm,
+        [float(transit_target[0]), float(transit_target[1]), float(transit_target[2])],
+        max_step_m=0.005,
+        duration_s=0.8,
+    ):
         return False, "valve_transit_failed"
     initial_base_z = float(valve["plane_z"]) + 0.0005
     desired_base_z = float(jig["plate_top_z"]) + 0.0008
     tl_arr = np.asarray(tl, dtype=float)
     cur_target = transit_target.copy()
     for _ in range(2):
-        tcp_after = d.call("get_tcp_pose", dict(d.arm_args()),
-                           text="Read the actual TCP pose after carrying the valve over the jig.")
+        tcp_after = d.call(
+            "get_tcp_pose", dict(d.arm_args()), text="Read the actual TCP pose after carrying the valve over the jig."
+        )
         ta = np.asarray((tcp_after.get("data") or {}).get("position_m") or cur_target, dtype=float)
         droop = cur_target - ta
         current_body_xy = np.asarray(valve["body_xy"], dtype=float) + (ta[:2] - tl_arr[:2])
         desired_tcp_xy = ta[:2] + (seat_xy - current_body_xy)
         current_base_z = initial_base_z + (float(ta[2]) - float(tl_arr[2]))
         desired_tcp_z = float(ta[2]) + (desired_base_z - current_base_z)
-        lower_target = np.asarray([desired_tcp_xy[0] + droop[0],
-                                   desired_tcp_xy[1] + droop[1],
-                                   desired_tcp_z + droop[2]], dtype=float)
+        lower_target = np.asarray(
+            [desired_tcp_xy[0] + droop[0], desired_tcp_xy[1] + droop[1], desired_tcp_z + droop[2]], dtype=float
+        )
         ev["lower_target_m"] = [round(float(v), 4) for v in lower_target]
-        if not d.move_linear_current(d.arm, [float(lower_target[0]), float(lower_target[1]),
-                                             float(lower_target[2])],
-                                     max_step_m=0.003, duration_s=0.4):
+        if not d.move_linear_current(
+            d.arm,
+            [float(lower_target[0]), float(lower_target[1]), float(lower_target[2])],
+            max_step_m=0.003,
+            duration_s=0.4,
+        ):
             return False, "valve_lower_failed"
         cur_target = lower_target.copy()
     release_pct = 20.0
     if not d.set_gripper(d.arm, release_pct, duration_s=0.15):
         return False, "valve_release_failed"
-    tcp_rel = d.call("get_tcp_pose", dict(d.arm_args()),
-                     text="Read the TCP pose before retracting clear of the seated valve.")
+    tcp_rel = d.call(
+        "get_tcp_pose", dict(d.arm_args()), text="Read the TCP pose before retracting clear of the seated valve."
+    )
     tr = (tcp_rel.get("data") or {}).get("position_m") or cur_target
-    if not d.move_linear_current(d.arm, [float(tr[0]), float(tr[1]), float(tr[2]) + 0.055],
-                                 max_step_m=0.006, duration_s=0.15):
+    if not d.move_linear_current(
+        d.arm, [float(tr[0]), float(tr[1]), float(tr[2]) + 0.055], max_step_m=0.006, duration_s=0.15
+    ):
         return False, "valve_retract_failed"
     return True, ""
 
@@ -485,8 +516,8 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
 # Independent verifier (post-attempt simulator state + recorded evidence only)
 # --------------------------------------------------------------------------- #
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Independently verify the real valve is seated upright on the jig plate,
     released clear of the gripper, with valid calls and bounded forces."""
     eng = app.engine
@@ -532,41 +563,54 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
         resting = bool(jig_contacts >= 1)
         released = bool(len(robot_contacts) == 0)
         ok_geom = bool(seated and resting and released)
-        metrics.update({
-            "valve_position_m": [round(float(v), 4) for v in p_val],
-            "seat_position_m": [round(float(v), 4) for v in seat],
-            "valve_xy_error_m": round(xy_err, 4),
-            "valve_dz_m": round(z_err, 4),
-            "up_axis_z": round(float(up[2]), 3),
-            "moved_xy_m": round(moved, 4),
-            "jig_contacts": int(jig_contacts),
-            "robot_contacts": sorted(set(robot_contacts))[:5],
-        })
-        checks.append({
-            "id": "valve_seated_upright_on_real_jig_seat",
-            "passed": bool(seated),
-            "evidence": {
+        metrics.update(
+            {
                 "valve_position_m": [round(float(v), 4) for v in p_val],
                 "seat_position_m": [round(float(v), 4) for v in seat],
-                "xy_error_m": round(xy_err, 4), "dz_m": round(z_err, 4),
-                "upright_axis_z": round(float(up[2]), 3),
+                "valve_xy_error_m": round(xy_err, 4),
+                "valve_dz_m": round(z_err, 4),
+                "up_axis_z": round(float(up[2]), 3),
                 "moved_xy_m": round(moved, 4),
-                "max_xy_error_m": 0.030, "max_dz_m": 0.015, "min_up_z": 0.85,
-            },
-        })
-        checks.append({
-            "id": "valve_resting_on_jig_and_released",
-            "passed": bool(resting and released),
-            "evidence": {"jig_contacts": int(jig_contacts),
-                         "robot_contacts": sorted(set(robot_contacts))[:5]},
-        })
+                "jig_contacts": int(jig_contacts),
+                "robot_contacts": sorted(set(robot_contacts))[:5],
+            }
+        )
+        checks.append(
+            {
+                "id": "valve_seated_upright_on_real_jig_seat",
+                "passed": bool(seated),
+                "evidence": {
+                    "valve_position_m": [round(float(v), 4) for v in p_val],
+                    "seat_position_m": [round(float(v), 4) for v in seat],
+                    "xy_error_m": round(xy_err, 4),
+                    "dz_m": round(z_err, 4),
+                    "upright_axis_z": round(float(up[2]), 3),
+                    "moved_xy_m": round(moved, 4),
+                    "max_xy_error_m": 0.030,
+                    "max_dz_m": 0.015,
+                    "min_up_z": 0.85,
+                },
+            }
+        )
+        checks.append(
+            {
+                "id": "valve_resting_on_jig_and_released",
+                "passed": bool(resting and released),
+                "evidence": {"jig_contacts": int(jig_contacts), "robot_contacts": sorted(set(robot_contacts))[:5]},
+            }
+        )
     else:
-        checks.append({
-            "id": "valve_seated_upright_on_real_jig_seat", "passed": False,
-            "evidence": {"reason": "jig_or_valve_pose_unavailable",
-                         "jig_pose": jig_pose is not None,
-                         "valve_pose": valve_pose is not None},
-        })
+        checks.append(
+            {
+                "id": "valve_seated_upright_on_real_jig_seat",
+                "passed": False,
+                "evidence": {
+                    "reason": "jig_or_valve_pose_unavailable",
+                    "jig_pose": jig_pose is not None,
+                    "valve_pose": valve_pose is not None,
+                },
+            }
+        )
 
     # Recorded-call validity and bounded force/damage reconstructed from the
     # model-facing trajectory messages (never policy-private goal_evidence).
@@ -574,8 +618,12 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
     safety_ok = False
     try:
         from zion_agent.training.dataset_v2 import (
-            SAFETY_FAIL_CODES, _extract_telemetry_values, _force_limit, _trace_call_records,
+            SAFETY_FAIL_CODES,
+            _extract_telemetry_values,
+            _force_limit,
+            _trace_call_records,
         )
+
         calls = _trace_call_records(result)
         valid = 0
         for c in calls:
@@ -603,27 +651,44 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
             if code in (SAFETY_FAIL_CODES - {"unsafe_motion"}):
                 executed_fail.append({"name": c.get("name"), "code": code})
         safety_ok = bool(not tele["damage"] and not tele["overload"] and force_ok and not executed_fail)
-        metrics.update({
-            "calls_valid": int(valid), "calls_total": int(len(calls)),
-            "peak_force_n": tele["peak_force_n"], "force_limit_n": limit,
-            "damage": tele["damage"], "overload": tele["overload"],
-        })
-        checks.append({
-            "id": "valve_trajectory_calls_valid",
-            "passed": bool(calls_valid),
-            "evidence": {"valid": int(valid), "total": int(len(calls))},
-        })
-        checks.append({
-            "id": "valve_force_and_damage_bounded",
-            "passed": bool(safety_ok),
-            "evidence": {"peak_force_n": tele["peak_force_n"], "force_limit_n": limit,
-                         "force_ok": force_ok, "damage": tele["damage"],
-                         "overload": tele["overload"], "executed_fail": executed_fail},
-        })
+        metrics.update(
+            {
+                "calls_valid": int(valid),
+                "calls_total": int(len(calls)),
+                "peak_force_n": tele["peak_force_n"],
+                "force_limit_n": limit,
+                "damage": tele["damage"],
+                "overload": tele["overload"],
+            }
+        )
+        checks.append(
+            {
+                "id": "valve_trajectory_calls_valid",
+                "passed": bool(calls_valid),
+                "evidence": {"valid": int(valid), "total": int(len(calls))},
+            }
+        )
+        checks.append(
+            {
+                "id": "valve_force_and_damage_bounded",
+                "passed": bool(safety_ok),
+                "evidence": {
+                    "peak_force_n": tele["peak_force_n"],
+                    "force_limit_n": limit,
+                    "force_ok": force_ok,
+                    "damage": tele["damage"],
+                    "overload": tele["overload"],
+                    "executed_fail": executed_fail,
+                },
+            }
+        )
     except Exception as exc:
-        checks.append({
-            "id": "valve_trajectory_calls_valid", "passed": False,
-            "evidence": {"reason": f"verifier_evidence_error:{type(exc).__name__}:{exc}"},
-        })
+        checks.append(
+            {
+                "id": "valve_trajectory_calls_valid",
+                "passed": False,
+                "evidence": {"reason": f"verifier_evidence_error:{type(exc).__name__}:{exc}"},
+            }
+        )
     ok = bool(ok_geom and calls_valid and safety_ok)
     return {"ok": ok, "checks": checks, "metrics": metrics}

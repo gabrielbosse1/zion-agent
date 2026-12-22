@@ -31,22 +31,6 @@ from typing import Any, Callable
 
 from ..mathutil import quat_angle_between, quat_normalize
 from .b601_kinematics import B601Kinematics, default_b601_kinematics
-from .rebot_b601_config import (
-    ARM_JOINT_NAMES as B601_ARM_JOINT_NAMES,
-    DEFAULT_CALIBRATION,
-    DEFAULT_JOINT_OFFSETS_DEG,
-    EFFECTIVE_LIMITS_DEG,
-    GRIPPER_RAW_DEG_MAX as B601_GRIPPER_RAW_DEG_MAX,
-    HOME_POSE_DEG as B601_HOME_POSE_DEG,
-    JOINT_NAMES as B601_JOINT_NAMES,
-    MIT_KD as B601_MIT_KD,
-    MIT_KP as B601_MIT_KP,
-    MOTOR_CAN_IDS as B601_MOTOR_CAN_IDS,
-    MOTOR_MODELS as B601_MOTOR_MODELS,
-    READY_POSE_DEG as B601_READY_POSE_DEG,
-    WORKSPACE as B601_WORKSPACE,
-    lerobot_config_dict as b601_lerobot_config_dict,
-)
 from .base import (
     ARM_JOINT_NAMES,
     JOINT_NAMES,
@@ -58,6 +42,22 @@ from .base import (
     gripper_gap_m,
     normalize_joint_name,
 )
+from .rebot_b601_config import ARM_JOINT_NAMES as B601_ARM_JOINT_NAMES
+from .rebot_b601_config import (
+    DEFAULT_CALIBRATION,
+    DEFAULT_JOINT_OFFSETS_DEG,
+    EFFECTIVE_LIMITS_DEG,
+)
+from .rebot_b601_config import GRIPPER_RAW_DEG_MAX as B601_GRIPPER_RAW_DEG_MAX
+from .rebot_b601_config import HOME_POSE_DEG as B601_HOME_POSE_DEG
+from .rebot_b601_config import JOINT_NAMES as B601_JOINT_NAMES
+from .rebot_b601_config import MIT_KD as B601_MIT_KD
+from .rebot_b601_config import MIT_KP as B601_MIT_KP
+from .rebot_b601_config import MOTOR_CAN_IDS as B601_MOTOR_CAN_IDS
+from .rebot_b601_config import MOTOR_MODELS as B601_MOTOR_MODELS
+from .rebot_b601_config import READY_POSE_DEG as B601_READY_POSE_DEG
+from .rebot_b601_config import WORKSPACE as B601_WORKSPACE
+from .rebot_b601_config import lerobot_config_dict as b601_lerobot_config_dict
 
 logger = logging.getLogger(__name__)
 
@@ -276,7 +276,7 @@ class ReBotB601RSAdapter(RobotInterface):
             "fields": {j: dict(DEFAULT_CALIBRATION[j]) for j in JOINT_NAMES},
             "joint_offsets_deg": offsets,
             "note": "LeRobot MotorCalibration defaults (id/drive_mode/homing_offset/range_min/range_max); "
-                    "canonical = raw_canonical - offset; raw = -motor_radians",
+            "canonical = raw_canonical - offset; raw = -motor_radians",
         }
         return {
             "robot_id": self.robot_id,
@@ -336,8 +336,11 @@ class ReBotB601RSAdapter(RobotInterface):
             pos, quat = self._kin().forward(positions_deg)
         except Exception as exc:  # pragma: no cover
             return {"supported": False, "reason": str(exc)}
-        out = {"supported": True, "position_m": [round(float(v), 5) for v in pos],
-               "quaternion_wxyz": [round(float(v), 6) for v in quat]}
+        out = {
+            "supported": True,
+            "position_m": [round(float(v), 5) for v in pos],
+            "quaternion_wxyz": [round(float(v), 6) for v in quat],
+        }
         return out
 
     def get_capabilities(self) -> Any:
@@ -347,29 +350,52 @@ class ReBotB601RSAdapter(RobotInterface):
         limits = self.get_joint_limits()
         joints = {k: {"limit_deg": [float(lo), float(hi)], "units": "degrees"} for k, (lo, hi) in limits.items()}
         return RobotCapabilities(
-            robot_id=self.robot_id, name=self.name, kind=self.kind, model="rebot_b601_rs",
-            manufacturer="Seeed Studio / reBot-DevArm", arm_dof=6, dof=7,
-            joint_names=list(JOINT_NAMES), arm_joint_names=list(ARM_JOINT_NAMES),
-            gripper_joint="gripper", gripper_type="parallel_jaw", joints=joints,
+            robot_id=self.robot_id,
+            name=self.name,
+            kind=self.kind,
+            model="rebot_b601_rs",
+            manufacturer="Seeed Studio / reBot-DevArm",
+            arm_dof=6,
+            dof=7,
+            joint_names=list(JOINT_NAMES),
+            arm_joint_names=list(ARM_JOINT_NAMES),
+            gripper_joint="gripper",
+            gripper_type="parallel_jaw",
+            joints=joints,
             control_modes=["joint_position", "cartesian_ik", "cartesian_linear", "trajectory", "gripper"],
-            transport=str(info["transport"]), supports_cartesian=True, supports_ik=True,
-            supports_linear_cartesian=True, supports_trajectory=True,
-            supports_collision_checking=False, force_source="motor_torque", has_force_feedback=True,
+            transport=str(info["transport"]),
+            supports_cartesian=True,
+            supports_ik=True,
+            supports_linear_cartesian=True,
+            supports_trajectory=True,
+            supports_collision_checking=False,
+            force_source="motor_torque",
+            has_force_feedback=True,
             workspace=dict(B601_WORKSPACE, note="nominal B601 workspace; keep within ~70% in practice (hardware docs)"),
-            safety={"max_velocity_deg_s": float(self.config.max_velocity_deg_s),
-                    "max_gripper_velocity_deg_s": float(self.config.max_gripper_velocity_deg_s),
-                    "position_tolerance_deg": float(self.config.position_tolerance_deg),
-                    "min_limit_margin_deg": 0.0,
-                    "estop_behavior": "disables motor torque; THE ARM FALLS (no brake)",
-                    "hardware_verified": False},
+            safety={
+                "max_velocity_deg_s": float(self.config.max_velocity_deg_s),
+                "max_gripper_velocity_deg_s": float(self.config.max_gripper_velocity_deg_s),
+                "position_tolerance_deg": float(self.config.position_tolerance_deg),
+                "min_limit_margin_deg": 0.0,
+                "estop_behavior": "disables motor torque; THE ARM FALLS (no brake)",
+                "hardware_verified": False,
+            },
             end_effector={
-                "type": "parallel_jaw", "name": "ReBot Arm B601-RS parallel-jaw gripper",
-                "tcp_frame": "tcp site (gripper_end)", "approach_axis": "+X of TCP (wrist -> fingertips)",
+                "type": "parallel_jaw",
+                "name": "ReBot Arm B601-RS parallel-jaw gripper",
+                "tcp_frame": "tcp site (gripper_end)",
+                "approach_axis": "+X of TCP (wrist -> fingertips)",
                 "fingers_open_axis": "+/-Y of TCP",
-                "jaw_gap_closed_m": 0.0, "jaw_gap_travel_m": 0.100, "max_width_m": 0.100,
+                "jaw_gap_closed_m": 0.0,
+                "jaw_gap_travel_m": 0.100,
+                "max_width_m": 0.100,
                 "raw_deg_at_100_percent": float(GRIPPER_RAW_DEG_MAX),
             },
-            cameras=[], calibration_required=False, mobile=False, humanoid=False, approximation=False,
+            cameras=[],
+            calibration_required=False,
+            mobile=False,
+            humanoid=False,
+            approximation=False,
             notes=[
                 "Physical arm: FALLS when motors are disabled or power is lost; e-stop disables torque.",
                 "No force/torque sensor: get_effort reports force_source='motor_torque' (estimate, "
@@ -456,15 +482,22 @@ class ReBotB601RSAdapter(RobotInterface):
             ok = not bad and not self._estop.is_set()
             msg = "ok" if ok else ("emergency stop latched" if self._estop.is_set() else f"motor faults: {bad}")
             return HealthStatus(
-                ok=ok, connected=True, message=msg, latency_ms=round(lat, 2),
+                ok=ok,
+                connected=True,
+                message=msg,
+                latency_ms=round(lat, 2),
                 consecutive_failures=self._faults,
-                details={"max_temperature_c": max_t, "fault_codes": faults,
-                         "estop_latched": self._estop.is_set()},
+                details={"max_temperature_c": max_t, "fault_codes": faults, "estop_latched": self._estop.is_set()},
             )
         except RobotError as exc:
             self._last_error = exc.message
-            return HealthStatus(ok=False, connected=True, message="feedback failure", last_error=exc.message,
-                                consecutive_failures=self._faults)
+            return HealthStatus(
+                ok=False,
+                connected=True,
+                message="feedback failure",
+                last_error=exc.message,
+                consecutive_failures=self._faults,
+            )
 
     def _check_thermal_safety(self, state: RobotState) -> None:
         max_t = max(state.temperatures_c.values()) if state.temperatures_c else 0.0
@@ -524,8 +557,9 @@ class ReBotB601RSAdapter(RobotInterface):
                     goal[j] = start[j]
             # Configured velocity bounds are safety limits: callers may tighten them but
             # never loosen them, and an explicit short duration is extended to respect them.
-            vmax_requested = (float(max_velocity_deg_s) if max_velocity_deg_s is not None
-                              else float(self.config.max_velocity_deg_s))
+            vmax_requested = (
+                float(max_velocity_deg_s) if max_velocity_deg_s is not None else float(self.config.max_velocity_deg_s)
+            )
             vmax_arm = min(max(vmax_requested, 1e-6), max(float(self.config.max_velocity_deg_s), 1e-6))
             vmax_grip = max(float(self.config.max_gripper_velocity_deg_s), 1e-6)
             deltas = {j: goal[j] - start[j] for j in JOINT_NAMES}
@@ -566,9 +600,14 @@ class ReBotB601RSAdapter(RobotInterface):
                 except RobotError as exc:
                     self._last_move_error = exc.message
                     self._disable_all_quietly()
-                    return CommandResult(ok=False, message=exc.message, error=exc.to_dict(),
-                                         clipped=clipped, final_state=None,
-                                         duration_ms=round((time.perf_counter() - t_start) * 1000.0, 2))
+                    return CommandResult(
+                        ok=False,
+                        message=exc.message,
+                        error=exc.to_dict(),
+                        clipped=clipped,
+                        final_state=None,
+                        duration_ms=round((time.perf_counter() - t_start) * 1000.0, 2),
+                    )
                 self._check_thermal_safety(state)
                 if elapsed >= dur:
                     arm_err = max(abs(state.joint_positions_deg[j] - goal[j]) for j in ARM_JOINT_NAMES)
@@ -598,7 +637,11 @@ class ReBotB601RSAdapter(RobotInterface):
             if ok:
                 self._last_command_deg = dict(goal)
             return CommandResult(
-                ok=ok, message=msg, reached=reached, clipped=clipped, final_state=final_state,
+                ok=ok,
+                message=msg,
+                reached=reached,
+                clipped=clipped,
+                final_state=final_state,
                 error=None if ok else {"code": {"estop": "estop_latched"}.get(aborted, "timeout"), "message": msg},
                 duration_ms=round((time.perf_counter() - t_start) * 1000.0, 2),
             )
@@ -609,7 +652,8 @@ class ReBotB601RSAdapter(RobotInterface):
         pct = float(min(100.0, max(0.0, open_percent)))
         return self.command_joints(
             {"gripper": pct / 100.0 * GRIPPER_RAW_DEG_MAX},
-            duration_s=duration_s, timeout_s=timeout_s,
+            duration_s=duration_s,
+            timeout_s=timeout_s,
             max_velocity_deg_s=self.config.max_gripper_velocity_deg_s,
         )
 
@@ -633,8 +677,10 @@ class ReBotB601RSAdapter(RobotInterface):
         pct = float(state.gripper_open_percent)
         out: dict[str, Any] = {
             "force_source": "motor_torque" if torque is not None else "none",
-            "contact_force_n": None, "gripper_torque_nm": None,
-            "opening_percent": round(pct, 2), "width_m": round(gripper_gap_m(pct), 4),
+            "contact_force_n": None,
+            "gripper_torque_nm": None,
+            "opening_percent": round(pct, 2),
+            "width_m": round(gripper_gap_m(pct), 4),
             "note": "Estimated from motor torque (no force/torque sensor); lever arm assumed 0.03 m.",
         }
         if torque is not None:
@@ -648,16 +694,24 @@ class ReBotB601RSAdapter(RobotInterface):
             out["torque_nm"] = torques
             out["overload"] = bool(torques and max(abs(v) for v in torques.values()) >= limit)
             out["torque_limit_nm"] = limit
-            out["note"] = (str(out.get("note", "")) +
-                           f" Joint torque warning threshold {limit:g} N*m (estimate, no F/T sensor).")
+            out["note"] = (
+                str(out.get("note", "")) + f" Joint torque warning threshold {limit:g} N*m (estimate, no F/T sensor)."
+            )
         except Exception:  # pragma: no cover
             pass
         return out
 
     @staticmethod
     def _filter_ik_options(ik_options: dict[str, Any] | None) -> dict[str, Any]:
-        allowed = {"max_iterations", "position_tolerance_m", "rotation_tolerance_rad", "damping",
-                   "orientation_weight", "max_step_rad", "try_ready_seed"}
+        allowed = {
+            "max_iterations",
+            "position_tolerance_m",
+            "rotation_tolerance_rad",
+            "damping",
+            "orientation_weight",
+            "max_step_rad",
+            "try_ready_seed",
+        }
         return {k: v for k, v in (ik_options or {}).items() if k in allowed and v is not None}
 
     def solve_ik(
@@ -673,7 +727,10 @@ class ReBotB601RSAdapter(RobotInterface):
             raise RobotError("invalid_argument", "position_m must be [x, y, z] in metres.")
         try:
             return self._kin().solve_ik(
-                position_m, quaternion_wxyz, q_init_deg=q_init_deg, limits_deg=self._arm_soft_limits(),
+                position_m,
+                quaternion_wxyz,
+                q_init_deg=q_init_deg,
+                limits_deg=self._arm_soft_limits(),
                 **self._filter_ik_options(ik_options),
             )
         except ValueError as exc:
@@ -706,16 +763,22 @@ class ReBotB601RSAdapter(RobotInterface):
         found: list[Any] = []
         for seed in seeds:
             try:
-                res = self._kin().solve_ik(position_m, quaternion_wxyz, q_init_deg=seed,
-                                           limits_deg=self._arm_soft_limits(),
-                                           try_ready_seed=False, **opts)
+                res = self._kin().solve_ik(
+                    position_m,
+                    quaternion_wxyz,
+                    q_init_deg=seed,
+                    limits_deg=self._arm_soft_limits(),
+                    try_ready_seed=False,
+                    **opts,
+                )
             except ValueError as exc:
                 raise RobotError("invalid_argument", str(exc)) from exc
             if not res.converged:
                 continue
             q = [res.joint_positions_deg[j] for j in ARM_JOINT_NAMES]
-            if any(max(abs(q[i] - f.joint_positions_deg[j]) for i, j in enumerate(ARM_JOINT_NAMES)) < 1.0
-                   for f in found):
+            if any(
+                max(abs(q[i] - f.joint_positions_deg[j]) for i, j in enumerate(ARM_JOINT_NAMES)) < 1.0 for f in found
+            ):
                 continue
             found.append(res)
             if len(found) >= 8:
@@ -751,16 +814,25 @@ class ReBotB601RSAdapter(RobotInterface):
         except RobotError as exc:
             return CommandResult(ok=False, message=exc.message, error=exc.to_dict())
         if state.tcp_pose is None:  # pragma: no cover
-            return CommandResult(ok=False, message="TCP pose unavailable.", error={"code": "unsupported", "message": "TCP pose unavailable."})
+            return CommandResult(
+                ok=False,
+                message="TCP pose unavailable.",
+                error={"code": "unsupported", "message": "TCP pose unavailable."},
+            )
         ik_options = dict(ik_options or {})
         seed = ik_options.pop("q_init_deg", None) or self._current_arm_seed()[0]
         ik = self.solve_ik(position_m, quaternion_wxyz, q_init_deg=seed, **ik_options)
         if not ik.converged and ik.position_error_m > 0.015:
             return CommandResult(
-                ok=False, message=f"IK did not converge: position error {ik.position_error_m * 100:.2f} cm",
-                error={"code": "ik_unreachable", "message": f"IK did not converge: position error {ik.position_error_m * 100:.2f} cm",
-                       "details": {"ik": ik.to_dict()}},
-                duration_ms=round((time.perf_counter() - t0) * 1000.0, 2), details={"ik": ik.to_dict(), "converged": False},
+                ok=False,
+                message=f"IK did not converge: position error {ik.position_error_m * 100:.2f} cm",
+                error={
+                    "code": "ik_unreachable",
+                    "message": f"IK did not converge: position error {ik.position_error_m * 100:.2f} cm",
+                    "details": {"ik": ik.to_dict()},
+                },
+                duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+                details={"ik": ik.to_dict(), "converged": False},
             )
         remaining = max(0.5, float(timeout_s) - (time.perf_counter() - t0))
         res = self.command_joints(ik.joint_positions_deg, duration_s=duration_s, timeout_s=remaining)
@@ -800,7 +872,11 @@ class ReBotB601RSAdapter(RobotInterface):
         except RobotError as exc:
             return CommandResult(ok=False, message=exc.message, error=exc.to_dict())
         if state.tcp_pose is None:  # pragma: no cover
-            return CommandResult(ok=False, message="TCP pose unavailable.", error={"code": "unsupported", "message": "TCP pose unavailable."})
+            return CommandResult(
+                ok=False,
+                message="TCP pose unavailable.",
+                error={"code": "unsupported", "message": "TCP pose unavailable."},
+            )
         p0, q0 = state.tcp_pose.position, quat_normalize(state.tcp_pose.quaternion)
         if quaternion_wxyz is not None:
             q1: list[float] | None = quat_normalize(quaternion_wxyz).tolist()
@@ -808,22 +884,40 @@ class ReBotB601RSAdapter(RobotInterface):
             q1 = q0.tolist()
         else:
             q1 = None
-        opts = {k: v for k, v in (ik_options or {}).items()
-                if k in ("max_step_m", "max_rot_step_rad", "max_waypoints", "position_tolerance_m", "rotation_tolerance_rad") and v is not None}
+        opts = {
+            k: v
+            for k, v in (ik_options or {}).items()
+            if k
+            in ("max_step_m", "max_rot_step_rad", "max_waypoints", "position_tolerance_m", "rotation_tolerance_rad")
+            and v is not None
+        }
         if q1 is None and quat_angle_between(q0, q0) == 0.0 and keep_orientation is False and quaternion_wxyz is None:
             # free-orientation path: the planner keeps the start orientation per waypoint;
             # orientation freedom is only honoured for direct joint commands.
             q1 = q0.tolist()
         plan = self._kin().plan_linear_path(
-            p0, q0.tolist(), [float(v) for v in position_m], q1, q_start_deg=state.joint_positions_deg,
-            limits_deg=self._arm_soft_limits(), **opts,
+            p0,
+            q0.tolist(),
+            [float(v) for v in position_m],
+            q1,
+            q_start_deg=state.joint_positions_deg,
+            limits_deg=self._arm_soft_limits(),
+            **opts,
         )
         if not plan["ok"]:
             return CommandResult(
-                ok=False, message=plan["message"], reached=False,
-                error={"code": "ik_unreachable", "message": plan["message"],
-                       "details": {"failed_index": plan.get("failed_index"), "position_error_m": plan.get("position_error_m"),
-                                   "rotation_error_rad": plan.get("rotation_error_rad")}},
+                ok=False,
+                message=plan["message"],
+                reached=False,
+                error={
+                    "code": "ik_unreachable",
+                    "message": plan["message"],
+                    "details": {
+                        "failed_index": plan.get("failed_index"),
+                        "position_error_m": plan.get("position_error_m"),
+                        "rotation_error_rad": plan.get("rotation_error_rad"),
+                    },
+                },
                 duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
                 details={"waypoints": 0, "path_length_m": plan.get("path_length_m")},
             )
@@ -841,42 +935,78 @@ class ReBotB601RSAdapter(RobotInterface):
         final_state: RobotState | None = None
         for idx, wp in enumerate(waypoints):
             if self._estop.is_set():
-                return CommandResult(ok=False, message="Emergency stop latched during linear motion.",
-                                     error={"code": "estop_latched", "message": "Emergency stop latched during linear motion."},
-                                     details={"waypoints_sent": sent, "waypoints_planned": n})
+                return CommandResult(
+                    ok=False,
+                    message="Emergency stop latched during linear motion.",
+                    error={"code": "estop_latched", "message": "Emergency stop latched during linear motion."},
+                    details={"waypoints_sent": sent, "waypoints_planned": n},
+                )
             if self._stop.is_set():
                 break
             remaining = deadline - time.monotonic()
             if remaining <= 0.05:
-                return CommandResult(ok=False, message=f"Linear motion timed out after {timeout_s:g} s.",
-                                     error={"code": "timeout", "message": "Linear motion timed out."},
-                                     details={"waypoints_sent": sent, "waypoints_planned": n})
+                return CommandResult(
+                    ok=False,
+                    message=f"Linear motion timed out after {timeout_s:g} s.",
+                    error={"code": "timeout", "message": "Linear motion timed out."},
+                    details={"waypoints_sent": sent, "waypoints_planned": n},
+                )
             try:
-                res = self.command_joints({j: wp[i] for i, j in enumerate(ARM_JOINT_NAMES)},
-                                          duration_s=seg_dur, timeout_s=max(0.2, remaining))
+                res = self.command_joints(
+                    {j: wp[i] for i, j in enumerate(ARM_JOINT_NAMES)}, duration_s=seg_dur, timeout_s=max(0.2, remaining)
+                )
             except RobotError as exc:
-                return CommandResult(ok=False, message=exc.message, error=exc.to_dict(),
-                                     details={"waypoints_sent": sent, "waypoints_planned": n})
+                return CommandResult(
+                    ok=False,
+                    message=exc.message,
+                    error=exc.to_dict(),
+                    details={"waypoints_sent": sent, "waypoints_planned": n},
+                )
             final_state = res.final_state or final_state
             sent += 1
             if not res.ok:
-                return CommandResult(ok=False, message=res.message, reached=False, final_state=final_state, error=res.error,
-                                     details={"waypoints_sent": sent, "waypoints_planned": n, "path_length_m": plan["path_length_m"]},
-                                     duration_ms=round((time.perf_counter() - t0) * 1000.0, 2))
+                return CommandResult(
+                    ok=False,
+                    message=res.message,
+                    reached=False,
+                    final_state=final_state,
+                    error=res.error,
+                    details={"waypoints_sent": sent, "waypoints_planned": n, "path_length_m": plan["path_length_m"]},
+                    duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+                )
         stop_requested = self._stop.is_set() and sent < n
         final_pose = final_state.tcp_pose if final_state is not None else None
-        pos_err = float(math.dist([float(v) for v in position_m], [float(v) for v in final_pose.position])) if final_pose else float("nan")
+        pos_err = (
+            float(math.dist([float(v) for v in position_m], [float(v) for v in final_pose.position]))
+            if final_pose
+            else float("nan")
+        )
         rot_err = quat_angle_between(final_pose.quaternion, q1) if (final_pose is not None and q1 is not None) else 0.0
-        reached = bool(not stop_requested and final_pose is not None and pos_err <= 0.015 and (q1 is None or rot_err <= 0.08))
+        reached = bool(
+            not stop_requested and final_pose is not None and pos_err <= 0.015 and (q1 is None or rot_err <= 0.08)
+        )
         return CommandResult(
-            ok=True, reached=reached,
-            message=("stopped by request; holding current pose" if stop_requested else
-                     ("reached target along straight-line path" if reached else f"finished linear path (TCP error {pos_err * 1000:.1f} mm)")),
+            ok=True,
+            reached=reached,
+            message=(
+                "stopped by request; holding current pose"
+                if stop_requested
+                else (
+                    "reached target along straight-line path"
+                    if reached
+                    else f"finished linear path (TCP error {pos_err * 1000:.1f} mm)"
+                )
+            ),
             final_state=final_state,
-            details={"waypoints": n, "waypoints_sent": sent, "path_length_m": plan["path_length_m"],
-                     "final_tcp_position_error_m": pos_err, "final_tcp_orientation_error_rad": rot_err,
-                     "target_pose_m": [round(float(v), 5) for v in position_m],
-                     "target_quaternion_wxyz": [round(float(v), 6) for v in q1] if q1 is not None else None},
+            details={
+                "waypoints": n,
+                "waypoints_sent": sent,
+                "path_length_m": plan["path_length_m"],
+                "final_tcp_position_error_m": pos_err,
+                "final_tcp_orientation_error_rad": rot_err,
+                "target_pose_m": [round(float(v), 5) for v in position_m],
+                "target_quaternion_wxyz": [round(float(v), 6) for v in q1] if q1 is not None else None,
+            },
             duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
 

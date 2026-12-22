@@ -49,8 +49,7 @@ def physical_rows_to_eval_cases(rows: Iterable[dict[str, Any]]) -> list[EvalCase
     for r in rows:
         if r.get("split") != "eval_heldout":
             continue
-        q = next((str(m.get("content") or "") for m in r.get("messages") or []
-                  if m.get("role") == "user"), "")
+        q = next((str(m.get("content") or "") for m in r.get("messages") or [] if m.get("role") == "user"), "")
         cat = {
             "gripper_width": "gripper_positioning",
             "relative_position": "spatial_reasoning",
@@ -62,20 +61,28 @@ def physical_rows_to_eval_cases(rows: Iterable[dict[str, Any]]) -> list[EvalCase
             "tool_selection": "tool_selection",
         }.get(str(r.get("task_type")), "physical_relationships")
         meta = dict(r.get("metadata") or {})
-        meta.update({
-            "physical_row": r,
-            "task_type": r.get("task_type"),
-            "robot_id": r.get("robot_id"),
-            "heldout_robot": bool(str(r.get("robot_id")) in {"trs_so_arm100", "trossen_wx250s"}),
-            "heldout_dimensions": r.get("task_type") == "gripper_width",
-            "heldout_wording": True,
-        })
-        out.append(EvalCase(
-            id=str(r.get("id") or ""), category=cat, language=str(r.get("language") or "en"),
-            split=str(r.get("split") or "eval_heldout"), prompt=q,
-            expected=dict(r.get("expected") or {}), metadata=meta,
-            tools=list(r.get("tools") or []),
-        ))
+        meta.update(
+            {
+                "physical_row": r,
+                "task_type": r.get("task_type"),
+                "robot_id": r.get("robot_id"),
+                "heldout_robot": bool(str(r.get("robot_id")) in {"trs_so_arm100", "trossen_wx250s"}),
+                "heldout_dimensions": r.get("task_type") == "gripper_width",
+                "heldout_wording": True,
+            }
+        )
+        out.append(
+            EvalCase(
+                id=str(r.get("id") or ""),
+                category=cat,
+                language=str(r.get("language") or "en"),
+                split=str(r.get("split") or "eval_heldout"),
+                prompt=q,
+                expected=dict(r.get("expected") or {}),
+                metadata=meta,
+                tools=list(r.get("tools") or []),
+            )
+        )
     return out
 
 
@@ -83,26 +90,85 @@ def make_tool_selection_cases(tools: list[dict[str, Any]] | None = None) -> list
     """Small deterministic tool-call validity/selection suite (no ground truth)."""
     cases: list[EvalCase] = []
     tool_specs = tools or [
-        {"name": "get_robot_state", "description": "Read robot state", "input_schema": {"type": "object", "properties": {}}},
-        {"name": "solve_ik", "description": "Check IK reachability", "input_schema": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}}, "required": ["x", "y", "z"]}},
-        {"name": "move_to_pose", "description": "Move TCP with IK", "input_schema": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}}, "required": ["x", "y", "z"]}},
-        {"name": "set_gripper", "description": "Set gripper opening", "input_schema": {"type": "object", "properties": {"open_percent": {"type": "number", "minimum": 0, "maximum": 100}}, "required": ["open_percent"]}},
+        {
+            "name": "get_robot_state",
+            "description": "Read robot state",
+            "input_schema": {"type": "object", "properties": {}},
+        },
+        {
+            "name": "solve_ik",
+            "description": "Check IK reachability",
+            "input_schema": {
+                "type": "object",
+                "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}},
+                "required": ["x", "y", "z"],
+            },
+        },
+        {
+            "name": "move_to_pose",
+            "description": "Move TCP with IK",
+            "input_schema": {
+                "type": "object",
+                "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}},
+                "required": ["x", "y", "z"],
+            },
+        },
+        {
+            "name": "set_gripper",
+            "description": "Set gripper opening",
+            "input_schema": {
+                "type": "object",
+                "properties": {"open_percent": {"type": "number", "minimum": 0, "maximum": 100}},
+                "required": ["open_percent"],
+            },
+        },
     ]
     prompts = [
-        ("tool_state", "en", "Inspect the robot's current joint positions and TCP pose without moving. Reply with one tool call.", "get_robot_state"),
-        ("tool_state_pt", "pt-BR", "Inspecione as posições atuais das juntas e a pose do TCP sem mover o robô. Responda com uma chamada de ferramenta.", "get_robot_state"),
-        ("tool_ik", "en", "Check whether the TCP target [0.30, 0.0, 0.30] m is reachable without moving the robot. Reply with one tool call.", "solve_ik"),
-        ("tool_ik_pt", "pt-BR", "Verifique se o alvo do TCP [0.30, 0.0, 0.30] m é alcançável sem mover o robô. Responda com uma chamada de ferramenta.", "solve_ik"),
+        (
+            "tool_state",
+            "en",
+            "Inspect the robot's current joint positions and TCP pose without moving. Reply with one tool call.",
+            "get_robot_state",
+        ),
+        (
+            "tool_state_pt",
+            "pt-BR",
+            "Inspecione as posições atuais das juntas e a pose do TCP sem mover o robô. Responda com uma chamada de ferramenta.",
+            "get_robot_state",
+        ),
+        (
+            "tool_ik",
+            "en",
+            "Check whether the TCP target [0.30, 0.0, 0.30] m is reachable without moving the robot. Reply with one tool call.",
+            "solve_ik",
+        ),
+        (
+            "tool_ik_pt",
+            "pt-BR",
+            "Verifique se o alvo do TCP [0.30, 0.0, 0.30] m é alcançável sem mover o robô. Responda com uma chamada de ferramenta.",
+            "solve_ik",
+        ),
         ("tool_grip", "en", "Open the parallel-jaw gripper fully. Reply with one tool call.", "set_gripper"),
-        ("tool_grip_pt", "pt-BR", "Abra totalmente a garra de duas garras. Responda com uma chamada de ferramenta.", "set_gripper"),
+        (
+            "tool_grip_pt",
+            "pt-BR",
+            "Abra totalmente a garra de duas garras. Responda com uma chamada de ferramenta.",
+            "set_gripper",
+        ),
     ]
     for cid, lang, prompt, expected_tool in prompts:
-        cases.append(EvalCase(
-            id=cid, category="tool_selection", language=lang, split="eval_heldout",
-            prompt=prompt, expected={"tool": expected_tool},
-            metadata={"heldout_wording": True, "expected_tool": expected_tool},
-            tools=tool_specs,
-        ))
+        cases.append(
+            EvalCase(
+                id=cid,
+                category="tool_selection",
+                language=lang,
+                split="eval_heldout",
+                prompt=prompt,
+                expected={"tool": expected_tool},
+                metadata={"heldout_wording": True, "expected_tool": expected_tool},
+                tools=tool_specs,
+            )
+        )
     return cases
 
 
@@ -139,21 +205,36 @@ def detect_degenerate_output(text: str) -> dict[str, Any]:
     """Detect repetitive/empty/degenerate generation."""
     s = str(text or "").strip()
     if not s:
-        return {"degenerate": True, "reason": "empty", "repetition_ratio": 1.0,
-                "unique_token_ratio": 0.0, "length_chars": 0}
+        return {
+            "degenerate": True,
+            "reason": "empty",
+            "repetition_ratio": 1.0,
+            "unique_token_ratio": 0.0,
+            "length_chars": 0,
+        }
     tokens = re.findall(r"\w+|[^\w\s]", s.lower())
     if not tokens:
-        return {"degenerate": True, "reason": "no_tokens", "repetition_ratio": 1.0,
-                "unique_token_ratio": 0.0, "length_chars": len(s)}
-    ngrams = [tuple(tokens[i:i + 4]) for i in range(max(0, len(tokens) - 3))]
+        return {
+            "degenerate": True,
+            "reason": "no_tokens",
+            "repetition_ratio": 1.0,
+            "unique_token_ratio": 0.0,
+            "length_chars": len(s),
+        }
+    ngrams = [tuple(tokens[i : i + 4]) for i in range(max(0, len(tokens) - 3))]
     repeated = sum(1 for i in range(1, len(ngrams)) if ngrams[i] == ngrams[i - 1])
     rep_ratio = repeated / max(1, len(ngrams))
     uniq_ratio = len(set(tokens)) / max(1, len(tokens))
     # Repetitive long output or tiny output with no meaningful content.
     degenerate = bool(rep_ratio >= 0.35 or (len(tokens) > 20 and uniq_ratio < 0.15) or len(s) < 2)
-    reason = "repetition" if rep_ratio >= 0.35 else ("low_diversity" if len(tokens) > 20 and uniq_ratio < 0.15 else ("too_short" if len(s) < 2 else ""))
+    reason = (
+        "repetition"
+        if rep_ratio >= 0.35
+        else ("low_diversity" if len(tokens) > 20 and uniq_ratio < 0.15 else ("too_short" if len(s) < 2 else ""))
+    )
     return {
-        "degenerate": degenerate, "reason": reason,
+        "degenerate": degenerate,
+        "reason": reason,
         "repetition_ratio": round(rep_ratio, 4),
         "unique_token_ratio": round(uniq_ratio, 4),
         "length_chars": len(s),
@@ -191,8 +272,11 @@ def validate_generated_tool_calls(text: str, tools: list[dict[str, Any]] | None 
             valid += 1
     total = len(calls)
     return {
-        "calls": calls, "parse_errors": errors, "total_calls": total,
-        "valid_calls": valid, "invalid_calls": total - valid,
+        "calls": calls,
+        "parse_errors": errors,
+        "total_calls": total,
+        "valid_calls": valid,
+        "invalid_calls": total - valid,
         "validity": (valid / total) if total else 0.0,
         "invalid_details": invalid_details,
     }
@@ -222,8 +306,11 @@ def evaluate_suite(
             err = f"{type(exc).__name__}: {exc}"
         texts.append(text)
         row: dict[str, Any] = {
-            "id": case.id, "category": case.category, "language": case.language,
-            "split": case.split, "error": err,
+            "id": case.id,
+            "category": case.category,
+            "language": case.language,
+            "split": case.split,
+            "error": err,
         }
         if err:
             row["correct"] = False
@@ -254,7 +341,9 @@ def evaluate_suite(
 
     # Tool-call validity across all generated tool cases.
     tool_rows = [r for r in per_case if r.get("tool_validity") is not None]
-    tool_validity = round(sum(float(r.get("tool_validity", 0.0)) for r in tool_rows) / len(tool_rows), 4) if tool_rows else 0.0
+    tool_validity = (
+        round(sum(float(r.get("tool_validity", 0.0)) for r in tool_rows) / len(tool_rows), 4) if tool_rows else 0.0
+    )
     # Tool selection accuracy only on tool-selection category.
     tool_sel_rows = [r for r in per_case if r["category"] == "tool_selection"]
     [r for r in per_case if r["category"] not in ("tool_selection",)]
@@ -303,6 +392,7 @@ def evaluate_suite(
 # Real Qwen3.5 generation helper (used by Colab/real training)
 # --------------------------------------------------------------------------- #
 
+
 def make_qwen35_generate_fn(
     loaded: Any,
     *,
@@ -322,16 +412,22 @@ def make_qwen35_generate_fn(
 
     model = loaded.model
     tokenizer = loaded.tokenizer
+
     def generate(case: EvalCase) -> str:
         messages = []
         if compact_system:
             from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT
+
             messages.append({"role": "system", "content": COMPACT_ROBOTICS_SYSTEM_PROMPT})
         messages.append({"role": "user", "content": case.prompt})
         tools = case.tools or []
         text, images = render_qwen35_chat(
-            messages, tokenizer, tools=tools, add_generation_prompt=True,
-            enable_thinking=enable_thinking, include_images=False,
+            messages,
+            tokenizer,
+            tools=tools,
+            add_generation_prompt=True,
+            enable_thinking=enable_thinking,
+            include_images=False,
         )
         inputs = tokenizer(text, return_tensors="pt", add_special_tokens=False)
         device = next(model.parameters()).device
@@ -340,9 +436,14 @@ def make_qwen35_generate_fn(
         if temperature > 0:
             options = {"do_sample": True, "temperature": float(temperature), "top_p": float(top_p)}
         with generation_mode(model), torch.no_grad():
-            gen = model.generate(**inputs, max_new_tokens=int(max_new_tokens), pad_token_id=tokenizer.pad_token_id,
-                                 eos_token_id=tokenizer.eos_token_id, **options)
-        completion = gen[0, inputs["input_ids"].shape[1]:]
+            gen = model.generate(
+                **inputs,
+                max_new_tokens=int(max_new_tokens),
+                pad_token_id=tokenizer.pad_token_id,
+                eos_token_id=tokenizer.eos_token_id,
+                **options,
+            )
+        completion = gen[0, inputs["input_ids"].shape[1] :]
         return tokenizer.decode(completion, skip_special_tokens=True).strip()
 
     return generate
@@ -390,29 +491,62 @@ def regression_gate(
         except Exception:
             continue
         if not (math.isfinite(bf) and math.isfinite(af)):
-            regressions.append({"metric": metric, "before": bf, "after": af,
-                                "drop": None, "threshold": max_drop, "reason": "non_finite"})
+            regressions.append(
+                {
+                    "metric": metric,
+                    "before": bf,
+                    "after": af,
+                    "drop": None,
+                    "threshold": max_drop,
+                    "reason": "non_finite",
+                }
+            )
             continue
         drop = bf - af
         checked[metric] = {"before": bf, "after": af, "drop": round(drop, 5), "threshold": max_drop}
         if require_non_degradation and drop > max_drop + 1e-9:
-            regressions.append({"metric": metric, "before": bf, "after": af,
-                                "drop": round(drop, 5), "threshold": max_drop,
-                                "reason": "performance_deterioration"})
+            regressions.append(
+                {
+                    "metric": metric,
+                    "before": bf,
+                    "after": af,
+                    "drop": round(drop, 5),
+                    "threshold": max_drop,
+                    "reason": "performance_deterioration",
+                }
+            )
     # Collapse / hacking checks.
-    after_deg = (after.get("degenerate_output") or {})
+    after_deg = after.get("degenerate_output") or {}
     if float(after_deg.get("degenerate_rate", 0.0)) > 0.25:
-        regressions.append({"metric": "degenerate_output_rate", "before": None,
-                            "after": after_deg.get("degenerate_rate"), "threshold": 0.25,
-                            "reason": "degenerate_outputs"})
+        regressions.append(
+            {
+                "metric": "degenerate_output_rate",
+                "before": None,
+                "after": after_deg.get("degenerate_rate"),
+                "threshold": 0.25,
+                "reason": "degenerate_outputs",
+            }
+        )
     if (after.get("reward_hacking") or {}).get("reward_hacking_detected"):
-        regressions.append({"metric": "reward_hacking", "before": None,
-                            "after": (after.get("reward_hacking") or {}),
-                            "threshold": "detected", "reason": "reward_hacking"})
+        regressions.append(
+            {
+                "metric": "reward_hacking",
+                "before": None,
+                "after": (after.get("reward_hacking") or {}),
+                "threshold": "detected",
+                "reason": "reward_hacking",
+            }
+        )
     if (after.get("training_stability") or {}).get("entropy_collapsed"):
-        regressions.append({"metric": "entropy_collapse", "before": None,
-                            "after": (after.get("training_stability") or {}).get("entropy"),
-                            "threshold": "collapsed", "reason": "entropy_collapse"})
+        regressions.append(
+            {
+                "metric": "entropy_collapse",
+                "before": None,
+                "after": (after.get("training_stability") or {}).get("entropy"),
+                "threshold": "collapsed",
+                "reason": "entropy_collapse",
+            }
+        )
     return {
         "ok": not regressions,
         "checked": checked,
@@ -421,9 +555,9 @@ def regression_gate(
     }
 
 
-def detect_reward_hacking(rollouts: list[dict[str, Any]], *,
-                          max_tool_calls: int = 80,
-                          success_reward_threshold: float = 0.35) -> dict[str, Any]:
+def detect_reward_hacking(
+    rollouts: list[dict[str, Any]], *, max_tool_calls: int = 80, success_reward_threshold: float = 0.35
+) -> dict[str, Any]:
     """Detect common reward-hacking / degenerate behaviors in rollouts."""
     indicators: dict[str, Any] = {
         "rollouts": len(rollouts),
@@ -451,7 +585,9 @@ def detect_reward_hacking(rollouts: list[dict[str, Any]], *,
             ok = bool(t.get("ok")) if "ok" in t else True
             if ok and not t.get("parse_error"):
                 valid_calls += 1
-            names_args.append((str(t.get("name") or ""), json.dumps(t.get("arguments") or {}, sort_keys=True, default=str)))
+            names_args.append(
+                (str(t.get("name") or ""), json.dumps(t.get("arguments") or {}, sort_keys=True, default=str))
+            )
         # Repeated identical calls >= 3 times in a row / total.
         counts = Counter(names_args)
         if any(v >= 3 for v in counts.values()):
@@ -479,12 +615,17 @@ def detect_reward_hacking(rollouts: list[dict[str, Any]], *,
     return indicators
 
 
-def training_stability_metrics(*, losses: list[float] | None = None, kl_values: list[float] | None = None,
-                               entropy_values: list[float] | None = None,
-                               reward_values: list[float] | None = None,
-                               grad_norms: list[float] | None = None,
-                               lr_values: list[float] | None = None) -> dict[str, Any]:
+def training_stability_metrics(
+    *,
+    losses: list[float] | None = None,
+    kl_values: list[float] | None = None,
+    entropy_values: list[float] | None = None,
+    reward_values: list[float] | None = None,
+    grad_norms: list[float] | None = None,
+    lr_values: list[float] | None = None,
+) -> dict[str, Any]:
     """Summarize stability signals and flag entropy collapse / KL spikes."""
+
     def _last(xs: list[float] | None) -> float | None:
         return round(float(xs[-1]), 5) if xs else None
 
@@ -496,11 +637,16 @@ def training_stability_metrics(*, losses: list[float] | None = None, kl_values: 
     entropy_collapsed = bool(len(ent) >= 3 and (ent[-1] < 0.05 or (ent[0] > 0 and ent[-1] / ent[0] < 0.15)))
     kl_spike = bool(len(kl) >= 3 and (kl[-1] > max(0.5, 4.0 * (sum(kl[:-1]) / max(1, len(kl) - 1)))))
     return {
-        "loss_last": _last(losses), "loss_mean": _mean(losses),
-        "kl_last": _last(kl), "kl_mean": _mean(kl),
-        "entropy_last": _last(ent), "entropy_mean": _mean(ent),
-        "reward_last": _last(reward_values), "reward_mean": _mean(reward_values),
-        "grad_norm_last": _last(grad_norms), "learning_rate_last": _last(lr_values),
+        "loss_last": _last(losses),
+        "loss_mean": _mean(losses),
+        "kl_last": _last(kl),
+        "kl_mean": _mean(kl),
+        "entropy_last": _last(ent),
+        "entropy_mean": _mean(ent),
+        "reward_last": _last(reward_values),
+        "reward_mean": _mean(reward_values),
+        "grad_norm_last": _last(grad_norms),
+        "learning_rate_last": _last(lr_values),
         "entropy_collapsed": entropy_collapsed,
         "kl_spike": kl_spike,
     }

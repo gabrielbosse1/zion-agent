@@ -79,7 +79,7 @@ class ZoomableImageView(QGraphicsView):
             text.setDefaultTextColor(Qt.GlobalColor.gray)
             self._scene.setSceneRect(text.boundingRect())
 
-    def wheelEvent(self, event) -> None:  # noqa: N802
+    def wheelEvent(self, event) -> None:
         delta = event.angleDelta().y()
         if delta == 0:
             return
@@ -123,7 +123,9 @@ class TestingView(QWidget):
         root.addWidget(ctrl_frame)
         row1 = QHBoxLayout()
         self.objective_edit = QLineEdit()
-        self.objective_edit.setPlaceholderText("Objective for a fresh POV session (or leave empty to take over the current task)")
+        self.objective_edit.setPlaceholderText(
+            "Objective for a fresh POV session (or leave empty to take over the current task)"
+        )
         row1.addWidget(self.objective_edit, 1)
         self.start_btn = QPushButton("Start fresh POV")
         self.start_btn.clicked.connect(self.start_fresh)
@@ -216,8 +218,11 @@ class TestingView(QWidget):
         self.tool_combo.setMinimumWidth(260)
         for t in self.app.tool_registry.list():
             self.tool_combo.addItem(t.name, t.name)
-            self.tool_combo.setItemData(self.tool_combo.count() - 1, f"{t.description}\nSide effects: {t.side_effects}",
-                                        Qt.ItemDataRole.ToolTipRole)
+            self.tool_combo.setItemData(
+                self.tool_combo.count() - 1,
+                f"{t.description}\nSide effects: {t.side_effects}",
+                Qt.ItemDataRole.ToolTipRole,
+            )
         self.tool_combo.currentIndexChanged.connect(self._on_tool_selected)
         row.addWidget(self.tool_combo)
         self.execute_tool_btn = QPushButton("Execute tool through production registry")
@@ -239,7 +244,7 @@ class TestingView(QWidget):
         self.tool_result_view = code_view()
         lay.addWidget(self.tool_result_view, 2)
 
-        lay.addWidget(QLabel("Multiple tool calls in one assistant turn (JSON list or {\"tool_calls\": [...]}):"))
+        lay.addWidget(QLabel('Multiple tool calls in one assistant turn (JSON list or {"tool_calls": [...]}):'))
         self.multi_calls_edit = QPlainTextEdit()
         self.multi_calls_edit.setMaximumHeight(100)
         self.multi_calls_edit.setPlaceholderText('[{"id":"c1","name":"get_robot_state","arguments":{}}, ...]')
@@ -276,7 +281,9 @@ class TestingView(QWidget):
         row.addWidget(self.fit_btn)
         lay.addLayout(row)
 
-        self.obs_note = muted("Observations shown here are the actual outputs/paths recorded from model-facing tool results; only composited overlays are shown (no standalone B&W mask images).")
+        self.obs_note = muted(
+            "Observations shown here are the actual outputs/paths recorded from model-facing tool results; only composited overlays are shown (no standalone B&W mask images)."
+        )
         lay.addWidget(self.obs_note)
         split = QSplitter(Qt.Orientation.Horizontal)
         left = QWidget()
@@ -325,7 +332,11 @@ class TestingView(QWidget):
         lay.addWidget(QLabel("Generated source code:"))
         self.policy_code_view = code_view()
         lay.addWidget(self.policy_code_view, 1)
-        lay.addWidget(QLabel("Execution environment, intermediate tool calls/results, script-scoped config changes, robot state, logs/errors:"))
+        lay.addWidget(
+            QLabel(
+                "Execution environment, intermediate tool calls/results, script-scoped config changes, robot state, logs/errors:"
+            )
+        )
         self.policy_trace_view = code_view()
         lay.addWidget(self.policy_trace_view, 2)
         self.tabs.addTab(w, "Code as Policy")
@@ -364,7 +375,9 @@ class TestingView(QWidget):
         self.eval_loop_btn.clicked.connect(self.run_evaluation_loop)
         row2.addWidget(self.eval_loop_btn)
         lay.addLayout(row2)
-        self.eval_status = muted("Evaluation results include independent verification, classification and post-attempt failure diagnosis. Unavailable scenarios are reported honestly.")
+        self.eval_status = muted(
+            "Evaluation results include independent verification, classification and post-attempt failure diagnosis. Unavailable scenarios are reported honestly."
+        )
         lay.addWidget(self.eval_status)
         split = QSplitter(Qt.Orientation.Vertical)
         self.eval_result_view = code_view()
@@ -373,7 +386,11 @@ class TestingView(QWidget):
         ds = QWidget()
         dl = QVBoxLayout(ds)
         dl.setContentsMargins(0, 0, 0, 0)
-        dl.addWidget(QLabel("Training dataset (review confirmed-success trajectories; failures preserved but excluded from training)"))
+        dl.addWidget(
+            QLabel(
+                "Training dataset (review confirmed-success trajectories; failures preserved but excluded from training)"
+            )
+        )
         drow = QHBoxLayout()
         self.refresh_ds_btn = QPushButton("Refresh samples")
         self.refresh_ds_btn.clicked.connect(self.refresh_dataset)
@@ -393,7 +410,9 @@ class TestingView(QWidget):
         drow.addWidget(self.export_sft_btn)
         dl.addLayout(drow)
         self.ds_table = QTableWidget(0, 6)
-        self.ds_table.setHorizontalHeaderLabels(["sample_id", "objective", "confirmation", "review", "suitable", "labels"])
+        self.ds_table.setHorizontalHeaderLabels(
+            ["sample_id", "objective", "confirmation", "review", "suitable", "labels"]
+        )
         self.ds_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.ds_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.ds_table.setMaximumHeight(180)
@@ -478,7 +497,9 @@ class TestingView(QWidget):
         self.status_label.setText("Resetting interaction (environment unchanged unless Reset environment is used) …")
         self.runner.submit(
             lambda: self.manager.reset_session(sid, objective),
-            lambda res: self._after_action(f"Interaction reset: status={res.get('status')} objective={str(res.get('objective'))[:100]}"),
+            lambda res: self._after_action(
+                f"Interaction reset: status={res.get('status')} objective={str(res.get('objective'))[:100]}"
+            ),
             lambda msg: self.status_label.setText(f"Reset failed: {msg}"),
         )
 
@@ -540,11 +561,19 @@ class TestingView(QWidget):
         if tool is None:
             self.tool_schema_view.setPlainText("")
             return
-        self.tool_schema_view.setPlainText(json_pretty({
-            "name": tool.name, "description": tool.description, "category": tool.category,
-            "input_schema": tool.input_schema, "side_effects": tool.side_effects,
-            "returns": tool.returns, "destructive": tool.destructive,
-        }))
+        self.tool_schema_view.setPlainText(
+            json_pretty(
+                {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "category": tool.category,
+                    "input_schema": tool.input_schema,
+                    "side_effects": tool.side_effects,
+                    "returns": tool.returns,
+                    "destructive": tool.destructive,
+                }
+            )
+        )
 
     @staticmethod
     def _parse_json_object(text: str) -> dict[str, Any] | None:
@@ -597,15 +626,17 @@ class TestingView(QWidget):
             f"{result.get('name', 'tool')}: ok={ok} · duration_ms={result.get('duration_ms')} · status={result.get('status')}"
             + (f" · error={err}" if err else "")
         )
-        self.tool_result_view.setPlainText(json_pretty({k: v for k, v in result.items() if k != "raw"}
-                                                       if isinstance(result.get("raw"), dict) else result))
+        self.tool_result_view.setPlainText(
+            json_pretty(
+                {k: v for k, v in result.items() if k != "raw"} if isinstance(result.get("raw"), dict) else result
+            )
+        )
         self._refresh_all()
 
     def _on_multi_result(self, out: dict[str, Any]) -> None:
         results = out.get("results") or []
         self.tool_result_label.setText(
-            f"Executed {len(results)} call(s); status={out.get('status')}; "
-            f"ok={[r.get('ok') for r in results]}"
+            f"Executed {len(results)} call(s); status={out.get('status')}; ok={[r.get('ok') for r in results]}"
         )
         self.tool_result_view.setPlainText(json_pretty(results))
         self._refresh_all()
@@ -654,7 +685,11 @@ class TestingView(QWidget):
         self.session_label.setText(f"{sid} · {snap.get('status')}")
         mf = snap["model_facing"]
         ctx = mf["context"]
-        reported = "reported "+str(ctx.get("reported_total_tokens")) if ctx.get("reported_usage_available") else "Unavailable (provider-reported)"
+        reported = (
+            "reported " + str(ctx.get("reported_total_tokens"))
+            if ctx.get("reported_usage_available")
+            else "Unavailable (provider-reported)"
+        )
         self.context_stats.setText(
             f"Provider: {(mf.get('provider') or {}).get('name')} / {(mf.get('provider') or {}).get('model')} · "
             f"Context window: {ctx.get('context_window') or 'unknown'} · "
@@ -672,28 +707,40 @@ class TestingView(QWidget):
         self.system_view.setPlainText(mf.get("system_prompt", ""))
         if self.readable_check.isChecked():
             self.messages_view.setPlainText(insp.get("readable_transcript") or "")
-            self.messages_view.setToolTip("Human-readable rendering of the exact model-facing messages; uncheck for raw JSON.")
+            self.messages_view.setToolTip(
+                "Human-readable rendering of the exact model-facing messages; uncheck for raw JSON."
+            )
         else:
             self.messages_view.setPlainText(json_pretty(mf.get("messages") or []))
-        self.tools_view.setPlainText(json_pretty({
-            "MODEL-FACING provider-dialect tools (sent to the model)": mf.get("tools_provider_dialect"),
-            "MODEL-FACING canonical tool definitions": mf.get("tools"),
-            "INSPECTION-ONLY tool metadata (not sent as separate fields)": insp.get("tools_metadata"),
-        }))
-        self.request_view.setPlainText(json_pretty({
-            "MODEL-FACING wire request (no auth headers)": mf.get("wire_request"),
-            "MODEL-FACING context window/usage": mf.get("context"),
-            "INSPECTION-ONLY llm manager status": insp.get("llm_manager_status"),
-        }))
+        self.tools_view.setPlainText(
+            json_pretty(
+                {
+                    "MODEL-FACING provider-dialect tools (sent to the model)": mf.get("tools_provider_dialect"),
+                    "MODEL-FACING canonical tool definitions": mf.get("tools"),
+                    "INSPECTION-ONLY tool metadata (not sent as separate fields)": insp.get("tools_metadata"),
+                }
+            )
+        )
+        self.request_view.setPlainText(
+            json_pretty(
+                {
+                    "MODEL-FACING wire request (no auth headers)": mf.get("wire_request"),
+                    "MODEL-FACING context window/usage": mf.get("context"),
+                    "INSPECTION-ONLY llm manager status": insp.get("llm_manager_status"),
+                }
+            )
+        )
         self.context_view.setPlainText(
             "INSPECTION-ONLY: not sent as separate fields; the structured context is rendered into the system prompt.\n\n"
-            + json_pretty({
-                "context_payload": insp.get("context_payload"),
-                "version": insp.get("version"),
-                "environment_initial": insp.get("environment_initial"),
-                "turn_requests": insp.get("turn_requests"),
-                "resets": insp.get("resets"),
-            })
+            + json_pretty(
+                {
+                    "context_payload": insp.get("context_payload"),
+                    "version": insp.get("version"),
+                    "environment_initial": insp.get("environment_initial"),
+                    "turn_requests": insp.get("turn_requests"),
+                    "resets": insp.get("resets"),
+                }
+            )
         )
         self._refresh_policies(insp.get("policies") or [])
 
@@ -750,8 +797,10 @@ class TestingView(QWidget):
         self.obs_combo.blockSignals(True)
         self.obs_combo.clear()
         for r in records:
-            label = (f"{r['tool']} · cam={r.get('camera') or '-'} · masks={r['mask_count']} · "
-                     f"depth={'yes' if r.get('depth_available') else 'no'} · {r['observation_id']}")
+            label = (
+                f"{r['tool']} · cam={r.get('camera') or '-'} · masks={r['mask_count']} · "
+                f"depth={'yes' if r.get('depth_available') else 'no'} · {r['observation_id']}"
+            )
             self.obs_combo.addItem(label, r["observation_id"])
         if current_id:
             idx = self.obs_combo.findData(current_id)
@@ -788,8 +837,14 @@ class TestingView(QWidget):
                     if p.exists():
                         pix = QPixmap(str(p))
                         if not pix.isNull():
-                            img.setPixmap(pix.scaled(220, 130, Qt.AspectRatioMode.KeepAspectRatio,
-                                                     Qt.TransformationMode.SmoothTransformation))
+                            img.setPixmap(
+                                pix.scaled(
+                                    220,
+                                    130,
+                                    Qt.AspectRatioMode.KeepAspectRatio,
+                                    Qt.TransformationMode.SmoothTransformation,
+                                )
+                            )
             except Exception:
                 pass
             col, row = i % 2, i // 2
@@ -839,8 +894,7 @@ class TestingView(QWidget):
         meta["depth"] = obs.get("depth")
         meta["inspection_assets"] = obs.get("inspection_assets")
         self.obs_meta_view.setPlainText(
-            "INSPECTION-ONLY metadata (actual recorded output; derived previews are labelled):\n"
-            + json_pretty(meta)
+            "INSPECTION-ONLY metadata (actual recorded output; derived previews are labelled):\n" + json_pretty(meta)
         )
         self._render_observation()
 
@@ -861,8 +915,7 @@ class TestingView(QWidget):
                 # If no masks checked, show original when available.
                 data, media, meta = self.manager.observations.asset_bytes(oid, "original")
             else:
-                data, media, meta = self.manager.observations.asset_bytes(
-                    oid, mode, selected_masks=selected)
+                data, media, meta = self.manager.observations.asset_bytes(oid, mode, selected_masks=selected)
             view.set_image_bytes(data)
             return f"{mode}: {meta.get('source', '')}"
         except Exception as exc:
@@ -882,8 +935,7 @@ class TestingView(QWidget):
         else:
             self.obs_compare_view.clear_image("Select 'Compare with' to inspect another observation/time")
         self.obs_note.setText(
-            "Observations are actual recorded tool outputs; derived previews/mask composites are labelled. "
-            + note
+            "Observations are actual recorded tool outputs; derived previews/mask composites are labelled. " + note
         )
 
     # ------------------------------------------------------------------ #
@@ -895,7 +947,9 @@ class TestingView(QWidget):
         self.scenario_combo.blockSignals(True)
         self.scenario_combo.clear()
         for sc in self.manager.list_scenarios():
-            label = sc["name"] + ("" if sc.get("available") else "  [UNAVAILABLE: " + str(sc.get("unavailable_reason", ""))[:60] + "]")
+            label = sc["name"] + (
+                "" if sc.get("available") else "  [UNAVAILABLE: " + str(sc.get("unavailable_reason", ""))[:60] + "]"
+            )
             self.scenario_combo.addItem(label, sc["id"])
         if current:
             idx = self.scenario_combo.findData(current)
@@ -912,7 +966,8 @@ class TestingView(QWidget):
         self.eval_status.setText("Running autonomous evaluation attempt through the model-facing POV interface …")
         self.runner.submit(
             lambda: self.manager.evaluate_scenario(
-                sid, max_iterations=int(self.eval_iters.value()),
+                sid,
+                max_iterations=int(self.eval_iters.value()),
                 record_episode=self.eval_record_check.isChecked(),
             ),
             self._on_evaluation_done,
@@ -926,7 +981,8 @@ class TestingView(QWidget):
         self.eval_status.setText("Running evaluation loop (diagnose, reset, repeat; authorized fixes only) …")
         self.runner.submit(
             lambda: self.manager.run_evaluation_loop(
-                sid, max_attempts=int(self.eval_attempts.value()),
+                sid,
+                max_attempts=int(self.eval_attempts.value()),
                 max_iterations=int(self.eval_iters.value()),
                 record_episode=self.eval_record_check.isChecked(),
             ),
@@ -935,18 +991,34 @@ class TestingView(QWidget):
         )
 
     def _format_evaluation(self, res: dict[str, Any]) -> dict[str, Any]:
-        keep = {k: res.get(k) for k in (
-            "run_id", "scenario", "status", "classification", "verification",
-            "diagnosis", "telemetry", "episode_id", "initial_environment", "final_environment",
-            "error", "scenario_fingerprint",
-        )}
+        keep = {
+            k: res.get(k)
+            for k in (
+                "run_id",
+                "scenario",
+                "status",
+                "classification",
+                "verification",
+                "diagnosis",
+                "telemetry",
+                "episode_id",
+                "initial_environment",
+                "final_environment",
+                "error",
+                "scenario_fingerprint",
+            )
+        }
         sess = res.get("session") or {}
         keep["session_summary"] = {
-            "session_id": sess.get("session_id"), "status": sess.get("status"),
-            "stop_reason": sess.get("stop_reason"), "final_text": sess.get("final_text"),
+            "session_id": sess.get("session_id"),
+            "status": sess.get("status"),
+            "stop_reason": sess.get("stop_reason"),
+            "final_text": sess.get("final_text"),
             "messages": len(sess.get("messages") or []),
-            "tool_calls": [{"name": t.get("name"), "ok": t.get("ok"), "error": t.get("error")}
-                           for t in sess.get("tool_calls") or []],
+            "tool_calls": [
+                {"name": t.get("name"), "ok": t.get("ok"), "error": t.get("error")}
+                for t in sess.get("tool_calls") or []
+            ],
         }
         return keep
 
@@ -978,9 +1050,14 @@ class TestingView(QWidget):
             return
         self.ds_table.setRowCount(len(samples))
         for r, s in enumerate(samples):
-            cols = [s["id"], str(s.get("objective", ""))[:80], s["confirmation_status"],
-                    s["review_status"], "yes" if s["suitable_for_training"] else "no",
-                    ", ".join(s.get("quality_labels") or [])]
+            cols = [
+                s["id"],
+                str(s.get("objective", ""))[:80],
+                s["confirmation_status"],
+                s["review_status"],
+                "yes" if s["suitable_for_training"] else "no",
+                ", ".join(s.get("quality_labels") or []),
+            ]
             for c, val in enumerate(cols):
                 self.ds_table.setItem(r, c, QTableWidgetItem(str(val)))
             self.ds_table.item(r, 0).setData(Qt.ItemDataRole.UserRole, s["id"])
@@ -1042,29 +1119,50 @@ class TestingView(QWidget):
         )
 
     def stop_api(self) -> None:
-        self.runner.submit(lambda: self.manager.stop_api(), self._on_api_status,
-                           lambda msg: self.api_status_label.setText(f"API stop failed: {msg}"))
+        self.runner.submit(
+            lambda: self.manager.stop_api(),
+            self._on_api_status,
+            lambda msg: self.api_status_label.setText(f"API stop failed: {msg}"),
+        )
 
     def _on_api_status(self, st: dict[str, Any]) -> None:
         self.api_status_label.setText(json.dumps(st))
-        self.api_info_view.setPlainText(json_pretty({
-            "status": st,
-            "auth": "Send Authorization: Bearer <token> when token_required is true (token env default ZION_AGENT_TESTING_TOKEN).",
-            "endpoints": [
-                "GET /status", "GET /tools", "GET /scenarios",
-                "POST /sessions {objective, take_over}",
-                "GET /sessions/{id}/context?model_only=1", "GET /sessions/{id}/messages",
-                "GET /sessions/{id}/tools", "GET /sessions/{id}/observations",
-                "GET /sessions/{id}/policies", "GET /sessions/{id}/logs",
-                "POST /sessions/{id}/response {text|tool_calls}", "POST /sessions/{id}/tool_calls",
-                "POST /sessions/{id}/tools/execute {name, arguments}",
-                "POST /sessions/{id}/interrupt", "POST /sessions/{id}/reset",
-                "POST /sessions/{id}/replay {execute_tools}",
-                "POST /environment/reset",
-                "GET /observations/{id}", "GET /observations/{id}/asset/{original|overlay|depth|depth_npy|combined}",
-                "GET /observations/{id}/pointcloud",
-                "POST /evaluate {scenario_id}", "POST /evaluate/loop", "GET /evaluations/{run_id}",
-                "GET /dataset/samples", "POST /dataset/samples/{id}/review", "POST /dataset/export",
-                "GET /logs", "GET /source?path=...", "GET /source/search?q=...",
-            ],
-        }))
+        self.api_info_view.setPlainText(
+            json_pretty(
+                {
+                    "status": st,
+                    "auth": "Send Authorization: Bearer <token> when token_required is true (token env default ZION_AGENT_TESTING_TOKEN).",
+                    "endpoints": [
+                        "GET /status",
+                        "GET /tools",
+                        "GET /scenarios",
+                        "POST /sessions {objective, take_over}",
+                        "GET /sessions/{id}/context?model_only=1",
+                        "GET /sessions/{id}/messages",
+                        "GET /sessions/{id}/tools",
+                        "GET /sessions/{id}/observations",
+                        "GET /sessions/{id}/policies",
+                        "GET /sessions/{id}/logs",
+                        "POST /sessions/{id}/response {text|tool_calls}",
+                        "POST /sessions/{id}/tool_calls",
+                        "POST /sessions/{id}/tools/execute {name, arguments}",
+                        "POST /sessions/{id}/interrupt",
+                        "POST /sessions/{id}/reset",
+                        "POST /sessions/{id}/replay {execute_tools}",
+                        "POST /environment/reset",
+                        "GET /observations/{id}",
+                        "GET /observations/{id}/asset/{original|overlay|depth|depth_npy|combined}",
+                        "GET /observations/{id}/pointcloud",
+                        "POST /evaluate {scenario_id}",
+                        "POST /evaluate/loop",
+                        "GET /evaluations/{run_id}",
+                        "GET /dataset/samples",
+                        "POST /dataset/samples/{id}/review",
+                        "POST /dataset/export",
+                        "GET /logs",
+                        "GET /source?path=...",
+                        "GET /source/search?q=...",
+                    ],
+                }
+            )
+        )

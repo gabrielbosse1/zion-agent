@@ -7,9 +7,6 @@ on:
       tasks:
         description: JSON list of task ids, or "all"
         default: all
-  push:
-    branches: [overhaul/training-ready]
-    paths: [.github/workflows/record-trajectories.yml]
 permissions:
   contents: read
 jobs:
@@ -19,6 +16,8 @@ jobs:
       tasks: ${{ steps.list.outputs.tasks }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - id: list
         env:
@@ -36,7 +35,12 @@ jobs:
         task: ${{ fromJSON(needs.plan.outputs.tasks) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          groups: sim dev ai
+          sam: "true"
       - run: python scripts/trajectories.py record --tasks "$TASK" --out out
         env:
           TASK: ${{ matrix.task }}

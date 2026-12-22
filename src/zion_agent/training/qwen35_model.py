@@ -8,6 +8,7 @@ from typing import Any
 from .lora_adapter import count_trainable, inject_lora, load_adapter_state_dict, unfreeze_all
 from .settings import QWEN35_MODEL_ID, QWEN35_REVISION
 
+
 class ModelDependencyError(Exception):
     """Explicit dependency/loading error (never silently falls back)."""
 
@@ -36,9 +37,13 @@ class LoadedQwen35:
 
     def summary(self) -> dict[str, Any]:
         return {
-            "model_id": self.model_id, "revision": self.revision,
-            "adapter_mode": self.adapter_mode, "adapter": self.adapter_report,
-            "dtype": self.dtype, "device": self.device, "quantization": self.quantization,
+            "model_id": self.model_id,
+            "revision": self.revision,
+            "adapter_mode": self.adapter_mode,
+            "adapter": self.adapter_report,
+            "dtype": self.dtype,
+            "device": self.device,
+            "quantization": self.quantization,
             "trainable_parameters": count_trainable(self.model),
         }
 
@@ -69,22 +74,39 @@ def build_tiny_qwen35_model(*, vocab_size: int = 256, include_vision: bool = Tru
             "Qwen3.5 classes require transformers>=5.27 (pip install -U transformers).",
         ) from exc
     text_cfg = dict(
-        vocab_size=int(vocab_size), hidden_size=32, intermediate_size=64,
-        num_hidden_layers=4, num_attention_heads=2, num_key_value_heads=1, head_dim=16,
-        linear_num_key_heads=2, linear_num_value_heads=2,
-        linear_key_head_dim=16, linear_value_head_dim=16,
+        vocab_size=int(vocab_size),
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=4,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+        linear_num_key_heads=2,
+        linear_num_value_heads=2,
+        linear_key_head_dim=16,
+        linear_value_head_dim=16,
         layer_types=["linear_attention", "linear_attention", "linear_attention", "full_attention"],
-        max_position_embeddings=256, tie_word_embeddings=True,
+        max_position_embeddings=256,
+        tie_word_embeddings=True,
     )
     vision_cfg = dict(
-        depth=1, hidden_size=16, num_heads=2, intermediate_size=32,
-        out_hidden_size=32, patch_size=4, spatial_merge_size=2,
-        temporal_patch_size=1, num_position_embeddings=16,
+        depth=1,
+        hidden_size=16,
+        num_heads=2,
+        intermediate_size=32,
+        out_hidden_size=32,
+        patch_size=4,
+        spatial_merge_size=2,
+        temporal_patch_size=1,
+        num_position_embeddings=16,
     )
     cfg = Qwen3_5Config(
-        text_config=text_cfg, vision_config=vision_cfg,
-        image_token_id=min(vocab_size - 6, 250), video_token_id=min(vocab_size - 5, 251),
-        vision_start_token_id=min(vocab_size - 4, 252), vision_end_token_id=min(vocab_size - 3, 253),
+        text_config=text_cfg,
+        vision_config=vision_cfg,
+        image_token_id=min(vocab_size - 6, 250),
+        video_token_id=min(vocab_size - 5, 251),
+        vision_start_token_id=min(vocab_size - 4, 252),
+        vision_end_token_id=min(vocab_size - 3, 253),
     )
     return Qwen3_5ForConditionalGeneration(cfg)
 
@@ -121,6 +143,7 @@ def load_qwen35_model(
         raise ModelDependencyError("torch_missing", "PyTorch is required (pip install torch).") from exc
     try:
         from transformers import AutoProcessor, AutoTokenizer
+
         try:
             from transformers import AutoModelForImageTextToText as _AutoModel
         except Exception:
@@ -137,16 +160,19 @@ def load_qwen35_model(
     if adapter_mode == "qlora" and quantization == "none":
         quantization = "4bit"
     if adapter_mode == "full" and quantization != "none":
-        raise ModelDependencyError("incompatible_config",
-                                   "Full fine-tuning with bitsandbytes quantization is not supported; "
-                                   "use adapter_mode='qlora' or quantization='none'.")
+        raise ModelDependencyError(
+            "incompatible_config",
+            "Full fine-tuning with bitsandbytes quantization is not supported; "
+            "use adapter_mode='qlora' or quantization='none'.",
+        )
     quant_config = None
     if quantization in ("4bit", "8bit"):
         try:
             from transformers import BitsAndBytesConfig
         except Exception as exc:
-            raise ModelDependencyError("bitsandbytes_missing",
-                                       "4/8-bit quantization requires bitsandbytes (pip install bitsandbytes).") from exc
+            raise ModelDependencyError(
+                "bitsandbytes_missing", "4/8-bit quantization requires bitsandbytes (pip install bitsandbytes)."
+            ) from exc
         try:
             import bitsandbytes  # noqa: F401
         except Exception as exc:
@@ -205,17 +231,23 @@ def load_qwen35_model(
             "This pipeline verifies architecture compatibility instead of assuming generic support.",
         )
     try:
-        processor = AutoProcessor.from_pretrained(model_id, revision=revision,
-                                                  trust_remote_code=bool(trust_remote_code),
-                                                  local_files_only=bool(local_files_only))
+        processor = AutoProcessor.from_pretrained(
+            model_id,
+            revision=revision,
+            trust_remote_code=bool(trust_remote_code),
+            local_files_only=bool(local_files_only),
+        )
         tokenizer = getattr(processor, "tokenizer", None)
     except Exception:
         processor = None
         tokenizer = None
     if tokenizer is None:
-        tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision,
-                                                  trust_remote_code=bool(trust_remote_code),
-                                                  local_files_only=bool(local_files_only))
+        tokenizer = AutoTokenizer.from_pretrained(
+            model_id,
+            revision=revision,
+            trust_remote_code=bool(trust_remote_code),
+            local_files_only=bool(local_files_only),
+        )
         processor = tokenizer
     if getattr(tokenizer, "pad_token_id", None) is None:
         tokenizer.pad_token = getattr(tokenizer, "eos_token", None) or tokenizer.pad_token
@@ -223,8 +255,12 @@ def load_qwen35_model(
     report: dict[str, Any] = {}
     if adapter_mode in ("lora", "qlora"):
         model, lora_rep = inject_lora(
-            model, rank=int(lora_rank), alpha=float(lora_alpha), dropout=float(lora_dropout),
-            include_vision=bool(include_vision), train_linear_attention=bool(train_linear_attention),
+            model,
+            rank=int(lora_rank),
+            alpha=float(lora_alpha),
+            dropout=float(lora_dropout),
+            include_vision=bool(include_vision),
+            train_linear_attention=bool(train_linear_attention),
             seed=int(lora_seed),
         )
         report = lora_rep.to_dict()
@@ -234,15 +270,25 @@ def load_qwen35_model(
                 raise ModelDependencyError("adapter_mismatch", "The previous stage's adapter has other layers.")
     elif adapter_mode == "full":
         unfreeze_all(model)
-        report = {"backend": "full", "trainable_parameters": count_trainable(model),
-                  "total_parameters": int(sum(p.numel() for p in model.parameters()))}
+        report = {
+            "backend": "full",
+            "trainable_parameters": count_trainable(model),
+            "total_parameters": int(sum(p.numel() for p in model.parameters())),
+        }
     if gradient_checkpointing:
         model.gradient_checkpointing_enable()
         model.config.use_cache = False
         model.enable_input_require_grads()
     device = str(next(model.parameters()).device)
     return LoadedQwen35(
-        model=model, processor=processor, tokenizer=tokenizer, model_id=model_id,
-        revision=str(revision or ""), adapter_mode=adapter_mode, adapter_report=report,
-        dtype=str(dtype), device=device, quantization=quantization,
+        model=model,
+        processor=processor,
+        tokenizer=tokenizer,
+        model_id=model_id,
+        revision=str(revision or ""),
+        adapter_mode=adapter_mode,
+        adapter_report=report,
+        dtype=str(dtype),
+        device=device,
+        quantization=quantization,
     )
