@@ -50,6 +50,11 @@ from .remote import RemoteSegmentationProvider, SAM31_MODEL_ID
 
 logger = logging.getLogger(__name__)
 
+# Ungated transformers-format SAM 3.1 weights (SAM License). facebook/sam3.1 itself is gated
+# and ships a non-transformers checkpoint. The revision pins every download.
+SAM31_REPO_ID = "unsloth/sam3.1"
+SAM31_REVISION = "cd3538905f98152ba184d2791fc5aa5d06e2ae45"
+
 REQUIRED_MODEL_FILES = ("model.safetensors", "config.json", "processor_config.json", "tokenizer.json")
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SERVER_SCRIPT = PROJECT_ROOT / "scripts" / "sam_server.py"

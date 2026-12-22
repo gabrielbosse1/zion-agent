@@ -14,7 +14,6 @@ import copy
 import hashlib
 import json
 import math
-import random
 import re
 import shutil
 import tempfile
@@ -432,8 +431,6 @@ class TaskRunner:
     # -- session lifecycle -------------------------------------------------- #
 
     def reset_and_seed(self, seeds: dict[str, Any]) -> None:
-        random.seed(int(seeds["random_seed"]))
-        np.random.seed(int(seeds["numpy_seed"]))
         try:
             self.app.call_tool("reset_simulation", {}, origin="dataset")
         except Exception:

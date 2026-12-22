@@ -1,0 +1,128 @@
+"""Record new trajectories with the scripted observation-driven experts (no LLM).
+
+Each task is attempted through the production ``HarnessApp -> POVSession -> ToolRegistry``
+path. A verified success is minimised by remove-and-replay, replayed once more from a
+clean reset to prove determinism, and only then returned as a trajectory record.
+Use this when a trajectory is missing or its replay fails; otherwise reuse the
+committed file (see :mod:`zion_agent.training.trajectories`).
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+from .dataset_v2 import (
+    TaskRunner,
+    canonical_signature,
+    evidence_ok,
+    image_hashes,
+    minimize_trajectory,
+    replay_turns,
+    seeds_for_task,
+)
+from .tasks_v2 import TASKS_V2
+from .trajectories import TRAJECTORY_SCHEMA, current_fingerprints
+
+
+class RecordingError(Exception):
+    """No verified, deterministic trajectory could be recorded."""
+
+
+@contextmanager
+def task_runner(task_id: str, work_dir: str | Path, *, provider: str = "fallback",
+                configure: Any = None) -> Iterator[TaskRunner]:
+    """Run one task scene in a private data directory and always shut it down.
+
+    ``provider="fallback"`` is the colour segmenter the scripted experts were written
+    for; reconstruction passes a SAM 3.1 provider instead.
+    """
+    from ..app import HarnessApp
+    from ..config import AppConfig
+
+    if task_id not in TASKS_V2:
+        raise KeyError(f"Unknown task {task_id!r}")
+    data_dir = Path(work_dir) / task_id
+    data_dir.mkdir(parents=True, exist_ok=True)
+    cfg = AppConfig()
+    cfg.robot = f"sim://rebot_b601_rs/{task_id}"
+    cfg.storage.data_dir = str(data_dir)
+    cfg.storage.config_file = str(data_dir / "config.yaml")
+    cfg.perception.provider = provider
+    cfg.vla.backend = "none"
+    cfg.sim.render_width, cfg.sim.render_height = 320, 240
+    if configure is not None:
+        configure(cfg)
+    app = HarnessApp(cfg)
+    app.start()
+    try:
+        yield TaskRunner(app, task_id, TASKS_V2[task_id], data_dir)
+    finally:
+        app.shutdown()
+
+
+def _plans(task: dict[str, Any], limit: int) -> list[dict[str, Any]]:
+    combos = itertools.product(task["cameras"], task["pitch_candidates"], task["yaw_candidates"])
+    return [{"camera": c, "pitch": float(p), "yaw": float(y)} for c, p, y in itertools.islice(combos, limit)]
+
+
+def strip_turns(turns: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep only what a replay needs: plan text, tool names and arguments."""
+    return [{"text": t.get("text", ""),
+             "calls": [{"name": c["name"], "arguments": c["arguments"]} for c in t["calls"]]}
+            for t in turns if t.get("calls")]
+
+
+def record_trajectory(task_id: str, work_dir: str | Path, *, max_attempts: int = 6) -> dict[str, Any]:
+    """Return a verified, minimised and replay-checked trajectory record.
+
+    Raises:
+        RecordingError: every attempt failed, or the result was not reproducible.
+    """
+    with task_runner(task_id, work_dir) as runner:
+        failures = []
+        for index, plan in enumerate(_plans(runner.task, max_attempts)):
+            attempt = runner.run_attempt(plan, seeds_for_task(runner.task, index), attempt_index=index)
+            print(f"[{task_id}] attempt {index}: {'ok' if attempt.success else attempt.failure_reason}", flush=True)
+            if attempt.success:
+                break
+            failures.append(attempt.failure_reason)
+        else:
+            raise RecordingError(f"{task_id}: all attempts failed: {failures}")
+        final, stats = minimize_trajectory(runner, attempt, attempt.seeds, log=[])
+        turns = strip_turns(final.turns)
+        ok, reason = evidence_ok([c for t in turns for c in t["calls"]])
+        if not final.success or not ok:
+            raise RecordingError(f"{task_id}: minimised trajectory rejected: {final.failure_reason or reason}")
+        replay = replay_turns(runner, turns, attempt.seeds)
+        if not (replay.success and canonical_signature(final) == canonical_signature(replay)
+                and image_hashes(final) == image_hashes(replay)):
+            raise RecordingError(f"{task_id}: replay was not identical to the recorded run")
+        tools = replay.session_record.get("tools") or []
+        used = {c["name"] for t in turns for c in t["calls"]}
+        verification = replay.privileged["verification"]
+        print(f"[{task_id}] {stats['calls_before']} -> {stats['calls_after']} calls", flush=True)
+        return {
+            "schema": TRAJECTORY_SCHEMA,
+            "trajectory_id": f"{task_id}__scripted_expert",
+            "task_id": task_id,
+            "objective": runner.task["objective"],
+            "source": "scripted_expert",
+            "label": "one_shot",
+            "seeds": attempt.seeds,
+            "turns": turns,
+            "final_text": replay.final_text,
+            "verification": {"outcome": verification["outcome"],
+                             "checks": [c["id"] for c in verification["checks"]],
+                             "metrics": verification["metrics"]},
+            "provenance": {
+                "scene": task_id,
+                "robot": "rebot_b601_rs",
+                "timestep_s": float(runner.app.engine.model.opt.timestep),
+                "failed_attempts_before_success": len(failures),
+                "fingerprints": current_fingerprints(runner.app, runner.task, tools, used),
+            },
+        }

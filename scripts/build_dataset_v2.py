@@ -430,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         print(f"Unknown task ids: {unknown}", file=sys.stderr)
         return 2
-    run_root = Path(tempfile.mkdtemp(prefix="dataset_v2_run_", dir="/tmp/opencode"))
+    run_root = Path(tempfile.mkdtemp(prefix="dataset_v2_run_"))
     checkpoint_dir = Path(args.checkpoint_dir) if args.checkpoint_dir else (diag_dir / "checkpoints")
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
     episodes: list[dict[str, Any]] = []
