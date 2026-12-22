@@ -1,0 +1,1379 @@
+{
+  "tasks": [
+    {
+      "task_id": "power_insert_us_plug_wall_outlet",
+      "title": "Insert US plug into wall outlet",
+      "domain": "electrical",
+      "objective": "Pick up the US plug, align the prongs with the duplex wall outlet face, and insert it squarely without bending the prongs.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "wall_outlet_duplex",
+        "power_plug_us"
+      ],
+      "fixtures": [
+        "wall_outlet_duplex"
+      ],
+      "initial_state": "US plug lies loose near the wall-outlet fixture; outlet aperture is unobstructed.",
+      "success_criteria": [
+        "Plug prongs enter the outlet aperture aligned and seated flush.",
+        "No excessive normal force or prong lateral bending."
+      ],
+      "variations": [
+        "Outlet placed at left/right reachable position.",
+        "Plug yaw varies by +-20 deg."
+      ],
+      "perception_prompts": [
+        "wall outlet",
+        "US power plug",
+        "metal prongs"
+      ],
+      "verification": "Fresh observation + contact force history show full seating and no overload.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "connector_insertion",
+        "electrical_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Simulated electrical only; never replicate with live mains voltage.",
+      "tags": [
+        "power",
+        "outlet",
+        "plug",
+        "insertion",
+        "force"
+      ]
+    },
+    {
+      "task_id": "power_insert_eu_plug_wall_outlet",
+      "title": "Insert EU plug into quad wall outlet",
+      "domain": "electrical",
+      "objective": "Grip the round EU plug by its body and insert both round pins into the outlet with axial alignment.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "wall_outlet_quad",
+        "power_plug_eu"
+      ],
+      "fixtures": [
+        "wall_outlet_quad"
+      ],
+      "initial_state": "EU plug rests on the bench mat beside the quad outlet.",
+      "success_criteria": [
+        "Both round pins enter sockets; plug seated against faceplate.",
+        "Lateral force stays below delicate connector limit."
+      ],
+      "variations": [
+        "Outlet fixture shifted within reach.",
+        "Plug rotated up to 180 deg."
+      ],
+      "perception_prompts": [
+        "quad wall outlet",
+        "white EU plug",
+        "round pins"
+      ],
+      "verification": "Fresh RGB-D/contact check confirms no gap and no overload event.",
+      "skills": [
+        "connector_insertion",
+        "electrical_manipulation",
+        "precision_positioning",
+        "grasping"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 6,
+      "safety_notes": "Simulated electrical only; no real mains testing.",
+      "tags": [
+        "power",
+        "outlet",
+        "eu",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "power_insert_bulk_adapter_into_strip",
+      "title": "Insert bulk power adapter into strip with neighbor clearance",
+      "domain": "electrical",
+      "objective": "Position the bulk adapter beside occupied neighboring sockets and insert its plug without contacting adjacent plugs or toggling their switches.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "power_strip_6outlet",
+        "black_power_brick",
+        "power_plug_us"
+      ],
+      "fixtures": [
+        "power_strip_6outlet"
+      ],
+      "initial_state": "Six-outlet strip fixture has neighboring plug already seated; bulk adapter and plug lie nearby.",
+      "success_criteria": [
+        "Bulk adapter plug fully seated in target outlet.",
+        "Neighbor plug/switch remains undisturbed.",
+        "Torque/force within limits."
+      ],
+      "variations": [
+        "Neighbor socket position varies.",
+        "Target outlet switches indices."
+      ],
+      "perception_prompts": [
+        "power strip",
+        "black power adapter brick",
+        "neighboring plug"
+      ],
+      "verification": "Fresh state shows neighbor unchanged and target seated without overload.",
+      "skills": [
+        "connector_insertion",
+        "electrical_manipulation",
+        "collision_avoidance",
+        "narrow_space_manipulation",
+        "precision_positioning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Simulated electrical only; keep real plugs clear of live sockets.",
+      "tags": [
+        "power",
+        "adapter",
+        "strip",
+        "clearance",
+        "torque"
+      ]
+    },
+    {
+      "task_id": "power_insert_us_plug_crowded_strip",
+      "title": "Insert US plug beside crowded strip sockets",
+      "domain": "electrical",
+      "objective": "Approach above the strip to clear the raised switch row, then lower and seat the US plug into the marked outlet.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "power_strip_4outlet",
+        "power_plug_us"
+      ],
+      "fixtures": [
+        "power_strip_4outlet"
+      ],
+      "initial_state": "US plug sits to the side of the 4-outlet strip; raised switches form approach obstacles.",
+      "success_criteria": [
+        "Plug seated in marked outlet.",
+        "Gripper does not press adjacent switches or overload outlet."
+      ],
+      "variations": [
+        "Strip yaw varied.",
+        "Plug placed left or right of strip."
+      ],
+      "perception_prompts": [
+        "four outlet power strip",
+        "US plug",
+        "rocker switches"
+      ],
+      "verification": "Inspect fresh frame + telemetry show target outlet seated and switches unchanged.",
+      "skills": [
+        "connector_insertion",
+        "electrical_manipulation",
+        "collision_avoidance",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Simulated electrical only.",
+      "tags": [
+        "power",
+        "strip",
+        "clearance",
+        "switch"
+      ]
+    },
+    {
+      "task_id": "usb_plug_cable_into_charger_brick",
+      "title": "Plug USB cable into charger brick",
+      "domain": "electronics",
+      "objective": "Identify the chargers USB-C receptacle, orient the cable plug, and insert it straight into the port without rocking.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_charger_brick",
+        "usb_cable_usbc"
+      ],
+      "fixtures": [
+        "usb_charger_brick"
+      ],
+      "initial_state": "Charger brick fixture is fixed; USB-C cable lies on the mat.",
+      "success_criteria": [
+        "Cable plug fully seated in USB-C port.",
+        "No force overload on charger or cable connector."
+      ],
+      "variations": [
+        "USB-C port facing within reach.",
+        "Cable plug yaw/roll varied."
+      ],
+      "perception_prompts": [
+        "USB wall charger",
+        "USB-C cable plug",
+        "charger port"
+      ],
+      "verification": "Fresh observation + force telemetry confirm seated connector and healthy state.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "connector_insertion",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Low-voltage simulated electronics only.",
+      "tags": [
+        "usb",
+        "charger",
+        "cable",
+        "insertion",
+        "force"
+      ]
+    },
+    {
+      "task_id": "usb_plug_usbc_into_charger_usba",
+      "title": "Plug USB-A cable end into charger brick",
+      "domain": "electronics",
+      "objective": "Insert the USB-A end of the cable into the charger's USB-A receptacle, aligning contact tongue and shell.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_charger_brick",
+        "usb_cable_ab"
+      ],
+      "fixtures": [
+        "usb_charger_brick"
+      ],
+      "initial_state": "USB cable rests across mat; charger brick fixed with both USB-A and USB-C ports visible.",
+      "success_criteria": [
+        "USB-A connector fully seated.",
+        "Charger and cable undamaged."
+      ],
+      "variations": [
+        "Charger rotated slightly.",
+        "Cable orientation varied."
+      ],
+      "perception_prompts": [
+        "USB charger brick",
+        "USB-A cable connector",
+        "USB-A port"
+      ],
+      "verification": "Fresh observation and telemetry confirm seating without overload.",
+      "skills": [
+        "connector_insertion",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 6,
+      "safety_notes": "Low-voltage simulated electronics only.",
+      "tags": [
+        "usb",
+        "charger",
+        "usb-a",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "usb_insert_flash_drive_into_tight_hub",
+      "title": "Insert USB flash drive into tight-spacing hub",
+      "domain": "electronics",
+      "objective": "Plug the USB flash drive into one port of the compact hub while avoiding the adjacent closely spaced ports and LEDs.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_hub_tight_4port",
+        "usb_flash_drive"
+      ],
+      "fixtures": [
+        "usb_hub_tight_4port"
+      ],
+      "initial_state": "Compact four-port USB hub fixed as fixture; flash drive on bench mat.",
+      "success_criteria": [
+        "Flash drive fully seated in target port.",
+        "Adjacent port/lip not bent; force below limit."
+      ],
+      "variations": [
+        "Target port index varied.",
+        "Flash drive yaw varied."
+      ],
+      "perception_prompts": [
+        "compact USB hub",
+        "USB flash drive",
+        "tight USB ports"
+      ],
+      "verification": "Fresh image shows drive in target port; telemetry shows no overload.",
+      "skills": [
+        "connector_insertion",
+        "precision_positioning",
+        "narrow_space_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Low-voltage simulated electronics only.",
+      "tags": [
+        "usb",
+        "hub",
+        "flash drive",
+        "narrow",
+        "precision"
+      ]
+    },
+    {
+      "task_id": "usb_plug_cable_into_tight_hub",
+      "title": "Plug USB-C cable into tight hub port via cable",
+      "domain": "electronics",
+      "objective": "Route the USB-C cable plug into the target hub port without brushing neighboring ports or levering against the hub case.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_hub_tight_4port",
+        "usb_cable_usbc"
+      ],
+      "fixtures": [
+        "usb_hub_tight_4port"
+      ],
+      "initial_state": "Hub fixture upright on bench; cable connector on mat.",
+      "success_criteria": [
+        "Connector seated.",
+        "No hub displacement or overload."
+      ],
+      "variations": [
+        "Port target varies.",
+        "Cable approaches from front or side."
+      ],
+      "perception_prompts": [
+        "USB-C cable",
+        "compact USB hub",
+        "USB port"
+      ],
+      "verification": "Fresh observation and telemetry verify connection and no damage.",
+      "skills": [
+        "cable_routing",
+        "connector_insertion",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Low-voltage simulated electronics only.",
+      "tags": [
+        "usb",
+        "hub",
+        "cable",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "audio_insert_35mm_headphone_plug",
+      "title": "Insert 3.5mm headphone plug into audio interface",
+      "domain": "electronics",
+      "objective": "Align the 3.5mm TRS plug axially with the audio interface jack and push until the detent click is felt within force limits.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "audio_interface_usb",
+        "headphone_plug_35mm"
+      ],
+      "fixtures": [
+        "audio_interface_usb"
+      ],
+      "initial_state": "Audio interface fixture has recessed 3.5mm jack; headphone plug/cable lies on mat.",
+      "success_criteria": [
+        "Plug fully inserted to detent depth.",
+        "Axial force below connector crush limit; no radial bend."
+      ],
+      "variations": [
+        "Plug approach angle varies slightly.",
+        "Jack side varied within interface orientation."
+      ],
+      "perception_prompts": [
+        "3.5mm audio plug",
+        "headphone jack",
+        "gold TRS contacts"
+      ],
+      "verification": "Fresh observation + axial force history confirm full insertion without overload.",
+      "skills": [
+        "grasping",
+        "connector_insertion",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Simulated audio connector only.",
+      "tags": [
+        "audio",
+        "3.5mm",
+        "jack",
+        "insertion",
+        "detent"
+      ]
+    },
+    {
+      "task_id": "audio_seat_35mm_plug_detent",
+      "title": "Seat 3.5mm plug past detent and verify",
+      "domain": "electronics",
+      "objective": "Insert the headphone plug fully, release the gripper without levering the barrel, and verify the seated state visually and by force trace.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "audio_interface_usb",
+        "headphone_plug_35mm"
+      ],
+      "fixtures": [
+        "audio_interface_usb"
+      ],
+      "initial_state": "Plug is partially aligned near the audio interface jack.",
+      "success_criteria": [
+        "Plug seated flush at detent.",
+        "Gripper release does not pull plug out; no over-force fault."
+      ],
+      "variations": [
+        "Initial plug offset varied.",
+        "Interface moved by a few cm."
+      ],
+      "perception_prompts": [
+        "headphone jack",
+        "TRS plug",
+        "inserted audio connector"
+      ],
+      "verification": "Second fresh observation shows retained seating after release.",
+      "skills": [
+        "connector_insertion",
+        "precision_positioning",
+        "failure_recovery",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Simulated audio connector only.",
+      "tags": [
+        "audio",
+        "3.5mm",
+        "detent",
+        "recovery"
+      ]
+    },
+    {
+      "task_id": "nvme_connect_via_cable_to_hub_awkward_rotation",
+      "title": "Connect awkwardly rotated NVMe enclosure to USB hub",
+      "domain": "computer_hardware",
+      "objective": "Analyze the NVMe enclosure orientation, reorient/roll the wrist to present its USB-C port toward the cable, connect cable, then plug into the USB hub.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "usb_hub_tight_4port",
+        "nvme_usb_enclosure",
+        "usb_cable_usbc"
+      ],
+      "fixtures": [
+        "usb_hub_tight_4port"
+      ],
+      "initial_state": "NVMe enclosure lies in an awkward rotated pose; USB-C cable and hub fixture nearby.",
+      "success_criteria": [
+        "NVMe USB-C port mated with cable end.",
+        "Cable other end seated in hub port.",
+        "No over-torque on enclosure shell or connector."
+      ],
+      "variations": [
+        "NVMe yaw/roll varied including upside-down markings.",
+        "Hub port varied."
+      ],
+      "perception_prompts": [
+        "NVMe USB-C enclosure",
+        "orientation arrow",
+        "USB-C cable",
+        "USB hub"
+      ],
+      "verification": "Fresh observations verify both mated ends and healthy telemetry.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "connector_insertion",
+        "multi_step_planning",
+        "collision_avoidance"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 14,
+      "safety_notes": "Low-voltage simulated hardware only.",
+      "tags": [
+        "nvme",
+        "usb",
+        "orientation",
+        "cable",
+        "multi_step"
+      ]
+    },
+    {
+      "task_id": "nvme_plug_into_usbc_charger_port",
+      "title": "Plug NVMe enclosure directly into USB-C port",
+      "domain": "computer_hardware",
+      "objective": "Reorient the NVMe USB-C enclosure so its port aligns with the fixed USB-C receptacle, then insert without rocking or crushing the shell.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "audio_interface_usb",
+        "nvme_usb_enclosure"
+      ],
+      "fixtures": [
+        "audio_interface_usb"
+      ],
+      "initial_state": "NVMe enclosure placed at an awkward yaw/roll; audio interface fixture exposes USB-C port.",
+      "success_criteria": [
+        "NVMe enclosure seated in USB-C port.",
+        "Peak force below enclosure limit; no fault event."
+      ],
+      "variations": [
+        "NVMe orientation varied.",
+        "Fixture moved within reach."
+      ],
+      "perception_prompts": [
+        "NVMe USB enclosure",
+        "USB-C port",
+        "orientation arrow"
+      ],
+      "verification": "Fresh observation + telemetry confirm seating and undamaged enclosure.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "connector_insertion",
+        "failure_recovery"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 12,
+      "safety_notes": "Low-voltage simulated hardware only; do not force connectors.",
+      "tags": [
+        "nvme",
+        "usb-c",
+        "orientation",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "usb_c_cable_seat_reversible_orientation",
+      "title": "Seat reversible USB-C cable with roll reorientation",
+      "domain": "electronics",
+      "objective": "Inspect the USB-C plug marking/geometry, roll the wrist if needed, and seat the reversible plug into the charger's USB-C port.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_charger_brick",
+        "usb_cable_usbc"
+      ],
+      "fixtures": [
+        "usb_charger_brick"
+      ],
+      "initial_state": "USB-C cable lies with ambiguous initial roll; charger fixed.",
+      "success_criteria": [
+        "Plug fully seated.",
+        "No excessive torque or lateral prying on port."
+      ],
+      "variations": [
+        "Initial cable roll varied 0/90/180 deg.",
+        "Charger orientation varied."
+      ],
+      "perception_prompts": [
+        "USB-C plug",
+        "USB charger brick",
+        "USB-C receptacle"
+      ],
+      "verification": "Fresh image and force trace confirm full seating without damage.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "precision_positioning",
+        "connector_insertion"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Low-voltage simulated electronics only.",
+      "tags": [
+        "usb-c",
+        "orientation",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "barrel_plug_seat_into_dc_panel",
+      "title": "Seat DC barrel plug into power panel jack",
+      "domain": "electrical",
+      "objective": "Align the barrel plug with the panel jack, insert axially to full depth, and avoid twisting the center pin.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "dc_power_panel",
+        "barrel_plug_cable"
+      ],
+      "fixtures": [
+        "dc_power_panel"
+      ],
+      "initial_state": "DC power panel fixture; barrel plug/cable lies on mat.",
+      "success_criteria": [
+        "Barrel plug sleeve fully seated in jack.",
+        "Center pin not bent; force below limit."
+      ],
+      "variations": [
+        "Plug yaw/offset varied.",
+        "Panel located left/right."
+      ],
+      "perception_prompts": [
+        "DC barrel jack panel",
+        "barrel plug",
+        "metal sleeve"
+      ],
+      "verification": "Fresh observation + telemetry confirm full insertion and healthy state.",
+      "skills": [
+        "connector_insertion",
+        "precision_positioning",
+        "electrical_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Low-voltage simulated DC only; never use live power.",
+      "tags": [
+        "barrel",
+        "dc",
+        "jack",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "rj45_latch_plug_into_patch_panel",
+      "title": "Insert RJ45 plug into patch panel and verify latch",
+      "domain": "networking",
+      "objective": "Pick the RJ45 plug, orient the latch clip, insert into the specified patch-panel port until latched, and release gently.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "patch_panel_12port",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "Patch panel fixed on bench; Ethernet cable loose.",
+      "success_criteria": [
+        "Plug fully seated with latch engaged.",
+        "Cable retained after gripper release; no connector damage."
+      ],
+      "variations": [
+        "Target port index varied.",
+        "Cable approach angle varied."
+      ],
+      "perception_prompts": [
+        "RJ45 Ethernet plug",
+        "patch panel port",
+        "blue Ethernet cable"
+      ],
+      "verification": "Fresh observation after release shows plug still seated; force telemetry healthy.",
+      "skills": [
+        "connector_insertion",
+        "cable_routing",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Low-voltage simulated networking hardware only.",
+      "tags": [
+        "rj45",
+        "ethernet",
+        "latch",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "rj45_latch_switch_port_seating",
+      "title": "Seat Ethernet plug into switch port",
+      "domain": "networking",
+      "objective": "Insert the RJ45 plug into a switch port without pressing neighboring ports, confirm latch retention.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "network_switch_8port"
+      ],
+      "initial_state": "8-port switch fixture; Ethernet cable on mat.",
+      "success_criteria": [
+        "Plug seated in selected switch port.",
+        "Neighboring ports undisturbed; release leaves plug retained."
+      ],
+      "variations": [
+        "Port selection varied.",
+        "Switch yaw varied."
+      ],
+      "perception_prompts": [
+        "network switch",
+        "RJ45 plug",
+        "Ethernet cable"
+      ],
+      "verification": "Fresh frame + telemetry verify connection and retention.",
+      "skills": [
+        "connector_insertion",
+        "collision_avoidance",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Low-voltage simulated networking hardware only.",
+      "tags": [
+        "rj45",
+        "switch",
+        "insertion",
+        "latch"
+      ]
+    },
+    {
+      "task_id": "press_flat_tactile_table_button",
+      "title": "Press flat tactile button on table",
+      "domain": "electronics",
+      "objective": "Position a fingertip/gripper pad over the flat tactile button and press straight down through its short travel, then release.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "tactile_button_flat"
+      ],
+      "fixtures": [
+        "tactile_button_flat"
+      ],
+      "initial_state": "Flat button module fixed on bench mat; LED ring visible.",
+      "success_criteria": [
+        "Button cap depressed to actuation travel and released.",
+        "Downward force within button limit; no sliding of module."
+      ],
+      "variations": [
+        "Button position varied within reach.",
+        "Press approach yaw varied."
+      ],
+      "perception_prompts": [
+        "flat tactile button",
+        "LED ring",
+        "button cap"
+      ],
+      "verification": "Fresh observation shows release state; force trace shows actuation peak without overload.",
+      "skills": [
+        "precision_positioning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 5,
+      "safety_notes": "Simulated button module only.",
+      "tags": [
+        "button",
+        "press",
+        "tactile",
+        "force"
+      ]
+    },
+    {
+      "task_id": "press_raised_table_button",
+      "title": "Press raised tabletop push button",
+      "domain": "electronics",
+      "objective": "Approach the raised button box without touching the guarded collar, press the green cap to its plunger travel, and withdraw.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "table_button_box"
+      ],
+      "fixtures": [
+        "table_button_box"
+      ],
+      "initial_state": "Raised button box fixture on bench; guarded collar surrounds actuator.",
+      "success_criteria": [
+        "Cap depressed and released.",
+        "Gripper clears collar; no over-force fault."
+      ],
+      "variations": [
+        "Button box position varied.",
+        "Approach from left/right."
+      ],
+      "perception_prompts": [
+        "raised push button box",
+        "green button cap",
+        "guard collar"
+      ],
+      "verification": "Fresh observation + force trace confirm press and healthy state.",
+      "skills": [
+        "precision_positioning",
+        "collision_avoidance",
+        "narrow_space_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 6,
+      "safety_notes": "Simulated button module only.",
+      "tags": [
+        "button",
+        "press",
+        "raised",
+        "clearance"
+      ]
+    },
+    {
+      "task_id": "press_button_sequence_two_buttons",
+      "title": "Press two tabletop buttons in sequence",
+      "domain": "electronics",
+      "objective": "Press the flat tactile button then the raised button box (or reverse per variation) in the requested order, verifying each release.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "tactile_button_flat",
+        "table_button_box"
+      ],
+      "fixtures": [
+        "tactile_button_flat",
+        "table_button_box"
+      ],
+      "initial_state": "Two button fixtures spaced on the bench mat.",
+      "success_criteria": [
+        "Both buttons actuated in the requested order.",
+        "No overload; fixtures not displaced."
+      ],
+      "variations": [
+        "Order reversed.",
+        "Fixture positions varied."
+      ],
+      "perception_prompts": [
+        "flat tactile button",
+        "raised push button",
+        "LED ring"
+      ],
+      "verification": "Fresh observations and force traces confirm sequence and healthy limits.",
+      "skills": [
+        "multi_step_planning",
+        "precision_positioning",
+        "collision_avoidance"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Simulated button modules only.",
+      "tags": [
+        "button",
+        "sequence",
+        "press"
+      ]
+    },
+    {
+      "task_id": "stack_cups_three_high",
+      "title": "Stack three cups on top of each other",
+      "domain": "household",
+      "objective": "Grasp each cup by its rim, align it over the previous cup's stacking lip, lower gently, and release without tipping the stack.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "stacking_cup_blue",
+        "stacking_cup_red",
+        "stacking_cup_yellow"
+      ],
+      "fixtures": [],
+      "initial_state": "Three stackable cups rest upright on the household table.",
+      "success_criteria": [
+        "Three cups form a stable nested stack.",
+        "Stack remains upright after gripper release and settle."
+      ],
+      "variations": [
+        "Cup colors swapped.",
+        "Initial cup spacing/positions varied."
+      ],
+      "perception_prompts": [
+        "blue stacking cup",
+        "red stacking cup",
+        "yellow stacking cup"
+      ],
+      "verification": "Fresh observation shows stable three-cup stack; no cup fallen.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "sorting_organizing",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Rigid cup approximations; gentle release to avoid tipping.",
+      "tags": [
+        "cups",
+        "stacking",
+        "alignment",
+        "release"
+      ]
+    },
+    {
+      "task_id": "stack_cups_aligned_gentle_release",
+      "title": "Stack four cups with gentle release",
+      "domain": "household",
+      "objective": "Build a four-cup stack by aligning each cup lip and releasing with minimal lateral push.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "stacking_cup_blue",
+        "stacking_cup_red",
+        "stacking_cup_yellow",
+        "stacking_cup_white"
+      ],
+      "fixtures": [],
+      "initial_state": "Four stackable cups on table.",
+      "success_criteria": [
+        "All four cups in a single upright stack.",
+        "No topple; release forces below cup limit."
+      ],
+      "variations": [
+        "Cup order varied.",
+        "Initial spread varied."
+      ],
+      "perception_prompts": [
+        "stacking cups",
+        "cup rim",
+        "nested cup stack"
+      ],
+      "verification": "Fresh observation verifies four-cup stack stability and no damage.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "sorting_organizing",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Rigid cup approximations; gentle release required.",
+      "tags": [
+        "cups",
+        "stacking",
+        "gentle_release"
+      ]
+    },
+    {
+      "task_id": "grab_flat_phone_off_table",
+      "title": "Grab flat phone off table",
+      "domain": "household",
+      "objective": "Approach the low-profile flat smartphone from the edge, close the gripper on the frame with controlled grip strength, lift, and hold above the table without crushing the screen.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "smartphone_flat"
+      ],
+      "fixtures": [],
+      "initial_state": "Flat smartphone lies screen-up on table with low edge clearance.",
+      "success_criteria": [
+        "Phone lifted clear of table and held stably.",
+        "Grip force below fragile screen/body threshold; no damage fault."
+      ],
+      "variations": [
+        "Phone yaw/position varied.",
+        "Screen-up orientation retained."
+      ],
+      "perception_prompts": [
+        "flat smartphone",
+        "phone edge",
+        "glass screen"
+      ],
+      "verification": "Fresh observation confirms phone held/lifted and telemetry shows no overload/damage.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Simulated phone; keep grip force below fragile threshold.",
+      "tags": [
+        "phone",
+        "flat",
+        "edge grasp",
+        "fragile"
+      ]
+    },
+    {
+      "task_id": "grab_flat_phone_lift_clearance",
+      "title": "Grab flat phone with edge clearance and hold",
+      "domain": "household",
+      "objective": "Slide/approach the low-profile phone on the ESD mat, grasp its side edge without pressing the screen, and lift vertically.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "smartphone_flat",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Phone lies flat on ESD mat fixture.",
+      "success_criteria": [
+        "Phone lifted without sliding off mat or screen damage.",
+        "Force telemetry below fragility limit."
+      ],
+      "variations": [
+        "Phone placed at varied yaw.",
+        "Mat shifted within reach."
+      ],
+      "perception_prompts": [
+        "flat smartphone",
+        "ESD mat",
+        "phone side edge"
+      ],
+      "verification": "Fresh observation + telemetry confirm stable lift and healthy phone.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Simulated phone; fragile force threshold active.",
+      "tags": [
+        "phone",
+        "flat",
+        "grasp",
+        "fragile"
+      ]
+    },
+    {
+      "task_id": "pcb_install_board_into_case",
+      "title": "Install PCB assembly board into enclosure case",
+      "domain": "computer_hardware",
+      "objective": "Pick the PCB by safe edges, align its mounting holes over the four case posts, and lower gently until seated without bending the board.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_board_small",
+        "pcb_enclosure_base"
+      ],
+      "fixtures": [
+        "pcb_enclosure_base"
+      ],
+      "initial_state": "Open enclosure base fixture with four posts; PCB on bench mat.",
+      "success_criteria": [
+        "PCB seated on all posts within alignment tolerance.",
+        "No over-force; board and posts undamaged."
+      ],
+      "variations": [
+        "Board rotation varied.",
+        "Case placed left/right within reach."
+      ],
+      "perception_prompts": [
+        "PCB board",
+        "enclosure mounting posts",
+        "mounting holes"
+      ],
+      "verification": "Fresh observation shows board properly seated; telemetry below PCB limit.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "computer_hardware_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Simulated electronics; avoid over-force on PCB/posts.",
+      "tags": [
+        "pcb",
+        "case",
+        "mounting",
+        "alignment",
+        "precision"
+      ]
+    },
+    {
+      "task_id": "pcb_align_notch_and_seat_in_case",
+      "title": "Align PCB notch and seat in enclosure",
+      "domain": "computer_hardware",
+      "objective": "Orient the PCB so its mounting holes and port cut-out align with the enclosure base, then seat it evenly on the posts.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_board_small",
+        "pcb_enclosure_base"
+      ],
+      "fixtures": [
+        "pcb_enclosure_base"
+      ],
+      "initial_state": "PCB and open enclosure base on bench; orientation markings visible.",
+      "success_criteria": [
+        "PCB seated flush with port cut-out aligned.",
+        "Peak force below board fracture threshold."
+      ],
+      "variations": [
+        "PCB initial yaw varied by 180 deg.",
+        "Case position varied."
+      ],
+      "perception_prompts": [
+        "PCB assembly",
+        "PCB mounting holes",
+        "enclosure base"
+      ],
+      "verification": "Fresh observation verifies orientation and seating; telemetry healthy.",
+      "skills": [
+        "object_identification",
+        "precision_positioning",
+        "computer_hardware_manipulation",
+        "failure_recovery"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Simulated electronics; do not overload board edges.",
+      "tags": [
+        "pcb",
+        "orientation",
+        "case",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "pcb_close_snapfit_case_lid",
+      "title": "Close PCB enclosure with snap-fit lid",
+      "domain": "computer_hardware",
+      "objective": "After PCB is seated, place the lid on the enclosure and press around its perimeter so internal cantilever snap-fit clips lock into the base without cracking the shell.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_board_small",
+        "pcb_enclosure_base",
+        "pcb_snap_case_lid"
+      ],
+      "fixtures": [
+        "pcb_enclosure_base"
+      ],
+      "initial_state": "Open enclosure base fixture with PCB seated; snap-fit lid rests on bench.",
+      "success_criteria": [
+        "All perimeter snap-fit clips engaged and lid flush.",
+        "No shell crack; peak press force below limit at every clip."
+      ],
+      "variations": [
+        "Lid yaw varied.",
+        "Case location varied."
+      ],
+      "perception_prompts": [
+        "snap-fit enclosure lid",
+        "PCB enclosure base",
+        "snap-fit clips"
+      ],
+      "verification": "Fresh observation shows flush lid; force telemetry shows each clip below fracture limit.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "computer_hardware_manipulation",
+        "opening_closing",
+        "reobservation_verification"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 14,
+      "safety_notes": "Simulated snap-fit clips; controlled pressing force only to avoid cracking.",
+      "tags": [
+        "snap-fit",
+        "lid",
+        "case",
+        "press",
+        "force"
+      ]
+    },
+    {
+      "task_id": "pcb_press_perimeter_snap_clips_without_cracking",
+      "title": "Press snap-fit clips around lid perimeter without cracking",
+      "domain": "computer_hardware",
+      "objective": "Seat the snap-fit lid and sequentially press each perimeter clip until it clicks, monitoring force so no clip or shell cracks.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_enclosure_base",
+        "pcb_snap_case_lid"
+      ],
+      "fixtures": [
+        "pcb_enclosure_base"
+      ],
+      "initial_state": "Lid loose on base; four clip locations around perimeter.",
+      "success_criteria": [
+        "Each clip engaged in sequence.",
+        "No over-force/fracture event recorded."
+      ],
+      "variations": [
+        "Starting clip corner varied.",
+        "Lid initially offset."
+      ],
+      "perception_prompts": [
+        "snap-fit lid clips",
+        "enclosure perimeter",
+        "case shell"
+      ],
+      "verification": "Fresh observation + per-clip force history confirm all clips engaged without damage.",
+      "skills": [
+        "precision_positioning",
+        "multi_step_planning",
+        "computer_hardware_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 16,
+      "safety_notes": "Simulated snap-fit; press gently and within force limits.",
+      "tags": [
+        "snap-fit",
+        "clips",
+        "perimeter",
+        "force",
+        "damage"
+      ]
+    },
+    {
+      "task_id": "din_rail_mount_terminal_block",
+      "title": "Mount DIN terminal block onto DIN rail",
+      "domain": "electrical",
+      "objective": "Align the terminal block's DIN clip with the rail, hook the fixed edge, and press to snap onto the rail without bending contacts.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "din_rail_section",
+        "terminal_block_din_4way"
+      ],
+      "fixtures": [
+        "din_rail_section"
+      ],
+      "initial_state": "DIN rail section fixture; 4-way terminal block on mat.",
+      "success_criteria": [
+        "Terminal block clipped onto rail and seated flush.",
+        "No damage to block or rail."
+      ],
+      "variations": [
+        "Rail position varied.",
+        "Block orientation varied."
+      ],
+      "perception_prompts": [
+        "DIN rail section",
+        "DIN terminal block",
+        "metal clip"
+      ],
+      "verification": "Fresh observation shows block mounted on rail; telemetry healthy.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "electrical_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Simulated electrical component mounting only.",
+      "tags": [
+        "din",
+        "rail",
+        "terminal",
+        "mounting"
+      ]
+    },
+    {
+      "task_id": "din_terminal_tighten_screw_with_precision_driver",
+      "title": "Engage and tighten DIN terminal screw",
+      "domain": "electrical",
+      "objective": "Mount/steady the terminal block, align the precision screwdriver with a terminal screw, and tighten to firm engagement without stripping threads.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "din_rail_section",
+        "terminal_block_din_4way",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "din_rail_section"
+      ],
+      "initial_state": "DIN rail and terminal block fixtures; precision screwdriver on mat.",
+      "success_criteria": [
+        "Screw engaged and tightened without slip/strip.",
+        "Torque below terminal limit."
+      ],
+      "variations": [
+        "Target terminal screw varied.",
+        "Block placement varied."
+      ],
+      "perception_prompts": [
+        "terminal block screw",
+        "precision screwdriver",
+        "DIN rail"
+      ],
+      "verification": "Fresh observation + torque/force telemetry show engagement without over-torque damage.",
+      "skills": [
+        "tool_manipulation",
+        "precision_positioning",
+        "electrical_manipulation",
+        "failure_recovery"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 12,
+      "safety_notes": "Simulated low-voltage electrical components only.",
+      "tags": [
+        "din",
+        "terminal",
+        "screw",
+        "torque",
+        "tool"
+      ]
+    },
+    {
+      "task_id": "terminal_block_fasten_wire_clamp",
+      "title": "Fasten wire clamp on terminal block",
+      "domain": "electrical",
+      "objective": "Use the precision screwdriver to tighten a terminal block clamp screw until firm, stopping before over-torque or thread damage.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "terminal_block_12way",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "terminal_block_12way"
+      ],
+      "initial_state": "12-way terminal block fixture; precision screwdriver on bench.",
+      "success_criteria": [
+        "Screw turned and clamp tightened.",
+        "No over-torque or driver slip event."
+      ],
+      "variations": [
+        "Terminal index varied.",
+        "Driver initial pose varied."
+      ],
+      "perception_prompts": [
+        "terminal block",
+        "terminal screw",
+        "precision screwdriver"
+      ],
+      "verification": "Fresh observation and torque telemetry verify engagement and no damage.",
+      "skills": [
+        "tool_manipulation",
+        "precision_positioning",
+        "electrical_manipulation",
+        "failure_recovery"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Simulated low-voltage electrical components only.",
+      "tags": [
+        "terminal",
+        "screw",
+        "torque",
+        "tool"
+      ]
+    },
+    {
+      "task_id": "pcb_lid_inspect_snapfit_seating",
+      "title": "Inspect and verify snap-fit lid seating",
+      "domain": "computer_hardware",
+      "objective": "Re-observe the snap-fit lid on the enclosure, identify any unseated clip, press it gently into engagement, and verify all clips seated.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_enclosure_base",
+        "pcb_snap_case_lid"
+      ],
+      "fixtures": [
+        "pcb_enclosure_base"
+      ],
+      "initial_state": "Lid partially seated on enclosure with one corner unclipped.",
+      "success_criteria": [
+        "All clips seated flush and verified after fix.",
+        "No damage or excessive force."
+      ],
+      "variations": [
+        "Unseated clip corner varied.",
+        "Enclosure position varied."
+      ],
+      "perception_prompts": [
+        "snap-fit lid",
+        "partially clicked clip",
+        "enclosure corner"
+      ],
+      "verification": "Fresh post-fix observation confirms flush perimeter and no fault event.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "reobservation_verification",
+        "precision_positioning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Simulated snap-fit; press within limits.",
+      "tags": [
+        "snap-fit",
+        "inspection",
+        "recovery",
+        "lid"
+      ]
+    }
+  ]
+}

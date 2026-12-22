@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_verify_single_breaker_seated_flush",
+  "title": "Diagnose a breaker that protrudes from the panel",
+  "domain": "electrical",
+  "objective": "Inspect a single-pole breaker whose bottom edge protrudes about 3 mm, determine that it is not fully clipped, reseat it without removing it, and confirm a flush fit.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "circuit_breaker_double",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "A 20 A single breaker in slot 3 has its handle OFF but its lower body sits 3 mm proud of the panel rail. A double breaker beside it is flush, and the panel is de-energized.",
+  "success_criteria": [
+    "The breaker lower edge is flush with the panel rail after reseating.",
+    "The breaker clip is engaged and the handle still moves OFF to ON smoothly.",
+    "The adjacent double breaker and panel rail are not damaged or loosened."
+  ],
+  "variations": [
+    "Protrusion is at top or bottom of breaker",
+    "Breaker is in slot 2, 3 or 5",
+    "Adjacent device is single or double",
+    "Clip is blocked by a wire or simply unclicked"
+  ],
+  "perception_prompts": [
+    "protruding circuit breaker lower edge",
+    "breaker clip below handle",
+    "adjacent flush double breaker",
+    "panel rail gap"
+  ],
+  "verification": "Take side-view before and after observations, check the clip is latched and the gap is closed, then cycle the handle and confirm the neighboring breaker is unchanged.",
+  "skills": [
+    "inspection_diagnosis",
+    "reobservation_verification",
+    "precision_positioning",
+    "opening_closing"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Isolate the panel before pressing on a breaker. Never hammer a breaker into a rail; remove and investigate if the clip will not engage by hand.",
+  "tags": [
+    "inspection",
+    "circuit-breaker",
+    "seating"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52923,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

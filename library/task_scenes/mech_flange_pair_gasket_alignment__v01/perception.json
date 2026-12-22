@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_flange_pair_gasket_alignment__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the mounting plate hole pattern.",
+      "Where is the pipe flange pair?",
+      "Identify the M4 screws and Phillips screwdriver."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 52.78,
+      "intrinsics": {
+        "fx": 483.6888,
+        "fy": 483.6888,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0215,
+        0.0075,
+        2.0063
+      ],
+      "target": [
+        -0.0112,
+        0.0425,
+        0.92
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.12,
+      "intrinsics": {
+        "fx": 480.1058,
+        "fy": 480.1058,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.0176,
+        1.1267,
+        1.5191
+      ],
+      "target": [
+        -0.0112,
+        0.0425,
+        0.93
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 46.41,
+      "intrinsics": {
+        "fx": 559.827,
+        "fy": 559.827,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.5677,
+        0.9643,
+        1.4291
+      ],
+      "target": [
+        -0.0112,
+        0.0425,
+        0.95
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 68.67,
+      "intrinsics": {
+        "fx": 351.3656,
+        "fy": 351.3656,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.45,
+        1.255,
+        1.9086
+      ],
+      "target": [
+        -0.0112,
+        0.0425,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.2,
+      "intrinsics": {
+        "fx": 459.0777,
+        "fy": 459.0777,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0112,
+        -0.9525,
+        1.2456
+      ],
+      "target": [
+        -0.0112,
+        0.0425,
+        0.94
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_flange_pair_gasket_alignment__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

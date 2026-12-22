@@ -1,0 +1,38 @@
+<mujoco model="object_nvme_ssd_module">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_pcb_soldermask" file="textures/pcb_green/albedo.png" />
+    <material name="mat_pcb_soldermask" texture="tex_pcb_soldermask" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.24 0.13 1" metallic="0.0" roughness="0.42" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_label_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_label_white" texture="tex_label_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.93 0.93 0.91 1" metallic="0.0" roughness="0.6" />
+    <material name="mat_port_gold" rgba="0.82 0.65 0.22 1" specular="0.6" shininess="0.5" metallic="0.8" roughness="0.3" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+  </asset>
+  <worldbody>
+    <body name="nvme_ssd_module" pos="0 0 0">
+      <inertial pos="0 0 0.0022" mass="0.008" diaginertia="3.3557333e-07 4.8636333e-06 5.1733933e-06" />
+      <geom type="box" size="0.04 0.011 0.0008" pos="-0.00035 0 0.0008" material="mat_pcb_soldermask" name="vis_nvme_ssd_module_pcb_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.005 0.006 0.0009" pos="-0.01235 0 0.0025" material="mat_plastic_black" name="vis_nvme_ssd_module_controller_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.008 0.007 0.001" pos="0.00765 0 0.0026" material="mat_plastic_black" name="vis_nvme_ssd_module_nand_a_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.008 0.007 0.001" pos="0.02965 0 0.0026" material="mat_plastic_black" name="vis_nvme_ssd_module_nand_b_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.012 0.006 0.0003" pos="0.01865 0 0.0041" material="mat_label_white" name="vis_nvme_ssd_module_label_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0008 0.009 0.0011" pos="-0.04115 0 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_connector_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.0015 0.0012" pos="-0.04115 0.002 0.0012" material="mat_port_dark" name="vis_nvme_ssd_module_edge_notch_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0026 0.0009" pos="0.03845 0 0.0009" material="mat_port_dark" name="vis_nvme_ssd_module_mount_half_hole_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0042 0.0008" pos="0.03845 0 0.0008" material="mat_port_gold" name="vis_nvme_ssd_module_mount_ring_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03785 -0.009 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_0_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03665 -0.009 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_1_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03545 -0.009 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_2_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03425 -0.009 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_3_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03305 -0.009 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_4_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03185 -0.009 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_5_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03785 0.006 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_b_0_15" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03665 0.006 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_b_1_16" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03545 0.006 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_b_2_17" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0004 0.0011" pos="-0.03425 0.006 0.0011" material="mat_port_gold" name="vis_nvme_ssd_module_edge_pin_b_3_18" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.04 0.011 0.0008" pos="-0.00035 0 0.0008" material="mat_pcb_soldermask" name="col_nvme_ssd_module_0_pcb" group="3" contype="1" conaffinity="1" friction="0.5 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.008" />
+    </body>
+  </worldbody>
+</mujoco>

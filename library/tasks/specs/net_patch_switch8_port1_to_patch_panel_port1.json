@@ -1,0 +1,56 @@
+{
+  "task_id": "net_patch_switch8_port1_to_patch_panel_port1",
+  "title": "Patch switch port 1 to patch panel port 1",
+  "domain": "networking",
+  "objective": "Plug one end of a straight Ethernet patch cable into port 1 of the 8-port network switch and the other end into port 1 of the 12-port patch panel.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "server_rack_cabinet",
+    "network_switch_8port",
+    "ethernet_cable_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "The switch sits on the left of the rack workspace with all 8 ports empty; the patch panel is mounted on the right with 12 empty keystone ports; a straight black Ethernet cable lies coiled-free on the bench between them.",
+  "success_criteria": [
+    "Both RJ45 plugs are fully seated with the latch engaged in switch port 1 and patch panel port 1 respectively.",
+    "The cable runs without sharp kinks or crossing in front of either device's other ports.",
+    "No other port on the switch or patch panel is occupied."
+  ],
+  "variations": [
+    "Cable length and slack on the bench",
+    "Switch placed left or right of the panel",
+    "Lighting angle and cable colour distractors",
+    "Port numbering label orientation"
+  ],
+  "perception_prompts": [
+    "ethernet port",
+    "network switch",
+    "patch panel port 1",
+    "black ethernet cable"
+  ],
+  "verification": "An overhead camera confirms both connectors are flush in the correct numbered ports and tugging each plug end causes no motion.",
+  "skills": [
+    "localization",
+    "grasping",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Keep fingers and cables clear of rack edges; do not force a connector into the wrong jack.",
+  "tags": [
+    "ethernet",
+    "patch-panel",
+    "connector"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59620,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

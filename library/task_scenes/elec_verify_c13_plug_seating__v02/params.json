@@ -1,0 +1,339 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_verify_c13_plug_seating__v02",
+  "task_id": "elec_verify_c13_plug_seating",
+  "variation_index": 1,
+  "variation_seed": 53273,
+  "task": {
+    "task_id": "elec_verify_c13_plug_seating",
+    "title": "Inspect and fully seat a partially inserted C13 plug",
+    "domain": "electrical",
+    "objective": "Inspect a C13 plug that appears connected but protrudes from a PDU outlet, determine why it is not latched, and seat it fully without disturbing adjacent cords.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "reobservation_verification",
+      "connector_insertion",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A C13 plug in the second PDU outlet protrudes about 8 mm and its retention latch is not hooked. The PDU is off, and two adjacent outlets hold seated plugs.",
+    "success_criteria": [
+      "The plug is pushed fully flush and the latch is visibly engaged.",
+      "The root cause of the gap is reported as incomplete insertion rather than a wrong connector type.",
+      "Adjacent plugs remain seated and the PDU is not moved."
+    ],
+    "verification": "Capture a before-and-after side view, verify the gap is closed and the latch engaged, then simulate energizing and confirm the outlet indicator and no intermittent drop.",
+    "perception_prompts": [
+      "partially inserted IEC C13 plug",
+      "PDU outlet seam",
+      "C13 retention latch"
+    ],
+    "variations": [
+      "Protruding outlet is left, center or right",
+      "Latch is on top or bottom of plug",
+      "Cable enters from left or right",
+      "Adjacent outlets populated on one or both sides"
+    ],
+    "safety_notes": "De-energize the PDU before correcting the connection. Do not force a mis-keyed plug; check connector type and orientation first."
+  },
+  "seed": 53273,
+  "base_seed": 52812,
+  "label": "Inspect and fully seat a partially inserted C13 plug (variation 2)",
+  "focus": "Inspect a C13 plug that appears connected but protrudes from a PDU outlet, determine why it is not latched, and seat it fully without disturbing adjacent cords. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_verify_c13_plug_seating__v02",
+    "style": "storage_room",
+    "seed": 53374,
+    "dimensions_m": {
+      "width": 3.53,
+      "depth": 3.79,
+      "height": 2.93
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.743,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.195,
+      "width_m": 1.17,
+      "height_m": 1.13,
+      "sill_m": 1.0
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0073,
+      0.1069,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.0073,
+    "y": 0.1069,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0073,
+        -0.3481,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_plug_iec_c13",
+      "role": "connector_or_cable",
+      "local_x": 0.448,
+      "local_y": -0.2125,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": 0.199,
+      "local_y": -0.0465,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pdu_1u_8outlet",
+      "role": "manipulable",
+      "local_x": -0.5711,
+      "local_y": 0.0118,
+      "yaw_local_deg": 71.72,
+      "dims_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "distractor",
+      "local_x": 0.273,
+      "local_y": -0.1996,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.1672,
+      "local_y": 0.0045,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0131,
+        0.1319,
+        1.9206
+      ],
+      "target": [
+        -0.0073,
+        0.1069,
+        0.78
+      ],
+      "fovy_deg": 56.94,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.1121,
+        -0.9992,
+        1.403
+      ],
+      "target": [
+        -0.0073,
+        0.1069,
+        0.79
+      ],
+      "fovy_deg": 52.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0599,
+        0.3997,
+        1.196
+      ],
+      "target": [
+        -0.0073,
+        0.1069,
+        0.81
+      ],
+      "fovy_deg": 44.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.345,
+        -1.475,
+        1.8658
+      ],
+      "target": [
+        -0.0073,
+        0.1069,
+        0.684
+      ],
+      "fovy_deg": 71.12,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0073,
+        -0.8881,
+        1.1034
+      ],
+      "target": [
+        -0.0073,
+        0.1069,
+        0.8
+      ],
+      "fovy_deg": 60.66,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 92,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.031,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

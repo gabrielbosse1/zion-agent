@@ -1,0 +1,511 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "mech_key_insert_keyed_shaft__v03",
+  "task_id": "mech_key_insert_keyed_shaft",
+  "variation_index": 2,
+  "seed": 56872,
+  "room_id": "room_mech_key_insert_keyed_shaft__v03",
+  "objective": "Place the keyed shaft in the jig, insert the loose key into the shaft keyway, and mount the spur gear over it.",
+  "success_criteria": [
+    "Key sits fully in the shaft keyway without riding up.",
+    "Gear slides over the shaft with key engaged in its keyway.",
+    "Gear axial position matches the marked shaft shoulder."
+  ],
+  "verification": "Inspect key sit depth, gear keyway engagement, and axial position on shaft.",
+  "skills": [
+    "segmentation_depth",
+    "grasping",
+    "precision_positioning",
+    "mechanical_assembly"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": -0.0281,
+      "y": -0.0548,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0281,
+        "y": -0.5098,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "shaft_keyed",
+      "label": "Keyed drive shaft",
+      "role": "component",
+      "pose": {
+        "x": 0.0423,
+        "y": -0.3236,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.0704,
+        "y": -0.2688,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.16,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.22,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "shaft",
+        "cylinder",
+        "mechanical"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 60.0,
+        "fragile_force_n": 90.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "gear_spur",
+      "label": "Spur gear",
+      "role": "component",
+      "pose": {
+        "x": -0.3342,
+        "y": -0.2753,
+        "z": 0.9,
+        "yaw_deg": 102.98
+      },
+      "table_local": {
+        "x": -0.3061,
+        "y": -0.2205,
+        "yaw_deg": 102.98
+      },
+      "dimensions_m": [
+        0.09,
+        0.09,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "gear",
+        "mechanical",
+        "round"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 60.0,
+        "fragile_force_n": 90.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "precision_screwdriver",
+      "label": "Precision electronics screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": -0.4889,
+        "y": -0.1651,
+        "z": 0.9,
+        "yaw_deg": 101.42
+      },
+      "table_local": {
+        "x": -0.4608,
+        "y": -0.1103,
+        "yaw_deg": 101.42
+      },
+      "dimensions_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "precision",
+        "tool",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "tweezers_precision",
+      "label": "Precision tweezers",
+      "role": "tool",
+      "pose": {
+        "x": -0.3443,
+        "y": -0.1206,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.3162,
+        "y": -0.0658,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.12,
+        0.02,
+        0.0045
+      ],
+      "mass_kg_estimate": 0.02,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "tweezers",
+        "tool",
+        "tiny",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "snack_bar_wrapped",
+      "label": "Wrapped snack bar",
+      "role": "distractor",
+      "pose": {
+        "x": -0.2133,
+        "y": -0.0416,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.1852,
+        "y": 0.0132,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "package",
+        "small",
+        "flat",
+        "food"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_06",
+      "instance_index": 6,
+      "asset_id": "coin_stack",
+      "label": "Stack of coins",
+      "role": "distractor",
+      "pose": {
+        "x": 0.1941,
+        "y": -0.3466,
+        "z": 0.9,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.2222,
+        "y": -0.2918,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "coins",
+        "small",
+        "round",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "mechanical_assembly_jig",
+      "label": "Assembly jig base",
+      "role": "fixture",
+      "pose": {
+        "x": -0.0401,
+        "y": 0.01,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.012,
+        "y": 0.0648,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "tags": [
+        "jig",
+        "fixture",
+        "mechanical"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0149,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0493,
+        -0.0546,
+        2.1102
+      ],
+      "target": [
+        -0.0281,
+        -0.0548,
+        0.92
+      ],
+      "fovy_deg": 54.18,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.9216,
+        1.2306,
+        1.4378
+      ],
+      "target": [
+        -0.0281,
+        -0.0548,
+        0.93
+      ],
+      "fovy_deg": 57.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7063,
+        0.7966,
+        1.3652
+      ],
+      "target": [
+        -0.0281,
+        -0.0548,
+        0.95
+      ],
+      "fovy_deg": 49.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.14,
+        1.385,
+        1.9164
+      ],
+      "target": [
+        -0.0281,
+        -0.0548,
+        0.75
+      ],
+      "fovy_deg": 71.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0281,
+        -1.0498,
+        1.3155
+      ],
+      "target": [
+        -0.0281,
+        -0.0548,
+        0.94
+      ],
+      "fovy_deg": 57.45,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty",
+    "precision"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "task_id": "pc_connect_gpu_pcie_power",
+  "title": "Connect a PCIe power cable to a GPU power header",
+  "domain": "computer_hardware",
+  "objective": "Route the PCIe power cable from the PSU area to the GPU auxiliary power connectors, align the latch side correctly, and insert it until the clip clicks.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "gpu_card",
+    "pcie_power_cable",
+    "psu_atx",
+    "computer_case_open"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A GPU is mounted in an open case, the PSU sits in its bay, and a PCIe power cable is coiled nearby with the GPU power header exposed.",
+  "success_criteria": [
+    "PCIe power connector is fully inserted with latch engaged",
+    "Connector orientation matches header keying and no pins are exposed",
+    "Cable routes without sharp bends or contact with fan blades",
+    "Both ends of cable are secured between PSU and GPU"
+  ],
+  "variations": [
+    "6-pin or 8-pin GPU header",
+    "Cable starts coiled or partially routed",
+    "PSU shroud blocks part of cable path",
+    "Case lying on either side"
+  ],
+  "perception_prompts": [
+    "GPU power header",
+    "PCIe power connector",
+    "PSU modular socket",
+    "cable latch"
+  ],
+  "verification": "Re-observe the connector gap and latch clip, then verify the cable path does not touch the GPU fans.",
+  "skills": [
+    "cable_routing",
+    "connector_insertion",
+    "localization",
+    "collision_avoidance",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "Power must be off and unplugged; never force a keyed connector backwards and keep fingers clear of fan blades.",
+  "tags": [
+    "gpu",
+    "pcie-power",
+    "cable",
+    "psu"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 60767,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

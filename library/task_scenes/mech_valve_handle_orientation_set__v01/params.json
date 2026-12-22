@@ -1,0 +1,336 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_valve_handle_orientation_set__v01",
+  "task_id": "mech_valve_handle_orientation_set",
+  "variation_index": 0,
+  "variation_seed": 58310,
+  "task": {
+    "task_id": "mech_valve_handle_orientation_set",
+    "title": "Set valve lever to specified orientation",
+    "domain": "mechanical",
+    "objective": "Rotate the ball valve lever to a requested orientation (open, closed, or 45 degrees) and verify visually.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "localization",
+      "tool_manipulation",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Valve is mounted on a bracket on the bench; a fiducial marker defines the frame; lever starts at a random angle.",
+    "success_criteria": [
+      "Lever reaches the requested angle within 10 degrees.",
+      "Valve stays fixed in its bracket during manipulation.",
+      "Final orientation is confirmed by reobservation against the marker."
+    ],
+    "verification": "Reobserve lever angle relative to the fiducial marker and compare with target.",
+    "perception_prompts": [
+      "Where is the valve lever relative to the fiducial marker?",
+      "What angle is the lever currently at?",
+      "Locate the valve mounting bracket."
+    ],
+    "variations": [
+      "Target open, closed, or half-open",
+      "Starting angle random",
+      "Fiducial marker placed left or right",
+      "Bracket orientation"
+    ],
+    "safety_notes": "Avoid using the fragile valve stem as a lever point; rotate only the handle."
+  },
+  "seed": 58310,
+  "base_seed": 57881,
+  "label": "Set valve lever to specified orientation (variation 1)",
+  "focus": "Rotate the ball valve lever to a requested orientation (open, closed, or 45 degrees) and verify visually. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_mech_valve_handle_orientation_set__v01",
+    "style": "lab_room",
+    "seed": 58411,
+    "dimensions_m": {
+      "width": 5.54,
+      "depth": 4.11,
+      "height": 3.1
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.433,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.659,
+      "width_m": 1.23,
+      "height_m": 1.13,
+      "sill_m": 0.89
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0932,
+      -0.0325,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "var_oak_sled_training_table",
+    "x": 0.0932,
+    "y": -0.0325,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0932,
+        -0.4875,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "valve_ball_handle",
+      "role": "component",
+      "local_x": -0.2658,
+      "local_y": -0.0105,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.115,
+        0.052,
+        0.07
+      ],
+      "mass_kg_estimate": 0.32,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "manipulable",
+      "local_x": 0.3394,
+      "local_y": -0.0393,
+      "yaw_local_deg": 264.23,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "fiducial_marker",
+      "role": "manipulable",
+      "local_x": -0.1085,
+      "local_y": -0.077,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.06,
+        0.06,
+        0.002
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": 0.0179,
+      "local_y": 0.0397,
+      "yaw_local_deg": 23.96,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "vise_bench",
+      "role": "fixture",
+      "local_x": 0.2512,
+      "local_y": 0.1694,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.16,
+        0.2,
+        0.095
+      ],
+      "mass_kg_estimate": 3.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0798,
+        -0.0346,
+        1.8389
+      ],
+      "target": [
+        0.0932,
+        -0.0325,
+        0.76
+      ],
+      "fovy_deg": 57.44,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.0173,
+        1.4885,
+        1.2674
+      ],
+      "target": [
+        0.0932,
+        -0.0325,
+        0.77
+      ],
+      "fovy_deg": 52.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.2504,
+        0.3695,
+        1.1307
+      ],
+      "target": [
+        0.0932,
+        -0.0325,
+        0.79
+      ],
+      "fovy_deg": 49.64,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.35,
+        -1.635,
+        1.82
+      ],
+      "target": [
+        0.0932,
+        -0.0325,
+        0.666
+      ],
+      "fovy_deg": 69.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0932,
+        -1.0275,
+        1.1287
+      ],
+      "target": [
+        0.0932,
+        -0.0325,
+        0.78
+      ],
+      "fovy_deg": 56.63,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 21,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0321,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

@@ -1,0 +1,360 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_tape_measure_hole_spacing__v03",
+  "task_id": "mech_tape_measure_hole_spacing",
+  "variation_index": 2,
+  "variation_seed": 58243,
+  "task": {
+    "task_id": "mech_tape_measure_hole_spacing",
+    "title": "Measure mounting plate hole spacing with tape measure",
+    "domain": "mechanical",
+    "objective": "Use the tape measure to verify the center-to-center spacing of two holes in the mounting plate and compare with the target value.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "tool_manipulation",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Mounting plate lies flat on the bench with a marker and notebook beside it; tape measure is retracted.",
+    "success_criteria": [
+      "Tape measure blade is extended and hooked on the first hole edge.",
+      "Center-to-center distance is read and recorded in the notebook.",
+      "Measured spacing is classified as within or outside tolerance relative to target."
+    ],
+    "verification": "Compare recorded measurement with target spacing and re-measure if outside tolerance.",
+    "perception_prompts": [
+      "Locate the tape measure and mounting plate holes.",
+      "Which two holes in the mounting plate need measurement?",
+      "Where is the notebook for recording?"
+    ],
+    "variations": [
+      "Target spacing 30, 50, or 80 mm",
+      "Plate rotated 90 degrees",
+      "Hole identified from left or right",
+      "Tape hooked on near or far edge"
+    ],
+    "safety_notes": "Retract the tape slowly to avoid snapping the blade; keep fingers clear of the blade return edge."
+  },
+  "seed": 58243,
+  "base_seed": 57659,
+  "label": "Measure mounting plate hole spacing with tape measure (variation 3)",
+  "focus": "Use the tape measure to verify the center-to-center spacing of two holes in the mounting plate and compare with the target value. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_mech_tape_measure_hole_spacing__v03",
+    "style": "lab_room",
+    "seed": 58344,
+    "dimensions_m": {
+      "width": 4.79,
+      "depth": 4.8,
+      "height": 2.95
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.869,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -1.093,
+      "width_m": 1.15,
+      "height_m": 1.22,
+      "sill_m": 0.88
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0131,
+      -0.0353,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.0131,
+    "y": -0.0353,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0131,
+        -0.5153,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "tape_measure",
+      "role": "tool",
+      "local_x": 0.2102,
+      "local_y": -0.183,
+      "yaw_local_deg": 319.56,
+      "dims_m": [
+        0.0735,
+        0.065,
+        0.035
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "manipulable",
+      "local_x": 0.3477,
+      "local_y": -0.1105,
+      "yaw_local_deg": 94.59,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "manipulable",
+      "local_x": -0.3647,
+      "local_y": -0.0663,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "fiducial_marker",
+      "role": "manipulable",
+      "local_x": 0.1686,
+      "local_y": 0.0512,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.06,
+        0.06,
+        0.002
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pencil_wood",
+      "role": "distractor",
+      "local_x": -0.1643,
+      "local_y": -0.1316,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "fixture",
+      "local_x": -0.515,
+      "local_y": -0.338,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0446,
+        -0.0347,
+        1.9629
+      ],
+      "target": [
+        0.0131,
+        -0.0353,
+        0.87
+      ],
+      "fovy_deg": 56.93,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3128,
+        0.8487,
+        1.5291
+      ],
+      "target": [
+        0.0131,
+        -0.0353,
+        0.88
+      ],
+      "fovy_deg": 50.99,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.0778,
+        1.1962,
+        1.3292
+      ],
+      "target": [
+        0.0131,
+        -0.0353,
+        0.9
+      ],
+      "fovy_deg": 47.32,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.975,
+        -1.98,
+        1.9219
+      ],
+      "target": [
+        0.0131,
+        -0.0353,
+        0.75
+      ],
+      "fovy_deg": 72.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0131,
+        -1.0553,
+        1.2338
+      ],
+      "target": [
+        0.0131,
+        -0.0353,
+        0.89
+      ],
+      "fovy_deg": 59.48,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 2606,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0724,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

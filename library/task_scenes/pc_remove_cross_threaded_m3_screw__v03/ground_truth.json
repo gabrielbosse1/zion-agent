@@ -1,0 +1,505 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "pc_remove_cross_threaded_m3_screw__v03",
+  "task_id": "pc_remove_cross_threaded_m3_screw",
+  "variation_index": 2,
+  "seed": 62759,
+  "room_id": "room_pc_remove_cross_threaded_m3_screw__v03",
+  "objective": "Detect that an M3 screw in the drive bracket is cross-threaded or tilted, back it out without stripping the head, then re-align and reinstall it straight.",
+  "success_criteria": [
+    "Cross-threaded screw condition is recognized before applying more torque",
+    "Screw is backed out and inspected without stripping the head",
+    "Screw is restarted straight into the aligned hole and tightened",
+    "Bracket and SSD threads are undamaged and SSD is secure"
+  ],
+  "verification": "Re-observe the screw axis relative to the bracket before tightening, then verify the SSD is flush and screw head undamaged.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "tool_manipulation",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_workshop_heavy_bench",
+    "pose": {
+      "x": 0.1638,
+      "y": 0.0474,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.8,
+      "height": 0.85
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.1638,
+        "y": -0.4326,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "ssd_2_5",
+      "label": "2.5-inch SSD",
+      "role": "component",
+      "pose": {
+        "x": -0.1946,
+        "y": -0.2096,
+        "z": 0.85,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.3584,
+        "y": -0.257,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.07,
+        0.111,
+        0.0098
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "ssd",
+        "drive",
+        "storage",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "screw_m3",
+      "label": "M3 machine screw",
+      "role": "component",
+      "pose": {
+        "x": 0.5391,
+        "y": -0.2013,
+        "z": 0.85,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.3753,
+        "y": -0.2487,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "screwdriver_phillips",
+      "label": "Phillips screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": -0.1953,
+        "y": -0.03,
+        "z": 0.85,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.3591,
+        "y": -0.0774,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "tool",
+        "thin",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "battery_aa",
+      "label": "AA battery",
+      "role": "distractor",
+      "pose": {
+        "x": 0.4162,
+        "y": -0.1949,
+        "z": 0.85,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.2524,
+        "y": -0.2423,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "battery",
+        "small",
+        "cylinder"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "peg_plastic",
+      "label": "Cylindrical peg",
+      "role": "distractor",
+      "pose": {
+        "x": -0.2485,
+        "y": -0.3009,
+        "z": 0.85,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.4123,
+        "y": -0.3483,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.07,
+        0.024,
+        0.024
+      ],
+      "mass_kg_estimate": 0.018,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "peg",
+        "cylinder",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": 0.3394,
+        "y": 0.1748,
+        "z": 0.85,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.1756,
+        "y": 0.1274,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "computer_case_open",
+      "label": "Open PC case fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.3283,
+        "y": 0.2157,
+        "z": 0.85,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.4921,
+        "y": 0.1683,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "tags": [
+        "case",
+        "chassis",
+        "fixture",
+        "computer"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 22.0,
+        "fragile_force_n": 32.0,
+        "max_torque_nm": 1.2,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0443,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1514,
+        0.0782,
+        1.9397
+      ],
+      "target": [
+        0.1638,
+        0.0474,
+        0.87
+      ],
+      "fovy_deg": 54.89,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.2077,
+        -1.0778,
+        1.5463
+      ],
+      "target": [
+        0.1638,
+        0.0474,
+        0.88
+      ],
+      "fovy_deg": 59.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0691,
+        0.8873,
+        1.3303
+      ],
+      "target": [
+        0.1638,
+        0.0474,
+        0.9
+      ],
+      "fovy_deg": 45.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.225,
+        -1.865,
+        1.9399
+      ],
+      "target": [
+        0.1638,
+        0.0474,
+        0.75
+      ],
+      "fovy_deg": 66.8,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1638,
+        -0.9726,
+        1.2834
+      ],
+      "target": [
+        0.1638,
+        0.0474,
+        0.89
+      ],
+      "fovy_deg": 60.51,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

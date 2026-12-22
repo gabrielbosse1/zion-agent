@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_035_nested_parcel_unpack__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Where is the small box inside the large box?",
+      "Locate the snack bar.",
+      "Is the large box empty after removing small box?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.38,
+      "intrinsics": {
+        "fx": 510.2571,
+        "fy": 510.2571,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0573,
+        0.1357,
+        1.8819
+      ],
+      "target": [
+        0.0784,
+        0.1217,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 52.66,
+      "intrinsics": {
+        "fx": 484.9637,
+        "fy": 484.9637,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.7039,
+        -1.0925,
+        1.3072
+      ],
+      "target": [
+        0.0784,
+        0.1217,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 46.89,
+      "intrinsics": {
+        "fx": 553.4144,
+        "fy": 553.4144,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.6016,
+        -0.8961,
+        1.2185
+      ],
+      "target": [
+        0.0784,
+        0.1217,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 65.97,
+      "intrinsics": {
+        "fx": 369.7795,
+        "fy": 369.7795,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.435,
+        1.155,
+        1.9198
+      ],
+      "target": [
+        0.0784,
+        0.1217,
+        0.675
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.75,
+      "intrinsics": {
+        "fx": 453.7598,
+        "fy": 453.7598,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0784,
+        -0.8983,
+        1.1975
+      ],
+      "target": [
+        0.0784,
+        0.1217,
+        0.79
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_035_nested_parcel_unpack__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

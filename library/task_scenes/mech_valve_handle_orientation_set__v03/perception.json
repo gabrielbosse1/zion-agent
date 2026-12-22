@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_valve_handle_orientation_set__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Where is the valve lever relative to the fiducial marker?",
+      "What angle is the lever currently at?",
+      "Locate the valve mounting bracket."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.75,
+      "intrinsics": {
+        "fx": 473.5779,
+        "fy": 473.5779,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0364,
+        0.0786,
+        1.9555
+      ],
+      "target": [
+        -0.0564,
+        0.0424,
+        0.82
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.92,
+      "intrinsics": {
+        "fx": 471.8406,
+        "fy": 471.8406,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.1151,
+        -0.8378,
+        1.3545
+      ],
+      "target": [
+        -0.0564,
+        0.0424,
+        0.83
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 49.68,
+      "intrinsics": {
+        "fx": 518.4567,
+        "fy": 518.4567,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1956,
+        -1.1051,
+        1.2191
+      ],
+      "target": [
+        -0.0564,
+        0.0424,
+        0.85
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 66.19,
+      "intrinsics": {
+        "fx": 368.2295,
+        "fy": 368.2295,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.79,
+        -1.54,
+        1.9525
+      ],
+      "target": [
+        -0.0564,
+        0.0424,
+        0.72
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 60.89,
+      "intrinsics": {
+        "fx": 408.335,
+        "fy": 408.335,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0564,
+        -1.0026,
+        1.1903
+      ],
+      "target": [
+        -0.0564,
+        0.0424,
+        0.84
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_valve_handle_orientation_set__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

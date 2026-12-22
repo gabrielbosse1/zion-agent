@@ -1,0 +1,269 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "rj45_latch_switch_port_seating__v01",
+  "task_id": "rj45_latch_switch_port_seating",
+  "variation_index": 0,
+  "variation_seed": 63784,
+  "task": {
+    "task_id": "rj45_latch_switch_port_seating",
+    "title": "Seat Ethernet plug into switch port",
+    "domain": "networking",
+    "objective": "Insert the RJ45 plug into a switch port without pressing neighboring ports, confirm latch retention.",
+    "environment_template": "network_bench",
+    "skills": [
+      "connector_insertion",
+      "collision_avoidance",
+      "precision_positioning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "8-port switch fixture; Ethernet cable on mat.",
+    "success_criteria": [
+      "Plug seated in selected switch port.",
+      "Neighboring ports undisturbed; release leaves plug retained."
+    ],
+    "verification": "Fresh frame + telemetry verify connection and retention.",
+    "perception_prompts": [
+      "network switch",
+      "RJ45 plug",
+      "Ethernet cable"
+    ],
+    "variations": [
+      "Port selection varied.",
+      "Switch yaw varied."
+    ],
+    "safety_notes": "Low-voltage simulated networking hardware only."
+  },
+  "seed": 63784,
+  "base_seed": 63394,
+  "label": "Seat Ethernet plug into switch port (variation 1)",
+  "focus": "Insert the RJ45 plug into a switch port without pressing neighboring ports, confirm latch retention. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_rj45_latch_switch_port_seating__v01",
+    "style": "wide_open_room",
+    "seed": 63885,
+    "dimensions_m": {
+      "width": 5.9,
+      "depth": 3.74,
+      "height": 3.02
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": 0.501,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -1.46,
+      "width_m": 1.04,
+      "height_m": 1.19,
+      "sill_m": 0.96
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.118,
+      0.0941,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.118,
+    "y": 0.0941,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.118,
+        -0.3609,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.2154,
+      "local_y": 0.1198,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "network_switch_8port",
+      "role": "fixture",
+      "local_x": 0.192,
+      "local_y": 0.0839,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1476,
+        0.1207,
+        1.9176
+      ],
+      "target": [
+        -0.118,
+        0.0941,
+        0.78
+      ],
+      "fovy_deg": 57.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.8081,
+        -1.3418,
+        1.4482
+      ],
+      "target": [
+        -0.118,
+        0.0941,
+        0.79
+      ],
+      "fovy_deg": 50.07,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1877,
+        0.2956,
+        1.2026
+      ],
+      "target": [
+        -0.118,
+        0.0941,
+        0.81
+      ],
+      "fovy_deg": 47.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.53,
+        1.45,
+        1.9564
+      ],
+      "target": [
+        -0.118,
+        0.0941,
+        0.684
+      ],
+      "fovy_deg": 65.48,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.118,
+        -0.9009,
+        1.1394
+      ],
+      "target": [
+        -0.118,
+        0.0941,
+        0.8
+      ],
+      "fovy_deg": 57.83,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 3,
+    "placed": 2,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.3138,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

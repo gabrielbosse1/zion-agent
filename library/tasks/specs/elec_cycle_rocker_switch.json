@@ -1,0 +1,53 @@
+{
+  "task_id": "elec_cycle_rocker_switch",
+  "title": "Cycle a rocker switch through both detents",
+  "domain": "electrical",
+  "objective": "Locate the marked side of a rocker switch, press it to change state, confirm the opposite side rises, and press the opposite side to return to OFF.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "rocker_switch",
+    "toggle_switch",
+    "multimeter_handheld"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A rocker switch marked I/O sits beside an unrelated toggle switch. Its I side is currently raised, the O side is depressed, and the toggle switch is off.",
+  "success_criteria": [
+    "Both transitions produce a clear detent change and the pressed side sits flush.",
+    "The final state is O (OFF) with the O side depressed.",
+    "The neighboring toggle switch remains OFF and untouched."
+  ],
+  "variations": [
+    "Switch is vertical or horizontal",
+    "I side is left, right, top or bottom",
+    "Neighboring toggle is 4 cm or 8 cm away",
+    "Rocker is black or translucent red"
+  ],
+  "perception_prompts": [
+    "rocker switch with I and O markings",
+    "rocker switch raised side",
+    "adjacent toggle switch"
+  ],
+  "verification": "Re-observe the rocker angle after each press, confirm I/O orientation against the markings, and verify the neighbor and wiring are undisturbed.",
+  "skills": [
+    "object_identification",
+    "opening_closing",
+    "reobservation_verification"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Press only the insulated rocker surface. Keep the circuit de-energized when inspecting or wiring the switch.",
+  "tags": [
+    "rocker-switch",
+    "switching"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50962,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

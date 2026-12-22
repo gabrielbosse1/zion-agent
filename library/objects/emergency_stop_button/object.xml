@@ -1,0 +1,35 @@
+<mujoco model="object_emergency_stop_button">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_plastic_yellow" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_yellow" texture="tex_plastic_yellow" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.9 0.72 0.08 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_plastic_dark_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_dark_grey" texture="tex_plastic_dark_grey" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.11 0.115 0.125 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_plastic_red" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_red" texture="tex_plastic_red" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.07 0.07 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_label_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_label_white" texture="tex_label_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.93 0.93 0.91 1" metallic="0.0" roughness="0.6" />
+  </asset>
+  <worldbody>
+    <body name="emergency_stop_button" pos="0 0 0">
+      <inertial pos="0 0 0.039" mass="0.14" diaginertia="0.00011876667 0.00014564667 0.00012245333" />
+      <geom type="box" size="0.04 0.032 0.013" pos="0 0 0.013" material="mat_plastic_yellow" name="vis_emergency_stop_button_housing_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0368 0.0288 0.003" pos="0 0 0.028" material="mat_plastic_dark_grey" name="vis_emergency_stop_button_housing_lip_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0272 0.006" pos="0 0 0.036" material="mat_plastic_dark_grey" name="vis_emergency_stop_button_guard_ring_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0112 0.007" pos="0 0 0.036" material="mat_metal_steel" name="vis_emergency_stop_button_collar_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.008 0.009" pos="0 0 0.05" material="mat_plastic_red" name="vis_emergency_stop_button_mushroom_stem_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0272 0.01" pos="0 0 0.068" material="mat_plastic_red" name="vis_emergency_stop_button_mushroom_cap_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0296 0.003" pos="0 0 0.058" material="mat_plastic_red" name="vis_emergency_stop_button_mushroom_rim_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.016 0.0048 0.001" pos="0 -0.0256 0.029" material="mat_label_white" name="vis_emergency_stop_button_label_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.002" pos="-0.0288 -0.0208 0.03" material="mat_metal_steel" name="vis_emergency_stop_button_mount_screw_0_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.002" pos="0.0288 -0.0208 0.03" material="mat_metal_steel" name="vis_emergency_stop_button_mount_screw_1_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.002" pos="-0.0288 0.0208 0.03" material="mat_metal_steel" name="vis_emergency_stop_button_mount_screw_2_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.002" pos="0.0288 0.0208 0.03" material="mat_metal_steel" name="vis_emergency_stop_button_mount_screw_3_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.04 0.032 0.013" pos="0 0 0.013" material="mat_plastic_yellow" name="col_emergency_stop_button_0_housing" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0466667" />
+      <geom type="cylinder" size="0.008 0.009" pos="0 0 0.05" material="mat_plastic_red" name="col_emergency_stop_button_1_mushroom_stem" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0466667" />
+      <geom type="cylinder" size="0.0272 0.01" pos="0 0 0.068" material="mat_plastic_red" name="col_emergency_stop_button_2_mushroom_cap" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0466667" />
+    </body>
+  </worldbody>
+</mujoco>

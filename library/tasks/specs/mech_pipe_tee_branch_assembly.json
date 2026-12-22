@@ -1,0 +1,57 @@
+{
+  "task_id": "mech_pipe_tee_branch_assembly",
+  "title": "Assemble tee fitting onto pipe run",
+  "domain": "mechanical",
+  "objective": "Connect the pipe segment into the tee fitting branch and align the tee outlet with the flange pair.",
+  "environment_template": "mechanical_assembly",
+  "required_assets": [
+    "pipe_segment",
+    "pipe_tee",
+    "pipe_flange_pair",
+    "screw_m6_hex",
+    "mechanical_assembly_jig"
+  ],
+  "fixtures": [
+    "mechanical_assembly_jig"
+  ],
+  "initial_state": "The pipe tee is fixed on one port in the jig; a pipe segment lies loose; the flange pair sits beside the assembly.",
+  "success_criteria": [
+    "Pipe segment is seated in the tee branch port to full depth.",
+    "Tee outlet points in the target direction relative to the jig axis.",
+    "Flange pair is attached coaxially and bolts are snug."
+  ],
+  "variations": [
+    "Branch port chosen among three",
+    "Pipe segment length/orientation",
+    "Tee rotation offset",
+    "Bolts pre-installed or loose"
+  ],
+  "perception_prompts": [
+    "Locate the pipe tee and its branch opening.",
+    "Where is the pipe segment relative to the tee?",
+    "Identify the flange pair and bolts."
+  ],
+  "verification": "Inspect joint engagement depth, branch angle, and bolt seating.",
+  "skills": [
+    "segmentation_depth",
+    "grasping",
+    "precision_positioning",
+    "mechanical_assembly"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 10,
+  "safety_notes": "Do not force a misaligned pipe into the tee; check for pinch points at branch port.",
+  "tags": [
+    "tee",
+    "pipe",
+    "fitting"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "mechanical_tools.json",
+  "base_seed": 56882,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

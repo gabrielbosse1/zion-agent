@@ -1,0 +1,320 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_075_marker_cap_place__v02",
+  "task_id": "hh_075_marker_cap_place",
+  "variation_index": 1,
+  "variation_seed": 55317,
+  "task": {
+    "task_id": "hh_075_marker_cap_place",
+    "title": "Place marker pen into glass with cap aligned",
+    "domain": "general",
+    "objective": "Pick up the marker pen by its barrel and insert it cap-up into the glass tumbler, then verify it stands without tipping the glass.",
+    "environment_template": "household_table",
+    "skills": [
+      "precision_positioning",
+      "grasping",
+      "collision_avoidance",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A marker pen and pencil lie on the table; the glass tumbler stands empty beside the tray.",
+    "success_criteria": [
+      "Marker pen stands inside glass tumbler",
+      "Glass tumbler remains upright and in place",
+      "Pencil remains on the table/tray outside the glass"
+    ],
+    "verification": "Re-observe tumbler and marker; confirm marker contained and tumbler upright, pencil outside.",
+    "perception_prompts": [
+      "Where is the marker cap?",
+      "Locate the glass tumbler opening.",
+      "Is the pencil inside the glass?"
+    ],
+    "variations": [
+      "Tumbler placed closer or farther",
+      "Marker cap facing left or right on table",
+      "Pencil leaning on tumbler as obstacle"
+    ],
+    "safety_notes": "Insert thin objects gently to avoid tipping the glass; keep the marker vertical during insertion."
+  },
+  "seed": 55317,
+  "base_seed": 54921,
+  "label": "Place marker pen into glass with cap aligned (variation 2)",
+  "focus": "Pick up the marker pen by its barrel and insert it cap-up into the glass tumbler, then verify it stands without tipping the glass. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_075_marker_cap_place__v02",
+    "style": "home_dining",
+    "seed": 55418,
+    "dimensions_m": {
+      "width": 4.2,
+      "depth": 3.77,
+      "height": 2.87
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_plywood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": 0.863,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.498,
+      "width_m": 1.29,
+      "height_m": 1.09,
+      "sill_m": 0.96
+    },
+    "lighting": "office_warm",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1353,
+      0.1086,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "proc_small_side_desk",
+    "x": -0.1353,
+    "y": 0.1086,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.355,
+      "pos": [
+        -0.1353,
+        -0.2464,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "marker_pen",
+      "role": "target",
+      "local_x": -0.3416,
+      "local_y": 0.0408,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "glass_tumbler",
+      "role": "manipulable",
+      "local_x": -0.342,
+      "local_y": -0.069,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.068,
+        0.068,
+        0.1
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pencil_wood",
+      "role": "manipulable",
+      "local_x": -0.214,
+      "local_y": 0.0972,
+      "yaw_local_deg": 74.07,
+      "dims_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.1386,
+      "local_y": 0.0126,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "distractor",
+      "local_x": -0.3803,
+      "local_y": -0.1624,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1719,
+        0.1404,
+        1.8554
+      ],
+      "target": [
+        -0.1353,
+        0.1086,
+        0.76
+      ],
+      "fovy_deg": 52.41,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.3594,
+        1.6186,
+        1.3256
+      ],
+      "target": [
+        -0.1353,
+        0.1086,
+        0.77
+      ],
+      "fovy_deg": 56.85,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1312,
+        -0.0392,
+        1.1027
+      ],
+      "target": [
+        -0.1353,
+        0.1086,
+        0.79
+      ],
+      "fovy_deg": 46.05,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1353,
+        -0.7864,
+        1.1586
+      ],
+      "target": [
+        -0.1353,
+        0.1086,
+        0.78
+      ],
+      "fovy_deg": 54.96,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "packing": {
+    "attempts": 13,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0134,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

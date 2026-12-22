@@ -1,0 +1,60 @@
+{
+  "task_id": "net_patch_patch_panel_to_server_cross_connect",
+  "title": "Patch server ports through a patch panel to a switch",
+  "domain": "networking",
+  "objective": "Connect server ports 1-2 to patch panel ports 1-2 and patch panel ports 3-4 to switch ports 1-2 using four Ethernet cables, completing the end-to-end cross-connect.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "server_rack_1u",
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port",
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The server, patch panel and switch are mounted in three vertical tiers; all relevant ports are empty; four coloured cables lie on the shelf.",
+  "success_criteria": [
+    "Server ports 1-2 connect to panel ports 1-2 and panel ports 3-4 connect to switch ports 1-2.",
+    "All eight plugs are latched and no cable is plugged into an unrelated port.",
+    "The two cable groups are separately dressed and port labels stay visible."
+  ],
+  "variations": [
+    "Cable colour assignment to each leg",
+    "Tier order server-panel-switch or panel-server-switch",
+    "One leg already connected initially",
+    "Panel 12 or 24 ports"
+  ],
+  "perception_prompts": [
+    "server ethernet ports",
+    "patch panel ports",
+    "switch ports",
+    "red patch cable"
+  ],
+  "verification": "Trace all four links end to end and verify the server-to-panel and panel-to-switch port mapping.",
+  "skills": [
+    "multi_step_planning",
+    "cable_routing",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 13,
+  "safety_notes": "Avoid pulling mounted devices by taut cables; check port labels before each leg.",
+  "tags": [
+    "cross-connect",
+    "server",
+    "patch-panel",
+    "switch"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59472,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

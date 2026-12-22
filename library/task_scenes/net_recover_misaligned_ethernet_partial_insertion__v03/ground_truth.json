@@ -1,0 +1,326 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_recover_misaligned_ethernet_partial_insertion__v03",
+  "task_id": "net_recover_misaligned_ethernet_partial_insertion",
+  "variation_index": 2,
+  "seed": 60636,
+  "room_id": "room_net_recover_misaligned_ethernet_partial_insertion__v03",
+  "objective": "The Ethernet plug in switch port 6 is only half inserted and tilted; remove it, reseat it straight and fully, and confirm the latch is engaged.",
+  "success_criteria": [
+    "The tilted plug is withdrawn without damage to the port or latch.",
+    "The plug is reinserted straight and fully seated in port 6 with a click.",
+    "The other end remains seated and the switch stays in place."
+  ],
+  "verification": "Side-view inspection confirms the plug housing is flush with the port face and the latch is in its locked position.",
+  "skills": [
+    "failure_recovery",
+    "precision_positioning",
+    "connector_insertion",
+    "inspection_diagnosis"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": -0.0638,
+      "y": 0.0239,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0638,
+        "y": -0.4311,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "network_switch_8port",
+      "label": "8-port managed network switch",
+      "role": "component",
+      "pose": {
+        "x": -0.253,
+        "y": 0.0199,
+        "z": 0.76,
+        "yaw_deg": 18.36
+      },
+      "table_local": {
+        "x": -0.1892,
+        "y": -0.004,
+        "yaw_deg": 18.36
+      },
+      "dimensions_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "switch",
+        "ports",
+        "small",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "ethernet_cable_1m",
+      "label": "Ethernet patch cable 1 m (straight)",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3002,
+        "y": -0.0814,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.364,
+        "y": -0.1053,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "ethernet",
+        "patch",
+        "data",
+        "cable",
+        "flexible",
+        "rj45"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "battery_aa",
+      "label": "AA battery",
+      "role": "distractor",
+      "pose": {
+        "x": 0.0056,
+        "y": -0.0095,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.0694,
+        "y": -0.0334,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "battery",
+        "small",
+        "cylinder"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0718,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1017,
+        0.0156,
+        1.9497
+      ],
+      "target": [
+        -0.0638,
+        0.0239,
+        0.78
+      ],
+      "fovy_deg": 50.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6522,
+        -1.249,
+        1.467
+      ],
+      "target": [
+        -0.0638,
+        0.0239,
+        0.79
+      ],
+      "fovy_deg": 50.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.8421,
+        -0.7371,
+        1.2671
+      ],
+      "target": [
+        -0.0638,
+        0.0239,
+        0.81
+      ],
+      "fovy_deg": 46.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.39,
+        -1.34,
+        1.9029
+      ],
+      "target": [
+        -0.0638,
+        0.0239,
+        0.684
+      ],
+      "fovy_deg": 66.99,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0638,
+        -0.9711,
+        1.1477
+      ],
+      "target": [
+        -0.0638,
+        0.0239,
+        0.8
+      ],
+      "fovy_deg": 54.22,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

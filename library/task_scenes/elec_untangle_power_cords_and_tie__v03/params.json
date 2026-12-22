@@ -1,0 +1,384 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_untangle_power_cords_and_tie__v03",
+  "task_id": "elec_untangle_power_cords_and_tie",
+  "variation_index": 2,
+  "variation_seed": 53398,
+  "task": {
+    "task_id": "elec_untangle_power_cords_and_tie",
+    "title": "Separate tangled power cords and bundle them with a tie",
+    "domain": "electrical",
+    "objective": "Untangle two overlapping power cords without stressing their connectors, straighten each cord, then bundle both together with a cable tie while keeping each connector identifiable.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "deformable_manipulation",
+      "occlusion_handling",
+      "multi_step_planning",
+      "cable_routing",
+      "sorting_organizing"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A US-plug extension cord and an IEC cord are loosely crossed over each other in two loops. A cable tie pack lies nearby, and both cords are disconnected and de-energized.",
+    "success_criteria": [
+      "The two cords are completely separated from each other and none of their conductors cross.",
+      "The bundle is secured by one tie that captures both cords without trapping either connector.",
+      "Both the US plug and the IEC connector are visible and accessible after bundling."
+    ],
+    "verification": "Trace each cord from plug to socket to confirm zero crossings, verify the tie captures both without connector capture, and check no cord jacket is kinked or abraded.",
+    "perception_prompts": [
+      "crossed power extension cord",
+      "overlapping IEC cord",
+      "US plug and IEC connector",
+      "cable tie around two cords"
+    ],
+    "variations": [
+      "Cords are crossed twice or three times",
+      "US plug is at left or right end",
+      "Cords are equal or different lengths",
+      "Tie is placed near middle or one-third from end"
+    ],
+    "safety_notes": "Unplug and de-energize cords before untangling. Never pull on connectors to free a knot and never tie a cord while it is carrying current."
+  },
+  "seed": 53398,
+  "base_seed": 52775,
+  "label": "Separate tangled power cords and bundle them with a tie (variation 3)",
+  "focus": "Untangle two overlapping power cords without stressing their connectors, straighten each cord, then bundle both together with a cable tie while keeping each connector identifiable. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_elec_untangle_power_cords_and_tie__v03",
+    "style": "lab_room",
+    "seed": 53499,
+    "dimensions_m": {
+      "width": 6.0,
+      "depth": 4.4,
+      "height": 3.09
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.51,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -1.012,
+      "width_m": 1.45,
+      "height_m": 1.05,
+      "sill_m": 0.84
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0251,
+      0.1344,
+      0.8
+    ]
+  },
+  "table": {
+    "asset_id": "proc_mech_assembly_bench",
+    "x": 0.0251,
+    "y": 0.1344,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.0251,
+        -0.3706,
+        0.7
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_cable_extension",
+      "role": "connector_or_cable",
+      "local_x": 0.5556,
+      "local_y": -0.3075,
+      "yaw_local_deg": 21.65,
+      "dims_m": [
+        0.398,
+        0.026,
+        0.0294
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.417,
+      "local_y": -0.0871,
+      "yaw_local_deg": 184.21,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_us",
+      "role": "connector_or_cable",
+      "local_x": 0.1027,
+      "local_y": -0.2725,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "connector_or_cable",
+      "local_x": -0.326,
+      "local_y": -0.2988,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "distractor",
+      "local_x": -0.0717,
+      "local_y": -0.1948,
+      "yaw_local_deg": 156.91,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "distractor",
+      "local_x": 0.2471,
+      "local_y": -0.1869,
+      "yaw_local_deg": 123.98,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.3417,
+      "local_y": 0.1945,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0432,
+        0.1478,
+        1.8531
+      ],
+      "target": [
+        0.0251,
+        0.1344,
+        0.82
+      ],
+      "fovy_deg": 56.94,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6254,
+        -1.192,
+        1.3075
+      ],
+      "target": [
+        0.0251,
+        0.1344,
+        0.83
+      ],
+      "fovy_deg": 56.98,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0782,
+        0.611,
+        1.2786
+      ],
+      "target": [
+        0.0251,
+        0.1344,
+        0.85
+      ],
+      "fovy_deg": 45.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.58,
+        -1.78,
+        1.8299
+      ],
+      "target": [
+        0.0251,
+        0.1344,
+        0.72
+      ],
+      "fovy_deg": 72.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0251,
+        -0.9106,
+        1.1938
+      ],
+      "target": [
+        0.0251,
+        0.1344,
+        0.84
+      ],
+      "fovy_deg": 61.54,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 11,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0503,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

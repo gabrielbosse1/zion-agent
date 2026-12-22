@@ -1,0 +1,57 @@
+{
+  "task_id": "mech_recover_wrong_tool_selection",
+  "title": "Detect and correct wrong tool choice for fastening",
+  "domain": "mechanical",
+  "objective": "Attempting to fasten an M6 hex bolt with a Phillips screwdriver fails to engage; diagnose the mismatch and switch to the adjustable wrench.",
+  "environment_template": "workshop_bench",
+  "required_assets": [
+    "screw_m6_hex",
+    "wrench_adjustable",
+    "screwdriver_phillips",
+    "flange_plate",
+    "mounting_plate_parts"
+  ],
+  "fixtures": [
+    "mounting_plate_parts"
+  ],
+  "initial_state": "Flange plate sits on the mounting plate with an M6 hex bolt partly threaded; both a Phillips screwdriver and adjustable wrench lie nearby.",
+  "success_criteria": [
+    "Wrong-tool attempt is recognized as ineffective without spinning or damaging the screwdriver.",
+    "Adjustable wrench is selected and adjusted to fit the M6 hex head.",
+    "Bolt is fully tightened and flange plate is secure."
+  ],
+  "variations": [
+    "Bolt left or right side",
+    "Wrench jaws initially too wide or narrow",
+    "Plate already has one bolt tight",
+    "Screwdriver placed closer than wrench"
+  ],
+  "perception_prompts": [
+    "Does the Phillips screwdriver fit the M6 hex bolt head?",
+    "Which tool in the scene matches the hex bolt?",
+    "Where is the flange plate bolt that still needs tightening?"
+  ],
+  "verification": "Verify bolt head is undamaged, wrench fit was correct, and bolt/flange are tight.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "tool_manipulation",
+    "mechanical_assembly"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 9,
+  "safety_notes": "Do not force a mismatched tool onto a bolt head; adjust wrench jaws before applying force.",
+  "tags": [
+    "recovery",
+    "toolselection",
+    "bolt"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "mechanical_tools.json",
+  "base_seed": 57178,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

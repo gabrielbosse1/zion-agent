@@ -1,0 +1,407 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_handle_m2_screw_with_tweezers__v02",
+  "task_id": "pc_handle_m2_screw_with_tweezers",
+  "variation_index": 1,
+  "variation_seed": 61650,
+  "task": {
+    "task_id": "pc_handle_m2_screw_with_tweezers",
+    "title": "Pick and place a tiny M.2 screw using precision tweezers",
+    "domain": "computer_hardware",
+    "objective": "Use precision tweezers to pick up a tiny M.2 standoff screw from a parts tray, orient it over the M.2 standoff, and start it into the threads without dropping it into the case.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "precision_positioning",
+      "tool_manipulation",
+      "localization",
+      "mechanical_assembly",
+      "narrow_space_manipulation"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "An M.2 SSD is seated in its socket on the motherboard; a tiny screw lies in a tray compartment and precision tweezers rest beside it.",
+    "success_criteria": [
+      "Tweezers grasp the screw by its head or shank without launching it",
+      "Screw is delivered to the standoff hole and engaged at least one turn",
+      "Screw is not dropped inside the case or onto the motherboard",
+      "Tweezers are released without disturbing the seated SSD"
+    ],
+    "verification": "Re-observe the standoff and tray to confirm the screw is seated and none dropped; inspect tweezers tips for deformation.",
+    "perception_prompts": [
+      "tiny M.2 screw",
+      "tweezers tips",
+      "M.2 standoff hole",
+      "M.2 SSD tail"
+    ],
+    "variations": [
+      "Screw inside shallow or deep tray compartment",
+      "Standoff in open bench or recessed case area",
+      "Tweezers straight or curved",
+      "Screw threaded or knurled head"
+    ],
+    "safety_notes": "Squeeze tweezers gently so tiny screws do not shoot away; keep loose screws away from fans and vents."
+  },
+  "seed": 61650,
+  "base_seed": 61137,
+  "label": "Pick and place a tiny M.2 screw using precision tweezers (variation 2)",
+  "focus": "Use precision tweezers to pick up a tiny M.2 standoff screw from a parts tray, orient it over the M.2 standoff, and start it into the threads without dropping it into the case. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty",
+    "precision"
+  ],
+  "room": {
+    "room_id": "room_pc_handle_m2_screw_with_tweezers__v02",
+    "style": "storage_room",
+    "seed": 61751,
+    "dimensions_m": {
+      "width": 4.57,
+      "depth": 3.84,
+      "height": 2.64
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.457,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.831,
+      "width_m": 1.02,
+      "height_m": 1.33,
+      "sill_m": 0.85
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0957,
+      0.1381,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": -0.0957,
+    "y": 0.1381,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        -0.0957,
+        -0.3669,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "m2_ssd_stick",
+      "role": "component",
+      "local_x": 0.0494,
+      "local_y": 0.0471,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0888,
+        0.022,
+        0.0065
+      ],
+      "mass_kg_estimate": 0.008,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "m2_standoff_screw",
+      "role": "component",
+      "local_x": -0.0156,
+      "local_y": -0.2451,
+      "yaw_local_deg": 128.17,
+      "dims_m": [
+        0.008,
+        0.008,
+        0.0077
+      ],
+      "mass_kg_estimate": 0.001,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": 0.203,
+      "local_y": -0.2095,
+      "yaw_local_deg": 18.14,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tweezers_precision",
+      "role": "tool",
+      "local_x": -0.0434,
+      "local_y": -0.1649,
+      "yaw_local_deg": 75.05,
+      "dims_m": [
+        0.12,
+        0.02,
+        0.0045
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "manipulable",
+      "local_x": -0.3523,
+      "local_y": -0.2407,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "distractor",
+      "local_x": -0.1514,
+      "local_y": -0.3511,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_green",
+      "role": "distractor",
+      "local_x": -0.1162,
+      "local_y": -0.2671,
+      "yaw_local_deg": 307.83,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.2872,
+      "local_y": 0.117,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0821,
+        0.1477,
+        1.9808
+      ],
+      "target": [
+        -0.0957,
+        0.1381,
+        0.8
+      ],
+      "fovy_deg": 53.59,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.959,
+        1.2676,
+        1.3733
+      ],
+      "target": [
+        -0.0957,
+        0.1381,
+        0.81
+      ],
+      "fovy_deg": 50.48,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0034,
+        -0.4473,
+        1.1587
+      ],
+      "target": [
+        -0.0957,
+        0.1381,
+        0.83
+      ],
+      "fovy_deg": 50.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.865,
+        -1.5,
+        1.7841
+      ],
+      "target": [
+        -0.0957,
+        0.1381,
+        0.702
+      ],
+      "fovy_deg": 71.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0957,
+        -0.9069,
+        1.1759
+      ],
+      "target": [
+        -0.0957,
+        0.1381,
+        0.82
+      ],
+      "fovy_deg": 54.53,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 32,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0122,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

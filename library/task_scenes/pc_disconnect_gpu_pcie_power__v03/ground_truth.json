@@ -1,0 +1,457 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "pc_disconnect_gpu_pcie_power__v03",
+  "task_id": "pc_disconnect_gpu_pcie_power",
+  "variation_index": 2,
+  "seed": 61584,
+  "room_id": "room_pc_disconnect_gpu_pcie_power__v03",
+  "objective": "Press the latch on the GPU PCIe power connector, withdraw it without rocking, and route the cable clear of the graphics card.",
+  "success_criteria": [
+    "Connector latch is released before pulling",
+    "PCIe connector is separated cleanly with no bent pins",
+    "Cable is moved clear of the GPU and fan area",
+    "GPU header is inspected and free of debris"
+  ],
+  "verification": "Inspect connector and header pins for bending, and confirm the cable is fully clear of the fan shroud.",
+  "skills": [
+    "localization",
+    "electrical_manipulation",
+    "connector_insertion",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_workshop_heavy_bench",
+    "pose": {
+      "x": 0.18,
+      "y": 0.0504,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.8,
+      "height": 0.85
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.18,
+        "y": -0.4296,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "gpu_card",
+      "label": "PCIe graphics card",
+      "role": "component",
+      "pose": {
+        "x": 0.1806,
+        "y": -0.1628,
+        "z": 0.85,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.0006,
+        "y": -0.2132,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "gpu",
+        "pcie",
+        "large",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "pcie_power_cable",
+      "label": "PCIe 8-pin power cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.518,
+        "y": -0.1615,
+        "z": 0.85,
+        "yaw_deg": 274.22
+      },
+      "table_local": {
+        "x": 0.338,
+        "y": -0.2119,
+        "yaw_deg": 274.22
+      },
+      "dimensions_m": [
+        0.306,
+        0.027,
+        0.015
+      ],
+      "mass_kg_estimate": 0.065,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "computer_hardware",
+      "tags": [
+        "pcie",
+        "power",
+        "cable",
+        "connector"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "psu_atx",
+      "label": "ATX power supply unit",
+      "role": "component",
+      "pose": {
+        "x": 0.3425,
+        "y": -0.1706,
+        "z": 0.85,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.1625,
+        "y": -0.221,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.1531,
+        0.253,
+        0.097
+      ],
+      "mass_kg_estimate": 1.6,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "psu",
+        "power",
+        "computer",
+        "large"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "ball_plastic_red",
+      "label": "Red plastic ball",
+      "role": "distractor",
+      "pose": {
+        "x": -0.1605,
+        "y": -0.1337,
+        "z": 0.85,
+        "yaw_deg": 230.97
+      },
+      "table_local": {
+        "x": -0.3405,
+        "y": -0.1841,
+        "yaw_deg": 230.97
+      },
+      "dimensions_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "ball",
+        "sphere",
+        "sorting",
+        "red"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2089,
+        "y": 0.1403,
+        "z": 0.85,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.3889,
+        "y": 0.0899,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "computer_case_open",
+      "label": "Open PC case fixture",
+      "role": "fixture",
+      "pose": {
+        "x": 0.389,
+        "y": 0.1927,
+        "z": 0.85,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.209,
+        "y": 0.1423,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "tags": [
+        "case",
+        "chassis",
+        "fixture",
+        "computer"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 22.0,
+        "fragile_force_n": 32.0,
+        "max_torque_nm": 1.2,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0244,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1714,
+        0.0464,
+        1.9843
+      ],
+      "target": [
+        0.18,
+        0.0504,
+        0.87
+      ],
+      "fovy_deg": 51.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.2046,
+        0.7272,
+        1.4547
+      ],
+      "target": [
+        0.18,
+        0.0504,
+        0.88
+      ],
+      "fovy_deg": 51.55,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.631,
+        -0.8809,
+        1.2111
+      ],
+      "target": [
+        0.18,
+        0.0504,
+        0.9
+      ],
+      "fovy_deg": 44.51,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.115,
+        1.235,
+        1.9925
+      ],
+      "target": [
+        0.18,
+        0.0504,
+        0.75
+      ],
+      "fovy_deg": 69.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.18,
+        -0.9696,
+        1.2058
+      ],
+      "target": [
+        0.18,
+        0.0504,
+        0.89
+      ],
+      "fovy_deg": 57.58,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "cable"
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pcb_press_perimeter_snap_clips_without_cracking__v02",
+  "task_id": "pcb_press_perimeter_snap_clips_without_cracking",
+  "variation_index": 1,
+  "variation_seed": 63769,
+  "task": {
+    "task_id": "pcb_press_perimeter_snap_clips_without_cracking",
+    "title": "Press snap-fit clips around lid perimeter without cracking",
+    "domain": "computer_hardware",
+    "objective": "Seat the snap-fit lid and sequentially press each perimeter clip until it clicks, monitoring force so no clip or shell cracks.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "precision_positioning",
+      "multi_step_planning",
+      "computer_hardware_manipulation",
+      "reobservation_verification"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "Lid loose on base; four clip locations around perimeter.",
+    "success_criteria": [
+      "Each clip engaged in sequence.",
+      "No over-force/fracture event recorded."
+    ],
+    "verification": "Fresh observation + per-clip force history confirm all clips engaged without damage.",
+    "perception_prompts": [
+      "snap-fit lid clips",
+      "enclosure perimeter",
+      "case shell"
+    ],
+    "variations": [
+      "Starting clip corner varied.",
+      "Lid initially offset."
+    ],
+    "safety_notes": "Simulated snap-fit; press gently and within force limits."
+  },
+  "seed": 63769,
+  "base_seed": 63061,
+  "label": "Press snap-fit clips around lid perimeter without cracking (variation 2)",
+  "focus": "Seat the snap-fit lid and sequentially press each perimeter clip until it clicks, monitoring force so no clip or shell cracks. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pcb_press_perimeter_snap_clips_without_cracking__v02",
+    "style": "storage_room",
+    "seed": 63870,
+    "dimensions_m": {
+      "width": 3.95,
+      "depth": 3.45,
+      "height": 2.86
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.429,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.678,
+      "width_m": 1.06,
+      "height_m": 1.33,
+      "sill_m": 0.97
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0649,
+      -0.0729,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": 0.0649,
+    "y": -0.0729,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.5699,
+        -0.0729,
+        0.68
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "pcb_snap_case_lid",
+      "role": "component",
+      "local_x": 0.2161,
+      "local_y": -0.2835,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.132,
+        0.102,
+        0.0272
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "distractor",
+      "local_x": -0.2472,
+      "local_y": -0.3206,
+      "yaw_local_deg": 206.32,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "distractor",
+      "local_x": 0.1306,
+      "local_y": -0.3198,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "pcb_enclosure_base",
+      "role": "fixture",
+      "local_x": -0.5128,
+      "local_y": -0.3505,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.127,
+        0.105,
+        0.034
+      ],
+      "mass_kg_estimate": 0.075,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0349,
+        -0.059,
+        1.9763
+      ],
+      "target": [
+        0.0649,
+        -0.0729,
+        0.8
+      ],
+      "fovy_deg": 51.55,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.5145,
+        -1.565,
+        1.3905
+      ],
+      "target": [
+        0.0649,
+        -0.0729,
+        0.81
+      ],
+      "fovy_deg": 58.48,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.31,
+        -0.0507,
+        1.2925
+      ],
+      "target": [
+        0.0649,
+        -0.0729,
+        0.83
+      ],
+      "fovy_deg": 50.69,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.555,
+        -1.305,
+        1.8203
+      ],
+      "target": [
+        0.0649,
+        -0.0729,
+        0.702
+      ],
+      "fovy_deg": 69.89,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0649,
+        -1.565,
+        1.1819
+      ],
+      "target": [
+        0.0649,
+        -0.0729,
+        0.82
+      ],
+      "fovy_deg": 55.93,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 2608,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0273,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

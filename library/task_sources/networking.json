@@ -1,0 +1,3242 @@
+{
+  "domain": "networking",
+  "tasks": [
+    {
+      "task_id": "net_patch_switch8_port1_to_patch_panel_port1",
+      "title": "Patch switch port 1 to patch panel port 1",
+      "domain": "networking",
+      "objective": "Plug one end of a straight Ethernet patch cable into port 1 of the 8-port network switch and the other end into port 1 of the 12-port patch panel.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_cabinet",
+        "network_switch_8port",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "The switch sits on the left of the rack workspace with all 8 ports empty; the patch panel is mounted on the right with 12 empty keystone ports; a straight black Ethernet cable lies coiled-free on the bench between them.",
+      "success_criteria": [
+        "Both RJ45 plugs are fully seated with the latch engaged in switch port 1 and patch panel port 1 respectively.",
+        "The cable runs without sharp kinks or crossing in front of either device's other ports.",
+        "No other port on the switch or patch panel is occupied."
+      ],
+      "variations": [
+        "Cable length and slack on the bench",
+        "Switch placed left or right of the panel",
+        "Lighting angle and cable colour distractors",
+        "Port numbering label orientation"
+      ],
+      "perception_prompts": [
+        "ethernet port",
+        "network switch",
+        "patch panel port 1",
+        "black ethernet cable"
+      ],
+      "verification": "An overhead camera confirms both connectors are flush in the correct numbered ports and tugging each plug end causes no motion.",
+      "skills": [
+        "localization",
+        "grasping",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 5,
+      "safety_notes": "Keep fingers and cables clear of rack edges; do not force a connector into the wrong jack.",
+      "tags": [
+        "ethernet",
+        "patch-panel",
+        "connector"
+      ]
+    },
+    {
+      "task_id": "net_patch_server_1u_all_four_ports_to_switch8",
+      "title": "Patch all four ports of a 1U server to the switch",
+      "domain": "networking",
+      "objective": "Connect the four RJ45 ports of the 1U rack server to ports 1 through 4 of the 8-port switch using four straight Ethernet cables in matching order.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_coiled"
+      ],
+      "fixtures": [
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 1U server rests at the bottom-left of the rack work area, the 8-port switch to its right, and four uncoiled Ethernet cables (black, red, yellow, coiled-straightened) lie on the electronics mat.",
+      "success_criteria": [
+        "Server ports 1-4 are each linked to switch ports 1-4 in numeric order with no port skipped or swapped.",
+        "All eight RJ45 plugs are latched and flush.",
+        "Cables form four separate, untangled runs with no connector resting on the floor."
+      ],
+      "variations": [
+        "Cable colour assignment order",
+        "Whether one cable starts coiled and must be straightened",
+        "Number of distractor cables on the mat",
+        "Distance between server and switch"
+      ],
+      "perception_prompts": [
+        "server ports",
+        "switch ports",
+        "red ethernet cable",
+        "yellow ethernet cable"
+      ],
+      "verification": "Independent overhead and side views plus a plug-seating check confirm all eight endpoints map 1:1, 2:2, 3:3, 4:4.",
+      "skills": [
+        "precision_positioning",
+        "multi_step_planning",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Avoid pulling the server off the bench with taut cables; leave service loops.",
+      "tags": [
+        "ethernet",
+        "server",
+        "switch",
+        "patching"
+      ]
+    },
+    {
+      "task_id": "net_patch_server_2u_ports_to_patch_panel_12port",
+      "title": "Patch a 2U server to the 12-port patch panel",
+      "domain": "networking",
+      "objective": "Connect the eight RJ45 ports of the 2U server in sequence to ports 1 through 8 of the 12-port patch panel using routed Ethernet patch cables.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_2u",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_coiled"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 2U server is placed below a mounted 12-port patch panel; four patch cables (three straight colours plus one coiled) rest on the lower shelf, all ports on both devices empty.",
+      "success_criteria": [
+        "Ports 1-8 on the 2U server are connected to patch panel ports 1-8 in order.",
+        "Each plug is fully seated and no cable crosses another's connector head.",
+        "Unused patch panel ports 9-12 remain open and the spare cable lies off to the side."
+      ],
+      "variations": [
+        "Order in which cables are installed (top-down vs bottom-up)",
+        "Which coloured cable is used for which port pair",
+        "Distractor cable left on the shelf",
+        "Rack lighting and occlusion from the shelf lip"
+      ],
+      "perception_prompts": [
+        "2U server ports",
+        "patch panel ports",
+        "coiled ethernet cable",
+        "RJ45 connector"
+      ],
+      "verification": "A post-task scan from two angles verifies eight continuous, correctly ordered port-to-port links and no loose connectors.",
+      "skills": [
+        "multi_step_planning",
+        "cable_routing",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 14,
+      "safety_notes": "Support long cable runs so plugs bear no hanging weight; avoid pinching cables at rack edges.",
+      "tags": [
+        "ethernet",
+        "server",
+        "patch-panel",
+        "routing"
+      ]
+    },
+    {
+      "task_id": "net_patch_router_lan_to_switch_uplink",
+      "title": "Connect the router LAN port to the switch uplink",
+      "domain": "networking",
+      "objective": "Plug an Ethernet cable from LAN port 1 of the 4-port router into port 8 (uplink) of the 8-port network switch.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "router_4port",
+        "network_switch_8port",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [],
+      "initial_state": "The router with two antennas stands at the left rear of the network bench and the 8-port switch at the right; a straight Ethernet cable lies between them with all ports empty.",
+      "success_criteria": [
+        "One plug is seated in router LAN port 1 and the other in switch port 8.",
+        "The cable is routed behind both devices rather than draped over the front panels.",
+        "Antennas remain upright and no other port is occupied."
+      ],
+      "variations": [
+        "Router placed in front of or beside the switch",
+        "Cable routed behind vs to the side",
+        "Presence of unused red cable distractor",
+        "Desk light direction"
+      ],
+      "perception_prompts": [
+        "router LAN port",
+        "network switch",
+        "ethernet cable",
+        "uplink port"
+      ],
+      "verification": "A side view confirms the connector in switch port 8 is latched and the router LAN1 connector cannot be pulled free without pressing the latch.",
+      "skills": [
+        "localization",
+        "grasping",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Do not strain antenna joints or drag the router by its antennas.",
+      "tags": [
+        "router",
+        "switch",
+        "ethernet",
+        "uplink"
+      ]
+    },
+    {
+      "task_id": "net_patch_colour_coded_connection_map_three_links",
+      "title": "Install a three-colour coded connection map",
+      "domain": "networking",
+      "objective": "Following the connection map, connect red cable to switch port 1-panel port 5, yellow cable to switch port 2-panel port 6, and black cable to switch port 3-panel port 7.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "A printed connection map card sits beside the patch panel; three coloured cables are laid out left to right; switch ports 1-3 and panel ports 5-7 are the only empty ports mentioned on the map.",
+      "success_criteria": [
+        "The red cable joins switch port 1 to panel port 5, yellow joins switch port 2 to panel port 6, and black joins switch port 3 to panel port 7.",
+        "All six plugs are seated and latched.",
+        "Cable colours are not swapped relative to the map and unused ports 4 and 8 stay empty."
+      ],
+      "variations": [
+        "Which ports the map assigns to each colour",
+        "Whether the map is rotated 180 degrees on the bench",
+        "Distractor cable of a fourth colour",
+        "Bench layout mirrored left-right"
+      ],
+      "perception_prompts": [
+        "red ethernet cable",
+        "yellow ethernet cable",
+        "patch panel",
+        "port labels on the connection map"
+      ],
+      "verification": "Read the port labels in the overhead image and cross-check each cable colour's endpoints against the map card.",
+      "skills": [
+        "object_identification",
+        "cable_routing",
+        "connector_insertion",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Check port numbers before seating each plug to avoid forcing the wrong connector.",
+      "tags": [
+        "ethernet",
+        "colour-coding",
+        "connection-map",
+        "patch-panel"
+      ]
+    },
+    {
+      "task_id": "net_cross_connect_switches_via_patch_panel",
+      "title": "Cross-connect two switches through a patch panel",
+      "domain": "networking",
+      "objective": "Link switch A port 8 to patch panel port 1, then patch panel port 2 to switch B port 8 using two Ethernet cables.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "network_switch_16port",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_red_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "Two switches sit on either side of a mounted 12-port patch panel, each with 8 ports; the panel has ports 1 and 2 empty and the rest blanked; a yellow and a red cable lie in front.",
+      "success_criteria": [
+        "Switch A port 8 links to panel port 1 and panel port 2 links to switch B port 8.",
+        "Neither cable plugs into the wrong side of the panel.",
+        "Both switches remain stationary with no cable tension pulling them."
+      ],
+      "variations": [
+        "Which switch is on the left or right",
+        "Whether only one of the two links starts connected",
+        "Cable colours swapped",
+        "Cable slack and routing above or below panel"
+      ],
+      "perception_prompts": [
+        "two network switches",
+        "patch panel port 1",
+        "yellow patch cable",
+        "red patch cable"
+      ],
+      "verification": "Trace both cables visually from end to end and confirm each endpoint port number and latch seating.",
+      "skills": [
+        "multi_step_planning",
+        "cable_routing",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Keep cables clear of the rack door frame and avoid pulling switches off balance.",
+      "tags": [
+        "cross-connect",
+        "patch-panel",
+        "ethernet",
+        "two-switch"
+      ]
+    },
+    {
+      "task_id": "net_find_and_fix_misplaced_ethernet_cable",
+      "title": "Find and move a misplaced Ethernet cable to the correct port",
+      "domain": "networking",
+      "objective": "Inspect the patched rack, find the Ethernet cable plugged into the wrong switch port, and move that plug to the port specified by the wiring sheet.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "Five cables are already patched between the switch and panel; the wiring sheet says the red cable belongs in switch port 4 and panel port 4, but it is currently in switch port 3 and panel port 4.",
+      "success_criteria": [
+        "The red cable's switch end is removed from port 3 and seated in port 4.",
+        "The red cable's panel end remains correctly in panel port 4.",
+        "All other existing cables remain unchanged and all plugs are latched."
+      ],
+      "variations": [
+        "Which port number is miswired",
+        "Whether the miswire is on the switch or panel end",
+        "Number of already-patched links (3 to 6)",
+        "Switch mounted higher or lower"
+      ],
+      "perception_prompts": [
+        "red ethernet cable",
+        "switch port 3",
+        "switch port 4",
+        "patch panel port 4"
+      ],
+      "verification": "Re-inspect port occupancy after the move to confirm port 3 is empty, port 4 holds the red plug, and all other links are untouched.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Press the connector latch before removing to avoid breaking it or damaging the port.",
+      "tags": [
+        "repair",
+        "miswire",
+        "inspection",
+        "ethernet"
+      ]
+    },
+    {
+      "task_id": "net_full_patch_panel_12_ports_dressed",
+      "title": "Populate and dress all 12 patch panel ports",
+      "domain": "networking",
+      "objective": "Connect all 12 ports of the patch panel to their assigned switch ports using the full set of Ethernet cables and dress each run neatly downward.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_16port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_coiled"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 16-port switch sits directly below a wall/rack-mounted 12-port patch panel; twelve port positions are open and a mixed bundle of straight and coiled cables lies on the lower tray.",
+      "success_criteria": [
+        "All 12 patch panel ports (1-12) are populated with a cable running to the matching switch port.",
+        "Every connector is flush and latched with no empty port remaining.",
+        "Cable runs are combed into a neat vertical bundle with no loops covering port labels."
+      ],
+      "variations": [
+        "Whether cables are pre-sorted by length",
+        "Some cables start coiled and need straightening",
+        "Switch located above or below the panel",
+        "Ambient lighting and label readability"
+      ],
+      "perception_prompts": [
+        "patch panel ports",
+        "16-port switch",
+        "coiled ethernet cable",
+        "red patch cable"
+      ],
+      "verification": "Full-panel overhead inspection verifies 12 occupied panel ports, 12 occupied switch ports, and consistent cable-to-port correspondence.",
+      "skills": [
+        "multi_step_planning",
+        "cable_routing",
+        "connector_insertion",
+        "sorting_organizing"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 15,
+      "safety_notes": "Avoid overfilling a single cable manager run and keep cables from snagging on rack hardware.",
+      "tags": [
+        "patch-panel",
+        "high-density",
+        "cable-management",
+        "ethernet"
+      ]
+    },
+    {
+      "task_id": "net_patch_panel_24port_upper_bank",
+      "title": "Populate the upper bank of a 24-port patch panel",
+      "domain": "networking",
+      "objective": "Connect ports 1 through 6 of the 24-port patch panel to ports 1 through 6 of the 16-port switch, leaving the lower bank untouched.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_16port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [
+        "patch_panel_24port"
+      ],
+      "initial_state": "The 24-port patch panel is mounted with its upper bank rows 1-6 empty and lower rows 13-24 pre-labeled blanked; the switch is on the shelf below and six cables lie on the mat.",
+      "success_criteria": [
+        "Panel ports 1-6 are each connected to switch ports 1-6 in order.",
+        "No cable is inserted in the lower bank ports 13-24.",
+        "All plugs are fully seated and cables do not obscure adjacent port numbers."
+      ],
+      "variations": [
+        "Port numbering direction left-to-right or right-to-left",
+        "Which colours appear in which positions",
+        "Half the cables initially coiled",
+        "Shelf height relative to robot reach"
+      ],
+      "perception_prompts": [
+        "24-port patch panel",
+        "switch ports",
+        "ethernet cable",
+        "port number labels"
+      ],
+      "verification": "Overhead inspection verifies exactly six new links on the upper bank and none in the lower bank.",
+      "skills": [
+        "localization",
+        "precision_positioning",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Do not let unused cables cover active ports; check numbering before every insertion.",
+      "tags": [
+        "patch-panel",
+        "24-port",
+        "upper-bank",
+        "ethernet"
+      ]
+    },
+    {
+      "task_id": "net_replace_ethernet_cable_faulty_link",
+      "title": "Replace a faulty Ethernet cable between server and switch",
+      "domain": "networking",
+      "objective": "Unplug the damaged black Ethernet cable between switch port 5 and server port 2, set it aside, and install a known-good yellow cable in the same ports.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "server_rack_1u",
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [],
+      "initial_state": "A black cable joins switch port 5 to server port 2 and has a visibly crimped jacket near one plug; a spare yellow cable lies on the electronics mat.",
+      "success_criteria": [
+        "The black cable is fully disconnected at both ends and placed in the reject area.",
+        "The yellow cable is seated in switch port 5 and server port 2.",
+        "No other port is disturbed."
+      ],
+      "variations": [
+        "Which end of the bad cable is easier to reach",
+        "Spare cable colour and starting position",
+        "Whether the bad cable is looped around a fixture",
+        "Position of reject area"
+      ],
+      "perception_prompts": [
+        "faulty ethernet cable",
+        "yellow ethernet cable",
+        "switch port 5",
+        "server port 2"
+      ],
+      "verification": "Inspect both endpoints to confirm the yellow cable occupies the original ports and the black cable is detached.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Dispose of the damaged cable without snagging nearby leads; do not pull on the cable jacket.",
+      "tags": [
+        "replacement",
+        "maintenance",
+        "ethernet",
+        "server"
+      ]
+    },
+    {
+      "task_id": "net_verify_port_assignment_after_patching",
+      "title": "Verify a patch job against the wiring schedule",
+      "domain": "networking",
+      "objective": "Inspect an already-patched switch-to-panel setup and report which scheduled links are missing, wrong, or correct without modifying the wiring unless instructed.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "The switch and panel have six scheduled links; visually, one panel port is empty, one cable is in the wrong port, and four links match the schedule card placed on the bench.",
+      "success_criteria": [
+        "The report identifies the missing link, the miswired link and the correct links.",
+        "No cable is moved during the inspection-only pass.",
+        "The observation includes port numbers read from the panel and switch."
+      ],
+      "variations": [
+        "Number of faults embedded (one to three)",
+        "Which colour cables carry faults",
+        "Schedule card rotated or partly shadowed",
+        "One fault hidden behind another cable"
+      ],
+      "perception_prompts": [
+        "patch panel ports",
+        "switch ports",
+        "connection schedule card",
+        "ethernet cables"
+      ],
+      "verification": "Compare the captured port occupancy against the schedule card and verify the robot did not displace any connector.",
+      "skills": [
+        "inspection_diagnosis",
+        "localization",
+        "occlusion_handling",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Inspection only; do not pull on installed cables while peering behind them.",
+      "tags": [
+        "audit",
+        "verification",
+        "patch-panel",
+        "inspection"
+      ]
+    },
+    {
+      "task_id": "net_route_ethernet_cable_through_channel",
+      "title": "Route one Ethernet cable through a cable channel",
+      "domain": "networking",
+      "objective": "Run a straight Ethernet patch cable from the switch to the patch panel through the open cable management channel and secure it under a retaining clip.",
+      "environment_template": "cable_routing",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "network_switch_8port"
+      ],
+      "fixtures": [
+        "cable_channel_fixture",
+        "patch_panel_12port"
+      ],
+      "initial_state": "The open cable channel fixture sits between the switch on the left and the patch panel on the right; the cable lies on the bench with both ends unplugged.",
+      "success_criteria": [
+        "Both cable ends are plugged into the designated switch and panel ports.",
+        "The cable body lies inside the channel and passes beneath at least one retaining clip.",
+        "The cable is not pinched or sharply bent at the channel lip."
+      ],
+      "variations": [
+        "Channel orientation and distance between devices",
+        "Cable colour used for the data path",
+        "One extra distractor cable on the bench",
+        "Lighting from the side casting channel shadow"
+      ],
+      "perception_prompts": [
+        "cable management channel",
+        "ethernet cable",
+        "retaining clip",
+        "network switch"
+      ],
+      "verification": "Side and overhead views confirm the cable is captured by the clip and both connectors are latched.",
+      "skills": [
+        "cable_routing",
+        "connector_insertion",
+        "precision_positioning",
+        "deformable_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not crush the cable jacket under the clip or overload the channel.",
+      "tags": [
+        "cable-routing",
+        "cable-channel",
+        "ethernet",
+        "management"
+      ]
+    },
+    {
+      "task_id": "net_route_three_cables_channel_with_ties",
+      "title": "Route three patch cables through a channel and tie them",
+      "domain": "networking",
+      "objective": "Route red, yellow and black Ethernet cables from the switch to the patch panel through the cable channel, then bundle them with a cable tie from the tie pack.",
+      "environment_template": "cable_routing",
+      "required_assets": [
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_1m",
+        "network_switch_8port",
+        "cable_tie_pack"
+      ],
+      "fixtures": [
+        "cable_channel_fixture",
+        "patch_panel_12port"
+      ],
+      "initial_state": "Three coloured cables are loosely draped across the bench between switch, channel and panel; the cable tie pack rests beside the channel; all ports are empty.",
+      "success_criteria": [
+        "All three cables connect matching switch ports 1-3 to panel ports 1-3.",
+        "All three runs lie inside the channel without crossing over each other.",
+        "A cable tie secures the three-cable bundle at a clip position without crushing any jacket."
+      ],
+      "variations": [
+        "Colour order inside the channel",
+        "Tie placed at near, middle, or far clip",
+        "One cable starts coiled",
+        "Channel offset left or right"
+      ],
+      "perception_prompts": [
+        "cable management channel",
+        "cable tie",
+        "three ethernet cables",
+        "patch panel"
+      ],
+      "verification": "Overhead inspection checks three parallel runs in the channel, six seated plugs, and a closed tie around the bundle.",
+      "skills": [
+        "cable_routing",
+        "grasping",
+        "deformable_manipulation",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Do not overtighten the tie or trap fingers in the clip; keep cable bend radius reasonable.",
+      "tags": [
+        "cable-bundle",
+        "cable-tie",
+        "routing",
+        "patch-panel"
+      ]
+    },
+    {
+      "task_id": "net_bundle_excess_patch_cables_with_ties",
+      "title": "Dress excess slack in rack patch cables with ties",
+      "domain": "networking",
+      "objective": "Gather the loose service loops of four vertical patch cables on the rack and secure the excess length with two cable ties so the loops sit neatly along the rail.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "cable_tie_pack"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "patch_panel_12port"
+      ],
+      "initial_state": "Four connected patch cables hang in front of the panel with long sagging loops; the tie pack sits at the bottom of the rack workspace.",
+      "success_criteria": [
+        "The slack loops are gathered so no cable hangs below the bottom rail.",
+        "Two cable ties secure the bundle at separate heights.",
+        "All existing connectors remain plugged in and no cable is pinched against a sharp rail edge."
+      ],
+      "variations": [
+        "Number of cables in the bundle (three to five)",
+        "Tie locations upper/middle/lower",
+        "Cable colours and jacket stiffness",
+        "Panel height within the rack"
+      ],
+      "perception_prompts": [
+        "patch cables",
+        "sagging cable loop",
+        "cable tie",
+        "rack rail"
+      ],
+      "verification": "Front view confirms a compact dressed bundle held by two ties with all endpoints still seated.",
+      "skills": [
+        "deformable_manipulation",
+        "cable_routing",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Keep the arm clear of the hinge and avoid cinching ties so tightly that the cable bends past its minimum radius.",
+      "tags": [
+        "cable-management",
+        "cable-tie",
+        "rack",
+        "dressing"
+      ]
+    },
+    {
+      "task_id": "net_separate_power_and_data_in_channel",
+      "title": "Separate power and data cables in the same channel",
+      "domain": "networking",
+      "objective": "Re-route an IEC power cable and an Ethernet cable so they run on opposite sides of the cable channel instead of tangled together, and secure both with clips.",
+      "environment_template": "cable_routing",
+      "required_assets": [
+        "power_cable_iec",
+        "ethernet_cable_1m",
+        "server_rack_1u"
+      ],
+      "fixtures": [
+        "cable_channel_fixture",
+        "pdu_1u_8outlet"
+      ],
+      "initial_state": "A server, PDU and open cable channel sit on the bench; the IEC cord and Ethernet cable are crossed and twisted together inside the channel with both ends already connected.",
+      "success_criteria": [
+        "The power cable and Ethernet cable run side by side without touching or crossing inside the channel.",
+        "Both cables remain connected at their original endpoints and each is held by a clip.",
+        "The power cable stays on the PDU side and the data cable on the switch/server side."
+      ],
+      "variations": [
+        "Which side of the channel carries power vs data",
+        "Cable colours and initial tangle severity",
+        "Number of extra cables present",
+        "Channel orientation"
+      ],
+      "perception_prompts": [
+        "power cable",
+        "ethernet cable",
+        "cable management channel",
+        "PDU outlet"
+      ],
+      "verification": "Overhead inspection confirms physical separation between power and data runs and intact connections at both ends.",
+      "skills": [
+        "cable_routing",
+        "failure_recovery",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Do not pull connected plugs sideways while untangling; keep power leads away from signal connectors.",
+      "tags": [
+        "separation",
+        "power",
+        "data",
+        "cable-routing"
+      ]
+    },
+    {
+      "task_id": "net_dress_cables_behind_rack_cabinet",
+      "title": "Dress cables behind the rack cabinet",
+      "domain": "networking",
+      "objective": "Route two Ethernet cables and one IEC power cable from devices inside the open rack cabinet out along the rear rail so no cable hangs outside the cabinet footprint.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_yellow_1m",
+        "power_cable_iec"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "pdu_1u_8outlet"
+      ],
+      "initial_state": "The open-frame rack cabinet holds a 1U server, switch and PDU installed at three heights; three cables hang loose out the front and need to be moved around the rear upright.",
+      "success_criteria": [
+        "All three cables exit through the rear opening of the rack rather than the front.",
+        "Cables are grouped along a rear upright with no loops extending beyond the cabinet footprint.",
+        "Every connector remains seated in its original device port."
+      ],
+      "variations": [
+        "Which side of the cabinet is open for access",
+        "Cable colours and lengths",
+        "Rack placed against a wall limiting rear reach",
+        "Number of installed devices"
+      ],
+      "perception_prompts": [
+        "open server rack cabinet",
+        "rear rack rail",
+        "ethernet cable",
+        "IEC power cable"
+      ],
+      "verification": "Rear and side views confirm cables sit inside the cabinet envelope and remain connected.",
+      "skills": [
+        "cable_routing",
+        "narrow_space_manipulation",
+        "collision_avoidance",
+        "occlusion_handling"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Watch the cabinet frame and sharp sheet-metal edges; do not yank connectors through narrow gaps.",
+      "tags": [
+        "rack-dressing",
+        "rear-access",
+        "cable-routing",
+        "cabinet"
+      ]
+    },
+    {
+      "task_id": "net_route_cable_through_corner_fixture",
+      "title": "Route a cable around a channel corner",
+      "domain": "networking",
+      "objective": "Feed one Ethernet cable from a bench switch into the left slotted end of the cable channel, around the open retaining clip, and out the right end toward a patch panel without crossing the channel walls.",
+      "environment_template": "cable_routing",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "network_switch_8port"
+      ],
+      "fixtures": [
+        "cable_channel_fixture",
+        "patch_panel_12port"
+      ],
+      "initial_state": "The cable channel fixture is rotated diagonally on the bench with its slotted ends facing the switch and panel; the cable is straight and unconnected.",
+      "success_criteria": [
+        "The cable passes through both slotted ends of the channel and is held by a retaining clip.",
+        "Both connectors are seated in the specified switch and panel ports.",
+        "The cable does not jump over any channel wall or pinch at the slots."
+      ],
+      "variations": [
+        "Channel rotated 0, 45, or 90 degrees",
+        "Entry/exit slot chosen",
+        "Cable colour and initial curl",
+        "Distractor cable nearby"
+      ],
+      "perception_prompts": [
+        "cable management channel",
+        "slotted channel end",
+        "ethernet cable",
+        "patch panel port"
+      ],
+      "verification": "Inspect the channel interior from above and the side to confirm the cable stays within the raceway for its full length.",
+      "skills": [
+        "localization",
+        "cable_routing",
+        "precision_positioning",
+        "deformable_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not wedge the cable through sharp slot corners or force a bent connector through the channel.",
+      "tags": [
+        "cable-routing",
+        "channel",
+        "corner",
+        "ethernet"
+      ]
+    },
+    {
+      "task_id": "net_install_sfp_module_into_switch",
+      "title": "Install an SFP module into the switch",
+      "domain": "networking",
+      "objective": "Slide the SFP switch module insert into the SFP cage of the 16-port switch until the latch clicks, without connecting a cable yet.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "sfp_switch_module",
+        "network_switch_16port"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The 16-port switch sits on the electronics mat with its SFP cage empty and cover plate removed; the SFP module rests beside it in an anti-static tray.",
+      "success_criteria": [
+        "The SFP module is fully inserted in the switch cage and its latch is engaged.",
+        "The module sits flush with the switch faceplate and can be identified as seated.",
+        "No cable is inserted and the switch is not moved from the mat."
+      ],
+      "variations": [
+        "Module orientation flipped upside down initially",
+        "Switch placed left or right on mat",
+        "Cover plate placed as a distractor",
+        "Which of two SFP cages is targeted"
+      ],
+      "perception_prompts": [
+        "SFP cage",
+        "SFP switch module",
+        "16-port switch faceplate",
+        "module latch"
+      ],
+      "verification": "Side view confirms the module face is flush with the cage bezel and the latch is in the locked position.",
+      "skills": [
+        "computer_hardware_manipulation",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 6,
+      "safety_notes": "Do not force the module in reversed; support the switch so it does not slide off the mat.",
+      "tags": [
+        "sfp",
+        "transceiver",
+        "switch",
+        "installation"
+      ]
+    },
+    {
+      "task_id": "net_insert_dac_cable_switch_to_server2u",
+      "title": "Connect a DAC cable from switch SFP to 2U server",
+      "domain": "networking",
+      "objective": "Plug one SFP+ end of the DAC cable into the installed SFP module on the switch and the other end into the SFP+ cage of the 2U server.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_16port",
+        "sfp_switch_module",
+        "server_rack_2u",
+        "dac_cable_sfp"
+      ],
+      "fixtures": [
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The switch on the upper shelf already has an SFP module installed; the 2U server below has an empty SFP+ cage; the DAC cable lies on the lower shelf with both transceiver ends free.",
+      "success_criteria": [
+        "Both DAC transceiver ends are fully inserted and latched in the switch SFP module and 2U server SFP+ cage.",
+        "The cable has a gentle service loop and does not bear load on either connector.",
+        "The RJ45 ports on both devices are left empty."
+      ],
+      "variations": [
+        "Which switch SFP cage is used",
+        "DAC cable starts coiled or straight",
+        "Server located above or below switch",
+        "One distractor fibre cable present"
+      ],
+      "perception_prompts": [
+        "SFP+ DAC cable",
+        "SFP module",
+        "2U server SFP cage",
+        "DAC connector latch"
+      ],
+      "verification": "Tug test on each transceiver latch plus side-view inspection confirms both ends are seated and the cable is supported.",
+      "skills": [
+        "grasping",
+        "connector_insertion",
+        "cable_routing",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not bend the DAC cable past its minimum radius or pull on the transceiver bail latch.",
+      "tags": [
+        "dac",
+        "sfp",
+        "switch",
+        "server"
+      ]
+    },
+    {
+      "task_id": "net_connect_fiber_lc_between_sfp_switches",
+      "title": "Connect an LC fiber patch cable between two SFP modules",
+      "domain": "networking",
+      "objective": "Insert both LC duplex connectors of the fiber patch cable into the SFP modules installed in two switches, keeping the transmit and receive sides matched.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "network_switch_8port",
+        "network_switch_16port",
+        "sfp_switch_module",
+        "fiber_patch_cable_lc"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Two switches sit side by side on the bench, each with an SFP module fitted; the yellow LC fiber cable lies coiled on the mat with both duplex connectors accessible.",
+      "success_criteria": [
+        "Both LC duplex connectors are fully seated in the SFP transceivers with a gentle bend radius.",
+        "The fibre strand from the TX side of one module goes to the RX side of the other, with no Tx-Tx swap.",
+        "The fibre does not cross over the switch tops or pinch on the mat edge."
+      ],
+      "variations": [
+        "Fiber colour (yellow vs aqua) and coil position",
+        "SFP modules in left or right switch",
+        "Which switch is TX-side reference",
+        "Presence of a DAC cable distractor"
+      ],
+      "perception_prompts": [
+        "LC fiber connector",
+        "SFP module",
+        "fiber patch cable",
+        "network switch"
+      ],
+      "verification": "Side-view inspection confirms both duplex latches are seated and the Tx/Rx labels align across modules.",
+      "skills": [
+        "precision_positioning",
+        "connector_insertion",
+        "cable_routing",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Never bend fiber sharply or touch connector end faces; keep the cable away from foot traffic.",
+      "tags": [
+        "fiber",
+        "lc",
+        "sfp",
+        "switch"
+      ]
+    },
+    {
+      "task_id": "net_replace_sfp_module_and_reconnect_dac",
+      "title": "Swap an SFP module and reconnect the DAC cable",
+      "domain": "networking",
+      "objective": "Remove the old SFP module from the switch cage, install the replacement SFP module, and reconnect the DAC cable to the 2U server.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_16port",
+        "sfp_switch_module",
+        "server_rack_2u",
+        "dac_cable_sfp"
+      ],
+      "fixtures": [
+        "server_rack_cabinet"
+      ],
+      "initial_state": "A DAC cable is connected between the switch's existing SFP module and the 2U server; a replacement SFP module sits in a tray beside the rack.",
+      "success_criteria": [
+        "The DAC cable is disconnected from the old module, the old module is removed, and the replacement sits flush and latched in the cage.",
+        "The DAC end is re-seated in the new module and remains seated in the server.",
+        "The old module is placed in the tray and no port is left dangling."
+      ],
+      "variations": [
+        "Which SFP cage is replaced",
+        "Old module placed in tray left or right",
+        "DAC cable initially routed above or below switch",
+        "Number of spare modules present"
+      ],
+      "perception_prompts": [
+        "SFP cage",
+        "old SFP module",
+        "new SFP module",
+        "DAC cable"
+      ],
+      "verification": "After replacement, inspect module latch engagement and both DAC endpoints; confirm the removed module is in the tray.",
+      "skills": [
+        "computer_hardware_manipulation",
+        "failure_recovery",
+        "connector_insertion",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Release the module latch before pulling; never pry with metal tools near the cage.",
+      "tags": [
+        "sfp",
+        "replacement",
+        "dac",
+        "maintenance"
+      ]
+    },
+    {
+      "task_id": "net_connect_server2u_sfp_to_switch_via_fiber",
+      "title": "Link a 2U server SFP port to a switch via fiber",
+      "domain": "networking",
+      "objective": "Install one SFP module into the 2U server, then connect an LC fiber patch cable between the server SFP and the switch SFP.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_2u",
+        "network_switch_16port",
+        "sfp_switch_module",
+        "fiber_patch_cable_lc"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "patch_panel_12port"
+      ],
+      "initial_state": "The 2U server has an empty SFP+ cage; the switch has an installed SFP module; a spare SFP module and a coiled LC fiber cable lie on the shelf; the patch panel is above.",
+      "success_criteria": [
+        "The spare SFP module is seated in the 2U server cage and latched.",
+        "The fiber LC connectors are seated in both SFP modules and the run is routed cleanly past the patch panel.",
+        "Both connectors are latched and the fiber maintains its minimum bend radius."
+      ],
+      "variations": [
+        "Server mounted above or below switch",
+        "Fiber routed left or right of panel",
+        "Which SFP cage on server is used",
+        "Presence of black Ethernet distractor"
+      ],
+      "perception_prompts": [
+        "2U server SFP cage",
+        "SFP module",
+        "LC fiber patch cable",
+        "16-port switch"
+      ],
+      "verification": "Confirm the module is flush in the server and trace the fiber between both transceivers end to end.",
+      "skills": [
+        "computer_hardware_manipulation",
+        "connector_insertion",
+        "cable_routing",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Support the module and fiber; avoid pinching fiber against the cabinet upright.",
+      "tags": [
+        "fiber",
+        "sfp",
+        "server",
+        "switch"
+      ]
+    },
+    {
+      "task_id": "net_remove_sfp_module_from_switch_cage",
+      "title": "Remove and stage an SFP module from a switch",
+      "domain": "networking",
+      "objective": "Unplug the DAC cable from the SFP module, release the module latch, pull the SFP module straight out of the switch cage, and place it in the parts tray.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "network_switch_16port",
+        "sfp_switch_module",
+        "dac_cable_sfp"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A switch on the mat has an SFP module installed with a DAC cable attached; the free end of the DAC rests on the mat; a tray organizer sits nearby.",
+      "success_criteria": [
+        "The DAC transceiver is disconnected from the module and laid aside without damage.",
+        "The SFP module is removed from the switch cage and rests inside the tray organizer.",
+        "The switch cage is empty and the switch remains on the mat."
+      ],
+      "variations": [
+        "Latch design and module position (upper/lower cage)",
+        "DAC cable attached or already loose",
+        "Tray placed left or right",
+        "Distractor fibre connector on mat"
+      ],
+      "perception_prompts": [
+        "SFP module latch",
+        "DAC cable connector",
+        "switch SFP cage",
+        "parts tray"
+      ],
+      "verification": "Camera view confirms the switch cage is empty, module is in the tray, and DAC cable end is free and undamaged.",
+      "skills": [
+        "computer_hardware_manipulation",
+        "precision_positioning",
+        "tool_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Pull the module only after latch release; do not yank the DAC cable by its fiber or wire.",
+      "tags": [
+        "sfp",
+        "removal",
+        "dac",
+        "staging"
+      ]
+    },
+    {
+      "task_id": "net_connect_console_cable_router_to_laptop",
+      "title": "Connect a console cable from router to laptop",
+      "domain": "networking",
+      "objective": "Plug the RJ45 end of the console cable into the router console port and the USB end into the closed laptop's USB port for out-of-band management.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "router_4port",
+        "console_cable_rj45_usb",
+        "closed_laptop"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The 4-port router sits at the back-left of the bench, a closed laptop at the right, and the USB-to-RJ45 console cable lies in a loose S-curve on the mat.",
+      "success_criteria": [
+        "The RJ45 console plug is fully seated in the router's console port, not a LAN port.",
+        "The USB-A plug is seated in the laptop USB port.",
+        "The cable is not covering router LAN ports or the laptop lid seam."
+      ],
+      "variations": [
+        "Laptop lid up or closed",
+        "Router rotated so console port faces away",
+        "Console cable colour and initial curl",
+        "Presence of an Ethernet cable distractor"
+      ],
+      "perception_prompts": [
+        "router console port",
+        "RJ45 console connector",
+        "USB-A connector",
+        "closed laptop USB port"
+      ],
+      "verification": "Close-up inspection confirms the console plug is in the labelled console port and the USB connector is fully inserted.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Do not force the RJ45 plug into a LAN port or stress the laptop USB port with cable weight.",
+      "tags": [
+        "console",
+        "router",
+        "laptop",
+        "usb"
+      ]
+    },
+    {
+      "task_id": "net_connect_console_cable_router_to_usb_hub",
+      "title": "Connect console cable through a USB hub",
+      "domain": "networking",
+      "objective": "Plug the console cable RJ45 end into the router console port and attach its USB end to the 4-port USB hub, then place the hub beside the router.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "router_4port",
+        "console_cable_rj45_usb",
+        "usb_hub_4port"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The router and USB hub sit on the mat with the hub unplugged from the laptop; the console cable has both ends free.",
+      "success_criteria": [
+        "RJ45 end is seated in the router console port and USB end is seated in one hub port.",
+        "The USB hub rests flat beside the router with no cable tension on the hub.",
+        "All router LAN ports remain empty."
+      ],
+      "variations": [
+        "Which hub port is used",
+        "Hub initially to the right or behind router",
+        "Cable routed over or around router body",
+        "One USB-C cable distractor"
+      ],
+      "perception_prompts": [
+        "console cable",
+        "USB hub port",
+        "router console port",
+        "USB-A plug"
+      ],
+      "verification": "Inspect the console port selection and hub insertion depth, confirming the hub stays flat on the mat.",
+      "skills": [
+        "connector_insertion",
+        "precision_positioning",
+        "cable_routing",
+        "localization"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Do not insert the USB-A plug into the router's LAN jack; avoid dragging the hub by the cable.",
+      "tags": [
+        "console",
+        "usb-hub",
+        "router",
+        "management"
+      ]
+    },
+    {
+      "task_id": "net_collect_and_coil_console_cable",
+      "title": "Disconnect and coil the console cable",
+      "domain": "networking",
+      "objective": "Unplug both ends of the console cable from the router and laptop, coil the cable evenly, and place the coil on the shelf storage area.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "router_4port",
+        "console_cable_rj45_usb",
+        "closed_laptop"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The console cable is connected between the router and laptop; a shelf storage area is visible at the side of the packing station.",
+      "success_criteria": [
+        "Both console cable ends are unplugged and the router/laptop ports are empty.",
+        "The cable is coiled into a compact loop of roughly uniform diameter.",
+        "The coil rests on the shelf with no loose end hanging off the edge."
+      ],
+      "variations": [
+        "Coil diameter target (small/medium)",
+        "Cable initially routed under the router",
+        "Shelf located left or right",
+        "Presence of a second Ethernet cable to keep separate"
+      ],
+      "perception_prompts": [
+        "console cable",
+        "router port",
+        "laptop USB port",
+        "coiled cable"
+      ],
+      "verification": "Check connectors are free, coil is compact and stable on the shelf, and the router/laptop remain in place.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "sorting_organizing",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Do not kink the cable or drop a connector onto the floor; keep the coil balanced on the shelf.",
+      "tags": [
+        "console",
+        "coiling",
+        "storage",
+        "disconnect"
+      ]
+    },
+    {
+      "task_id": "net_inspect_patch_panel_find_missing_cable",
+      "title": "Find an unplugged cable behind a patch panel",
+      "domain": "networking",
+      "objective": "Inspect a partially wired patch panel and identify which panel port is missing its cable, then point out the loose connector hanging below the panel.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "Seven of eight scheduled switch-to-panel links are connected; one cable has slipped out of panel port 6 and its loose plug hangs behind a bundle near the lower rail.",
+      "success_criteria": [
+        "The missing link is reported as panel port 6 and its corresponding switch port.",
+        "The loose connector is identified and located without moving installed cables.",
+        "No other panel port or switch port is disturbed."
+      ],
+      "variations": [
+        "Which panel port is missing",
+        "Loose cable colour red or black",
+        "Connector hidden behind one or two other cables",
+        "Rack lighting from above or side"
+      ],
+      "perception_prompts": [
+        "patch panel ports",
+        "loose ethernet connector",
+        "cable bundle behind panel",
+        "switch ports"
+      ],
+      "verification": "Compare the reported missing port against the overhead occupancy image and confirm the hanging plug matches the switch port.",
+      "skills": [
+        "inspection_diagnosis",
+        "occlusion_handling",
+        "localization",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not reach blindly behind live cables; move blockers gently if needed to expose the connector.",
+      "tags": [
+        "inspection",
+        "missing-cable",
+        "patch-panel",
+        "occlusion"
+      ]
+    },
+    {
+      "task_id": "net_identify_port_by_connection_map_label",
+      "title": "Match a cable to its port using the connection map",
+      "domain": "networking",
+      "objective": "Given a connection map, identify the switch port whose label corresponds to patch panel port 9 and place a marker-free pointer beside that switch port for the technician.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "A connection map card lists logical names against physical panel and switch ports; the switch has all ports empty and port labels are small and partly shadowed.",
+      "success_criteria": [
+        "The correct switch port matching panel port 9 is identified according to the map.",
+        "The robot's end effector indicates the port without inserting a cable or disturbing labels.",
+        "The reported mapping matches the card exactly."
+      ],
+      "variations": [
+        "Map layout table rows reordered",
+        "Port labels left or right of the jacks",
+        "Lighting dims one side of the switch",
+        "Distractor map card present"
+      ],
+      "perception_prompts": [
+        "port number labels",
+        "switch port",
+        "connection map card",
+        "patch panel port 9"
+      ],
+      "verification": "Read the map card and switch label together in an overhead image to confirm the pointed port number.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "inspection_diagnosis",
+        "occlusion_handling"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 5,
+      "safety_notes": "Do not press or scratch port labels; keep the pointer away from nearby cables.",
+      "tags": [
+        "mapping",
+        "labels",
+        "port-identification",
+        "inspection"
+      ]
+    },
+    {
+      "task_id": "net_diagnose_missing_link_switch_to_panel",
+      "title": "Diagnose a missing link between switch and panel",
+      "domain": "networking",
+      "objective": "Investigate why link 4 between the switch and patch panel is absent: check both ends, find that the panel-side plug is missing, and report the fault before fixing it.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "Switch port 4 has a cable plugged in, but the cable's other connector is not in panel port 4; it hangs loose beside the panel while the correct pair port is visible.",
+      "success_criteria": [
+        "The diagnosis states that switch port 4 is populated while panel port 4 is empty and the loose end is unseated.",
+        "The loose cable end is located and its intended panel port is identified.",
+        "No existing connections are removed."
+      ],
+      "variations": [
+        "Fault at switch end vs panel end",
+        "Loose cable colour",
+        "Panel 12-port vs 24-port variant",
+        "Cable partially hidden behind panel edge"
+      ],
+      "perception_prompts": [
+        "panel port 4",
+        "switch port 4",
+        "unplugged ethernet connector",
+        "yellow patch cable"
+      ],
+      "verification": "Inspect both endpoints after diagnosis and verify the reported fault location matches the visible empty jack and loose plug.",
+      "skills": [
+        "inspection_diagnosis",
+        "localization",
+        "occlusion_handling",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Do not short or bend exposed connector pins while inspecting the loose plug.",
+      "tags": [
+        "diagnosis",
+        "link-down",
+        "patch-panel",
+        "inspection"
+      ]
+    },
+    {
+      "task_id": "net_confirm_all_switch_ports_match_panel_links",
+      "title": "Confirm every switch-to-panel link matches its pair",
+      "domain": "networking",
+      "objective": "Inspect a completed eight-link patch and determine whether every switch port 1-8 maps to the same-numbered panel port 1-8.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "Eight Ethernet cables connect the switch and patch panel; most follow straight numbering but two adjacent cables are swapped at the panel.",
+      "success_criteria": [
+        "The inspection identifies the two swapped panel ports and their actual switch endpoints.",
+        "The inspection confirms the other six links are correct.",
+        "No cables are unplugged during the verification task."
+      ],
+      "variations": [
+        "Number and location of swapped pairs",
+        "Cable colours mixed to increase difficulty",
+        "Label style on panel (1-6 vs 1-12)",
+        "Occlusion from a cable channel above"
+      ],
+      "perception_prompts": [
+        "switch port labels",
+        "patch panel port labels",
+        "eight ethernet cables",
+        "cable channel"
+      ],
+      "verification": "Cross-check the captured endpoint map against straight-through numbering and confirm the robot left all plugs in place.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "occlusion_handling",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Inspect from a safe distance and avoid tugging densely packed cables.",
+      "tags": [
+        "verification",
+        "audit",
+        "patch-panel",
+        "port-mapping"
+      ]
+    },
+    {
+      "task_id": "net_find_crossed_cable_in_connection_map",
+      "title": "Find the crossed cable in a colour-coded patch",
+      "domain": "networking",
+      "objective": "Inspect a colour-coded connection map installation and find which single cable is plugged into the wrong pair of ports relative to the map.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "Three colour-coded links are installed according to the map except the yellow cable, which runs from switch port 2 to panel port 3 instead of panel port 2; the map card is on the bench.",
+      "success_criteria": [
+        "The yellow cable is identified as the crossed link and its wrong panel port is named.",
+        "The red and black cables are confirmed correct against the map.",
+        "The inspection report includes both switch and panel endpoints for all three links."
+      ],
+      "variations": [
+        "Which coloured cable is crossed",
+        "Wrong panel port number",
+        "Map card oriented upside down",
+        "Extra unconnected cable on bench"
+      ],
+      "perception_prompts": [
+        "yellow ethernet cable",
+        "connection map card",
+        "patch panel ports",
+        "switch ports"
+      ],
+      "verification": "Read all endpoints from imagery and compare each colour against the map card; verify no cable was moved.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "localization",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not pull on plugs while tracing cables with the gripper.",
+      "tags": [
+        "crossed-cable",
+        "colour-map",
+        "inspection",
+        "patch-panel"
+      ]
+    },
+    {
+      "task_id": "net_reorient_fiber_duplex_tx_rx_swap",
+      "title": "Correct a TX/RX swap on an LC fiber connection",
+      "domain": "networking",
+      "objective": "A fiber link is connected with the duplex connectors reversed; unplug both LC connectors, swap their positions in the SFP transceivers, and reseat them.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "network_switch_8port",
+        "network_switch_16port",
+        "sfp_switch_module",
+        "fiber_patch_cable_lc"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Two switches with SFP modules are linked by a yellow LC duplex fiber; the cable's A strand is plugged into the TX side on both ends, creating a crossed Tx-Tx connection.",
+      "success_criteria": [
+        "Both LC connectors are removed, swapped, and reseated with A-to-B transmit/receive pairing.",
+        "Both duplex latches are fully engaged and the fiber has a gentle loop.",
+        "No other switch port or module is disturbed."
+      ],
+      "variations": [
+        "Which side's connector is swapped first",
+        "Fiber coil lies left or right",
+        "Switch spacing with one partly occluded",
+        "Presence of a DAC cable distractor"
+      ],
+      "perception_prompts": [
+        "LC duplex connector",
+        "SFP module TX port",
+        "SFP module RX port",
+        "yellow fiber patch cable"
+      ],
+      "verification": "Inspect connector labels and transceiver markings after reseating to confirm the strands cross from TX to RX at opposite ends.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "connector_insertion",
+        "precision_positioning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Do not touch fiber end faces or bend the patch cable sharply during the swap.",
+      "tags": [
+        "fiber",
+        "tx-rx",
+        "swap",
+        "sfp"
+      ]
+    },
+    {
+      "task_id": "net_audit_cable_inventory_on_bench",
+      "title": "Audit and sort the networking cable inventory",
+      "domain": "networking",
+      "objective": "Identify and count each cable type on the bench (straight Ethernet, coiled Ethernet, LC fiber, DAC, console) and group them into labelled piles on the sorting mat.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_coiled",
+        "fiber_patch_cable_lc",
+        "dac_cable_sfp",
+        "console_cable_rj45_usb"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Seven different cables are mixed in a loose pile on the sorting station mat with no labels; the mat has clear regions for each cable type.",
+      "success_criteria": [
+        "Each cable is placed in the region matching its type with no cross-type mixing.",
+        "The report lists the count per cable type and totals seven cables.",
+        "Cables are not tangled across region boundaries."
+      ],
+      "variations": [
+        "Cable order and pile arrangement",
+        "Presence of an unknown/extra cable",
+        "Lighting and reflective connectors",
+        "Region layout mirrored"
+      ],
+      "perception_prompts": [
+        "ethernet cable",
+        "coiled ethernet cable",
+        "LC fiber cable",
+        "DAC cable"
+      ],
+      "verification": "Overhead inventory scan confirms seven cables sorted into the correct five type regions with matching counts.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Lift cables by their connectors or jacket bodies, not by fiber strands; avoid dropping connectors.",
+      "tags": [
+        "inventory",
+        "sorting",
+        "cables",
+        "audit"
+      ]
+    },
+    {
+      "task_id": "net_install_server_1u_into_rack_cabinet",
+      "title": "Install a 1U server into the rack cabinet",
+      "domain": "networking",
+      "objective": "Lift the 1U rack server onto the rails of the open rack cabinet and slide it into the target U position until it rests securely.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "screw_m4",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 1U server rests on the bench in front of the empty rack cabinet; target rails are clear at the middle U position; two M4 screws and a precision screwdriver lie on the mat.",
+      "success_criteria": [
+        "The 1U server sits level on both cabinet rails at the target U position.",
+        "Server faceplate is flush with the rack uprights and no rail pin is bent.",
+        "Two M4 screws secure the ears to the uprights (or the server is stable when released)."
+      ],
+      "variations": [
+        "Target U height (low/middle/high)",
+        "Rack cabinet rotated so front faces left or right",
+        "Screw orientation and mat placement",
+        "One extra distractor server already installed"
+      ],
+      "perception_prompts": [
+        "1U rack server",
+        "rack cabinet rails",
+        "M4 screw",
+        "precision screwdriver"
+      ],
+      "verification": "Side and front views verify the server is fully seated on both rails, level, and restrained at the ears.",
+      "skills": [
+        "grasping",
+        "mechanical_assembly",
+        "precision_positioning",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Support the server with both hands/arms to avoid dropping it; keep fingers clear of rail pinch points.",
+      "tags": [
+        "rack-install",
+        "server",
+        "1u",
+        "cabinet"
+      ]
+    },
+    {
+      "task_id": "net_remove_server_2u_from_rack_cabinet",
+      "title": "Remove a 2U server from the rack cabinet",
+      "domain": "networking",
+      "objective": "Unfasten the 2U server from the rack cabinet, slide it out while supporting it, and place it on the electronics bench mat.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_2u",
+        "screw_m4",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The 2U server is mounted mid-height in the rack with two screws at the ears; the electronics mat is clear on the bench below the rack.",
+      "success_criteria": [
+        "Both retaining screws are removed and set in a parts tray.",
+        "The server is slid out and placed flat on the mat without contacting other rack rails.",
+        "The rack rails are undamaged and the server's rear cables (none) remain clear."
+      ],
+      "variations": [
+        "Server mounted low or high U position",
+        "Screw head recessed or protruding",
+        "Mat placed left or right of rack",
+        "One adjacent blanking plate distractor"
+      ],
+      "perception_prompts": [
+        "2U rack server",
+        "rack mounting screws",
+        "rack cabinet rails",
+        "electronics bench mat"
+      ],
+      "verification": "Front view confirms the empty rack bay and screws in tray; bench view shows the server flat and undamaged on the mat.",
+      "skills": [
+        "mechanical_assembly",
+        "tool_manipulation",
+        "grasping",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Never let the server cantilever unsupported; control its weight as it leaves the rails.",
+      "tags": [
+        "rack-removal",
+        "server",
+        "2u",
+        "maintenance"
+      ]
+    },
+    {
+      "task_id": "net_swap_1u_and_2u_servers_in_rack",
+      "title": "Swap a 1U and 2U server within the rack",
+      "domain": "networking",
+      "objective": "Remove the 1U server from the upper bay and the 2U server from the lower bay of the rack cabinet, then reinstall the 2U in the lower bay and the 1U in the upper bay.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "server_rack_2u",
+        "screw_m4",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The rack holds a 1U server in bay 1 and a 2U server in bay 2, both screwed in; a clear electronics mat sits beside the rack.",
+      "success_criteria": [
+        "Both servers are removed and staged flat on the mat without damage.",
+        "The 2U server is reinstalled in the lower bay and the 1U server in the upper bay.",
+        "Both units sit flush and are secured at their ears."
+      ],
+      "variations": [
+        "Which bay starts with which server",
+        "Server positions left/right of mat staging",
+        "Screw count two or four",
+        "Rack located against a wall"
+      ],
+      "perception_prompts": [
+        "1U server",
+        "2U server",
+        "rack cabinet bays",
+        "M4 screws"
+      ],
+      "verification": "Compare final bay occupancy and server identity against the target layout and check both units are seated level.",
+      "skills": [
+        "multi_step_planning",
+        "mechanical_assembly",
+        "grasping",
+        "collision_avoidance"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 15,
+      "safety_notes": "Use two-stage support when moving heavy servers; do not slide units across faceplates of installed hardware.",
+      "tags": [
+        "rack-swap",
+        "servers",
+        "installation",
+        "cabinet"
+      ]
+    },
+    {
+      "task_id": "net_install_switch_8port_into_rack_cabinet",
+      "title": "Mount an 8-port switch into the rack cabinet",
+      "domain": "networking",
+      "objective": "Place the 8-port managed switch on the rack rails at the target U position and fasten its ears to the uprights with two screws.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 8-port switch sits on the bench in front of the open rack cabinet; a 1U server already occupies the bottom bay; the target bay above it is empty.",
+      "success_criteria": [
+        "The switch is seated level on both rails at the target bay without overlapping the server below.",
+        "Both ears are fastened with screws and the switch faceplate is flush.",
+        "All switch ports remain accessible from the front."
+      ],
+      "variations": [
+        "Target bay immediately above or two bays above server",
+        "Switch faceplate left or right orientation fixed by ears",
+        "Screwdriver type (Phillips vs precision)",
+        "Extra blanking plate on bench"
+      ],
+      "perception_prompts": [
+        "8-port network switch",
+        "rack cabinet rails",
+        "mounting screws",
+        "Phillips screwdriver"
+      ],
+      "verification": "Front and side inspection confirms the switch is level, fastened, and not resting on top of the server below.",
+      "skills": [
+        "mechanical_assembly",
+        "tool_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Do not over-torque rack screws or allow the switch to drop onto the installed server.",
+      "tags": [
+        "rack-install",
+        "switch",
+        "mounting",
+        "cabinet"
+      ]
+    },
+    {
+      "task_id": "net_install_patch_panel_12port_into_rack",
+      "title": "Install a 12-port patch panel in the rack",
+      "domain": "networking",
+      "objective": "Position the 12-port patch panel at the top U of the rack cabinet, align the mounting ears, and fasten it with four M4 screws using the precision screwdriver.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "screw_m4",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 12-port patch panel and four M4 screws rest on the electronics mat in front of the rack; the top U bay is empty above an installed 1U blank/device.",
+      "success_criteria": [
+        "The patch panel sits level in the top bay with all 12 ports facing forward.",
+        "All four corner screws are inserted and tightened at the ears.",
+        "The panel does not protrude unevenly and adjacent bays remain clear."
+      ],
+      "variations": [
+        "Panel mounted at top or middle bay",
+        "Screws placed loose in a tray or on mat",
+        "Cabinet uprights with holes labeled left/right",
+        "Presence of a 24-port panel distractor"
+      ],
+      "perception_prompts": [
+        "12-port patch panel",
+        "rack mounting ear",
+        "M4 screw",
+        "precision screwdriver"
+      ],
+      "verification": "Front view confirms four screws present and panel level; close-up confirms each screw head is seated.",
+      "skills": [
+        "mechanical_assembly",
+        "tool_manipulation",
+        "precision_positioning",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Support the panel before tightening the first screw so it cannot fall; keep tools away from port pins.",
+      "tags": [
+        "rack-install",
+        "patch-panel",
+        "mounting",
+        "cabinet"
+      ]
+    },
+    {
+      "task_id": "net_install_pdu_1u_into_rack_cabinet",
+      "title": "Install a 1U rack PDU in the cabinet",
+      "domain": "networking",
+      "objective": "Mount the 8-outlet rack PDU in a free U position of the rack cabinet and secure its ears with screws, leaving all outlets accessible.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "pdu_1u_8outlet",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 1U PDU rests on the bench with its power cord coiled; the rack has an empty bay near the bottom; two screws lie on the mat.",
+      "success_criteria": [
+        "The PDU is mounted level in the target bay and its 8 outlets face the front.",
+        "Both mounting ears are secured with screws and the unit does not rock.",
+        "The PDU power cord hangs free and is not trapped behind the rails."
+      ],
+      "variations": [
+        "PDU mounted low or high in rack",
+        "Outlets oriented up or down",
+        "Cord initially coiled on top of unit",
+        "Presence of a vertical PDU distractor"
+      ],
+      "perception_prompts": [
+        "rack PDU",
+        "PDU mounting ears",
+        "rack cabinet bay",
+        "M4 screw"
+      ],
+      "verification": "Inspect the PDU is level and fastened and that its cord exits cleanly without being pinched by the rails.",
+      "skills": [
+        "mechanical_assembly",
+        "precision_positioning",
+        "cable_routing",
+        "tool_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Keep the PDU unplugged during mounting; do not pinch the cord between rail and cabinet frame.",
+      "tags": [
+        "pdu",
+        "rack-install",
+        "power",
+        "cabinet"
+      ]
+    },
+    {
+      "task_id": "net_replace_switch_8port_with_16port_in_rack",
+      "title": "Replace a rack-mounted 8-port switch with a 16-port model",
+      "domain": "networking",
+      "objective": "Remove the 8-port switch from its rack bay, unplugging its patched cables, then mount the 16-port network switch in the same bay and reconnect the four existing cables to ports 1-4.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "network_switch_16port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "patch_panel_12port"
+      ],
+      "initial_state": "An 8-port switch is mounted in the rack with four Ethernet cables patched to the panel; a 16-port switch and Phillips screwdriver sit on the bench.",
+      "success_criteria": [
+        "The 8-port switch is removed and its four cables are unplugged and held clear.",
+        "The 16-port switch is mounted securely in the same bay.",
+        "The four cables are reconnected to switch ports 1-4 and their original panel ports, with all plugs latched."
+      ],
+      "variations": [
+        "16-port switch placed left or right on bench",
+        "Cables labeled by colour or unlabelled",
+        "Panel ports 1-4 populated in ascending or mixed order",
+        "Extra screws on mat"
+      ],
+      "perception_prompts": [
+        "8-port switch",
+        "16-port switch",
+        "rack bay screws",
+        "four ethernet cables"
+      ],
+      "verification": "Verify the switch model in the bay, four seated switch connectors, four seated panel connectors, and no orphaned cables.",
+      "skills": [
+        "multi_step_planning",
+        "tool_manipulation",
+        "cable_routing",
+        "connector_insertion"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 15,
+      "safety_notes": "Label cable order before unplugging or track ports carefully; support switches during removal.",
+      "tags": [
+        "upgrade",
+        "switch",
+        "rack",
+        "replacement"
+      ]
+    },
+    {
+      "task_id": "net_mount_sfp_module_and_server_in_rack",
+      "title": "Install a server with SFP module in an empty rack bay",
+      "domain": "networking",
+      "objective": "Install an SFP module into the 2U server, mount the server into an empty rack bay, and secure it with two screws.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_2u",
+        "sfp_switch_module",
+        "screw_m4",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 2U server sits on the bench with its SFP cage open, the SFP module is in a tray beside it, and the rack has an empty middle bay with rails ready.",
+      "success_criteria": [
+        "The SFP module is fully seated and latched in the server before the server enters the rack.",
+        "The 2U server is seated level in the target bay and secured with two screws.",
+        "The SFP cage remains accessible at the rear/side for later cabling."
+      ],
+      "variations": [
+        "SFP module installed before vs after mounting as variation",
+        "Target bay low or high",
+        "Server initially face-down or face-up on bench",
+        "Extra tray organizer distractor"
+      ],
+      "perception_prompts": [
+        "2U rack server",
+        "SFP cage",
+        "rack cabinet rails",
+        "SFP module"
+      ],
+      "verification": "Inspect the module latch at the cage and the server seating/screw engagement after installation.",
+      "skills": [
+        "multi_step_planning",
+        "computer_hardware_manipulation",
+        "mechanical_assembly",
+        "precision_positioning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Insert the module before lifting the server to avoid working inside the rack; support the server during mounting.",
+      "tags": [
+        "rack-install",
+        "server",
+        "sfp",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "net_coil_ethernet_cable_and_store_on_shelf",
+      "title": "Coil an Ethernet cable and store it on the shelf",
+      "domain": "networking",
+      "objective": "Coil the loose 1 m Ethernet patch cable into a tidy loop, secure it with a cable tie from the tie pack, and place it on the shelf storage area.",
+      "environment_template": "shelf_storage",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "cable_tie_pack"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A straight Ethernet cable lies tangled-free on the mat; the tie pack sits beside it; the shelf above is empty.",
+      "success_criteria": [
+        "The cable is coiled into a neat loop of consistent diameter with both connectors visible on the outside.",
+        "A cable tie secures the coil at one point without pinching the jacket.",
+        "The coil rests flat on the shelf and does not hang over the edge."
+      ],
+      "variations": [
+        "Cable colour (black, red, yellow)",
+        "Loop diameter target small or medium",
+        "Shelf height low or high",
+        "Number of ties in pack"
+      ],
+      "perception_prompts": [
+        "ethernet cable",
+        "coiled cable",
+        "cable tie",
+        "shelf surface"
+      ],
+      "verification": "Check the coil shape, tie closure, connector visibility, and stable placement on the shelf.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "cable_routing",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Avoid dragging connectors across the shelf edge; do not overtighten the tie around the jacket.",
+      "tags": [
+        "coiling",
+        "storage",
+        "ethernet",
+        "cable-tie"
+      ]
+    },
+    {
+      "task_id": "net_coil_and_sort_three_colour_cables",
+      "title": "Coil and sort three coloured Ethernet cables",
+      "domain": "networking",
+      "objective": "Coil the black, red and yellow Ethernet cables separately and stack them in colour order on the sorting station mat with black on bottom, red middle, yellow top.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "cable_tie_pack"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Three uncoiled Ethernet cables lie side by side on the sorting mat; the tie pack is at the corner; no coils are present.",
+      "success_criteria": [
+        "All three cables are individually coiled and secured with ties.",
+        "The coils are stacked in the specified order black-red-yellow and remain stable.",
+        "Each coil's connectors are tucked or visible and no cable tail hangs off the mat."
+      ],
+      "variations": [
+        "Stack order permuted (e.g. yellow-red-black)",
+        "Tie colour and number of ties used",
+        "Cables initially tangled together",
+        "Mat region orientation"
+      ],
+      "perception_prompts": [
+        "red ethernet cable",
+        "yellow ethernet cable",
+        "black ethernet cable",
+        "cable tie"
+      ],
+      "verification": "Overhead view confirms three distinct coils in the required stack order with ties applied.",
+      "skills": [
+        "deformable_manipulation",
+        "sorting_organizing",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Do not yank connectors during coiling; keep the stack balanced to avoid it toppling.",
+      "tags": [
+        "coiling",
+        "colour-sorting",
+        "ethernet",
+        "cable-management"
+      ]
+    },
+    {
+      "task_id": "net_coil_fiber_patch_cable_large_radius",
+      "title": "Coil a fiber patch cable within bend radius",
+      "domain": "networking",
+      "objective": "Coil the LC fiber patch cable into a loose loop no smaller than the allowed bend radius and place it in the storage bin without kinking or pinching the fiber.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "fiber_patch_cable_lc",
+        "cable_tie_pack"
+      ],
+      "fixtures": [
+        "electronics_bench_mat",
+        "storage_bin_small"
+      ],
+      "initial_state": "The yellow LC fiber cable lies loosely coiled on the anti-static mat; a small storage bin sits at the right edge.",
+      "success_criteria": [
+        "The fiber forms a smooth loop with no sharp kinks or twists.",
+        "Both LC connectors are placed inside the bin with dust caps or protected faces.",
+        "The loop sits fully inside the bin or on the mat beside it without hanging over the side."
+      ],
+      "variations": [
+        "Cable starts coiled or straight",
+        "Bin placed left or right",
+        "Presence of a second LC cable distractor",
+        "Mat lighting"
+      ],
+      "perception_prompts": [
+        "yellow fiber patch cable",
+        "LC fiber connector",
+        "coiled fiber loop",
+        "storage bin"
+      ],
+      "verification": "Inspect the fiber for kinks and confirm the loop diameter and connector placement inside the bin.",
+      "skills": [
+        "deformable_manipulation",
+        "precision_positioning",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Never bend fiber tightly or place heavy objects on it; avoid touching connector end faces.",
+      "tags": [
+        "fiber",
+        "coiling",
+        "bend-radius",
+        "storage"
+      ]
+    },
+    {
+      "task_id": "net_uncoil_ethernet_cable_for_routing",
+      "title": "Uncoil an Ethernet cable for rack routing",
+      "domain": "networking",
+      "objective": "Uncoil the coiled Ethernet patch cable, straighten it gently, and lay it out in a U shape between the switch and patch panel ready for both ends to be plugged.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "ethernet_cable_coiled",
+        "network_switch_8port"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "The coiled and tied Ethernet cable lies on the bench between the switch and panel; its connectors are tucked at the center of the coil.",
+      "success_criteria": [
+        "The cable is fully uncoiled and laid in a U-shape with no loops or knots.",
+        "Both RJ45 connectors lie near the switch and patch panel respectively and remain undamaged.",
+        "The cable stays on the bench and does not drape over other equipment."
+      ],
+      "variations": [
+        "Tie present or absent initially",
+        "Cable colour and coil tightness",
+        "Switch/panel spacing wider or narrower",
+        "One distractor cable along the path"
+      ],
+      "perception_prompts": [
+        "coiled ethernet cable",
+        "RJ45 connector",
+        "network switch",
+        "patch panel"
+      ],
+      "verification": "Overhead view confirms the cable is straight and untwisted with connectors at opposite ends near the target devices.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "cable_routing",
+        "localization"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Do not pull connectors through the coil; release ties carefully to avoid snapping them.",
+      "tags": [
+        "uncoil",
+        "preparation",
+        "ethernet",
+        "routing"
+      ]
+    },
+    {
+      "task_id": "net_organize_cable_inventory_by_type_sorting_station",
+      "title": "Organize a mixed cable inventory by type and length",
+      "domain": "networking",
+      "objective": "Sort Ethernet patch cables, IEC power cables, fiber patch cables and DAC cables from a mixed bin into separate labelled regions, keeping coiled cables coiled and straight cables straightened.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "ethernet_cable_coiled",
+        "power_cable_iec",
+        "fiber_patch_cable_lc",
+        "dac_cable_sfp"
+      ],
+      "fixtures": [
+        "electronics_bench_mat",
+        "parts_tray_small"
+      ],
+      "initial_state": "Five cable types are jumbled in and beside a parts tray on the sorting mat; regions are marked for Ethernet, power, fiber and DAC.",
+      "success_criteria": [
+        "Each cable is placed in the correct type region: Ethernet (straight and coiled together), power, fiber, and DAC.",
+        "No connector is damaged and cables do not cross region boundaries.",
+        "The parts tray is left empty."
+      ],
+      "variations": [
+        "Region order shuffled",
+        "One cable draped over the tray edge",
+        "Lighting and reflective jacket colours",
+        "Tray located left or right"
+      ],
+      "perception_prompts": [
+        "ethernet cable",
+        "IEC power cable",
+        "fiber patch cable",
+        "DAC cable"
+      ],
+      "verification": "Overhead scan checks all five cables are in the correct type region and the tray is empty.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Lift fiber and DAC cables with care; do not stack heavy power cables on fiber optics.",
+      "tags": [
+        "sorting",
+        "inventory",
+        "cables",
+        "organization"
+      ]
+    },
+    {
+      "task_id": "net_store_keystone_modules_in_parts_tray",
+      "title": "Pick, count, and store keystone modules",
+      "domain": "networking",
+      "objective": "Pick each keystone patch module from the bench, count them, and place them upright side by side in the parts tray.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "keystone_patch_module",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Four keystone jack modules lie scattered on the anti-static mat; the small parts tray sits empty nearby.",
+      "success_criteria": [
+        "All four keystone modules are in the parts tray and lying flat or upright without overlapping.",
+        "No module remains on the mat.",
+        "The tray is not moved off the mat boundary."
+      ],
+      "variations": [
+        "Number of modules (three to five)",
+        "Tray position and orientation",
+        "Distractor RJ45 connector on mat",
+        "Lighting shadow across tray"
+      ],
+      "perception_prompts": [
+        "keystone jack module",
+        "parts tray",
+        "RJ45 port on module",
+        "electronics bench mat"
+      ],
+      "verification": "Count modules on the mat and in the tray from overhead imagery and confirm the tray contents match.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "sorting_organizing",
+        "object_identification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Handle small modules with a firm pinch; keep fingers clear of the tray lip and connector openings.",
+      "tags": [
+        "keystone",
+        "storage",
+        "small-parts",
+        "sorting"
+      ]
+    },
+    {
+      "task_id": "net_connect_server_1u_power_to_pdu_outlet",
+      "title": "Connect a 1U server to a PDU outlet",
+      "domain": "networking",
+      "objective": "Plug the IEC power cable into the power inlet on the rear of the 1U server and into outlet 1 of the rack PDU.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "power_cable_iec"
+      ],
+      "fixtures": [
+        "pdu_1u_8outlet",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 1U server and PDU are mounted at different heights in the rack; the server inlet and PDU outlet 1 are empty; the IEC cable lies coiled on the bench.",
+      "success_criteria": [
+        "One IEC connector is fully seated in the server power inlet and the other in PDU outlet 1.",
+        "The cable is routed inside the rack without hanging in front of the server faceplate.",
+        "No other PDU outlet is used and the plug latch is engaged."
+      ],
+      "variations": [
+        "Server and PDU heights reversed",
+        "Cable starts routed around a rail or loose on bench",
+        "Which PDU outlet number is assigned",
+        "Presence of a second IEC cable distractor"
+      ],
+      "perception_prompts": [
+        "IEC power cable",
+        "server power inlet",
+        "PDU outlet 1",
+        "rack PDU"
+      ],
+      "verification": "Inspect both IEC connectors are fully seated (no exposed gap) and the cable is inside the rack envelope.",
+      "skills": [
+        "connector_insertion",
+        "electrical_manipulation",
+        "cable_routing",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Keep the cable unplugged at the wall during connection; seat IEC connectors straight to avoid bending pins.",
+      "tags": [
+        "power",
+        "pdu",
+        "server",
+        "iec"
+      ]
+    },
+    {
+      "task_id": "net_connect_server_2u_dual_iec_power_to_pdu",
+      "title": "Connect redundant power feeds for a 2U server",
+      "domain": "networking",
+      "objective": "Connect two IEC power cables from the two power inlets on the 2U server to outlets 1 and 2 of the rack PDU.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_2u",
+        "power_cable_iec"
+      ],
+      "fixtures": [
+        "pdu_1u_8outlet",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The 2U server has two empty IEC inlets on its rear; the PDU has outlets 1-8 empty; two IEC cables rest on the lower tray.",
+      "success_criteria": [
+        "Both server IEC inlets are populated from PDU outlets 1 and 2 respectively.",
+        "Both connectors are fully seated and the runs are kept separate without crossing.",
+        "The server power inlets are not swapped between left and right if labelled."
+      ],
+      "variations": [
+        "Inlets labeled A/B and outlets assigned 1/2 or 2/1",
+        "One cable already partially plugged at server end",
+        "PDU mounted above or below server",
+        "Extra power strip distractor"
+      ],
+      "perception_prompts": [
+        "IEC power cable",
+        "server power inlet A",
+        "server power inlet B",
+        "PDU outlet 2"
+      ],
+      "verification": "Inspect both inlets and both PDU outlets for full engagement and trace the two runs separately.",
+      "skills": [
+        "electrical_manipulation",
+        "connector_insertion",
+        "cable_routing",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Route power cables away from data ports and never connect to a live feed; check inlet orientation before pushing.",
+      "tags": [
+        "power",
+        "redundant",
+        "pdu",
+        "server"
+      ]
+    },
+    {
+      "task_id": "net_connect_pdu_1u_to_wall_outlet_with_iec",
+      "title": "Plug the rack PDU into the wall outlet",
+      "domain": "networking",
+      "objective": "Connect the rack PDU's IEC C13/C19 input cord to the wall outlet via the supplied power cable and verify both ends are seated.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "power_cable_iec",
+        "power_plug_iec_c13",
+        "power_plug_us"
+      ],
+      "fixtures": [
+        "pdu_1u_8outlet",
+        "wall_outlet_quad"
+      ],
+      "initial_state": "The rack PDU sits on the electrical bench with an empty inlet; the quad wall outlet is mounted at the back; an IEC power cable with plug and a separate US plug adapter lie beside it.",
+      "success_criteria": [
+        "The IEC connector is seated in the PDU inlet and the wall plug is fully inserted in the wall outlet.",
+        "The correct plug for the outlet is used (no incompatible adapter forced).",
+        "The cord has no sharp bends and does not cover other outlets."
+      ],
+      "variations": [
+        "Wall outlet duplex vs quad",
+        "PDU placed left or right",
+        "Cord initially coiled vs straight",
+        "Distractor EU plug on bench"
+      ],
+      "perception_prompts": [
+        "IEC power cable",
+        "wall outlet socket",
+        "PDU inlet",
+        "power plug"
+      ],
+      "verification": "Inspect the plug/socket engagement, confirm no exposed metal, and verify the unused outlets remain clear.",
+      "skills": [
+        "connector_insertion",
+        "electrical_manipulation",
+        "object_identification",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Treat wall outlets as potentially live; do not force a mismatched plug and keep fingers clear of socket contacts.",
+      "tags": [
+        "power",
+        "pdu",
+        "wall-outlet",
+        "iec"
+      ]
+    },
+    {
+      "task_id": "net_connect_vertical_pdu_and_route_power",
+      "title": "Mount a vertical PDU and connect server power cables",
+      "domain": "networking",
+      "objective": "Position the vertical rack PDU along the side rail of the cabinet, connect two IEC power cables from the 1U server inlets to its lower and middle outlets, and keep the power runs clear of data cables.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "power_cable_iec",
+        "cable_tie_pack"
+      ],
+      "fixtures": [
+        "pdu_vertical_6outlet",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The vertical 6-outlet PDU lies on the bench; the 1U server is mounted in the rack with both inlets empty; two IEC cables and a tie pack rest on the lower shelf.",
+      "success_criteria": [
+        "The vertical PDU is fixed upright along the rack side rail with its outlets facing inward.",
+        "Both server IEC inlets are connected to separate PDU outlets and fully seated.",
+        "The power cables are routed together along the rail and secured with one tie, away from the patch panel."
+      ],
+      "variations": [
+        "PDU mounted left or right side rail",
+        "Server inlet count 1 or 2",
+        "Tie location upper or lower",
+        "Presence of Ethernet cable distractor"
+      ],
+      "perception_prompts": [
+        "vertical rack PDU",
+        "server IEC inlet",
+        "rack side rail",
+        "IEC power cable"
+      ],
+      "verification": "Check PDU is upright and stable, both IEC plugs are seated, and power cables stay on the PDU side of the rack.",
+      "skills": [
+        "electrical_manipulation",
+        "cable_routing",
+        "connector_insertion",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Keep power leads segregated from network cables; do not let the PDU hang by its cord during positioning.",
+      "tags": [
+        "vertical-pdu",
+        "power",
+        "routing",
+        "rack"
+      ]
+    },
+    {
+      "task_id": "net_power_up_switch_by_pdu_outlet_check",
+      "title": "Power the switch from a PDU outlet",
+      "domain": "networking",
+      "objective": "Connect the switch's IEC power cord from its rear inlet to PDU outlet 3, then move the PDU outlet 3 rocker switch to the ON position and confirm the connection.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "power_cable_iec",
+        "rocker_switch"
+      ],
+      "fixtures": [
+        "pdu_1u_8outlet",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The switch is mounted in the rack with its IEC inlet empty; PDU outlet 3 has a rocker switch in the OFF position; the power cord lies on the shelf.",
+      "success_criteria": [
+        "The IEC cord connects the switch inlet to PDU outlet 3 with both ends seated.",
+        "The outlet 3 rocker switch is toggled to the ON position.",
+        "No other PDU outlet switch is changed."
+      ],
+      "variations": [
+        "Outlet number 2, 3, or 4 assigned",
+        "Rocker switch starts ON and must be checked",
+        "Switch mounted above or below PDU",
+        "Cord starts coiled"
+      ],
+      "perception_prompts": [
+        "IEC power cable",
+        "PDU rocker switch",
+        "PDU outlet 3",
+        "switch power inlet"
+      ],
+      "verification": "Inspect cord seating at both ends and the rocker switch's ON orientation at outlet 3; verify other switches unchanged.",
+      "skills": [
+        "electrical_manipulation",
+        "connector_insertion",
+        "opening_closing",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Switch off at the outlet before plugging if possible; never touch exposed pins and keep fingers off adjacent live outlets.",
+      "tags": [
+        "power",
+        "pdu",
+        "switch",
+        "rocker"
+      ]
+    },
+    {
+      "task_id": "net_organize_under_rack_power_cables_with_ties",
+      "title": "Bundle under-rack power cables with ties",
+      "domain": "networking",
+      "objective": "Gather three IEC power cables hanging under the rack cabinet, route them along the lower rear rail, and secure the bundle with two cable ties.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "power_cable_iec",
+        "cable_tie_pack"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "pdu_1u_8outlet"
+      ],
+      "initial_state": "The PDU is mounted at the bottom of the rack and three IEC cords trail untidily below the cabinet; the tie pack is on the floor-level shelf.",
+      "success_criteria": [
+        "All three cords are routed along the lower rear rail and off the floor.",
+        "Two cable ties secure the bundle without pinching any cord.",
+        "The cords remain plugged into the PDU and no connector is pulled loose."
+      ],
+      "variations": [
+        "Bundle location left or right rail",
+        "Tie count one or two",
+        "One cord initially crossed behind another",
+        "Tie pack placed on shelf or mat"
+      ],
+      "perception_prompts": [
+        "IEC power cable",
+        "cable tie",
+        "rack rear rail",
+        "PDU"
+      ],
+      "verification": "Check cords are off the floor, ties secure the bundle, and all PDU connectors remain fully seated.",
+      "skills": [
+        "deformable_manipulation",
+        "cable_routing",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Do not overtighten ties around power cords or pull plugs out while gathering them.",
+      "tags": [
+        "power",
+        "cable-tie",
+        "rack",
+        "organization"
+      ]
+    },
+    {
+      "task_id": "net_connect_router_power_adapter_to_power_strip",
+      "title": "Power the router from the power strip",
+      "domain": "networking",
+      "objective": "Plug the router's AC power adapter brick into a switched outlet on the 6-outlet power strip, route the low-voltage barrel lead to the router, and plug it into the router power jack.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "router_4port",
+        "black_power_brick"
+      ],
+      "fixtures": [
+        "power_strip_6outlet",
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The router sits unpowered on the mat; the black AC adapter brick and its cable lie beside the 6-outlet power strip whose switches are OFF.",
+      "success_criteria": [
+        "The adapter's AC plug is seated in one power strip outlet and that outlet switch is turned ON.",
+        "The barrel/DC lead is plugged into the router power jack and the brick rests flat on the mat.",
+        "No other outlet is occupied and the cable is not taut."
+      ],
+      "variations": [
+        "Power strip outlet chosen (left, middle, right)",
+        "Adapter brick placed left or right of router",
+        "Power strip switch initially ON or OFF",
+        "Distractor IEC cable on bench"
+      ],
+      "perception_prompts": [
+        "AC power adapter brick",
+        "power strip outlet",
+        "router power jack",
+        "power strip switch"
+      ],
+      "verification": "Inspect the AC plug seated in the strip, the router DC jack seated, and the outlet switch in ON position.",
+      "skills": [
+        "electrical_manipulation",
+        "connector_insertion",
+        "cable_routing",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Verify plug voltage polarity is not forced; keep the adapter brick ventilated and away from liquids.",
+      "tags": [
+        "power-adapter",
+        "router",
+        "power-strip",
+        "connection"
+      ]
+    },
+    {
+      "task_id": "net_reach_behind_rack_plug_occluded_server_port",
+      "title": "Plug a server cable behind an occluding rack device",
+      "domain": "networking",
+      "objective": "Reach behind the mounted 1U server and connect an Ethernet cable into its rear port 1 while a shelf and cable bundle obscure the view.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "cable_channel_fixture"
+      ],
+      "initial_state": "The 1U server is mounted facing backward in the rack so its Ethernet ports face the rear; a cable channel and loose cables partially occlude port 1; the cable's far end is pre-routed to the switch.",
+      "success_criteria": [
+        "The Ethernet plug is seated in rear port 1 of the server despite occlusion.",
+        "The cable does not snag on the channel or dislodge other cables.",
+        "The switch end remains connected and the cable has a service loop."
+      ],
+      "variations": [
+        "Port 1 or port 2 targeted",
+        "Occlusion from channel fixture on left or right",
+        "Cable colour red or black",
+        "Rear access from left or right side"
+      ],
+      "perception_prompts": [
+        "rear server ports",
+        "ethernet cable",
+        "cable channel",
+        "server rack cabinet"
+      ],
+      "verification": "Use a mirror-like side view or reobservation from an alternate pose to confirm the plug is flush in port 1.",
+      "skills": [
+        "narrow_space_manipulation",
+        "occlusion_handling",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Do not push cables into the server fan or squeeze fingers between rack devices; use gentle guiding motions.",
+      "tags": [
+        "occlusion",
+        "rear-access",
+        "ethernet",
+        "server"
+      ]
+    },
+    {
+      "task_id": "net_insert_ethernet_behind_patch_panel_crowded",
+      "title": "Insert an Ethernet cable in a crowded patch panel",
+      "domain": "networking",
+      "objective": "Plug a new Ethernet cable into patch panel port 7 while adjacent ports 6 and 8 already contain cables that crowd the connector.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "network_switch_8port"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The patch panel is densely populated at ports 5-9; the target port 7 is empty but flanked by seated cables; a black cable lies on the shelf with its other end near switch port 7.",
+      "success_criteria": [
+        "The new cable is fully seated in panel port 7 and switch port 7.",
+        "Adjacent cables at ports 6 and 8 remain seated and undisturbed.",
+        "The inserted plug latch is engaged and the cable routes downward without covering neighboring labels."
+      ],
+      "variations": [
+        "Target port flanked on both sides or only one side",
+        "Cable colour and connector boot size",
+        "Adjacent cables tight or slightly loose",
+        "Patch panel 12 or 24 port"
+      ],
+      "perception_prompts": [
+        "patch panel port 7",
+        "adjacent ethernet cables",
+        "empty port",
+        "RJ45 connector"
+      ],
+      "verification": "Close-up inspection confirms port 7 occupied and ports 6 and 8 unchanged; check connector seating is flush.",
+      "skills": [
+        "narrow_space_manipulation",
+        "precision_positioning",
+        "connector_insertion",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Approach the connector straight-on to avoid prying adjacent plugs; keep the gripper clear of port labels.",
+      "tags": [
+        "crowded-panel",
+        "insertion",
+        "patch-panel",
+        "precision"
+      ]
+    },
+    {
+      "task_id": "net_route_cable_through_narrow_passage_behind_rack",
+      "title": "Route a cable through the narrow gap behind a rack",
+      "domain": "networking",
+      "objective": "Feed the connector end of an Ethernet cable through the narrow gap between the rack cabinet and a partition, then plug it into the rear switch port.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "network_switch_8port"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "narrow_passage_partition"
+      ],
+      "initial_state": "The rack cabinet stands beside a partition leaving a narrow vertical gap; the switch sits at the far side with port 1 empty; the cable lies on the near side.",
+      "success_criteria": [
+        "The cable end has been threaded through the narrow gap without snagging.",
+        "The connector is fully seated in port 1 of the far-side switch.",
+        "The cable is not pinched between the cabinet and partition and the near end remains free."
+      ],
+      "variations": [
+        "Gap width narrow or moderate",
+        "Switch port 1 or 2 targeted",
+        "Switch on far left or far right of gap",
+        "Cable end initially coiled"
+      ],
+      "perception_prompts": [
+        "narrow passage",
+        "ethernet cable connector",
+        "network switch",
+        "rack cabinet partition"
+      ],
+      "verification": "Verify from the far side that the plug is seated and from the near side that the cable moves freely without pinching.",
+      "skills": [
+        "narrow_space_manipulation",
+        "cable_routing",
+        "connector_insertion",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Do not force the connector through a gap narrower than the plug; avoid pinching fingers between rack and partition.",
+      "tags": [
+        "narrow-gap",
+        "routing",
+        "ethernet",
+        "occlusion"
+      ]
+    },
+    {
+      "task_id": "net_retrieve_dropped_cable_behind_cabinet",
+      "title": "Retrieve a cable dropped behind the rack cabinet",
+      "domain": "networking",
+      "objective": "Locate and retrieve the loose Ethernet cable that fell behind the lower edge of the rack cabinet and place it back on the electronics mat.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "server_rack_cabinet",
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The yellow Ethernet cable lies partially hidden behind the cabinet base with only one connector visible at the side; the mat is clear in front.",
+      "success_criteria": [
+        "The entire cable is retrieved from behind the cabinet without dislodging the cabinet.",
+        "The cable is placed fully on the electronics mat and is undamaged.",
+        "Both connectors are visible and the cabinet remains in its original position."
+      ],
+      "variations": [
+        "Cable hidden more on left or right side",
+        "Only connector or only cable body visible",
+        "Cabinet close to a wall limiting reach",
+        "Lighting shadow under cabinet"
+      ],
+      "perception_prompts": [
+        "yellow ethernet cable",
+        "cable connector",
+        "rack cabinet base",
+        "electronics bench mat"
+      ],
+      "verification": "Verify cable is fully on the mat, connectors intact, and cabinet position unchanged relative to bench markers.",
+      "skills": [
+        "localization",
+        "occlusion_handling",
+        "narrow_space_manipulation",
+        "grasping"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Do not tip the cabinet; reach carefully around hot or sharp edges and avoid dragging the connector.",
+      "tags": [
+        "retrieval",
+        "occlusion",
+        "narrow-space",
+        "cable"
+      ]
+    },
+    {
+      "task_id": "net_recover_from_crossed_red_yellow_cables",
+      "title": "Untangle and correct crossed red and yellow cables",
+      "domain": "networking",
+      "objective": "Two Ethernet cables are crossed between the switch and patch panel: separate them and reconnect red switch port 1 to panel port 1 and yellow switch port 2 to panel port 2.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port"
+      ],
+      "initial_state": "The red cable runs from switch port 1 to panel port 2 and the yellow cable from switch port 2 to panel port 1, with the two cables twisted around each other mid-span.",
+      "success_criteria": [
+        "Both cables are untangled and unplugged as needed so red links switch port 1 to panel port 1 and yellow links switch port 2 to panel port 2.",
+        "All four plugs are fully seated and latched.",
+        "The cables no longer cross each other between the devices."
+      ],
+      "variations": [
+        "Which end is corrected first",
+        "Cables twisted once or twice mid-span",
+        "Switch and panel positions left-right",
+        "Presence of an untouched third link"
+      ],
+      "perception_prompts": [
+        "red ethernet cable",
+        "yellow ethernet cable",
+        "switch port 1",
+        "patch panel port 1"
+      ],
+      "verification": "Trace red and yellow runs end to end after correction and confirm both cable paths are untwisted and all plugs seated.",
+      "skills": [
+        "failure_recovery",
+        "cable_routing",
+        "connector_insertion",
+        "deformable_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Unplug before untangling to avoid pulling connectors sideways or stressing ports.",
+      "tags": [
+        "recovery",
+        "crossed-cables",
+        "untangle",
+        "patch-panel"
+      ]
+    },
+    {
+      "task_id": "net_recover_misaligned_ethernet_partial_insertion",
+      "title": "Recover from a misaligned partial Ethernet insertion",
+      "domain": "networking",
+      "objective": "The Ethernet plug in switch port 6 is only half inserted and tilted; remove it, reseat it straight and fully, and confirm the latch is engaged.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [],
+      "initial_state": "An Ethernet cable's RJ45 plug is jammed at an angle in switch port 6 with the clip above the jack; the other end is plugged into a server port.",
+      "success_criteria": [
+        "The tilted plug is withdrawn without damage to the port or latch.",
+        "The plug is reinserted straight and fully seated in port 6 with a click.",
+        "The other end remains seated and the switch stays in place."
+      ],
+      "variations": [
+        "Tilt direction left or right",
+        "Cable colour black or red",
+        "Port number 5, 6, or 7",
+        "Latch bent slightly or intact"
+      ],
+      "perception_prompts": [
+        "RJ45 connector",
+        "switch port 6",
+        "ethernet cable",
+        "connector latch"
+      ],
+      "verification": "Side-view inspection confirms the plug housing is flush with the port face and the latch is in its locked position.",
+      "skills": [
+        "failure_recovery",
+        "precision_positioning",
+        "connector_insertion",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Pull the plug straight out before retrying; do not use excessive force that could crack the jack.",
+      "tags": [
+        "recovery",
+        "misalignment",
+        "ethernet",
+        "insertion"
+      ]
+    },
+    {
+      "task_id": "net_recover_cable_unplugged_during_routing",
+      "title": "Reconnect a cable pulled loose during routing",
+      "domain": "networking",
+      "objective": "A patch cable became unplugged from the patch panel while being routed through a channel; locate the loose end, identify its original port from the wiring card, and reconnect it.",
+      "environment_template": "cable_routing",
+      "required_assets": [
+        "ethernet_cable_1m",
+        "network_switch_8port"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "cable_channel_fixture"
+      ],
+      "initial_state": "The switch end of the black cable is still in switch port 3, the other end lies loose beside the channel; the wiring card says panel port 3; the channel clip is now empty.",
+      "success_criteria": [
+        "The loose connector is located and identified as belonging to panel port 3.",
+        "The plug is re-seated in panel port 3 and the cable is returned to the channel clip.",
+        "Switch port 3 remains connected and the channel clip holds the cable."
+      ],
+      "variations": [
+        "Loose end hidden under the channel or visible beside it",
+        "Wiring card rotated",
+        "Cable black or red",
+        "Clip located near or far end of channel"
+      ],
+      "perception_prompts": [
+        "loose ethernet connector",
+        "patch panel port 3",
+        "cable management channel",
+        "wiring card"
+      ],
+      "verification": "Check switch port 3 and panel port 3 are both occupied, the clip retains the cable, and the wiring card matches.",
+      "skills": [
+        "failure_recovery",
+        "localization",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Do not yank the loose plug through the clip; reseat the connector straight before closing the clip.",
+      "tags": [
+        "recovery",
+        "unplugged",
+        "routing",
+        "patch-panel"
+      ]
+    },
+    {
+      "task_id": "net_final_rack_verification_after_patching",
+      "title": "Run a final visual verification of a patched rack",
+      "domain": "networking",
+      "objective": "After a rack has been patched with three coloured Ethernet links, two power links and a fiber link, verify every connection is seated and report any that are loose or missing.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "network_switch_8port",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m",
+        "ethernet_cable_1m",
+        "power_cable_iec",
+        "fiber_patch_cable_lc"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "pdu_1u_8outlet",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The rack is fully populated with a switch, patch panel, PDU and a 1U server; cables are dressed, one power plug is visibly not fully seated, and one Ethernet plug is missing from the panel.",
+      "success_criteria": [
+        "The verification report names the specific loose power connector and the specific missing Ethernet link.",
+        "All correctly seated links are confirmed as connected and latched.",
+        "No cable is moved during verification."
+      ],
+      "variations": [
+        "Fault is loose power plug or missing Ethernet link or both",
+        "Fault location upper or lower half of rack",
+        "Lighting and cable occlusion vary",
+        "Number of healthy links (four to six)"
+      ],
+      "perception_prompts": [
+        "patch panel ports",
+        "PDU outlets",
+        "server ports",
+        "colored ethernet cables"
+      ],
+      "verification": "Compare the robot's per-connection status report with the known ground-truth faults and confirm no connector was displaced.",
+      "skills": [
+        "inspection_diagnosis",
+        "occlusion_handling",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Inspection only; do not tug live cables and keep hands clear of the PDU outlets.",
+      "tags": [
+        "verification",
+        "audit",
+        "rack",
+        "inspection"
+      ]
+    },
+    {
+      "task_id": "net_patch_patch_panel_to_server_cross_connect",
+      "title": "Patch server ports through a patch panel to a switch",
+      "domain": "networking",
+      "objective": "Connect server ports 1-2 to patch panel ports 1-2 and patch panel ports 3-4 to switch ports 1-2 using four Ethernet cables, completing the end-to-end cross-connect.",
+      "environment_template": "rack_workspace",
+      "required_assets": [
+        "server_rack_1u",
+        "network_switch_8port",
+        "ethernet_cable_1m",
+        "ethernet_cable_red_1m",
+        "ethernet_cable_yellow_1m"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "server_rack_cabinet"
+      ],
+      "initial_state": "The server, patch panel and switch are mounted in three vertical tiers; all relevant ports are empty; four coloured cables lie on the shelf.",
+      "success_criteria": [
+        "Server ports 1-2 connect to panel ports 1-2 and panel ports 3-4 connect to switch ports 1-2.",
+        "All eight plugs are latched and no cable is plugged into an unrelated port.",
+        "The two cable groups are separately dressed and port labels stay visible."
+      ],
+      "variations": [
+        "Cable colour assignment to each leg",
+        "Tier order server-panel-switch or panel-server-switch",
+        "One leg already connected initially",
+        "Panel 12 or 24 ports"
+      ],
+      "perception_prompts": [
+        "server ethernet ports",
+        "patch panel ports",
+        "switch ports",
+        "red patch cable"
+      ],
+      "verification": "Trace all four links end to end and verify the server-to-panel and panel-to-switch port mapping.",
+      "skills": [
+        "multi_step_planning",
+        "cable_routing",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 13,
+      "safety_notes": "Avoid pulling mounted devices by taut cables; check port labels before each leg.",
+      "tags": [
+        "cross-connect",
+        "server",
+        "patch-panel",
+        "switch"
+      ]
+    },
+    {
+      "task_id": "net_inspect_keystone_port_tab_broken",
+      "title": "Inspect and replace a damaged keystone module",
+      "domain": "networking",
+      "objective": "Inspect patch panel port 5, identify that its keystone module is loose or missing, remove it if present, and install a new keystone patch module.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "keystone_patch_module",
+        "tweezers_precision"
+      ],
+      "fixtures": [
+        "patch_panel_12port",
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The 12-port patch panel sits on the bench with port 5's keystone module protruding and tilted; a spare keystone module and precision tweezers rest on the mat.",
+      "success_criteria": [
+        "The damaged keystone module is removed from port 5 without damaging the panel bezel.",
+        "A new keystone module is seated flush and latched in port 5.",
+        "Other keystone modules remain in place and the panel lies flat."
+      ],
+      "variations": [
+        "Module protruding, pushed in, or missing entirely",
+        "Port 5 or another port targeted",
+        "Tweezers or bare fingers required",
+        "Panel resting on mat vs held in rack"
+      ],
+      "perception_prompts": [
+        "keystone jack module",
+        "patch panel port 5",
+        "precision tweezers",
+        "module retaining tab"
+      ],
+      "verification": "Inspect port 5 after replacement to ensure the new module is flush, latched, and has an open RJ45 jack.",
+      "skills": [
+        "inspection_diagnosis",
+        "precision_positioning",
+        "tool_manipulation",
+        "computer_hardware_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Do not pry the panel with metal tweezers near connector pins; support the panel during module removal.",
+      "tags": [
+        "keystone",
+        "replacement",
+        "patch-panel",
+        "precision"
+      ]
+    },
+    {
+      "task_id": "net_organize_network_bench_cables_and_tools",
+      "title": "Reset and organize a networking bench after work",
+      "domain": "networking",
+      "objective": "Return all cables to their coiled state, put screwdrivers and tweezers back in the tool area, and clear the electronics mat so only the unplugged switch remains staged.",
+      "environment_template": "network_bench",
+      "required_assets": [
+        "screwdriver_phillips",
+        "precision_screwdriver",
+        "tweezers_precision",
+        "ethernet_cable_1m",
+        "ethernet_cable_coiled",
+        "ethernet_cable_red_1m",
+        "network_switch_8port"
+      ],
+      "fixtures": [
+        "electronics_bench_mat",
+        "parts_tray_small"
+      ],
+      "initial_state": "The bench is cluttered with two screwdrivers, tweezers, three cables (one coiled, two loose) and an unplugged switch lying on the mat; the parts tray is empty.",
+      "success_criteria": [
+        "All three cables are coiled and placed together in the cable area with no loose connectors trailing.",
+        "All three tools are returned to the tray/tool area and the mat centre holds only the switch.",
+        "No cable overlaps the switch or keeps the tools from sitting flat."
+      ],
+      "variations": [
+        "Switch placed left, centre, or right",
+        "Cable count three to five",
+        "Tool tray at left or right edge",
+        "Lighting and mat rotation"
+      ],
+      "perception_prompts": [
+        "Phillips screwdriver",
+        "precision tweezers",
+        "coiled ethernet cable",
+        "network switch"
+      ],
+      "verification": "Overhead inspection confirms tools in the tray, coiled cables together, and the switch alone and clear on the mat.",
+      "skills": [
+        "sorting_organizing",
+        "deformable_manipulation",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Store tools with tips pointing away from hands; do not coil cables over sharp tool tips.",
+      "tags": [
+        "organization",
+        "cleanup",
+        "bench",
+        "cables"
+      ]
+    }
+  ]
+}

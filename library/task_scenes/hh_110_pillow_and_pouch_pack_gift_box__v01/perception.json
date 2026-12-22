@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_110_pillow_and_pouch_pack_gift_box__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Is the gift box open?",
+      "Where are the pillow and yellow cloth?",
+      "Does the box have room for both soft items?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.25,
+      "intrinsics": {
+        "fx": 468.4969,
+        "fy": 468.4969,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0977,
+        -0.1283,
+        1.8192
+      ],
+      "target": [
+        -0.1287,
+        -0.1344,
+        0.76
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 52.57,
+      "intrinsics": {
+        "fx": 485.9233,
+        "fy": 485.9233,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.5906,
+        1.0967,
+        1.2601
+      ],
+      "target": [
+        -0.1287,
+        -0.1344,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 49.3,
+      "intrinsics": {
+        "fx": 522.9992,
+        "fy": 522.9992,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.933,
+        0.3355,
+        1.2864
+      ],
+      "target": [
+        -0.1287,
+        -0.1344,
+        0.79
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 69.24,
+      "intrinsics": {
+        "fx": 347.6401,
+        "fy": 347.6401,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.105,
+        1.175,
+        1.8811
+      ],
+      "target": [
+        -0.1287,
+        -0.1344,
+        0.666
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 61.99,
+      "intrinsics": {
+        "fx": 399.506,
+        "fy": 399.506,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1287,
+        -1.0544,
+        1.1351
+      ],
+      "target": [
+        -0.1287,
+        -0.1344,
+        0.78
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_110_pillow_and_pouch_pack_gift_box__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

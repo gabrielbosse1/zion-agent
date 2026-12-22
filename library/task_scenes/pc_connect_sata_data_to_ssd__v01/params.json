@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_connect_sata_data_to_ssd__v01",
+  "task_id": "pc_connect_sata_data_to_ssd",
+  "variation_index": 0,
+  "variation_seed": 61192,
+  "task": {
+    "task_id": "pc_connect_sata_data_to_ssd",
+    "title": "Connect a SATA data cable to a 2.5-inch SSD",
+    "domain": "computer_hardware",
+    "objective": "Pick up the SATA data cable, identify the L-shaped data connector, orient it to the SSD data port, and insert it fully; route the other end toward the motherboard.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "cable_routing",
+      "connector_insertion",
+      "object_identification",
+      "collision_avoidance"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A 2.5-inch SSD is mounted in an open case with its SATA ports exposed; a SATA data cable lies coiled on the mat.",
+    "success_criteria": [
+      "SATA data connector is fully inserted into the SSD data port with latch engaged",
+      "Connector orientation matches the L-key and no pins are exposed",
+      "Cable is routed without sharp kinks or tension on the connector",
+      "Opposite end is positioned to reach a motherboard SATA port"
+    ],
+    "verification": "Re-observe the connector seam and tug lightly on the plug body; verify the cable route clears fans and case edges.",
+    "perception_prompts": [
+      "SATA data connector",
+      "SSD SATA data port",
+      "SATA cable L-key",
+      "motherboard SATA port"
+    ],
+    "variations": [
+      "SSD mounted horizontal or vertical",
+      "Cable coiled or straight",
+      "SATA ports facing left or right",
+      "Cable crosses other wiring"
+    ],
+    "safety_notes": "Do not force a SATA plug upside down; keep the cable away from sharp sheet-metal edges."
+  },
+  "seed": 61192,
+  "base_seed": 60841,
+  "label": "Connect a SATA data cable to a 2.5-inch SSD (variation 1)",
+  "focus": "Pick up the SATA data cable, identify the L-shaped data connector, orient it to the SSD data port, and insert it fully; route the other end toward the motherboard. [variation 1]",
+  "challenges": [
+    "cable"
+  ],
+  "room": {
+    "room_id": "room_pc_connect_sata_data_to_ssd__v01",
+    "style": "storage_room",
+    "seed": 61293,
+    "dimensions_m": {
+      "width": 4.42,
+      "depth": 3.46,
+      "height": 2.89
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.645,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.785,
+      "width_m": 1.09,
+      "height_m": 1.21,
+      "sill_m": 0.84
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1694,
+      0.1133,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": -0.1694,
+    "y": 0.1133,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        -0.1694,
+        -0.3917,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "sata_cable_data",
+      "role": "connector_or_cable",
+      "local_x": 0.1563,
+      "local_y": -0.1693,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.33,
+        0.026,
+        0.013
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ssd_2_5",
+      "role": "component",
+      "local_x": 0.284,
+      "local_y": -0.2243,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.07,
+        0.111,
+        0.0098
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.2064,
+      "local_y": -0.1944,
+      "yaw_local_deg": 269.43,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.6522,
+      "local_y": 0.0692,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": 0.3377,
+      "local_y": 0.1722,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1685,
+        0.1158,
+        1.8905
+      ],
+      "target": [
+        -0.1694,
+        0.1133,
+        0.8
+      ],
+      "fovy_deg": 55.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.3782,
+        1.1872,
+        1.4859
+      ],
+      "target": [
+        -0.1694,
+        0.1133,
+        0.81
+      ],
+      "fovy_deg": 55.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9965,
+        -0.8177,
+        1.1937
+      ],
+      "target": [
+        -0.1694,
+        0.1133,
+        0.83
+      ],
+      "fovy_deg": 49.26,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.79,
+        -1.31,
+        1.8803
+      ],
+      "target": [
+        -0.1694,
+        0.1133,
+        0.702
+      ],
+      "fovy_deg": 71.15,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1694,
+        -0.9317,
+        1.1304
+      ],
+      "target": [
+        -0.1694,
+        0.1133,
+        0.82
+      ],
+      "fovy_deg": 58.25,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 12,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0152,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

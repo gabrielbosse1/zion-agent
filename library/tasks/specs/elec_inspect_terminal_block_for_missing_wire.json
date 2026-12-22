@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_inspect_terminal_block_for_missing_wire",
+  "title": "Find and fill a missing wire on a terminal block",
+  "domain": "electrical",
+  "objective": "Compare a 12-way terminal block against its wiring list, identify terminal 9 as the only missing black wire, install a black wire there, and confirm continuity from its source end.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "terminal_block_12way",
+    "wire_segment_short",
+    "wire_spool_black",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "Terminals 1-8 and 10-12 of the block are wired per the posted list; terminal 9 should have a black wire from the BLK bus but is empty. A spare black wire, screwdriver and meter are present.",
+  "success_criteria": [
+    "Terminal 9 is identified as the missing connection before adding any wire.",
+    "A black wire is terminated in terminal 9 without disturbing terminals 8 or 10.",
+    "The meter confirms continuity from the spare wire source end to terminal 9 and no adjacency short."
+  ],
+  "variations": [
+    "Missing terminal is 5, 9 or 12",
+    "Wire list is printed or shown on a small card",
+    "Block is horizontal or vertical",
+    "Spare wire is pre-cut or on a spool"
+  ],
+  "perception_prompts": [
+    "terminal 9 empty on 12-way block",
+    "wiring list for terminal block",
+    "spare black wire",
+    "multimeter continuity display"
+  ],
+  "verification": "Check every terminal against the list, verify the new wire is clamped in terminal 9 only, measure end-to-end continuity and confirm terminals 8 and 10 are untouched.",
+  "skills": [
+    "inspection_diagnosis",
+    "localization",
+    "electrical_manipulation",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "De-energize the block before inspection or wiring. Verify terminal assignment from the drawing rather than guessing from wire position.",
+  "tags": [
+    "inspection",
+    "terminal-block",
+    "missing-wire"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51295,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

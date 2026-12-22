@@ -1,0 +1,362 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_organize_build_components_on_mat__v02",
+  "task_id": "pc_organize_build_components_on_mat",
+  "variation_index": 1,
+  "variation_seed": 62503,
+  "task": {
+    "task_id": "pc_organize_build_components_on_mat",
+    "title": "Lay out PC build components on an electronics bench mat",
+    "domain": "computer_hardware",
+    "objective": "Arrange a motherboard, CPU, RAM stick, GPU and PSU in separate, non-overlapping zones on the bench mat in a logical assembly layout for inspection.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "sorting_organizing",
+      "collision_avoidance",
+      "multi_step_planning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "PC components are clustered together on the bench mat; the task is to separate and orient them into a clean build layout.",
+    "success_criteria": [
+      "All five components are placed separately within the mat boundaries",
+      "No component overlaps or rests on another",
+      "Motherboard is flat with CPU socket and RAM slots accessible",
+      "GPU and PSU are positioned with clearance and stable support"
+    ],
+    "verification": "Inspect the mat from above to confirm all items are present, separated, stable and accessible for the next build step.",
+    "perception_prompts": [
+      "motherboard",
+      "CPU processor",
+      "RAM stick",
+      "ATX PSU"
+    ],
+    "variations": [
+      "Mat large or small relative to component count",
+      "Motherboard placed portrait or landscape",
+      "Components start clustered or stacked",
+      "Parts tray and screwdriver present as distractors"
+    ],
+    "safety_notes": "Handle components by edges, place heavy PSU and GPU flat, and never stack boards or cards on top of each other."
+  },
+  "seed": 62503,
+  "base_seed": 61951,
+  "label": "Lay out PC build components on an electronics bench mat (variation 2)",
+  "focus": "Arrange a motherboard, CPU, RAM stick, GPU and PSU in separate, non-overlapping zones on the bench mat in a logical assembly layout for inspection. [variation 2]",
+  "challenges": [
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_pc_organize_build_components_on_mat__v02",
+    "style": "lab_room",
+    "seed": 62604,
+    "dimensions_m": {
+      "width": 4.78,
+      "depth": 4.51,
+      "height": 3.12
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 0.381,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.679,
+      "width_m": 1.45,
+      "height_m": 1.17,
+      "sill_m": 0.97
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1053,
+      0.0329,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.1053,
+    "y": 0.0329,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.1053,
+        -0.4471,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.1684,
+      "local_y": -0.1883,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cpu_processor",
+      "role": "component",
+      "local_x": 0.4347,
+      "local_y": -0.3006,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.045,
+        0.045,
+        0.0085
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ram_stick_ddr",
+      "role": "component",
+      "local_x": 0.0567,
+      "local_y": 0.0291,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.133,
+        0.0328,
+        0.0121
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "gpu_card",
+      "role": "component",
+      "local_x": -0.4046,
+      "local_y": -0.1757,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "psu_atx",
+      "role": "component",
+      "local_x": 0.1485,
+      "local_y": -0.1828,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.1531,
+        0.253,
+        0.097
+      ],
+      "mass_kg_estimate": 1.6,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.3845,
+      "local_y": 0.1317,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0675,
+        0.0682,
+        1.8152
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.77
+      ],
+      "fovy_deg": 55.83,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.9274,
+        -1.1955,
+        1.2576
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.78
+      ],
+      "fovy_deg": 56.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9813,
+        -0.7036,
+        1.2443
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.8
+      ],
+      "fovy_deg": 44.27,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.97,
+        -1.835,
+        1.8315
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.675
+      ],
+      "fovy_deg": 73.38,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1053,
+        -0.9871,
+        1.1146
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.79
+      ],
+      "fovy_deg": 59.09,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 128,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0227,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

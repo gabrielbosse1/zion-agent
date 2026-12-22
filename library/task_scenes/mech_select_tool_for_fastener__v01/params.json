@@ -1,0 +1,380 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_select_tool_for_fastener__v01",
+  "task_id": "mech_select_tool_for_fastener",
+  "variation_index": 0,
+  "variation_seed": 57666,
+  "task": {
+    "task_id": "mech_select_tool_for_fastener",
+    "title": "Select screwdriver or wrench for mixed fasteners",
+    "domain": "mechanical",
+    "objective": "Inspect four fasteners on the mounting plate and choose the matching driver or wrench from the tool set to tighten each one.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "object_identification",
+      "tool_manipulation",
+      "mechanical_assembly"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Four fasteners with different heads (M3, M4 Phillips, M6 hex) are partially threaded into the mounting plate; tools lie in a row.",
+    "success_criteria": [
+      "Precision screwdriver used for the small M3 fastener.",
+      "Phillips screwdriver used for the M4 screw and adjustable wrench for the M6 hex bolt.",
+      "All four fasteners are snug with no rounded heads."
+    ],
+    "verification": "Check each fastener is tight, head recesses are intact, and correct tool selection was demonstrated.",
+    "perception_prompts": [
+      "What fastener heads are present on the mounting plate?",
+      "Which tools on the bench match each head type?",
+      "Locate the M6 hex bolt and M4 screw."
+    ],
+    "variations": [
+      "Tool order shuffled on bench",
+      "Fastener locations swapped on plate",
+      "One fastener omitted",
+      "Tool rack left or right of plate"
+    ],
+    "safety_notes": "Use the correct driver size to avoid slipping; keep fingers clear of wrench arc and screwdriver tips."
+  },
+  "seed": 57666,
+  "base_seed": 57289,
+  "label": "Select screwdriver or wrench for mixed fasteners (variation 1)",
+  "focus": "Inspect four fasteners on the mounting plate and choose the matching driver or wrench from the tool set to tighten each one. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_select_tool_for_fastener__v01",
+    "style": "lab_room",
+    "seed": 57767,
+    "dimensions_m": {
+      "width": 5.85,
+      "depth": 4.24,
+      "height": 3.0
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.555,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -1.11,
+      "width_m": 1.14,
+      "height_m": 1.33,
+      "sill_m": 0.9
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0295,
+      -0.0615,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.0295,
+    "y": -0.0615,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0295,
+        -0.5415,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": -0.2446,
+      "local_y": -0.1964,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": 0.2231,
+      "local_y": -0.1446,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m6_hex",
+      "role": "component",
+      "local_x": -0.0975,
+      "local_y": 0.0761,
+      "yaw_local_deg": 180.79,
+      "dims_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "precision_screwdriver",
+      "role": "tool",
+      "local_x": -0.3123,
+      "local_y": -0.1345,
+      "yaw_local_deg": 242.18,
+      "dims_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": -0.1084,
+      "local_y": -0.0851,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wrench_adjustable",
+      "role": "tool",
+      "local_x": 0.2264,
+      "local_y": -0.3312,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.22,
+        0.074,
+        0.016
+      ],
+      "mass_kg_estimate": 0.26,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "fixture",
+      "local_x": -0.515,
+      "local_y": -0.338,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0136,
+        -0.0889,
+        2.0614
+      ],
+      "target": [
+        0.0295,
+        -0.0615,
+        0.87
+      ],
+      "fovy_deg": 52.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.4403,
+        -0.6662,
+        1.4451
+      ],
+      "target": [
+        0.0295,
+        -0.0615,
+        0.88
+      ],
+      "fovy_deg": 58.12,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.1757,
+        -1.2877,
+        1.286
+      ],
+      "target": [
+        0.0295,
+        -0.0615,
+        0.9
+      ],
+      "fovy_deg": 48.99,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.505,
+        -1.7,
+        1.9966
+      ],
+      "target": [
+        0.0295,
+        -0.0615,
+        0.75
+      ],
+      "fovy_deg": 66.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0295,
+        -1.0815,
+        1.2063
+      ],
+      "target": [
+        0.0295,
+        -0.0615,
+        0.89
+      ],
+      "fovy_deg": 57.1,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 2609,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0186,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

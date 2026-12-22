@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_098_lab_bench_full_reset__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "What needs to be moved where?",
+      "Locate the rack and tray organizer.",
+      "Where are the goggles currently?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.45,
+      "intrinsics": {
+        "fx": 509.4489,
+        "fy": 509.4489,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.052,
+        0.1339,
+        2.1124
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.92
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.02,
+      "intrinsics": {
+        "fx": 514.4472,
+        "fy": 514.4472,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1983,
+        1.641,
+        1.5865
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.93
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 49.58,
+      "intrinsics": {
+        "fx": 519.6458,
+        "fy": 519.6458,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.101,
+        0.2774,
+        1.281
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.95
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 66.02,
+      "intrinsics": {
+        "fx": 369.4264,
+        "fy": 369.4264,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.995,
+        1.695,
+        1.9049
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 61.55,
+      "intrinsics": {
+        "fx": 403.0034,
+        "fy": 403.0034,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0244,
+        -0.8783,
+        1.3556
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.94
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_098_lab_bench_full_reset__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

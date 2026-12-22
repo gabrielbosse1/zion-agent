@@ -1,0 +1,339 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_connect_iec_c19_plug_to_vertical_pdu__v02",
+  "task_id": "elec_connect_iec_c19_plug_to_vertical_pdu",
+  "variation_index": 1,
+  "variation_seed": 51407,
+  "task": {
+    "task_id": "elec_connect_iec_c19_plug_to_vertical_pdu",
+    "title": "Connect keyed IEC C19 plug to vertical PDU",
+    "domain": "electrical",
+    "objective": "Rotate and align the keyed IEC C19 plug with a vacant outlet on a vertical six-outlet PDU, then seat it fully without twisting the cable.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "connector_insertion",
+      "precision_positioning",
+      "narrow_space_manipulation"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A vertical PDU is fixed inside a rack rail with five outlets vacant and one occupied. The heavy C19 plug lies at the bottom of the rack with its keyed face misaligned.",
+    "success_criteria": [
+      "The keyed C19 plug is correctly oriented and fully seated with no gap.",
+      "The plug housing is flush and the outlet is not cracked or forced.",
+      "The cable hangs with a natural bend and the neighboring plug is untouched."
+    ],
+    "verification": "Check the keyed seam and flush fit from two angles, verify the latch/retention feature, and re-observe that the vertical PDU and existing plug did not rotate.",
+    "perception_prompts": [
+      "IEC C19 power plug",
+      "vertical six-outlet PDU",
+      "keyed C19 outlet"
+    ],
+    "variations": [
+      "Vacant outlet is top, middle or bottom",
+      "Cable approaches from below or from the side",
+      "PDU is on the left or right rack rail",
+      "One neighboring outlet occupied near the target"
+    ],
+    "safety_notes": "De-energize and lock out the PDU before connecting. Respect the keyway; never hammer or lever a C19 plug into place."
+  },
+  "seed": 51407,
+  "base_seed": 50777,
+  "label": "Connect keyed IEC C19 plug to vertical PDU (variation 2)",
+  "focus": "Rotate and align the keyed IEC C19 plug with a vacant outlet on a vertical six-outlet PDU, then seat it fully without twisting the cable. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_connect_iec_c19_plug_to_vertical_pdu__v02",
+    "style": "lab_room",
+    "seed": 51508,
+    "dimensions_m": {
+      "width": 5.57,
+      "depth": 4.17,
+      "height": 3.08
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.247,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.003,
+      "width_m": 1.27,
+      "height_m": 1.01,
+      "sill_m": 0.93
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1425,
+      0.1487,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.1425,
+    "y": 0.1487,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.3125,
+        0.1487,
+        0.66
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_plug_iec_c19",
+      "role": "connector_or_cable",
+      "local_x": 0.0382,
+      "local_y": -0.1546,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.5806,
+      "local_y": -0.0567,
+      "yaw_local_deg": 303.5,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pdu_vertical_6outlet",
+      "role": "manipulable",
+      "local_x": -0.2739,
+      "local_y": -0.0604,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.4115,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.4,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pencil_wood",
+      "role": "distractor",
+      "local_x": -0.12,
+      "local_y": -0.0503,
+      "yaw_local_deg": 159.08,
+      "dims_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": 0.3252,
+      "local_y": 0.002,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.18,
+        0.1298,
+        1.9214
+      ],
+      "target": [
+        -0.1425,
+        0.1487,
+        0.78
+      ],
+      "fovy_deg": 53.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.274,
+        0.3058,
+        1.4533
+      ],
+      "target": [
+        -0.1425,
+        0.1487,
+        0.79
+      ],
+      "fovy_deg": 53.8,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.0216,
+        1.2248,
+        1.2682
+      ],
+      "target": [
+        -0.1425,
+        0.1487,
+        0.81
+      ],
+      "fovy_deg": 50.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.365,
+        1.665,
+        1.934
+      ],
+      "target": [
+        -0.1425,
+        0.1487,
+        0.684
+      ],
+      "fovy_deg": 73.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1425,
+        -1.2213,
+        1.1747
+      ],
+      "target": [
+        -0.1425,
+        0.1487,
+        0.8
+      ],
+      "fovy_deg": 60.11,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 38,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0336,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

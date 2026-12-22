@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_terminate_red_wire_on_block",
+  "title": "Terminate a red wire on terminal 1 of a 12-way block",
+  "domain": "electrical",
+  "objective": "Strip the red wire end to the marked length, insert the conductor fully into terminal 1 of a 12-way terminal block, and tighten the clamp screw without damaging the conductor.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "wire_segment_short",
+    "terminal_block_12way",
+    "screwdriver_slotted",
+    "wire_spool_red"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A 12-way terminal block is clamped to the bench mat. Terminal 1 is open, the red wire is cut to 8 cm with 10 mm of insulation to remove, and the slotted screwdriver lies beside it.",
+  "success_criteria": [
+    "The insulation is stripped cleanly and no bare conductor extends beyond the terminal body on the entry side.",
+    "The conductor is clamped under the pressure plate with no insulation under the clamp.",
+    "The screw is snug and a gentle 5 N virtual tug does not pull the wire out."
+  ],
+  "variations": [
+    "Terminal number is 1, 2 or 6",
+    "Wire enters from left or right",
+    "Screw head is slotted or combination",
+    "Insulation strip length is 8 mm or 10 mm"
+  ],
+  "perception_prompts": [
+    "red wire segment",
+    "terminal 1 on 12-way terminal block",
+    "slotted precision screwdriver",
+    "bare copper wire end"
+  ],
+  "verification": "Inspect the clamp window for copper contact and no insulation pinch, apply a virtual tug, then verify adjacent terminals remain empty and the screw head is not stripped.",
+  "skills": [
+    "electrical_manipulation",
+    "precision_positioning",
+    "tool_manipulation"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "De-energize the block before terminating. Do not over-tighten and cut strands, and never leave stray copper strands bridging adjacent terminals.",
+  "tags": [
+    "wiring",
+    "terminal-block",
+    "red-wire"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52479,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

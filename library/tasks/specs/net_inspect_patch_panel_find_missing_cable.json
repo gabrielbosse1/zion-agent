@@ -1,0 +1,58 @@
+{
+  "task_id": "net_inspect_patch_panel_find_missing_cable",
+  "title": "Find an unplugged cable behind a patch panel",
+  "domain": "networking",
+  "objective": "Inspect a partially wired patch panel and identify which panel port is missing its cable, then point out the loose connector hanging below the panel.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port",
+    "server_rack_cabinet"
+  ],
+  "initial_state": "Seven of eight scheduled switch-to-panel links are connected; one cable has slipped out of panel port 6 and its loose plug hangs behind a bundle near the lower rail.",
+  "success_criteria": [
+    "The missing link is reported as panel port 6 and its corresponding switch port.",
+    "The loose connector is identified and located without moving installed cables.",
+    "No other panel port or switch port is disturbed."
+  ],
+  "variations": [
+    "Which panel port is missing",
+    "Loose cable colour red or black",
+    "Connector hidden behind one or two other cables",
+    "Rack lighting from above or side"
+  ],
+  "perception_prompts": [
+    "patch panel ports",
+    "loose ethernet connector",
+    "cable bundle behind panel",
+    "switch ports"
+  ],
+  "verification": "Compare the reported missing port against the overhead occupancy image and confirm the hanging plug matches the switch port.",
+  "skills": [
+    "inspection_diagnosis",
+    "occlusion_handling",
+    "localization",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Do not reach blindly behind live cables; move blockers gently if needed to expose the connector.",
+  "tags": [
+    "inspection",
+    "missing-cable",
+    "patch-panel",
+    "occlusion"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59028,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

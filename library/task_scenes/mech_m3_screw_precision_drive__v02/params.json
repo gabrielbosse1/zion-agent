@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_m3_screw_precision_drive__v02",
+  "task_id": "mech_m3_screw_precision_drive",
+  "variation_index": 1,
+  "variation_seed": 56875,
+  "task": {
+    "task_id": "mech_m3_screw_precision_drive",
+    "title": "Drive M3 screw into mounting plate",
+    "domain": "mechanical",
+    "objective": "Pick an M3 machine screw with the precision screwdriver and fasten it into the specified hole in the mounting plate.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "precision_positioning",
+      "tool_manipulation"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Mounting plate is fixed flat on the bench; M3 screws are sorted in a small tray; precision screwdriver lies beside it.",
+    "success_criteria": [
+      "Correct M3 screw is selected and fully threaded into the target hole.",
+      "Screw head sits flush with the plate surface.",
+      "Precision screwdriver tip is centered and no thread damage occurred."
+    ],
+    "verification": "Verify screw presence in the correct hole, flush head, and secure seating after tightening.",
+    "perception_prompts": [
+      "Locate the M3 machine screws.",
+      "Which hole in the mounting plate is the target?",
+      "Identify the precision electronics screwdriver."
+    ],
+    "variations": [
+      "Target hole at corner or center",
+      "Phillips vs slotted M3 access",
+      "Screw starts partly threaded or loose",
+      "Plate orientation rotated"
+    ],
+    "safety_notes": "Guide the screwdriver tip carefully to avoid slipping and poking fingers; do not cross-thread M3 screws."
+  },
+  "seed": 56875,
+  "base_seed": 56401,
+  "label": "Drive M3 screw into mounting plate (variation 2)",
+  "focus": "Pick an M3 machine screw with the precision screwdriver and fasten it into the specified hole in the mounting plate. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "precision"
+  ],
+  "room": {
+    "room_id": "room_mech_m3_screw_precision_drive__v02",
+    "style": "lab_room",
+    "seed": 56976,
+    "dimensions_m": {
+      "width": 5.42,
+      "depth": 4.15,
+      "height": 3.17
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.107,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 1.048,
+      "width_m": 1.02,
+      "height_m": 1.09,
+      "sill_m": 0.93
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1192,
+      0.0175,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": -0.1192,
+    "y": 0.0175,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        -0.1192,
+        -0.4875,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": -0.0146,
+      "local_y": -0.3659,
+      "yaw_local_deg": 275.94,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "precision_screwdriver",
+      "role": "tool",
+      "local_x": 0.2836,
+      "local_y": -0.2485,
+      "yaw_local_deg": 253.77,
+      "dims_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cylinder_wood",
+      "role": "distractor",
+      "local_x": -0.3432,
+      "local_y": -0.2135,
+      "yaw_local_deg": 19.56,
+      "dims_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "fixture",
+      "local_x": -0.3939,
+      "local_y": -0.363,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "fixture",
+      "local_x": -0.5682,
+      "local_y": -0.3525,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1296,
+        0.0438,
+        1.9733
+      ],
+      "target": [
+        -0.1192,
+        0.0175,
+        0.8
+      ],
+      "fovy_deg": 50.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.4409,
+        -1.4939,
+        1.4122
+      ],
+      "target": [
+        -0.1192,
+        0.0175,
+        0.81
+      ],
+      "fovy_deg": 58.32,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.3037,
+        -0.367,
+        1.2224
+      ],
+      "target": [
+        -0.1192,
+        0.0175,
+        0.83
+      ],
+      "fovy_deg": 50.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.29,
+        -1.655,
+        1.7639
+      ],
+      "target": [
+        -0.1192,
+        0.0175,
+        0.702
+      ],
+      "fovy_deg": 69.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1192,
+        -1.0275,
+        1.1499
+      ],
+      "target": [
+        -0.1192,
+        0.0175,
+        0.82
+      ],
+      "fovy_deg": 54.32,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 5203,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0438,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

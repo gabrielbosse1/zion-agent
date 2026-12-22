@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "barrel_plug_seat_into_dc_panel__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "DC barrel jack panel",
+      "barrel plug",
+      "metal sleeve"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.85,
+      "intrinsics": {
+        "fx": 472.5547,
+        "fy": 472.5547,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1142,
+        -0.05,
+        1.9251
+      ],
+      "target": [
+        0.1441,
+        -0.0197,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.39,
+      "intrinsics": {
+        "fx": 457.2296,
+        "fy": 457.2296,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.2474,
+        -0.9571,
+        1.3938
+      ],
+      "target": [
+        0.1441,
+        -0.0197,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.01,
+      "intrinsics": {
+        "fx": 514.5644,
+        "fy": 514.5644,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0616,
+        -1.1455,
+        1.1682
+      ],
+      "target": [
+        0.1441,
+        -0.0197,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 73.25,
+      "intrinsics": {
+        "fx": 322.8659,
+        "fy": 322.8659,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.95,
+        -1.345,
+        1.8705
+      ],
+      "target": [
+        0.1441,
+        -0.0197,
+        0.675
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 60.83,
+      "intrinsics": {
+        "fx": 408.8248,
+        "fy": 408.8248,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1441,
+        -1.0397,
+        1.1548
+      ],
+      "target": [
+        0.1441,
+        -0.0197,
+        0.79
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/barrel_plug_seat_into_dc_panel__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

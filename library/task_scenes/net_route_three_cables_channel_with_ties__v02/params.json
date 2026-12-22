@@ -1,0 +1,425 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_route_three_cables_channel_with_ties__v02",
+  "task_id": "net_route_three_cables_channel_with_ties",
+  "variation_index": 1,
+  "variation_seed": 60829,
+  "task": {
+    "task_id": "net_route_three_cables_channel_with_ties",
+    "title": "Route three patch cables through a channel and tie them",
+    "domain": "networking",
+    "objective": "Route red, yellow and black Ethernet cables from the switch to the patch panel through the cable channel, then bundle them with a cable tie from the tie pack.",
+    "environment_template": "cable_routing",
+    "skills": [
+      "cable_routing",
+      "grasping",
+      "deformable_manipulation",
+      "multi_step_planning"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Three coloured cables are loosely draped across the bench between switch, channel and panel; the cable tie pack rests beside the channel; all ports are empty.",
+    "success_criteria": [
+      "All three cables connect matching switch ports 1-3 to panel ports 1-3.",
+      "All three runs lie inside the channel without crossing over each other.",
+      "A cable tie secures the three-cable bundle at a clip position without crushing any jacket."
+    ],
+    "verification": "Overhead inspection checks three parallel runs in the channel, six seated plugs, and a closed tie around the bundle.",
+    "perception_prompts": [
+      "cable management channel",
+      "cable tie",
+      "three ethernet cables",
+      "patch panel"
+    ],
+    "variations": [
+      "Colour order inside the channel",
+      "Tie placed at near, middle, or far clip",
+      "One cable starts coiled",
+      "Channel offset left or right"
+    ],
+    "safety_notes": "Do not overtighten the tie or trap fingers in the clip; keep cable bend radius reasonable."
+  },
+  "seed": 60829,
+  "base_seed": 60212,
+  "label": "Route three patch cables through a channel and tie them (variation 2)",
+  "focus": "Route red, yellow and black Ethernet cables from the switch to the patch panel through the cable channel, then bundle them with a cable tie from the tie pack. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_route_three_cables_channel_with_ties__v02",
+    "style": "narrow_room",
+    "seed": 60930,
+    "dimensions_m": {
+      "width": 2.93,
+      "depth": 4.94,
+      "height": 2.89
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -0.439,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 1.18,
+      "width_m": 1.1,
+      "height_m": 1.32,
+      "sill_m": 0.84
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1594,
+      0.04,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_cable_routing_bench",
+    "x": -0.1594,
+    "y": 0.04,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.43,
+      "pos": [
+        -0.1594,
+        -0.39,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_red_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.3903,
+      "local_y": 0.0018,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_yellow_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.072,
+      "local_y": 0.0915,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.4266,
+      "local_y": -0.1697,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": 0.1649,
+      "local_y": -0.1285,
+      "yaw_local_deg": 193.92,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "connector_or_cable",
+      "local_x": -0.098,
+      "local_y": -0.1784,
+      "yaw_local_deg": 115.76,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "distractor",
+      "local_x": -0.2919,
+      "local_y": -0.0393,
+      "yaw_local_deg": 78.05,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "distractor",
+      "local_x": 0.0684,
+      "local_y": 0.0563,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "cable_channel_fixture",
+      "role": "fixture",
+      "local_x": -0.3541,
+      "local_y": 0.1263,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.44,
+        0.1,
+        0.055
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": 0.52,
+      "local_y": 0.0057,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1565,
+        0.0276,
+        1.92
+      ],
+      "target": [
+        -0.1594,
+        0.04,
+        0.8
+      ],
+      "fovy_deg": 57.54,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6786,
+        -1.3473,
+        1.4909
+      ],
+      "target": [
+        -0.1594,
+        0.04,
+        0.81
+      ],
+      "fovy_deg": 52.66,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9062,
+        -0.737,
+        1.33
+      ],
+      "target": [
+        -0.1594,
+        0.04,
+        0.83
+      ],
+      "fovy_deg": 44.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.045,
+        -2.05,
+        1.8145
+      ],
+      "target": [
+        -0.1594,
+        0.04,
+        0.702
+      ],
+      "fovy_deg": 73.03,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1594,
+        -0.93,
+        1.2067
+      ],
+      "target": [
+        -0.1594,
+        0.04,
+        0.82
+      ],
+      "fovy_deg": 60.38,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 133,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0125,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

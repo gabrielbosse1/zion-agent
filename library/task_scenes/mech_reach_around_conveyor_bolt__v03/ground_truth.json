@@ -1,0 +1,510 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "mech_reach_around_conveyor_bolt__v03",
+  "task_id": "mech_reach_around_conveyor_bolt",
+  "variation_index": 2,
+  "seed": 57627,
+  "room_id": "room_mech_reach_around_conveyor_bolt__v03",
+  "objective": "Reach around the conveyor roller fixture to tighten the M6 hex bolt on its mounting foot with the adjustable wrench.",
+  "success_criteria": [
+    "Wrench reaches the bolt head without colliding with the roller frame.",
+    "Bolt is tightened fully and the bracket foot is clamped firmly.",
+    "Conveyor rollers remain unobstructed and undamaged."
+  ],
+  "verification": "Check bolt tightness, bracket stability, and that rollers still spin freely.",
+  "skills": [
+    "object_identification",
+    "collision_avoidance",
+    "localization",
+    "tool_manipulation",
+    "mechanical_assembly"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_oak_sled_training_table",
+    "pose": {
+      "x": -0.1006,
+      "y": -0.1349,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.75,
+      "height": 0.74
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1006,
+        "y": -0.5899,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "screw_m6_hex",
+      "label": "M6 hex bolt",
+      "role": "component",
+      "pose": {
+        "x": -0.3177,
+        "y": -0.3852,
+        "z": 0.74,
+        "yaw_deg": 118.64
+      },
+      "table_local": {
+        "x": -0.2171,
+        "y": -0.2503,
+        "yaw_deg": 118.64
+      },
+      "dimensions_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "wrench_adjustable",
+      "label": "Adjustable wrench",
+      "role": "tool",
+      "pose": {
+        "x": -0.0606,
+        "y": -0.2732,
+        "z": 0.74,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.04,
+        "y": -0.1383,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.22,
+        0.074,
+        0.016
+      ],
+      "mass_kg_estimate": 0.26,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "wrench",
+        "tool",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "bracket_l_steel",
+      "label": "L-shaped steel bracket",
+      "role": "component",
+      "pose": {
+        "x": 0.1057,
+        "y": -0.0439,
+        "z": 0.74,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.2063,
+        "y": 0.091,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "bracket",
+        "mechanical",
+        "steel"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 60.0,
+        "fragile_force_n": 90.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "safety_goggles",
+      "label": "Safety goggles",
+      "role": "tool",
+      "pose": {
+        "x": 0.2918,
+        "y": -0.2617,
+        "z": 0.74,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.3924,
+        "y": -0.1268,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.16,
+        0.14,
+        0.014
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "goggles",
+        "safety",
+        "small",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "screw_m4",
+      "label": "M4 machine screw",
+      "role": "distractor",
+      "pose": {
+        "x": 0.2292,
+        "y": -0.4356,
+        "z": 0.74,
+        "yaw_deg": 105.76
+      },
+      "table_local": {
+        "x": 0.3298,
+        "y": -0.3007,
+        "yaw_deg": 105.76
+      },
+      "dimensions_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_06",
+      "instance_index": 6,
+      "asset_id": "battery_aa",
+      "label": "AA battery",
+      "role": "distractor",
+      "pose": {
+        "x": -0.2994,
+        "y": -0.1531,
+        "z": 0.74,
+        "yaw_deg": 207.03
+      },
+      "table_local": {
+        "x": -0.1988,
+        "y": -0.0182,
+        "yaw_deg": 207.03
+      },
+      "dimensions_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "battery",
+        "small",
+        "cylinder"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "conveyor_roller_fixture",
+      "label": "Roller conveyor section fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.6342,
+        "y": 0.0022,
+        "z": 0.74,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.5336,
+        "y": 0.1371,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.5,
+        0.26,
+        0.078
+      ],
+      "tags": [
+        "conveyor",
+        "fixture",
+        "industrial"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0576,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0987,
+        -0.1386,
+        1.9445
+      ],
+      "target": [
+        -0.1006,
+        -0.1349,
+        0.76
+      ],
+      "fovy_deg": 56.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3215,
+        0.4158,
+        1.3056
+      ],
+      "target": [
+        -0.1006,
+        -0.1349,
+        0.77
+      ],
+      "fovy_deg": 55.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8537,
+        -0.903,
+        1.277
+      ],
+      "target": [
+        -0.1006,
+        -0.1349,
+        0.79
+      ],
+      "fovy_deg": 50.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.185,
+        1.805,
+        1.9433
+      ],
+      "target": [
+        -0.1006,
+        -0.1349,
+        0.666
+      ],
+      "fovy_deg": 66.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1006,
+        -1.1299,
+        1.1934
+      ],
+      "target": [
+        -0.1006,
+        -0.1349,
+        0.78
+      ],
+      "fovy_deg": 54.41,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

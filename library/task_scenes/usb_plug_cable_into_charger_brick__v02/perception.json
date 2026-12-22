@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "usb_plug_cable_into_charger_brick__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "USB wall charger",
+      "USB-C cable plug",
+      "charger port"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.72,
+      "intrinsics": {
+        "fx": 444.6123,
+        "fy": 444.6123,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.145,
+        -0.0384,
+        1.8949
+      ],
+      "target": [
+        -0.1656,
+        -0.0668,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.43,
+      "intrinsics": {
+        "fx": 438.0966,
+        "fy": 438.0966,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.8777,
+        -1.2705,
+        1.2815
+      ],
+      "target": [
+        -0.1656,
+        -0.0668,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 45.51,
+      "intrinsics": {
+        "fx": 572.195,
+        "fy": 572.195,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.9581,
+        0.1499,
+        1.2998
+      ],
+      "target": [
+        -0.1656,
+        -0.0668,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 71.77,
+      "intrinsics": {
+        "fx": 331.7298,
+        "fy": 331.7298,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -2.225,
+        -1.945,
+        1.7988
+      ],
+      "target": [
+        -0.1656,
+        -0.0668,
+        0.675
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 58.5,
+      "intrinsics": {
+        "fx": 428.5508,
+        "fy": 428.5508,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1656,
+        -1.0868,
+        1.1801
+      ],
+      "target": [
+        -0.1656,
+        -0.0668,
+        0.79
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/usb_plug_cable_into_charger_brick__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

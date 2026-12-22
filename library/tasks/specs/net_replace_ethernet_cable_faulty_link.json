@@ -1,0 +1,56 @@
+{
+  "task_id": "net_replace_ethernet_cable_faulty_link",
+  "title": "Replace a faulty Ethernet cable between server and switch",
+  "domain": "networking",
+  "objective": "Unplug the damaged black Ethernet cable between switch port 5 and server port 2, set it aside, and install a known-good yellow cable in the same ports.",
+  "environment_template": "network_bench",
+  "required_assets": [
+    "server_rack_1u",
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [],
+  "initial_state": "A black cable joins switch port 5 to server port 2 and has a visibly crimped jacket near one plug; a spare yellow cable lies on the electronics mat.",
+  "success_criteria": [
+    "The black cable is fully disconnected at both ends and placed in the reject area.",
+    "The yellow cable is seated in switch port 5 and server port 2.",
+    "No other port is disturbed."
+  ],
+  "variations": [
+    "Which end of the bad cable is easier to reach",
+    "Spare cable colour and starting position",
+    "Whether the bad cable is looped around a fixture",
+    "Position of reject area"
+  ],
+  "perception_prompts": [
+    "faulty ethernet cable",
+    "yellow ethernet cable",
+    "switch port 5",
+    "server port 2"
+  ],
+  "verification": "Inspect both endpoints to confirm the yellow cable occupies the original ports and the black cable is detached.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "connector_insertion",
+    "cable_routing"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Dispose of the damaged cable without snagging nearby leads; do not pull on the cable jacket.",
+  "tags": [
+    "replacement",
+    "maintenance",
+    "ethernet",
+    "server"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59953,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

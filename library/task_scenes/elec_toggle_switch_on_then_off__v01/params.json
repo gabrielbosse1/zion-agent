@@ -1,0 +1,314 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_toggle_switch_on_then_off__v01",
+  "task_id": "elec_toggle_switch_on_then_off",
+  "variation_index": 0,
+  "variation_seed": 53017,
+  "task": {
+    "task_id": "elec_toggle_switch_on_then_off",
+    "title": "Toggle a bat-handle switch on and then off",
+    "domain": "electrical",
+    "objective": "Identify the bat-handle toggle switch, move it firmly to the ON position, re-observe the change, then return it to OFF without using tools.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "object_identification",
+      "opening_closing",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A single-pole toggle switch is mounted on a small test plate with its bat handle pointing down (OFF). Meter leads are connected to its terminals and the meter shows open circuit.",
+    "success_criteria": [
+      "The switch is moved fully to the up (ON) detent and held there without chattering.",
+      "The meter indication changes from open to closed while ON.",
+      "The switch is returned fully to the down (OFF) position and the meter again shows open."
+    ],
+    "verification": "Sample the meter after each detent, confirm the handle rests at the mechanical stop rather than mid-travel, and verify the final OFF state with a fresh observation.",
+    "perception_prompts": [
+      "bat-handle toggle switch",
+      "toggle switch ON and OFF positions",
+      "multimeter continuity display"
+    ],
+    "variations": [
+      "Switch plate mounted flat or vertical",
+      "ON position is up or away from operator",
+      "Meter is auto-ranging or fixed range",
+      "Bat handle is short or standard length"
+    ],
+    "safety_notes": "Operate by the insulated handle only. Verify the circuit is de-energized before touching terminals and never force a stiff switch."
+  },
+  "seed": 53017,
+  "base_seed": 52627,
+  "label": "Toggle a bat-handle switch on and then off (variation 1)",
+  "focus": "Identify the bat-handle toggle switch, move it firmly to the ON position, re-observe the change, then return it to OFF without using tools. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_toggle_switch_on_then_off__v01",
+    "style": "lab_room",
+    "seed": 53118,
+    "dimensions_m": {
+      "width": 4.31,
+      "depth": 3.68,
+      "height": 2.83
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.228,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.033,
+      "width_m": 1.05,
+      "height_m": 1.32,
+      "sill_m": 0.92
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1224,
+      -0.0188,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.1224,
+    "y": -0.0188,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1224,
+        -0.4738,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "toggle_switch",
+      "role": "target",
+      "local_x": -0.3406,
+      "local_y": 0.0172,
+      "yaw_local_deg": 90.91,
+      "dims_m": [
+        0.045,
+        0.0279,
+        0.05
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": -0.0564,
+      "local_y": -0.1814,
+      "yaw_local_deg": 95.32,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": 0.1594,
+      "local_y": -0.1928,
+      "yaw_local_deg": 203.56,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.1147,
+      "local_y": 0.0789,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1423,
+        -0.0296,
+        2.0027
+      ],
+      "target": [
+        -0.1224,
+        -0.0188,
+        0.92
+      ],
+      "fovy_deg": 50.78,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.1696,
+        0.893,
+        1.4468
+      ],
+      "target": [
+        -0.1224,
+        -0.0188,
+        0.93
+      ],
+      "fovy_deg": 50.51,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.0862,
+        1.0496,
+        1.2612
+      ],
+      "target": [
+        -0.1224,
+        -0.0188,
+        0.95
+      ],
+      "fovy_deg": 44.22,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.735,
+        1.42,
+        1.8059
+      ],
+      "target": [
+        -0.1224,
+        -0.0188,
+        0.75
+      ],
+      "fovy_deg": 66.46,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1224,
+        -1.0138,
+        1.2897
+      ],
+      "target": [
+        -0.1224,
+        -0.0188,
+        0.94
+      ],
+      "fovy_deg": 54.06,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 10,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0256,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

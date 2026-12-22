@@ -1,0 +1,352 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "mech_loosen_stuck_slotted_screw__v01",
+  "task_id": "mech_loosen_stuck_slotted_screw",
+  "variation_index": 0,
+  "seed": 56767,
+  "room_id": "room_mech_loosen_stuck_slotted_screw__v01",
+  "objective": "Use the slotted screwdriver to loosen and remove a stuck slotted M4 screw from the mounting plate.",
+  "success_criteria": [
+    "Correct slotted screwdriver is selected and engaged straight in the slot.",
+    "Screw is loosened and removed without stripping the slot.",
+    "Removed screw is placed in the parts tray."
+  ],
+  "verification": "Inspect screw slot integrity after removal and confirm screw is stored in tray.",
+  "skills": [
+    "inspection_diagnosis",
+    "tool_manipulation",
+    "grasping",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_mech_assembly_bench",
+    "pose": {
+      "x": 0.098,
+      "y": 0.0777,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.85,
+      "height": 0.8
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.098,
+        "y": -0.4273,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "screw_m4",
+      "label": "M4 machine screw",
+      "role": "component",
+      "pose": {
+        "x": -0.2784,
+        "y": -0.1941,
+        "z": 0.8,
+        "yaw_deg": 14.12
+      },
+      "table_local": {
+        "x": -0.3764,
+        "y": -0.2718,
+        "yaw_deg": 14.12
+      },
+      "dimensions_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "screwdriver_slotted",
+      "label": "Slotted flathead screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": 0.3378,
+        "y": -0.1988,
+        "z": 0.8,
+        "yaw_deg": 44.78
+      },
+      "table_local": {
+        "x": 0.2398,
+        "y": -0.2765,
+        "yaw_deg": 44.78
+      },
+      "dimensions_m": [
+        0.2135,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.1,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "tool",
+        "thin",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "mounting_plate_parts",
+      "label": "Mounting plate with hole pattern",
+      "role": "fixture",
+      "pose": {
+        "x": -0.3009,
+        "y": -0.2853,
+        "z": 0.8,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.3989,
+        "y": -0.363,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "tags": [
+        "plate",
+        "mechanical"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "parts_tray_small",
+      "label": "Small parts tray",
+      "role": "fixture",
+      "pose": {
+        "x": -0.4523,
+        "y": -0.2748,
+        "z": 0.8,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.5503,
+        "y": -0.3525,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "tags": [
+        "tray",
+        "container",
+        "small",
+        "sorting"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0209,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0909,
+        0.0945,
+        1.9215
+      ],
+      "target": [
+        0.098,
+        0.0777,
+        0.82
+      ],
+      "fovy_deg": 57.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.0878,
+        0.9224,
+        1.3121
+      ],
+      "target": [
+        0.098,
+        0.0777,
+        0.83
+      ],
+      "fovy_deg": 55.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7935,
+        -0.6581,
+        1.2727
+      ],
+      "target": [
+        0.098,
+        0.0777,
+        0.85
+      ],
+      "fovy_deg": 48.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.845,
+        -1.14,
+        1.7629
+      ],
+      "target": [
+        0.098,
+        0.0777,
+        0.72
+      ],
+      "fovy_deg": 64.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.098,
+        -0.9673,
+        1.2426
+      ],
+      "target": [
+        0.098,
+        0.0777,
+        0.84
+      ],
+      "fovy_deg": 55.13,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": []
+}

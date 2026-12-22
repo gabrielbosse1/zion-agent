@@ -1,0 +1,395 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_continuity_test_breaker__v02",
+  "task_id": "elec_continuity_test_breaker",
+  "variation_index": 1,
+  "seed": 51275,
+  "room_id": "room_elec_continuity_test_breaker__v02",
+  "objective": "With the breaker isolated, probe across its line and load terminals in OFF and ON positions to confirm the contacts open and close with the handle.",
+  "success_criteria": [
+    "With the handle OFF, the meter reads open across the line and load terminals.",
+    "With the handle ON, the meter reads continuity across the same terminals.",
+    "The breaker is returned to OFF, probes are removed and no terminal is bent or marked."
+  ],
+  "verification": "Record meter state for each handle position, verify probes touch only the intended terminals and confirm final handle-OFF and undamaged terminals.",
+  "skills": [
+    "inspection_diagnosis",
+    "opening_closing",
+    "tool_manipulation",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_esd_electronics_bench",
+    "pose": {
+      "x": -0.011,
+      "y": 0.1481,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.011,
+        "y": -0.3319,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "circuit_breaker_20a",
+      "label": "20A circuit breaker",
+      "role": "target",
+      "pose": {
+        "x": -0.3405,
+        "y": -0.1296,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.3295,
+        "y": -0.2777,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "breaker",
+        "switch",
+        "electrical"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "multimeter_handheld",
+      "label": "Handheld digital multimeter",
+      "role": "tool",
+      "pose": {
+        "x": -0.4345,
+        "y": -0.0314,
+        "z": 0.75,
+        "yaw_deg": 124.71
+      },
+      "table_local": {
+        "x": -0.4235,
+        "y": -0.1795,
+        "yaw_deg": 124.71
+      },
+      "dimensions_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "electrical",
+      "tags": [
+        "multimeter",
+        "tool",
+        "test",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "probe_lead_pair",
+      "label": "Multimeter probe lead pair",
+      "role": "tool",
+      "pose": {
+        "x": 0.222,
+        "y": -0.0182,
+        "z": 0.75,
+        "yaw_deg": 171.66
+      },
+      "table_local": {
+        "x": 0.233,
+        "y": -0.1663,
+        "yaw_deg": 171.66
+      },
+      "dimensions_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "tools",
+      "domain": "electrical",
+      "tags": [
+        "probe",
+        "lead",
+        "tool",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "cylinder_wood",
+      "label": "Wooden cylinder",
+      "role": "distractor",
+      "pose": {
+        "x": -0.3227,
+        "y": -0.0149,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.3117,
+        "y": -0.163,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "wood",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cylinder",
+        "wood",
+        "round"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.0806,
+        "y": 0.155,
+        "z": 0.75,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.0696,
+        "y": 0.0069,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0301,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0234,
+        0.1249,
+        1.8674
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.77
+      ],
+      "fovy_deg": 53.44,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.0704,
+        -0.9984,
+        1.4165
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.78
+      ],
+      "fovy_deg": 54.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8215,
+        0.9334,
+        1.2286
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.8
+      ],
+      "fovy_deg": 48.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.011,
+        -0.8719,
+        1.1663
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.79
+      ],
+      "fovy_deg": 61.76,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "pc_install_m2_standoff_screw__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "M.2 standoff screw",
+      "standoff hole",
+      "M.2 SSD tail",
+      "precision screwdriver tip"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.87,
+      "intrinsics": {
+        "fx": 472.3505,
+        "fy": 472.3505,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.07,
+        0.0285,
+        1.935
+      ],
+      "target": [
+        0.0879,
+        0.0007,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 52.19,
+      "intrinsics": {
+        "fx": 490.0092,
+        "fy": 490.0092,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0162,
+        1.5443,
+        1.3329
+      ],
+      "target": [
+        0.0879,
+        0.0007,
+        0.81
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.76,
+      "intrinsics": {
+        "fx": 505.8945,
+        "fy": 505.8945,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.2745,
+        0.3785,
+        1.2757
+      ],
+      "target": [
+        0.0879,
+        0.0007,
+        0.83
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 70.84,
+      "intrinsics": {
+        "fx": 337.4633,
+        "fy": 337.4633,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.965,
+        -1.805,
+        1.8095
+      ],
+      "target": [
+        0.0879,
+        0.0007,
+        0.702
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 58.56,
+      "intrinsics": {
+        "fx": 428.025,
+        "fy": 428.025,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0879,
+        -1.0443,
+        1.2197
+      ],
+      "target": [
+        0.0879,
+        0.0007,
+        0.82
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/pc_install_m2_standoff_screw__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

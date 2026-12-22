@@ -1,0 +1,15 @@
+<mujoco model="object_water_cup_foil_lid">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <material name="mat_foil" rgba="0.8 0.8 0.78 1" reflectance="0.3" specular="0.6" shininess="0.5" />
+    <mesh name="water_cup_foil_lid__body" file="objects/water_cup_foil_lid/body.obj" />
+    <mesh name="water_cup_foil_lid__collision_hull" file="objects/water_cup_foil_lid/collision_hull.obj" />
+  </asset>
+  <worldbody>
+    <body name="water_cup_foil_lid" pos="0 0 0">
+      <inertial pos="0 0 0.0128" mass="0.002" diaginertia="1.3508835e-06 1.5397496e-06 1.728e-06" />
+      <geom name="vis_water_cup_foil_lid_body" type="mesh" mesh="water_cup_foil_lid__body" material="mat_foil" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="col_water_cup_foil_lid_hull" group="3" contype="1" conaffinity="1" friction="0.35 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="mesh" mesh="water_cup_foil_lid__collision_hull" mass="0.002" />
+    </body>
+  </worldbody>
+</mujoco>

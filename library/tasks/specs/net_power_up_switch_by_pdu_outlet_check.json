@@ -1,0 +1,58 @@
+{
+  "task_id": "net_power_up_switch_by_pdu_outlet_check",
+  "title": "Power the switch from a PDU outlet",
+  "domain": "networking",
+  "objective": "Connect the switch's IEC power cord from its rear inlet to PDU outlet 3, then move the PDU outlet 3 rocker switch to the ON position and confirm the connection.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "power_cable_iec",
+    "rocker_switch"
+  ],
+  "fixtures": [
+    "pdu_1u_8outlet",
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The switch is mounted in the rack with its IEC inlet empty; PDU outlet 3 has a rocker switch in the OFF position; the power cord lies on the shelf.",
+  "success_criteria": [
+    "The IEC cord connects the switch inlet to PDU outlet 3 with both ends seated.",
+    "The outlet 3 rocker switch is toggled to the ON position.",
+    "No other PDU outlet switch is changed."
+  ],
+  "variations": [
+    "Outlet number 2, 3, or 4 assigned",
+    "Rocker switch starts ON and must be checked",
+    "Switch mounted above or below PDU",
+    "Cord starts coiled"
+  ],
+  "perception_prompts": [
+    "IEC power cable",
+    "PDU rocker switch",
+    "PDU outlet 3",
+    "switch power inlet"
+  ],
+  "verification": "Inspect cord seating at both ends and the rocker switch's ON orientation at outlet 3; verify other switches unchanged.",
+  "skills": [
+    "electrical_manipulation",
+    "connector_insertion",
+    "opening_closing",
+    "precision_positioning"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Switch off at the outlet before plugging if possible; never touch exposed pins and keep fingers off adjacent live outlets.",
+  "tags": [
+    "power",
+    "pdu",
+    "switch",
+    "rocker"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59657,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

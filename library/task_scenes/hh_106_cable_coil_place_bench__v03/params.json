@@ -1,0 +1,381 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_106_cable_coil_place_bench__v03",
+  "task_id": "hh_106_cable_coil_place_bench",
+  "variation_index": 2,
+  "variation_seed": 56084,
+  "task": {
+    "task_id": "hh_106_cable_coil_place_bench",
+    "title": "Place coiled cable and tie pack on tray",
+    "domain": "general",
+    "objective": "Move the coiled ethernet cable from the bench to the tray and place the cable tie pack beside it without uncoiling the cable.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "grasping",
+      "precision_positioning",
+      "multi_step_planning",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A coiled cable, cable tie pack, screwdriver, and parts tray sit on the bench; organizer tray is empty.",
+    "success_criteria": [
+      "Coiled cable rests on tray still coiled",
+      "Cable tie pack is on tray beside cable",
+      "Screwdriver and parts tray remain off the organizer tray"
+    ],
+    "verification": "Re-observe tray to confirm cable remains coiled and both items contained; check screwdriver untouched.",
+    "perception_prompts": [
+      "Where is the coiled cable?",
+      "Locate the cable tie pack.",
+      "Which tray items should stay off the organizer?"
+    ],
+    "variations": [
+      "Cable on left or right",
+      "Tie pack placed near tray edge",
+      "Screwdriver between cable and tray"
+    ],
+    "safety_notes": "Coiled cable can unspool and snag; lift with broad support and place gently."
+  },
+  "seed": 56084,
+  "base_seed": 55513,
+  "label": "Place coiled cable and tie pack on tray (variation 3)",
+  "focus": "Move the coiled ethernet cable from the bench to the tray and place the cable tie pack beside it without uncoiling the cable. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "cable"
+  ],
+  "room": {
+    "room_id": "room_hh_106_cable_coil_place_bench__v03",
+    "style": "storage_room",
+    "seed": 56185,
+    "dimensions_m": {
+      "width": 3.64,
+      "depth": 3.86,
+      "height": 2.86
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.755,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.369,
+      "width_m": 1.31,
+      "height_m": 1.34,
+      "sill_m": 0.88
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0728,
+      0.1442,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.0728,
+    "y": 0.1442,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0728,
+        -0.3108,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_coiled",
+      "role": "connector_or_cable",
+      "local_x": 0.3536,
+      "local_y": -0.1283,
+      "yaw_local_deg": 283.21,
+      "dims_m": [
+        0.178,
+        0.0786,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "connector_or_cable",
+      "local_x": 0.4614,
+      "local_y": -0.1768,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "manipulable",
+      "local_x": -0.1895,
+      "local_y": -0.2143,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": -0.336,
+      "local_y": -0.124,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.1518,
+      "local_y": -0.1144,
+      "yaw_local_deg": 96.8,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_blue",
+      "role": "distractor",
+      "local_x": 0.387,
+      "local_y": -0.2641,
+      "yaw_local_deg": 276.53,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.2733,
+      "local_y": 0.0987,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0337,
+        0.1769,
+        1.9046
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.78
+      ],
+      "fovy_deg": 52.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.1343,
+        -1.2288,
+        1.2724
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.79
+      ],
+      "fovy_deg": 59.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0035,
+        0.3066,
+        1.1883
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.81
+      ],
+      "fovy_deg": 44.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.4,
+        -1.51,
+        1.9029
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.684
+      ],
+      "fovy_deg": 71.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0728,
+        -0.8508,
+        1.2139
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.8
+      ],
+      "fovy_deg": 59.79,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 191,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.018,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

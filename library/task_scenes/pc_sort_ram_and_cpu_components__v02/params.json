@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_sort_ram_and_cpu_components__v02",
+  "task_id": "pc_sort_ram_and_cpu_components",
+  "variation_index": 1,
+  "variation_seed": 63215,
+  "task": {
+    "task_id": "pc_sort_ram_and_cpu_components",
+    "title": "Sort loose CPU and RAM components into designated tray compartments",
+    "domain": "computer_hardware",
+    "objective": "Identify the CPU processor and RAM stick on the bench, then place each into its matching labeled compartment of the parts tray.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "object_identification",
+      "grasping",
+      "sorting_organizing",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A CPU and a RAM stick lie mixed on the bench next to an empty compartmented parts tray and a tray organizer.",
+    "success_criteria": [
+      "CPU processor is placed in the CPU compartment, not the RAM compartment",
+      "RAM stick is placed flat in the RAM compartment without overlapping the CPU",
+      "Both parts remain undamaged and fully inside tray walls"
+    ],
+    "verification": "Inspect tray contents from above and confirm each compartment contains exactly its assigned part with no exposed pins contacting other hardware.",
+    "perception_prompts": [
+      "CPU processor",
+      "RAM stick",
+      "parts tray compartments",
+      "tray organizer"
+    ],
+    "variations": [
+      "Tray compartments on left or right side",
+      "CPU and RAM start stacked or adjacent",
+      "Additional empty compartments present",
+      "Mat orientation rotated"
+    ],
+    "safety_notes": "Handle the CPU by its edges and never touch pins or contact pads with bare fingers or metal tools."
+  },
+  "seed": 63215,
+  "base_seed": 62728,
+  "label": "Sort loose CPU and RAM components into designated tray compartments (variation 2)",
+  "focus": "Identify the CPU processor and RAM stick on the bench, then place each into its matching labeled compartment of the parts tray. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_pc_sort_ram_and_cpu_components__v02",
+    "style": "wide_open_room",
+    "seed": 63316,
+    "dimensions_m": {
+      "width": 5.51,
+      "depth": 4.06,
+      "height": 3.14
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.28,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.299,
+      "width_m": 1.48,
+      "height_m": 1.32,
+      "sill_m": 0.92
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1524,
+      0.0651,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_packing_table",
+    "x": 0.1524,
+    "y": 0.0651,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.53,
+      "pos": [
+        0.1524,
+        -0.4649,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "cpu_processor",
+      "role": "component",
+      "local_x": -0.3169,
+      "local_y": -0.2475,
+      "yaw_local_deg": 146.91,
+      "dims_m": [
+        0.045,
+        0.045,
+        0.0085
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ram_stick_ddr",
+      "role": "component",
+      "local_x": 0.0579,
+      "local_y": -0.2518,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.133,
+        0.0328,
+        0.0121
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.2494,
+      "local_y": -0.2554,
+      "yaw_local_deg": 104.96,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "battery_aa",
+      "role": "distractor",
+      "local_x": 0.4557,
+      "local_y": -0.3987,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "parts_tray_small",
+      "role": "fixture",
+      "local_x": -0.5601,
+      "local_y": -0.3775,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1657,
+        0.0939,
+        1.9489
+      ],
+      "target": [
+        0.1524,
+        0.0651,
+        0.78
+      ],
+      "fovy_deg": 54.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.7502,
+        0.4224,
+        1.4655
+      ],
+      "target": [
+        0.1524,
+        0.0651,
+        0.79
+      ],
+      "fovy_deg": 53.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9256,
+        -0.7756,
+        1.2203
+      ],
+      "target": [
+        0.1524,
+        0.0651,
+        0.81
+      ],
+      "fovy_deg": 46.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.335,
+        1.61,
+        1.9035
+      ],
+      "target": [
+        0.1524,
+        0.0651,
+        0.684
+      ],
+      "fovy_deg": 65.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1524,
+        -1.0049,
+        1.1128
+      ],
+      "target": [
+        0.1524,
+        0.0651,
+        0.8
+      ],
+      "fovy_deg": 59.76,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 2613,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0398,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

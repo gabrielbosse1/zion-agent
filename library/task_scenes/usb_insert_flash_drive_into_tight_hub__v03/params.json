@@ -1,0 +1,317 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "usb_insert_flash_drive_into_tight_hub__v03",
+  "task_id": "usb_insert_flash_drive_into_tight_hub",
+  "variation_index": 2,
+  "variation_seed": 64254,
+  "task": {
+    "task_id": "usb_insert_flash_drive_into_tight_hub",
+    "title": "Insert USB flash drive into tight-spacing hub",
+    "domain": "electronics",
+    "objective": "Plug the USB flash drive into one port of the compact hub while avoiding the adjacent closely spaced ports and LEDs.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "connector_insertion",
+      "precision_positioning",
+      "narrow_space_manipulation"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Compact four-port USB hub fixed as fixture; flash drive on bench mat.",
+    "success_criteria": [
+      "Flash drive fully seated in target port.",
+      "Adjacent port/lip not bent; force below limit."
+    ],
+    "verification": "Fresh image shows drive in target port; telemetry shows no overload.",
+    "perception_prompts": [
+      "compact USB hub",
+      "USB flash drive",
+      "tight USB ports"
+    ],
+    "variations": [
+      "Target port index varied.",
+      "Flash drive yaw varied."
+    ],
+    "safety_notes": "Low-voltage simulated electronics only."
+  },
+  "seed": 64254,
+  "base_seed": 63579,
+  "label": "Insert USB flash drive into tight-spacing hub (variation 3)",
+  "focus": "Plug the USB flash drive into one port of the compact hub while avoiding the adjacent closely spaced ports and LEDs. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty",
+    "narrow",
+    "precision"
+  ],
+  "room": {
+    "room_id": "room_usb_insert_flash_drive_into_tight_hub__v03",
+    "style": "storage_room",
+    "seed": 64355,
+    "dimensions_m": {
+      "width": 4.32,
+      "depth": 3.39,
+      "height": 2.94
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.726,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -1.134,
+      "width_m": 1.01,
+      "height_m": 1.07,
+      "sill_m": 0.92
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0918,
+      0.0101,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "ref_light_oak_work_table",
+    "x": 0.0918,
+    "y": 0.0101,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0918,
+        -0.4699,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "usb_flash_drive",
+      "role": "component",
+      "local_x": 0.2381,
+      "local_y": -0.3001,
+      "yaw_local_deg": 344.53,
+      "dims_m": [
+        0.0765,
+        0.0165,
+        0.0112
+      ],
+      "mass_kg_estimate": 0.01,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "distractor",
+      "local_x": -0.3708,
+      "local_y": -0.2778,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "distractor",
+      "local_x": 0.2245,
+      "local_y": 0.0028,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "usb_hub_tight_4port",
+      "role": "fixture",
+      "local_x": -0.5132,
+      "local_y": -0.3588,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0974,
+        0.0385,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0921,
+        0.0297,
+        1.8918
+      ],
+      "target": [
+        0.0918,
+        0.0101,
+        0.77
+      ],
+      "fovy_deg": 52.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.5757,
+        -1.535,
+        1.4108
+      ],
+      "target": [
+        0.0918,
+        0.0101,
+        0.78
+      ],
+      "fovy_deg": 58.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1859,
+        0.3458,
+        1.2388
+      ],
+      "target": [
+        0.0918,
+        0.0101,
+        0.8
+      ],
+      "fovy_deg": 50.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.74,
+        1.275,
+        1.8977
+      ],
+      "target": [
+        0.0918,
+        0.0101,
+        0.675
+      ],
+      "fovy_deg": 72.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0918,
+        -1.0099,
+        1.183
+      ],
+      "target": [
+        0.0918,
+        0.0101,
+        0.79
+      ],
+      "fovy_deg": 60.1,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 2603,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0737,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

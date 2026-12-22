@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_gear_mesh_inspection__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Is the spur gear seated flush against the bracket?",
+      "Which screw holes on the bracket are empty?",
+      "Locate the M4 screws and Phillips screwdriver."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.28,
+      "intrinsics": {
+        "fx": 458.2981,
+        "fy": 458.2981,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1218,
+        0.1555,
+        2.0188
+      ],
+      "target": [
+        0.0898,
+        0.146,
+        0.87
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.48,
+      "intrinsics": {
+        "fx": 476.3581,
+        "fy": 476.3581,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.3325,
+        1.7371,
+        1.5275
+      ],
+      "target": [
+        0.0898,
+        0.146,
+        0.88
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 47.02,
+      "intrinsics": {
+        "fx": 551.6989,
+        "fy": 551.6989,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.1607,
+        0.7609,
+        1.29
+      ],
+      "target": [
+        0.0898,
+        0.146,
+        0.9
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 73.51,
+      "intrinsics": {
+        "fx": 321.3405,
+        "fy": 321.3405,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        2.435,
+        -1.66,
+        1.9878
+      ],
+      "target": [
+        0.0898,
+        0.146,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.33,
+      "intrinsics": {
+        "fx": 467.692,
+        "fy": 467.692,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0898,
+        -0.874,
+        1.3074
+      ],
+      "target": [
+        0.0898,
+        0.146,
+        0.89
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_gear_mesh_inspection__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

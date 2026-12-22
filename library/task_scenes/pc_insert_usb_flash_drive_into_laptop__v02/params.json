@@ -1,0 +1,320 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_insert_usb_flash_drive_into_laptop__v02",
+  "task_id": "pc_insert_usb_flash_drive_into_laptop",
+  "variation_index": 1,
+  "variation_seed": 61826,
+  "task": {
+    "task_id": "pc_insert_usb_flash_drive_into_laptop",
+    "title": "Insert a USB flash drive into a laptop USB port",
+    "domain": "computer_hardware",
+    "objective": "Locate a free USB-A port on a closed laptop, orient the USB flash drive by its connector shape/logo, and insert it fully.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "localization",
+      "connector_insertion",
+      "object_identification",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A closed laptop sits on the bench mat with multiple edge ports visible; a USB flash drive lies on the mat beside it.",
+    "success_criteria": [
+      "USB flash drive is fully seated in a USB-A port, not a video or charging port",
+      "Orientation is correct without forcing the connector",
+      "Port and drive connector show no damage",
+      "Drive body does not obstruct the bench or adjacent ports"
+    ],
+    "verification": "Re-observe the connector gap and confirm the drive is fully inserted and not in a non-USB port.",
+    "perception_prompts": [
+      "USB flash drive connector",
+      "laptop USB-A port",
+      "adjacent USB-C port",
+      "laptop edge"
+    ],
+    "variations": [
+      "Ports on left or right edge",
+      "Both USB-A and USB-C ports present",
+      "Drive starts upside down",
+      "Laptop rotated 90 or 180 degrees"
+    ],
+    "safety_notes": "Check port shape before inserting; never force a USB plug into a display or power connector."
+  },
+  "seed": 61826,
+  "base_seed": 61248,
+  "label": "Insert a USB flash drive into a laptop USB port (variation 2)",
+  "focus": "Locate a free USB-A port on a closed laptop, orient the USB flash drive by its connector shape/logo, and insert it fully. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_pc_insert_usb_flash_drive_into_laptop__v02",
+    "style": "lab_room",
+    "seed": 61927,
+    "dimensions_m": {
+      "width": 5.25,
+      "depth": 4.57,
+      "height": 2.98
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.24,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 1.155,
+      "width_m": 1.46,
+      "height_m": 1.3,
+      "sill_m": 1.0
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1597,
+      0.0652,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": 0.1597,
+    "y": 0.0652,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1597,
+        -0.3898,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "closed_laptop",
+      "role": "target",
+      "local_x": 0.3811,
+      "local_y": -0.044,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.33,
+        0.23,
+        0.0215
+      ],
+      "mass_kg_estimate": 1.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "usb_flash_drive",
+      "role": "component",
+      "local_x": 0.38,
+      "local_y": -0.2725,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.0765,
+        0.0165,
+        0.0112
+      ],
+      "mass_kg_estimate": 0.01,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_green",
+      "role": "distractor",
+      "local_x": 0.0618,
+      "local_y": -0.248,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.2308,
+      "local_y": 0.1021,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1568,
+        0.0949,
+        1.9576
+      ],
+      "target": [
+        0.1597,
+        0.0652,
+        0.92
+      ],
+      "fovy_deg": 51.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3863,
+        0.7159,
+        1.6181
+      ],
+      "target": [
+        0.1597,
+        0.0652,
+        0.93
+      ],
+      "fovy_deg": 54.29,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.1987,
+        1.153,
+        1.29
+      ],
+      "target": [
+        0.1597,
+        0.0652,
+        0.95
+      ],
+      "fovy_deg": 46.66,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.205,
+        -1.865,
+        1.7931
+      ],
+      "target": [
+        0.1597,
+        0.0652,
+        0.75
+      ],
+      "fovy_deg": 73.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1597,
+        -0.9298,
+        1.2518
+      ],
+      "target": [
+        0.1597,
+        0.0652,
+        0.94
+      ],
+      "fovy_deg": 57.49,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 8,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0253,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

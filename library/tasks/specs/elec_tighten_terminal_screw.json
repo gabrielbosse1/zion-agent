@@ -1,0 +1,55 @@
+{
+  "task_id": "elec_tighten_terminal_screw",
+  "title": "Tighten a loose terminal-block screw without damaging the wire",
+  "domain": "electrical",
+  "objective": "Hold a pre-inserted wire in terminal 5 of a terminal block, snug its loose clamp screw with a slotted screwdriver, and verify the wire is retained without strand damage.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "terminal_block_12way",
+    "screwdriver_slotted",
+    "wire_segment_short"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A wire is inserted in terminal 5 and the clamp screw is only finger-tight. Terminals 1-4 are already tightened, and the screwdriver tip matches the screw slot.",
+  "success_criteria": [
+    "The wire cannot be pulled out by a gentle 5 N virtual tug after tightening.",
+    "The screw head and slot are not stripped or chewed, and copper strands are not cut.",
+    "Other terminal screws 1-4 are unchanged and the block did not rotate."
+  ],
+  "variations": [
+    "Terminal is 5, 9 or 12",
+    "Screw starts finger-tight or two turns loose",
+    "Wire approaches from left or right",
+    "Screwdriver is 2.5 mm or 3 mm slotted"
+  ],
+  "perception_prompts": [
+    "loose terminal-block screw",
+    "inserted wire in terminal 5",
+    "slotted screwdriver tip",
+    "12-way terminal block"
+  ],
+  "verification": "Apply a virtual tug before and after tightening, inspect the clamp and screw slot, confirm adjacent screws are unchanged and the block stays fixed.",
+  "skills": [
+    "tool_manipulation",
+    "precision_positioning",
+    "inspection_diagnosis"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Isolate the circuit first. Tighten to a snug stop rather than maximum force; stop if the screw strips or the wire starts to cut.",
+  "tags": [
+    "terminal-block",
+    "tightening",
+    "tool-use"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52553,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

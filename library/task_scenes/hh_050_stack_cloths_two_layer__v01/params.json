@@ -1,0 +1,296 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_050_stack_cloths_two_layer__v01",
+  "task_id": "hh_050_stack_cloths_two_layer",
+  "variation_index": 0,
+  "variation_seed": 54558,
+  "task": {
+    "task_id": "hh_050_stack_cloths_two_layer",
+    "title": "Stack two cloths neatly into tray",
+    "domain": "deformable",
+    "objective": "Lay the folded towel flat in the tray organizer, then place the small yellow cloth centered on top of it.",
+    "environment_template": "household_table",
+    "skills": [
+      "deformable_manipulation",
+      "precision_positioning",
+      "grasping",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "Two cloths lie on the table; the tray is empty and the square cloth acts as an unused distractor.",
+    "success_criteria": [
+      "Folded towel lies flat inside tray",
+      "Yellow cloth sits on top of folded towel without touching tray surface",
+      "Cloths are roughly centered and aligned"
+    ],
+    "verification": "Re-observe stack from the side and top; confirm yellow cloth is supported by towel and not tray.",
+    "perception_prompts": [
+      "Where is the folded towel?",
+      "Locate the small yellow cloth.",
+      "Which cloth is the largest?"
+    ],
+    "variations": [
+      "Order reversed (yellow below towel)",
+      "Tray rotated",
+      "Small cloth folded in half first"
+    ],
+    "safety_notes": "Soft objects deform under grasp; use broad gentle grasps and avoid squeezing corners over tray edges."
+  },
+  "seed": 54558,
+  "base_seed": 54181,
+  "label": "Stack two cloths neatly into tray (variation 1)",
+  "focus": "Lay the folded towel flat in the tray organizer, then place the small yellow cloth centered on top of it. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_hh_050_stack_cloths_two_layer__v01",
+    "style": "home_dining",
+    "seed": 54659,
+    "dimensions_m": {
+      "width": 4.44,
+      "depth": 4.04,
+      "height": 2.9
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.467,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.576,
+      "width_m": 1.07,
+      "height_m": 1.31,
+      "sill_m": 0.89
+    },
+    "lighting": "office_warm",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0951,
+      -0.0803,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "ref_light_oak_work_table",
+    "x": -0.0951,
+    "y": -0.0803,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.0951,
+        -0.5603,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "folded_towl_cloth",
+      "role": "target",
+      "local_x": 0.4199,
+      "local_y": -0.2458,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.222,
+        0.16,
+        0.016
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cloth_small_yellow",
+      "role": "manipulable",
+      "local_x": 0.3832,
+      "local_y": -0.038,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.16,
+        0.16,
+        0.008
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cloth_square_unfolded",
+      "role": "manipulable",
+      "local_x": 0.1272,
+      "local_y": -0.1146,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.3,
+        0.3,
+        0.005
+      ],
+      "mass_kg_estimate": 0.15,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.3002,
+      "local_y": -0.0942,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1219,
+        -0.1149,
+        1.9153
+      ],
+      "target": [
+        -0.0951,
+        -0.0803,
+        0.77
+      ],
+      "fovy_deg": 53.15,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.0141,
+        -1.0055,
+        1.2929
+      ],
+      "target": [
+        -0.0951,
+        -0.0803,
+        0.78
+      ],
+      "fovy_deg": 50.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9792,
+        0.3143,
+        1.2278
+      ],
+      "target": [
+        -0.0951,
+        -0.0803,
+        0.8
+      ],
+      "fovy_deg": 51.69,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0951,
+        -1.1003,
+        1.1511
+      ],
+      "target": [
+        -0.0951,
+        -0.0803,
+        0.79
+      ],
+      "fovy_deg": 58.39,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "packing": {
+    "attempts": 686,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0168,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

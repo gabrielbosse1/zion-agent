@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_hammer_seat_hinge_pin__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the butt hinge and hinge pin.",
+      "Is the hinge pin aligned with the knuckle bore?",
+      "Where is the claw hammer?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.58,
+      "intrinsics": {
+        "fx": 475.3254,
+        "fy": 475.3254,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0773,
+        0.0041,
+        1.9662
+      ],
+      "target": [
+        0.1093,
+        -0.0339,
+        0.87
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.43,
+      "intrinsics": {
+        "fx": 447.3169,
+        "fy": 447.3169,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.2131,
+        1.0326,
+        1.5364
+      ],
+      "target": [
+        0.1093,
+        -0.0339,
+        0.88
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.17,
+      "intrinsics": {
+        "fx": 501.2554,
+        "fy": 501.2554,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.7487,
+        0.8542,
+        1.3954
+      ],
+      "target": [
+        0.1093,
+        -0.0339,
+        0.9
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 66.52,
+      "intrinsics": {
+        "fx": 365.9215,
+        "fy": 365.9215,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        2.34,
+        -1.64,
+        1.8068
+      ],
+      "target": [
+        0.1093,
+        -0.0339,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 60.2,
+      "intrinsics": {
+        "fx": 414.0217,
+        "fy": 414.0217,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1093,
+        -1.5539,
+        1.2156
+      ],
+      "target": [
+        0.1093,
+        -0.0339,
+        0.89
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_hammer_seat_hinge_pin__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

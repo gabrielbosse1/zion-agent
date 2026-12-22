@@ -1,0 +1,60 @@
+{
+  "task_id": "net_full_patch_panel_12_ports_dressed",
+  "title": "Populate and dress all 12 patch panel ports",
+  "domain": "networking",
+  "objective": "Connect all 12 ports of the patch panel to their assigned switch ports using the full set of Ethernet cables and dress each run neatly downward.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_16port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m",
+    "ethernet_cable_coiled"
+  ],
+  "fixtures": [
+    "patch_panel_12port",
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The 16-port switch sits directly below a wall/rack-mounted 12-port patch panel; twelve port positions are open and a mixed bundle of straight and coiled cables lies on the lower tray.",
+  "success_criteria": [
+    "All 12 patch panel ports (1-12) are populated with a cable running to the matching switch port.",
+    "Every connector is flush and latched with no empty port remaining.",
+    "Cable runs are combed into a neat vertical bundle with no loops covering port labels."
+  ],
+  "variations": [
+    "Whether cables are pre-sorted by length",
+    "Some cables start coiled and need straightening",
+    "Switch located above or below the panel",
+    "Ambient lighting and label readability"
+  ],
+  "perception_prompts": [
+    "patch panel ports",
+    "16-port switch",
+    "coiled ethernet cable",
+    "red patch cable"
+  ],
+  "verification": "Full-panel overhead inspection verifies 12 occupied panel ports, 12 occupied switch ports, and consistent cable-to-port correspondence.",
+  "skills": [
+    "multi_step_planning",
+    "cable_routing",
+    "connector_insertion",
+    "sorting_organizing"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 15,
+  "safety_notes": "Avoid overfilling a single cable manager run and keep cables from snagging on rack hardware.",
+  "tags": [
+    "patch-panel",
+    "high-density",
+    "cable-management",
+    "ethernet"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58843,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

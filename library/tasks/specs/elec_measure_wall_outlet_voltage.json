@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_measure_wall_outlet_voltage",
+  "title": "Measure simulated voltage at a duplex wall outlet",
+  "domain": "electrical",
+  "objective": "Set a multimeter to AC voltage, insert the red and black probes into the correct hot and neutral slots of a duplex outlet, read and report the voltage, then remove the probes.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "wall_outlet_duplex",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A duplex outlet is fixed to a test board and is live in simulation. The multimeter is in a case with leads coiled; the selector is currently off and the leads are disconnected.",
+  "success_criteria": [
+    "Red probe is in the hot slot and black probe is in the neutral slot, not in the ground hole or bridged.",
+    "Meter is set to AC volts and displays a valid nominal supply voltage in simulation.",
+    "Probes are removed from the outlet and leads are disconnected or parked safely at completion."
+  ],
+  "variations": [
+    "Outlet is duplex or quad adapter",
+    "Supply is 120 V or 230 V simulation profile",
+    "Meter selector is manual or autoranging",
+    "Leads are black/red or red/black reversed at meter"
+  ],
+  "perception_prompts": [
+    "duplex wall outlet hot and neutral slots",
+    "multimeter AC voltage setting",
+    "red and black probe tips",
+    "multimeter voltage display"
+  ],
+  "verification": "Record the measured value and range, verify probe placement against slot geometry and check hands are on insulated probe grips; confirm probes are clear of the outlet afterward.",
+  "skills": [
+    "inspection_diagnosis",
+    "tool_manipulation",
+    "precision_positioning",
+    "electrical_manipulation"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "This is a virtual measurement task. On real mains outlets, use properly rated CAT probes, never bridge slots and treat the outlet as live.",
+  "tags": [
+    "multimeter",
+    "voltage",
+    "outlet"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51443,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

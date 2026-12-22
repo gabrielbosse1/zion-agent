@@ -1,0 +1,57 @@
+{
+  "task_id": "net_connect_server_1u_power_to_pdu_outlet",
+  "title": "Connect a 1U server to a PDU outlet",
+  "domain": "networking",
+  "objective": "Plug the IEC power cable into the power inlet on the rear of the 1U server and into outlet 1 of the rack PDU.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "server_rack_1u",
+    "power_cable_iec"
+  ],
+  "fixtures": [
+    "pdu_1u_8outlet",
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The 1U server and PDU are mounted at different heights in the rack; the server inlet and PDU outlet 1 are empty; the IEC cable lies coiled on the bench.",
+  "success_criteria": [
+    "One IEC connector is fully seated in the server power inlet and the other in PDU outlet 1.",
+    "The cable is routed inside the rack without hanging in front of the server faceplate.",
+    "No other PDU outlet is used and the plug latch is engaged."
+  ],
+  "variations": [
+    "Server and PDU heights reversed",
+    "Cable starts routed around a rail or loose on bench",
+    "Which PDU outlet number is assigned",
+    "Presence of a second IEC cable distractor"
+  ],
+  "perception_prompts": [
+    "IEC power cable",
+    "server power inlet",
+    "PDU outlet 1",
+    "rack PDU"
+  ],
+  "verification": "Inspect both IEC connectors are fully seated (no exposed gap) and the cable is inside the rack envelope.",
+  "skills": [
+    "connector_insertion",
+    "electrical_manipulation",
+    "cable_routing",
+    "precision_positioning"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Keep the cable unplugged at the wall during connection; seat IEC connectors straight to avoid bending pins.",
+  "tags": [
+    "power",
+    "pdu",
+    "server",
+    "iec"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58510,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

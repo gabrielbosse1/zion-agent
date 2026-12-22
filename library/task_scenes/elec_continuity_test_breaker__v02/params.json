@@ -1,0 +1,323 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_continuity_test_breaker__v02",
+  "task_id": "elec_continuity_test_breaker",
+  "variation_index": 1,
+  "variation_seed": 51275,
+  "task": {
+    "task_id": "elec_continuity_test_breaker",
+    "title": "Verify breaker contact state with a multimeter",
+    "domain": "electrical",
+    "objective": "With the breaker isolated, probe across its line and load terminals in OFF and ON positions to confirm the contacts open and close with the handle.",
+    "environment_template": "breaker_panel_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "opening_closing",
+      "tool_manipulation",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A loose 20 A single-pole breaker rests on the bench with its handle OFF and terminals accessible. The multimeter is on continuity range and its probes are disconnected.",
+    "success_criteria": [
+      "With the handle OFF, the meter reads open across the line and load terminals.",
+      "With the handle ON, the meter reads continuity across the same terminals.",
+      "The breaker is returned to OFF, probes are removed and no terminal is bent or marked."
+    ],
+    "verification": "Record meter state for each handle position, verify probes touch only the intended terminals and confirm final handle-OFF and undamaged terminals.",
+    "perception_prompts": [
+      "20 A circuit breaker terminals",
+      "breaker handle OFF and ON",
+      "multimeter probes across terminals",
+      "continuity display"
+    ],
+    "variations": [
+      "Breaker handle is black or white",
+      "Terminals are screw or box clamp",
+      "Meter is on continuity or resistance range",
+      "Breaker is new or previously installed"
+    ],
+    "safety_notes": "Test only a de-energized, removed breaker. Never probe inside a live panel and never touch probe tips together across a live source."
+  },
+  "seed": 51275,
+  "base_seed": 50814,
+  "label": "Verify breaker contact state with a multimeter (variation 2)",
+  "focus": "With the breaker isolated, probe across its line and load terminals in OFF and ON positions to confirm the contacts open and close with the handle. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_continuity_test_breaker__v02",
+    "style": "storage_room",
+    "seed": 51376,
+    "dimensions_m": {
+      "width": 3.91,
+      "depth": 3.47,
+      "height": 2.74
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.507,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.801,
+      "width_m": 1.04,
+      "height_m": 1.34,
+      "sill_m": 0.92
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.011,
+      0.1481,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": -0.011,
+    "y": 0.1481,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.011,
+        -0.3319,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "target",
+      "local_x": -0.3295,
+      "local_y": -0.2777,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": -0.4235,
+      "local_y": -0.1795,
+      "yaw_local_deg": 124.71,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": 0.233,
+      "local_y": -0.1663,
+      "yaw_local_deg": 171.66,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cylinder_wood",
+      "role": "distractor",
+      "local_x": -0.3117,
+      "local_y": -0.163,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.0696,
+      "local_y": 0.0069,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0234,
+        0.1249,
+        1.8674
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.77
+      ],
+      "fovy_deg": 53.44,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.0704,
+        -0.9984,
+        1.4165
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.78
+      ],
+      "fovy_deg": 54.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8215,
+        0.9334,
+        1.2286
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.8
+      ],
+      "fovy_deg": 48.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.011,
+        -0.8719,
+        1.1663
+      ],
+      "target": [
+        -0.011,
+        0.1481,
+        0.79
+      ],
+      "fovy_deg": 61.76,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 16,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0301,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

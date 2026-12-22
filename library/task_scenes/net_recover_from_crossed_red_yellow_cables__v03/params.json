@@ -1,0 +1,362 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_recover_from_crossed_red_yellow_cables__v03",
+  "task_id": "net_recover_from_crossed_red_yellow_cables",
+  "variation_index": 2,
+  "variation_seed": 60508,
+  "task": {
+    "task_id": "net_recover_from_crossed_red_yellow_cables",
+    "title": "Untangle and correct crossed red and yellow cables",
+    "domain": "networking",
+    "objective": "Two Ethernet cables are crossed between the switch and patch panel: separate them and reconnect red switch port 1 to panel port 1 and yellow switch port 2 to panel port 2.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "failure_recovery",
+      "cable_routing",
+      "connector_insertion",
+      "deformable_manipulation"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The red cable runs from switch port 1 to panel port 2 and the yellow cable from switch port 2 to panel port 1, with the two cables twisted around each other mid-span.",
+    "success_criteria": [
+      "Both cables are untangled and unplugged as needed so red links switch port 1 to panel port 1 and yellow links switch port 2 to panel port 2.",
+      "All four plugs are fully seated and latched.",
+      "The cables no longer cross each other between the devices."
+    ],
+    "verification": "Trace red and yellow runs end to end after correction and confirm both cable paths are untwisted and all plugs seated.",
+    "perception_prompts": [
+      "red ethernet cable",
+      "yellow ethernet cable",
+      "switch port 1",
+      "patch panel port 1"
+    ],
+    "variations": [
+      "Which end is corrected first",
+      "Cables twisted once or twice mid-span",
+      "Switch and panel positions left-right",
+      "Presence of an untouched third link"
+    ],
+    "safety_notes": "Unplug before untangling to avoid pulling connectors sideways or stressing ports."
+  },
+  "seed": 60508,
+  "base_seed": 59768,
+  "label": "Untangle and correct crossed red and yellow cables (variation 3)",
+  "focus": "Two Ethernet cables are crossed between the switch and patch panel: separate them and reconnect red switch port 1 to panel port 1 and yellow switch port 2 to panel port 2. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_recover_from_crossed_red_yellow_cables__v03",
+    "style": "storage_room",
+    "seed": 60609,
+    "dimensions_m": {
+      "width": 4.14,
+      "depth": 3.55,
+      "height": 2.94
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.619,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.21,
+      "width_m": 1.02,
+      "height_m": 1.18,
+      "sill_m": 0.84
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1733,
+      0.0617,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": 0.1733,
+    "y": 0.0617,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1733,
+        -0.3933,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": -0.0918,
+      "local_y": -0.1428,
+      "yaw_local_deg": 72.38,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_red_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.3145,
+      "local_y": 0.12,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_yellow_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.3007,
+      "local_y": 0.144,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_green",
+      "role": "distractor",
+      "local_x": 0.1329,
+      "local_y": -0.0868,
+      "yaw_local_deg": 88.86,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "distractor",
+      "local_x": 0.2512,
+      "local_y": -0.2003,
+      "yaw_local_deg": 338.66,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": -0.4454,
+      "local_y": 0.0747,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1667,
+        0.0332,
+        1.992
+      ],
+      "target": [
+        0.1733,
+        0.0617,
+        0.92
+      ],
+      "fovy_deg": 54.12,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.8931,
+        1.2491,
+        1.4667
+      ],
+      "target": [
+        0.1733,
+        0.0617,
+        0.93
+      ],
+      "fovy_deg": 50.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.2185,
+        -0.2424,
+        1.3721
+      ],
+      "target": [
+        0.1733,
+        0.0617,
+        0.95
+      ],
+      "fovy_deg": 50.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.65,
+        -1.355,
+        1.974
+      ],
+      "target": [
+        0.1733,
+        0.0617,
+        0.75
+      ],
+      "fovy_deg": 68.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1733,
+        -0.9333,
+        1.263
+      ],
+      "target": [
+        0.1733,
+        0.0617,
+        0.94
+      ],
+      "fovy_deg": 61.47,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 14,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0204,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

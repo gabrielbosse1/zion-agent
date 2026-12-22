@@ -1,0 +1,24 @@
+<mujoco model="object_pipe_elbow">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_aluminium" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_aluminium" texture="tex_metal_aluminium" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.3" rgba="0.74 0.76 0.78 1" metallic="0.8" roughness="0.28" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+  </asset>
+  <worldbody>
+    <body name="pipe_elbow" pos="0 0 0">
+      <inertial pos="0 0 0.04" mass="0.16" diaginertia="0.00010666667 0.00017066667 0.00010666667" />
+      <geom type="cylinder" size="0.016 0.03" pos="-0.02 0 0.03" material="mat_metal_aluminium" name="vis_pipe_elbow_vertical_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.016 0.03" quat="0.707107 0 0.707107 0" pos="0.01 0 0.06" material="mat_metal_aluminium" name="vis_pipe_elbow_horizontal_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="sphere" size="0.02" pos="-0.02 0 0.06" material="mat_metal_steel" name="vis_pipe_elbow_corner_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.005" pos="0 0 0.057" material="mat_port_dark" name="vis_pipe_elbow_bore_v_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.006" quat="0.707107 0 0.707107 0" pos="0.057 0 0.06" material="mat_port_dark" name="vis_pipe_elbow_bore_h_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.018 0.018" pos="0 0 0.06" material="mat_metal_steel" name="vis_pipe_elbow_elbow_rib_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.016 0.03" pos="-0.02 0 0.03" material="mat_metal_aluminium" name="col_pipe_elbow_0_vertical" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0533333" />
+      <geom type="cylinder" size="0.016 0.03" quat="0.707107 0 0.707107 0" pos="0.01 0 0.06" material="mat_metal_aluminium" name="col_pipe_elbow_1_horizontal" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0533333" />
+      <geom type="sphere" size="0.02" pos="-0.02 0 0.06" material="mat_metal_steel" name="col_pipe_elbow_2_corner" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0533333" />
+    </body>
+  </worldbody>
+</mujoco>

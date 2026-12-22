@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_reseat_loose_wire_in_junction_box",
+  "title": "Reseat a loose wire discovered inside a junction box",
+  "domain": "electrical",
+  "objective": "Inspect an open junction box, find the loose wire at terminal 3, identify that it is not under the clamp, reseat it, and tighten the terminal screw.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "terminal_block_12way",
+    "wire_segment_short",
+    "screwdriver_slotted"
+  ],
+  "fixtures": [
+    "junction_box_open",
+    "electronics_bench_mat"
+  ],
+  "initial_state": "Inside an open junction box, a red wire at terminal 3 rests against the screw head but outside the pressure plate. The box is de-energized and the screw is loose.",
+  "success_criteria": [
+    "The loose wire is identified at terminal 3 rather than at neighboring terminals.",
+    "The conductor is repositioned under the pressure plate and clamped tightly.",
+    "A gentle virtual tug cannot pull it out, and terminal 2 wiring is untouched."
+  ],
+  "variations": [
+    "Loose wire is at terminal 3, 5 or 10",
+    "Wire insulation is partly under clamp or entirely outside",
+    "Junction box is shallow or deep",
+    "Screw is fully loose or partly tight"
+  ],
+  "perception_prompts": [
+    "loose red wire beside terminal clamp",
+    "terminal 3 inside junction box",
+    "slotted screwdriver",
+    "12-way terminal block"
+  ],
+  "verification": "Compare before and after close-ups of the clamp, tug the wire, verify the screw is snug and confirm the wire is under the pressure plate with no insulation pinched.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "electrical_manipulation",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "De-energize the junction box before reaching in. Do not simply tighten a wire resting beside the clamp, and keep fingers clear of screw tips.",
+  "tags": [
+    "junction-box",
+    "loose-wire",
+    "repair"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51961,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

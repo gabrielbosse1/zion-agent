@@ -1,0 +1,322 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "audio_insert_35mm_headphone_plug__v02",
+  "task_id": "audio_insert_35mm_headphone_plug",
+  "variation_index": 1,
+  "seed": 50513,
+  "room_id": "room_audio_insert_35mm_headphone_plug__v02",
+  "objective": "Align the 3.5mm TRS plug axially with the audio interface jack and push until the detent click is felt within force limits.",
+  "success_criteria": [
+    "Plug fully inserted to detent depth.",
+    "Axial force below connector crush limit; no radial bend."
+  ],
+  "verification": "Fresh observation + axial force history confirm full insertion without overload.",
+  "skills": [
+    "grasping",
+    "connector_insertion",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": 0.0919,
+      "y": -0.089,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.0919,
+        "y": -0.544,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "headphone_plug_35mm",
+      "label": "3.5 mm TRS headphone plug with cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.07864,
+        "y": -0.18424,
+        "z": 0.76,
+        "yaw_deg": 345.0
+      },
+      "table_local": {
+        "x": -0.013262065715326437,
+        "y": -0.09524436402891151,
+        "yaw_deg": 345.0
+      },
+      "dimensions_m": [
+        0.1341,
+        0.0279,
+        0.0076
+      ],
+      "mass_kg_estimate": 0.02,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "cables",
+      "domain": "electronics",
+      "tags": [
+        "audio",
+        "3.5mm",
+        "jack",
+        "plug",
+        "connector",
+        "thin",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "ball_plastic_blue",
+      "label": "Blue plastic ball",
+      "role": "distractor",
+      "pose": {
+        "x": 0.21707,
+        "y": -0.20646,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.12517262131665,
+        "y": -0.11746212823933588,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "ball",
+        "sphere",
+        "sorting",
+        "blue"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "audio_interface_usb",
+      "label": "Compact USB audio interface (3.5 mm jack)",
+      "role": "fixture",
+      "pose": {
+        "x": -0.24467,
+        "y": -0.389,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.33657167376138125,
+        "y": -0.3,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.0602,
+        0.0488,
+        0.0277
+      ],
+      "tags": [
+        "audio",
+        "jack",
+        "3.5mm",
+        "interface",
+        "dac",
+        "usb",
+        "electronics",
+        "ports"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0451,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1213,
+        -0.0764,
+        1.8226
+      ],
+      "target": [
+        0.0919,
+        -0.089,
+        0.78
+      ],
+      "fovy_deg": 53.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2398,
+        -1.5144,
+        1.3931
+      ],
+      "target": [
+        0.0919,
+        -0.089,
+        0.79
+      ],
+      "fovy_deg": 53.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8867,
+        -0.8327,
+        1.2201
+      ],
+      "target": [
+        0.0919,
+        -0.089,
+        0.81
+      ],
+      "fovy_deg": 47.73,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.46,
+        1.41,
+        1.9875
+      ],
+      "target": [
+        0.0919,
+        -0.089,
+        0.684
+      ],
+      "fovy_deg": 70.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0919,
+        -1.084,
+        1.1681
+      ],
+      "target": [
+        0.0919,
+        -0.089,
+        0.8
+      ],
+      "fovy_deg": 61.54,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

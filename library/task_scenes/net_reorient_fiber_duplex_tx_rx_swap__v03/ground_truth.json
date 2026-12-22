@@ -1,0 +1,519 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_reorient_fiber_duplex_tx_rx_swap__v03",
+  "task_id": "net_reorient_fiber_duplex_tx_rx_swap",
+  "variation_index": 2,
+  "seed": 60578,
+  "room_id": "room_net_reorient_fiber_duplex_tx_rx_swap__v03",
+  "objective": "A fiber link is connected with the duplex connectors reversed; unplug both LC connectors, swap their positions in the SFP transceivers, and reseat them.",
+  "success_criteria": [
+    "Both LC connectors are removed, swapped, and reseated with A-to-B transmit/receive pairing.",
+    "Both duplex latches are fully engaged and the fiber has a gentle loop.",
+    "No other switch port or module is disturbed."
+  ],
+  "verification": "Inspect connector labels and transceiver markings after reseating to confirm the strands cross from TX to RX at opposite ends.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "connector_insertion",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": -0.0167,
+      "y": -0.0512,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0167,
+        "y": -0.5062,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "network_switch_8port",
+      "label": "8-port managed network switch",
+      "role": "component",
+      "pose": {
+        "x": -0.3304,
+        "y": -0.2262,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.3137,
+        "y": -0.175,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "switch",
+        "ports",
+        "small",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "network_switch_16port",
+      "label": "16-port network switch",
+      "role": "component",
+      "pose": {
+        "x": 0.5229,
+        "y": -0.098,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.5396,
+        "y": -0.0468,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.502,
+        0.2112,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.2,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "switch",
+        "ports",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "sfp_switch_module",
+      "label": "SFP switch module insert",
+      "role": "component",
+      "pose": {
+        "x": 0.261,
+        "y": -0.3253,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.2777,
+        "y": -0.2741,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.1635,
+        0.1381,
+        0.0271
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "sfp",
+        "module",
+        "small",
+        "rack",
+        "electronics",
+        "ports"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "fiber_patch_cable_lc",
+      "label": "LC fiber patch cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.4593,
+        "y": -0.1284,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.4426,
+        "y": -0.0772,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "fiber",
+        "lc",
+        "thin",
+        "cable",
+        "flexible"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "notebook_small",
+      "label": "Small notebook",
+      "role": "distractor",
+      "pose": {
+        "x": 0.2791,
+        "y": -0.0863,
+        "z": 0.9,
+        "yaw_deg": 152.88
+      },
+      "table_local": {
+        "x": 0.2958,
+        "y": -0.0351,
+        "yaw_deg": 152.88
+      },
+      "dimensions_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "notebook",
+        "thin",
+        "flat",
+        "paper"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_06",
+      "instance_index": 6,
+      "asset_id": "pencil_wood",
+      "label": "Wooden pencil",
+      "role": "distractor",
+      "pose": {
+        "x": 0.0263,
+        "y": -0.3851,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.043,
+        "y": -0.3339,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "physical_properties_status": "estimated",
+      "color_family": "wood",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "pencil",
+        "thin",
+        "long",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.0369,
+        "y": -0.0175,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.0202,
+        "y": 0.0337,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0168,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0556,
+        -0.047,
+        2.0709
+      ],
+      "target": [
+        -0.0167,
+        -0.0512,
+        0.92
+      ],
+      "fovy_deg": 53.07,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.2277,
+        0.8402,
+        1.6186
+      ],
+      "target": [
+        -0.0167,
+        -0.0512,
+        0.93
+      ],
+      "fovy_deg": 51.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.1038,
+        1.0306,
+        1.3753
+      ],
+      "target": [
+        -0.0167,
+        -0.0512,
+        0.95
+      ],
+      "fovy_deg": 44.02,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.385,
+        -1.24,
+        1.8
+      ],
+      "target": [
+        -0.0167,
+        -0.0512,
+        0.75
+      ],
+      "fovy_deg": 71.29,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0167,
+        -1.0462,
+        1.3545
+      ],
+      "target": [
+        -0.0167,
+        -0.0512,
+        0.94
+      ],
+      "fovy_deg": 60.61,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

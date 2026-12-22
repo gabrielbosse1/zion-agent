@@ -1,0 +1,342 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_083_tray_contents_spill_recover__v01",
+  "task_id": "hh_083_tray_contents_spill_recover",
+  "variation_index": 0,
+  "variation_seed": 55511,
+  "task": {
+    "task_id": "hh_083_tray_contents_spill_recover",
+    "title": "Recover spilled tray contents",
+    "domain": "household",
+    "objective": "After a simulated nudge tips the tray, gather the scattered battery, coin stack, and key ring back into the tray organizer in a tidy row.",
+    "environment_template": "household_table",
+    "skills": [
+      "failure_recovery",
+      "multi_step_planning",
+      "sorting_organizing",
+      "grasping",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The tray sits tilted or displaced with battery, coins, and keys scattered around it; sponge lies separate.",
+    "success_criteria": [
+      "Battery, coin stack, and key ring all lie inside the tray organizer",
+      "Tray is flat and upright",
+      "All coins remain together and sponge untouched"
+    ],
+    "verification": "Re-observe tray interior to confirm all three items contained and tray flat; count coins.",
+    "perception_prompts": [
+      "Where are the scattered items?",
+      "Is the tray flat or tilted?",
+      "Locate each small object around the tray."
+    ],
+    "variations": [
+      "Tray displaced left or right",
+      "Items scattered behind partition",
+      "Coin stack split near table edge"
+    ],
+    "safety_notes": "Small items can hide under tray edges; stabilize tray before collecting coins near edges."
+  },
+  "seed": 55511,
+  "base_seed": 55069,
+  "label": "Recover spilled tray contents (variation 1)",
+  "focus": "After a simulated nudge tips the tray, gather the scattered battery, coin stack, and key ring back into the tray organizer in a tidy row. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_hh_083_tray_contents_spill_recover__v01",
+    "style": "wide_open_room",
+    "seed": 55612,
+    "dimensions_m": {
+      "width": 5.3,
+      "depth": 3.46,
+      "height": 3.01
+    },
+    "wall_material": "wall_blue",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.479,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.857,
+      "width_m": 1.15,
+      "height_m": 1.29,
+      "sill_m": 0.84
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0344,
+      -0.0978,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "proc_small_side_desk",
+    "x": 0.0344,
+    "y": -0.0978,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.355,
+      "pos": [
+        0.0344,
+        -0.4528,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "battery_aa",
+      "role": "target",
+      "local_x": 0.353,
+      "local_y": 0.0991,
+      "yaw_local_deg": 215.17,
+      "dims_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "coin_stack",
+      "role": "manipulable",
+      "local_x": 0.3276,
+      "local_y": -0.1487,
+      "yaw_local_deg": 77.53,
+      "dims_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "key_ring",
+      "role": "manipulable",
+      "local_x": -0.178,
+      "local_y": -0.1896,
+      "yaw_local_deg": 17.21,
+      "dims_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.2175,
+      "local_y": 0.0602,
+      "yaw_local_deg": 322.25,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "manipulable",
+      "local_x": -0.2984,
+      "local_y": -0.2047,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "narrow_passage_partition",
+      "role": "fixture",
+      "local_x": 0.1077,
+      "local_y": 0.036,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "mass_kg_estimate": 1.4,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0041,
+        -0.0732,
+        1.9525
+      ],
+      "target": [
+        0.0344,
+        -0.0978,
+        0.76
+      ],
+      "fovy_deg": 57.89,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.1522,
+        1.4724,
+        1.2419
+      ],
+      "target": [
+        0.0344,
+        -0.0978,
+        0.77
+      ],
+      "fovy_deg": 59.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.8719,
+        0.2911,
+        1.133
+      ],
+      "target": [
+        0.0344,
+        -0.0978,
+        0.79
+      ],
+      "fovy_deg": 45.78,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0344,
+        -0.9928,
+        1.1423
+      ],
+      "target": [
+        0.0344,
+        -0.0978,
+        0.78
+      ],
+      "fovy_deg": 54.87,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 50,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0154,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

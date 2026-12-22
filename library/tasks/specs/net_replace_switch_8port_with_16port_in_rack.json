@@ -1,0 +1,60 @@
+{
+  "task_id": "net_replace_switch_8port_with_16port_in_rack",
+  "title": "Replace a rack-mounted 8-port switch with a 16-port model",
+  "domain": "networking",
+  "objective": "Remove the 8-port switch from its rack bay, unplugging its patched cables, then mount the 16-port network switch in the same bay and reconnect the four existing cables to ports 1-4.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "network_switch_16port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m",
+    "screwdriver_phillips"
+  ],
+  "fixtures": [
+    "server_rack_cabinet",
+    "patch_panel_12port"
+  ],
+  "initial_state": "An 8-port switch is mounted in the rack with four Ethernet cables patched to the panel; a 16-port switch and Phillips screwdriver sit on the bench.",
+  "success_criteria": [
+    "The 8-port switch is removed and its four cables are unplugged and held clear.",
+    "The 16-port switch is mounted securely in the same bay.",
+    "The four cables are reconnected to switch ports 1-4 and their original panel ports, with all plugs latched."
+  ],
+  "variations": [
+    "16-port switch placed left or right on bench",
+    "Cables labeled by colour or unlabelled",
+    "Panel ports 1-4 populated in ascending or mixed order",
+    "Extra screws on mat"
+  ],
+  "perception_prompts": [
+    "8-port switch",
+    "16-port switch",
+    "rack bay screws",
+    "four ethernet cables"
+  ],
+  "verification": "Verify the switch model in the bay, four seated switch connectors, four seated panel connectors, and no orphaned cables.",
+  "skills": [
+    "multi_step_planning",
+    "tool_manipulation",
+    "cable_routing",
+    "connector_insertion"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 15,
+  "safety_notes": "Label cable order before unplugging or track ports carefully; support switches during removal.",
+  "tags": [
+    "upgrade",
+    "switch",
+    "rack",
+    "replacement"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 60027,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

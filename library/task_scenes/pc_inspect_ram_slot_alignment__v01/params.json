@@ -1,0 +1,315 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_inspect_ram_slot_alignment__v01",
+  "task_id": "pc_inspect_ram_slot_alignment",
+  "variation_index": 0,
+  "variation_seed": 61773,
+  "task": {
+    "task_id": "pc_inspect_ram_slot_alignment",
+    "title": "Inspect and report RAM slot occupancy and alignment",
+    "domain": "computer_hardware",
+    "objective": "Without modifying the motherboard, visually inspect all DIMM slots, identify which slot holds a RAM stick, and determine whether it is correctly aligned and latched.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "object_identification",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A motherboard sits on the bench with one RAM stick installed and a precision screwdriver lying nearby as a scale reference and distractor.",
+    "success_criteria": [
+      "Correct occupied DIMM slot is reported",
+      "Alignment status of the RAM stick and both clip states are reported",
+      "Screwdriver is not moved into or near the DIMM slot"
+    ],
+    "verification": "Cross-check by re-observing from above and from the side; record clip positions and visible contact length in the inspection result.",
+    "perception_prompts": [
+      "RAM stick",
+      "DIMM slot",
+      "retaining clip",
+      "motherboard"
+    ],
+    "variations": [
+      "RAM seated correctly versus slightly tilted",
+      "Left or right slot occupied",
+      "Lighting/shadow angle varies",
+      "Extra empty DIMM slots visible"
+    ],
+    "safety_notes": "Inspection only; do not touch components with the screwdriver or apply power to the board."
+  },
+  "seed": 61773,
+  "base_seed": 61396,
+  "label": "Inspect and report RAM slot occupancy and alignment (variation 1)",
+  "focus": "Without modifying the motherboard, visually inspect all DIMM slots, identify which slot holds a RAM stick, and determine whether it is correctly aligned and latched. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_pc_inspect_ram_slot_alignment__v01",
+    "style": "small_office",
+    "seed": 61874,
+    "dimensions_m": {
+      "width": 2.87,
+      "depth": 3.09,
+      "height": 2.6
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.466,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.103,
+      "width_m": 1.39,
+      "height_m": 1.19,
+      "sill_m": 0.86
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0581,
+      0.0048,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": 0.0581,
+    "y": 0.0048,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0581,
+        -0.4502,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": 0.3092,
+      "local_y": -0.0721,
+      "yaw_local_deg": 81.61,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ram_stick_ddr",
+      "role": "component",
+      "local_x": -0.0382,
+      "local_y": -0.0407,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.133,
+        0.0328,
+        0.0121
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "precision_screwdriver",
+      "role": "tool",
+      "local_x": -0.1728,
+      "local_y": -0.1965,
+      "yaw_local_deg": 257.68,
+      "dims_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.4004,
+      "local_y": 0.0161,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0235,
+        0.0137,
+        2.03
+      ],
+      "target": [
+        0.0581,
+        0.0048,
+        0.92
+      ],
+      "fovy_deg": 53.05,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.3958,
+        -1.3461,
+        1.4248
+      ],
+      "target": [
+        0.0581,
+        0.0048,
+        0.93
+      ],
+      "fovy_deg": 56.36,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1046,
+        -0.2946,
+        1.3104
+      ],
+      "target": [
+        0.0581,
+        0.0048,
+        0.95
+      ],
+      "fovy_deg": 48.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.015,
+        1.125,
+        1.8768
+      ],
+      "target": [
+        0.0581,
+        0.0048,
+        0.75
+      ],
+      "fovy_deg": 73.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0581,
+        -0.9902,
+        1.3001
+      ],
+      "target": [
+        0.0581,
+        0.0048,
+        0.94
+      ],
+      "fovy_deg": 54.17,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 7,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0131,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

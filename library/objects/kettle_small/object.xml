@@ -1,0 +1,30 @@
+<mujoco model="object_kettle_small">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <material name="mat_glass_dark" rgba="0.015 0.02 0.03 1" reflectance="0.35" metallic="0.0" roughness="0.12" />
+    <texture type="2d" name="tex_plastic_red" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_red" texture="tex_plastic_red" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.07 0.07 1" metallic="0.0" roughness="0.5" />
+  </asset>
+  <worldbody>
+    <body name="kettle_small" pos="0 0 0">
+      <inertial pos="0 0 0.099" mass="0.85" diaginertia="0.0046820833 0.0062052833 0.0053334667" />
+      <geom type="cylinder" size="0.08 0.09" pos="0 0 0.09" material="mat_metal_steel" name="vis_kettle_small_body_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.082 0.009" pos="0 0 0.189" material="mat_plastic_black" name="vis_kettle_small_lid_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.015 0.05 0.0175" pos="0.095 0 0.12" material="mat_plastic_black" name="vis_kettle_small_handle_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.02 0.0175 0.015" pos="-0.09 0 0.16" material="mat_plastic_black" name="vis_kettle_small_spout_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.082 0.006" pos="0 0 0.006" material="mat_plastic_black" name="vis_kettle_small_base_plate_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.01 0.045" pos="-0.078 0 0.095" material="mat_glass_dark" name="vis_kettle_small_water_window_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.013 0.016 0.007" pos="-0.102 0 0.168" material="mat_metal_steel" name="vis_kettle_small_spout_lip_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.012 0.012 0.006" pos="0 0 0.204" material="mat_plastic_black" name="vis_kettle_small_lid_knob_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.01 0.043 0.009" pos="0.108 0 0.125" material="mat_plastic_black" name="vis_kettle_small_handle_grip_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.01 0.004" pos="0.074 0 0.02" material="mat_plastic_red" name="vis_kettle_small_power_switch_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.08 0.09" pos="0 0 0.09" material="mat_metal_steel" name="col_kettle_small_0_body" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.283333" />
+      <geom type="cylinder" size="0.082 0.009" pos="0 0 0.189" material="mat_plastic_black" name="col_kettle_small_1_lid" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.283333" />
+      <geom type="box" size="0.015 0.05 0.0175" pos="0.095 0 0.12" material="mat_plastic_black" name="col_kettle_small_2_handle" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.283333" />
+    </body>
+  </worldbody>
+</mujoco>

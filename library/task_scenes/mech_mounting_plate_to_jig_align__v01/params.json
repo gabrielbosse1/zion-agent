@@ -1,0 +1,336 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_mounting_plate_to_jig_align__v01",
+  "task_id": "mech_mounting_plate_to_jig_align",
+  "variation_index": 0,
+  "variation_seed": 56965,
+  "task": {
+    "task_id": "mech_mounting_plate_to_jig_align",
+    "title": "Align mounting plate on assembly jig",
+    "domain": "mechanical",
+    "objective": "Place the mounting plate on the assembly jig using its locating pattern and secure it with the specified fasteners.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "localization",
+      "precision_positioning",
+      "mechanical_assembly",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The jig sits empty; mounting plate lies face-up beside a bracket; M4 screws are in a parts tray.",
+    "success_criteria": [
+      "Mounting plate is seated on the jig locator pattern in the correct orientation.",
+      "Bracket is attached at the marked location on the plate.",
+      "All M4 screws are driven tight and the plate cannot rotate on the jig."
+    ],
+    "verification": "Verify plate orientation, seating against locators, bracket location, and screw tightness.",
+    "perception_prompts": [
+      "Locate the mounting plate and assembly jig.",
+      "How does the mounting plate hole pattern align with the jig locators?",
+      "Identify the bracket and M4 screws."
+    ],
+    "variations": [
+      "Plate flipped face down decoy",
+      "Bracket on left or right end",
+      "Two or four screws",
+      "Jig locator pins on one side"
+    ],
+    "safety_notes": "Support the plate edges when lowering onto the jig; keep fingers clear of locator pin pinch points."
+  },
+  "seed": 56965,
+  "base_seed": 56549,
+  "label": "Align mounting plate on assembly jig (variation 1)",
+  "focus": "Place the mounting plate on the assembly jig using its locating pattern and secure it with the specified fasteners. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_mech_mounting_plate_to_jig_align__v01",
+    "style": "lab_room",
+    "seed": 57066,
+    "dimensions_m": {
+      "width": 4.64,
+      "depth": 4.01,
+      "height": 3.19
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.964,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.054,
+      "width_m": 1.28,
+      "height_m": 1.25,
+      "sill_m": 0.97
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1554,
+      0.0482,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": -0.1554,
+    "y": 0.0482,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.1554,
+        -0.4318,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "component",
+      "local_x": -0.066,
+      "local_y": -0.0012,
+      "yaw_local_deg": 136.96,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": -0.4377,
+      "local_y": -0.2006,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": -0.0837,
+      "local_y": -0.3501,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": -0.391,
+      "local_y": -0.0478,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": 0.2263,
+      "local_y": 0.2282,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1655,
+        0.0474,
+        1.9204
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.87
+      ],
+      "fovy_deg": 57.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.3909,
+        -1.3862,
+        1.4476
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.88
+      ],
+      "fovy_deg": 59.16,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9986,
+        0.4877,
+        1.2575
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.9
+      ],
+      "fovy_deg": 44.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.9,
+        1.585,
+        1.8934
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.75
+      ],
+      "fovy_deg": 68.94,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1554,
+        -0.9718,
+        1.2242
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.89
+      ],
+      "fovy_deg": 55.07,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 8,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0192,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

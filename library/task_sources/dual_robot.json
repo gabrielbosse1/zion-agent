@@ -1,0 +1,587 @@
+{
+  "tasks": [
+    {
+      "task_id": "dual_stabilize_hub_insert_usb_cable",
+      "title": "Dual-arm: stabilize USB hub and insert USB-C cable",
+      "domain": "electronics",
+      "objective": "Left robot holds the compact USB hub steady while the right robot aligns and inserts the USB-C cable into the target port.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_hub_tight_4port",
+        "usb_cable_usbc"
+      ],
+      "fixtures": [],
+      "initial_state": "Hub and USB-C cable lie apart on bench; both arms at ready poses.",
+      "success_criteria": [
+        "Left arm holds hub without crushing it; right arm seats cable in target port.",
+        "No inter-robot contact and no force overload."
+      ],
+      "variations": [
+        "Target port varied.",
+        "Hub/cable starting positions swapped slightly."
+      ],
+      "perception_prompts": [
+        "USB hub",
+        "USB-C cable",
+        "left arm holding hub",
+        "right arm inserting cable"
+      ],
+      "verification": "Fresh observations show cable seated while hub remains held; telemetry healthy.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "connector_insertion",
+        "collision_avoidance",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Dual-arm simulated electronics; check inter-robot collision before motion.",
+      "tags": [
+        "dual",
+        "usb",
+        "hub",
+        "stabilize",
+        "insertion"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "stabilize and hold the USB hub",
+        "right": "align and insert USB-C cable"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "usb_hub_tight_4port"
+        ],
+        "right": [
+          "usb_cable_usbc"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_stabilize_hub_insert_flash_drive",
+      "title": "Dual-arm: hold hub and insert USB flash drive",
+      "domain": "electronics",
+      "objective": "Left arm stabilizes the tight-spacing hub; right arm aligns and seats the USB flash drive in the selected port.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_hub_tight_4port",
+        "usb_flash_drive"
+      ],
+      "fixtures": [],
+      "initial_state": "Hub and flash drive separated on bench.",
+      "success_criteria": [
+        "Flash drive seated with hub held steady.",
+        "Inter-robot clearance maintained; peak force below limit."
+      ],
+      "variations": [
+        "Port index and flash yaw varied.",
+        "Starting positions varied."
+      ],
+      "perception_prompts": [
+        "USB hub",
+        "USB flash drive",
+        "dual-arm manipulation"
+      ],
+      "verification": "Fresh observations verify seating and telemetry shows no damage.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "connector_insertion",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Dual-arm simulated electronics; coordinated collision checks enforced.",
+      "tags": [
+        "dual",
+        "usb",
+        "hub",
+        "flash drive"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "hold the USB hub",
+        "right": "insert USB flash drive"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "usb_hub_tight_4port"
+        ],
+        "right": [
+          "usb_flash_drive"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_stabilize_power_strip_insert_plug",
+      "title": "Dual-arm: steady power strip and insert US plug",
+      "domain": "electrical",
+      "objective": "Left robot holds the power strip fixture steady; right robot routes and inserts the US plug into the selected outlet.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "power_strip_6outlet",
+        "power_plug_us"
+      ],
+      "fixtures": [],
+      "initial_state": "Power strip and plug rest on electrical bench.",
+      "success_criteria": [
+        "Plug seated in chosen outlet while strip held stable.",
+        "No pin bending or overload; no arm contact."
+      ],
+      "variations": [
+        "Outlet and strip yaw varied.",
+        "Plug start position varied."
+      ],
+      "perception_prompts": [
+        "power strip",
+        "US plug",
+        "stabilizing arm",
+        "inserting arm"
+      ],
+      "verification": "Fresh observation verifies seated plug; force/overload telemetry healthy.",
+      "skills": [
+        "grasping",
+        "connector_insertion",
+        "electrical_manipulation",
+        "collision_avoidance",
+        "multi_step_planning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Simulated electrical only; dual-arm collision checks enforced.",
+      "tags": [
+        "dual",
+        "power",
+        "strip",
+        "plug",
+        "stabilize"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "hold the power strip",
+        "right": "insert the US plug"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "power_strip_6outlet"
+        ],
+        "right": [
+          "power_plug_us"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_hold_chassis_insert_nvme",
+      "title": "Dual-arm: hold PCB chassis and connect NVMe enclosure",
+      "domain": "computer_hardware",
+      "objective": "Left robot holds/aligns the PCB while the right robot reorients the NVMe enclosure and connects its USB-C port via cable without over-torquing.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_board_small",
+        "nvme_usb_enclosure",
+        "usb_cable_usbc"
+      ],
+      "fixtures": [],
+      "initial_state": "PCB, NVMe enclosure in awkward rotation, and cable on bench.",
+      "success_criteria": [
+        "PCB stabilized and undamaged; NVMe cable mated at port.",
+        "No inter-arm collisions or connector overload."
+      ],
+      "variations": [
+        "NVMe rotation varied.",
+        "PCB orientation varied."
+      ],
+      "perception_prompts": [
+        "PCB assembly",
+        "NVMe enclosure",
+        "USB-C cable",
+        "dual arms"
+      ],
+      "verification": "Fresh observation + telemetry verify cable seating and healthy components.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "connector_insertion",
+        "computer_hardware_manipulation",
+        "collision_avoidance"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 15,
+      "safety_notes": "Dual-arm simulated hardware; avoid crushing PCB/NVMe.",
+      "tags": [
+        "dual",
+        "pcb",
+        "nvme",
+        "orientation",
+        "insertion"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "stabilize and hold the PCB",
+        "right": "reorient NVMe and connect USB-C cable"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "pcb_board_small"
+        ],
+        "right": [
+          "nvme_usb_enclosure",
+          "usb_cable_usbc"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_hold_pcb_press_snapfit_lid",
+      "title": "Dual-arm: hold PCB case and press snap-fit lid clips",
+      "domain": "computer_hardware",
+      "objective": "Left robot stabilizes the PCB/case assembly while the right robot positions the snap-fit lid and presses each perimeter clip gently until engaged.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_board_small",
+        "pcb_enclosure_base",
+        "pcb_snap_case_lid"
+      ],
+      "fixtures": [
+        "pcb_enclosure_base"
+      ],
+      "initial_state": "PCB seated in base fixture; lid on bench.",
+      "success_criteria": [
+        "Lid flush with all clips engaged; PCB stays seated.",
+        "No case/PCB damage and no inter-robot contact."
+      ],
+      "variations": [
+        "Lid offset/corner order varied.",
+        "Case position varied."
+      ],
+      "perception_prompts": [
+        "PCB case",
+        "snap-fit lid",
+        "perimeter clips",
+        "dual arms"
+      ],
+      "verification": "Fresh observation + per-clip telemetry confirm engagement below fracture limit.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "computer_hardware_manipulation",
+        "opening_closing",
+        "collision_avoidance"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 16,
+      "safety_notes": "Simulated snap-fit clips; controlled pressing only.",
+      "tags": [
+        "dual",
+        "snap-fit",
+        "pcb",
+        "lid",
+        "force"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "hold and stabilize the PCB/case",
+        "right": "place lid and press snap-fit clips"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "pcb_board_small"
+        ],
+        "right": [
+          "pcb_snap_case_lid"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_hold_audio_interface_insert_headphone",
+      "title": "Dual-arm: hold audio interface and insert 3.5mm plug",
+      "domain": "electronics",
+      "objective": "Left robot holds the audio interface steady; right robot aligns the 3.5mm plug and inserts to detent without bending the barrel.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "audio_interface_usb",
+        "headphone_plug_35mm"
+      ],
+      "fixtures": [],
+      "initial_state": "Audio interface and headphone plug lie on bench.",
+      "success_criteria": [
+        "Plug seated to detent in held interface.",
+        "Interface not crushed; inter-arm clearance safe."
+      ],
+      "variations": [
+        "Interface orientation varies.",
+        "Plug approach side varied."
+      ],
+      "perception_prompts": [
+        "audio interface",
+        "3.5mm headphone plug",
+        "dual arms"
+      ],
+      "verification": "Fresh observation + axial force trace confirm detent and healthy telemetry.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "connector_insertion",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Simulated audio connectors only.",
+      "tags": [
+        "dual",
+        "audio",
+        "3.5mm",
+        "stabilize",
+        "insertion"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "hold the USB audio interface",
+        "right": "align and insert the 3.5mm plug"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "audio_interface_usb"
+        ],
+        "right": [
+          "headphone_plug_35mm"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_bimanual_handoff_nvme_orientation",
+      "title": "Dual-arm: bimanual handoff and reorientation of NVMe drive",
+      "domain": "computer_hardware",
+      "objective": "Left robot picks up the awkwardly rotated NVMe enclosure and hands it to the right robot, which rolls/reorients it and connects it to the USB hub via cable.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "nvme_usb_enclosure",
+        "usb_hub_tight_4port",
+        "usb_cable_usbc"
+      ],
+      "fixtures": [],
+      "initial_state": "NVMe enclosure, USB hub, and cable on bench; arms at ready poses.",
+      "success_criteria": [
+        "Successful handoff without drop.",
+        "NVMe correctly reoriented and cabled to hub.",
+        "No inter-arm collision or over-force damage."
+      ],
+      "variations": [
+        "NVMe starting yaw/roll varied.",
+        "Hub/cable positions varied."
+      ],
+      "perception_prompts": [
+        "NVMe enclosure",
+        "USB hub",
+        "USB-C cable",
+        "two robot arms handing off"
+      ],
+      "verification": "Fresh observations + telemetry verify handoff, cable seating, and healthy parts.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "collision_avoidance",
+        "connector_insertion"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 18,
+      "safety_notes": "Dual-arm simulated hardware; verify inter-arm clearance throughout handoff.",
+      "tags": [
+        "dual",
+        "handoff",
+        "nvme",
+        "orientation",
+        "cable"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "pick and hand off the NVMe enclosure",
+        "right": "receive, reorient, and connect NVMe to hub"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "nvme_usb_enclosure"
+        ],
+        "right": [
+          "usb_hub_tight_4port",
+          "usb_cable_usbc"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_bimanual_handoff_phone_reorient",
+      "title": "Dual-arm: hand off and reorient flat phone",
+      "domain": "household",
+      "objective": "Left robot picks the flat phone from the mat edge, hands it to the right robot, which rolls/reorients it and places it screen-up at target.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "smartphone_flat",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Phone flat on ESD mat; both arms ready.",
+      "success_criteria": [
+        "Phone transferred between arms without drop.",
+        "Phone placed at target orientation without screen damage."
+      ],
+      "variations": [
+        "Phone start yaw varied.",
+        "Target pose varied."
+      ],
+      "perception_prompts": [
+        "flat smartphone",
+        "ESD mat",
+        "dual-arm handoff"
+      ],
+      "verification": "Fresh observation + telemetry verify final pose and no fragile limit exceeded.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 16,
+      "safety_notes": "Simulated fragile phone; keep grip force below fragility limit.",
+      "tags": [
+        "dual",
+        "handoff",
+        "phone",
+        "orientation"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "grasp and hand off the flat phone",
+        "right": "receive, reorient, and place phone"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "smartphone_flat"
+        ],
+        "right": [
+          "smartphone_flat"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_hold_power_strip_insert_bulk_adapter",
+      "title": "Dual-arm: stabilize power strip and insert bulk adapter",
+      "domain": "electrical",
+      "objective": "Left robot holds the power strip steady while the right robot positions the bulk adapter and seats its plug without disturbing neighbors.",
+      "environment_template": "electrical_bench",
+      "required_assets": [
+        "power_strip_6outlet",
+        "black_power_brick"
+      ],
+      "fixtures": [],
+      "initial_state": "Power strip and bulk adapter on electrical bench.",
+      "success_criteria": [
+        "Adapter seated in target outlet while strip stabilized.",
+        "Neighbor sockets/switches untouched and no over-torque."
+      ],
+      "variations": [
+        "Target outlet varied.",
+        "Adapter orientation varied."
+      ],
+      "perception_prompts": [
+        "power strip",
+        "bulk power adapter",
+        "dual arms"
+      ],
+      "verification": "Fresh observation + telemetry confirm seating and healthy components.",
+      "skills": [
+        "grasping",
+        "electrical_manipulation",
+        "connector_insertion",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Simulated electrical only.",
+      "tags": [
+        "dual",
+        "power strip",
+        "adapter",
+        "clearance"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "hold the power strip steady",
+        "right": "insert the bulk adapter"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "power_strip_6outlet"
+        ],
+        "right": [
+          "black_power_brick"
+        ]
+      }
+    },
+    {
+      "task_id": "dual_hold_pc_case_mount_nvme_module",
+      "title": "Dual-arm: hold enclosure and mount NVMe module",
+      "domain": "computer_hardware",
+      "objective": "Left robot holds the PCB steady on the enclosure while right robot aligns the M.2 NVMe module with the board/connector and seats it gently; then lid can be placed.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcb_board_small",
+        "nvme_ssd_module",
+        "pcb_snap_case_lid"
+      ],
+      "fixtures": [
+        "pcb_enclosure_base"
+      ],
+      "initial_state": "PCB seated in case fixture; NVMe module and lid on bench.",
+      "success_criteria": [
+        "NVMe module aligned and seated without board flex damage.",
+        "No inter-arm collision; lid placement optional verified."
+      ],
+      "variations": [
+        "Module orientation varied.",
+        "Case position varied."
+      ],
+      "perception_prompts": [
+        "PCB assembly",
+        "M.2 NVMe module",
+        "enclosure",
+        "dual arms"
+      ],
+      "verification": "Fresh observation + telemetry show module seated and healthy board/module.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "computer_hardware_manipulation",
+        "collision_avoidance"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 15,
+      "safety_notes": "Dual-arm simulated hardware; avoid board over-force.",
+      "tags": [
+        "dual",
+        "nvme",
+        "m2",
+        "pcb",
+        "assembly"
+      ],
+      "robot_count": 2,
+      "dual_roles": {
+        "left": "hold the PCB/enclosure steady",
+        "right": "align and seat the NVMe module"
+      },
+      "dual_arm_assignments": {
+        "left": [
+          "pcb_board_small"
+        ],
+        "right": [
+          "nvme_ssd_module",
+          "pcb_snap_case_lid"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<mujoco model="object_cardboard_tray_box">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <material name="mat_cardboard_light" rgba="0.78 0.67 0.51 1" />
+    <material name="mat_cardboard" rgba="0.63 0.47 0.3 1" />
+    <mesh name="cardboard_tray_box__body" file="objects/cardboard_tray_box/body.obj" />
+    <mesh name="cardboard_tray_box__lid_flap" file="objects/cardboard_tray_box/lid_flap.obj" />
+  </asset>
+  <worldbody>
+    <body name="cardboard_tray_box" pos="0 0 0">
+      <inertial pos="0 0.0258 0.10255" mass="0.12" diaginertia="0.0011037436 0.0011327911 0.0011613856" />
+      <geom name="vis_cardboard_tray_box_body" type="mesh" mesh="cardboard_tray_box__body" material="mat_cardboard_light" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="vis_cardboard_tray_box_lid_flap" type="mesh" mesh="cardboard_tray_box__lid_flap" material="mat_cardboard" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="col_cardboard_tray_box_bottom" group="3" contype="1" conaffinity="1" friction="0.62 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.125 0.09 0.002" pos="0 0 0.002" mass="0.024" />
+      <geom name="col_cardboard_tray_box_wall_front" group="3" contype="1" conaffinity="1" friction="0.62 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.125 0.002 0.0355" pos="0 -0.088 0.0395" mass="0.024" />
+      <geom name="col_cardboard_tray_box_wall_back" group="3" contype="1" conaffinity="1" friction="0.62 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.125 0.002 0.0355" pos="0 0.088 0.0395" mass="0.024" />
+      <geom name="col_cardboard_tray_box_wall_left" group="3" contype="1" conaffinity="1" friction="0.62 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.002 0.086 0.0355" pos="-0.123 0 0.0395" mass="0.024" />
+      <geom name="col_cardboard_tray_box_wall_right" group="3" contype="1" conaffinity="1" friction="0.62 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.002 0.086 0.0355" pos="0.123 0 0.0395" mass="0.024" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,316 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_select_labeled_switch__v01",
+  "task_id": "elec_select_labeled_switch",
+  "variation_index": 0,
+  "variation_seed": 52595,
+  "task": {
+    "task_id": "elec_select_labeled_switch",
+    "title": "Operate only the switch labeled PUMP 2",
+    "domain": "electrical",
+    "objective": "Read the labels beside three panel switches, identify the toggle labeled PUMP 2, and change only that switch from OFF to ON.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "opening_closing",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A control plate holds a toggle labeled PUMP 2, a rocker labeled FAN 1 and a momentary push button labeled RESET. All three are in their off/released state.",
+    "success_criteria": [
+      "The toggle switch changes from OFF to ON.",
+      "The rocker switch and push button retain their initial states.",
+      "The selected switch matches the PUMP 2 label and the operator can point to the label before actuating."
+    ],
+    "verification": "Re-read the label, record the final state of all three devices, and confirm exactly one state changed and it corresponds to PUMP 2.",
+    "perception_prompts": [
+      "PUMP 2 label",
+      "toggle switch next to label",
+      "rocker switch FAN 1",
+      "reset push button"
+    ],
+    "variations": [
+      "PUMP 2 label is on the toggle, rocker or button in different test variants",
+      "Labels are printed black or engraved white",
+      "Panel is horizontal or propped at 30 degrees",
+      "PANEL layout order is shuffled"
+    ],
+    "safety_notes": "Confirm the label at close range before actuating; wrong switch operation can damage equipment. Do not press switches with wet or damaged hands."
+  },
+  "seed": 52595,
+  "base_seed": 52257,
+  "label": "Operate only the switch labeled PUMP 2 (variation 1)",
+  "focus": "Read the labels beside three panel switches, identify the toggle labeled PUMP 2, and change only that switch from OFF to ON. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_select_labeled_switch__v01",
+    "style": "storage_room",
+    "seed": 52696,
+    "dimensions_m": {
+      "width": 3.62,
+      "depth": 3.41,
+      "height": 2.92
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.492,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.347,
+      "width_m": 1.32,
+      "height_m": 1.06,
+      "sill_m": 0.94
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1243,
+      -0.1482,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.1243,
+    "y": -0.1482,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1243,
+        -0.6032,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "toggle_switch",
+      "role": "target",
+      "local_x": -0.0666,
+      "local_y": -0.2192,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.045,
+        0.0279,
+        0.05
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "rocker_switch",
+      "role": "manipulable",
+      "local_x": -0.0314,
+      "local_y": -0.1573,
+      "yaw_local_deg": 320.28,
+      "dims_m": [
+        0.05,
+        0.031,
+        0.0265
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "push_button",
+      "role": "manipulable",
+      "local_x": 0.3594,
+      "local_y": -0.2355,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.045,
+        0.0315,
+        0.038
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.1449,
+      "local_y": 0.1144,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0848,
+        -0.1403,
+        1.964
+      ],
+      "target": [
+        -0.1243,
+        -0.1482,
+        0.92
+      ],
+      "fovy_deg": 55.8,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.1911,
+        -0.6096,
+        1.4645
+      ],
+      "target": [
+        -0.1243,
+        -0.1482,
+        0.93
+      ],
+      "fovy_deg": 55.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.7013,
+        0.5612,
+        1.3588
+      ],
+      "target": [
+        -0.1243,
+        -0.1482,
+        0.95
+      ],
+      "fovy_deg": 47.77,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.39,
+        1.285,
+        1.9638
+      ],
+      "target": [
+        -0.1243,
+        -0.1482,
+        0.75
+      ],
+      "fovy_deg": 71.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1243,
+        -1.1432,
+        1.3261
+      ],
+      "target": [
+        -0.1243,
+        -0.1482,
+        0.94
+      ],
+      "fovy_deg": 58.4,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 4,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0201,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

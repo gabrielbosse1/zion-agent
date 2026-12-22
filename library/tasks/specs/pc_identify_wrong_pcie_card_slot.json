@@ -1,0 +1,60 @@
+{
+  "task_id": "pc_identify_wrong_pcie_card_slot",
+  "title": "Identify a PCIe card installed incorrectly or in the wrong slot",
+  "domain": "computer_hardware",
+  "objective": "Inspect an open case with a PCIe card installed and determine whether the card is in a compatible slot, fully seated, and correctly secured, without removing it.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "pcie_nic_card",
+    "gpu_card",
+    "motherboard_atx",
+    "computer_case_open"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "An open case contains a motherboard with a GPU in the x16 slot and a PCIe NIC card that appears slightly raised in a slot with an open clip.",
+  "success_criteria": [
+    "Inspection correctly identifies the misseated or incompatible PCIe card and its slot",
+    "Observations of clip state, bracket screw and card levelness are reported",
+    "GPU is not disturbed during inspection",
+    "Recommendation distinguishes reseating from moving to another slot"
+  ],
+  "variations": [
+    "NIC slightly raised versus bracket screw missing",
+    "Card in slot too short for edge connector",
+    "Both cards seated correctly as control case",
+    "Cables partially obscure the lower slot"
+  ],
+  "perception_prompts": [
+    "PCIe card gold fingers",
+    "PCIe slot keying",
+    "retention clip state",
+    "bracket screw"
+  ],
+  "verification": "Re-observe the suspect slot from a low side angle to see the gold finger gap, and record clip and screw states.",
+  "skills": [
+    "inspection_diagnosis",
+    "object_identification",
+    "occlusion_handling",
+    "reobservation_verification",
+    "localization"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 6,
+  "safety_notes": "Inspection only; do not wiggle cards in a powered or fragile board without following the repair plan.",
+  "tags": [
+    "pcie",
+    "inspection",
+    "diagnosis",
+    "slot"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 61174,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

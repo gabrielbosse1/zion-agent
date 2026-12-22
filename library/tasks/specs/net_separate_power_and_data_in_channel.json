@@ -1,0 +1,58 @@
+{
+  "task_id": "net_separate_power_and_data_in_channel",
+  "title": "Separate power and data cables in the same channel",
+  "domain": "networking",
+  "objective": "Re-route an IEC power cable and an Ethernet cable so they run on opposite sides of the cable channel instead of tangled together, and secure both with clips.",
+  "environment_template": "cable_routing",
+  "required_assets": [
+    "power_cable_iec",
+    "ethernet_cable_1m",
+    "server_rack_1u"
+  ],
+  "fixtures": [
+    "cable_channel_fixture",
+    "pdu_1u_8outlet"
+  ],
+  "initial_state": "A server, PDU and open cable channel sit on the bench; the IEC cord and Ethernet cable are crossed and twisted together inside the channel with both ends already connected.",
+  "success_criteria": [
+    "The power cable and Ethernet cable run side by side without touching or crossing inside the channel.",
+    "Both cables remain connected at their original endpoints and each is held by a clip.",
+    "The power cable stays on the PDU side and the data cable on the switch/server side."
+  ],
+  "variations": [
+    "Which side of the channel carries power vs data",
+    "Cable colours and initial tangle severity",
+    "Number of extra cables present",
+    "Channel orientation"
+  ],
+  "perception_prompts": [
+    "power cable",
+    "ethernet cable",
+    "cable management channel",
+    "PDU outlet"
+  ],
+  "verification": "Overhead inspection confirms physical separation between power and data runs and intact connections at both ends.",
+  "skills": [
+    "cable_routing",
+    "failure_recovery",
+    "collision_avoidance",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Do not pull connected plugs sideways while untangling; keep power leads away from signal connectors.",
+  "tags": [
+    "separation",
+    "power",
+    "data",
+    "cable-routing"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 60249,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

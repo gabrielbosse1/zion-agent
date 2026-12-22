@@ -1,0 +1,359 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_route_cable_clear_of_rack_door__v01",
+  "task_id": "elec_route_cable_clear_of_rack_door",
+  "variation_index": 0,
+  "variation_seed": 52564,
+  "task": {
+    "task_id": "elec_route_cable_clear_of_rack_door",
+    "title": "Reroute a server cord clear of the rack door swing",
+    "domain": "electrical",
+    "objective": "Identify a power cord draped across the swing path of a rack door, reroute it inside the rack rail with a service loop, and secure it without over-bending.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "cable_routing",
+      "collision_avoidance",
+      "narrow_space_manipulation",
+      "opening_closing",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A connected 1U server cord hangs outside the rack rail across the door opening. The door will not close, the PDU is above the server, and the cord has excess slack at the bottom.",
+    "success_criteria": [
+      "The cord no longer crosses the door swing and the door closes virtually without touching it.",
+      "The cord is secured to a rail with a tie that does not crush it and retains a service loop at both ends.",
+      "Both C13 connectors stay fully seated during rerouting."
+    ],
+    "verification": "Swing the virtual door through its full arc, inspect the cord for pinch at the hinge and rail, check both connector latches and confirm the tie is not over-tightened.",
+    "perception_prompts": [
+      "rack door swing path",
+      "power cord crossing door opening",
+      "IEC C13 connectors",
+      "rack rail anchor point"
+    ],
+    "variations": [
+      "Door hinges left or right",
+      "PDU is above or below server",
+      "Cord is 1 m or 2 m virtual length",
+      "Tie anchor is on front or side rail"
+    ],
+    "safety_notes": "Do not disconnect energized equipment casually; in this simulation power down first. Keep cords out of hinge pinch points and never bend below the minimum radius."
+  },
+  "seed": 52564,
+  "base_seed": 52109,
+  "label": "Reroute a server cord clear of the rack door swing (variation 1)",
+  "focus": "Identify a power cord draped across the swing path of a rack door, reroute it inside the rack rail with a service loop, and secure it without over-bending. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_route_cable_clear_of_rack_door__v01",
+    "style": "lab_room",
+    "seed": 52665,
+    "dimensions_m": {
+      "width": 5.09,
+      "depth": 4.13,
+      "height": 3.07
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -1.201,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.382,
+      "width_m": 1.46,
+      "height_m": 1.32,
+      "sill_m": 0.83
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0766,
+      0.027,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.0766,
+    "y": 0.027,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0766,
+        -0.428,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.2222,
+      "local_y": 0.1076,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_iec_c13",
+      "role": "connector_or_cable",
+      "local_x": 0.398,
+      "local_y": -0.2177,
+      "yaw_local_deg": 167.84,
+      "dims_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_1u",
+      "role": "component",
+      "local_x": -0.4533,
+      "local_y": -0.0097,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.3312,
+        0.0485
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pdu_1u_8outlet",
+      "role": "manipulable",
+      "local_x": 0.4784,
+      "local_y": 0.0103,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "connector_or_cable",
+      "local_x": -0.1632,
+      "local_y": -0.1528,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": 0.1182,
+      "local_y": 0.0047,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0993,
+        0.0563,
+        1.9624
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.78
+      ],
+      "fovy_deg": 55.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.9545,
+        -1.1685,
+        1.4488
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.79
+      ],
+      "fovy_deg": 55.59,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.6888,
+        -0.873,
+        1.1949
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.81
+      ],
+      "fovy_deg": 51.42,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.125,
+        -1.645,
+        1.9943
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.684
+      ],
+      "fovy_deg": 66.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0766,
+        -0.968,
+        1.1218
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.8
+      ],
+      "fovy_deg": 58.49,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 275,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.016,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

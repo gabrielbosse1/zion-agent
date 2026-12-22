@@ -1,0 +1,164 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "net_coil_ethernet_cable_and_store_on_shelf__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "ethernet cable",
+      "coiled cable",
+      "cable tie",
+      "shelf surface"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.51,
+      "intrinsics": {
+        "fx": 465.8889,
+        "fy": 465.8889,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0587,
+        -0.0453,
+        1.9561
+      ],
+      "target": [
+        0.0918,
+        -0.0636,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.75,
+      "intrinsics": {
+        "fx": 473.5779,
+        "fy": 473.5779,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.2517,
+        1.5084,
+        1.3989
+      ],
+      "target": [
+        0.0918,
+        -0.0636,
+        0.79
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 48.52,
+      "intrinsics": {
+        "fx": 532.532,
+        "fy": 532.532,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.9233,
+        0.6937,
+        1.2011
+      ],
+      "target": [
+        0.0918,
+        -0.0636,
+        0.81
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 71.79,
+      "intrinsics": {
+        "fx": 331.6079,
+        "fy": 331.6079,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        2.37,
+        -1.835,
+        1.9134
+      ],
+      "target": [
+        0.0918,
+        -0.0636,
+        0.684
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.03,
+      "intrinsics": {
+        "fx": 441.7492,
+        "fy": 441.7492,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0918,
+        -1.1336,
+        1.196
+      ],
+      "target": [
+        0.0918,
+        -0.0636,
+        0.8
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/net_coil_ethernet_cable_and_store_on_shelf__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

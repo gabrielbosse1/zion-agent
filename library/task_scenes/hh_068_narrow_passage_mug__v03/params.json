@@ -1,0 +1,365 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_068_narrow_passage_mug__v03",
+  "task_id": "hh_068_narrow_passage_mug",
+  "variation_index": 2,
+  "variation_seed": 55181,
+  "task": {
+    "task_id": "hh_068_narrow_passage_mug",
+    "title": "Extract mug through narrow partition opening",
+    "domain": "general",
+    "objective": "Retrieve the ceramic mug from behind the narrow partition, keeping it upright, and set it on the tray on the near side.",
+    "environment_template": "narrow_passage",
+    "skills": [
+      "narrow_space_manipulation",
+      "collision_avoidance",
+      "grasping",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A mug stands behind the partition; a blue ball and sponge occupy the corners near the opening; tray sits in front.",
+    "success_criteria": [
+      "Mug is moved from behind partition to the tray",
+      "Mug remains upright throughout and at rest",
+      "Ball and sponge are not displaced out of assigned corners"
+    ],
+    "verification": "Re-observe behind partition to confirm mug gone and front tray to confirm mug upright; check ball/sponge positions.",
+    "perception_prompts": [
+      "Is the mug visible through the opening?",
+      "Where is the blue ball?",
+      "Locate the tray."
+    ],
+    "variations": [
+      "Mug handle rotated left or right",
+      "Opening narrower or offset",
+      "Ball placed directly in approach path"
+    ],
+    "safety_notes": "Handle the mug by the body or handle where clearance allows; never squeeze past the partition rim."
+  },
+  "seed": 55181,
+  "base_seed": 54662,
+  "label": "Extract mug through narrow partition opening (variation 3)",
+  "focus": "Retrieve the ceramic mug from behind the narrow partition, keeping it upright, and set it on the tray on the near side. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_hh_068_narrow_passage_mug__v03",
+    "style": "small_office",
+    "seed": 55282,
+    "dimensions_m": {
+      "width": 2.85,
+      "depth": 2.75,
+      "height": 2.6
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.399,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.134,
+      "width_m": 1.49,
+      "height_m": 1.12,
+      "sill_m": 0.84
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0899,
+      0.1227,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": 0.0899,
+    "y": 0.1227,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        0.0899,
+        -0.3173,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "mug_handle_white",
+      "role": "target",
+      "local_x": 0.2355,
+      "local_y": -0.1933,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.119,
+        0.08,
+        0.09
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_blue",
+      "role": "manipulable",
+      "local_x": 0.1713,
+      "local_y": -0.0993,
+      "yaw_local_deg": 81.19,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.005,
+      "local_y": -0.0499,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "manipulable",
+      "local_x": -0.2242,
+      "local_y": -0.1518,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "distractor",
+      "local_x": -0.2937,
+      "local_y": -0.1019,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_blue",
+      "role": "distractor",
+      "local_x": 0.3872,
+      "local_y": -0.216,
+      "yaw_local_deg": 121.09,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "narrow_passage_partition",
+      "role": "fixture",
+      "local_x": -0.3429,
+      "local_y": 0.1166,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "mass_kg_estimate": 1.4,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0633,
+        0.1132,
+        1.8993
+      ],
+      "target": [
+        0.0899,
+        0.1227,
+        0.8
+      ],
+      "fovy_deg": 55.87,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.1456,
+        -0.9118,
+        1.3124
+      ],
+      "target": [
+        0.0899,
+        0.1227,
+        0.81
+      ],
+      "fovy_deg": 55.87,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.82,
+        -0.7493,
+        1.3246
+      ],
+      "target": [
+        0.0899,
+        0.1227,
+        0.83
+      ],
+      "fovy_deg": 45.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0899,
+        -0.8573,
+        1.2188
+      ],
+      "target": [
+        0.0899,
+        0.1227,
+        0.82
+      ],
+      "fovy_deg": 54.05,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 22,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0125,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

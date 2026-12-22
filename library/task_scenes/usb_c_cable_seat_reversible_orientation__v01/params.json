@@ -1,0 +1,270 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "usb_c_cable_seat_reversible_orientation__v01",
+  "task_id": "usb_c_cable_seat_reversible_orientation",
+  "variation_index": 0,
+  "variation_seed": 64049,
+  "task": {
+    "task_id": "usb_c_cable_seat_reversible_orientation",
+    "title": "Seat reversible USB-C cable with roll reorientation",
+    "domain": "electronics",
+    "objective": "Inspect the USB-C plug marking/geometry, roll the wrist if needed, and seat the reversible plug into the charger's USB-C port.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "grasping",
+      "precision_positioning",
+      "connector_insertion"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "USB-C cable lies with ambiguous initial roll; charger fixed.",
+    "success_criteria": [
+      "Plug fully seated.",
+      "No excessive torque or lateral prying on port."
+    ],
+    "verification": "Fresh image and force trace confirm full seating without damage.",
+    "perception_prompts": [
+      "USB-C plug",
+      "USB charger brick",
+      "USB-C receptacle"
+    ],
+    "variations": [
+      "Initial cable roll varied 0/90/180 deg.",
+      "Charger orientation varied."
+    ],
+    "safety_notes": "Low-voltage simulated electronics only."
+  },
+  "seed": 64049,
+  "base_seed": 63542,
+  "label": "Seat reversible USB-C cable with roll reorientation (variation 1)",
+  "focus": "Inspect the USB-C plug marking/geometry, roll the wrist if needed, and seat the reversible plug into the charger's USB-C port. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_usb_c_cable_seat_reversible_orientation__v01",
+    "style": "small_office",
+    "seed": 64150,
+    "dimensions_m": {
+      "width": 3.66,
+      "depth": 3.09,
+      "height": 2.72
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.695,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.442,
+      "width_m": 1.0,
+      "height_m": 1.15,
+      "sill_m": 0.92
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1021,
+      0.1061,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.1021,
+    "y": 0.1061,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1021,
+        -0.3489,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "usb_cable_usbc",
+      "role": "connector_or_cable",
+      "local_x": -0.185,
+      "local_y": -0.0158,
+      "yaw_local_deg": 155.28,
+      "dims_m": [
+        0.3015,
+        0.016,
+        0.012
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "usb_charger_brick",
+      "role": "fixture",
+      "local_x": -0.4938,
+      "local_y": -0.2647,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0525,
+        0.0565,
+        0.026
+      ],
+      "mass_kg_estimate": 0.085,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0734,
+        0.1277,
+        1.8805
+      ],
+      "target": [
+        -0.1021,
+        0.1061,
+        0.78
+      ],
+      "fovy_deg": 51.94,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.03,
+        -0.9121,
+        1.3317
+      ],
+      "target": [
+        -0.1021,
+        0.1061,
+        0.79
+      ],
+      "fovy_deg": 59.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.5957,
+        -0.8641,
+        1.1291
+      ],
+      "target": [
+        -0.1021,
+        0.1061,
+        0.81
+      ],
+      "fovy_deg": 44.84,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.41,
+        1.125,
+        1.7619
+      ],
+      "target": [
+        -0.1021,
+        0.1061,
+        0.684
+      ],
+      "fovy_deg": 73.27,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1021,
+        -0.8889,
+        1.1911
+      ],
+      "target": [
+        -0.1021,
+        0.1061,
+        0.8
+      ],
+      "fovy_deg": 54.7,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 2601,
+    "placed": 2,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.1503,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

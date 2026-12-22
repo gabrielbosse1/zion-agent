@@ -1,0 +1,410 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_verify_emergency_stop_continuity__v01",
+  "task_id": "elec_verify_emergency_stop_continuity",
+  "variation_index": 0,
+  "seed": 53330,
+  "room_id": "room_elec_verify_emergency_stop_continuity__v01",
+  "objective": "Probe the contact terminals of an emergency-stop button, confirm continuity when released, confirm open when latched, then reset the button and recheck continuity.",
+  "success_criteria": [
+    "Meter reads continuous across the E-stop contacts while the cap is released.",
+    "Meter reads open after the cap is pressed and latched down.",
+    "After twist-reset, the cap stands released and continuity returns; probes are removed without bending contacts."
+  ],
+  "verification": "Record readings released, latched and reset, inspect the cap and contact block for damage and confirm final released state with probes removed.",
+  "skills": [
+    "inspection_diagnosis",
+    "opening_closing",
+    "tool_manipulation",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": 0.0813,
+      "y": 0.1361,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.0813,
+        "y": -0.3189,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "emergency_stop_button",
+      "label": "Emergency stop button",
+      "role": "target",
+      "pose": {
+        "x": 0.056,
+        "y": -0.0355,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.0253,
+        "y": -0.1716,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.08,
+        0.064,
+        0.078
+      ],
+      "mass_kg_estimate": 0.14,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "estop",
+        "button",
+        "safety"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "multimeter_handheld",
+      "label": "Handheld digital multimeter",
+      "role": "tool",
+      "pose": {
+        "x": 0.2354,
+        "y": -0.1465,
+        "z": 0.9,
+        "yaw_deg": 81.9
+      },
+      "table_local": {
+        "x": 0.1541,
+        "y": -0.2826,
+        "yaw_deg": 81.9
+      },
+      "dimensions_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "electrical",
+      "tags": [
+        "multimeter",
+        "tool",
+        "test",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "probe_lead_pair",
+      "label": "Multimeter probe lead pair",
+      "role": "tool",
+      "pose": {
+        "x": 0.2851,
+        "y": 0.0843,
+        "z": 0.9,
+        "yaw_deg": 14.43
+      },
+      "table_local": {
+        "x": 0.2038,
+        "y": -0.0518,
+        "yaw_deg": 14.43
+      },
+      "dimensions_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "tools",
+      "domain": "electrical",
+      "tags": [
+        "probe",
+        "lead",
+        "tool",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "push_button",
+      "label": "Green push button",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.0251,
+        "y": -0.1637,
+        "z": 0.9,
+        "yaw_deg": 35.27
+      },
+      "table_local": {
+        "x": -0.0562,
+        "y": -0.2998,
+        "yaw_deg": 35.27
+      },
+      "dimensions_m": [
+        0.045,
+        0.0315,
+        0.038
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "button",
+        "push",
+        "input"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2774,
+        "y": 0.19,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.3587,
+        "y": 0.0539,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0703,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0724,
+        0.1099,
+        1.9728
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.92
+      ],
+      "fovy_deg": 51.45,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.23,
+        -0.3404,
+        1.4361
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.93
+      ],
+      "fovy_deg": 50.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.5229,
+        1.0416,
+        1.2924
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.95
+      ],
+      "fovy_deg": 47.93,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -0.97,
+        -0.95,
+        1.9162
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.75
+      ],
+      "fovy_deg": 70.74,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0813,
+        -0.8589,
+        1.3512
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.94
+      ],
+      "fovy_deg": 54.76,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": []
+}

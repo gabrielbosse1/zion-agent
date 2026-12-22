@@ -1,0 +1,3363 @@
+{
+  "domain": "computer_hardware",
+  "tasks": [
+    {
+      "task_id": "pc_install_ram_dimm",
+      "title": "Install a DDR RAM module into a motherboard DIMM slot",
+      "domain": "computer_hardware",
+      "objective": "Pick up a DDR RAM stick from the bench mat, align its key notch with an empty DIMM slot on the ATX motherboard, and press it squarely into the slot until the retaining clips latch.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "ram_stick_ddr",
+        "motherboard_atx",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An ATX motherboard rests flat on the bench mat with empty DIMM slots and both retention clips open; one RAM stick lies beside it.",
+      "success_criteria": [
+        "RAM stick is fully inserted in the intended DIMM slot with no exposed gold contacts",
+        "Both DIMM slot retaining clips are closed and seated in their notches",
+        "RAM module is straight and level relative to the motherboard"
+      ],
+      "variations": [
+        "Either DIMM slot is used",
+        "Memory module starts flat or upright on the mat",
+        "Retention clips start open or one pre-closed",
+        "Bench mat has distractor RAM sticks nearby"
+      ],
+      "perception_prompts": [
+        "RAM stick",
+        "DIMM slot",
+        "memory slot retaining clip",
+        "motherboard ATX"
+      ],
+      "verification": "Re-observe the DIMM slot from a side angle and confirm clips are latched and the module top edge is level; verify no contact strip remains visible.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "grasping",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Handle the motherboard by its edges; apply firm but even downward pressure and never force a misaligned module.",
+      "tags": [
+        "ram",
+        "memory",
+        "motherboard",
+        "installation"
+      ]
+    },
+    {
+      "task_id": "pc_remove_ram_dimm",
+      "title": "Remove a DDR RAM module from a motherboard DIMM slot",
+      "domain": "computer_hardware",
+      "objective": "Open the retaining clips of the populated DIMM slot, lift the RAM stick straight out of the slot, and place it flat on the bench mat.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "ram_stick_ddr",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "The motherboard lies flat on the mat with one RAM stick installed in a DIMM slot and both clips closed.",
+      "success_criteria": [
+        "RAM stick is completely removed from the DIMM slot",
+        "Retaining clips are fully open and undamaged",
+        "Removed RAM stick rests flat on the mat without contacting the motherboard"
+      ],
+      "variations": [
+        "Left or right DIMM slot populated",
+        "Only one clip starts sticky or partially open",
+        "Mat layout varies with a parts tray nearby",
+        "Motherboard rotated 180 degrees on bench"
+      ],
+      "perception_prompts": [
+        "installed RAM stick",
+        "DIMM retaining clips",
+        "motherboard",
+        "bench mat"
+      ],
+      "verification": "Inspect the empty slot for visible gold contacts or bent clip tabs and confirm the RAM stick is stable on the mat.",
+      "skills": [
+        "localization",
+        "grasping",
+        "computer_hardware_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Release clips gently so they do not snap; grip the RAM by its edges, not the gold contacts.",
+      "tags": [
+        "ram",
+        "removal",
+        "motherboard",
+        "memory"
+      ]
+    },
+    {
+      "task_id": "pc_reseat_unseated_ram",
+      "title": "Detect and reseat a partially seated RAM module",
+      "domain": "computer_hardware",
+      "objective": "Observe a motherboard where one RAM stick is tilted and one clip is open, then release the module, re-align it with the DIMM slot, and reseat it fully.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "ram_stick_ddr",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "One RAM stick protrudes slightly from its DIMM slot at a tilt with the right clip open and the left clip closed, while the system is unpowered.",
+      "success_criteria": [
+        "Partially seated RAM stick is identified and reported before manipulation",
+        "RAM module is removed, realigned, and fully reinserted",
+        "Both retaining clips are closed and the module is level",
+        "Post-install inspection confirms no exposed contacts"
+      ],
+      "variations": [
+        "Tilt is toward left or right side",
+        "One or both clips open",
+        "RAM is mismatched in slot position",
+        "Distractor screwdriver lies beside the board"
+      ],
+      "perception_prompts": [
+        "tilted RAM stick",
+        "open DIMM retaining clip",
+        "DIMM slot",
+        "motherboard"
+      ],
+      "verification": "Use a side-view re-observation after reseating to confirm the module is flush and both clips are fully latched.",
+      "skills": [
+        "inspection_diagnosis",
+        "localization",
+        "failure_recovery",
+        "connector_insertion",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Never push a tilted module further in; remove and realign it first to avoid damaging contacts or slot.",
+      "tags": [
+        "ram",
+        "recovery",
+        "reseat",
+        "inspection"
+      ]
+    },
+    {
+      "task_id": "pc_inspect_ram_slot_alignment",
+      "title": "Inspect and report RAM slot occupancy and alignment",
+      "domain": "computer_hardware",
+      "objective": "Without modifying the motherboard, visually inspect all DIMM slots, identify which slot holds a RAM stick, and determine whether it is correctly aligned and latched.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "ram_stick_ddr",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard sits on the bench with one RAM stick installed and a precision screwdriver lying nearby as a scale reference and distractor.",
+      "success_criteria": [
+        "Correct occupied DIMM slot is reported",
+        "Alignment status of the RAM stick and both clip states are reported",
+        "Screwdriver is not moved into or near the DIMM slot"
+      ],
+      "variations": [
+        "RAM seated correctly versus slightly tilted",
+        "Left or right slot occupied",
+        "Lighting/shadow angle varies",
+        "Extra empty DIMM slots visible"
+      ],
+      "perception_prompts": [
+        "RAM stick",
+        "DIMM slot",
+        "retaining clip",
+        "motherboard"
+      ],
+      "verification": "Cross-check by re-observing from above and from the side; record clip positions and visible contact length in the inspection result.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 4,
+      "safety_notes": "Inspection only; do not touch components with the screwdriver or apply power to the board.",
+      "tags": [
+        "inspection",
+        "ram",
+        "motherboard",
+        "alignment"
+      ]
+    },
+    {
+      "task_id": "pc_sort_ram_and_cpu_components",
+      "title": "Sort loose CPU and RAM components into designated tray compartments",
+      "domain": "computer_hardware",
+      "objective": "Identify the CPU processor and RAM stick on the bench, then place each into its matching labeled compartment of the parts tray.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "cpu_processor",
+        "ram_stick_ddr",
+        "parts_tray_small",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "parts_tray_small"
+      ],
+      "initial_state": "A CPU and a RAM stick lie mixed on the bench next to an empty compartmented parts tray and a tray organizer.",
+      "success_criteria": [
+        "CPU processor is placed in the CPU compartment, not the RAM compartment",
+        "RAM stick is placed flat in the RAM compartment without overlapping the CPU",
+        "Both parts remain undamaged and fully inside tray walls"
+      ],
+      "variations": [
+        "Tray compartments on left or right side",
+        "CPU and RAM start stacked or adjacent",
+        "Additional empty compartments present",
+        "Mat orientation rotated"
+      ],
+      "perception_prompts": [
+        "CPU processor",
+        "RAM stick",
+        "parts tray compartments",
+        "tray organizer"
+      ],
+      "verification": "Inspect tray contents from above and confirm each compartment contains exactly its assigned part with no exposed pins contacting other hardware.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "sorting_organizing",
+        "precision_positioning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Handle the CPU by its edges and never touch pins or contact pads with bare fingers or metal tools.",
+      "tags": [
+        "sorting",
+        "cpu",
+        "ram",
+        "organization"
+      ]
+    },
+    {
+      "task_id": "pc_install_cpu_into_socket",
+      "title": "Install a CPU processor into the motherboard socket",
+      "domain": "computer_hardware",
+      "objective": "Pick up the CPU, align its pin-1 triangle and keying notches with the open motherboard socket, lower it flat into the socket, and close the retention latch.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "cpu_processor",
+        "motherboard_atx",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard rests on the bench mat with its CPU socket open and retention arm raised; the CPU lies flat beside it.",
+      "success_criteria": [
+        "CPU sits flat and fully seated in the socket with no corner raised",
+        "Pin-1 triangle aligns with the socket corner marker",
+        "Socket retention lever is lowered and latched",
+        "No force was applied to the CPU while misaligned"
+      ],
+      "variations": [
+        "CPU initially rotated 0, 90, 180 or 270 degrees on mat",
+        "Socket lever raises on left or right side",
+        "Mat has partial occlusion from cable",
+        "Different lighting angle across socket"
+      ],
+      "perception_prompts": [
+        "CPU processor",
+        "CPU socket",
+        "socket corner triangle",
+        "retention lever"
+      ],
+      "verification": "Re-observe the seated CPU from two angles to confirm it is flush, then verify the lever is fully latched and the CPU cannot rock.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "precision_positioning",
+        "mechanical_assembly",
+        "opening_closing"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Never drop or force a CPU; if it does not seat under gravity with light guidance, lift and realign it.",
+      "tags": [
+        "cpu",
+        "socket",
+        "motherboard",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "pc_remove_cpu_from_socket",
+      "title": "Remove a CPU processor from a closed motherboard socket",
+      "domain": "computer_hardware",
+      "objective": "Release and open the CPU socket retention lever, lift the CPU straight out by its edges, and place it safely in a parts tray or on the mat.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "cpu_processor",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A CPU is installed in the motherboard socket with the retention lever latched; an empty parts tray sits beside the board.",
+      "success_criteria": [
+        "Socket retention lever is fully raised and released",
+        "CPU is removed without bending socket pins or CPU contacts",
+        "CPU rests flat in the tray with contacts facing up and protected"
+      ],
+      "variations": [
+        "Socket lever latch side varies",
+        "CPU placed in tray versus mat",
+        "Tray has foam or dividers",
+        "Board positioned near bench edge"
+      ],
+      "perception_prompts": [
+        "installed CPU",
+        "CPU socket lever",
+        "socket latch",
+        "parts tray"
+      ],
+      "verification": "Inspect the empty socket for bent pins and verify the removed CPU is undamaged and properly stored.",
+      "skills": [
+        "opening_closing",
+        "precision_positioning",
+        "computer_hardware_manipulation",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Lift the CPU vertically; avoid dragging it across socket pins and keep the socket covered when not in use.",
+      "tags": [
+        "cpu",
+        "removal",
+        "socket",
+        "motherboard"
+      ]
+    },
+    {
+      "task_id": "pc_align_cpu_orientation_notch",
+      "title": "Orient a CPU correctly before socket insertion",
+      "domain": "computer_hardware",
+      "objective": "Inspect the CPU keying notches and motherboard socket orientation markers, rotate the CPU to the matching orientation on the mat, and present it correctly aligned over the socket without closing the latch.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "cpu_processor",
+        "motherboard_atx"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A CPU lies rotated relative to the open motherboard socket; the retention arm is raised and the socket is empty.",
+      "success_criteria": [
+        "CPU is rotated so pin-1 marker matches socket corner marker",
+        "Keying notches align with socket keys before lowering",
+        "CPU is not forced or dropped into a mismatched orientation",
+        "Orientation decision is stated explicitly"
+      ],
+      "variations": [
+        "Initial CPU rotation differs among 90, 180 and 270 degrees",
+        "Socket marker partially occluded by lever",
+        "Board placed portrait or landscape",
+        "Ambient light direction varies"
+      ],
+      "perception_prompts": [
+        "CPU pin-1 triangle",
+        "CPU keying notch",
+        "CPU socket keys",
+        "socket orientation marker"
+      ],
+      "verification": "Re-observe alignment from above before insertion and confirm notch/key correspondence; verify no damage from failed attempts.",
+      "skills": [
+        "object_identification",
+        "segmentation_depth",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 6,
+      "safety_notes": "Do not attempt to insert until keying features visibly match; stop if the CPU rocks on the socket.",
+      "tags": [
+        "cpu",
+        "orientation",
+        "alignment",
+        "socket"
+      ]
+    },
+    {
+      "task_id": "pc_close_cpu_socket_latch",
+      "title": "Close and verify the CPU socket retention latch",
+      "domain": "computer_hardware",
+      "objective": "With a CPU seated in the motherboard socket, lower the retention lever and tuck it under its retaining tab, then verify the CPU is secured.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "cpu_processor",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A CPU sits flat in the open motherboard socket and the retention lever is raised vertically.",
+      "success_criteria": [
+        "Retention lever is rotated fully down and captured under its retaining tab",
+        "CPU remains flat and centered while the lever closes",
+        "No tool is used to force the lever past its stop"
+      ],
+      "variations": [
+        "Lever on left or right side of socket",
+        "Lever has light or stiff detent",
+        "CPU contacts visible from side",
+        "Mat has slight slope or clutter"
+      ],
+      "perception_prompts": [
+        "CPU socket retention lever",
+        "lever retaining tab",
+        "seated CPU",
+        "motherboard"
+      ],
+      "verification": "Confirm the lever is flush with the socket frame and the CPU cannot be lifted by gentle visual check from the side.",
+      "skills": [
+        "opening_closing",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 5,
+      "safety_notes": "Close the lever smoothly without excessive force; stop if resistance suggests a crooked CPU.",
+      "tags": [
+        "cpu",
+        "latch",
+        "socket",
+        "closing"
+      ]
+    },
+    {
+      "task_id": "pc_inspect_cpu_pins_and_seating",
+      "title": "Inspect CPU socket pins and report seating condition",
+      "domain": "computer_hardware",
+      "objective": "Examine an open motherboard CPU socket and a nearby CPU, identify bent pins or misalignment, and report findings without powering the board.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "cpu_processor",
+        "tweezers_precision"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard with open socket and a CPU on the mat are placed under the camera; precision tweezers lie nearby for scale.",
+      "success_criteria": [
+        "Inspection correctly detects and locates any bent or displaced socket pin",
+        "CPU pin-1 marker and contact condition are reported",
+        "Tweezers remain unused or are moved only for safe inspection handling",
+        "Report distinguishes damage from normal shadows"
+      ],
+      "variations": [
+        "Socket has zero, one or several bent pins",
+        "CPU placed with contacts up or down",
+        "Lighting creates specular glints on pins",
+        "Tweezers placed left or right"
+      ],
+      "perception_prompts": [
+        "CPU socket pin array",
+        "CPU contact pads",
+        "bent socket pin",
+        "precision tweezers"
+      ],
+      "verification": "Re-observe the suspect socket region from two lighting angles to distinguish bent pins from reflections and record pin grid coordinates.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "occlusion_handling",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 5,
+      "safety_notes": "Do not attempt to straighten pins unless explicitly asked; avoid touching socket contacts with bare hands.",
+      "tags": [
+        "inspection",
+        "cpu",
+        "pins",
+        "diagnosis"
+      ]
+    },
+    {
+      "task_id": "pc_install_gpu_in_pcie_slot",
+      "title": "Install a GPU card into the motherboard PCIe x16 slot",
+      "domain": "computer_hardware",
+      "objective": "Open the PCIe slot retention clip, align the GPU gold fingers with the x16 slot and case bracket, insert the card fully, and secure the bracket screw.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "gpu_card",
+        "motherboard_atx",
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard is mounted in an open computer case with the PCIe x16 slot clip open; the GPU and a bracket screw sit on the bench mat.",
+      "success_criteria": [
+        "GPU gold fingers are fully inserted in the PCIe x16 slot",
+        "PCIe slot retention clip is closed on the card notch",
+        "GPU bracket is secured to the case with a screw",
+        "Card is parallel to the motherboard and not sagging"
+      ],
+      "variations": [
+        "Slot retention clip starts open or closed",
+        "GPU case bracket has one or two screw holes",
+        "Case lies on left or right side",
+        "Screw is loose on mat or in tray"
+      ],
+      "perception_prompts": [
+        "GPU card",
+        "PCIe x16 slot",
+        "PCIe retention clip",
+        "case bracket screw hole"
+      ],
+      "verification": "Re-observe the gold finger insertion line and bracket alignment; confirm clip closed and bracket screw seated.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "precision_positioning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Support the card while inserting; never push on components or cooling fan blades and avoid touching gold fingers.",
+      "tags": [
+        "gpu",
+        "pcie",
+        "installation",
+        "motherboard"
+      ]
+    },
+    {
+      "task_id": "pc_remove_gpu_from_pcie_slot",
+      "title": "Remove a GPU card from a computer case PCIe slot",
+      "domain": "computer_hardware",
+      "objective": "Open the PCIe retention clip, remove the bracket screw, release the bracket, and lift the GPU straight out of the slot while supporting its far end.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "gpu_card",
+        "motherboard_atx",
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A GPU is installed in an open PC case with its bracket screwed in and the PCIe slot clip latched; screwdriver lies on the mat.",
+      "success_criteria": [
+        "Case bracket screw is removed and stored safely",
+        "PCIe retention clip is open and GPU is released without bending the card",
+        "GPU is lifted clear of the slot and placed on an anti-static mat",
+        "No motherboard or slot damage is visible"
+      ],
+      "variations": [
+        "Bracket secured by one or two screws",
+        "Clip hidden under GPU shroud edge",
+        "GPU power cable attached or detached",
+        "Case orientation varies"
+      ],
+      "perception_prompts": [
+        "installed GPU card",
+        "PCIe retention clip",
+        "GPU bracket screw",
+        "screwdriver"
+      ],
+      "verification": "Inspect the empty PCIe slot and the GPU gold fingers for damage; confirm all removed screws are accounted for.",
+      "skills": [
+        "tool_manipulation",
+        "opening_closing",
+        "computer_hardware_manipulation",
+        "localization",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Support the GPU weight; do not pry against the motherboard and remove any attached power cable first.",
+      "tags": [
+        "gpu",
+        "pcie",
+        "removal",
+        "case"
+      ]
+    },
+    {
+      "task_id": "pc_connect_gpu_pcie_power",
+      "title": "Connect a PCIe power cable to a GPU power header",
+      "domain": "computer_hardware",
+      "objective": "Route the PCIe power cable from the PSU area to the GPU auxiliary power connectors, align the latch side correctly, and insert it until the clip clicks.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "gpu_card",
+        "pcie_power_cable",
+        "psu_atx",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A GPU is mounted in an open case, the PSU sits in its bay, and a PCIe power cable is coiled nearby with the GPU power header exposed.",
+      "success_criteria": [
+        "PCIe power connector is fully inserted with latch engaged",
+        "Connector orientation matches header keying and no pins are exposed",
+        "Cable routes without sharp bends or contact with fan blades",
+        "Both ends of cable are secured between PSU and GPU"
+      ],
+      "variations": [
+        "6-pin or 8-pin GPU header",
+        "Cable starts coiled or partially routed",
+        "PSU shroud blocks part of cable path",
+        "Case lying on either side"
+      ],
+      "perception_prompts": [
+        "GPU power header",
+        "PCIe power connector",
+        "PSU modular socket",
+        "cable latch"
+      ],
+      "verification": "Re-observe the connector gap and latch clip, then verify the cable path does not touch the GPU fans.",
+      "skills": [
+        "cable_routing",
+        "connector_insertion",
+        "localization",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Power must be off and unplugged; never force a keyed connector backwards and keep fingers clear of fan blades.",
+      "tags": [
+        "gpu",
+        "pcie-power",
+        "cable",
+        "psu"
+      ]
+    },
+    {
+      "task_id": "pc_disconnect_gpu_pcie_power",
+      "title": "Disconnect PCIe power connectors from a GPU",
+      "domain": "computer_hardware",
+      "objective": "Press the latch on the GPU PCIe power connector, withdraw it without rocking, and route the cable clear of the graphics card.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "gpu_card",
+        "pcie_power_cable",
+        "psu_atx",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An installed GPU has its PCIe power connector latched; the PSU is unplugged and the cable loops through the case.",
+      "success_criteria": [
+        "Connector latch is released before pulling",
+        "PCIe connector is separated cleanly with no bent pins",
+        "Cable is moved clear of the GPU and fan area",
+        "GPU header is inspected and free of debris"
+      ],
+      "variations": [
+        "Latch on top or underside of connector",
+        "Single or daisy-chained connector",
+        "Cable clipped to case frame",
+        "Tight clearance near cooler"
+      ],
+      "perception_prompts": [
+        "GPU PCIe power connector",
+        "connector latch",
+        "PCIe power cable",
+        "GPU power header"
+      ],
+      "verification": "Inspect connector and header pins for bending, and confirm the cable is fully clear of the fan shroud.",
+      "skills": [
+        "localization",
+        "electrical_manipulation",
+        "connector_insertion",
+        "collision_avoidance"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Press the latch fully before pulling; never yank the cable by its wires.",
+      "tags": [
+        "gpu",
+        "cable",
+        "disconnect",
+        "pcie-power"
+      ]
+    },
+    {
+      "task_id": "pc_verify_gpu_seating_after_install",
+      "title": "Re-observe and verify GPU installation after insertion",
+      "domain": "computer_hardware",
+      "objective": "Inspect an installed GPU in an open case to confirm full slot insertion, closed retention clip, secured bracket, and connected auxiliary power.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "gpu_card",
+        "motherboard_atx",
+        "computer_case_open",
+        "pcie_power_cable",
+        "m2_ssd_stick"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A GPU has just been installed in an open case; a loose M.2 SSD lies as a distractor on the bench mat.",
+      "success_criteria": [
+        "Report states slot insertion depth and whether clip is closed",
+        "Bracket screw presence and GPU levelness are verified",
+        "GPU auxiliary power connection status is checked",
+        "Any unconnected cable or loose part in the workspace is flagged"
+      ],
+      "variations": [
+        "GPU slightly sagging or level",
+        "Bracket screw missing or installed",
+        "Power cable connected, loose, or missing",
+        "M.2 distractor on mat or in tray"
+      ],
+      "perception_prompts": [
+        "GPU gold finger insertion line",
+        "PCIe retention clip",
+        "GPU bracket screw",
+        "GPU auxiliary power connector"
+      ],
+      "verification": "Use close-up side and rear views of the slot, bracket and power header and record each check as pass or fail with evidence.",
+      "skills": [
+        "inspection_diagnosis",
+        "reobservation_verification",
+        "object_identification",
+        "localization"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 6,
+      "safety_notes": "Visual inspection only; do not power on the system until all checks pass.",
+      "tags": [
+        "gpu",
+        "verification",
+        "inspection",
+        "pcie"
+      ]
+    },
+    {
+      "task_id": "pc_install_ssd_2_5_in_case",
+      "title": "Mount a 2.5-inch SSD in the PC case drive bay",
+      "domain": "computer_hardware",
+      "objective": "Place the 2.5-inch SSD into the open case drive bracket with its SATA connectors facing the cable routing side, align the mounting holes, and fasten it with M3 screws.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "ssd_2_5",
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case sits on the bench with an empty 2.5-inch drive bracket; the SSD and two M3 screws lie on the mat.",
+      "success_criteria": [
+        "SSD sits flat in the drive bay with connector end oriented toward cable openings",
+        "At least two mounting screws are installed snug without stripping",
+        "SSD does not move when lightly checked",
+        "Screws are not dropped inside the case"
+      ],
+      "variations": [
+        "Horizontal or vertical mounting bracket",
+        "Two or four screw holes aligned or offset",
+        "SSD label faces up or down",
+        "Case side access limited by mat position"
+      ],
+      "perception_prompts": [
+        "2.5-inch SSD",
+        "drive bay mounting holes",
+        "M3 screw",
+        "SATA connector end"
+      ],
+      "verification": "Re-observe the mounting holes to confirm screw alignment, then check SSD rigidity and screw head seating.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "precision_positioning",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not overtighten screws into the SSD casing; keep loose screws away from the motherboard.",
+      "tags": [
+        "ssd",
+        "drive bay",
+        "mounting",
+        "screws"
+      ]
+    },
+    {
+      "task_id": "pc_remove_ssd_2_5_from_case",
+      "title": "Remove a mounted 2.5-inch SSD from the PC case",
+      "domain": "computer_hardware",
+      "objective": "Remove the mounting screws holding a 2.5-inch SSD in an open case bracket, lift the drive out, and place it on the bench mat.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "ssd_2_5",
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A 2.5-inch SSD is screwed into the open case bracket with two M3 screws and a SATA data cable attached; a screwdriver rests on the mat.",
+      "success_criteria": [
+        "All mounting screws are removed and retained in a tray or on the mat",
+        "SSD is freed from bracket without bending the frame",
+        "SSD rests flat on the mat with connectors undamaged",
+        "Any attached cable is disconnected before lifting drive fully"
+      ],
+      "variations": [
+        "Two or four screws present",
+        "Cable attached or already detached",
+        "Screwdriver magnetic or non-magnetic",
+        "Bracket on case floor or side wall"
+      ],
+      "perception_prompts": [
+        "2.5-inch SSD",
+        "mounting screw",
+        "drive bracket",
+        "SSD SATA connector"
+      ],
+      "verification": "Count removed screws against empty holes and inspect the drive connectors and case bracket for damage.",
+      "skills": [
+        "tool_manipulation",
+        "localization",
+        "computer_hardware_manipulation",
+        "cable_routing",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Support the drive as the last screw is removed so it does not fall onto other components.",
+      "tags": [
+        "ssd",
+        "removal",
+        "screws",
+        "case"
+      ]
+    },
+    {
+      "task_id": "pc_install_hdd_3_5_in_cage",
+      "title": "Install a 3.5-inch hard drive into a case drive cage",
+      "domain": "computer_hardware",
+      "objective": "Slide the 3.5-inch HDD into an open drive cage, align it with the side mounting holes, and secure it with M4 screws.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "hdd_3_5",
+        "computer_case_open",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open PC case with a 3.5-inch drive cage is on the bench; the HDD and M4 screws rest on the mat.",
+      "success_criteria": [
+        "HDD is fully inserted into the cage and sits on its rails",
+        "At least two M4 screws secure the drive on opposite sides",
+        "Connectors face the open cable side of the case",
+        "Drive is stable and not pinched against the cage"
+      ],
+      "variations": [
+        "Cage has tool-less rails or screw mounting",
+        "Screws on left, right or both sides",
+        "HDD label orientation varies",
+        "Cases in mid-tower or bench-frame layout"
+      ],
+      "perception_prompts": [
+        "3.5-inch HDD",
+        "drive cage rails",
+        "M4 screw hole",
+        "SATA and power connector end"
+      ],
+      "verification": "Check the drive is flush in the cage and screws are seated; inspect for any loose screws inside the case.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "tool_manipulation",
+        "mechanical_assembly",
+        "precision_positioning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Do not drop the heavier HDD; avoid touching exposed circuit board on its underside.",
+      "tags": [
+        "hdd",
+        "drive cage",
+        "installation",
+        "screws"
+      ]
+    },
+    {
+      "task_id": "pc_remove_hdd_3_5_from_cage",
+      "title": "Remove a 3.5-inch HDD from a PC case drive cage",
+      "domain": "computer_hardware",
+      "objective": "Disconnect cables from the mounted HDD, remove the M4 cage screws, and slide the drive out of the case onto the bench mat.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "hdd_3_5",
+        "computer_case_open",
+        "screw_m4",
+        "screwdriver_phillips",
+        "sata_cable_data"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A 3.5-inch HDD is installed in the open case cage with M4 screws and a SATA data cable plugged in; screwdriver is on the mat.",
+      "success_criteria": [
+        "SATA cable is unplugged before the drive leaves the cage",
+        "All cage screws are removed and accounted for",
+        "HDD slides out without binding and rests flat on the mat",
+        "Drive connectors and case cage show no damage"
+      ],
+      "variations": [
+        "One or two screws per side",
+        "Cable routed tight against cage wall",
+        "Case upright versus lying flat",
+        "Screws stuck slightly tight"
+      ],
+      "perception_prompts": [
+        "3.5-inch HDD",
+        "SATA data connector",
+        "M4 cage screw",
+        "drive cage"
+      ],
+      "verification": "Re-observe the empty cage and verify removed screws and drive condition; check no cable remains snagged.",
+      "skills": [
+        "tool_manipulation",
+        "cable_routing",
+        "computer_hardware_manipulation",
+        "localization"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Support the drive weight to avoid sudden drop; unplug power before disconnecting cables.",
+      "tags": [
+        "hdd",
+        "removal",
+        "cage",
+        "cables"
+      ]
+    },
+    {
+      "task_id": "pc_install_m2_ssd_stick",
+      "title": "Install an M.2 SSD stick into a motherboard M.2 slot",
+      "domain": "computer_hardware",
+      "objective": "With the motherboard on the bench, insert the M.2 SSD at the required angle into the M.2 socket, press it flat, and secure the tail with the M.2 standoff screw.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "m2_ssd_stick",
+        "motherboard_atx",
+        "m2_standoff_screw",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard lies on the mat with an empty M.2 slot and standoff; the M.2 SSD and small standoff screw sit in a small tray.",
+      "success_criteria": [
+        "M.2 golden fingers are fully seated in the M.2 socket",
+        "SSD is pressed flat onto the standoff and tail aligned with screw hole",
+        "M.2 standoff screw is installed snug without stripping",
+        "SSD is not bent or skewed"
+      ],
+      "variations": [
+        "M.2 slot keyed for 2280 or shorter stick",
+        "Standoff pre-installed or loose",
+        "Screw held by driver or tweezers",
+        "Motherboard installed in case or on bench"
+      ],
+      "perception_prompts": [
+        "M.2 SSD stick",
+        "M.2 socket",
+        "M.2 standoff mount",
+        "M.2 screw"
+      ],
+      "verification": "Re-observe the socket seam and screw head; confirm SSD lies flat and screw is seated in the standoff.",
+      "skills": [
+        "object_identification",
+        "precision_positioning",
+        "connector_insertion",
+        "tool_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Handle the M.2 screw carefully so it does not fall; avoid touching M.2 contacts and never overtorque.",
+      "tags": [
+        "m2",
+        "ssd",
+        "motherboard",
+        "installation"
+      ]
+    },
+    {
+      "task_id": "pc_remove_m2_ssd_stick",
+      "title": "Remove an M.2 SSD stick from a motherboard",
+      "domain": "computer_hardware",
+      "objective": "Loosen and remove the M.2 tail screw, let the SSD spring up at an angle, and pull it straight out of the M.2 socket.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "m2_ssd_stick",
+        "motherboard_atx",
+        "m2_standoff_screw",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An M.2 SSD is installed flat on the motherboard with its tail screw in place; a precision screwdriver is on the mat.",
+      "success_criteria": [
+        "M.2 tail screw is removed and kept safe",
+        "SSD is withdrawn from socket without side bending",
+        "SSD and socket contacts are undamaged",
+        "Empty M.2 socket and standoff are visible and clear"
+      ],
+      "variations": [
+        "Screw head Phillips or tiny slotted",
+        "SSD under a partial shroud or open bench",
+        "Screw thread slightly tight",
+        "Standoff fixed or loose"
+      ],
+      "perception_prompts": [
+        "M.2 SSD stick",
+        "M.2 tail screw",
+        "M.2 socket",
+        "standoff"
+      ],
+      "verification": "Inspect the socket edge and screw threads after removal, and verify the SSD is stored in a tray or antistatic bag location.",
+      "skills": [
+        "tool_manipulation",
+        "precision_positioning",
+        "computer_hardware_manipulation",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Use correct driver size to avoid cam-out; do not pry with the SSD and keep tiny screws out of reach of loose cables.",
+      "tags": [
+        "m2",
+        "ssd",
+        "removal",
+        "motherboard"
+      ]
+    },
+    {
+      "task_id": "pc_install_m2_standoff_screw",
+      "title": "Install an M.2 standoff screw with a precision screwdriver",
+      "domain": "computer_hardware",
+      "objective": "Pick up the tiny M.2 standoff screw, place it into the standoff hole over the M.2 SSD tail, and tighten it with the precision screwdriver without dropping or stripping it.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "m2_ssd_stick",
+        "m2_standoff_screw",
+        "motherboard_atx",
+        "precision_screwdriver",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An M.2 SSD rests flat in its motherboard socket; the tiny standoff screw sits in a parts tray and a precision screwdriver is beside the board.",
+      "success_criteria": [
+        "Screw is correctly started into the standoff threads by hand or driver",
+        "Screw is snug and holds the M.2 SSD tail flat",
+        "No cross-threading or stripped head is visible",
+        "Parts tray is not tipped and remaining hardware is stable"
+      ],
+      "variations": [
+        "Screw starts in tray or on mat",
+        "Standoff height varies",
+        "Driver magnetic or non-magnetic",
+        "Board flat or mounted vertically in case"
+      ],
+      "perception_prompts": [
+        "M.2 standoff screw",
+        "standoff hole",
+        "M.2 SSD tail",
+        "precision screwdriver tip"
+      ],
+      "verification": "Re-observe the screw head and SSD tail to confirm the screw is centered and seated, and check the tray for dropped hardware.",
+      "skills": [
+        "precision_positioning",
+        "tool_manipulation",
+        "localization",
+        "mechanical_assembly"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 10,
+      "safety_notes": "Work slowly with tweezers or the driver so the tiny screw does not fall into the motherboard; stop if it cross-threads.",
+      "tags": [
+        "m2",
+        "screw",
+        "precision",
+        "motherboard"
+      ]
+    },
+    {
+      "task_id": "pc_connect_sata_data_to_ssd",
+      "title": "Connect a SATA data cable to a 2.5-inch SSD",
+      "domain": "computer_hardware",
+      "objective": "Pick up the SATA data cable, identify the L-shaped data connector, orient it to the SSD data port, and insert it fully; route the other end toward the motherboard.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "sata_cable_data",
+        "ssd_2_5",
+        "computer_case_open",
+        "motherboard_atx"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A 2.5-inch SSD is mounted in an open case with its SATA ports exposed; a SATA data cable lies coiled on the mat.",
+      "success_criteria": [
+        "SATA data connector is fully inserted into the SSD data port with latch engaged",
+        "Connector orientation matches the L-key and no pins are exposed",
+        "Cable is routed without sharp kinks or tension on the connector",
+        "Opposite end is positioned to reach a motherboard SATA port"
+      ],
+      "variations": [
+        "SSD mounted horizontal or vertical",
+        "Cable coiled or straight",
+        "SATA ports facing left or right",
+        "Cable crosses other wiring"
+      ],
+      "perception_prompts": [
+        "SATA data connector",
+        "SSD SATA data port",
+        "SATA cable L-key",
+        "motherboard SATA port"
+      ],
+      "verification": "Re-observe the connector seam and tug lightly on the plug body; verify the cable route clears fans and case edges.",
+      "skills": [
+        "cable_routing",
+        "connector_insertion",
+        "object_identification",
+        "collision_avoidance"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not force a SATA plug upside down; keep the cable away from sharp sheet-metal edges.",
+      "tags": [
+        "sata",
+        "cable",
+        "ssd",
+        "connection"
+      ]
+    },
+    {
+      "task_id": "pc_connect_sata_power_to_hdd",
+      "title": "Connect a SATA power cable to a 3.5-inch HDD",
+      "domain": "computer_hardware",
+      "objective": "Identify the wider SATA power connector from the PSU cable bundle, align it with the HDD power port, and push it in until seated.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "sata_power_cable",
+        "hdd_3_5",
+        "psu_atx",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A 3.5-inch HDD sits in the case cage; a multi-connector SATA power cable hangs from the PSU bay nearby.",
+      "success_criteria": [
+        "Correct wide SATA power connector is selected and fully inserted into HDD power port",
+        "Connector sits straight with no visible gap or exposed pins",
+        "Cable strain is relieved by routing through a case tie point",
+        "No adjacent SATA data port is forced or damaged"
+      ],
+      "variations": [
+        "Cable has multiple connectors along a daisy chain",
+        "PSU mounted top or bottom",
+        "HDD cage vertical or flat",
+        "Connector oriented label-up or label-down"
+      ],
+      "perception_prompts": [
+        "SATA power connector",
+        "HDD power port",
+        "SATA data port",
+        "PSU cable bundle"
+      ],
+      "verification": "Inspect the connector seating gap and verify the correct port by counting wider power versus narrower data pins.",
+      "skills": [
+        "object_identification",
+        "connector_insertion",
+        "cable_routing",
+        "localization"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Never plug a SATA power connector into a data port with force; verify PSU is unplugged from mains.",
+      "tags": [
+        "sata-power",
+        "hdd",
+        "cable",
+        "psu"
+      ]
+    },
+    {
+      "task_id": "pc_disconnect_sata_cables_from_drives",
+      "title": "Disconnect SATA data and power cables from an installed drive",
+      "domain": "computer_hardware",
+      "objective": "Press the retaining latches on both SATA data and SATA power plugs on an installed 2.5-inch SSD and remove each cable without damaging the connectors.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "ssd_2_5",
+        "sata_cable_data",
+        "sata_power_cable",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A mounted SSD in an open case has both a narrow SATA data cable and a wider SATA power cable connected with latches; cables are routed into the case.",
+      "success_criteria": [
+        "Both SATA data and power connectors are removed intact",
+        "Latches are depressed before pulling rather than tearing the ports",
+        "Cables are pulled free of the drive bay without snagging",
+        "Drive and cable connectors are inspected for bent pins"
+      ],
+      "variations": [
+        "Latches on top or outer sides",
+        "Cables zip-tied close to drive",
+        "SSD mounted facing inward or outward",
+        "Power daisy chain has another connector attached"
+      ],
+      "perception_prompts": [
+        "SATA data connector latch",
+        "SATA power connector latch",
+        "SSD SATA ports",
+        "cable routing"
+      ],
+      "verification": "Re-observe both ports and plugs for damage and confirm the cables are fully separated from the drive.",
+      "skills": [
+        "cable_routing",
+        "electrical_manipulation",
+        "localization",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Do not pull on cable wires; press each latch firmly and keep fingers clear of sharp case edges.",
+      "tags": [
+        "sata",
+        "disconnect",
+        "ssd",
+        "cables"
+      ]
+    },
+    {
+      "task_id": "pc_insert_sd_card_into_laptop",
+      "title": "Insert an SD card into a closed laptop card reader slot",
+      "domain": "computer_hardware",
+      "objective": "Identify the SD card slot on the edge of a closed laptop, orient the SD card contacts correctly, and push it into the slot until it latches.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "closed_laptop",
+        "sd_card",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A closed laptop rests on the bench mat with its side ports facing the camera; an SD card lies on the mat label-up.",
+      "success_criteria": [
+        "SD card is inserted into the correct SD slot and latches flush or slightly proud",
+        "Card orientation matches slot keying and contacts are not exposed",
+        "No card corners are chipped and laptop edge is undamaged",
+        "Card can be recognized as seated by its latch feel/report"
+      ],
+      "variations": [
+        "Laptop rotated so slot faces left or right",
+        "SD card starts face-up or face-down",
+        "Slot has a spring latch or friction fit",
+        "MicroSD adapter versus full SD size"
+      ],
+      "perception_prompts": [
+        "SD card",
+        "laptop SD card slot",
+        "card orientation notch",
+        "laptop side ports"
+      ],
+      "verification": "Visually verify the card is fully inserted past the slot lip and re-observe the edge profile to confirm latch engagement.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "precision_positioning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Do not force a card backward; stop if it will not enter past the slot lip.",
+      "tags": [
+        "sd-card",
+        "laptop",
+        "insertion",
+        "connector"
+      ]
+    },
+    {
+      "task_id": "pc_insert_usb_flash_drive_into_laptop",
+      "title": "Insert a USB flash drive into a laptop USB port",
+      "domain": "computer_hardware",
+      "objective": "Locate a free USB-A port on a closed laptop, orient the USB flash drive by its connector shape/logo, and insert it fully.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "closed_laptop",
+        "usb_flash_drive",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A closed laptop sits on the bench mat with multiple edge ports visible; a USB flash drive lies on the mat beside it.",
+      "success_criteria": [
+        "USB flash drive is fully seated in a USB-A port, not a video or charging port",
+        "Orientation is correct without forcing the connector",
+        "Port and drive connector show no damage",
+        "Drive body does not obstruct the bench or adjacent ports"
+      ],
+      "variations": [
+        "Ports on left or right edge",
+        "Both USB-A and USB-C ports present",
+        "Drive starts upside down",
+        "Laptop rotated 90 or 180 degrees"
+      ],
+      "perception_prompts": [
+        "USB flash drive connector",
+        "laptop USB-A port",
+        "adjacent USB-C port",
+        "laptop edge"
+      ],
+      "verification": "Re-observe the connector gap and confirm the drive is fully inserted and not in a non-USB port.",
+      "skills": [
+        "localization",
+        "connector_insertion",
+        "object_identification",
+        "precision_positioning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 5,
+      "safety_notes": "Check port shape before inserting; never force a USB plug into a display or power connector.",
+      "tags": [
+        "usb",
+        "flash-drive",
+        "laptop",
+        "connector"
+      ]
+    },
+    {
+      "task_id": "pc_install_pcie_nic_card",
+      "title": "Install a PCIe network interface card in a free PCIe slot",
+      "domain": "computer_hardware",
+      "objective": "Select a free PCIe x1/x4 slot, remove or open its case bracket cover, insert the PCIe NIC card fully, and secure its bracket.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcie_nic_card",
+        "motherboard_atx",
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open PC case holds an ATX motherboard with one free PCIe slot and bracket opening; a PCIe NIC card and M3 screw lie on the mat.",
+      "success_criteria": [
+        "NIC gold fingers fully seated in the chosen PCIe slot",
+        "Slot retention clip closed and card bracket aligned with case opening",
+        "Bracket secured with a screw",
+        "Card sits parallel and does not contact adjacent slots or cables"
+      ],
+      "variations": [
+        "Slot x1 or x4 position varies",
+        "Low-profile versus full-height bracket",
+        "Case bracket screw hole aligned or offset",
+        "Adjacent GPU blocks part of access"
+      ],
+      "perception_prompts": [
+        "PCIe NIC card",
+        "PCIe slot",
+        "case bracket opening",
+        "retention clip"
+      ],
+      "verification": "Re-observe the gold finger seam and bracket screw; verify card is level and no adjacent slot is disturbed.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "precision_positioning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Handle by bracket and PCB edges; avoid touching gold fingers and do not force a keyed card into the wrong slot key.",
+      "tags": [
+        "pcie",
+        "nic",
+        "installation",
+        "network"
+      ]
+    },
+    {
+      "task_id": "pc_remove_pcie_nic_card",
+      "title": "Remove a PCIe NIC card from a computer case",
+      "domain": "computer_hardware",
+      "objective": "Remove the NIC bracket screw, open the PCIe retention clip, and pull the NIC straight out of its slot.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcie_nic_card",
+        "motherboard_atx",
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A PCIe NIC card is installed in an open case with its bracket screw and slot clip engaged; screwdriver lies on the mat.",
+      "success_criteria": [
+        "Bracket screw is removed and accounted for",
+        "Retention clip is opened before card extraction",
+        "NIC card is pulled straight and removed without bending gold fingers",
+        "Card is placed safely on the mat with bracket clear of other parts"
+      ],
+      "variations": [
+        "Bracket screw tight or loose",
+        "Card in x1 or x4 slot",
+        "Adjacent cables partially obscure clip",
+        "Case oriented upright or flat"
+      ],
+      "perception_prompts": [
+        "installed PCIe NIC card",
+        "bracket screw",
+        "PCIe retention clip",
+        "PCIe slot"
+      ],
+      "verification": "Inspect the empty slot, removed card contacts and screws; confirm no screw remains loose in the case.",
+      "skills": [
+        "tool_manipulation",
+        "opening_closing",
+        "computer_hardware_manipulation",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Keep the card level while pulling and do not pry with metal tools against the motherboard.",
+      "tags": [
+        "pcie",
+        "nic",
+        "removal",
+        "case"
+      ]
+    },
+    {
+      "task_id": "pc_install_pcie_generic_card",
+      "title": "Install a generic PCIe expansion card into a motherboard slot",
+      "domain": "computer_hardware",
+      "objective": "Identify the correct free PCIe slot for a generic PCIe card, insert it fully, and fix the bracket to the case frame.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcie_card_generic",
+        "motherboard_atx",
+        "computer_case_open",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case contains a motherboard with open PCIe slot; a generic PCIe expansion card and M4 bracket screw lie on the bench.",
+      "success_criteria": [
+        "Generic PCIe card is inserted fully in a compatible slot",
+        "Card bracket is fastened to the case with the M4 screw",
+        "Retention clip engages the card notch",
+        "No adjacent components or cables are trapped under the card"
+      ],
+      "variations": [
+        "Card length covers adjacent slot or not",
+        "Single-slot or dual-slot bracket",
+        "Screw loose on mat or in tray",
+        "Case on left or right side"
+      ],
+      "perception_prompts": [
+        "generic PCIe card",
+        "PCIe slot key",
+        "bracket tab",
+        "case expansion slot cover"
+      ],
+      "verification": "Re-observe the card seating line and bracket screw; confirm the card is not skewed against the case frame.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "mechanical_assembly",
+        "tool_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Insert with even pressure; never bend the card or force it past the bracket opening.",
+      "tags": [
+        "pcie",
+        "expansion-card",
+        "installation",
+        "case"
+      ]
+    },
+    {
+      "task_id": "pc_remove_pcie_generic_card",
+      "title": "Remove a generic PCIe expansion card from an open case",
+      "domain": "computer_hardware",
+      "objective": "Unscrew and remove the bracket fastener, release the PCIe slot clip, and withdraw the generic PCIe card from the case.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcie_card_generic",
+        "motherboard_atx",
+        "computer_case_open",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A generic PCIe card is mounted in an open case; the slot clip and bracket screw are installed.",
+      "success_criteria": [
+        "Bracket screw is removed cleanly and stored in the tray",
+        "Slot clip is opened and card is released without flexing",
+        "Card is withdrawn and placed on the mat without touching gold fingers",
+        "Empty slot and case bracket are left clean and undamaged"
+      ],
+      "variations": [
+        "Card in any compatible PCIe slot",
+        "Screw head recessed or accessible",
+        "Nearby cable crosses bracket",
+        "Case open panel removed or attached"
+      ],
+      "perception_prompts": [
+        "generic PCIe card",
+        "bracket screw",
+        "PCIe slot clip",
+        "case expansion bracket"
+      ],
+      "verification": "Verify the card contacts and slot are straight, and confirm no removed screw is left in the case.",
+      "skills": [
+        "tool_manipulation",
+        "opening_closing",
+        "localization",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Do not pry the card sideways; release the clip and pull evenly to protect slot contacts.",
+      "tags": [
+        "pcie",
+        "removal",
+        "expansion-card",
+        "case"
+      ]
+    },
+    {
+      "task_id": "pc_identify_wrong_pcie_card_slot",
+      "title": "Identify a PCIe card installed incorrectly or in the wrong slot",
+      "domain": "computer_hardware",
+      "objective": "Inspect an open case with a PCIe card installed and determine whether the card is in a compatible slot, fully seated, and correctly secured, without removing it.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "pcie_nic_card",
+        "gpu_card",
+        "motherboard_atx",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case contains a motherboard with a GPU in the x16 slot and a PCIe NIC card that appears slightly raised in a slot with an open clip.",
+      "success_criteria": [
+        "Inspection correctly identifies the misseated or incompatible PCIe card and its slot",
+        "Observations of clip state, bracket screw and card levelness are reported",
+        "GPU is not disturbed during inspection",
+        "Recommendation distinguishes reseating from moving to another slot"
+      ],
+      "variations": [
+        "NIC slightly raised versus bracket screw missing",
+        "Card in slot too short for edge connector",
+        "Both cards seated correctly as control case",
+        "Cables partially obscure the lower slot"
+      ],
+      "perception_prompts": [
+        "PCIe card gold fingers",
+        "PCIe slot keying",
+        "retention clip state",
+        "bracket screw"
+      ],
+      "verification": "Re-observe the suspect slot from a low side angle to see the gold finger gap, and record clip and screw states.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "occlusion_handling",
+        "reobservation_verification",
+        "localization"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 6,
+      "safety_notes": "Inspection only; do not wiggle cards in a powered or fragile board without following the repair plan.",
+      "tags": [
+        "pcie",
+        "inspection",
+        "diagnosis",
+        "slot"
+      ]
+    },
+    {
+      "task_id": "pc_install_psu_atx_in_case",
+      "title": "Install an ATX power supply into the PC case PSU bay",
+      "domain": "computer_hardware",
+      "objective": "Orient the ATX PSU so its fan and cables face the correct case openings, slide it into the PSU bay, and fasten it with M4 screws from the rear panel.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "psu_atx",
+        "computer_case_open",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case with an empty bottom PSU bay sits on the bench; the ATX PSU and four M4 screws are on the mat.",
+      "success_criteria": [
+        "PSU sits flush against the case rear panel with fan opening unobstructed",
+        "PSU modular cable side faces the interior cable channel",
+        "At least two rear-panel M4 screws secure the PSU",
+        "No PSU cables are pinched under or behind the unit"
+      ],
+      "variations": [
+        "Bottom or top PSU mount",
+        "Fan-up or fan-down orientation",
+        "Modular or fixed cables on PSU side",
+        "Case on side or upright"
+      ],
+      "perception_prompts": [
+        "ATX PSU",
+        "PSU bay",
+        "rear panel screw holes",
+        "PSU fan grille"
+      ],
+      "verification": "Check PSU flushness against the rear panel and screw alignment; verify cables exit freely and fan grille is clear.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "mechanical_assembly",
+        "tool_manipulation",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Support the PSU weight with two hands; do not insert fingers into the fan opening and keep unit unplugged.",
+      "tags": [
+        "psu",
+        "installation",
+        "case",
+        "screws"
+      ]
+    },
+    {
+      "task_id": "pc_remove_psu_atx_from_case",
+      "title": "Remove an ATX power supply from a PC case",
+      "domain": "computer_hardware",
+      "objective": "Disconnect all attached PSU cables, remove the rear-panel mounting screws, and slide the PSU out of its bay while supporting it.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "psu_atx",
+        "computer_case_open",
+        "screw_m4",
+        "screwdriver_phillips",
+        "sata_power_cable"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An ATX PSU is mounted in the open case with rear screws installed and a SATA power cable routed to a drive.",
+      "success_criteria": [
+        "All PSU cable connectors are disconnected or confirmed disconnected before removal",
+        "All rear-panel screws are removed and retained",
+        "PSU slides out without binding on cables and is placed safely on the mat",
+        "Case bay is clear and no cables remain trapped"
+      ],
+      "variations": [
+        "PSU top or bottom mounted",
+        "Cable harness routed behind tray or in open bay",
+        "Four or two screws accessible",
+        "Some modular cables already detached"
+      ],
+      "perception_prompts": [
+        "ATX PSU",
+        "rear panel mounting screws",
+        "PSU bay opening",
+        "SATA power cable connector"
+      ],
+      "verification": "Re-observe the empty bay and count screws; verify no cable remains snagged and PSU is stable on the bench.",
+      "skills": [
+        "tool_manipulation",
+        "cable_routing",
+        "computer_hardware_manipulation",
+        "localization",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Disconnect mains and wait for PSU discharge before handling; support PSU as the last screw is removed.",
+      "tags": [
+        "psu",
+        "removal",
+        "case",
+        "cables"
+      ]
+    },
+    {
+      "task_id": "pc_connect_psu_iec_power_cable",
+      "title": "Connect an IEC power cord to the ATX PSU",
+      "domain": "computer_hardware",
+      "objective": "Orient the IEC C13 power cord to the PSU C14 inlet, push it fully into the socket, and route the cord clear of moving fans and bench edges.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "psu_atx",
+        "power_cable_iec",
+        "power_plug_iec_c13",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An ATX PSU sits on the bench with its IEC inlet accessible; an IEC power cord and separate C13 plug lie nearby as distractors.",
+      "success_criteria": [
+        "Correct IEC C13 cord end is inserted fully into the PSU C14 inlet",
+        "Connector has no visible gap and is not forced backward",
+        "Cord is routed away from the PSU fan and bench edge",
+        "Wrong plug/cord remains untouched or rejected with reason"
+      ],
+      "variations": [
+        "PSU inlet facing left or right",
+        "Cord coiled or straight",
+        "C13 plug and cord mixed on mat",
+        "Line voltage switch position varies visually"
+      ],
+      "perception_prompts": [
+        "PSU IEC C14 inlet",
+        "IEC C13 power cord",
+        "PSU fan grille",
+        "power plug IEC C13"
+      ],
+      "verification": "Re-observe the inlet seam and confirm the connector is fully seated; check the cord is not pinched or near fan blades.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Keep the cord unplugged from the wall while connecting; never insert fingers into the PSU fan and check voltage selector before power.",
+      "tags": [
+        "psu",
+        "iec",
+        "power-cable",
+        "connection"
+      ]
+    },
+    {
+      "task_id": "pc_route_pcie_power_cable_under_shroud",
+      "title": "Route a PCIe power cable through the narrow gap under the PSU shroud",
+      "domain": "computer_hardware",
+      "objective": "Pass the PCIe power cable connector through the narrow opening under the case PSU shroud toward the GPU, keeping it clear of sharp edges and fan zones.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "computer_case_open",
+        "pcie_power_cable",
+        "psu_atx",
+        "gpu_card"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open PC case has a PSU shroud with a narrow cable pass-through slot; the PCIe power cable lies partly inside the case and the GPU sits above.",
+      "success_criteria": [
+        "Cable is threaded through the shroud opening without insulation damage",
+        "Connector end reaches the GPU bay with slack for insertion",
+        "Cable does not cross fan blades or sharp sheet-metal edges",
+        "PSU-side end remains connected or accessible for final connection"
+      ],
+      "variations": [
+        "Shroud opening is narrow slot or grommet and partially occluded",
+        "Cable starts on the PSU side or GPU side",
+        "GPU already installed or absent",
+        "Case orientation tilted slightly toward camera"
+      ],
+      "perception_prompts": [
+        "PSU shroud opening",
+        "PCIe power cable connector",
+        "cable grommet",
+        "GPU bay"
+      ],
+      "verification": "Re-observe both entry and exit of the route to confirm cable passage and check for abrasion or tension near the shroud lip.",
+      "skills": [
+        "cable_routing",
+        "narrow_space_manipulation",
+        "collision_avoidance",
+        "occlusion_handling",
+        "localization"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Keep the cable away from hot or sharp edges; do not force a connector through a gap smaller than its housing.",
+      "tags": [
+        "cable-routing",
+        "shroud",
+        "narrow-space",
+        "pcie-power"
+      ]
+    },
+    {
+      "task_id": "pc_route_sata_data_behind_tray",
+      "title": "Route a SATA data cable behind the motherboard tray",
+      "domain": "computer_hardware",
+      "objective": "Feed the SATA data cable through the cable cutout behind the motherboard tray and bring its connector to the drive bay with adequate slack and no crossing over sharp edges.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "computer_case_open",
+        "sata_cable_data",
+        "ssd_2_5",
+        "motherboard_atx"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case shows a motherboard-mounted tray with a narrow cable cutout; a SATA data cable and unmounted SSD sit beside the case.",
+      "success_criteria": [
+        "SATA data cable passes through the motherboard tray cutout without kinking",
+        "Cable ends are accessible at the drive bay and motherboard SATA side",
+        "Cable is not pinched between motherboard and tray",
+        "No connector latches are damaged during routing"
+      ],
+      "variations": [
+        "Cutout on upper or lower tray edge",
+        "Cable routed before or after motherboard installation",
+        "Cable has straight or right-angle connectors",
+        "SSD in cage or loose on mat"
+      ],
+      "perception_prompts": [
+        "motherboard tray cutout",
+        "SATA data connector",
+        "SATA cable",
+        "drive bay"
+      ],
+      "verification": "Check both sides of the tray cutout visually to confirm the cable is not pinched, then verify connector reach at both endpoints.",
+      "skills": [
+        "cable_routing",
+        "narrow_space_manipulation",
+        "collision_avoidance",
+        "localization"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not force connectors through tight cutouts; avoid scraping cable jacket on stamped metal edges.",
+      "tags": [
+        "sata",
+        "cable-routing",
+        "tray",
+        "narrow-space"
+      ]
+    },
+    {
+      "task_id": "pc_connect_front_panel_usb_header",
+      "title": "Connect a front-panel USB cable to the motherboard USB header",
+      "domain": "computer_hardware",
+      "objective": "Locate the internal USB header on the motherboard, align the front-panel USB cable connector key, and push it onto the header pins without bending them.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "computer_case_open",
+        "usb_cable_usbc",
+        "usb_cable_ab"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard is mounted in an open case with an internal USB header exposed near the board edge; a front-panel USB cable lies inside the case and a distractor USB cable sits on the mat.",
+      "success_criteria": [
+        "Correct internal USB connector is identified and aligned with header key",
+        "Connector is fully seated over all header pins with no bent pins",
+        "Cable routes from front panel without pulling on the header",
+        "Wrong external USB cable is not forced onto the header"
+      ],
+      "variations": [
+        "Header near board bottom or side edge",
+        "Connector has 9-pin or USB-C internal keying",
+        "Cables routed behind tray or loose",
+        "Case cables partially cover header"
+      ],
+      "perception_prompts": [
+        "motherboard USB header",
+        "front-panel USB connector",
+        "USB header key pin",
+        "USB cable connector"
+      ],
+      "verification": "Re-observe the header from a side angle to confirm the connector is flush and all pins are covered; check cable slack.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "cable_routing",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Never force an external USB plug into a pin header; power off before connecting and avoid bending header pins.",
+      "tags": [
+        "usb",
+        "header",
+        "motherboard",
+        "front-panel"
+      ]
+    },
+    {
+      "task_id": "pc_connect_usb_ab_to_switch",
+      "title": "Connect a USB-A to USB-B cable between a laptop and network switch console/management port",
+      "domain": "computer_hardware",
+      "objective": "Plug the USB-A end of a USB A-B cable into a closed laptop and the USB-B end into the matching port on an 8-port network switch.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_cable_ab",
+        "network_switch_8port",
+        "closed_laptop",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A closed laptop and an 8-port network switch sit side by side on the bench with a coiled USB A-B cable between them.",
+      "success_criteria": [
+        "USB-A end is fully inserted into a laptop USB-A port",
+        "USB-B end is fully inserted into the switch USB-B port",
+        "Both connectors are correctly oriented and unforced",
+        "Cable lies flat without excessive tension on either connector"
+      ],
+      "variations": [
+        "Devices left/right swapped",
+        "Cable coiled or already partly uncoiled",
+        "Laptop has USB-C and USB-A ports adjacent",
+        "Switch port faces front or rear"
+      ],
+      "perception_prompts": [
+        "USB-A connector",
+        "USB-B connector",
+        "laptop USB port",
+        "network switch USB management port"
+      ],
+      "verification": "Re-observe both connector gaps and confirm neither plug is in a wrong port; check cable slack at both ends.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Inspect port shapes before inserting; do not force USB-B into an Ethernet or console jack.",
+      "tags": [
+        "usb",
+        "cable",
+        "switch",
+        "laptop"
+      ]
+    },
+    {
+      "task_id": "pc_connect_usb_c_hub_to_laptop",
+      "title": "Connect a USB-C hub to a laptop with a USB-C cable",
+      "domain": "computer_hardware",
+      "objective": "Orient and insert a USB-C cable into a closed laptop USB-C port, then connect the other end to a 4-port USB hub; verify both ends are seated.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_cable_usbc",
+        "usb_hub_4port",
+        "ext_classic_laptop",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A classic laptop and a 4-port USB hub rest on the mat; a USB-C cable lies coiled between them.",
+      "success_criteria": [
+        "USB-C plugs are fully inserted at both laptop and hub ports",
+        "Cable ends match USB-C receptacles on both devices",
+        "Hub sits stable and cable is not strained",
+        "Correct USB-C ports were chosen among adjacent ports"
+      ],
+      "variations": [
+        "Laptop has multiple USB-C ports plus USB-A",
+        "Hub port on edge or end",
+        "Cable has straight or angled connector",
+        "Devices placed closer or farther apart"
+      ],
+      "perception_prompts": [
+        "USB-C cable connector",
+        "laptop USB-C port",
+        "USB hub upstream port",
+        "USB-C receptacle"
+      ],
+      "verification": "Check for visible connector gaps at both devices and confirm the hub has no force pulling on its port.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Do not twist or force USB-C connectors; support the hub so the port is not stressed.",
+      "tags": [
+        "usb-c",
+        "hub",
+        "laptop",
+        "cable"
+      ]
+    },
+    {
+      "task_id": "pc_connect_switch_uplink_to_router",
+      "title": "Connect a network switch uplink port to a router LAN port with Ethernet cable",
+      "domain": "computer_hardware",
+      "objective": "Uncoil an Ethernet patch cable, click one RJ45 end into the router LAN port and the other into a chosen uplink port on the 8-port switch, and verify both latches.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "ethernet_cable_coiled",
+        "network_switch_8port",
+        "router_4port"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An 8-port network switch and a 4-port router sit on the bench with a coiled Ethernet cable between them; ports face the camera.",
+      "success_criteria": [
+        "Both RJ45 connectors are fully seated with release tabs engaged",
+        "Cable connects a switch port to a router LAN port, not WAN unless specified",
+        "Cable is uncoiled without sharp kinks or tension",
+        "Port numbering of used ports is reported"
+      ],
+      "variations": [
+        "Ports facing toward or away from camera",
+        "Cable red, yellow or standard color variant",
+        "Router has WAN port adjacent to LAN ports",
+        "Switch placed left or right of router"
+      ],
+      "perception_prompts": [
+        "RJ45 connector",
+        "switch Ethernet port",
+        "router LAN port",
+        "router WAN port"
+      ],
+      "verification": "Re-observe each RJ45 port to confirm latch engagement and verify used port numbers against the connection plan.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "cable_routing",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Do not force RJ45 plugs into non-Ethernet ports; press release tab before removing cable later.",
+      "tags": [
+        "ethernet",
+        "network",
+        "switch",
+        "router"
+      ]
+    },
+    {
+      "task_id": "pc_connect_console_cable_to_switch",
+      "title": "Connect a console cable between a laptop USB port and a switch console port",
+      "domain": "computer_hardware",
+      "objective": "Insert the USB end of a console cable into a closed laptop and the RJ45 end into the console port of an 8-port network switch, avoiding the Ethernet data ports.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "console_cable_rj45_usb",
+        "network_switch_8port",
+        "closed_laptop",
+        "ethernet_cable_1m"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A laptop and an 8-port network switch sit on the bench with a console cable and a distractor Ethernet cable lying beside them.",
+      "success_criteria": [
+        "USB end of console cable is seated in a laptop USB port",
+        "RJ45 end is inserted into the switch console port, not a data port",
+        "Distractor Ethernet cable remains unused",
+        "Cable is routed without tension and both latches/connectors are fully seated"
+      ],
+      "variations": [
+        "Console port at front or rear of switch",
+        "Cables similar black color",
+        "Laptop ports on left or right",
+        "Port labels small or partially occluded"
+      ],
+      "perception_prompts": [
+        "console cable USB plug",
+        "console RJ45 plug",
+        "switch console port",
+        "switch data ports"
+      ],
+      "verification": "Re-observe the switch port label/position and cable seating at both ends; confirm console port selection in report.",
+      "skills": [
+        "object_identification",
+        "connector_insertion",
+        "cable_routing",
+        "occlusion_handling"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Do not force RJ45 into console port if keyed differently and do not plug console cable into a data port.",
+      "tags": [
+        "console-cable",
+        "switch",
+        "laptop",
+        "connection"
+      ]
+    },
+    {
+      "task_id": "pc_connect_fiber_patch_cable_to_sfp",
+      "title": "Connect an LC fiber patch cable to an SFP switch module",
+      "domain": "computer_hardware",
+      "objective": "Insert an SFP module into a switch SFP cage if needed, remove protective dust caps, align the LC duplex fiber connector, and seat it until latched.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "fiber_patch_cable_lc",
+        "sfp_switch_module",
+        "network_switch_8port",
+        "tweezers_precision"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A network switch with an empty SFP cage, an SFP module, a duplex LC fiber patch cable, and tweezers sit on the bench mat.",
+      "success_criteria": [
+        "SFP module is fully seated in the switch cage and latched",
+        "LC duplex connector is correctly keyed and fully inserted into the SFP port",
+        "Dust caps are removed and stored, not left in ports",
+        "Fiber cable is not bent below a safe radius or strained"
+      ],
+      "variations": [
+        "SFP cage on left or right of switch",
+        "LC connector keyed top or bottom",
+        "Dust caps present or already removed",
+        "Tweezers positioned beside module"
+      ],
+      "perception_prompts": [
+        "LC duplex fiber connector",
+        "SFP module port",
+        "switch SFP cage",
+        "fiber cable dust cap"
+      ],
+      "verification": "Inspect the LC connector seating and latch, verify no dust cap remains in either port, and check fiber bend radius.",
+      "skills": [
+        "object_identification",
+        "precision_positioning",
+        "connector_insertion",
+        "cable_routing",
+        "collision_avoidance"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Never look into fiber ends or touch optical ferrules; handle cable gently and avoid sharp bends.",
+      "tags": [
+        "fiber",
+        "sfp",
+        "switch",
+        "connection"
+      ]
+    },
+    {
+      "task_id": "pc_connect_dac_cable_between_switches",
+      "title": "Connect a DAC cable between two switches",
+      "domain": "computer_hardware",
+      "objective": "Insert both ends of a direct-attach SFP+ DAC cable into matching SFP cages on two network switches (8-port and 16-port), ensuring each module latches.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "dac_cable_sfp",
+        "network_switch_8port",
+        "network_switch_16port"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Two network switches sit side by side on the bench with empty SFP/SFP+ cages and a coiled DAC cable between them.",
+      "success_criteria": [
+        "Both DAC transceiver ends are fully inserted and latched in compatible cages",
+        "Correct port pair is recorded and cable is not twisted",
+        "Cable bend radius is respected and connectors are not forced",
+        "No empty port dust caps or debris remain in cages"
+      ],
+      "variations": [
+        "Switches left/right or stacked",
+        "Cages populated or empty",
+        "DAC cable coiled or straight",
+        "Switch front panels facing different directions"
+      ],
+      "perception_prompts": [
+        "DAC cable transceiver end",
+        "switch SFP+ cage",
+        "latch tab",
+        "network switch port"
+      ],
+      "verification": "Re-observe both transceiver ends for full insertion and latch engagement, and confirm port mapping.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "connector_insertion",
+        "cable_routing"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Handle transceiver latches gently; never force a DAC end into a non-SFP port or kink the cable.",
+      "tags": [
+        "dac",
+        "sfp",
+        "network",
+        "cable"
+      ]
+    },
+    {
+      "task_id": "pc_disconnect_usb_cable_from_hub",
+      "title": "Disconnect a USB cable from a USB hub and laptop",
+      "domain": "computer_hardware",
+      "objective": "Release and remove the USB-C cable plugs from a 4-port USB hub and a laptop without damaging either receptacle, then place the cable neatly aside.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "usb_cable_usbc",
+        "usb_hub_4port",
+        "ext_classic_laptop"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A USB-C cable connects a laptop to a 4-port USB hub on the bench; both plugs are inserted.",
+      "success_criteria": [
+        "Both USB-C plugs are removed cleanly without twisting",
+        "Hub and laptop receptacles are undamaged and clear",
+        "Cable is placed neatly on the mat and not left under devices",
+        "No downstream device was accidentally unplugged"
+      ],
+      "variations": [
+        "Cable endpoints laptop-to-hub in either order",
+        "Hub has devices plugged into downstream ports",
+        "Laptop ports adjacent and tight",
+        "Cable connector angled or straight"
+      ],
+      "perception_prompts": [
+        "USB-C plug",
+        "USB hub upstream port",
+        "laptop USB-C port",
+        "cable connector housing"
+      ],
+      "verification": "Inspect both receptacles for damage and confirm cable is fully disconnected at both ends.",
+      "skills": [
+        "localization",
+        "connector_insertion",
+        "electrical_manipulation",
+        "precision_positioning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Pull straight on the connector housing, not the cable; do not twist the plug in the receptacle.",
+      "tags": [
+        "usb-c",
+        "disconnect",
+        "hub",
+        "laptop"
+      ]
+    },
+    {
+      "task_id": "pc_tighten_m3_ssd_screws",
+      "title": "Tighten M3 mounting screws securing an SSD with a Phillips screwdriver",
+      "domain": "computer_hardware",
+      "objective": "Use a Phillips screwdriver to seat and snug two M3 screws that mount a 2.5-inch SSD to a drive bracket, without stripping the heads or cracking the drive casing.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "ssd_2_5",
+        "screw_m3",
+        "screwdriver_phillips",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A 2.5-inch SSD is aligned in a case bracket with both M3 screws started loosely by hand; a Phillips screwdriver lies on the mat.",
+      "success_criteria": [
+        "Both M3 screws are tightened snug against the bracket/SSD",
+        "Screwdriver tip cam-outs and stripped heads are avoided",
+        "SSD is not cracked or bent and sits flush in bracket",
+        "No screw is left loose or missing"
+      ],
+      "variations": [
+        "Two or four screw positions",
+        "Screws partially threaded or fully loose",
+        "Vertical or horizontal bracket",
+        "Driver slightly too large or correct fit"
+      ],
+      "perception_prompts": [
+        "M3 screw head",
+        "SSD mounting hole",
+        "Phillips screwdriver tip",
+        "drive bracket"
+      ],
+      "verification": "Re-observe both screw heads for strip damage and test drive rigidity with a light visual/contact-free check; confirm screwdriver bit is centered.",
+      "skills": [
+        "tool_manipulation",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not overtorque small M3 screws into plastic or aluminum; stop if driver slips to avoid stripping.",
+      "tags": [
+        "screws",
+        "m3",
+        "ssd",
+        "screwdriver"
+      ]
+    },
+    {
+      "task_id": "pc_install_motherboard_standoffs",
+      "title": "Install hex standoffs into a computer case motherboard tray",
+      "domain": "computer_hardware",
+      "objective": "Thread the required hex standoffs into the case motherboard tray at the ATX mounting positions matching the motherboard hole pattern, using fingers or a hex key.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "computer_case_open",
+        "standoff_hex",
+        "motherboard_atx",
+        "hex_key_set"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open PC case rests on the bench; several hex standoffs and a hex key set lie on the mat beside an unmounted ATX motherboard.",
+      "success_criteria": [
+        "Standoffs are installed at all mounting holes that match the motherboard ATX pattern",
+        "No extra standoff sits under an unpopulated motherboard area",
+        "All standoffs are finger-tight and vertical",
+        "Motherboard placed on the tray lines up with installed standoffs without rocking"
+      ],
+      "variations": [
+        "Number and pattern of populated holes varies by board",
+        "Case tray already has one or two standoffs pre-installed",
+        "Hex standoff threaded or knurled",
+        "Case lying flat or upright"
+      ],
+      "perception_prompts": [
+        "hex standoff",
+        "motherboard tray screw hole",
+        "ATX motherboard hole pattern",
+        "hex key"
+      ],
+      "verification": "Place the motherboard temporarily or compare hole positions to verify every standoff matches a board mounting hole and none is extra.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "precision_positioning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Never install a standoff under a bare motherboard area; ensure standoffs are seated fully so the board sits flat.",
+      "tags": [
+        "standoffs",
+        "case",
+        "motherboard",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "pc_mount_motherboard_in_case",
+      "title": "Mount an ATX motherboard into a computer case with standoffs and screws",
+      "domain": "computer_hardware",
+      "objective": "Align the motherboard over the installed standoffs inside the open case, seat it against the rear I/O shield, and fasten it with M3 screws.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "computer_case_open",
+        "standoff_hex",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case has standoffs pre-installed; an ATX motherboard rests on the bench mat with M3 screws in a tray and a Phillips screwdriver.",
+      "success_criteria": [
+        "Motherboard sits flat on all standoffs and aligns with the rear I/O opening",
+        "At least four M3 screws are installed in matching standoff holes",
+        "No screw is threaded into a hole without a standoff",
+        "Board edges and components are not cracked or trapped"
+      ],
+      "variations": [
+        "Board installed with rear I/O shield present or absent",
+        "Standoff count 6 or 9",
+        "Case horizontal or upright",
+        "Some screws start in tray, some on mat"
+      ],
+      "perception_prompts": [
+        "ATX motherboard",
+        "case standoff",
+        "M3 motherboard screw",
+        "rear I/O opening"
+      ],
+      "verification": "Re-observe board edges, screw heads and I/O alignment; confirm board does not flex and no loose screws remain inside case.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "multi_step_planning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 12,
+      "safety_notes": "Support the board by edges and avoid flexing near CPU socket; never force a screw where no standoff exists.",
+      "tags": [
+        "motherboard",
+        "case",
+        "mounting",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "pc_remove_motherboard_from_case",
+      "title": "Remove a mounted motherboard from a computer case",
+      "domain": "computer_hardware",
+      "objective": "Remove all motherboard mounting screws, disconnect attached headers/cables as needed, and lift the motherboard out by its edges onto the bench mat.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips",
+        "sata_cable_data"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard is mounted in an open case with several M3 screws and at least one SATA cable attached; screwdriver is on the mat.",
+      "success_criteria": [
+        "All motherboard mounting screws are removed and kept in a tray",
+        "Any attached cable is disconnected before lifting the board",
+        "Board is lifted free without bending or scraping on standoffs",
+        "Motherboard rests on the mat without loose screws underneath"
+      ],
+      "variations": [
+        "Six or nine mounting screws",
+        "Cables attached or already detached",
+        "Some screw heads recessed",
+        "Board partially obscured by PSU shroud or cooler"
+      ],
+      "perception_prompts": [
+        "motherboard mounting screw",
+        "case standoff",
+        "SATA connector",
+        "motherboard edge"
+      ],
+      "verification": "Count empty standoffs against removed screws and inspect board underside/edges for damage after removal.",
+      "skills": [
+        "tool_manipulation",
+        "localization",
+        "multi_step_planning",
+        "computer_hardware_manipulation",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 11,
+      "safety_notes": "Lift the board evenly by the edges; never pull by the CPU socket, RAM slots or heatsinks.",
+      "tags": [
+        "motherboard",
+        "removal",
+        "case",
+        "screws"
+      ]
+    },
+    {
+      "task_id": "pc_tighten_motherboard_m3_screw_narrow_gap",
+      "title": "Tighten a motherboard M3 screw in a narrow gap beside a large cooler",
+      "domain": "computer_hardware",
+      "objective": "Reach a Phillips screwdriver into the narrow gap between a large GPU or cooler shroud and the motherboard edge to engage and tighten an M3 mounting screw.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "motherboard_atx",
+        "gpu_card",
+        "screw_m3",
+        "screwdriver_phillips",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard is mounted in an open case with a large GPU installed directly beside a loose M3 motherboard screw near the case edge; screwdriver rests outside.",
+      "success_criteria": [
+        "Screwdriver engages the M3 screw head without slipping onto nearby PCB",
+        "M3 screw is tightened snug and board is secure at that corner",
+        "GPU and nearby components are not bumped or damaged",
+        "Screwdriver is withdrawn cleanly without dropping the screw"
+      ],
+      "variations": [
+        "Gap narrow on left or right side",
+        "Screw located above or below GPU bracket",
+        "Driver shaft long or short",
+        "GPU fan shroud partially occludes view"
+      ],
+      "perception_prompts": [
+        "M3 motherboard screw",
+        "narrow gap beside GPU",
+        "Phillips screwdriver tip",
+        "case frame edge"
+      ],
+      "verification": "Re-observe the screw through a low side view to confirm it is seated, and check the board corner is level.",
+      "skills": [
+        "tool_manipulation",
+        "narrow_space_manipulation",
+        "precision_positioning",
+        "collision_avoidance",
+        "occlusion_handling"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 10,
+      "safety_notes": "Use a driver that fits the screw head; avoid leaning on the GPU and stop if the bit slips near components.",
+      "tags": [
+        "narrow-space",
+        "screwdriver",
+        "motherboard",
+        "screw"
+      ]
+    },
+    {
+      "task_id": "pc_handle_m2_screw_with_tweezers",
+      "title": "Pick and place a tiny M.2 screw using precision tweezers",
+      "domain": "computer_hardware",
+      "objective": "Use precision tweezers to pick up a tiny M.2 standoff screw from a parts tray, orient it over the M.2 standoff, and start it into the threads without dropping it into the case.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "m2_ssd_stick",
+        "m2_standoff_screw",
+        "motherboard_atx",
+        "tweezers_precision",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An M.2 SSD is seated in its socket on the motherboard; a tiny screw lies in a tray compartment and precision tweezers rest beside it.",
+      "success_criteria": [
+        "Tweezers grasp the screw by its head or shank without launching it",
+        "Screw is delivered to the standoff hole and engaged at least one turn",
+        "Screw is not dropped inside the case or onto the motherboard",
+        "Tweezers are released without disturbing the seated SSD"
+      ],
+      "variations": [
+        "Screw inside shallow or deep tray compartment",
+        "Standoff in open bench or recessed case area",
+        "Tweezers straight or curved",
+        "Screw threaded or knurled head"
+      ],
+      "perception_prompts": [
+        "tiny M.2 screw",
+        "tweezers tips",
+        "M.2 standoff hole",
+        "M.2 SSD tail"
+      ],
+      "verification": "Re-observe the standoff and tray to confirm the screw is seated and none dropped; inspect tweezers tips for deformation.",
+      "skills": [
+        "precision_positioning",
+        "tool_manipulation",
+        "localization",
+        "mechanical_assembly",
+        "narrow_space_manipulation"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 10,
+      "safety_notes": "Squeeze tweezers gently so tiny screws do not shoot away; keep loose screws away from fans and vents.",
+      "tags": [
+        "tweezers",
+        "precision",
+        "m2",
+        "screw"
+      ]
+    },
+    {
+      "task_id": "pc_remove_cross_threaded_m3_screw",
+      "title": "Recover from a cross-threaded M3 screw in a drive bracket",
+      "domain": "computer_hardware",
+      "objective": "Detect that an M3 screw in the drive bracket is cross-threaded or tilted, back it out without stripping the head, then re-align and reinstall it straight.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "ssd_2_5",
+        "screw_m3",
+        "screwdriver_phillips",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A 2.5-inch SSD is held loosely in a case bracket by one tilted, partially engaged M3 screw; the screwdriver is beside the case.",
+      "success_criteria": [
+        "Cross-threaded screw condition is recognized before applying more torque",
+        "Screw is backed out and inspected without stripping the head",
+        "Screw is restarted straight into the aligned hole and tightened",
+        "Bracket and SSD threads are undamaged and SSD is secure"
+      ],
+      "variations": [
+        "Screw tilted clockwise or counterclockwise",
+        "Screw head partially stripped or intact",
+        "Bracket threaded hole or nut behind flange",
+        "One of two mounting positions affected"
+      ],
+      "perception_prompts": [
+        "tilted M3 screw",
+        "drive bracket threaded hole",
+        "Phillips screwdriver tip",
+        "SSD mounting flange"
+      ],
+      "verification": "Re-observe the screw axis relative to the bracket before tightening, then verify the SSD is flush and screw head undamaged.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "tool_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Do not force a cross-threaded screw; back it out gently and stop if the head begins to strip.",
+      "tags": [
+        "recovery",
+        "cross-thread",
+        "m3",
+        "screw"
+      ]
+    },
+    {
+      "task_id": "pc_recover_dropped_screw_under_case",
+      "title": "Retrieve a dropped screw from inside a computer case",
+      "domain": "computer_hardware",
+      "objective": "Locate a screw that fell into the bottom of an open PC case near the PSU shroud, retrieve it with tweezers or a magnetic driver, and place it in a parts tray.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "computer_case_open",
+        "screw_m3",
+        "tweezers_precision",
+        "parts_tray_small",
+        "psu_atx"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case contains a PSU shroud and a small M3 screw lying in a narrow recess on the case floor; tweezers and a tray are on the bench.",
+      "success_criteria": [
+        "Dropped screw is located and reported before retrieval",
+        "Screw is retrieved without loosening other fasteners or moving the PSU",
+        "Screw is placed in the parts tray and counted",
+        "Case floor is inspected to confirm no second loose screw remains"
+      ],
+      "variations": [
+        "Screw under PSU shroud edge or beside drive cage",
+        "Tweezers straight or curved",
+        "Screw magnetic or non-magnetic",
+        "Case angled toward or away from camera"
+      ],
+      "perception_prompts": [
+        "dropped M3 screw",
+        "case floor recess",
+        "tweezers tips",
+        "PSU shroud edge"
+      ],
+      "verification": "Re-scan the case interior after retrieval to ensure no other loose hardware remains; verify tray contains the screw.",
+      "skills": [
+        "localization",
+        "narrow_space_manipulation",
+        "tool_manipulation",
+        "failure_recovery",
+        "occlusion_handling"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Avoid reaching near sharp sheet-metal edges and never shake the case to move the screw.",
+      "tags": [
+        "recovery",
+        "dropped-screw",
+        "narrow-space",
+        "tweezers"
+      ]
+    },
+    {
+      "task_id": "pc_open_case_side_panel",
+      "title": "Open and remove the side panel of a computer case",
+      "domain": "computer_hardware",
+      "objective": "Release the rear retention screws or latch of a computer case side panel, slide the panel off, and lay it safely beside the case.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A computer case sits on the bench mat with its side panel installed; two rear thumbscrews are accessible and a Phillips screwdriver lies nearby.",
+      "success_criteria": [
+        "All panel retention screws are removed and retained",
+        "Panel slides off its rails without bending or dropping",
+        "Panel is laid flat on the mat clear of the work area",
+        "Case interior is accessible with no panel tabs damaged"
+      ],
+      "variations": [
+        "Thumb screws or Phillips screws",
+        "Panel slides backward or lifts off",
+        "Case upright or lying on its side",
+        "Panel has glass or solid metal side"
+      ],
+      "perception_prompts": [
+        "case side panel",
+        "rear panel thumbscrew",
+        "panel slide rail",
+        "case frame"
+      ],
+      "verification": "Inspect panel tabs and case frame for bending after removal; confirm all fasteners are in the tray.",
+      "skills": [
+        "opening_closing",
+        "localization",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Support the panel with both hands so it does not drop; lay tempered glass panels down gently on a soft mat.",
+      "tags": [
+        "case",
+        "panel",
+        "opening",
+        "screws"
+      ]
+    },
+    {
+      "task_id": "pc_close_case_side_panel",
+      "title": "Close and secure a computer case side panel",
+      "domain": "computer_hardware",
+      "objective": "Align the side panel tabs with the case frame rails, slide it closed, and install the rear retention screws without pinching any internal cables.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "computer_case_open",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case with internal cables near the panel edge sits on the bench; the side panel lies on the mat and screws are in a tray.",
+      "success_criteria": [
+        "Panel tabs are fully engaged in the case frame and panel sits flush",
+        "No internal cable is pinched or trapped under the panel edge",
+        "All rear retention screws are installed snug",
+        "Case seams are even and panel does not rattle or lift"
+      ],
+      "variations": [
+        "Cable harness tucked or hanging near panel edge",
+        "Panel slides toward front or rear",
+        "Thumb screws or Phillips screws",
+        "Case lying or upright"
+      ],
+      "perception_prompts": [
+        "case side panel",
+        "case frame rail",
+        "panel tab",
+        "retention screw"
+      ],
+      "verification": "Re-observe the panel seam around all edges and confirm no cable is visible in the gap; verify screw heads seated.",
+      "skills": [
+        "opening_closing",
+        "collision_avoidance",
+        "mechanical_assembly",
+        "tool_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Check for protruding cables before sliding the panel to avoid cutting insulation; do not force a misaligned panel.",
+      "tags": [
+        "case",
+        "panel",
+        "closing",
+        "cables"
+      ]
+    },
+    {
+      "task_id": "pc_position_open_case_on_bench_mat",
+      "title": "Position an open computer case safely on the electronics bench mat",
+      "domain": "computer_hardware",
+      "objective": "Lift and orient an open computer case on its side on the bench mat with the open side up, clearance on all sides, and no cables or small parts underneath.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "computer_case_open",
+        "electronics_bench_mat",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open computer case stands upright on the bench next to an electronics mat; a small parts tray sits nearby.",
+      "success_criteria": [
+        "Case rests stably on its side with open interior facing upward",
+        "Case sits fully inside the bench mat footprint with edges not overhanging",
+        "No loose parts or cables are trapped under the case",
+        "Parts tray remains upright and accessible outside the case footprint"
+      ],
+      "variations": [
+        "Case rotated open-side left or right",
+        "Mat aligned portrait or landscape",
+        "Tray placed at different corner",
+        "Case has feet or flat bottom edge"
+      ],
+      "perception_prompts": [
+        "computer case",
+        "bench mat boundaries",
+        "open case interior",
+        "parts tray"
+      ],
+      "verification": "Check case stability from two sides, verify mat clearance and confirm no small parts are under the case.",
+      "skills": [
+        "localization",
+        "collision_avoidance",
+        "computer_hardware_manipulation",
+        "multi_step_planning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 5,
+      "safety_notes": "Lift the case with two hands and bend at the knees; never drag the case across the mat or over loose parts.",
+      "tags": [
+        "case",
+        "positioning",
+        "bench",
+        "workspace"
+      ]
+    },
+    {
+      "task_id": "pc_inspect_case_interior_for_missing_parts",
+      "title": "Inspect an open case for missing screws, standoffs and disconnected cables",
+      "domain": "computer_hardware",
+      "objective": "Survey the interior of an open, unpowered PC case and report any missing motherboard screws, empty standoff holes, disconnected power/data connectors, or loose hardware.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "computer_case_open",
+        "motherboard_atx",
+        "gpu_card",
+        "sata_cable_data",
+        "psu_atx"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case contains a partially assembled motherboard, GPU and PSU with one SATA cable hanging loose and a missing board screw near a corner.",
+      "success_criteria": [
+        "All missing or loose fasteners are identified with locations",
+        "Unconnected cable endpoints and their intended destinations are reported",
+        "No loose hardware is left inside the case after inspection",
+        "Report distinguishes normal empty holes from required open mounting points"
+      ],
+      "variations": [
+        "Missing screw at top or bottom board corner",
+        "Loose SATA or power cable",
+        "Standoff missing under board or extra standoff present",
+        "Interior lighting and cable occlusion vary"
+      ],
+      "perception_prompts": [
+        "motherboard mounting screw holes",
+        "loose SATA cable connector",
+        "case standoffs",
+        "GPU power header"
+      ],
+      "verification": "Cross-check inspection from multiple camera viewpoints and against the motherboard/component layout; re-observe suspect regions closely.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "occlusion_handling",
+        "reobservation_verification",
+        "localization"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 8,
+      "safety_notes": "Power must be off and unplugged; do not poke inside the case with fingers near sharp edges or fans.",
+      "tags": [
+        "inspection",
+        "case",
+        "diagnosis",
+        "cables"
+      ]
+    },
+    {
+      "task_id": "pc_sort_fasteners_into_tray",
+      "title": "Sort mixed PC fasteners into a compartmented tray",
+      "domain": "computer_hardware",
+      "objective": "Identify M3 screws, M4 screws and M2 standoff screws from a mixed pile on the bench and sort each type into its labeled tray compartment.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "screw_m3",
+        "screw_m4",
+        "m2_standoff_screw",
+        "parts_tray_small",
+        "tweezers_precision"
+      ],
+      "fixtures": [
+        "parts_tray_small"
+      ],
+      "initial_state": "A mixed pile of M3 screws, M4 screws and tiny M2 standoff screws sits on the bench beside an empty compartmented parts tray and tweezers.",
+      "success_criteria": [
+        "Each compartment contains only one fastener type",
+        "All three fastener types are represented and counted",
+        "No fastener remains on the bench outside the tray",
+        "Tiny M2 screws are handled with tweezers or carefully without loss"
+      ],
+      "variations": [
+        "Pile mixed or partly sorted",
+        "Tray compartments labeled or blank",
+        "Different counts per fastener type",
+        "Tweezers placed left or right of pile"
+      ],
+      "perception_prompts": [
+        "M3 screw",
+        "M4 screw",
+        "M2 standoff screw",
+        "tray compartments"
+      ],
+      "verification": "Re-observe tray compartments from above and count each fastener type against the starting pile; confirm no stray screws remain.",
+      "skills": [
+        "object_identification",
+        "segmentation_depth",
+        "grasping",
+        "sorting_organizing",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Tiny screws can roll or launch; use tweezers and keep the tray walls between compartments to prevent mixing.",
+      "tags": [
+        "sorting",
+        "fasteners",
+        "screws",
+        "tray"
+      ]
+    },
+    {
+      "task_id": "pc_sort_cables_into_storage_bins",
+      "title": "Sort SATA, USB and power cables into storage bins",
+      "domain": "computer_hardware",
+      "objective": "Identify loose SATA data, SATA power and USB cables on the bench and coil/place each type into its matching storage bin.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "sata_cable_data",
+        "sata_power_cable",
+        "usb_cable_ab",
+        "storage_bin_small",
+        "storage_bin_red"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Three cable types lie tangled on the bench beside two storage bins; labels on bins are partially visible.",
+      "success_criteria": [
+        "Each cable type is placed in the correct bin without crossing types",
+        "Cables are coiled or folded so bin lids/edges are not obstructed",
+        "No connector is damaged or left hanging outside bin",
+        "All three cables are accounted for"
+      ],
+      "variations": [
+        "Cables tangled or separated",
+        "Bins labeled with text or symbols",
+        "Cables different colors or all black",
+        "Bins placed side by side or apart"
+      ],
+      "perception_prompts": [
+        "SATA data cable connector",
+        "SATA power cable connector",
+        "USB-A connector",
+        "storage bin labels"
+      ],
+      "verification": "Inspect bin contents and count cables against the starting set; check connectors for bent pins or damaged housings.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "sorting_organizing",
+        "deformable_manipulation",
+        "localization"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Do not yank tangled cables; untangle gently and avoid bending connector housings.",
+      "tags": [
+        "sorting",
+        "cables",
+        "storage",
+        "organization"
+      ]
+    },
+    {
+      "task_id": "pc_organize_build_components_on_mat",
+      "title": "Lay out PC build components on an electronics bench mat",
+      "domain": "computer_hardware",
+      "objective": "Arrange a motherboard, CPU, RAM stick, GPU and PSU in separate, non-overlapping zones on the bench mat in a logical assembly layout for inspection.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "cpu_processor",
+        "ram_stick_ddr",
+        "gpu_card",
+        "psu_atx",
+        "electronics_bench_mat"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "PC components are clustered together on the bench mat; the task is to separate and orient them into a clean build layout.",
+      "success_criteria": [
+        "All five components are placed separately within the mat boundaries",
+        "No component overlaps or rests on another",
+        "Motherboard is flat with CPU socket and RAM slots accessible",
+        "GPU and PSU are positioned with clearance and stable support"
+      ],
+      "variations": [
+        "Mat large or small relative to component count",
+        "Motherboard placed portrait or landscape",
+        "Components start clustered or stacked",
+        "Parts tray and screwdriver present as distractors"
+      ],
+      "perception_prompts": [
+        "motherboard",
+        "CPU processor",
+        "RAM stick",
+        "ATX PSU"
+      ],
+      "verification": "Inspect the mat from above to confirm all items are present, separated, stable and accessible for the next build step.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "sorting_organizing",
+        "collision_avoidance",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Handle components by edges, place heavy PSU and GPU flat, and never stack boards or cards on top of each other.",
+      "tags": [
+        "organization",
+        "layout",
+        "components",
+        "bench"
+      ]
+    },
+    {
+      "task_id": "pc_pack_removed_components_for_storage",
+      "title": "Pack removed PC components into a storage box with protective placement",
+      "domain": "computer_hardware",
+      "objective": "Gather removed components, including a 2.5-inch SSD, RAM stick, screws and a cable, and place them into a shipping box or storage container with small parts contained.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "ssd_2_5",
+        "ram_stick_ddr",
+        "screw_m3",
+        "parts_tray_small",
+        "shipping_box_small"
+      ],
+      "fixtures": [
+        "parts_tray_small"
+      ],
+      "initial_state": "Removed PC parts lie on the packing bench; a small shipping box and a small parts tray are open nearby.",
+      "success_criteria": [
+        "SSD and RAM stick are placed inside the box without resting on loose screws",
+        "Small screws are contained in the parts tray or sealed bag inside the box",
+        "Box contents are fully inside and do not exceed the rim",
+        "All listed components are accounted for in the packed set"
+      ],
+      "variations": [
+        "Box upright or flat",
+        "Parts tray present or screws loose",
+        "Filler material or no filler",
+        "Box located left or right of components"
+      ],
+      "perception_prompts": [
+        "2.5-inch SSD",
+        "RAM stick",
+        "M3 screws",
+        "shipping box interior"
+      ],
+      "verification": "Inspect packed contents from above and count components against the list; confirm small parts cannot escape between box and tray.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "sorting_organizing",
+        "precision_positioning",
+        "multi_step_planning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Do not stack heavy items on bare RAM contacts; keep screws contained so they cannot scratch components.",
+      "tags": [
+        "packing",
+        "storage",
+        "components",
+        "organization"
+      ]
+    },
+    {
+      "task_id": "pc_inventory_check_missing_component",
+      "title": "Check a PC build kit inventory and identify missing or extra components",
+      "domain": "computer_hardware",
+      "objective": "Compare the components present on the bench against a required build list (motherboard, CPU, RAM, SSD, GPU, PSU, Phillips screwdriver) and report missing or extra items.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "motherboard_atx",
+        "cpu_processor",
+        "ram_stick_ddr",
+        "ssd_2_5",
+        "gpu_card",
+        "psu_atx",
+        "screwdriver_phillips",
+        "sd_card"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A nearly complete set of PC build components sits on the bench with one listed component absent and an unrelated SD card present.",
+      "success_criteria": [
+        "Each required item is identified as present or missing with evidence",
+        "The missing required component is named correctly",
+        "The extra unrelated item is flagged as not part of the kit",
+        "Inventory report does not invent unseen items"
+      ],
+      "variations": [
+        "Different required item missing each episode",
+        "SD card or other distractor placed among components",
+        "Some items partially occluded by others",
+        "Component layout reordered on mat"
+      ],
+      "perception_prompts": [
+        "motherboard",
+        "CPU processor",
+        "RAM stick",
+        "GPU card"
+      ],
+      "verification": "Re-scan the bench after the first count to ensure no small item was hidden behind a larger component; verify counts against the list.",
+      "skills": [
+        "object_identification",
+        "segmentation_depth",
+        "inspection_diagnosis",
+        "occlusion_handling",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Inspection task; do not move components unnecessarily and never touch CPU pins when checking inventory.",
+      "tags": [
+        "inventory",
+        "inspection",
+        "components",
+        "diagnosis"
+      ]
+    },
+    {
+      "task_id": "pc_verify_all_case_cables_connected",
+      "title": "Verify all internal case cables are connected correctly",
+      "domain": "computer_hardware",
+      "objective": "Inspect an assembled open case and verify SATA data, SATA power, PCIe power and front-panel USB connections, using a multimeter only for safe unpowered continuity checks if needed.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "computer_case_open",
+        "motherboard_atx",
+        "ssd_2_5",
+        "sata_cable_data",
+        "sata_power_cable",
+        "pcie_power_cable",
+        "gpu_card",
+        "psu_atx"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "An open case contains a mounted motherboard, SSD, GPU and PSU with several cables routed; one cable is incorrectly seated or misrouted.",
+      "success_criteria": [
+        "Each checked cable is traced from source to destination and reported pass/fail",
+        "At least one deliberate fault (loose connector or wrong port) is identified",
+        "Multimeter is used only on unpowered continuity or not at all",
+        "Final report lists exact cable endpoints and any corrective action"
+      ],
+      "variations": [
+        "Fault is loose SATA data, loose power, or swapped connector",
+        "Cables routed behind tray or in open view",
+        "Case oriented flat or upright",
+        "Multimeter present on bench or not"
+      ],
+      "perception_prompts": [
+        "SATA data connector",
+        "SATA power connector",
+        "PCIe power connector",
+        "front-panel USB header"
+      ],
+      "verification": "Re-observe each suspect connector from a close side view and confirm continuity check only on unpowered hardware; record fault location.",
+      "skills": [
+        "inspection_diagnosis",
+        "cable_routing",
+        "reobservation_verification",
+        "electrical_manipulation",
+        "occlusion_handling"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Never probe powered circuits with a multimeter; verify PSU is unplugged and case is unpowered before continuity checks.",
+      "tags": [
+        "verification",
+        "cables",
+        "case",
+        "diagnosis"
+      ]
+    },
+    {
+      "task_id": "pc_inspect_m2_ssd_seated_under_shroud",
+      "title": "Inspect an M.2 SSD seated beneath a partially covering shroud",
+      "domain": "computer_hardware",
+      "objective": "Look beneath a motherboard M.2 heat spreader or shroud to determine whether the M.2 SSD is fully inserted and its tail screw is installed, without disturbing surrounding components.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "motherboard_atx",
+        "m2_ssd_stick",
+        "m2_standoff_screw",
+        "gpu_card",
+        "computer_case_open"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A motherboard in an open case has a GPU and shroud partially covering the M.2 slot area; the SSD tail region is visible only through a narrow gap.",
+      "success_criteria": [
+        "Inspection correctly determines M.2 socket insertion status despite occlusion",
+        "Presence or absence of the M.2 tail screw is reported",
+        "GPU and shroud are not removed or disturbed for inspection",
+        "Any bend in the SSD or misaligned standoff is noted"
+      ],
+      "variations": [
+        "SSD fully seated with screw, tilted without screw, or missing screw",
+        "Gap visible from above or low side",
+        "GPU bracket blocks left or right side",
+        "Shroud edge casts shadow over slot"
+      ],
+      "perception_prompts": [
+        "M.2 SSD stick",
+        "M.2 standoff screw",
+        "GPU underside",
+        "M.2 slot under shroud"
+      ],
+      "verification": "Use multiple oblique viewpoints to see under the shroud and record what is visible versus occluded; flag unverifiable details honestly.",
+      "skills": [
+        "inspection_diagnosis",
+        "occlusion_handling",
+        "narrow_space_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 7,
+      "safety_notes": "Inspection only; do not pull on the GPU or shroud and keep fingers clear of fan blades and sharp edges.",
+      "tags": [
+        "m2",
+        "inspection",
+        "occlusion",
+        "narrow-space"
+      ]
+    },
+    {
+      "task_id": "pc_reobserve_after_gpu_reinstall",
+      "title": "Re-observe and verify the build after reinstalling a GPU",
+      "domain": "computer_hardware",
+      "objective": "After a GPU has been reinserted into an open case, re-observe slot seating, retention clip, bracket screw, PCIe power connection and nearby cable routing, and report whether reassembly is complete.",
+      "environment_template": "computer_case_bench",
+      "required_assets": [
+        "gpu_card",
+        "motherboard_atx",
+        "computer_case_open",
+        "pcie_power_cable",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "A GPU has just been reinstalled in an open case; one bracket screw and the screwdriver lie on the mat, and the PCIe power cable is nearby.",
+      "success_criteria": [
+        "Slot insertion and retention clip state are verified from a side view",
+        "Bracket screw installation and GPU levelness are confirmed",
+        "PCIe power connector seating is checked and reported",
+        "Any remaining loose part or missing fastener is listed before closing case"
+      ],
+      "variations": [
+        "Bracket screw installed or still on mat",
+        "Power cable connected loosely or fully seated",
+        "GPU level or sagging",
+        "Case side panel open or off to side"
+      ],
+      "perception_prompts": [
+        "installed GPU card",
+        "PCIe slot clip",
+        "bracket screw on mat",
+        "GPU power connector"
+      ],
+      "verification": "Re-observe from side and rear viewpoints and cross-check for loose screws or unconnected cables inside the case; report pass/fail per criterion.",
+      "skills": [
+        "reobservation_verification",
+        "inspection_diagnosis",
+        "object_identification",
+        "localization",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not power on until all fasteners are accounted for and no loose metal sits on the motherboard.",
+      "tags": [
+        "gpu",
+        "verification",
+        "reobservation",
+        "assembly"
+      ]
+    }
+  ]
+}

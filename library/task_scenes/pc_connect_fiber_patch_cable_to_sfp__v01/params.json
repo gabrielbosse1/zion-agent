@@ -1,0 +1,341 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_connect_fiber_patch_cable_to_sfp__v01",
+  "task_id": "pc_connect_fiber_patch_cable_to_sfp",
+  "variation_index": 0,
+  "variation_seed": 61148,
+  "task": {
+    "task_id": "pc_connect_fiber_patch_cable_to_sfp",
+    "title": "Connect an LC fiber patch cable to an SFP switch module",
+    "domain": "computer_hardware",
+    "objective": "Insert an SFP module into a switch SFP cage if needed, remove protective dust caps, align the LC duplex fiber connector, and seat it until latched.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "precision_positioning",
+      "connector_insertion",
+      "cable_routing",
+      "collision_avoidance"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A network switch with an empty SFP cage, an SFP module, a duplex LC fiber patch cable, and tweezers sit on the bench mat.",
+    "success_criteria": [
+      "SFP module is fully seated in the switch cage and latched",
+      "LC duplex connector is correctly keyed and fully inserted into the SFP port",
+      "Dust caps are removed and stored, not left in ports",
+      "Fiber cable is not bent below a safe radius or strained"
+    ],
+    "verification": "Inspect the LC connector seating and latch, verify no dust cap remains in either port, and check fiber bend radius.",
+    "perception_prompts": [
+      "LC duplex fiber connector",
+      "SFP module port",
+      "switch SFP cage",
+      "fiber cable dust cap"
+    ],
+    "variations": [
+      "SFP cage on left or right of switch",
+      "LC connector keyed top or bottom",
+      "Dust caps present or already removed",
+      "Tweezers positioned beside module"
+    ],
+    "safety_notes": "Never look into fiber ends or touch optical ferrules; handle cable gently and avoid sharp bends."
+  },
+  "seed": 61148,
+  "base_seed": 60693,
+  "label": "Connect an LC fiber patch cable to an SFP switch module (variation 1)",
+  "focus": "Insert an SFP module into a switch SFP cage if needed, remove protective dust caps, align the LC duplex fiber connector, and seat it until latched. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_connect_fiber_patch_cable_to_sfp__v01",
+    "style": "storage_room",
+    "seed": 61249,
+    "dimensions_m": {
+      "width": 4.15,
+      "depth": 3.4,
+      "height": 2.66
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.225,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.505,
+      "width_m": 1.03,
+      "height_m": 1.1,
+      "sill_m": 0.87
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1754,
+      0.1288,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": -0.1754,
+    "y": 0.1288,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.1754,
+        -0.3512,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "fiber_patch_cable_lc",
+      "role": "connector_or_cable",
+      "local_x": 0.3845,
+      "local_y": -0.0648,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sfp_switch_module",
+      "role": "component",
+      "local_x": -0.1982,
+      "local_y": -0.2235,
+      "yaw_local_deg": 269.31,
+      "dims_m": [
+        0.1635,
+        0.1381,
+        0.0271
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": -0.3982,
+      "local_y": -0.1055,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tweezers_precision",
+      "role": "tool",
+      "local_x": 0.3422,
+      "local_y": -0.2176,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.12,
+        0.02,
+        0.0045
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.0482,
+      "local_y": 0.0798,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1768,
+        0.1587,
+        1.8906
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.77
+      ],
+      "fovy_deg": 53.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.4444,
+        -1.2904,
+        1.2948
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.78
+      ],
+      "fovy_deg": 54.79,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8555,
+        -0.3681,
+        1.123
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.8
+      ],
+      "fovy_deg": 45.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.655,
+        1.28,
+        1.8713
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.675
+      ],
+      "fovy_deg": 70.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1754,
+        -0.8912,
+        1.2076
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.79
+      ],
+      "fovy_deg": 54.01,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 82,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0223,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

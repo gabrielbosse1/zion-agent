@@ -1,0 +1,268 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "press_button_sequence_two_buttons__v01",
+  "task_id": "press_button_sequence_two_buttons",
+  "variation_index": 0,
+  "variation_seed": 63675,
+  "task": {
+    "task_id": "press_button_sequence_two_buttons",
+    "title": "Press two tabletop buttons in sequence",
+    "domain": "electronics",
+    "objective": "Press the flat tactile button then the raised button box (or reverse per variation) in the requested order, verifying each release.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "multi_step_planning",
+      "precision_positioning",
+      "collision_avoidance"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Two button fixtures spaced on the bench mat.",
+    "success_criteria": [
+      "Both buttons actuated in the requested order.",
+      "No overload; fixtures not displaced."
+    ],
+    "verification": "Fresh observations and force traces confirm sequence and healthy limits.",
+    "perception_prompts": [
+      "flat tactile button",
+      "raised push button",
+      "LED ring"
+    ],
+    "variations": [
+      "Order reversed.",
+      "Fixture positions varied."
+    ],
+    "safety_notes": "Simulated button modules only."
+  },
+  "seed": 63675,
+  "base_seed": 63246,
+  "label": "Press two tabletop buttons in sequence (variation 1)",
+  "focus": "Press the flat tactile button then the raised button box (or reverse per variation) in the requested order, verifying each release. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_press_button_sequence_two_buttons__v01",
+    "style": "lab_room",
+    "seed": 63776,
+    "dimensions_m": {
+      "width": 4.84,
+      "depth": 4.61,
+      "height": 3.0
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.658,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.449,
+      "width_m": 1.07,
+      "height_m": 1.1,
+      "sill_m": 0.87
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0487,
+      -0.0847,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": -0.0487,
+    "y": -0.0847,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0487,
+        -0.5397,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [],
+  "fixtures": [
+    {
+      "asset_id": "tactile_button_flat",
+      "role": "fixture",
+      "local_x": -0.4458,
+      "local_y": -0.333,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.0118
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "table_button_box",
+      "role": "fixture",
+      "local_x": -0.539,
+      "local_y": -0.32,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.07,
+        0.066,
+        0.063
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0208,
+        -0.1151,
+        1.9757
+      ],
+      "target": [
+        -0.0487,
+        -0.0847,
+        0.92
+      ],
+      "fovy_deg": 51.42,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.905,
+        -1.3839,
+        1.51
+      ],
+      "target": [
+        -0.0487,
+        -0.0847,
+        0.93
+      ],
+      "fovy_deg": 50.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8288,
+        0.5594,
+        1.3811
+      ],
+      "target": [
+        -0.0487,
+        -0.0847,
+        0.95
+      ],
+      "fovy_deg": 48.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.0,
+        1.885,
+        1.7658
+      ],
+      "target": [
+        -0.0487,
+        -0.0847,
+        0.75
+      ],
+      "fovy_deg": 64.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0487,
+        -1.0797,
+        1.2691
+      ],
+      "target": [
+        -0.0487,
+        -0.0847,
+        0.94
+      ],
+      "fovy_deg": 60.75,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 5200,
+    "placed": 2,
+    "unplaced": []
+  },
+  "force_limits": {
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0382,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 0,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

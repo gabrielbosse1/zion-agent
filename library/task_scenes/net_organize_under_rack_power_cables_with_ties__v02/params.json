@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_organize_under_rack_power_cables_with_ties__v02",
+  "task_id": "net_organize_under_rack_power_cables_with_ties",
+  "variation_index": 1,
+  "variation_seed": 60056,
+  "task": {
+    "task_id": "net_organize_under_rack_power_cables_with_ties",
+    "title": "Bundle under-rack power cables with ties",
+    "domain": "networking",
+    "objective": "Gather three IEC power cables hanging under the rack cabinet, route them along the lower rear rail, and secure the bundle with two cable ties.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "deformable_manipulation",
+      "cable_routing",
+      "grasping",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The PDU is mounted at the bottom of the rack and three IEC cords trail untidily below the cabinet; the tie pack is on the floor-level shelf.",
+    "success_criteria": [
+      "All three cords are routed along the lower rear rail and off the floor.",
+      "Two cable ties secure the bundle without pinching any cord.",
+      "The cords remain plugged into the PDU and no connector is pulled loose."
+    ],
+    "verification": "Check cords are off the floor, ties secure the bundle, and all PDU connectors remain fully seated.",
+    "perception_prompts": [
+      "IEC power cable",
+      "cable tie",
+      "rack rear rail",
+      "PDU"
+    ],
+    "variations": [
+      "Bundle location left or right rail",
+      "Tie count one or two",
+      "One cord initially crossed behind another",
+      "Tie pack placed on shelf or mat"
+    ],
+    "safety_notes": "Do not overtighten ties around power cords or pull plugs out while gathering them."
+  },
+  "seed": 60056,
+  "base_seed": 59361,
+  "label": "Bundle under-rack power cables with ties (variation 2)",
+  "focus": "Gather three IEC power cables hanging under the rack cabinet, route them along the lower rear rail, and secure the bundle with two cable ties. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_organize_under_rack_power_cables_with_ties__v02",
+    "style": "wide_open_room",
+    "seed": 60157,
+    "dimensions_m": {
+      "width": 5.28,
+      "depth": 3.66,
+      "height": 3.19
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": -0.726,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.986,
+      "width_m": 1.42,
+      "height_m": 1.19,
+      "sill_m": 0.93
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1422,
+      -0.0518,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.1422,
+    "y": -0.0518,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.3128,
+        -0.0518,
+        0.66
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.2269,
+      "local_y": 0.0881,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "connector_or_cable",
+      "local_x": -0.1354,
+      "local_y": -0.2317,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "battery_aa",
+      "role": "distractor",
+      "local_x": -0.0355,
+      "local_y": -0.1238,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": 0.2866,
+      "local_y": 0.0112,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pdu_1u_8outlet",
+      "role": "fixture",
+      "local_x": -0.2971,
+      "local_y": 0.0161,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1256,
+        -0.0418,
+        1.9409
+      ],
+      "target": [
+        -0.1422,
+        -0.0518,
+        0.78
+      ],
+      "fovy_deg": 57.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6987,
+        -1.2105,
+        1.3598
+      ],
+      "target": [
+        -0.1422,
+        -0.0518,
+        0.79
+      ],
+      "fovy_deg": 50.69,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8742,
+        0.3378,
+        1.1244
+      ],
+      "target": [
+        -0.1422,
+        -0.0518,
+        0.81
+      ],
+      "fovy_deg": 45.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.22,
+        -1.41,
+        1.8358
+      ],
+      "target": [
+        -0.1422,
+        -0.0518,
+        0.684
+      ],
+      "fovy_deg": 72.78,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1422,
+        -1.4218,
+        1.1886
+      ],
+      "target": [
+        -0.1422,
+        -0.0518,
+        0.8
+      ],
+      "fovy_deg": 58.49,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 11,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0246,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

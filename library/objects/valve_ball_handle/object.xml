@@ -1,0 +1,31 @@
+<mujoco model="object_valve_ball_handle">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_brass" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_brass" texture="tex_metal_brass" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.22" rgba="0.78 0.62 0.24 1" metallic="0.8" roughness="0.34" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_plastic_yellow" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_yellow" texture="tex_plastic_yellow" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.9 0.72 0.08 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+  </asset>
+  <worldbody>
+    <body name="valve_ball_handle" pos="0 0 0">
+      <inertial pos="0 0 0.035" mass="0.32" diaginertia="0.00020277333 0.00048333333 0.00042477333" />
+      <geom type="cylinder" size="0.026 0.035" quat="0.707107 0 0.707107 0" pos="-0.0225 0 0.026" material="mat_metal_brass" name="vis_valve_ball_handle_body_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.008 0.015" pos="-0.0225 0 0.05" material="mat_metal_steel" name="vis_valve_ball_handle_stem_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.045 0.007 0.004" pos="0.0125 0 0.066" material="mat_plastic_yellow" name="vis_valve_ball_handle_handle_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.034 0.005" quat="0.707107 0 0.707107 0" pos="-0.03 0 0.026" material="mat_metal_dark" name="vis_valve_ball_handle_flange_a_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.034 0.005" quat="0.707107 0 0.707107 0" pos="0.03 0 0.026" material="mat_metal_dark" name="vis_valve_ball_handle_flange_b_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.013 0.005" quat="0.707107 0 0.707107 0" pos="-0.036 0 0.026" material="mat_port_dark" name="vis_valve_ball_handle_bore_a_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.013 0.005" quat="0.707107 0 0.707107 0" pos="0.036 0 0.026" material="mat_port_dark" name="vis_valve_ball_handle_bore_b_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.014 0.006" pos="0 0 0.045" material="mat_metal_brass" name="vis_valve_ball_handle_stem_nut_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.013 0.009 0.007" pos="0.078 0 0.066" material="mat_plastic_yellow" name="vis_valve_ball_handle_handle_grip_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.026 0.035" quat="0.707107 0 0.707107 0" pos="-0.0225 0 0.026" material="mat_metal_brass" name="col_valve_ball_handle_0_body" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.106667" />
+      <geom type="cylinder" size="0.008 0.015" pos="-0.0225 0 0.05" material="mat_metal_steel" name="col_valve_ball_handle_1_stem" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.106667" />
+      <geom type="box" size="0.045 0.007 0.004" pos="0.0125 0 0.066" material="mat_plastic_yellow" name="col_valve_ball_handle_2_handle" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.106667" />
+    </body>
+  </worldbody>
+</mujoco>

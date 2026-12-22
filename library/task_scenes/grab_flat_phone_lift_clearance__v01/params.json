@@ -1,0 +1,271 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "grab_flat_phone_lift_clearance__v01",
+  "task_id": "grab_flat_phone_lift_clearance",
+  "variation_index": 0,
+  "variation_seed": 53350,
+  "task": {
+    "task_id": "grab_flat_phone_lift_clearance",
+    "title": "Grab flat phone with edge clearance and hold",
+    "domain": "household",
+    "objective": "Slide/approach the low-profile phone on the ESD mat, grasp its side edge without pressing the screen, and lift vertically.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "grasping",
+      "precision_positioning",
+      "collision_avoidance"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Phone lies flat on ESD mat fixture.",
+    "success_criteria": [
+      "Phone lifted without sliding off mat or screen damage.",
+      "Force telemetry below fragility limit."
+    ],
+    "verification": "Fresh observation + telemetry confirm stable lift and healthy phone.",
+    "perception_prompts": [
+      "flat smartphone",
+      "ESD mat",
+      "phone side edge"
+    ],
+    "variations": [
+      "Phone placed at varied yaw.",
+      "Mat shifted within reach."
+    ],
+    "safety_notes": "Simulated phone; fragile force threshold active."
+  },
+  "seed": 53350,
+  "base_seed": 52960,
+  "label": "Grab flat phone with edge clearance and hold (variation 1)",
+  "focus": "Slide/approach the low-profile phone on the ESD mat, grasp its side edge without pressing the screen, and lift vertically. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_grab_flat_phone_lift_clearance__v01",
+    "style": "lab_room",
+    "seed": 53451,
+    "dimensions_m": {
+      "width": 4.74,
+      "depth": 3.83,
+      "height": 2.84
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 0.523,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.164,
+      "width_m": 1.47,
+      "height_m": 1.0,
+      "sill_m": 0.89
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1566,
+      -0.0796,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.1566,
+    "y": -0.0796,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.1566,
+        -0.5596,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "smartphone_flat",
+      "role": "component",
+      "local_x": -0.1006,
+      "local_y": -0.2037,
+      "yaw_local_deg": 222.35,
+      "dims_m": [
+        0.15,
+        0.0752,
+        0.0113
+      ],
+      "mass_kg_estimate": 0.185,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.5858,
+      "local_y": 0.0286,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1836,
+        -0.1017,
+        1.8135
+      ],
+      "target": [
+        0.1566,
+        -0.0796,
+        0.77
+      ],
+      "fovy_deg": 50.1,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.1077,
+        -1.6181,
+        1.4386
+      ],
+      "target": [
+        0.1566,
+        -0.0796,
+        0.78
+      ],
+      "fovy_deg": 53.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.983,
+        -0.1844,
+        1.1748
+      ],
+      "target": [
+        0.1566,
+        -0.0796,
+        0.8
+      ],
+      "fovy_deg": 46.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.95,
+        1.495,
+        1.9837
+      ],
+      "target": [
+        0.1566,
+        -0.0796,
+        0.675
+      ],
+      "fovy_deg": 68.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1566,
+        -1.0996,
+        1.1743
+      ],
+      "target": [
+        0.1566,
+        -0.0796,
+        0.79
+      ],
+      "fovy_deg": 58.51,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 2,
+    "placed": 2,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.4156,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

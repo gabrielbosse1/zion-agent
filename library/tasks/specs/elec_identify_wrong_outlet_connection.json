@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_identify_wrong_outlet_connection",
+  "title": "Diagnose a plug in the wrong switched outlet and correct it",
+  "domain": "electrical",
+  "objective": "Determine why a device plug in a four-outlet strip has no power, identify the switched-off outlet rather than a faulty plug, move the plug to a live outlet, and verify power.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "power_strip_4outlet",
+    "wall_outlet_duplex",
+    "power_plug_us",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A US plug is fully seated in outlet 4 of a four-outlet strip, but outlet 4 is individually switched off. Outlets 1-3 are live, the main strip switch is on, and the meter shows no voltage at outlet 4.",
+  "success_criteria": [
+    "The fault is correctly identified as the switched-off outlet 4 rather than a loose plug or dead strip.",
+    "Outlet 4 is switched on, and the plug is either moved to a live outlet or reseated after the switch is enabled.",
+    "The meter confirms live power at the final outlet and the plug is fully seated."
+  ],
+  "variations": [
+    "Dead outlet is individually switched 3 or 4",
+    "Main strip switch is on throughout",
+    "Plug is black or grey",
+    "Meter is on AC volts"
+  ],
+  "perception_prompts": [
+    "four-outlet power strip switched outlet",
+    "US plug fully seated in outlet",
+    "strip outlet switches",
+    "multimeter voltage display"
+  ],
+  "verification": "Probe the outlet before and after correction, confirm switch/indicator state, verify plug seating and check the diagnosis names the outlet switch instead of the plug.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "reobservation_verification",
+    "connector_insertion"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Switch off the outlet before moving a plug. Never test for live voltage by touching slots with fingers or an unrated tool; keep the strip dry and unloaded.",
+  "tags": [
+    "diagnosis",
+    "power-strip",
+    "wrong-connection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51147,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

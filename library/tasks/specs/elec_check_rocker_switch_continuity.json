@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_check_rocker_switch_continuity",
+  "title": "Check rocker switch continuity on the marked throw",
+  "domain": "electrical",
+  "objective": "Identify COM and NO terminals on a rocker switch, verify continuity only when the I side is pressed, and return the rocker to O (OFF) with probes removed.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "rocker_switch",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A three-terminal rocker switch is mounted on a test plate with I and O markings. The O side is pressed, the meter is on continuity range, and terminals are labeled COM, NO and NC.",
+  "success_criteria": [
+    "Probes contact COM and NO without touching NC.",
+    "Meter reads open when O is pressed and continuous when I is pressed.",
+    "The rocker ends in the O (OFF) position and the probes are removed without bending the terminals."
+  ],
+  "variations": [
+    "Switch is SPST or SPDT with NC present",
+    "O is left/right or top/bottom",
+    "Terminals are blade or screw type",
+    "Meter beeps or shows resistance"
+  ],
+  "perception_prompts": [
+    "rocker switch COM NO NC labels",
+    "rocker I and O markings",
+    "multimeter continuity display",
+    "red and black probes"
+  ],
+  "verification": "Verify readings with I pressed and with O pressed, confirm no probe bridges to NC, then return O and re-observe the open reading after removing probes.",
+  "skills": [
+    "inspection_diagnosis",
+    "object_identification",
+    "opening_closing",
+    "tool_manipulation",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "De-energize before probing. Confirm terminal labels and do not force probes into tightly spaced terminals where they could bridge.",
+  "tags": [
+    "rocker-switch",
+    "multimeter",
+    "continuity"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50629,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

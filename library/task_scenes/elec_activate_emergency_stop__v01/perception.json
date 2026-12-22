@@ -1,0 +1,164 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "elec_activate_emergency_stop__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "red mushroom emergency stop button",
+      "emergency stop button on rack rail",
+      "lit server power indicator",
+      "PDU outlet switch"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.25,
+      "intrinsics": {
+        "fx": 458.5902,
+        "fy": 458.5902,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0705,
+        -0.0204,
+        2.0517
+      ],
+      "target": [
+        0.1063,
+        -0.035,
+        0.92
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 59.78,
+      "intrinsics": {
+        "fx": 417.5414,
+        "fy": 417.5414,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1511,
+        -1.6736,
+        1.4315
+      ],
+      "target": [
+        0.1063,
+        -0.035,
+        0.93
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.58,
+      "intrinsics": {
+        "fx": 496.6851,
+        "fy": 496.6851,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.8212,
+        -0.6048,
+        1.2711
+      ],
+      "target": [
+        0.1063,
+        -0.035,
+        0.95
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 64.33,
+      "intrinsics": {
+        "fx": 381.6303,
+        "fy": 381.6303,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.77,
+        1.655,
+        1.9572
+      ],
+      "target": [
+        0.1063,
+        -0.035,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.41,
+      "intrinsics": {
+        "fx": 438.2782,
+        "fy": 438.2782,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1063,
+        -1.03,
+        1.3486
+      ],
+      "target": [
+        0.1063,
+        -0.035,
+        0.94
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/elec_activate_emergency_stop__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

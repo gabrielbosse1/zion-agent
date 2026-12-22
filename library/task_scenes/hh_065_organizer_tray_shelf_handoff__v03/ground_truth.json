@@ -1,0 +1,471 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "hh_065_organizer_tray_shelf_handoff__v03",
+  "task_id": "hh_065_organizer_tray_shelf_handoff",
+  "variation_index": 2,
+  "seed": 55200,
+  "room_id": "room_hh_065_organizer_tray_shelf_handoff__v03",
+  "objective": "Lift the tray organizer containing the mug and marker and set the whole tray flat on the storage shelf without spilling contents.",
+  "success_criteria": [
+    "Tray rests flat and fully on shelf",
+    "Mug remains upright and marker remains on tray",
+    "Bowl stays on the table"
+  ],
+  "verification": "Re-observe shelf and tray contents; confirm tray is supported and mug upright, marker still in tray.",
+  "skills": [
+    "multi_step_planning",
+    "grasping",
+    "collision_avoidance",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_packing_table",
+    "pose": {
+      "x": -0.0612,
+      "y": 0.1266,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.9,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0612,
+        "y": -0.4034,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.53
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "tray_organizer",
+      "label": "Open tray organizer",
+      "role": "target",
+      "pose": {
+        "x": 0.1839,
+        "y": -0.1048,
+        "z": 0.76,
+        "yaw_deg": 264.51
+      },
+      "table_local": {
+        "x": 0.2451,
+        "y": -0.2314,
+        "yaw_deg": 264.51
+      },
+      "dimensions_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "tray",
+        "container",
+        "sorting",
+        "fixture"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "mug_handle_white",
+      "label": "White ceramic mug",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.0137,
+        "y": 0.042,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.0475,
+        "y": -0.0846,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.119,
+        0.08,
+        0.09
+      ],
+      "mass_kg_estimate": 0.3,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "mug",
+        "cup",
+        "handle",
+        "ceramic"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "marker_pen",
+      "label": "Dry-erase marker",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.0392,
+        "y": -0.1073,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.1004,
+        "y": -0.2339,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "pen",
+        "thin",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "bowl_ceramic",
+      "label": "Ceramic bowl",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.3187,
+        "y": -0.0153,
+        "z": 0.76,
+        "yaw_deg": 129.92
+      },
+      "table_local": {
+        "x": -0.2575,
+        "y": -0.1419,
+        "yaw_deg": 129.92
+      },
+      "dimensions_m": [
+        0.18,
+        0.18,
+        0.052
+      ],
+      "mass_kg_estimate": 0.35,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "bowl",
+        "container",
+        "ceramic",
+        "round"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "coin_stack",
+      "label": "Stack of coins",
+      "role": "distractor",
+      "pose": {
+        "x": -0.3319,
+        "y": -0.2097,
+        "z": 0.76,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.2707,
+        "y": -0.3363,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "coins",
+        "small",
+        "round",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_06",
+      "instance_index": 6,
+      "asset_id": "notebook_small",
+      "label": "Small notebook",
+      "role": "distractor",
+      "pose": {
+        "x": -0.0611,
+        "y": -0.1284,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.0001,
+        "y": -0.255,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "notebook",
+        "thin",
+        "flat",
+        "paper"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0183,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.05,
+        0.139,
+        1.901
+      ],
+      "target": [
+        -0.0612,
+        0.1266,
+        0.78
+      ],
+      "fovy_deg": 57.96,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.7691,
+        -1.2358,
+        1.3435
+      ],
+      "target": [
+        -0.0612,
+        0.1266,
+        0.79
+      ],
+      "fovy_deg": 50.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9368,
+        -0.3919,
+        1.1946
+      ],
+      "target": [
+        -0.0612,
+        0.1266,
+        0.81
+      ],
+      "fovy_deg": 46.18,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.58,
+        1.275,
+        1.8185
+      ],
+      "target": [
+        -0.0612,
+        0.1266,
+        0.684
+      ],
+      "fovy_deg": 66.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0612,
+        -0.9434,
+        1.109
+      ],
+      "target": [
+        -0.0612,
+        0.1266,
+        0.8
+      ],
+      "fovy_deg": 56.51,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

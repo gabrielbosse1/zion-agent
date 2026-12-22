@@ -1,0 +1,55 @@
+{
+  "task_id": "elec_reset_emergency_stop",
+  "title": "Reset a latched emergency stop and leave equipment off",
+  "domain": "electrical",
+  "objective": "With the hazard cleared, release a latched emergency-stop cap by twisting it counterclockwise, confirm it pops up, and ensure equipment does not auto-restart.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "emergency_stop_button",
+    "push_button",
+    "server_rack_1u"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The emergency-stop button is latched down and the server is off. A separate reset push button is unlit, and the power switch is off.",
+  "success_criteria": [
+    "The E-stop cap is fully released and stands proud of its collar.",
+    "The server remains off after reset until the independent reset/start sequence is intentionally actuated.",
+    "The reset push button is pressed only after the E-stop cap is confirmed released."
+  ],
+  "variations": [
+    "E-stop is twist-release or pull-release type",
+    "Reset button is left or right of E-stop",
+    "Server power switch is manual or key style",
+    "Fault latch requires one or two reset presses"
+  ],
+  "perception_prompts": [
+    "latched mushroom emergency stop button",
+    "reset push button",
+    "server power indicator"
+  ],
+  "verification": "Inspect the cap height and collar after twisting, then press reset and verify the reset indicator changes while the main load stays off until explicitly started.",
+  "skills": [
+    "failure_recovery",
+    "opening_closing",
+    "multi_step_planning",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 6,
+  "safety_notes": "Verify the underlying hazard is cleared before reset. Never bypass or tie down an E-stop, and expect equipment to remain stopped after reset.",
+  "tags": [
+    "emergency-stop",
+    "reset",
+    "failure-recovery"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51998,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

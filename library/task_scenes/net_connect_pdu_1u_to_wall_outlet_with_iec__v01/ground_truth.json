@@ -1,0 +1,408 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_connect_pdu_1u_to_wall_outlet_with_iec__v01",
+  "task_id": "net_connect_pdu_1u_to_wall_outlet_with_iec",
+  "variation_index": 0,
+  "seed": 58945,
+  "room_id": "room_net_connect_pdu_1u_to_wall_outlet_with_iec__v01",
+  "objective": "Connect the rack PDU's IEC C13/C19 input cord to the wall outlet via the supplied power cable and verify both ends are seated.",
+  "success_criteria": [
+    "The IEC connector is seated in the PDU inlet and the wall plug is fully inserted in the wall outlet.",
+    "The correct plug for the outlet is used (no incompatible adapter forced).",
+    "The cord has no sharp bends and does not cover other outlets."
+  ],
+  "verification": "Inspect the plug/socket engagement, confirm no exposed metal, and verify the unused outlets remain clear.",
+  "skills": [
+    "connector_insertion",
+    "electrical_manipulation",
+    "object_identification",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": -0.1667,
+      "y": -0.0398,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1667,
+        "y": -0.4948,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "power_cable_iec",
+      "label": "IEC power cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.6579,
+        "y": -0.1451,
+        "z": 0.9,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.4912,
+        "y": -0.1053,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "electrical",
+      "tags": [
+        "power",
+        "iec",
+        "ac",
+        "cable",
+        "flexible",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "power_plug_iec_c13",
+      "label": "IEC C13 power connector",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.3345,
+        "y": -0.1409,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.1678,
+        "y": -0.1011,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "server",
+        "plug",
+        "connector",
+        "iec"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "power_plug_us",
+      "label": "US/NEMA power plug",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.4949,
+        "y": -0.2804,
+        "z": 0.9,
+        "yaw_deg": 225.74
+      },
+      "table_local": {
+        "x": -0.3282,
+        "y": -0.2406,
+        "yaw_deg": 225.74
+      },
+      "dimensions_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "plug",
+        "connector",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "pdu_1u_8outlet",
+      "label": "Rack PDU 8-outlet",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2111,
+        "y": 0.0306,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.0444,
+        "y": 0.0704,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "tags": [
+        "rack",
+        "pdu",
+        "large",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "wall_outlet_quad",
+      "label": "Quad wall outlet plate",
+      "role": "fixture",
+      "pose": {
+        "x": -0.098,
+        "y": 0.1658,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.0687,
+        "y": 0.2056,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.17,
+        0.0193,
+        0.118
+      ],
+      "tags": [
+        "outlet",
+        "wall",
+        "ac",
+        "connector"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0597,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1367,
+        -0.0431,
+        2.0721
+      ],
+      "target": [
+        -0.1667,
+        -0.0398,
+        0.92
+      ],
+      "fovy_deg": 57.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3238,
+        -0.4791,
+        1.5012
+      ],
+      "target": [
+        -0.1667,
+        -0.0398,
+        0.93
+      ],
+      "fovy_deg": 59.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.141,
+        1.0043,
+        1.4463
+      ],
+      "target": [
+        -0.1667,
+        -0.0398,
+        0.95
+      ],
+      "fovy_deg": 46.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.555,
+        -1.51,
+        1.9393
+      ],
+      "target": [
+        -0.1667,
+        -0.0398,
+        0.75
+      ],
+      "fovy_deg": 67.36,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1667,
+        -1.0348,
+        1.3328
+      ],
+      "target": [
+        -0.1667,
+        -0.0398,
+        0.94
+      ],
+      "fovy_deg": 57.77,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": []
+}

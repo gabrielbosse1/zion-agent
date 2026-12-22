@@ -1,0 +1,320 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_079_mug_handle_place_awkward__v02",
+  "task_id": "hh_079_mug_handle_place_awkward",
+  "variation_index": 1,
+  "variation_seed": 55495,
+  "task": {
+    "task_id": "hh_079_mug_handle_place_awkward",
+    "title": "Grasp mug by handle and move to tray",
+    "domain": "general",
+    "objective": "Lift the white mug using only its handle where possible and move it from the table to the center of the tray organizer without spilling.",
+    "environment_template": "household_table",
+    "skills": [
+      "grasping",
+      "precision_positioning",
+      "collision_avoidance",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Two mugs sit on the table, one with handle facing the robot; a spoon lies beside them and tray is empty.",
+    "success_criteria": [
+      "Target white mug is on the tray upright",
+      "Other mug and spoon remain in their start regions",
+      "Target mug is not tipped during transport"
+    ],
+    "verification": "Re-observe tray to confirm target mug upright and check other mug/spoon untouched.",
+    "perception_prompts": [
+      "Where is the white mug handle?",
+      "Which mug is the target?",
+      "Locate the tray center."
+    ],
+    "variations": [
+      "Target mug handle oriented different directions",
+      "Mug placed farther from tray",
+      "Spoon lying across tray edge"
+    ],
+    "safety_notes": "Handle grasp can rotate the mug; lift slightly and keep the mug level over the tray."
+  },
+  "seed": 55495,
+  "base_seed": 54995,
+  "label": "Grasp mug by handle and move to tray (variation 2)",
+  "focus": "Lift the white mug using only its handle where possible and move it from the table to the center of the tray organizer without spilling. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_079_mug_handle_place_awkward__v02",
+    "style": "wide_open_room",
+    "seed": 55596,
+    "dimensions_m": {
+      "width": 5.75,
+      "depth": 3.47,
+      "height": 3.12
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": -0.844,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.631,
+      "width_m": 1.04,
+      "height_m": 1.11,
+      "sill_m": 0.83
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1512,
+      -0.0226,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "proc_small_side_desk",
+    "x": 0.1512,
+    "y": -0.0226,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.355,
+      "pos": [
+        0.1512,
+        -0.3776,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "mug_handle_white",
+      "role": "target",
+      "local_x": -0.2711,
+      "local_y": -0.1539,
+      "yaw_local_deg": 232.31,
+      "dims_m": [
+        0.119,
+        0.08,
+        0.09
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ceramic_mug",
+      "role": "manipulable",
+      "local_x": 0.2364,
+      "local_y": -0.1278,
+      "yaw_local_deg": 17.24,
+      "dims_m": [
+        0.118,
+        0.082,
+        0.092
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "soup_spoon",
+      "role": "manipulable",
+      "local_x": -0.3104,
+      "local_y": 0.0466,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.2,
+        0.06,
+        0.008
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.2366,
+      "local_y": 0.0971,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "distractor",
+      "local_x": -0.0474,
+      "local_y": -0.0856,
+      "yaw_local_deg": 310.83,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1344,
+        -0.0303,
+        1.953
+      ],
+      "target": [
+        0.1512,
+        -0.0226,
+        0.76
+      ],
+      "fovy_deg": 52.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.1709,
+        0.5447,
+        1.3885
+      ],
+      "target": [
+        0.1512,
+        -0.0226,
+        0.77
+      ],
+      "fovy_deg": 59.15,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.2773,
+        0.8505,
+        1.1909
+      ],
+      "target": [
+        0.1512,
+        -0.0226,
+        0.79
+      ],
+      "fovy_deg": 45.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1512,
+        -0.9176,
+        1.1137
+      ],
+      "target": [
+        0.1512,
+        -0.0226,
+        0.78
+      ],
+      "fovy_deg": 54.89,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 18,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.012,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

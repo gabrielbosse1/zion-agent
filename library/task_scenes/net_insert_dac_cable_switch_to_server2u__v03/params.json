@@ -1,0 +1,361 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_insert_dac_cable_switch_to_server2u__v03",
+  "task_id": "net_insert_dac_cable_switch_to_server2u",
+  "variation_index": 2,
+  "variation_seed": 59618,
+  "task": {
+    "task_id": "net_insert_dac_cable_switch_to_server2u",
+    "title": "Connect a DAC cable from switch SFP to 2U server",
+    "domain": "networking",
+    "objective": "Plug one SFP+ end of the DAC cable into the installed SFP module on the switch and the other end into the SFP+ cage of the 2U server.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "grasping",
+      "connector_insertion",
+      "cable_routing",
+      "precision_positioning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The switch on the upper shelf already has an SFP module installed; the 2U server below has an empty SFP+ cage; the DAC cable lies on the lower shelf with both transceiver ends free.",
+    "success_criteria": [
+      "Both DAC transceiver ends are fully inserted and latched in the switch SFP module and 2U server SFP+ cage.",
+      "The cable has a gentle service loop and does not bear load on either connector.",
+      "The RJ45 ports on both devices are left empty."
+    ],
+    "verification": "Tug test on each transceiver latch plus side-view inspection confirms both ends are seated and the cable is supported.",
+    "perception_prompts": [
+      "SFP+ DAC cable",
+      "SFP module",
+      "2U server SFP cage",
+      "DAC connector latch"
+    ],
+    "variations": [
+      "Which switch SFP cage is used",
+      "DAC cable starts coiled or straight",
+      "Server located above or below switch",
+      "One distractor fibre cable present"
+    ],
+    "safety_notes": "Do not bend the DAC cable past its minimum radius or pull on the transceiver bail latch."
+  },
+  "seed": 59618,
+  "base_seed": 58917,
+  "label": "Connect a DAC cable from switch SFP to 2U server (variation 3)",
+  "focus": "Plug one SFP+ end of the DAC cable into the installed SFP module on the switch and the other end into the SFP+ cage of the 2U server. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_insert_dac_cable_switch_to_server2u__v03",
+    "style": "wide_open_room",
+    "seed": 59719,
+    "dimensions_m": {
+      "width": 5.83,
+      "depth": 4.18,
+      "height": 2.92
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.758,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.544,
+      "width_m": 1.16,
+      "height_m": 1.08,
+      "sill_m": 0.92
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0463,
+      -0.0088,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.0463,
+    "y": -0.0088,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0463,
+        -0.4638,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_16port",
+      "role": "component",
+      "local_x": 0.599,
+      "local_y": 0.0016,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.2112,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sfp_switch_module",
+      "role": "component",
+      "local_x": -0.0269,
+      "local_y": -0.1248,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.1635,
+        0.1381,
+        0.0271
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_2u",
+      "role": "component",
+      "local_x": 0.2847,
+      "local_y": 0.0083,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.3512,
+        0.0925
+      ],
+      "mass_kg_estimate": 7.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "dac_cable_sfp",
+      "role": "connector_or_cable",
+      "local_x": 0.1489,
+      "local_y": -0.2778,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.27,
+        0.016,
+        0.0202
+      ],
+      "mass_kg_estimate": 0.07,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "distractor",
+      "local_x": 0.054,
+      "local_y": 0.0486,
+      "yaw_local_deg": 85.03,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.4038,
+      "local_y": 0.0167,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0229,
+        -0.0029,
+        1.8744
+      ],
+      "target": [
+        -0.0463,
+        -0.0088,
+        0.78
+      ],
+      "fovy_deg": 51.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.8442,
+        -1.3139,
+        1.2671
+      ],
+      "target": [
+        -0.0463,
+        -0.0088,
+        0.79
+      ],
+      "fovy_deg": 56.86,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0392,
+        0.0729,
+        1.2684
+      ],
+      "target": [
+        -0.0463,
+        -0.0088,
+        0.81
+      ],
+      "fovy_deg": 50.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.495,
+        -1.67,
+        1.9391
+      ],
+      "target": [
+        -0.0463,
+        -0.0088,
+        0.684
+      ],
+      "fovy_deg": 68.3,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0463,
+        -1.0038,
+        1.2027
+      ],
+      "target": [
+        -0.0463,
+        -0.0088,
+        0.8
+      ],
+      "fovy_deg": 55.08,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 429,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0151,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

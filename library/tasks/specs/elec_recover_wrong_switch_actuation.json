@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_recover_wrong_switch_actuation",
+  "title": "Recover from operating the wrong panel switch",
+  "domain": "electrical",
+  "objective": "Notice that a rocker switch was changed instead of the intended toggle switch, restore the rocker to its original state, then operate the correct toggle.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "toggle_switch",
+    "rocker_switch",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "The task requires the toggle labeled HEATER to be ON. The rocker labeled LIGHT is now ON while the toggle is still OFF, and the meter shows the heater circuit open.",
+  "success_criteria": [
+    "The rocker switch labeled LIGHT is returned to its original OFF state.",
+    "The toggle labeled HEATER is ON and the meter confirms its circuit is closed.",
+    "The mistake and corrected device are explicitly identified from labels/indication."
+  ],
+  "variations": [
+    "LIGHT label is on rocker and HEATER on toggle",
+    "Controls swapped left/right in panel",
+    "Rocker was turned off instead of on",
+    "Meter has audible or visual continuity indication"
+  ],
+  "perception_prompts": [
+    "HEATER toggle switch label",
+    "LIGHT rocker switch label",
+    "multimeter open-circuit reading",
+    "toggle and rocker side by side"
+  ],
+  "verification": "Observe final states of both switches, confirm LIGHT is off and HEATER is on, and verify the meter changed only for the HEATER circuit.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "object_identification",
+    "opening_closing",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Before restoring a wrong switch, confirm what load it controls. Do not cycle unknown power loads repeatedly and keep hands clear of terminals.",
+  "tags": [
+    "failure-recovery",
+    "switch-selection",
+    "control-panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51702,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

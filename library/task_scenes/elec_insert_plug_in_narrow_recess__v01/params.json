@@ -1,0 +1,301 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_insert_plug_in_narrow_recess__v01",
+  "task_id": "elec_insert_plug_in_narrow_recess",
+  "variation_index": 0,
+  "variation_seed": 51650,
+  "task": {
+    "task_id": "elec_insert_plug_in_narrow_recess",
+    "title": "Insert plug into outlet behind narrow partition",
+    "domain": "electrical",
+    "objective": "Reach through a narrow gap beside a partition and seat a US plug into a partially hidden duplex outlet using only fingertip access and a clear approach angle.",
+    "environment_template": "narrow_passage",
+    "skills": [
+      "narrow_space_manipulation",
+      "connector_insertion",
+      "precision_positioning",
+      "collision_avoidance",
+      "occlusion_handling"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A duplex outlet sits 6 cm behind the lip of a rigid partition. The plug is on the near side with its cable trailing left, and the partition blocks a straight-on approach.",
+    "success_criteria": [
+      "The plug is fully seated in the visible socket with no gap.",
+      "The partition and outlet mounting are not moved or deformed.",
+      "The cable exits without a sharp kink and the other socket remains empty."
+    ],
+    "verification": "Use an angled view to confirm seating and inspect the outlet and partition for displacement; gently tug the cord virtually to confirm the plug is retained.",
+    "perception_prompts": [
+      "partially hidden wall outlet",
+      "US plug behind partition",
+      "narrow gap beside partition"
+    ],
+    "variations": [
+      "Partition gap is 6 cm or 9 cm wide",
+      "Target socket is upper or lower",
+      "Cable trails left or right",
+      "Partition is vertical or offset at 20 degrees"
+    ],
+    "safety_notes": "Never force your hand through a narrow gap. Keep the circuit off and avoid contact with the partition edges or outlet contacts."
+  },
+  "seed": 51650,
+  "base_seed": 51221,
+  "label": "Insert plug into outlet behind narrow partition (variation 1)",
+  "focus": "Reach through a narrow gap beside a partition and seat a US plug into a partially hidden duplex outlet using only fingertip access and a clear approach angle. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_elec_insert_plug_in_narrow_recess__v01",
+    "style": "narrow_room",
+    "seed": 51751,
+    "dimensions_m": {
+      "width": 3.17,
+      "depth": 4.8,
+      "height": 2.88
+    },
+    "wall_material": "wall_sage",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -0.725,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.48,
+      "width_m": 1.23,
+      "height_m": 1.33,
+      "sill_m": 0.9
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0528,
+      -0.0643,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": 0.0528,
+    "y": -0.0643,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0528,
+        -0.5193,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "wall_outlet_duplex",
+      "role": "connector_or_cable",
+      "local_x": 0.0968,
+      "local_y": -0.0324,
+      "yaw_local_deg": 200.23,
+      "dims_m": [
+        0.092,
+        0.0193,
+        0.118
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_us",
+      "role": "connector_or_cable",
+      "local_x": -0.0981,
+      "local_y": -0.1366,
+      "yaw_local_deg": 351.76,
+      "dims_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_extension",
+      "role": "connector_or_cable",
+      "local_x": -0.5041,
+      "local_y": 0.0893,
+      "yaw_local_deg": 245.65,
+      "dims_m": [
+        0.398,
+        0.026,
+        0.0294
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "narrow_passage_partition",
+      "role": "fixture",
+      "local_x": 0.0263,
+      "local_y": 0.1562,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "mass_kg_estimate": 1.4,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0454,
+        -0.0508,
+        1.827
+      ],
+      "target": [
+        0.0528,
+        -0.0643,
+        0.78
+      ],
+      "fovy_deg": 51.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.5488,
+        -1.3752,
+        1.4395
+      ],
+      "target": [
+        0.0528,
+        -0.0643,
+        0.79
+      ],
+      "fovy_deg": 56.44,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0728,
+        -0.5324,
+        1.184
+      ],
+      "target": [
+        0.0528,
+        -0.0643,
+        0.81
+      ],
+      "fovy_deg": 45.26,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0528,
+        -1.0593,
+        1.1482
+      ],
+      "target": [
+        0.0528,
+        -0.0643,
+        0.8
+      ],
+      "fovy_deg": 54.92,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 7,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0336,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

@@ -1,0 +1,41 @@
+<mujoco model="object_pliers_combination">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+    <texture type="2d" name="tex_plastic_red" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_red" texture="tex_plastic_red" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.07 0.07 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_plastic_blue" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_blue" texture="tex_plastic_blue" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.06 0.24 0.68 1" metallic="0.0" roughness="0.5" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_rubber_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_rubber_black" texture="tex_rubber_black" texrepeat="2 2" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.02 0.02 0.022 1" metallic="0.0" roughness="0.9" />
+  </asset>
+  <worldbody>
+    <body name="pliers_combination" pos="0 0 0">
+      <inertial pos="0 0 0.008" mass="0.21" diaginertia="0.00010673379 0.00065795971 0.0007557335" />
+      <geom type="box" size="0.035 0.008 0.006" pos="0.0616208 -0.01 0.006" material="mat_metal_steel" name="vis_pliers_combination_jaw_a_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.035 0.008 0.006" pos="0.0616208 0.01 0.006" material="mat_metal_steel" name="vis_pliers_combination_jaw_b_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.01 0.008" pos="0.0216208 0 0.008" material="mat_metal_dark" name="vis_pliers_combination_pivot_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0525 0.009 0.007" quat="0.997564 0 0 -0.069756" pos="-0.0433792 -0.022 0.007" material="mat_plastic_red" name="vis_pliers_combination_handle_a_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0525 0.009 0.007" quat="0.997564 0 0 0.069756" pos="-0.0433792 0.022 0.007" material="mat_plastic_blue" name="vis_pliers_combination_handle_b_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.023 0.002 0.001" pos="0.07 -0.01 0.013" material="mat_metal_dark" name="vis_pliers_combination_jaw_serration_a_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.023 0.002 0.001" pos="0.07 0.01 0.013" material="mat_metal_dark" name="vis_pliers_combination_jaw_serration_b_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.007 0.003" pos="0.025 0 0.017" material="mat_metal_steel" name="vis_pliers_combination_pivot_bolt_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0035" pos="0.025 0 0.018" material="mat_port_dark" name="vis_pliers_combination_pivot_slot_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.01 0.005 0.001" pos="0.037 -0.004 0.0135" material="mat_metal_steel" name="vis_pliers_combination_cutter_edge_a_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.01 0.005 0.001" pos="0.037 0.004 0.0135" material="mat_metal_steel" name="vis_pliers_combination_cutter_edge_b_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.011 0.0085" pos="-0.075 -0.022 0.007" material="mat_rubber_black" name="vis_pliers_combination_grip_ring_0_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.011 0.0085" pos="-0.057 -0.025 0.007" material="mat_rubber_black" name="vis_pliers_combination_grip_ring_1_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.011 0.0085" pos="-0.039 -0.028 0.007" material="mat_rubber_black" name="vis_pliers_combination_grip_ring_2_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.011 0.0085" pos="-0.021 -0.031 0.007" material="mat_rubber_black" name="vis_pliers_combination_grip_ring_3_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.035 0.008 0.006" pos="0.0616208 -0.01 0.006" material="mat_metal_steel" name="col_pliers_combination_0_jaw_a" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.042" />
+      <geom type="box" size="0.035 0.008 0.006" pos="0.0616208 0.01 0.006" material="mat_metal_steel" name="col_pliers_combination_1_jaw_b" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.042" />
+      <geom type="cylinder" size="0.01 0.008" pos="0.0216208 0 0.008" material="mat_metal_dark" name="col_pliers_combination_2_pivot" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.042" />
+      <geom type="box" size="0.0525 0.009 0.007" quat="0.997564 0 0 -0.069756" pos="-0.0433792 -0.022 0.007" material="mat_plastic_red" name="col_pliers_combination_3_handle_a" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.042" />
+      <geom type="box" size="0.0525 0.009 0.007" quat="0.997564 0 0 0.069756" pos="-0.0433792 0.022 0.007" material="mat_plastic_blue" name="col_pliers_combination_4_handle_b" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.042" />
+    </body>
+  </worldbody>
+</mujoco>

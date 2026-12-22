@@ -1,0 +1,302 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_flip_single_breaker_off_on__v02",
+  "task_id": "elec_flip_single_breaker_off_on",
+  "variation_index": 1,
+  "variation_seed": 51610,
+  "task": {
+    "task_id": "elec_flip_single_breaker_off_on",
+    "title": "Switch a single-pole breaker off and back on",
+    "domain": "electrical",
+    "objective": "Locate the 20 A single-pole breaker in an eight-way panel, move its handle fully OFF, pause, then move it fully ON without disturbing the adjacent double breaker.",
+    "environment_template": "breaker_panel_bench",
+    "skills": [
+      "object_identification",
+      "opening_closing",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "An 8-way panel has one 20 A single breaker in slot 3 and a double breaker in slots 5-6. Both handles are ON and the panel dead-front is removed for training access.",
+    "success_criteria": [
+      "The single breaker handle reaches the full OFF stop and then the full ON stop.",
+      "The double breaker handle and adjacent slot are undisturbed.",
+      "The panel is treated as de-energized and the handle is not left between detents."
+    ],
+    "verification": "Inspect handle position against ON/OFF markings after each move, verify full travel to both stops and confirm the neighboring double breaker stayed ON.",
+    "perception_prompts": [
+      "20 A single-pole circuit breaker",
+      "circuit breaker handle ON position",
+      "double breaker in panel",
+      "eight-way breaker panel"
+    ],
+    "variations": [
+      "Target breaker is in slot 2, 3 or 4",
+      "Double breaker is left or right of target",
+      "Panel is mounted vertically or tilted 20 degrees",
+      "Handle is black or white"
+    ],
+    "safety_notes": "De-energize and follow lockout/tagout before removing a panel cover. Never operate a breaker with a wet hand or force a handle that will not move."
+  },
+  "seed": 51610,
+  "base_seed": 51110,
+  "label": "Switch a single-pole breaker off and back on (variation 2)",
+  "focus": "Locate the 20 A single-pole breaker in an eight-way panel, move its handle fully OFF, pause, then move it fully ON without disturbing the adjacent double breaker. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_flip_single_breaker_off_on__v02",
+    "style": "lab_room",
+    "seed": 51711,
+    "dimensions_m": {
+      "width": 5.4,
+      "depth": 4.76,
+      "height": 3.0
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.839,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.459,
+      "width_m": 1.39,
+      "height_m": 1.34,
+      "sill_m": 0.97
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0954,
+      0.0301,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.0954,
+    "y": 0.0301,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0954,
+        -0.4499,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "target",
+      "local_x": -0.2719,
+      "local_y": -0.1971,
+      "yaw_local_deg": 284.71,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "circuit_breaker_double",
+      "role": "manipulable",
+      "local_x": 0.3108,
+      "local_y": -0.082,
+      "yaw_local_deg": 111.02,
+      "dims_m": [
+        0.05,
+        0.046,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "distractor",
+      "local_x": 0.0972,
+      "local_y": -0.2578,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "breaker_panel_8way",
+      "role": "fixture",
+      "local_x": -0.4382,
+      "local_y": 0.0665,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "mass_kg_estimate": 1.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0967,
+        0.0573,
+        1.9054
+      ],
+      "target": [
+        0.0954,
+        0.0301,
+        0.77
+      ],
+      "fovy_deg": 57.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.18,
+        -1.4487,
+        1.2698
+      ],
+      "target": [
+        0.0954,
+        0.0301,
+        0.78
+      ],
+      "fovy_deg": 57.41,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9837,
+        -0.351,
+        1.2379
+      ],
+      "target": [
+        0.0954,
+        0.0301,
+        0.8
+      ],
+      "fovy_deg": 47.34,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0954,
+        -0.9899,
+        1.1934
+      ],
+      "target": [
+        0.0954,
+        0.0301,
+        0.79
+      ],
+      "fovy_deg": 60.02,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 7,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0323,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

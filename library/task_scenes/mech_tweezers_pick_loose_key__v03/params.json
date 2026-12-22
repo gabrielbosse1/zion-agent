@@ -1,0 +1,383 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_tweezers_pick_loose_key__v03",
+  "task_id": "mech_tweezers_pick_loose_key",
+  "variation_index": 2,
+  "variation_seed": 58328,
+  "task": {
+    "task_id": "mech_tweezers_pick_loose_key",
+    "title": "Recover loose shaft key with precision tweezers",
+    "domain": "mechanical",
+    "objective": "Find the loose shaft key that slipped beside the assembly jig and place it into the keyed shaft keyway using tweezers.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "object_identification",
+      "localization",
+      "grasping",
+      "precision_positioning",
+      "failure_recovery"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Keyed shaft is held in the jig; a small loose key lies near the jig base among M3 screws; tweezers are available.",
+    "success_criteria": [
+      "Loose key is located and distinguished from M3 screws.",
+      "Tweezers pick the key and seat it into the shaft keyway.",
+      "Key sits flat and full length in the keyway."
+    ],
+    "verification": "Inspect keyway occupancy, key seating depth, and that no decoy screw was placed instead.",
+    "perception_prompts": [
+      "Where is the small loose key near the jig?",
+      "Locate the keyway on the keyed shaft.",
+      "Identify the precision tweezers."
+    ],
+    "variations": [
+      "Key placed in front or behind jig base",
+      "M3 screws used as decoys",
+      "Keyway rotated to top or side",
+      "Tray position varied"
+    ],
+    "safety_notes": "Use tweezers carefully around the jig corners; do not let sharp tips contact the shaft sealing surface."
+  },
+  "seed": 58328,
+  "base_seed": 57770,
+  "label": "Recover loose shaft key with precision tweezers (variation 3)",
+  "focus": "Find the loose shaft key that slipped beside the assembly jig and place it into the keyed shaft keyway using tweezers. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_tweezers_pick_loose_key__v03",
+    "style": "lab_room",
+    "seed": 58429,
+    "dimensions_m": {
+      "width": 5.95,
+      "depth": 4.48,
+      "height": 3.16
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.835,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.593,
+      "width_m": 1.11,
+      "height_m": 1.22,
+      "sill_m": 0.97
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0884,
+      -0.0614,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": 0.0884,
+    "y": -0.0614,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0884,
+        -0.5164,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "tweezers_precision",
+      "role": "tool",
+      "local_x": 0.2645,
+      "local_y": -0.2224,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.02,
+        0.0045
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "shaft_keyed",
+      "role": "component",
+      "local_x": 0.0453,
+      "local_y": -0.2286,
+      "yaw_local_deg": 235.2,
+      "dims_m": [
+        0.16,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": 0.4099,
+      "local_y": -0.1378,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "battery_aa",
+      "role": "distractor",
+      "local_x": 0.4428,
+      "local_y": -0.3147,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_blue",
+      "role": "distractor",
+      "local_x": -0.0618,
+      "local_y": -0.0087,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": 0.2633,
+      "local_y": 0.1246,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "fixture",
+      "local_x": -0.0216,
+      "local_y": 0.1985,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0892,
+        -0.0762,
+        1.9674
+      ],
+      "target": [
+        0.0884,
+        -0.0614,
+        0.92
+      ],
+      "fovy_deg": 51.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.5152,
+        -1.3827,
+        1.4022
+      ],
+      "target": [
+        0.0884,
+        -0.0614,
+        0.93
+      ],
+      "fovy_deg": 59.1,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.6414,
+        -0.8691,
+        1.415
+      ],
+      "target": [
+        0.0884,
+        -0.0614,
+        0.95
+      ],
+      "fovy_deg": 48.1,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.555,
+        1.82,
+        1.9014
+      ],
+      "target": [
+        0.0884,
+        -0.0614,
+        0.75
+      ],
+      "fovy_deg": 66.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0884,
+        -1.0564,
+        1.3043
+      ],
+      "target": [
+        0.0884,
+        -0.0614,
+        0.94
+      ],
+      "fovy_deg": 59.17,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 129,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0244,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

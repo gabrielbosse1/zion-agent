@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_power_2u_server_from_vertical_pdu",
+  "title": "Power a 2U server from a vertical PDU with C19 cord",
+  "domain": "electrical",
+  "objective": "Connect a C19-to-C19 power cord between a vacant outlet on a vertical PDU and the high-current inlet of a 2U server, then check for strain-free routing.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "server_rack_2u",
+    "power_cable_iec",
+    "power_plug_iec_c19",
+    "pdu_vertical_6outlet"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "A 2U server occupies the center of a rack with its C20 inlet empty on the rear. A vertical PDU runs along the right rail; the C19 cord is draped over the left rail.",
+  "success_criteria": [
+    "Both C19 ends are keyed correctly and fully seated with no gap.",
+    "The cord is rerouted inside the rack with a service loop and does not cross the door opening.",
+    "The vertical PDU stays clipped to its rail and neighboring outlets are untouched."
+  ],
+  "variations": [
+    "Server at rack unit 6 or 8",
+    "PDU on left or right rail",
+    "Cord routed high or low",
+    "Outlet chosen top, middle or bottom"
+  ],
+  "perception_prompts": [
+    "2U rack server inlet",
+    "IEC C19 plug",
+    "vertical PDU outlet",
+    "C19 power cord"
+  ],
+  "verification": "Inspect both keyed seams from the side, close the rack door virtually without contact, and re-observe outlet indicators after simulated energizing.",
+  "skills": [
+    "connector_insertion",
+    "cable_routing",
+    "precision_positioning",
+    "narrow_space_manipulation",
+    "collision_avoidance"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "Lock out the PDU before working in the rack. Match C19 connectors only, avoid pinch points at the door hinge, and use two hands for the heavy cord.",
+  "tags": [
+    "server",
+    "iec-c19",
+    "vertical-pdu"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51554,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

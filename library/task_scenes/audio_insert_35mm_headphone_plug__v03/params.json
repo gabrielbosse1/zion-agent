@@ -1,0 +1,294 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "audio_insert_35mm_headphone_plug__v03",
+  "task_id": "audio_insert_35mm_headphone_plug",
+  "variation_index": 2,
+  "variation_seed": 50610,
+  "task": {
+    "task_id": "audio_insert_35mm_headphone_plug",
+    "title": "Insert 3.5mm headphone plug into audio interface",
+    "domain": "electronics",
+    "objective": "Align the 3.5mm TRS plug axially with the audio interface jack and push until the detent click is felt within force limits.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "grasping",
+      "connector_insertion",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Audio interface fixture has recessed 3.5mm jack; headphone plug/cable lies on mat.",
+    "success_criteria": [
+      "Plug fully inserted to detent depth.",
+      "Axial force below connector crush limit; no radial bend."
+    ],
+    "verification": "Fresh observation + axial force history confirm full insertion without overload.",
+    "perception_prompts": [
+      "3.5mm audio plug",
+      "headphone jack",
+      "gold TRS contacts"
+    ],
+    "variations": [
+      "Plug approach angle varies slightly.",
+      "Jack side varied within interface orientation."
+    ],
+    "safety_notes": "Simulated audio connector only."
+  },
+  "seed": 50610,
+  "base_seed": 50000,
+  "label": "Insert 3.5mm headphone plug into audio interface (variation 3)",
+  "focus": "Align the 3.5mm TRS plug axially with the audio interface jack and push until the detent click is felt within force limits. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_audio_insert_35mm_headphone_plug__v03",
+    "style": "storage_room",
+    "seed": 50711,
+    "dimensions_m": {
+      "width": 3.78,
+      "depth": 3.31,
+      "height": 2.73
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.616,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.367,
+      "width_m": 1.44,
+      "height_m": 1.1,
+      "sill_m": 0.92
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0633,
+      -0.1005,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": 0.0633,
+    "y": -0.1005,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0633,
+        -0.5555,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "headphone_plug_35mm",
+      "role": "connector_or_cable",
+      "local_x": -0.0083,
+      "local_y": -0.1987,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.1341,
+        0.0279,
+        0.0076
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_blue",
+      "role": "distractor",
+      "local_x": 0.20647869478566416,
+      "local_y": -0.16009908681116541,
+      "yaw_local_deg": 94.21,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "audio_interface_usb",
+      "role": "fixture",
+      "local_x": -0.34863738902824304,
+      "local_y": -0.3,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0602,
+        0.0488,
+        0.0277
+      ],
+      "mass_kg_estimate": 0.095,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0846,
+        -0.0995,
+        2.084
+      ],
+      "target": [
+        0.0633,
+        -0.1005,
+        0.92
+      ],
+      "fovy_deg": 53.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.0739,
+        -1.0527,
+        1.4324
+      ],
+      "target": [
+        0.0633,
+        -0.1005,
+        0.93
+      ],
+      "fovy_deg": 55.48,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.1871,
+        -1.1598,
+        1.2671
+      ],
+      "target": [
+        0.0633,
+        -0.1005,
+        0.95
+      ],
+      "fovy_deg": 46.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.47,
+        1.235,
+        1.7531
+      ],
+      "target": [
+        0.0633,
+        -0.1005,
+        0.75
+      ],
+      "fovy_deg": 64.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0633,
+        -1.0955,
+        1.2681
+      ],
+      "target": [
+        0.0633,
+        -0.1005,
+        0.94
+      ],
+      "fovy_deg": 55.26,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 2603,
+    "placed": 3,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.1741,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_prepare_multimeter_and_probes__v02",
+  "task_id": "elec_prepare_multimeter_and_probes",
+  "variation_index": 1,
+  "variation_seed": 52130,
+  "task": {
+    "task_id": "elec_prepare_multimeter_and_probes",
+    "title": "Prepare a multimeter and probes for AC voltage measurement",
+    "domain": "electrical",
+    "objective": "Connect the red lead to the V/ohm jack and black lead to COM, set the selector to AC volts, verify display turn-on, and stage the probes without touching any outlet.",
+    "environment_template": "lab_bench",
+    "skills": [
+      "object_identification",
+      "connector_insertion",
+      "tool_manipulation",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A handheld multimeter with leads disconnected and selector OFF sits beside a duplex outlet on a test board. The outlet is live in simulation but must not be contacted in this preparation task.",
+    "success_criteria": [
+      "Red lead is fully seated in the V/ohm jack and black lead in COM.",
+      "Selector is on the AC voltage range appropriate for the simulated supply and the display reads zero or ready.",
+      "Probes remain clear of the outlet and all live surfaces, and lead strain relief is not pulled."
+    ],
+    "verification": "Inspect jack labels and full plug insertion, verify selector text/icon, confirm display powers on and check both probe tips stay at least 10 cm from the outlet slots.",
+    "perception_prompts": [
+      "multimeter V ohm and COM jacks",
+      "red and black test leads",
+      "multimeter rotary selector",
+      "AC voltage symbol"
+    ],
+    "variations": [
+      "Meter is manual-range or autoranging",
+      "Jacks are top or bottom of meter",
+      "AC range is 200 V, 600 V or auto",
+      "Leads are coiled or straight"
+    ],
+    "safety_notes": "Match lead insulation and meter rating to the supply. Never prepare or connect probes with wet hands or touch probe tips to live slots during setup."
+  },
+  "seed": 52130,
+  "base_seed": 51591,
+  "label": "Prepare a multimeter and probes for AC voltage measurement (variation 2)",
+  "focus": "Connect the red lead to the V/ohm jack and black lead to COM, set the selector to AC volts, verify display turn-on, and stage the probes without touching any outlet. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_prepare_multimeter_and_probes__v02",
+    "style": "small_office",
+    "seed": 52231,
+    "dimensions_m": {
+      "width": 3.45,
+      "depth": 2.95,
+      "height": 2.75
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.514,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.681,
+      "width_m": 1.07,
+      "height_m": 1.15,
+      "sill_m": 0.89
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1104,
+      0.0866,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": 0.1104,
+    "y": 0.0866,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1104,
+        -0.3684,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": 0.3819,
+      "local_y": -0.1455,
+      "yaw_local_deg": 137.32,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": 0.177,
+      "local_y": -0.1868,
+      "yaw_local_deg": 177.77,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wall_outlet_duplex",
+      "role": "connector_or_cable",
+      "local_x": -0.194,
+      "local_y": -0.1066,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.092,
+        0.0193,
+        0.118
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "snack_bar_wrapped",
+      "role": "distractor",
+      "local_x": -0.1082,
+      "local_y": 0.0788,
+      "yaw_local_deg": 219.25,
+      "dims_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.4015,
+      "local_y": 0.1087,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0833,
+        0.0582,
+        2.0685
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.92
+      ],
+      "fovy_deg": 56.15,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6382,
+        -1.315,
+        1.5865
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.93
+      ],
+      "fovy_deg": 56.18,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1389,
+        0.443,
+        1.283
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.95
+      ],
+      "fovy_deg": 50.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.305,
+        1.055,
+        1.9394
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.75
+      ],
+      "fovy_deg": 65.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1104,
+        -0.9084,
+        1.2601
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.94
+      ],
+      "fovy_deg": 55.97,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 8,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0203,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

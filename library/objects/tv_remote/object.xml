@@ -1,0 +1,18 @@
+<mujoco model="object_tv_remote">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <material name="mat_remote_black" rgba="0.03 0.03 0.035 1" />
+    <material name="mat_remote_button" rgba="0.16 0.16 0.17 1" />
+    <mesh name="tv_remote__body" file="objects/tv_remote/body.obj" />
+    <mesh name="tv_remote__buttons" file="objects/tv_remote/buttons.obj" />
+    <mesh name="tv_remote__collision_hull" file="objects/tv_remote/collision_hull.obj" />
+  </asset>
+  <worldbody>
+    <body name="tv_remote" pos="0 0 0">
+      <inertial pos="0 0 0.00885" mass="0.1" diaginertia="0.00025100557 0.00025478706 0.00025846667" />
+      <geom name="vis_tv_remote_body" type="mesh" mesh="tv_remote__body" material="mat_remote_black" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="vis_tv_remote_buttons" type="mesh" mesh="tv_remote__buttons" material="mat_remote_button" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="col_tv_remote_hull" group="3" contype="1" conaffinity="1" friction="0.52 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="mesh" mesh="tv_remote__collision_hull" mass="0.1" />
+    </body>
+  </worldbody>
+</mujoco>

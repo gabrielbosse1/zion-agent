@@ -1,0 +1,318 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_016_snack_packaging_sort__v01",
+  "task_id": "hh_016_snack_packaging_sort",
+  "variation_index": 0,
+  "variation_seed": 53829,
+  "task": {
+    "task_id": "hh_016_snack_packaging_sort",
+    "title": "Sort wrapped bars and pouches into bins",
+    "domain": "sorting",
+    "objective": "Separate rigid wrapped snack bars from flexible snack pouches, placing bars in the red bin and pouches in the small bin.",
+    "environment_template": "kitchen_counter",
+    "skills": [
+      "object_identification",
+      "sorting_organizing",
+      "deformable_manipulation",
+      "grasping"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "Two wrapped bars and two flexible pouches lie mixed on the tray; both bins are empty beside it.",
+    "success_criteria": [
+      "Both wrapped bars are inside the red bin",
+      "Both pouches are inside the small bin",
+      "Bins remain upright and no item on the counter"
+    ],
+    "verification": "Check bin interiors via RGB-D and verify by re-observation that no pouch is dangling over a rim.",
+    "perception_prompts": [
+      "Which items are flexible pouches?",
+      "Where are the wrapped bars?",
+      "Locate the two storage bins."
+    ],
+    "variations": [
+      "Counts of bars and pouches varied",
+      "Bins swapped left and right",
+      "One pouch leaning against tray divider"
+    ],
+    "safety_notes": "Handle flexible pouches without squeezing; avoid dropping them across the bin rim."
+  },
+  "seed": 53829,
+  "base_seed": 53478,
+  "label": "Sort wrapped bars and pouches into bins (variation 1)",
+  "focus": "Separate rigid wrapped snack bars from flexible snack pouches, placing bars in the red bin and pouches in the small bin. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_hh_016_snack_packaging_sort__v01",
+    "style": "small_office",
+    "seed": 53930,
+    "dimensions_m": {
+      "width": 3.69,
+      "depth": 2.94,
+      "height": 2.6
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.991,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.503,
+      "width_m": 1.05,
+      "height_m": 1.27,
+      "sill_m": 0.9
+    },
+    "lighting": "office_warm",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0756,
+      -0.0706,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_household_kitchen_counter",
+    "x": 0.0756,
+    "y": -0.0706,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.405,
+      "pos": [
+        0.0756,
+        -0.4756,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "snack_bar_wrapped",
+      "role": "target",
+      "local_x": -0.0838,
+      "local_y": -0.0883,
+      "yaw_local_deg": 185.85,
+      "dims_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "snack_pouch",
+      "role": "manipulable",
+      "local_x": 0.1233,
+      "local_y": 0.0659,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.124,
+        0.18,
+        0.046
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "storage_bin_red",
+      "role": "manipulable",
+      "local_x": -0.2609,
+      "local_y": -0.0841,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "storage_bin_small",
+      "role": "manipulable",
+      "local_x": 0.2946,
+      "local_y": -0.0974,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "tray_organizer",
+      "role": "fixture",
+      "local_x": -0.2412,
+      "local_y": 0.141,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0454,
+        -0.0608,
+        2.1108
+      ],
+      "target": [
+        0.0756,
+        -0.0706,
+        0.92
+      ],
+      "fovy_deg": 56.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.0387,
+        -0.9415,
+        1.5992
+      ],
+      "target": [
+        0.0756,
+        -0.0706,
+        0.93
+      ],
+      "fovy_deg": 51.78,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7405,
+        0.5442,
+        1.439
+      ],
+      "target": [
+        0.0756,
+        -0.0706,
+        0.95
+      ],
+      "fovy_deg": 47.71,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0756,
+        -1.0156,
+        1.3557
+      ],
+      "target": [
+        0.0756,
+        -0.0706,
+        0.94
+      ],
+      "fovy_deg": 60.82,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "packing": {
+    "attempts": 7,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0146,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

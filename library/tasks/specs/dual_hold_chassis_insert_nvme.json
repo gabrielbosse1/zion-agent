@@ -1,0 +1,67 @@
+{
+  "task_id": "dual_hold_chassis_insert_nvme",
+  "title": "Dual-arm: hold PCB chassis and connect NVMe enclosure",
+  "domain": "computer_hardware",
+  "objective": "Left robot holds/aligns the PCB while the right robot reorients the NVMe enclosure and connects its USB-C port via cable without over-torquing.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "pcb_board_small",
+    "nvme_usb_enclosure",
+    "usb_cable_usbc"
+  ],
+  "fixtures": [],
+  "initial_state": "PCB, NVMe enclosure in awkward rotation, and cable on bench.",
+  "success_criteria": [
+    "PCB stabilized and undamaged; NVMe cable mated at port.",
+    "No inter-arm collisions or connector overload."
+  ],
+  "variations": [
+    "NVMe rotation varied.",
+    "PCB orientation varied."
+  ],
+  "perception_prompts": [
+    "PCB assembly",
+    "NVMe enclosure",
+    "USB-C cable",
+    "dual arms"
+  ],
+  "verification": "Fresh observation + telemetry verify cable seating and healthy components.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "computer_hardware_manipulation",
+    "collision_avoidance"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 15,
+  "safety_notes": "Dual-arm simulated hardware; avoid crushing PCB/NVMe.",
+  "tags": [
+    "dual",
+    "pcb",
+    "nvme",
+    "orientation",
+    "insertion"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "stabilize and hold the PCB",
+    "right": "reorient NVMe and connect USB-C cable"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "pcb_board_small"
+    ],
+    "right": [
+      "nvme_usb_enclosure",
+      "usb_cable_usbc"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50296,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_coil_fiber_patch_cable_large_radius__v02",
+  "task_id": "net_coil_fiber_patch_cable_large_radius",
+  "variation_index": 1,
+  "variation_seed": 58781,
+  "task": {
+    "task_id": "net_coil_fiber_patch_cable_large_radius",
+    "title": "Coil a fiber patch cable within bend radius",
+    "domain": "networking",
+    "objective": "Coil the LC fiber patch cable into a loose loop no smaller than the allowed bend radius and place it in the storage bin without kinking or pinching the fiber.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "deformable_manipulation",
+      "precision_positioning",
+      "grasping",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The yellow LC fiber cable lies loosely coiled on the anti-static mat; a small storage bin sits at the right edge.",
+    "success_criteria": [
+      "The fiber forms a smooth loop with no sharp kinks or twists.",
+      "Both LC connectors are placed inside the bin with dust caps or protected faces.",
+      "The loop sits fully inside the bin or on the mat beside it without hanging over the side."
+    ],
+    "verification": "Inspect the fiber for kinks and confirm the loop diameter and connector placement inside the bin.",
+    "perception_prompts": [
+      "yellow fiber patch cable",
+      "LC fiber connector",
+      "coiled fiber loop",
+      "storage bin"
+    ],
+    "variations": [
+      "Cable starts coiled or straight",
+      "Bin placed left or right",
+      "Presence of a second LC cable distractor",
+      "Mat lighting"
+    ],
+    "safety_notes": "Never bend fiber tightly or place heavy objects on it; avoid touching connector end faces."
+  },
+  "seed": 58781,
+  "base_seed": 58177,
+  "label": "Coil a fiber patch cable within bend radius (variation 2)",
+  "focus": "Coil the LC fiber patch cable into a loose loop no smaller than the allowed bend radius and place it in the storage bin without kinking or pinching the fiber. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_coil_fiber_patch_cable_large_radius__v02",
+    "style": "small_office",
+    "seed": 58882,
+    "dimensions_m": {
+      "width": 2.89,
+      "depth": 3.3,
+      "height": 2.61
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.728,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.156,
+      "width_m": 1.23,
+      "height_m": 1.12,
+      "sill_m": 0.91
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.137,
+      -0.15,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": 0.137,
+    "y": -0.15,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.137,
+        -0.605,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "fiber_patch_cable_lc",
+      "role": "connector_or_cable",
+      "local_x": 0.4404,
+      "local_y": -0.1727,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "connector_or_cable",
+      "local_x": -0.2748,
+      "local_y": -0.2038,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "distractor",
+      "local_x": -0.2613,
+      "local_y": -0.2983,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.1054,
+      "local_y": 0.1099,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "storage_bin_small",
+      "role": "fixture",
+      "local_x": -0.3539,
+      "local_y": 0.1492,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1439,
+        -0.1348,
+        2.1173
+      ],
+      "target": [
+        0.137,
+        -0.15,
+        0.92
+      ],
+      "fovy_deg": 55.16,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.285,
+        -0.6767,
+        1.5679
+      ],
+      "target": [
+        0.137,
+        -0.15,
+        0.93
+      ],
+      "fovy_deg": 57.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.3033,
+        -1.2672,
+        1.2711
+      ],
+      "target": [
+        0.137,
+        -0.15,
+        0.95
+      ],
+      "fovy_deg": 45.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.025,
+        -1.23,
+        1.8385
+      ],
+      "target": [
+        0.137,
+        -0.15,
+        0.75
+      ],
+      "fovy_deg": 68.55,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.137,
+        -1.145,
+        1.2628
+      ],
+      "target": [
+        0.137,
+        -0.15,
+        0.94
+      ],
+      "fovy_deg": 54.77,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 31,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.05,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

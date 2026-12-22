@@ -1,0 +1,405 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_reobserve_after_gpu_reinstall__v02",
+  "task_id": "pc_reobserve_after_gpu_reinstall",
+  "variation_index": 1,
+  "variation_seed": 63019,
+  "task": {
+    "task_id": "pc_reobserve_after_gpu_reinstall",
+    "title": "Re-observe and verify the build after reinstalling a GPU",
+    "domain": "computer_hardware",
+    "objective": "After a GPU has been reinserted into an open case, re-observe slot seating, retention clip, bracket screw, PCIe power connection and nearby cable routing, and report whether reassembly is complete.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "reobservation_verification",
+      "inspection_diagnosis",
+      "object_identification",
+      "localization",
+      "multi_step_planning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A GPU has just been reinstalled in an open case; one bracket screw and the screwdriver lie on the mat, and the PCIe power cable is nearby.",
+    "success_criteria": [
+      "Slot insertion and retention clip state are verified from a side view",
+      "Bracket screw installation and GPU levelness are confirmed",
+      "PCIe power connector seating is checked and reported",
+      "Any remaining loose part or missing fastener is listed before closing case"
+    ],
+    "verification": "Re-observe from side and rear viewpoints and cross-check for loose screws or unconnected cables inside the case; report pass/fail per criterion.",
+    "perception_prompts": [
+      "installed GPU card",
+      "PCIe slot clip",
+      "bracket screw on mat",
+      "GPU power connector"
+    ],
+    "variations": [
+      "Bracket screw installed or still on mat",
+      "Power cable connected loosely or fully seated",
+      "GPU level or sagging",
+      "Case side panel open or off to side"
+    ],
+    "safety_notes": "Do not power on until all fasteners are accounted for and no loose metal sits on the motherboard."
+  },
+  "seed": 63019,
+  "base_seed": 62506,
+  "label": "Re-observe and verify the build after reinstalling a GPU (variation 2)",
+  "focus": "After a GPU has been reinserted into an open case, re-observe slot seating, retention clip, bracket screw, PCIe power connection and nearby cable routing, and report whether reassembly is complete. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_pc_reobserve_after_gpu_reinstall__v02",
+    "style": "storage_room",
+    "seed": 63120,
+    "dimensions_m": {
+      "width": 4.61,
+      "depth": 3.11,
+      "height": 2.64
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.581,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -1.279,
+      "width_m": 1.09,
+      "height_m": 1.25,
+      "sill_m": 0.97
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1641,
+      -0.1309,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.1641,
+    "y": -0.1309,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.1641,
+        -0.6109,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "gpu_card",
+      "role": "component",
+      "local_x": 0.3429,
+      "local_y": -0.2455,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.3249,
+      "local_y": -0.2219,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pcie_power_cable",
+      "role": "connector_or_cable",
+      "local_x": 0.0464,
+      "local_y": -0.1311,
+      "yaw_local_deg": 6.69,
+      "dims_m": [
+        0.306,
+        0.027,
+        0.015
+      ],
+      "mass_kg_estimate": 0.065,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": -0.1048,
+      "local_y": -0.2671,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.3341,
+      "local_y": -0.3421,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_yellow",
+      "role": "distractor",
+      "local_x": 0.1128,
+      "local_y": -0.3426,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.0485,
+      "local_y": 0.1294,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": 0.4396,
+      "local_y": 0.0906,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1942,
+        -0.1214,
+        2.0321
+      ],
+      "target": [
+        0.1641,
+        -0.1309,
+        0.87
+      ],
+      "fovy_deg": 50.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.5005,
+        1.2527,
+        1.5055
+      ],
+      "target": [
+        0.1641,
+        -0.1309,
+        0.88
+      ],
+      "fovy_deg": 56.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0495,
+        -0.3592,
+        1.2651
+      ],
+      "target": [
+        0.1641,
+        -0.1309,
+        0.9
+      ],
+      "fovy_deg": 46.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.885,
+        -1.135,
+        1.9584
+      ],
+      "target": [
+        0.1641,
+        -0.1309,
+        0.75
+      ],
+      "fovy_deg": 65.6,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1641,
+        -1.1509,
+        1.2409
+      ],
+      "target": [
+        0.1641,
+        -0.1309,
+        0.89
+      ],
+      "fovy_deg": 55.65,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 88,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0216,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

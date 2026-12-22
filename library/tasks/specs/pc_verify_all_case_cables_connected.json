@@ -1,0 +1,64 @@
+{
+  "task_id": "pc_verify_all_case_cables_connected",
+  "title": "Verify all internal case cables are connected correctly",
+  "domain": "computer_hardware",
+  "objective": "Inspect an assembled open case and verify SATA data, SATA power, PCIe power and front-panel USB connections, using a multimeter only for safe unpowered continuity checks if needed.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "computer_case_open",
+    "motherboard_atx",
+    "ssd_2_5",
+    "sata_cable_data",
+    "sata_power_cable",
+    "pcie_power_cable",
+    "gpu_card",
+    "psu_atx"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "An open case contains a mounted motherboard, SSD, GPU and PSU with several cables routed; one cable is incorrectly seated or misrouted.",
+  "success_criteria": [
+    "Each checked cable is traced from source to destination and reported pass/fail",
+    "At least one deliberate fault (loose connector or wrong port) is identified",
+    "Multimeter is used only on unpowered continuity or not at all",
+    "Final report lists exact cable endpoints and any corrective action"
+  ],
+  "variations": [
+    "Fault is loose SATA data, loose power, or swapped connector",
+    "Cables routed behind tray or in open view",
+    "Case oriented flat or upright",
+    "Multimeter present on bench or not"
+  ],
+  "perception_prompts": [
+    "SATA data connector",
+    "SATA power connector",
+    "PCIe power connector",
+    "front-panel USB header"
+  ],
+  "verification": "Re-observe each suspect connector from a close side view and confirm continuity check only on unpowered hardware; record fault location.",
+  "skills": [
+    "inspection_diagnosis",
+    "cable_routing",
+    "reobservation_verification",
+    "electrical_manipulation",
+    "occlusion_handling"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Never probe powered circuits with a multimeter; verify PSU is unplugged and case is unpowered before continuity checks.",
+  "tags": [
+    "verification",
+    "cables",
+    "case",
+    "diagnosis"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 62839,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

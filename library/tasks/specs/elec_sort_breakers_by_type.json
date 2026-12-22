@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_sort_breakers_by_type",
+  "title": "Separate single-pole and double-pole breakers",
+  "domain": "electrical",
+  "objective": "Sort a mixed group of breakers into single-pole and double-pole trays with all handles OFF, identifying each by its pole width and tied handle.",
+  "environment_template": "sorting_station",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "circuit_breaker_double",
+    "parts_tray_small",
+    "tray_organizer"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "Four 20 A single-pole breakers and two double-pole breakers lie on the sorting mat. Two trays are labeled 1-POLE and 2-POLE; two single handles are ON.",
+  "success_criteria": [
+    "All single-pole breakers are in the 1-POLE tray and all double-pole breakers in the 2-POLE tray.",
+    "Every breaker is placed with its handle in the OFF position.",
+    "No breaker is stacked on another or balanced on a tray divider, and terminals are not bent."
+  ],
+  "variations": [
+    "Mix is 4 single and 2 double or 3 single and 3 double",
+    "Some handles start ON or all OFF",
+    "Trays are left/right or front/back",
+    "Breakers are loose or in a pile"
+  ],
+  "perception_prompts": [
+    "20 A single-pole breaker",
+    "double-pole breaker with tied handle",
+    "tray labeled 1-POLE",
+    "tray labeled 2-POLE"
+  ],
+  "verification": "Count breakers per tray, verify single versus double width and tied handle, confirm every handle is OFF and inspect terminals and clips for damage.",
+  "skills": [
+    "sorting_organizing",
+    "object_identification",
+    "localization",
+    "grasping",
+    "opening_closing"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 8,
+  "safety_notes": "Turn handles OFF before handling and do not drop breakers on their terminals. Treat breakers as electrical devices even when loose on a bench.",
+  "tags": [
+    "sorting",
+    "circuit-breaker",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52294,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

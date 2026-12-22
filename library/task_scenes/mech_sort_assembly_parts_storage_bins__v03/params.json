@@ -1,0 +1,402 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_sort_assembly_parts_storage_bins__v03",
+  "task_id": "mech_sort_assembly_parts_storage_bins",
+  "variation_index": 2,
+  "variation_seed": 58112,
+  "task": {
+    "task_id": "mech_sort_assembly_parts_storage_bins",
+    "title": "Sort assembly parts into storage bins",
+    "domain": "mechanical",
+    "objective": "Sort a mixed batch of flange plates, gears, bearings and brackets into labeled small storage bins.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "object_identification",
+      "sorting_organizing",
+      "grasping",
+      "multi_step_planning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Parts are heaped in an open tray organizer; two small storage bins and a red bin sit empty beside it.",
+    "success_criteria": [
+      "Each part type is placed in its designated bin.",
+      "No mixed parts remain in the tray organizer.",
+      "Heavy brackets and flange plates are not placed on top of delicate gears or bearings in a way that damages them."
+    ],
+    "verification": "Check bin labels against contents, tray emptiness, and delicate part condition.",
+    "perception_prompts": [
+      "Which parts in the tray are gears, bearings, brackets, or flanges?",
+      "Locate the labeled storage bins.",
+      "Which bin should receive the bearing units?"
+    ],
+    "variations": [
+      "Part count per type varied",
+      "Bin labels swapped left or right",
+      "Delicate gears placed carefully among heavier items",
+      "Extra decoy part in tray"
+    ],
+    "safety_notes": "Lift heavy metal plates with a secure grip and avoid dropping them on fingers or delicate gears."
+  },
+  "seed": 58112,
+  "base_seed": 57437,
+  "label": "Sort assembly parts into storage bins (variation 3)",
+  "focus": "Sort a mixed batch of flange plates, gears, bearings and brackets into labeled small storage bins. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_mech_sort_assembly_parts_storage_bins__v03",
+    "style": "small_office",
+    "seed": 58213,
+    "dimensions_m": {
+      "width": 3.6,
+      "depth": 3.21,
+      "height": 2.61
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.557,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.735,
+      "width_m": 1.33,
+      "height_m": 1.13,
+      "sill_m": 0.95
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1224,
+      -0.1227,
+      0.8
+    ]
+  },
+  "table": {
+    "asset_id": "proc_mech_assembly_bench",
+    "x": -0.1224,
+    "y": -0.1227,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        -0.1224,
+        -0.6277,
+        0.7
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "flange_plate",
+      "role": "component",
+      "local_x": 0.3124,
+      "local_y": -0.3313,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.1,
+        0.1,
+        0.025
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "gear_spur",
+      "role": "component",
+      "local_x": 0.2058,
+      "local_y": -0.0055,
+      "yaw_local_deg": 214.57,
+      "dims_m": [
+        0.09,
+        0.09,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bearing_unit",
+      "role": "component",
+      "local_x": -0.1482,
+      "local_y": 0.0038,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.06,
+        0.06,
+        0.021
+      ],
+      "mass_kg_estimate": 0.09,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": -0.4049,
+      "local_y": -0.082,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.0519,
+      "local_y": -0.2524,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "distractor",
+      "local_x": 0.072,
+      "local_y": 0.0636,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "storage_bin_small",
+      "role": "fixture",
+      "local_x": -0.5686,
+      "local_y": -0.3225,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "storage_bin_red",
+      "role": "fixture",
+      "local_x": -0.3214,
+      "local_y": -0.3225,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1314,
+        -0.1293,
+        1.9554
+      ],
+      "target": [
+        -0.1224,
+        -0.1227,
+        0.82
+      ],
+      "fovy_deg": 52.85,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.0559,
+        -1.445,
+        1.4036
+      ],
+      "target": [
+        -0.1224,
+        -0.1227,
+        0.83
+      ],
+      "fovy_deg": 51.35,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1939,
+        -0.5563,
+        1.2872
+      ],
+      "target": [
+        -0.1224,
+        -0.1227,
+        0.85
+      ],
+      "fovy_deg": 49.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.38,
+        1.185,
+        1.9544
+      ],
+      "target": [
+        -0.1224,
+        -0.1227,
+        0.72
+      ],
+      "fovy_deg": 70.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1224,
+        -1.1677,
+        1.181
+      ],
+      "target": [
+        -0.1224,
+        -0.1227,
+        0.84
+      ],
+      "fovy_deg": 55.8,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 5214,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0262,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

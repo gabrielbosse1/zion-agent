@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_collect_and_coil_console_cable__v02",
+  "task_id": "net_collect_and_coil_console_cable",
+  "variation_index": 1,
+  "variation_seed": 58753,
+  "task": {
+    "task_id": "net_collect_and_coil_console_cable",
+    "title": "Disconnect and coil the console cable",
+    "domain": "networking",
+    "objective": "Unplug both ends of the console cable from the router and laptop, coil the cable evenly, and place the coil on the shelf storage area.",
+    "environment_template": "packing_station",
+    "skills": [
+      "deformable_manipulation",
+      "grasping",
+      "sorting_organizing",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The console cable is connected between the router and laptop; a shelf storage area is visible at the side of the packing station.",
+    "success_criteria": [
+      "Both console cable ends are unplugged and the router/laptop ports are empty.",
+      "The cable is coiled into a compact loop of roughly uniform diameter.",
+      "The coil rests on the shelf with no loose end hanging off the edge."
+    ],
+    "verification": "Check connectors are free, coil is compact and stable on the shelf, and the router/laptop remain in place.",
+    "perception_prompts": [
+      "console cable",
+      "router port",
+      "laptop USB port",
+      "coiled cable"
+    ],
+    "variations": [
+      "Coil diameter target (small/medium)",
+      "Cable initially routed under the router",
+      "Shelf located left or right",
+      "Presence of a second Ethernet cable to keep separate"
+    ],
+    "safety_notes": "Do not kink the cable or drop a connector onto the floor; keep the coil balanced on the shelf."
+  },
+  "seed": 58753,
+  "base_seed": 58214,
+  "label": "Disconnect and coil the console cable (variation 2)",
+  "focus": "Unplug both ends of the console cable from the router and laptop, coil the cable evenly, and place the coil on the shelf storage area. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_collect_and_coil_console_cable__v02",
+    "style": "small_office",
+    "seed": 58854,
+    "dimensions_m": {
+      "width": 3.39,
+      "depth": 2.98,
+      "height": 2.72
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.303,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.319,
+      "width_m": 1.18,
+      "height_m": 1.12,
+      "sill_m": 0.95
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1511,
+      -0.0645,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_packing_table",
+    "x": -0.1511,
+    "y": -0.0645,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.53,
+      "pos": [
+        -0.1511,
+        -0.5945,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "router_4port",
+      "role": "component",
+      "local_x": -0.1652,
+      "local_y": -0.2779,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.282,
+        0.1512,
+        0.0395
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "console_cable_rj45_usb",
+      "role": "connector_or_cable",
+      "local_x": -0.3414,
+      "local_y": -0.1889,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.3262,
+        0.017,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "closed_laptop",
+      "role": "manipulable",
+      "local_x": 0.2248,
+      "local_y": -0.1251,
+      "yaw_local_deg": 204.11,
+      "dims_m": [
+        0.33,
+        0.23,
+        0.0215
+      ],
+      "mass_kg_estimate": 1.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_blue",
+      "role": "distractor",
+      "local_x": 0.3433,
+      "local_y": -0.3932,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.4125,
+      "local_y": 0.2189,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.156,
+        -0.0686,
+        1.8742
+      ],
+      "target": [
+        -0.1511,
+        -0.0645,
+        0.78
+      ],
+      "fovy_deg": 57.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.7666,
+        -1.1785,
+        1.3846
+      ],
+      "target": [
+        -0.1511,
+        -0.0645,
+        0.79
+      ],
+      "fovy_deg": 53.26,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9582,
+        0.1207,
+        1.2459
+      ],
+      "target": [
+        -0.1511,
+        -0.0645,
+        0.81
+      ],
+      "fovy_deg": 49.42,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.275,
+        -1.07,
+        1.9006
+      ],
+      "target": [
+        -0.1511,
+        -0.0645,
+        0.684
+      ],
+      "fovy_deg": 67.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1511,
+        -1.1345,
+        1.1081
+      ],
+      "target": [
+        -0.1511,
+        -0.0645,
+        0.8
+      ],
+      "fovy_deg": 60.2,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 16,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0267,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

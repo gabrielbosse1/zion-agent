@@ -1,0 +1,317 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pcb_install_board_into_case__v03",
+  "task_id": "pcb_install_board_into_case",
+  "variation_index": 2,
+  "variation_seed": 63532,
+  "task": {
+    "task_id": "pcb_install_board_into_case",
+    "title": "Install PCB assembly board into enclosure case",
+    "domain": "computer_hardware",
+    "objective": "Pick the PCB by safe edges, align its mounting holes over the four case posts, and lower gently until seated without bending the board.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "grasping",
+      "precision_positioning",
+      "computer_hardware_manipulation",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Open enclosure base fixture with four posts; PCB on bench mat.",
+    "success_criteria": [
+      "PCB seated on all posts within alignment tolerance.",
+      "No over-force; board and posts undamaged."
+    ],
+    "verification": "Fresh observation shows board properly seated; telemetry below PCB limit.",
+    "perception_prompts": [
+      "PCB board",
+      "enclosure mounting posts",
+      "mounting holes"
+    ],
+    "variations": [
+      "Board rotation varied.",
+      "Case placed left/right within reach."
+    ],
+    "safety_notes": "Simulated electronics; avoid over-force on PCB/posts."
+  },
+  "seed": 63532,
+  "base_seed": 62987,
+  "label": "Install PCB assembly board into enclosure case (variation 3)",
+  "focus": "Pick the PCB by safe edges, align its mounting holes over the four case posts, and lower gently until seated without bending the board. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty",
+    "precision"
+  ],
+  "room": {
+    "room_id": "room_pcb_install_board_into_case__v03",
+    "style": "lab_room",
+    "seed": 63633,
+    "dimensions_m": {
+      "width": 5.23,
+      "depth": 3.98,
+      "height": 3.13
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.318,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.777,
+      "width_m": 1.05,
+      "height_m": 1.15,
+      "sill_m": 0.97
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1754,
+      -0.0299,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.1754,
+    "y": -0.0299,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.1754,
+        -0.5099,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "pcb_board_small",
+      "role": "component",
+      "local_x": -0.1597,
+      "local_y": -0.2526,
+      "yaw_local_deg": 190.07,
+      "dims_m": [
+        0.0919,
+        0.06,
+        0.0077
+      ],
+      "mass_kg_estimate": 0.028,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "key_ring",
+      "role": "distractor",
+      "local_x": 0.0822,
+      "local_y": 0.0093,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "distractor",
+      "local_x": 0.1069,
+      "local_y": -0.2063,
+      "yaw_local_deg": 102.43,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "pcb_enclosure_base",
+      "role": "fixture",
+      "local_x": 0.0652,
+      "local_y": 0.168,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.127,
+        0.105,
+        0.034
+      ],
+      "mass_kg_estimate": 0.075,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.2101,
+        0.0075,
+        1.9121
+      ],
+      "target": [
+        0.1754,
+        -0.0299,
+        0.77
+      ],
+      "fovy_deg": 52.79,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.1365,
+        -1.6305,
+        1.4116
+      ],
+      "target": [
+        0.1754,
+        -0.0299,
+        0.78
+      ],
+      "fovy_deg": 56.16,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.2987,
+        -0.2488,
+        1.1171
+      ],
+      "target": [
+        0.1754,
+        -0.0299,
+        0.8
+      ],
+      "fovy_deg": 51.35,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.195,
+        1.57,
+        1.8105
+      ],
+      "target": [
+        0.1754,
+        -0.0299,
+        0.675
+      ],
+      "fovy_deg": 67.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1754,
+        -1.0499,
+        1.1215
+      ],
+      "target": [
+        0.1754,
+        -0.0299,
+        0.79
+      ],
+      "fovy_deg": 58.34,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 18,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0812,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

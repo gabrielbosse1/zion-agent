@@ -1,0 +1,65 @@
+{
+  "task_id": "dual_stabilize_hub_insert_usb_cable",
+  "title": "Dual-arm: stabilize USB hub and insert USB-C cable",
+  "domain": "electronics",
+  "objective": "Left robot holds the compact USB hub steady while the right robot aligns and inserts the USB-C cable into the target port.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "usb_hub_tight_4port",
+    "usb_cable_usbc"
+  ],
+  "fixtures": [],
+  "initial_state": "Hub and USB-C cable lie apart on bench; both arms at ready poses.",
+  "success_criteria": [
+    "Left arm holds hub without crushing it; right arm seats cable in target port.",
+    "No inter-robot contact and no force overload."
+  ],
+  "variations": [
+    "Target port varied.",
+    "Hub/cable starting positions swapped slightly."
+  ],
+  "perception_prompts": [
+    "USB hub",
+    "USB-C cable",
+    "left arm holding hub",
+    "right arm inserting cable"
+  ],
+  "verification": "Fresh observations show cable seated while hub remains held; telemetry healthy.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "collision_avoidance",
+    "multi_step_planning"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 12,
+  "safety_notes": "Dual-arm simulated electronics; check inter-robot collision before motion.",
+  "tags": [
+    "dual",
+    "usb",
+    "hub",
+    "stabilize",
+    "insertion"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "stabilize and hold the USB hub",
+    "right": "align and insert USB-C cable"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "usb_hub_tight_4port"
+    ],
+    "right": [
+      "usb_cable_usbc"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50481,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

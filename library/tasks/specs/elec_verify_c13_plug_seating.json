@@ -1,0 +1,55 @@
+{
+  "task_id": "elec_verify_c13_plug_seating",
+  "title": "Inspect and fully seat a partially inserted C13 plug",
+  "domain": "electrical",
+  "objective": "Inspect a C13 plug that appears connected but protrudes from a PDU outlet, determine why it is not latched, and seat it fully without disturbing adjacent cords.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "power_plug_iec_c13",
+    "power_cable_iec",
+    "pdu_1u_8outlet"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "A C13 plug in the second PDU outlet protrudes about 8 mm and its retention latch is not hooked. The PDU is off, and two adjacent outlets hold seated plugs.",
+  "success_criteria": [
+    "The plug is pushed fully flush and the latch is visibly engaged.",
+    "The root cause of the gap is reported as incomplete insertion rather than a wrong connector type.",
+    "Adjacent plugs remain seated and the PDU is not moved."
+  ],
+  "variations": [
+    "Protruding outlet is left, center or right",
+    "Latch is on top or bottom of plug",
+    "Cable enters from left or right",
+    "Adjacent outlets populated on one or both sides"
+  ],
+  "perception_prompts": [
+    "partially inserted IEC C13 plug",
+    "PDU outlet seam",
+    "C13 retention latch"
+  ],
+  "verification": "Capture a before-and-after side view, verify the gap is closed and the latch engaged, then simulate energizing and confirm the outlet indicator and no intermittent drop.",
+  "skills": [
+    "inspection_diagnosis",
+    "reobservation_verification",
+    "connector_insertion",
+    "precision_positioning"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "De-energize the PDU before correcting the connection. Do not force a mis-keyed plug; check connector type and orientation first.",
+  "tags": [
+    "inspection",
+    "iec-c13",
+    "seating"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52812,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

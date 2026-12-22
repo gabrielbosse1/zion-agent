@@ -1,0 +1,30 @@
+<mujoco model="object_cpu_processor">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_circuit_green" file="textures/pcb_green/albedo.png" />
+    <material name="mat_circuit_green" texture="tex_circuit_green" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.04 0.24 0.12 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_metal_aluminium" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_aluminium" texture="tex_metal_aluminium" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.3" rgba="0.74 0.76 0.78 1" metallic="0.8" roughness="0.28" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+    <material name="mat_port_gold" rgba="0.82 0.65 0.22 1" specular="0.6" shininess="0.5" metallic="0.8" roughness="0.3" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+  </asset>
+  <worldbody>
+    <body name="cpu_processor" pos="0 0 0">
+      <inertial pos="0 0 0.00425" mass="0.045" diaginertia="7.8646875e-06 7.8646875e-06 1.51875e-05" />
+      <geom type="box" size="0.0225 0.0225 0.0015" pos="0 0 0.0015" material="mat_circuit_green" name="vis_cpu_processor_substrate_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.019 0.019 0.002" pos="0 0 0.005" material="mat_metal_aluminium" name="vis_cpu_processor_heatspreader_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.017 0.017 0.0005" pos="0 0 0.0075" material="mat_metal_steel" name="vis_cpu_processor_heatspreader_top_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.015 0.001" pos="-0.016 0 0.0075" material="mat_metal_dark" name="vis_cpu_processor_ihs_step_l_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.015 0.001" pos="0.016 0 0.0075" material="mat_metal_dark" name="vis_cpu_processor_ihs_step_r_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.002 0.0005" pos="-0.018 -0.018 0.0038" material="mat_port_gold" name="vis_cpu_processor_orientation_tri_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.001 0.0016" pos="-0.01 -0.019 0.0016" material="mat_port_dark" name="vis_cpu_processor_notch_a_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.001 0.0016" pos="0.01 -0.019 0.0016" material="mat_port_dark" name="vis_cpu_processor_notch_b_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0225 0.0225 0.0015" pos="0 0 0.0015" material="mat_circuit_green" name="col_cpu_processor_0_substrate" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0225" />
+      <geom type="box" size="0.019 0.019 0.002" pos="0 0 0.005" material="mat_metal_aluminium" name="col_cpu_processor_1_heatspreader" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0225" />
+    </body>
+  </worldbody>
+</mujoco>

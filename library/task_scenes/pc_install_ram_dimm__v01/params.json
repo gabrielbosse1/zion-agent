@@ -1,0 +1,298 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_install_ram_dimm__v01",
+  "task_id": "pc_install_ram_dimm",
+  "variation_index": 0,
+  "variation_seed": 62013,
+  "task": {
+    "task_id": "pc_install_ram_dimm",
+    "title": "Install a DDR RAM module into a motherboard DIMM slot",
+    "domain": "computer_hardware",
+    "objective": "Pick up a DDR RAM stick from the bench mat, align its key notch with an empty DIMM slot on the ATX motherboard, and press it squarely into the slot until the retaining clips latch.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "grasping",
+      "connector_insertion",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "An ATX motherboard rests flat on the bench mat with empty DIMM slots and both retention clips open; one RAM stick lies beside it.",
+    "success_criteria": [
+      "RAM stick is fully inserted in the intended DIMM slot with no exposed gold contacts",
+      "Both DIMM slot retaining clips are closed and seated in their notches",
+      "RAM module is straight and level relative to the motherboard"
+    ],
+    "verification": "Re-observe the DIMM slot from a side angle and confirm clips are latched and the module top edge is level; verify no contact strip remains visible.",
+    "perception_prompts": [
+      "RAM stick",
+      "DIMM slot",
+      "memory slot retaining clip",
+      "motherboard ATX"
+    ],
+    "variations": [
+      "Either DIMM slot is used",
+      "Memory module starts flat or upright on the mat",
+      "Retention clips start open or one pre-closed",
+      "Bench mat has distractor RAM sticks nearby"
+    ],
+    "safety_notes": "Handle the motherboard by its edges; apply firm but even downward pressure and never force a misaligned module."
+  },
+  "seed": 62013,
+  "base_seed": 61766,
+  "label": "Install a DDR RAM module into a motherboard DIMM slot (variation 1)",
+  "focus": "Pick up a DDR RAM stick from the bench mat, align its key notch with an empty DIMM slot on the ATX motherboard, and press it squarely into the slot until the retaining clips latch. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_install_ram_dimm__v01",
+    "style": "storage_room",
+    "seed": 62114,
+    "dimensions_m": {
+      "width": 4.36,
+      "depth": 3.24,
+      "height": 2.93
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.599,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.301,
+      "width_m": 1.25,
+      "height_m": 1.13,
+      "sill_m": 0.83
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0445,
+      0.1288,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.0445,
+    "y": 0.1288,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0445,
+        -0.3512,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ram_stick_ddr",
+      "role": "component",
+      "local_x": -0.3993,
+      "local_y": -0.1352,
+      "yaw_local_deg": 4.88,
+      "dims_m": [
+        0.133,
+        0.0328,
+        0.0121
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": 0.2734,
+      "local_y": -0.1263,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.6788,
+      "local_y": 0.0989,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0351,
+        0.1464,
+        1.9921
+      ],
+      "target": [
+        0.0445,
+        0.1288,
+        0.87
+      ],
+      "fovy_deg": 50.7,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.5353,
+        0.4941,
+        1.565
+      ],
+      "target": [
+        0.0445,
+        0.1288,
+        0.88
+      ],
+      "fovy_deg": 59.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.2494,
+        1.3282,
+        1.3348
+      ],
+      "target": [
+        0.0445,
+        0.1288,
+        0.9
+      ],
+      "fovy_deg": 47.6,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.76,
+        -1.2,
+        1.9315
+      ],
+      "target": [
+        0.0445,
+        0.1288,
+        0.75
+      ],
+      "fovy_deg": 67.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0445,
+        -0.8912,
+        1.2589
+      ],
+      "target": [
+        0.0445,
+        0.1288,
+        0.89
+      ],
+      "fovy_deg": 56.26,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 4,
+    "placed": 3,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0823,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

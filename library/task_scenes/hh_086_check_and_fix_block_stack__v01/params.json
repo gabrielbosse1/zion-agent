@@ -1,0 +1,337 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_086_check_and_fix_block_stack__v01",
+  "task_id": "hh_086_check_and_fix_block_stack",
+  "variation_index": 0,
+  "variation_seed": 55559,
+  "task": {
+    "task_id": "hh_086_check_and_fix_block_stack",
+    "title": "Inspect unstable tower and restack correctly",
+    "domain": "sorting",
+    "objective": "The existing block tower is leaning or out of order; inspect it, disassemble carefully, and rebuild in blue-red-green-yellow order.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "inspection_diagnosis",
+      "failure_recovery",
+      "precision_positioning",
+      "multi_step_planning",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A partially built four-cube tower sits on the tray with two cubes out of order; spare cubes are within reach.",
+    "success_criteria": [
+      "Tower stands upright with blue at base and yellow on top",
+      "All four cubes used once",
+      "Tower remains stable after release"
+    ],
+    "verification": "Re-observe tower order and vertical alignment after rebuilding; confirm no cube motion in a second frame.",
+    "perception_prompts": [
+      "Is the current tower leaning?",
+      "What color order are the cubes in now?",
+      "Which cube should be at the bottom?"
+    ],
+    "variations": [
+      "Tower tilted toward robot or away",
+      "Two cubes swapped in order",
+      "Tray used as base or table as base"
+    ],
+    "safety_notes": "Dismantle from top down to avoid toppling cubes off the tray; place gently when rebuilding."
+  },
+  "seed": 55559,
+  "base_seed": 55143,
+  "label": "Inspect unstable tower and restack correctly (variation 1)",
+  "focus": "The existing block tower is leaning or out of order; inspect it, disassemble carefully, and rebuild in blue-red-green-yellow order. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_hh_086_check_and_fix_block_stack__v01",
+    "style": "wide_open_room",
+    "seed": 55660,
+    "dimensions_m": {
+      "width": 5.36,
+      "depth": 3.55,
+      "height": 2.9
+    },
+    "wall_material": "wall_blue",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.746,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.371,
+      "width_m": 1.36,
+      "height_m": 1.17,
+      "sill_m": 0.94
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1612,
+      -0.0075,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": 0.1612,
+    "y": -0.0075,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1612,
+        -0.4625,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "block_cube_blue",
+      "role": "target",
+      "local_x": 0.1911,
+      "local_y": -0.1307,
+      "yaw_local_deg": 87.25,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "manipulable",
+      "local_x": 0.0646,
+      "local_y": 0.0409,
+      "yaw_local_deg": 243.35,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_green",
+      "role": "manipulable",
+      "local_x": 0.3353,
+      "local_y": -0.0877,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_yellow",
+      "role": "manipulable",
+      "local_x": 0.2823,
+      "local_y": 0.0064,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.2022,
+      "local_y": -0.0688,
+      "yaw_local_deg": 138.95,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1477,
+        0.0142,
+        1.9121
+      ],
+      "target": [
+        0.1612,
+        -0.0075,
+        0.78
+      ],
+      "fovy_deg": 53.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.2877,
+        -1.1297,
+        1.4148
+      ],
+      "target": [
+        0.1612,
+        -0.0075,
+        0.79
+      ],
+      "fovy_deg": 58.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9294,
+        0.7637,
+        1.2778
+      ],
+      "target": [
+        0.1612,
+        -0.0075,
+        0.81
+      ],
+      "fovy_deg": 50.93,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.26,
+        -1.355,
+        1.8106
+      ],
+      "target": [
+        0.1612,
+        -0.0075,
+        0.684
+      ],
+      "fovy_deg": 64.75,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1612,
+        -1.0025,
+        1.2145
+      ],
+      "target": [
+        0.1612,
+        -0.0075,
+        0.8
+      ],
+      "fovy_deg": 61.28,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 9,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0541,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

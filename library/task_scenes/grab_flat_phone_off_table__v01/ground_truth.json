@@ -1,0 +1,209 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "grab_flat_phone_off_table__v01",
+  "task_id": "grab_flat_phone_off_table",
+  "variation_index": 0,
+  "seed": 53322,
+  "room_id": "room_grab_flat_phone_off_table__v01",
+  "objective": "Approach the low-profile flat smartphone from the edge, close the gripper on the frame with controlled grip strength, lift, and hold above the table without crushing the screen.",
+  "success_criteria": [
+    "Phone lifted clear of table and held stably.",
+    "Grip force below fragile screen/body threshold; no damage fault."
+  ],
+  "verification": "Fresh observation confirms phone held/lifted and telemetry shows no overload/damage.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "collision_avoidance",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_oak_round_table",
+    "pose": {
+      "x": 0.1465,
+      "y": 0.0516,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 0.9,
+      "width": 0.9,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.1465,
+        "y": -0.4784,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.53
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "smartphone_flat",
+      "label": "Smartphone (flat, screen up)",
+      "role": "component",
+      "pose": {
+        "x": -0.0135,
+        "y": -0.1484,
+        "z": 0.75,
+        "yaw_deg": 120.0
+      },
+      "table_local": {
+        "x": -0.16,
+        "y": -0.2,
+        "yaw_deg": 120.0
+      },
+      "dimensions_m": [
+        0.15,
+        0.0752,
+        0.0113
+      ],
+      "mass_kg_estimate": 0.185,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "electronics",
+      "tags": [
+        "phone",
+        "smartphone",
+        "flat",
+        "thin",
+        "glass",
+        "electronics",
+        "fragile"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": null,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1369,
+        0.0852,
+        1.8275
+      ],
+      "target": [
+        0.1465,
+        0.0516,
+        0.77
+      ],
+      "fovy_deg": 54.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.5221,
+        0.8078,
+        1.4154
+      ],
+      "target": [
+        0.1465,
+        0.0516,
+        0.78
+      ],
+      "fovy_deg": 56.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.3219,
+        0.9036,
+        1.1776
+      ],
+      "target": [
+        0.1465,
+        0.0516,
+        0.8
+      ],
+      "fovy_deg": 48.27,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1465,
+        -1.0184,
+        1.1996
+      ],
+      "target": [
+        0.1465,
+        0.0516,
+        0.79
+      ],
+      "fovy_deg": 60.49,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

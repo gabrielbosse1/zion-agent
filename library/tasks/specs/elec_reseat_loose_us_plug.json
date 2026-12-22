@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_reseat_loose_us_plug",
+  "title": "Recover from a loose US plug in a power strip",
+  "domain": "electrical",
+  "objective": "Diagnose an intermittent US plug in a four-outlet strip, isolate the strip, remove and reseat the plug squarely, and confirm the connection is mechanically stable.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "power_strip_4outlet",
+    "power_plug_us",
+    "power_cable_extension",
+    "multimeter_handheld"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "The strip is switched on but its indicator flickers when the cord is moved. The US plug in socket 3 is tilted, with one prong partly exposed.",
+  "success_criteria": [
+    "The strip is switched off before the plug is removed.",
+    "The plug is straight and fully seated in the same socket with no exposed prong.",
+    "A gentle simulated tug and slight side load do not move the plug or make the indicator flicker after power-up."
+  ],
+  "variations": [
+    "Affected socket is first, third or fourth",
+    "Plug tilted left or right",
+    "Cord pulled sideways or backward",
+    "Strip indicator is LED or neon style"
+  ],
+  "perception_prompts": [
+    "tilted US plug in power strip",
+    "flickering strip indicator",
+    "partially exposed plug prong",
+    "four-outlet strip"
+  ],
+  "verification": "After reseating, switch on in simulation and observe the indicator for 5 seconds; apply a small virtual tug and verify no flicker, no gap and no overheating indication.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Switch off and isolate before touching the plug. If prongs or socket are damaged or hot, stop and tag the strip out of service rather than reseating.",
+  "tags": [
+    "failure-recovery",
+    "loose-plug",
+    "power-strip"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51924,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

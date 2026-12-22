@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_092_pipette_place_on_tray__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Where is the pipette barrel and tip?",
+      "Locate the tray organizer.",
+      "Is the pipette touching the rack?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 52.42,
+      "intrinsics": {
+        "fx": 487.5296,
+        "fy": 487.5296,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0225,
+        -0.1237,
+        2.0007
+      ],
+      "target": [
+        0.0365,
+        -0.0959,
+        0.92
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.86,
+      "intrinsics": {
+        "fx": 462.4142,
+        "fy": 462.4142,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.1926,
+        0.9694,
+        1.5613
+      ],
+      "target": [
+        0.0365,
+        -0.0959,
+        0.93
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 45.82,
+      "intrinsics": {
+        "fx": 567.883,
+        "fy": 567.883,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.9922,
+        -0.4518,
+        1.4188
+      ],
+      "target": [
+        0.0365,
+        -0.0959,
+        0.95
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 73.59,
+      "intrinsics": {
+        "fx": 320.873,
+        "fy": 320.873,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.975,
+        -0.93,
+        1.9968
+      ],
+      "target": [
+        0.0365,
+        -0.0959,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.79,
+      "intrinsics": {
+        "fx": 453.3768,
+        "fy": 453.3768,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0365,
+        -1.0909,
+        1.2775
+      ],
+      "target": [
+        0.0365,
+        -0.0959,
+        0.94
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_092_pipette_place_on_tray__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

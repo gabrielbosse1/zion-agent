@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_replace_faulty_breaker_as_fuse",
+  "title": "Replace a failed 20 A breaker with a tagged spare",
+  "domain": "electrical",
+  "objective": "With the panel isolated, remove the failed 20 A breaker tagged red, place it in the reject tray, install the untagged 20 A spare, and verify it seats and cycles correctly.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "circuit_breaker_double",
+    "screwdriver_slotted",
+    "parts_tray_small"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "In a de-energized 8-way panel, a red-tagged 20 A breaker in slot 3 repeatedly fails continuity, while an untagged 20 A spare lies in a tray beside the panel. A double breaker is in slots 6-7.",
+  "success_criteria": [
+    "The red-tagged failed breaker is removed from slot 3 and placed fully inside the reject tray.",
+    "The untagged 20 A spare is installed flush in slot 3 with its clip engaged and handle OFF.",
+    "The spare handle moves OFF to ON freely, the double breaker is untouched and the old breaker is not reinstalled."
+  ],
+  "variations": [
+    "Failed breaker is in slot 2, 3 or 5",
+    "Reject tray is left or right",
+    "Double breaker is adjacent or two slots away",
+    "Spare handle starts OFF or ON"
+  ],
+  "perception_prompts": [
+    "red-tagged 20 A breaker",
+    "untagged spare breaker in tray",
+    "empty panel slot 3",
+    "parts reject tray"
+  ],
+  "verification": "Verify the tag stays with the rejected unit, the spare seats flush and cycles fully, the panel remains isolated and the double breaker/adjacent slots are unchanged.",
+  "skills": [
+    "inspection_diagnosis",
+    "mechanical_assembly",
+    "failure_recovery",
+    "opening_closing",
+    "precision_positioning"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Lock out and de-energize the panel. Replace only with the identical rating and type, never upsize a breaker, and reject any unit showing heat or terminal damage.",
+  "tags": [
+    "breaker-replacement",
+    "fuse-like",
+    "panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51887,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

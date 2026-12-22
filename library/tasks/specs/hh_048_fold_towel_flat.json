@@ -1,0 +1,55 @@
+{
+  "task_id": "hh_048_fold_towel_flat",
+  "title": "Fold spread cloth into quarter fold",
+  "domain": "deformable",
+  "objective": "Fold the unfolded square cloth in half twice into a compact folded towel, aligning edges as closely as possible.",
+  "environment_template": "household_table",
+  "required_assets": [
+    "cloth_square_unfolded",
+    "folded_towl_cloth",
+    "pillow_mini",
+    "tray_organizer"
+  ],
+  "fixtures": [],
+  "initial_state": "A large square cloth lies flat in the center of the table; a folded towel and small pillow sit to the side.",
+  "success_criteria": [
+    "Cloth footprint is reduced to roughly one quarter of original area",
+    "Cloth edges are folded inward without loose corners sticking out",
+    "Folded cloth remains a single compact stack"
+  ],
+  "variations": [
+    "Cloth rotated 45 degrees",
+    "Fold direction along either axis",
+    "Towel placed on tray before or after folding"
+  ],
+  "perception_prompts": [
+    "Where is the unfolded cloth?",
+    "Locate the folded towel for size reference.",
+    "Is the cloth flat enough to fold?"
+  ],
+  "verification": "Top-down depth/RGB re-observation checks the cloth footprint and corner alignment after each fold.",
+  "skills": [
+    "deformable_manipulation",
+    "grasping",
+    "precision_positioning",
+    "multi_step_planning",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 12,
+  "safety_notes": "Keep fingertips away from table surface pinch points; lift corners instead of dragging cloth across obstacles.",
+  "tags": [
+    "fold",
+    "cloth",
+    "towel",
+    "deformable"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "household_deformable.json",
+  "base_seed": 54107,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

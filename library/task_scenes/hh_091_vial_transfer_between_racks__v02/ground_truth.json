@@ -1,0 +1,420 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "hh_091_vial_transfer_between_racks__v02",
+  "task_id": "hh_091_vial_transfer_between_racks",
+  "variation_index": 1,
+  "seed": 55793,
+  "room_id": "room_hh_091_vial_transfer_between_racks__v02",
+  "objective": "Remove the sample vial from the tube rack and place it upright on the tray organizer, then verify the rack slot is empty.",
+  "success_criteria": [
+    "Vial stands upright on the tray organizer",
+    "Original rack slot is empty",
+    "Pipette remains on the bench and rack upright"
+  ],
+  "verification": "Re-observe rack to confirm slot empty and tray to confirm vial upright.",
+  "skills": [
+    "precision_positioning",
+    "grasping",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": -0.0183,
+      "y": -0.0667,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0183,
+        "y": -0.5217,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "lab_sample_vial",
+      "label": "Sample vial",
+      "role": "target",
+      "pose": {
+        "x": -0.2657,
+        "y": -0.1614,
+        "z": 0.9,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.2474,
+        "y": -0.0947,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.036,
+        0.036,
+        0.078
+      ],
+      "mass_kg_estimate": 0.035,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "lab",
+      "domain": "lab",
+      "tags": [
+        "vial",
+        "container",
+        "lid",
+        "small",
+        "lab"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "lab_rack_tubes",
+      "label": "Test tube rack",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.1995,
+        "y": -0.1278,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.1812,
+        "y": -0.0611,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.15,
+        0.06,
+        0.1
+      ],
+      "mass_kg_estimate": 0.18,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "lab",
+      "domain": "lab",
+      "tags": [
+        "rack",
+        "tubes",
+        "lab",
+        "fixture"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "lab_pipette",
+      "label": "Lab pipette",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.135,
+        "y": -0.0722,
+        "z": 0.9,
+        "yaw_deg": 160.94
+      },
+      "table_local": {
+        "x": -0.1167,
+        "y": -0.0055,
+        "yaw_deg": 160.94
+      },
+      "dimensions_m": [
+        0.028,
+        0.028,
+        0.195
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "lab",
+      "domain": "lab",
+      "tags": [
+        "pipette",
+        "tool",
+        "lab",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 60.0,
+        "fragile_force_n": 90.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "parts_tray_small",
+      "label": "Small parts tray",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.1172,
+        "y": -0.278,
+        "z": 0.9,
+        "yaw_deg": 191.78
+      },
+      "table_local": {
+        "x": 0.1355,
+        "y": -0.2113,
+        "yaw_deg": 191.78
+      },
+      "dimensions_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "tray",
+        "container",
+        "small",
+        "sorting"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "peg_plastic",
+      "label": "Cylindrical peg",
+      "role": "distractor",
+      "pose": {
+        "x": 0.3635,
+        "y": -0.2561,
+        "z": 0.9,
+        "yaw_deg": 196.8
+      },
+      "table_local": {
+        "x": 0.3818,
+        "y": -0.1894,
+        "yaw_deg": 196.8
+      },
+      "dimensions_m": [
+        0.07,
+        0.024,
+        0.024
+      ],
+      "mass_kg_estimate": 0.018,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "peg",
+        "cylinder",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0167,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0457,
+        -0.0873,
+        1.9968
+      ],
+      "target": [
+        -0.0183,
+        -0.0667,
+        0.92
+      ],
+      "fovy_deg": 54.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.3952,
+        1.2629,
+        1.513
+      ],
+      "target": [
+        -0.0183,
+        -0.0667,
+        0.93
+      ],
+      "fovy_deg": 57.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0694,
+        -0.1099,
+        1.3398
+      ],
+      "target": [
+        -0.0183,
+        -0.0667,
+        0.95
+      ],
+      "fovy_deg": 45.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.535,
+        -1.56,
+        1.7526
+      ],
+      "target": [
+        -0.0183,
+        -0.0667,
+        0.75
+      ],
+      "fovy_deg": 67.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0183,
+        -1.0617,
+        1.2471
+      ],
+      "target": [
+        -0.0183,
+        -0.0667,
+        0.94
+      ],
+      "fovy_deg": 58.5,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

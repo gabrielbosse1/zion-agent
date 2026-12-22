@@ -1,0 +1,496 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "hh_067_narrow_reach_marker__v02",
+  "task_id": "hh_067_narrow_reach_marker",
+  "variation_index": 1,
+  "seed": 55060,
+  "room_id": "room_hh_067_narrow_reach_marker__v02",
+  "objective": "Reach over the narrow passage partition wall, retrieve the marker pen from behind it, and place it in the tray in front.",
+  "success_criteria": [
+    "Marker pen is retrieved from behind the partition",
+    "Marker lies on the tray organizer on the near side",
+    "Partition is not knocked over and key ring stays put"
+  ],
+  "verification": "Re-observe behind the partition to confirm marker removed and check partition and key ring unchanged.",
+  "skills": [
+    "narrow_space_manipulation",
+    "collision_avoidance",
+    "grasping",
+    "occlusion_handling",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_oak_small_desk",
+    "pose": {
+      "x": 0.178,
+      "y": 0.0897,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.1,
+      "width": 0.6,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.178,
+        "y": -0.2903,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.38
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "marker_pen",
+      "label": "Dry-erase marker",
+      "role": "target",
+      "pose": {
+        "x": -0.0685,
+        "y": 0.2217,
+        "z": 0.75,
+        "yaw_deg": 222.14
+      },
+      "table_local": {
+        "x": -0.2465,
+        "y": 0.132,
+        "yaw_deg": 222.14
+      },
+      "dimensions_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "pen",
+        "thin",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "key_ring",
+      "label": "Key ring with keys",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.0241,
+        "y": 0.005,
+        "z": 0.75,
+        "yaw_deg": 339.65
+      },
+      "table_local": {
+        "x": -0.2021,
+        "y": -0.0847,
+        "yaw_deg": 339.65
+      },
+      "dimensions_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "key",
+        "small",
+        "thin",
+        "metal"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "parts_tray_small",
+      "label": "Small parts tray",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.6048,
+        "y": -0.0557,
+        "z": 0.75,
+        "yaw_deg": 83.64
+      },
+      "table_local": {
+        "x": 0.4268,
+        "y": -0.1454,
+        "yaw_deg": 83.64
+      },
+      "dimensions_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "tray",
+        "container",
+        "small",
+        "sorting"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "tray_organizer",
+      "label": "Open tray organizer",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.3183,
+        "y": -0.0644,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.1403,
+        "y": -0.1541,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "tray",
+        "container",
+        "sorting",
+        "fixture"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "block_cube_yellow",
+      "label": "Yellow wooden cube",
+      "role": "distractor",
+      "pose": {
+        "x": 0.0269,
+        "y": -0.1595,
+        "z": 0.75,
+        "yaw_deg": 268.07
+      },
+      "table_local": {
+        "x": -0.1511,
+        "y": -0.2492,
+        "yaw_deg": 268.07
+      },
+      "dimensions_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cube",
+        "block",
+        "sorting",
+        "yellow"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_06",
+      "instance_index": 6,
+      "asset_id": "screw_m3",
+      "label": "M3 machine screw",
+      "role": "distractor",
+      "pose": {
+        "x": 0.036,
+        "y": 0.2075,
+        "z": 0.75,
+        "yaw_deg": 189.68
+      },
+      "table_local": {
+        "x": -0.142,
+        "y": 0.1178,
+        "yaw_deg": 189.68
+      },
+      "dimensions_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "narrow_passage_partition",
+      "label": "Narrow passage partition fixture",
+      "role": "fixture",
+      "pose": {
+        "x": 0.3957,
+        "y": 0.1813,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.2177,
+        "y": 0.0916,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "tags": [
+        "obstacle",
+        "partition",
+        "fixture",
+        "narrow"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0157,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.2126,
+        0.0589,
+        1.8531
+      ],
+      "target": [
+        0.178,
+        0.0897,
+        0.77
+      ],
+      "fovy_deg": 54.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.3434,
+        1.2392,
+        1.4393
+      ],
+      "target": [
+        0.178,
+        0.0897,
+        0.78
+      ],
+      "fovy_deg": 57.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.755,
+        -0.3335,
+        1.2111
+      ],
+      "target": [
+        0.178,
+        0.0897,
+        0.8
+      ],
+      "fovy_deg": 51.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.178,
+        -0.8303,
+        1.0907
+      ],
+      "target": [
+        0.178,
+        0.0897,
+        0.79
+      ],
+      "fovy_deg": 59.55,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

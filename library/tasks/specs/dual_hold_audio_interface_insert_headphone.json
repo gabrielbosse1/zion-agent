@@ -1,0 +1,63 @@
+{
+  "task_id": "dual_hold_audio_interface_insert_headphone",
+  "title": "Dual-arm: hold audio interface and insert 3.5mm plug",
+  "domain": "electronics",
+  "objective": "Left robot holds the audio interface steady; right robot aligns the 3.5mm plug and inserts to detent without bending the barrel.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "audio_interface_usb",
+    "headphone_plug_35mm"
+  ],
+  "fixtures": [],
+  "initial_state": "Audio interface and headphone plug lie on bench.",
+  "success_criteria": [
+    "Plug seated to detent in held interface.",
+    "Interface not crushed; inter-arm clearance safe."
+  ],
+  "variations": [
+    "Interface orientation varies.",
+    "Plug approach side varied."
+  ],
+  "perception_prompts": [
+    "audio interface",
+    "3.5mm headphone plug",
+    "dual arms"
+  ],
+  "verification": "Fresh observation + axial force trace confirm detent and healthy telemetry.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "collision_avoidance"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 12,
+  "safety_notes": "Simulated audio connectors only.",
+  "tags": [
+    "dual",
+    "audio",
+    "3.5mm",
+    "stabilize",
+    "insertion"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "hold the USB audio interface",
+    "right": "align and insert the 3.5mm plug"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "audio_interface_usb"
+    ],
+    "right": [
+      "headphone_plug_35mm"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50259,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

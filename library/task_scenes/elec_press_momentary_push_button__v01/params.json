@@ -1,0 +1,315 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_press_momentary_push_button__v01",
+  "task_id": "elec_press_momentary_push_button",
+  "variation_index": 0,
+  "variation_seed": 52044,
+  "task": {
+    "task_id": "elec_press_momentary_push_button",
+    "title": "Press and release a momentary push button while observing continuity",
+    "domain": "electrical",
+    "objective": "Locate the momentary push button, press and hold it while monitoring meter continuity, then release it and confirm the actuator returns and continuity opens.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "precision_positioning",
+      "inspection_diagnosis",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A panel-mount momentary push button is wired to the meter through probe leads. The plunger is fully extended and the meter reads open circuit.",
+    "success_criteria": [
+      "Continuity appears only while the plunger is held depressed past its actuation point.",
+      "The plunger returns fully to its extended rest position on release.",
+      "Continuity is open again after release and the probes remain on the correct terminals."
+    ],
+    "verification": "Record meter state before, during and after a 2-second hold; inspect the plunger return and confirm no sticking, chatter or probe slip.",
+    "perception_prompts": [
+      "momentary push button",
+      "push button plunger and nut",
+      "multimeter continuity reading"
+    ],
+    "variations": [
+      "Button cap is red, green or black",
+      "Actuation force is light or firm",
+      "Probes held by clips or by hand",
+      "Meter is mounted left or right of button"
+    ],
+    "safety_notes": "Use a closed circuit only in simulation; on real hardware isolate power before probing. Do not exceed the button actuator force."
+  },
+  "seed": 52044,
+  "base_seed": 51628,
+  "label": "Press and release a momentary push button while observing continuity (variation 1)",
+  "focus": "Locate the momentary push button, press and hold it while monitoring meter continuity, then release it and confirm the actuator returns and continuity opens. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_press_momentary_push_button__v01",
+    "style": "small_office",
+    "seed": 52145,
+    "dimensions_m": {
+      "width": 3.31,
+      "depth": 3.01,
+      "height": 2.6
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.595,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.071,
+      "width_m": 1.23,
+      "height_m": 1.33,
+      "sill_m": 1.0
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0708,
+      0.006,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": -0.0708,
+    "y": 0.006,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0708,
+        -0.449,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "push_button",
+      "role": "target",
+      "local_x": 0.1084,
+      "local_y": -0.0553,
+      "yaw_local_deg": 204.91,
+      "dims_m": [
+        0.045,
+        0.0315,
+        0.038
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": 0.2807,
+      "local_y": -0.1599,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": 0.2627,
+      "local_y": -0.2634,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.3385,
+      "local_y": 0.091,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0451,
+        -0.0112,
+        2.0784
+      ],
+      "target": [
+        -0.0708,
+        0.006,
+        0.92
+      ],
+      "fovy_deg": 52.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.3688,
+        0.7924,
+        1.5851
+      ],
+      "target": [
+        -0.0708,
+        0.006,
+        0.93
+      ],
+      "fovy_deg": 52.3,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.2331,
+        1.0513,
+        1.3371
+      ],
+      "target": [
+        -0.0708,
+        0.006,
+        0.95
+      ],
+      "fovy_deg": 51.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.235,
+        -1.085,
+        1.8618
+      ],
+      "target": [
+        -0.0708,
+        0.006,
+        0.75
+      ],
+      "fovy_deg": 67.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0708,
+        -0.989,
+        1.3409
+      ],
+      "target": [
+        -0.0708,
+        0.006,
+        0.94
+      ],
+      "fovy_deg": 56.49,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 6,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0213,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

@@ -1,0 +1,346 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_tighten_motherboard_m3_screw_narrow_gap__v02",
+  "task_id": "pc_tighten_motherboard_m3_screw_narrow_gap",
+  "variation_index": 1,
+  "variation_seed": 63445,
+  "task": {
+    "task_id": "pc_tighten_motherboard_m3_screw_narrow_gap",
+    "title": "Tighten a motherboard M3 screw in a narrow gap beside a large cooler",
+    "domain": "computer_hardware",
+    "objective": "Reach a Phillips screwdriver into the narrow gap between a large GPU or cooler shroud and the motherboard edge to engage and tighten an M3 mounting screw.",
+    "environment_template": "narrow_passage",
+    "skills": [
+      "tool_manipulation",
+      "narrow_space_manipulation",
+      "precision_positioning",
+      "collision_avoidance",
+      "occlusion_handling"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "A motherboard is mounted in an open case with a large GPU installed directly beside a loose M3 motherboard screw near the case edge; screwdriver rests outside.",
+    "success_criteria": [
+      "Screwdriver engages the M3 screw head without slipping onto nearby PCB",
+      "M3 screw is tightened snug and board is secure at that corner",
+      "GPU and nearby components are not bumped or damaged",
+      "Screwdriver is withdrawn cleanly without dropping the screw"
+    ],
+    "verification": "Re-observe the screw through a low side view to confirm it is seated, and check the board corner is level.",
+    "perception_prompts": [
+      "M3 motherboard screw",
+      "narrow gap beside GPU",
+      "Phillips screwdriver tip",
+      "case frame edge"
+    ],
+    "variations": [
+      "Gap narrow on left or right side",
+      "Screw located above or below GPU bracket",
+      "Driver shaft long or short",
+      "GPU fan shroud partially occludes view"
+    ],
+    "safety_notes": "Use a driver that fits the screw head; avoid leaning on the GPU and stop if the bit slips near components."
+  },
+  "seed": 63445,
+  "base_seed": 62802,
+  "label": "Tighten a motherboard M3 screw in a narrow gap beside a large cooler (variation 2)",
+  "focus": "Reach a Phillips screwdriver into the narrow gap between a large GPU or cooler shroud and the motherboard edge to engage and tighten an M3 mounting screw. [variation 2]",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_tighten_motherboard_m3_screw_narrow_gap__v02",
+    "style": "narrow_room",
+    "seed": 63546,
+    "dimensions_m": {
+      "width": 3.95,
+      "depth": 4.65,
+      "height": 2.64
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.362,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.586,
+      "width_m": 1.32,
+      "height_m": 1.33,
+      "sill_m": 0.97
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1571,
+      -0.0631,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "ref_oak_conference_table",
+    "x": 0.1571,
+    "y": -0.0631,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.58,
+      "pos": [
+        0.1571,
+        -0.6431,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.2971,
+      "local_y": -0.3118,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "gpu_card",
+      "role": "component",
+      "local_x": 0.398,
+      "local_y": -0.2736,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": 0.3178,
+      "local_y": -0.2219,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.256,
+      "local_y": -0.3577,
+      "yaw_local_deg": 99.63,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.0459,
+      "local_y": 0.1852,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": -0.7416,
+      "local_y": -0.3287,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1516,
+        -0.0977,
+        1.9381
+      ],
+      "target": [
+        0.1571,
+        -0.0631,
+        0.77
+      ],
+      "fovy_deg": 52.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.089,
+        -1.6612,
+        1.4183
+      ],
+      "target": [
+        0.1571,
+        -0.0631,
+        0.78
+      ],
+      "fovy_deg": 57.85,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.7071,
+        -0.0564,
+        1.2295
+      ],
+      "target": [
+        0.1571,
+        -0.0631,
+        0.8
+      ],
+      "fovy_deg": 47.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1571,
+        -1.1831,
+        1.1742
+      ],
+      "target": [
+        0.1571,
+        -0.0631,
+        0.79
+      ],
+      "fovy_deg": 54.05,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 2635,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0137,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

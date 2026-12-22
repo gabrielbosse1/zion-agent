@@ -1,0 +1,362 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_inspect_patch_panel_find_missing_cable__v02",
+  "task_id": "net_inspect_patch_panel_find_missing_cable",
+  "variation_index": 1,
+  "variation_seed": 59671,
+  "task": {
+    "task_id": "net_inspect_patch_panel_find_missing_cable",
+    "title": "Find an unplugged cable behind a patch panel",
+    "domain": "networking",
+    "objective": "Inspect a partially wired patch panel and identify which panel port is missing its cable, then point out the loose connector hanging below the panel.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "inspection_diagnosis",
+      "occlusion_handling",
+      "localization",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Seven of eight scheduled switch-to-panel links are connected; one cable has slipped out of panel port 6 and its loose plug hangs behind a bundle near the lower rail.",
+    "success_criteria": [
+      "The missing link is reported as panel port 6 and its corresponding switch port.",
+      "The loose connector is identified and located without moving installed cables.",
+      "No other panel port or switch port is disturbed."
+    ],
+    "verification": "Compare the reported missing port against the overhead occupancy image and confirm the hanging plug matches the switch port.",
+    "perception_prompts": [
+      "patch panel ports",
+      "loose ethernet connector",
+      "cable bundle behind panel",
+      "switch ports"
+    ],
+    "variations": [
+      "Which panel port is missing",
+      "Loose cable colour red or black",
+      "Connector hidden behind one or two other cables",
+      "Rack lighting from above or side"
+    ],
+    "safety_notes": "Do not reach blindly behind live cables; move blockers gently if needed to expose the connector."
+  },
+  "seed": 59671,
+  "base_seed": 59028,
+  "label": "Find an unplugged cable behind a patch panel (variation 2)",
+  "focus": "Inspect a partially wired patch panel and identify which panel port is missing its cable, then point out the loose connector hanging below the panel. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "occlusion"
+  ],
+  "room": {
+    "room_id": "room_net_inspect_patch_panel_find_missing_cable__v02",
+    "style": "wide_open_room",
+    "seed": 59772,
+    "dimensions_m": {
+      "width": 5.94,
+      "depth": 3.6,
+      "height": 2.94
+    },
+    "wall_material": "wall_blue",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.411,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.495,
+      "width_m": 1.24,
+      "height_m": 1.03,
+      "sill_m": 0.85
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0769,
+      -0.071,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": -0.0769,
+    "y": -0.071,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        -0.0769,
+        -0.576,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": 0.2647,
+      "local_y": -0.2525,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.5526,
+      "local_y": -0.1237,
+      "yaw_local_deg": 124.23,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_red_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.4918,
+      "local_y": -0.0606,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "distractor",
+      "local_x": -0.158,
+      "local_y": -0.281,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": 0.2331,
+      "local_y": 0.099,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.1612,
+      "local_y": 0.0991,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0645,
+        -0.0774,
+        1.9026
+      ],
+      "target": [
+        -0.0769,
+        -0.071,
+        0.8
+      ],
+      "fovy_deg": 52.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.7174,
+        1.3353,
+        1.4021
+      ],
+      "target": [
+        -0.0769,
+        -0.071,
+        0.81
+      ],
+      "fovy_deg": 59.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.3052,
+        -0.2763,
+        1.19
+      ],
+      "target": [
+        -0.0769,
+        -0.071,
+        0.83
+      ],
+      "fovy_deg": 48.96,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.55,
+        -1.38,
+        1.8695
+      ],
+      "target": [
+        -0.0769,
+        -0.071,
+        0.702
+      ],
+      "fovy_deg": 73.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0769,
+        -1.116,
+        1.1898
+      ],
+      "target": [
+        -0.0769,
+        -0.071,
+        0.82
+      ],
+      "fovy_deg": 61.07,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 28,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0149,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

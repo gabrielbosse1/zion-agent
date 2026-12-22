@@ -1,0 +1,20 @@
+<mujoco model="object_key_ring">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_metal_brass" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_brass" texture="tex_metal_brass" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.22" rgba="0.78 0.62 0.24 1" metallic="0.8" roughness="0.34" />
+  </asset>
+  <worldbody>
+    <body name="key_ring" pos="0 0 0">
+      <inertial pos="0 0 0.002" mass="0.025" diaginertia="1.6666667e-06 9.8088542e-06 1.1408854e-05" />
+      <geom type="cylinder" size="0.014 0.002" pos="-0.02025 0 0.002" material="mat_metal_steel" name="vis_key_ring_ring_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0225 0.004 0.0015" pos="0.01175 0.006 0.0015" material="mat_metal_brass" name="vis_key_ring_key_a_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.02 0.004 0.0015" pos="0.00975 -0.008 0.0015" material="mat_metal_steel" name="vis_key_ring_key_b_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.014 0.002" pos="-0.02025 0 0.002" material="mat_metal_steel" name="col_key_ring_0_ring" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00833333" />
+      <geom type="box" size="0.0225 0.004 0.0015" pos="0.01175 0.006 0.0015" material="mat_metal_brass" name="col_key_ring_1_key_a" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00833333" />
+      <geom type="box" size="0.02 0.004 0.0015" pos="0.00975 -0.008 0.0015" material="mat_metal_steel" name="col_key_ring_2_key_b" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00833333" />
+    </body>
+  </worldbody>
+</mujoco>

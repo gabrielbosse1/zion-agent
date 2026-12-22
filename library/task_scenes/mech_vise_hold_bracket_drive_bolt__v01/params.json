@@ -1,0 +1,336 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_vise_hold_bracket_drive_bolt__v01",
+  "task_id": "mech_vise_hold_bracket_drive_bolt",
+  "variation_index": 0,
+  "variation_seed": 58384,
+  "task": {
+    "task_id": "mech_vise_hold_bracket_drive_bolt",
+    "title": "Hold bracket in bench vise and fasten bolt",
+    "domain": "mechanical",
+    "objective": "Clamp the L-bracket in the bench vise, align the flange plate, and tighten the M6 bolt through both parts.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "grasping",
+      "tool_manipulation",
+      "precision_positioning",
+      "mechanical_assembly"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Bench vise is open on the bench; bracket, flange plate and M6 bolt are laid out separately.",
+    "success_criteria": [
+      "Bracket is gripped firmly in the vise with the mounting face exposed.",
+      "Flange plate is aligned to the bracket hole and the M6 bolt tightened.",
+      "Assembly is removed from the vise and holds together when lifted."
+    ],
+    "verification": "Check vise grip stability, bolt engagement through both parts, and assembly integrity after release.",
+    "perception_prompts": [
+      "Where is the bench vise?",
+      "Locate the L-shaped steel bracket and flange plate.",
+      "Identify the M6 bolt and adjustable wrench."
+    ],
+    "variations": [
+      "Vise jaw opening arbitrary",
+      "Bracket leg clamped vertical or horizontal",
+      "Bolt started from either side",
+      "Flange plate rotation offset"
+    ],
+    "safety_notes": "Close vise jaws slowly to avoid crushing fingers; release the vise before lifting the assembly."
+  },
+  "seed": 58384,
+  "base_seed": 57955,
+  "label": "Hold bracket in bench vise and fasten bolt (variation 1)",
+  "focus": "Clamp the L-bracket in the bench vise, align the flange plate, and tighten the M6 bolt through both parts. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_mech_vise_hold_bracket_drive_bolt__v01",
+    "style": "lab_room",
+    "seed": 58485,
+    "dimensions_m": {
+      "width": 4.96,
+      "depth": 3.6,
+      "height": 3.08
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -0.774,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.207,
+      "width_m": 1.47,
+      "height_m": 1.1,
+      "sill_m": 0.84
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0232,
+      -0.0404,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.0232,
+    "y": -0.0404,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0232,
+        -0.5204,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": 0.3046,
+      "local_y": -0.2067,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "flange_plate",
+      "role": "component",
+      "local_x": -0.1223,
+      "local_y": -0.0165,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.1,
+        0.1,
+        0.025
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m6_hex",
+      "role": "component",
+      "local_x": 0.3086,
+      "local_y": -0.1085,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wrench_adjustable",
+      "role": "tool",
+      "local_x": 0.1236,
+      "local_y": -0.1433,
+      "yaw_local_deg": 246.63,
+      "dims_m": [
+        0.22,
+        0.074,
+        0.016
+      ],
+      "mass_kg_estimate": 0.26,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "vise_bench",
+      "role": "fixture",
+      "local_x": -0.1825,
+      "local_y": 0.1823,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.16,
+        0.2,
+        0.095
+      ],
+      "mass_kg_estimate": 3.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0016,
+        -0.0363,
+        2.057
+      ],
+      "target": [
+        0.0232,
+        -0.0404,
+        0.87
+      ],
+      "fovy_deg": 57.64,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.0599,
+        1.1897,
+        1.5028
+      ],
+      "target": [
+        0.0232,
+        -0.0404,
+        0.88
+      ],
+      "fovy_deg": 50.71,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1413,
+        -0.5647,
+        1.3939
+      ],
+      "target": [
+        0.0232,
+        -0.0404,
+        0.9
+      ],
+      "fovy_deg": 48.45,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.06,
+        1.38,
+        1.792
+      ],
+      "target": [
+        0.0232,
+        -0.0404,
+        0.75
+      ],
+      "fovy_deg": 65.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0232,
+        -1.0604,
+        1.2437
+      ],
+      "target": [
+        0.0232,
+        -0.0404,
+        0.89
+      ],
+      "fovy_deg": 59.68,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 27,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0488,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

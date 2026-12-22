@@ -1,0 +1,204 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "zion_agent.robot_action_trajectory.v1"
+    },
+    "trajectory_id": {
+      "type": "string"
+    },
+    "episode_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "scene_id": {
+      "type": "string"
+    },
+    "linked_interaction_trajectory_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "robot": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "capabilities_snapshot": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "model",
+        "mode"
+      ],
+      "additionalProperties": true
+    },
+    "initial_robot_state": {
+      "type": "object"
+    },
+    "initial_scene_state": {
+      "type": "object"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "tool_call_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action_type": {
+            "type": "string"
+          },
+          "command": {
+            "type": "object"
+          },
+          "units": {
+            "type": "object"
+          },
+          "safety_checks": {
+            "type": "object"
+          },
+          "result": {
+            "type": "object"
+          },
+          "duration_ms": {
+            "type": "number"
+          },
+          "origin": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "action_type",
+          "command",
+          "result"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer"
+          },
+          "camera": {
+            "type": "string"
+          },
+          "image_path": {
+            "type": "string"
+          },
+          "depth_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "robot_state": {
+            "type": "object"
+          },
+          "force_evidence": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "step",
+          "camera"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "verification": {
+      "type": "object",
+      "properties": {
+        "independent": {
+          "type": "boolean"
+        },
+        "evaluator": {
+          "type": "string"
+        },
+        "criteria_results": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "evidence": {
+          "type": "object"
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "classification": {
+          "type": "string"
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "partial": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "failure_events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "safety_events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "trajectory_id",
+    "task_id",
+    "scene_id",
+    "robot",
+    "actions",
+    "observations",
+    "verification",
+    "outcome"
+  ],
+  "additionalProperties": true
+}

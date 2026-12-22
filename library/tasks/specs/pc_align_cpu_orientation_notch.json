@@ -1,0 +1,57 @@
+{
+  "task_id": "pc_align_cpu_orientation_notch",
+  "title": "Orient a CPU correctly before socket insertion",
+  "domain": "computer_hardware",
+  "objective": "Inspect the CPU keying notches and motherboard socket orientation markers, rotate the CPU to the matching orientation on the mat, and present it correctly aligned over the socket without closing the latch.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "cpu_processor",
+    "motherboard_atx"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A CPU lies rotated relative to the open motherboard socket; the retention arm is raised and the socket is empty.",
+  "success_criteria": [
+    "CPU is rotated so pin-1 marker matches socket corner marker",
+    "Keying notches align with socket keys before lowering",
+    "CPU is not forced or dropped into a mismatched orientation",
+    "Orientation decision is stated explicitly"
+  ],
+  "variations": [
+    "Initial CPU rotation differs among 90, 180 and 270 degrees",
+    "Socket marker partially occluded by lever",
+    "Board placed portrait or landscape",
+    "Ambient light direction varies"
+  ],
+  "perception_prompts": [
+    "CPU pin-1 triangle",
+    "CPU keying notch",
+    "CPU socket keys",
+    "socket orientation marker"
+  ],
+  "verification": "Re-observe alignment from above before insertion and confirm notch/key correspondence; verify no damage from failed attempts.",
+  "skills": [
+    "object_identification",
+    "segmentation_depth",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 6,
+  "safety_notes": "Do not attempt to insert until keying features visibly match; stop if the CPU rocks on the socket.",
+  "tags": [
+    "cpu",
+    "orientation",
+    "alignment",
+    "socket"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 60508,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

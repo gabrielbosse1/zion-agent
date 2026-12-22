@@ -1,0 +1,58 @@
+{
+  "task_id": "net_find_crossed_cable_in_connection_map",
+  "title": "Find the crossed cable in a colour-coded patch",
+  "domain": "networking",
+  "objective": "Inspect a colour-coded connection map installation and find which single cable is plugged into the wrong pair of ports relative to the map.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m",
+    "ethernet_cable_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "Three colour-coded links are installed according to the map except the yellow cable, which runs from switch port 2 to panel port 3 instead of panel port 2; the map card is on the bench.",
+  "success_criteria": [
+    "The yellow cable is identified as the crossed link and its wrong panel port is named.",
+    "The red and black cables are confirmed correct against the map.",
+    "The inspection report includes both switch and panel endpoints for all three links."
+  ],
+  "variations": [
+    "Which coloured cable is crossed",
+    "Wrong panel port number",
+    "Map card oriented upside down",
+    "Extra unconnected cable on bench"
+  ],
+  "perception_prompts": [
+    "yellow ethernet cable",
+    "connection map card",
+    "patch panel ports",
+    "switch ports"
+  ],
+  "verification": "Read all endpoints from imagery and compare each colour against the map card; verify no cable was moved.",
+  "skills": [
+    "inspection_diagnosis",
+    "object_identification",
+    "localization",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Do not pull on plugs while tracing cables with the gripper.",
+  "tags": [
+    "crossed-cable",
+    "colour-map",
+    "inspection",
+    "patch-panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58806,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

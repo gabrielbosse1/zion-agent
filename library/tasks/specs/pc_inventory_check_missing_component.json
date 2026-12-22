@@ -1,0 +1,64 @@
+{
+  "task_id": "pc_inventory_check_missing_component",
+  "title": "Check a PC build kit inventory and identify missing or extra components",
+  "domain": "computer_hardware",
+  "objective": "Compare the components present on the bench against a required build list (motherboard, CPU, RAM, SSD, GPU, PSU, Phillips screwdriver) and report missing or extra items.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "motherboard_atx",
+    "cpu_processor",
+    "ram_stick_ddr",
+    "ssd_2_5",
+    "gpu_card",
+    "psu_atx",
+    "screwdriver_phillips",
+    "sd_card"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A nearly complete set of PC build components sits on the bench with one listed component absent and an unrelated SD card present.",
+  "success_criteria": [
+    "Each required item is identified as present or missing with evidence",
+    "The missing required component is named correctly",
+    "The extra unrelated item is flagged as not part of the kit",
+    "Inventory report does not invent unseen items"
+  ],
+  "variations": [
+    "Different required item missing each episode",
+    "SD card or other distractor placed among components",
+    "Some items partially occluded by others",
+    "Component layout reordered on mat"
+  ],
+  "perception_prompts": [
+    "motherboard",
+    "CPU processor",
+    "RAM stick",
+    "GPU card"
+  ],
+  "verification": "Re-scan the bench after the first count to ensure no small item was hidden behind a larger component; verify counts against the list.",
+  "skills": [
+    "object_identification",
+    "segmentation_depth",
+    "inspection_diagnosis",
+    "occlusion_handling",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Inspection task; do not move components unnecessarily and never touch CPU pins when checking inventory.",
+  "tags": [
+    "inventory",
+    "inspection",
+    "components",
+    "diagnosis"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 61840,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

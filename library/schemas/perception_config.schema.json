@@ -1,0 +1,207 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "zion_agent.perception_config.v1"
+    },
+    "scene_id": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "provider_policy": {
+      "type": "string"
+    },
+    "model_id": {
+      "type": "string"
+    },
+    "segmentation": {
+      "type": "object",
+      "properties": {
+        "prompts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "return_masks": {
+          "type": "boolean"
+        },
+        "return_world_positions": {
+          "type": "boolean"
+        },
+        "mask_format": {
+          "type": "string"
+        },
+        "min_score": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "prompts",
+        "return_masks",
+        "return_world_positions"
+      ],
+      "additionalProperties": true
+    },
+    "depth": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "units": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "range_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "enabled",
+        "units"
+      ],
+      "additionalProperties": true
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fovy_deg": {
+            "type": "number"
+          },
+          "intrinsics": {
+            "type": "object",
+            "properties": {
+              "fx": {
+                "type": "number"
+              },
+              "fy": {
+                "type": "number"
+              },
+              "cx": {
+                "type": "number"
+              },
+              "cy": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "fx",
+              "fy",
+              "cx",
+              "cy"
+            ],
+            "additionalProperties": true
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "target": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "name",
+          "width",
+          "height",
+          "intrinsics"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "robot_pov": {
+      "type": "object",
+      "properties": {
+        "preferred_camera_order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "ground_truth": {
+      "type": "object",
+      "properties": {
+        "evaluation_only": {
+          "const": true
+        },
+        "path": {
+          "type": "string"
+        },
+        "never_pass_to_model": {
+          "const": true
+        }
+      },
+      "required": [
+        "evaluation_only",
+        "path",
+        "never_pass_to_model"
+      ],
+      "additionalProperties": true
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "executed_on_notebook": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "executed_on_notebook"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "schema",
+    "scene_id",
+    "provider",
+    "model_id",
+    "segmentation",
+    "depth",
+    "cameras",
+    "ground_truth"
+  ],
+  "additionalProperties": true
+}

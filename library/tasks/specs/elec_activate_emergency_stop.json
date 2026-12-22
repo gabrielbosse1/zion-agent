@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_activate_emergency_stop",
+  "title": "Activate emergency stop and verify equipment shutdown",
+  "domain": "electrical",
+  "objective": "Identify the red mushroom emergency-stop button, strike it to latch the stop condition, and confirm the downstream rack equipment is de-energized.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "emergency_stop_button",
+    "server_rack_1u",
+    "pdu_1u_8outlet"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "A 1U server is running from a PDU and its power indicator is lit. The emergency-stop button on the front rail is released and armed.",
+  "success_criteria": [
+    "The mushroom cap is fully latched in the depressed position.",
+    "The PDU outlets supplying the server switch off and the server power indicator clears.",
+    "Hands and loose cables are clear of the button and rack rails."
+  ],
+  "variations": [
+    "E-stop mounted on left or right rail",
+    "Server is 1U or 2U height",
+    "PDU has one or three loads plugged in",
+    "Button cap is red on yellow or red on grey"
+  ],
+  "perception_prompts": [
+    "red mushroom emergency stop button",
+    "emergency stop button on rack rail",
+    "lit server power indicator",
+    "PDU outlet switch"
+  ],
+  "verification": "Re-observe the latched cap and confirm the equipment power and PDU outlet indicators are off; verify no cable was pulled during the strike.",
+  "skills": [
+    "object_identification",
+    "opening_closing",
+    "inspection_diagnosis",
+    "reobservation_verification"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "An emergency stop is not a routine power switch. Do not reset until the hazard is cleared; on a physical rack the powered arm/load may drop.",
+  "tags": [
+    "emergency-stop",
+    "safety",
+    "shutdown"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50555,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,60 @@
+{
+  "task_id": "net_dress_cables_behind_rack_cabinet",
+  "title": "Dress cables behind the rack cabinet",
+  "domain": "networking",
+  "objective": "Route two Ethernet cables and one IEC power cable from devices inside the open rack cabinet out along the rear rail so no cable hangs outside the cabinet footprint.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "server_rack_1u",
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_yellow_1m",
+    "power_cable_iec"
+  ],
+  "fixtures": [
+    "server_rack_cabinet",
+    "pdu_1u_8outlet"
+  ],
+  "initial_state": "The open-frame rack cabinet holds a 1U server, switch and PDU installed at three heights; three cables hang loose out the front and need to be moved around the rear upright.",
+  "success_criteria": [
+    "All three cables exit through the rear opening of the rack rather than the front.",
+    "Cables are grouped along a rear upright with no loops extending beyond the cabinet footprint.",
+    "Every connector remains seated in its original device port."
+  ],
+  "variations": [
+    "Which side of the cabinet is open for access",
+    "Cable colours and lengths",
+    "Rack placed against a wall limiting rear reach",
+    "Number of installed devices"
+  ],
+  "perception_prompts": [
+    "open server rack cabinet",
+    "rear rack rail",
+    "ethernet cable",
+    "IEC power cable"
+  ],
+  "verification": "Rear and side views confirm cables sit inside the cabinet envelope and remain connected.",
+  "skills": [
+    "cable_routing",
+    "narrow_space_manipulation",
+    "collision_avoidance",
+    "occlusion_handling"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 11,
+  "safety_notes": "Watch the cabinet frame and sharp sheet-metal edges; do not yank connectors through narrow gaps.",
+  "tags": [
+    "rack-dressing",
+    "rear-access",
+    "cable-routing",
+    "cabinet"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58695,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

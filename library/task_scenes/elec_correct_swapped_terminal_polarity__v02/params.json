@@ -1,0 +1,426 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_correct_swapped_terminal_polarity__v02",
+  "task_id": "elec_correct_swapped_terminal_polarity",
+  "variation_index": 1,
+  "variation_seed": 51479,
+  "task": {
+    "task_id": "elec_correct_swapped_terminal_polarity",
+    "title": "Correct swapped red and black wires on a terminal block",
+    "domain": "electrical",
+    "objective": "Recognize that red and black wires are landed on the wrong marked terminals of a terminal block, isolate the circuit, swap them to RED and BLK, and verify the mapping with a multimeter.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "failure_recovery",
+      "electrical_manipulation",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A de-energized terminal block has labels RED at terminal 1 and BLK at terminal 2, but the red wire is in terminal 2 and the black wire is in terminal 1. Both screws are accessible.",
+    "success_criteria": [
+      "The red wire is terminated at the RED terminal 1 and the black wire at the BLK terminal 2.",
+      "Both terminations are snug, with no stray strands bridging terminals 1 and 2.",
+      "The meter confirms red-to-red and black-to-black continuity with no cross-connection."
+    ],
+    "verification": "Inspect labels before moving any wire, tug both after re-termination, and use the meter to confirm correct end-to-end mapping and isolation between red and black circuits.",
+    "perception_prompts": [
+      "RED terminal label",
+      "BLK terminal label",
+      "red wire in wrong terminal",
+      "black wire in wrong terminal"
+    ],
+    "variations": [
+      "Terminals are adjacent 1-2 or spaced 5-6",
+      "Wires enter from same side or opposite sides",
+      "Labels are printed or colour-coded markers",
+      "Wires are equal or different lengths"
+    ],
+    "safety_notes": "De-energize and verify dead before swapping conductors. Correcting polarity on line-voltage wiring must follow the equipment wiring diagram and local code."
+  },
+  "seed": 51479,
+  "base_seed": 50888,
+  "label": "Correct swapped red and black wires on a terminal block (variation 2)",
+  "focus": "Recognize that red and black wires are landed on the wrong marked terminals of a terminal block, isolate the circuit, swap them to RED and BLK, and verify the mapping with a multimeter. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_elec_correct_swapped_terminal_polarity__v02",
+    "style": "storage_room",
+    "seed": 51580,
+    "dimensions_m": {
+      "width": 4.24,
+      "depth": 3.48,
+      "height": 2.68
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.106,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.517,
+      "width_m": 1.28,
+      "height_m": 1.02,
+      "sill_m": 0.92
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": false,
+    "_table_pos": [
+      0.039,
+      0.0207,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": 0.039,
+    "y": 0.0207,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        0.039,
+        -0.4193,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "terminal_block_12way",
+      "role": "target",
+      "local_x": 0.3758,
+      "local_y": -0.159,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.12,
+        0.032,
+        0.028
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wire_segment_short",
+      "role": "connector_or_cable",
+      "local_x": 0.4975,
+      "local_y": -0.1859,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.136,
+        0.004,
+        0.004
+      ],
+      "mass_kg_estimate": 0.005,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wire_spool_red",
+      "role": "connector_or_cable",
+      "local_x": -0.3504,
+      "local_y": -0.022,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.09,
+        0.09,
+        0.03
+      ],
+      "mass_kg_estimate": 0.09,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wire_spool_black",
+      "role": "connector_or_cable",
+      "local_x": 0.3564,
+      "local_y": 0.0129,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.09,
+        0.09,
+        0.03
+      ],
+      "mass_kg_estimate": 0.09,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_slotted",
+      "role": "tool",
+      "local_x": -0.2469,
+      "local_y": -0.2203,
+      "yaw_local_deg": 184.79,
+      "dims_m": [
+        0.2135,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": 0.1494,
+      "local_y": -0.2124,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": -0.4227,
+      "local_y": -0.2136,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "distractor",
+      "local_x": 0.3046,
+      "local_y": -0.2527,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.0083,
+      "local_y": 0.0193,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0438,
+        0.0175,
+        1.9571
+      ],
+      "target": [
+        0.039,
+        0.0207,
+        0.8
+      ],
+      "fovy_deg": 56.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.3073,
+        -1.2893,
+        1.3137
+      ],
+      "target": [
+        0.039,
+        0.0207,
+        0.81
+      ],
+      "fovy_deg": 58.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.023,
+        -0.3071,
+        1.2902
+      ],
+      "target": [
+        0.039,
+        0.0207,
+        0.83
+      ],
+      "fovy_deg": 44.37,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.7,
+        -1.32,
+        1.9002
+      ],
+      "target": [
+        0.039,
+        0.0207,
+        0.702
+      ],
+      "fovy_deg": 66.02,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.039,
+        -0.9593,
+        1.23
+      ],
+      "target": [
+        0.039,
+        0.0207,
+        0.82
+      ],
+      "fovy_deg": 56.31,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 164,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_08": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0217,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 8,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

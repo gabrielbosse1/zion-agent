@@ -1,0 +1,93 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "zion_agent.evaluation_record.v1"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "scene_id": {
+      "type": "string"
+    },
+    "variation_index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "model_interaction_trajectory_id": {
+      "type": "string"
+    },
+    "robot_action_trajectory_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "scenario_fingerprint": {
+      "type": "string"
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "success",
+        "successful_with_recovery",
+        "partial_success",
+        "failure",
+        "safety_refusal",
+        "inconclusive",
+        "infrastructure_failure"
+      ]
+    },
+    "success_criteria_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "criterion",
+          "passed"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "verification": {
+      "type": "object"
+    },
+    "diagnosis": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "timing": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "run_id",
+    "task_id",
+    "scene_id",
+    "model_interaction_trajectory_id",
+    "classification",
+    "success_criteria_results",
+    "verification"
+  ],
+  "additionalProperties": true
+}

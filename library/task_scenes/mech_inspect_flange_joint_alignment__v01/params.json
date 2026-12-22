@@ -1,0 +1,381 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_inspect_flange_joint_alignment__v01",
+  "task_id": "mech_inspect_flange_joint_alignment",
+  "variation_index": 0,
+  "variation_seed": 56708,
+  "task": {
+    "task_id": "mech_inspect_flange_joint_alignment",
+    "title": "Inspect assembled flange joint for alignment faults",
+    "domain": "mechanical",
+    "objective": "Inspect a pre-assembled flange plate and pipe flange pair on the jig for gap, tilt, or missing bolts, then record findings.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "localization",
+      "reobservation_verification",
+      "tool_manipulation",
+      "mechanical_assembly"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The flange joint is partly assembled on the jig with one bolt missing and a visible wedge gap on one side; measuring tools lie nearby.",
+    "success_criteria": [
+      "Missing bolt location and gap side are correctly identified.",
+      "Findings are recorded in the notebook with measured gap or bolt count.",
+      "Joint is corrected so flange faces are parallel and all bolts are installed."
+    ],
+    "verification": "Check pre-inspection report accuracy, post-fix gap closure, bolt count, and flange parallelism.",
+    "perception_prompts": [
+      "Is the pipe flange pair seated flat against the flange plate?",
+      "Which bolt holes in the flange are empty?",
+      "Locate the tape measure and notebook."
+    ],
+    "variations": [
+      "Missing bolt top or bottom",
+      "Gap on left or right side",
+      "Joint tilted or flat offset",
+      "Bolt count 3 or 5 installed"
+    ],
+    "safety_notes": "Inspect without forcing the joint; support components when adding the missing bolt and avoid pinch points."
+  },
+  "seed": 56708,
+  "base_seed": 56253,
+  "label": "Inspect assembled flange joint for alignment faults (variation 1)",
+  "focus": "Inspect a pre-assembled flange plate and pipe flange pair on the jig for gap, tilt, or missing bolts, then record findings. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_inspect_flange_joint_alignment__v01",
+    "style": "lab_room",
+    "seed": 56809,
+    "dimensions_m": {
+      "width": 5.88,
+      "depth": 3.83,
+      "height": 2.86
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.173,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.196,
+      "width_m": 1.14,
+      "height_m": 1.04,
+      "sill_m": 0.85
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1481,
+      -0.039,
+      0.8
+    ]
+  },
+  "table": {
+    "asset_id": "proc_mech_assembly_bench",
+    "x": 0.1481,
+    "y": -0.039,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.1481,
+        -0.544,
+        0.7
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "flange_plate",
+      "role": "component",
+      "local_x": 0.2087,
+      "local_y": -0.166,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.1,
+        0.1,
+        0.025
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pipe_flange_pair",
+      "role": "component",
+      "local_x": 0.4108,
+      "local_y": -0.3315,
+      "yaw_local_deg": 300.22,
+      "dims_m": [
+        0.08,
+        0.08,
+        0.08
+      ],
+      "mass_kg_estimate": 0.42,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m6_hex",
+      "role": "component",
+      "local_x": -0.4481,
+      "local_y": -0.3607,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tape_measure",
+      "role": "tool",
+      "local_x": -0.3078,
+      "local_y": -0.3349,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0735,
+        0.065,
+        0.035
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "manipulable",
+      "local_x": -0.0314,
+      "local_y": -0.1947,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "manipulable",
+      "local_x": 0.1029,
+      "local_y": -0.312,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": 0.1116,
+      "local_y": 0.2136,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1241,
+        -0.0681,
+        1.9752
+      ],
+      "target": [
+        0.1481,
+        -0.039,
+        0.82
+      ],
+      "fovy_deg": 50.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.604,
+        -0.0393,
+        1.3608
+      ],
+      "target": [
+        0.1481,
+        -0.039,
+        0.83
+      ],
+      "fovy_deg": 58.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.447,
+        -1.1556,
+        1.2557
+      ],
+      "target": [
+        0.1481,
+        -0.039,
+        0.85
+      ],
+      "fovy_deg": 46.32,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.52,
+        1.495,
+        1.9027
+      ],
+      "target": [
+        0.1481,
+        -0.039,
+        0.72
+      ],
+      "fovy_deg": 65.96,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1481,
+        -1.084,
+        1.1835
+      ],
+      "target": [
+        0.1481,
+        -0.039,
+        0.84
+      ],
+      "fovy_deg": 57.76,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 11,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.024,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

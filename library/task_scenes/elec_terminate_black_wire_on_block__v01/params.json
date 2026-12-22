@@ -1,0 +1,337 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_terminate_black_wire_on_block__v01",
+  "task_id": "elec_terminate_black_wire_on_block",
+  "variation_index": 0,
+  "variation_seed": 52884,
+  "task": {
+    "task_id": "elec_terminate_black_wire_on_block",
+    "title": "Terminate a black wire on terminal 7 of a 12-way block",
+    "domain": "electrical",
+    "objective": "Route a black wire from the right side of a 12-way terminal block into terminal 7, clamp it with the slotted screwdriver, and check that no strand bridges terminal 6 or 8.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "electrical_manipulation",
+      "precision_positioning",
+      "tool_manipulation",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A 12-way block has terminals 1-6 already wired and terminals 7-12 empty. The black wire lies on the right, and terminal 7 is the first empty position.",
+    "success_criteria": [
+      "The black conductor is fully inserted into terminal 7 and held under the clamp.",
+      "No copper strand touches or bridges terminal 6 or terminal 8.",
+      "The wire exits with a gentle bend and the screw is snug without crushing the insulation."
+    ],
+    "verification": "Inspect the clamp and strand fan from above and from the wire-entry side, tug gently and confirm adjacent terminals 6 and 8 are clear.",
+    "perception_prompts": [
+      "black wire segment",
+      "terminal 7 on 12-way terminal block",
+      "slotted screwdriver",
+      "copper strands at terminal clamp"
+    ],
+    "variations": [
+      "Terminal number is 7, 8 or 12",
+      "Wire enters from right or front",
+      "Adjacent left terminals populated or empty",
+      "Wire length is 8 cm or 12 cm"
+    ],
+    "safety_notes": "Isolate the circuit before wiring. Keep all strands under the clamp, avoid over-tightening and never work on a live terminal block."
+  },
+  "seed": 52884,
+  "base_seed": 52442,
+  "label": "Terminate a black wire on terminal 7 of a 12-way block (variation 1)",
+  "focus": "Route a black wire from the right side of a 12-way terminal block into terminal 7, clamp it with the slotted screwdriver, and check that no strand bridges terminal 6 or 8. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_terminate_black_wire_on_block__v01",
+    "style": "lab_room",
+    "seed": 52985,
+    "dimensions_m": {
+      "width": 5.52,
+      "depth": 4.72,
+      "height": 3.14
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.664,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.218,
+      "width_m": 1.46,
+      "height_m": 1.05,
+      "sill_m": 0.95
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1706,
+      -0.0788,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.1706,
+    "y": -0.0788,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1706,
+        -0.5338,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "wire_segment_short",
+      "role": "connector_or_cable",
+      "local_x": -0.0807,
+      "local_y": 0.0534,
+      "yaw_local_deg": 127.97,
+      "dims_m": [
+        0.136,
+        0.004,
+        0.004
+      ],
+      "mass_kg_estimate": 0.005,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "terminal_block_12way",
+      "role": "manipulable",
+      "local_x": 0.0846,
+      "local_y": -0.0309,
+      "yaw_local_deg": 57.09,
+      "dims_m": [
+        0.12,
+        0.032,
+        0.028
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_slotted",
+      "role": "tool",
+      "local_x": 0.3114,
+      "local_y": -0.0387,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.2135,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wire_spool_black",
+      "role": "connector_or_cable",
+      "local_x": 0.4138,
+      "local_y": -0.1368,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.09,
+        0.09,
+        0.03
+      ],
+      "mass_kg_estimate": 0.09,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.3297,
+      "local_y": 0.0212,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1659,
+        -0.0901,
+        2.0449
+      ],
+      "target": [
+        -0.1706,
+        -0.0788,
+        0.92
+      ],
+      "fovy_deg": 51.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.2115,
+        0.7534,
+        1.5113
+      ],
+      "target": [
+        -0.1706,
+        -0.0788,
+        0.93
+      ],
+      "fovy_deg": 53.62,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.1906,
+        1.0095,
+        1.3449
+      ],
+      "target": [
+        -0.1706,
+        -0.0788,
+        0.95
+      ],
+      "fovy_deg": 50.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.34,
+        -1.94,
+        1.9138
+      ],
+      "target": [
+        -0.1706,
+        -0.0788,
+        0.75
+      ],
+      "fovy_deg": 64.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1706,
+        -1.0738,
+        1.2839
+      ],
+      "target": [
+        -0.1706,
+        -0.0788,
+        0.94
+      ],
+      "fovy_deg": 59.49,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 10,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0156,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

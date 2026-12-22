@@ -1,0 +1,268 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "press_raised_table_button__v03",
+  "task_id": "press_raised_table_button",
+  "variation_index": 2,
+  "seed": 63839,
+  "room_id": "room_press_raised_table_button__v03",
+  "objective": "Approach the raised button box without touching the guarded collar, press the green cap to its plunger travel, and withdraw.",
+  "success_criteria": [
+    "Cap depressed and released.",
+    "Gripper clears collar; no over-force fault."
+  ],
+  "verification": "Fresh observation + force trace confirm press and healthy state.",
+  "skills": [
+    "precision_positioning",
+    "collision_avoidance",
+    "narrow_space_manipulation",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_lab_biology_bench",
+    "pose": {
+      "x": -0.1799,
+      "y": -0.0339,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1799,
+        "y": -0.4889,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "block_cube_blue",
+      "label": "Blue wooden cube",
+      "role": "distractor",
+      "pose": {
+        "x": -0.4573,
+        "y": -0.2849,
+        "z": 0.9,
+        "yaw_deg": 119.04
+      },
+      "table_local": {
+        "x": -0.2774,
+        "y": -0.251,
+        "yaw_deg": 119.04
+      },
+      "dimensions_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cube",
+        "block",
+        "sorting",
+        "blue"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "table_button_box",
+      "label": "Raised tabletop push-button box",
+      "role": "fixture",
+      "pose": {
+        "x": -0.7189,
+        "y": -0.3539,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.539,
+        "y": -0.32,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.07,
+        0.066,
+        0.063
+      ],
+      "tags": [
+        "button",
+        "push",
+        "box",
+        "input",
+        "electrical",
+        "raised"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.1994,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.189,
+        -0.0143,
+        2.0186
+      ],
+      "target": [
+        -0.1799,
+        -0.0339,
+        0.92
+      ],
+      "fovy_deg": 50.32,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.334,
+        1.255,
+        1.4998
+      ],
+      "target": [
+        -0.1799,
+        -0.0339,
+        0.93
+      ],
+      "fovy_deg": 57.71,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.704,
+        0.6013,
+        1.3308
+      ],
+      "target": [
+        -0.1799,
+        -0.0339,
+        0.95
+      ],
+      "fovy_deg": 47.73,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.1,
+        -0.995,
+        1.7738
+      ],
+      "target": [
+        -0.1799,
+        -0.0339,
+        0.75
+      ],
+      "fovy_deg": 65.37,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1799,
+        -1.0289,
+        1.2478
+      ],
+      "target": [
+        -0.1799,
+        -0.0339,
+        0.94
+      ],
+      "fovy_deg": 55.98,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

@@ -1,0 +1,375 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "dual_stabilize_hub_insert_usb_cable__v03",
+  "task_id": "dual_stabilize_hub_insert_usb_cable",
+  "variation_index": 2,
+  "seed": 51130,
+  "room_id": "room_dual_stabilize_hub_insert_usb_cable__v03",
+  "objective": "Left robot holds the compact USB hub steady while the right robot aligns and inserts the USB-C cable into the target port.",
+  "success_criteria": [
+    "Left arm holds hub without crushing it; right arm seats cable in target port.",
+    "No inter-robot contact and no force overload."
+  ],
+  "verification": "Fresh observations show cable seated while hub remains held; telemetry healthy.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "collision_avoidance",
+    "multi_step_planning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "ref_light_oak_work_table",
+    "pose": {
+      "x": 0.0577,
+      "y": -0.1161,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1823,
+        "y": -0.5961,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": -0.24,
+        "y": -0.48
+      }
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.2977,
+        "y": -0.5961,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.24,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": {
+    "left": "stabilize and hold the USB hub",
+    "right": "align and insert USB-C cable"
+  },
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "usb_hub_tight_4port",
+      "label": "Compact 4-port USB hub (tight port spacing)",
+      "role": "component",
+      "pose": {
+        "x": 0.1277,
+        "y": -0.3161,
+        "z": 0.75,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.07,
+        "y": -0.2,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.0974,
+        0.0385,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "electronics",
+      "tags": [
+        "usb",
+        "hub",
+        "ports",
+        "small",
+        "electronics",
+        "tight"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "left",
+      "assigned_arm": "left",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "usb_cable_usbc",
+      "label": "USB-C cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3377,
+        "y": -0.3511,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.28,
+        "y": -0.235,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.3015,
+        0.016,
+        0.012
+      ],
+      "mass_kg_estimate": 0.035,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "electronics",
+      "tags": [
+        "usb",
+        "usb-c",
+        "cable",
+        "connector"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.1923,
+        "y": 0.0039,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.25,
+        "y": 0.12,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "right",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.04,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0308,
+        -0.1214,
+        1.8628
+      ],
+      "target": [
+        0.0577,
+        -0.1161,
+        0.77
+      ],
+      "fovy_deg": 54.51,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.5529,
+        0.3928,
+        1.304
+      ],
+      "target": [
+        0.0577,
+        -0.1161,
+        0.78
+      ],
+      "fovy_deg": 56.29,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.3111,
+        0.9673,
+        1.129
+      ],
+      "target": [
+        0.0577,
+        -0.1161,
+        0.8
+      ],
+      "fovy_deg": 49.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.535,
+        -1.43,
+        1.7919
+      ],
+      "target": [
+        0.0577,
+        -0.1161,
+        0.675
+      ],
+      "fovy_deg": 65.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0577,
+        -1.1361,
+        1.092
+      ],
+      "target": [
+        0.0577,
+        -0.1161,
+        0.79
+      ],
+      "fovy_deg": 55.59,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.1727,
+        -0.5361,
+        1.19
+      ],
+      "target": [
+        -0.0743,
+        -0.1361,
+        0.78
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.2881,
+        -0.5361,
+        1.19
+      ],
+      "target": [
+        0.1897,
+        -0.1361,
+        0.78
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

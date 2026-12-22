@@ -1,0 +1,3246 @@
+{
+  "domain": "mechanical_tools",
+  "tasks": [
+    {
+      "task_id": "mech_flange_plate_bolt_assembly",
+      "title": "Bolt flange plate to mounting plate",
+      "domain": "mechanical",
+      "objective": "Place the steel flange plate on the mounting plate on the assembly jig and fasten it with four M6 hex bolts.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "flange_plate",
+        "mounting_plate_parts",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Flange plate rests loose beside the assembly jig; mounting plate is fixed in the jig; four M6 hex bolts lie in a parts tray.",
+      "success_criteria": [
+        "Flange plate sits flat on the mounting plate with hole axes aligned within 2 mm.",
+        "All four M6 bolts are threaded fully and tightened with the adjustable wrench.",
+        "No bolt remains loose in the parts tray and the flange cannot be lifted by hand."
+      ],
+      "variations": [
+        "Bolt count 3 to 6",
+        "Bolt hole pattern rotation offset",
+        "Flange plate placed from left or right side",
+        "Wrench approach angle"
+      ],
+      "perception_prompts": [
+        "Where is the steel flange plate?",
+        "Locate the mounting plate hole pattern on the assembly jig.",
+        "Identify the M6 hex bolts and adjustable wrench."
+      ],
+      "verification": "Check flange-to-plate contact, bolt head seating, and residual thread protrusion by reobservation after wrenching.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Keep fingers clear of the flange pinch points; do not over-torque small threads; verify bolts are not cross-threaded before tightening.",
+      "tags": [
+        "flange",
+        "bolting",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "mech_pipe_segment_flange_pair_join",
+      "title": "Join pipe segment with flange pair",
+      "domain": "mechanical",
+      "objective": "Connect the pipe segment to the pipe flange pair on the jig and secure the joint.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "pipe_segment",
+        "pipe_flange_pair",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "A pipe segment lies on the bench; the flange pair is mounted in the jig; bolts are loosely placed in the flange holes.",
+      "success_criteria": [
+        "Pipe segment is fully inserted into the flange pair bore without a visible gap.",
+        "Both sides of the flange pair are drawn together evenly with the bolts.",
+        "Bolt heads are snug and the pipe axis is collinear with the flange axis."
+      ],
+      "variations": [
+        "Pipe segment orientation reversed",
+        "Flange pair pre-tightened on one side only",
+        "Bolt quantity 4 or 6",
+        "Bench approach direction"
+      ],
+      "perception_prompts": [
+        "Find the pipe segment and pipe flange pair.",
+        "Are the flange bolt holes aligned with the pipe flange?",
+        "Locate the adjustable wrench and M6 bolts."
+      ],
+      "verification": "Verify flush insertion, even flange gap around the circumference, and bolt tightness.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Support the pipe segment during insertion to avoid crushing fingers at the flange interface.",
+      "tags": [
+        "pipe",
+        "flange",
+        "joint"
+      ]
+    },
+    {
+      "task_id": "mech_pipe_elbow_flange_pair_assembly",
+      "title": "Assemble elbow to flange pair",
+      "domain": "mechanical",
+      "objective": "Fit the 90-degree pipe elbow onto the pipe flange pair and tighten the retaining bolts.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "pipe_elbow",
+        "pipe_flange_pair",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "hex_key_set"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Pipe elbow is upright on the bench, the flange pair is held in the jig, and hex bolts are arranged beside it.",
+      "success_criteria": [
+        "Elbow flange face mates flat against the flange pair with no tilt.",
+        "Bolts are hand-started then tightened evenly in a cross pattern.",
+        "Resulting elbow opening points perpendicular to the flange face as specified."
+      ],
+      "variations": [
+        "Elbow rotated 90 or 180 degrees",
+        "Flange pair clamped or loose",
+        "Bolt tightening order variations",
+        "Left vs right hand tool access"
+      ],
+      "perception_prompts": [
+        "Where is the 90-degree pipe elbow?",
+        "Identify the flange pair mating face.",
+        "Locate bolts and the hex key set."
+      ],
+      "verification": "Check mating faces are parallel, elbow orientation matches target, and all bolts are tight.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "grasping",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Keep the elbow from falling when released; avoid pinching fingers between flange faces.",
+      "tags": [
+        "elbow",
+        "flange",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "mech_pipe_tee_branch_assembly",
+      "title": "Assemble tee fitting onto pipe run",
+      "domain": "mechanical",
+      "objective": "Connect the pipe segment into the tee fitting branch and align the tee outlet with the flange pair.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "pipe_segment",
+        "pipe_tee",
+        "pipe_flange_pair",
+        "screw_m6_hex",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "The pipe tee is fixed on one port in the jig; a pipe segment lies loose; the flange pair sits beside the assembly.",
+      "success_criteria": [
+        "Pipe segment is seated in the tee branch port to full depth.",
+        "Tee outlet points in the target direction relative to the jig axis.",
+        "Flange pair is attached coaxially and bolts are snug."
+      ],
+      "variations": [
+        "Branch port chosen among three",
+        "Pipe segment length/orientation",
+        "Tee rotation offset",
+        "Bolts pre-installed or loose"
+      ],
+      "perception_prompts": [
+        "Locate the pipe tee and its branch opening.",
+        "Where is the pipe segment relative to the tee?",
+        "Identify the flange pair and bolts."
+      ],
+      "verification": "Inspect joint engagement depth, branch angle, and bolt seating.",
+      "skills": [
+        "segmentation_depth",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Do not force a misaligned pipe into the tee; check for pinch points at branch port.",
+      "tags": [
+        "tee",
+        "pipe",
+        "fitting"
+      ]
+    },
+    {
+      "task_id": "mech_pipe_run_elbow_tee_assembly",
+      "title": "Build pipe run with tee, elbow and flanges",
+      "domain": "mechanical",
+      "objective": "Assemble a short pipe run using the pipe segment, tee, elbow and flange pair on the jig in order.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "pipe_segment",
+        "pipe_tee",
+        "pipe_elbow",
+        "pipe_flange_pair",
+        "screw_m6_hex",
+        "wrench_adjustable"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "All pipe fittings and fasteners are laid out in a parts tray next to the jig; nothing is connected yet.",
+      "success_criteria": [
+        "All four components are joined in the intended sequence from flange pair through tee and elbow.",
+        "Every port is fully seated with no visible gap.",
+        "Flange bolts are tightened and the complete run is stable on the jig."
+      ],
+      "variations": [
+        "Alternative port sequence",
+        "Flange pair at either end",
+        "Fasteners loose vs partly installed",
+        "Number of bolts"
+      ],
+      "perception_prompts": [
+        "Identify all pipe fittings on the bench.",
+        "Which port of the pipe tee connects to the pipe segment?",
+        "Locate the flange pair and remaining bolts."
+      ],
+      "verification": "Trace the full pipe run for continuity, check each joint for gaps, and verify bolt tightness.",
+      "skills": [
+        "object_identification",
+        "multi_step_planning",
+        "grasping",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 14,
+      "safety_notes": "Build in a stable order so the half-assembled run cannot pivot or fall on fingers.",
+      "tags": [
+        "pipe",
+        "multistep",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "mech_flange_pair_gasket_alignment",
+      "title": "Align pipe flange pair on mounting plate",
+      "domain": "mechanical",
+      "objective": "Position the pipe flange pair on the mounting plate, align the bolt holes, and fasten with M4 screws.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "pipe_flange_pair",
+        "mounting_plate_parts",
+        "screw_m4",
+        "screwdriver_phillips",
+        "bracket_l_steel"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "The mounting plate is clamped to the bench; flange pair and four M4 screws lie in separate tray compartments.",
+      "success_criteria": [
+        "Flange pair sits centered on the mounting plate hole pattern within tolerance.",
+        "Four M4 screws pass through aligned holes and are driven flush.",
+        "Flange pair does not rock or slide when nudged."
+      ],
+      "variations": [
+        "Mounting plate rotated 90 degrees",
+        "Screw count 3 or 4",
+        "Tray compartments swapped",
+        "Approach from front or side"
+      ],
+      "perception_prompts": [
+        "Locate the mounting plate hole pattern.",
+        "Where is the pipe flange pair?",
+        "Identify the M4 screws and Phillips screwdriver."
+      ],
+      "verification": "Verify hole alignment visually, screw head flushness, and part stability under light probing.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Keep the mounting plate secured before driving screws; watch for screwdriver slip toward fingers.",
+      "tags": [
+        "flange",
+        "alignment",
+        "fastening"
+      ]
+    },
+    {
+      "task_id": "mech_ball_valve_inline_install",
+      "title": "Install ball valve between pipe segments",
+      "domain": "mechanical",
+      "objective": "Mount the ball valve with lever handle inline between two pipe segments secured by a flange pair.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "valve_ball_handle",
+        "pipe_segment",
+        "pipe_flange_pair",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Valve lies with handle in the closed position; two pipe segments and a flange pair rest beside the jig.",
+      "success_criteria": [
+        "Valve body is seated between both pipe segments with flanges flush.",
+        "Flange bolts are tightened evenly on both sides.",
+        "Lever handle is left in the closed position and freely movable."
+      ],
+      "variations": [
+        "Valve starts open rather than closed",
+        "Handle orientation left or right",
+        "One pipe segment pre-installed",
+        "Bolt quantity variation"
+      ],
+      "perception_prompts": [
+        "Find the ball valve with lever handle.",
+        "Which direction is the valve lever pointing?",
+        "Locate the pipe segments and flange pair."
+      ],
+      "verification": "Check inline seating, bolt tightness, and confirm handle position matches the requested state.",
+      "skills": [
+        "object_identification",
+        "precision_positioning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Do not force the lever against its stops; keep fingers clear of flange pinch points.",
+      "tags": [
+        "valve",
+        "pipe",
+        "installation"
+      ]
+    },
+    {
+      "task_id": "mech_valve_lever_open_close",
+      "title": "Operate ball valve lever through quarter turn",
+      "domain": "mechanical",
+      "objective": "Identify the ball valve, turn its lever handle from closed to open, then return it to closed while observing stops.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "valve_ball_handle",
+        "tape_measure",
+        "pipe_segment",
+        "flange_plate"
+      ],
+      "fixtures": [],
+      "initial_state": "A ball valve with lever handle is mounted on a short pipe stub on the bench with its handle initially closed.",
+      "success_criteria": [
+        "Lever is rotated 90 degrees to the open position without forcing past the stop.",
+        "Lever is returned to the closed position.",
+        "Valve body remains stationary and the handle is not damaged."
+      ],
+      "variations": [
+        "Initially open and must be closed",
+        "Handle at 45 degree intermediate start",
+        "Left-mounted pipe stub",
+        "Lever length variation"
+      ],
+      "perception_prompts": [
+        "Locate the ball valve lever handle.",
+        "Which direction is the lever currently pointing?",
+        "Identify the valve body axis."
+      ],
+      "verification": "Observe lever angle at open and closed stops and confirm the valve body did not twist.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "tool_manipulation",
+        "precision_positioning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Turn the lever only within its quarter-turn stops; avoid trapping fingers between lever and pipe.",
+      "tags": [
+        "valve",
+        "lever",
+        "operation"
+      ]
+    },
+    {
+      "task_id": "mech_valve_handle_orientation_set",
+      "title": "Set valve lever to specified orientation",
+      "domain": "mechanical",
+      "objective": "Rotate the ball valve lever to a requested orientation (open, closed, or 45 degrees) and verify visually.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "valve_ball_handle",
+        "marker_pen",
+        "fiducial_marker",
+        "bracket_l_steel"
+      ],
+      "fixtures": [],
+      "initial_state": "Valve is mounted on a bracket on the bench; a fiducial marker defines the frame; lever starts at a random angle.",
+      "success_criteria": [
+        "Lever reaches the requested angle within 10 degrees.",
+        "Valve stays fixed in its bracket during manipulation.",
+        "Final orientation is confirmed by reobservation against the marker."
+      ],
+      "variations": [
+        "Target open, closed, or half-open",
+        "Starting angle random",
+        "Fiducial marker placed left or right",
+        "Bracket orientation"
+      ],
+      "perception_prompts": [
+        "Where is the valve lever relative to the fiducial marker?",
+        "What angle is the lever currently at?",
+        "Locate the valve mounting bracket."
+      ],
+      "verification": "Reobserve lever angle relative to the fiducial marker and compare with target.",
+      "skills": [
+        "localization",
+        "tool_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Avoid using the fragile valve stem as a lever point; rotate only the handle.",
+      "tags": [
+        "valve",
+        "orientation",
+        "inspection"
+      ]
+    },
+    {
+      "task_id": "mech_spur_gear_on_shaft",
+      "title": "Slide spur gear onto keyed shaft",
+      "domain": "mechanical",
+      "objective": "Insert the keyed drive shaft through the bearing unit and slide the spur gear onto the shaft with correct key alignment.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "shaft_keyed",
+        "gear_spur",
+        "bearing_unit",
+        "bracket_l_steel",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Bearing unit is fixed in the jig, keyed shaft and spur gear rest in a parts tray.",
+      "success_criteria": [
+        "Shaft passes through the bearing bore and is supported horizontally.",
+        "Spur gear slides fully onto the shaft with its keyway aligned to the shaft key.",
+        "Gear and bearing rotate freely without binding."
+      ],
+      "variations": [
+        "Gear installed from opposite end",
+        "Shaft inserted from either side",
+        "Gear flipped face direction",
+        "Bearing position along jig"
+      ],
+      "perception_prompts": [
+        "Where is the keyed drive shaft?",
+        "Locate the spur gear keyway.",
+        "Identify the bearing unit in the jig."
+      ],
+      "verification": "Verify key engagement, gear seating depth, and free rotation by light reobservation.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Do not crush fingers between gear teeth and shaft; support the shaft while sliding parts.",
+      "tags": [
+        "gear",
+        "shaft",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "mech_bearing_into_bracket",
+      "title": "Seat bearing unit into bracket bore",
+      "domain": "mechanical",
+      "objective": "Press the bearing unit into the bracket bore using the assembly jig as support and verify it is square.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "bearing_unit",
+        "bracket_l_steel",
+        "mounting_plate_parts",
+        "hammer_claw",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Bracket is clamped to the jig; bearing unit sits angled in the tray; hammer lies nearby.",
+      "success_criteria": [
+        "Bearing is fully seated against the bracket shoulder and square to the bore.",
+        "Bracket did not slide or deform during seating.",
+        "Bearing inner race spins freely."
+      ],
+      "variations": [
+        "Bearing starts tilted opposite way",
+        "Bracket clamped left or right",
+        "Bearing seated from front or back",
+        "Hammer used only with soft tap"
+      ],
+      "perception_prompts": [
+        "Locate the bearing unit and bracket bore.",
+        "Is the bearing square to the bracket opening?",
+        "Where is the claw hammer?"
+      ],
+      "verification": "Check bearing face is flush with shoulder and reobserve free rotation and bracket position.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Use controlled light taps only; never strike the bearing inner race directly; keep fingers clear of the press interface.",
+      "tags": [
+        "bearing",
+        "bracket",
+        "pressfit"
+      ]
+    },
+    {
+      "task_id": "mech_key_insert_keyed_shaft",
+      "title": "Insert key into keyed shaft and gear",
+      "domain": "mechanical",
+      "objective": "Place the keyed shaft in the jig, insert the loose key into the shaft keyway, and mount the spur gear over it.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "shaft_keyed",
+        "gear_spur",
+        "precision_screwdriver",
+        "tweezers_precision",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Keyed shaft is clamped in the jig; spur gear and a small loose key lie in a shallow tray.",
+      "success_criteria": [
+        "Key sits fully in the shaft keyway without riding up.",
+        "Gear slides over the shaft with key engaged in its keyway.",
+        "Gear axial position matches the marked shaft shoulder."
+      ],
+      "variations": [
+        "Key placed at either end of shaft",
+        "Gear installed flipped",
+        "Key dropped and must be recovered",
+        "Shaft rotation index"
+      ],
+      "perception_prompts": [
+        "Locate the shaft keyway and loose key.",
+        "Where is the spur gear?",
+        "Identify the precision tweezers."
+      ],
+      "verification": "Inspect key sit depth, gear keyway engagement, and axial position on shaft.",
+      "skills": [
+        "segmentation_depth",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Loose keys are small and can spring away; use tweezers and keep the work area contained.",
+      "tags": [
+        "keyway",
+        "shaft",
+        "precision"
+      ]
+    },
+    {
+      "task_id": "mech_pulley_on_shaft",
+      "title": "Mount grooved pulley on keyed shaft",
+      "domain": "mechanical",
+      "objective": "Slide the grooved pulley onto the keyed shaft mounted between the bearing unit and jig, aligning the groove and key.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "pulley_grooved",
+        "shaft_keyed",
+        "bearing_unit",
+        "mechanical_assembly_jig",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Shaft is supported in the jig, pulley lies upright on the bench beside the bearing unit.",
+      "success_criteria": [
+        "Pulley is fully seated on the shaft with key engaged.",
+        "Pulley groove aligns with the reference mark on the jig.",
+        "Pulley does not wobble when the shaft is rotated."
+      ],
+      "variations": [
+        "Pulley installed from opposite side",
+        "Groove offset target varies",
+        "Shaft pre-mounted in bearing",
+        "Pulley flipped"
+      ],
+      "perception_prompts": [
+        "Find the grooved pulley.",
+        "Locate the keyed shaft end.",
+        "Where is the pulley groove relative to the jig mark?"
+      ],
+      "verification": "Verify pulley seating, groove alignment, and absence of wobble after rotation.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Keep fingers clear of the pulley groove and shaft end during sliding.",
+      "tags": [
+        "pulley",
+        "shaft",
+        "mounting"
+      ]
+    },
+    {
+      "task_id": "mech_shaft_bearing_gear_train",
+      "title": "Assemble shaft, bearing, gear and pulley train",
+      "domain": "mechanical",
+      "objective": "Build a compact drive train on the jig by mounting the shaft through the bearing, then the spur gear and grooved pulley.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "shaft_keyed",
+        "bearing_unit",
+        "gear_spur",
+        "pulley_grooved",
+        "mechanical_assembly_jig",
+        "bracket_l_steel"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "All four drive components and the jig are laid out separately in a tray; bracket supports the jig.",
+      "success_criteria": [
+        "Shaft is supported in the bearing unit mounted on the bracket.",
+        "Spur gear and grooved pulley are seated on opposite shaft sections in the specified order.",
+        "The whole train rotates freely by hand without interference."
+      ],
+      "variations": [
+        "Component order swapped between gear and pulley",
+        "Bearing on left or right bracket side",
+        "Shaft insertion direction",
+        "Rotation check index"
+      ],
+      "perception_prompts": [
+        "Identify all drivetrain components in the tray.",
+        "Locate the bearing unit and bracket mount.",
+        "Which shaft end should receive the pulley?"
+      ],
+      "verification": "Reobserve component order along the shaft, seating positions, and free rotation of the train.",
+      "skills": [
+        "object_identification",
+        "multi_step_planning",
+        "grasping",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 14,
+      "safety_notes": "Support the shaft during assembly to prevent dropped components; avoid pinch points at gear teeth.",
+      "tags": [
+        "drivetrain",
+        "shaft",
+        "multistep"
+      ]
+    },
+    {
+      "task_id": "mech_shaft_pulley_alignment_check",
+      "title": "Inspect and correct pulley-shaft alignment",
+      "domain": "mechanical",
+      "objective": "Inspect a pre-assembled pulley and shaft on the jig, identify misalignment, and reseat the pulley to the marked position.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "pulley_grooved",
+        "shaft_keyed",
+        "tape_measure",
+        "fiducial_marker",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "A shaft in the jig holds a grooved pulley offset from the reference mark; tape measure and marker sit nearby.",
+      "success_criteria": [
+        "Pulley is repositioned so its hub edge aligns with the jig reference mark within 2 mm.",
+        "Pulley remains secure on the shaft after adjustment.",
+        "Measurement evidence confirms the corrected offset."
+      ],
+      "variations": [
+        "Offset too far inboard or outboard",
+        "Reference mark on left or right",
+        "Pulley rotated with groove facing away",
+        "Measurement in mm or cm"
+      ],
+      "perception_prompts": [
+        "Where is the grooved pulley relative to the reference mark?",
+        "Locate the shaft shoulder.",
+        "Identify the tape measure and fiducial marker."
+      ],
+      "verification": "Measure hub-to-mark distance after adjustment and confirm pulley is seated square.",
+      "skills": [
+        "localization",
+        "inspection_diagnosis",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Loosen or reseat without forcing the shaft; keep fingers away from pinch zones.",
+      "tags": [
+        "pulley",
+        "alignment",
+        "diagnosis"
+      ]
+    },
+    {
+      "task_id": "mech_bearing_unit_bracket_mount",
+      "title": "Bolt bearing unit to L-bracket",
+      "domain": "mechanical",
+      "objective": "Place the bearing unit onto the L-shaped steel bracket and fasten it with M4 screws using the Phillips screwdriver.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "bearing_unit",
+        "bracket_l_steel",
+        "screw_m4",
+        "screwdriver_phillips",
+        "clamp_c"
+      ],
+      "fixtures": [
+        "clamp_c"
+      ],
+      "initial_state": "The L-bracket is held by the C-clamp; bearing unit and four M4 screws are in a parts tray.",
+      "success_criteria": [
+        "Bearing unit flange sits fully on the bracket face with all screw holes aligned.",
+        "All four M4 screws are driven and snug.",
+        "Bearing bore remains clear and the unit is square to the bracket."
+      ],
+      "variations": [
+        "Bracket clamped on either leg",
+        "Two or four screws required",
+        "Bearing orientation flipped",
+        "C-clamp position varied"
+      ],
+      "perception_prompts": [
+        "Locate the bearing unit and L-shaped bracket.",
+        "Identify the M4 screws and Phillips screwdriver.",
+        "Where is the C-clamp holding the bracket?"
+      ],
+      "verification": "Check screw presence and tightness, bearing squareness, and that the bore is unobstructed.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Clamp the bracket before fastening; keep fingers clear of the C-clamp screw and bearing bore.",
+      "tags": [
+        "bearing",
+        "bracket",
+        "screws"
+      ]
+    },
+    {
+      "task_id": "mech_gear_mesh_inspection",
+      "title": "Inspect gear-bracket assembly for mesh and fastener faults",
+      "domain": "mechanical",
+      "objective": "Inspect the spur gear and bracket assembly on the jig, diagnose missing screws or gear misalignment, and report findings.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "gear_spur",
+        "bracket_l_steel",
+        "screw_m4",
+        "screwdriver_phillips",
+        "mechanical_assembly_jig",
+        "marker_pen"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "A partially assembled gear and bracket fixture sits on the jig with one screw missing and the gear slightly tilted.",
+      "success_criteria": [
+        "Inspection identifies the missing screw location and gear tilt.",
+        "Missing screw is installed and gear is reseated flush.",
+        "Final reassembly passes visual alignment and tightness check."
+      ],
+      "variations": [
+        "Fault is missing screw, tilted gear, or both",
+        "Fault location left or right bracket hole",
+        "Screw grade M3 or M4",
+        "Marker indicates reference orientation"
+      ],
+      "perception_prompts": [
+        "Is the spur gear seated flush against the bracket?",
+        "Which screw holes on the bracket are empty?",
+        "Locate the M4 screws and Phillips screwdriver."
+      ],
+      "verification": "Record pre-fix findings, then verify screw count, gear flushness, and rotation after repair.",
+      "skills": [
+        "inspection_diagnosis",
+        "localization",
+        "precision_positioning",
+        "failure_recovery",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Do not rotate the gear while fingers are near the mesh; support the bracket during screw installation.",
+      "tags": [
+        "gear",
+        "inspection",
+        "repair"
+      ]
+    },
+    {
+      "task_id": "mech_m3_screw_precision_drive",
+      "title": "Drive M3 screw into mounting plate",
+      "domain": "mechanical",
+      "objective": "Pick an M3 machine screw with the precision screwdriver and fasten it into the specified hole in the mounting plate.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m3",
+        "precision_screwdriver",
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "initial_state": "Mounting plate is fixed flat on the bench; M3 screws are sorted in a small tray; precision screwdriver lies beside it.",
+      "success_criteria": [
+        "Correct M3 screw is selected and fully threaded into the target hole.",
+        "Screw head sits flush with the plate surface.",
+        "Precision screwdriver tip is centered and no thread damage occurred."
+      ],
+      "variations": [
+        "Target hole at corner or center",
+        "Phillips vs slotted M3 access",
+        "Screw starts partly threaded or loose",
+        "Plate orientation rotated"
+      ],
+      "perception_prompts": [
+        "Locate the M3 machine screws.",
+        "Which hole in the mounting plate is the target?",
+        "Identify the precision electronics screwdriver."
+      ],
+      "verification": "Verify screw presence in the correct hole, flush head, and secure seating after tightening.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "precision_positioning",
+        "tool_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Guide the screwdriver tip carefully to avoid slipping and poking fingers; do not cross-thread M3 screws.",
+      "tags": [
+        "screw",
+        "precision",
+        "fastening"
+      ]
+    },
+    {
+      "task_id": "mech_m4_screw_phillips_fasten",
+      "title": "Fasten M4 screws with Phillips screwdriver",
+      "domain": "mechanical",
+      "objective": "Fasten the bracket to the mounting plate using M4 screws and the Phillips screwdriver.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m4",
+        "screwdriver_phillips",
+        "bracket_l_steel",
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "initial_state": "Bracket is loosely positioned on the mounting plate; M4 screws are in the tray; the Phillips screwdriver is on the bench.",
+      "success_criteria": [
+        "Bracket is aligned to the plate hole pattern and held flat.",
+        "All required M4 screws are driven and tightened.",
+        "No screw is stripped and the bracket is rigidly attached."
+      ],
+      "variations": [
+        "Two or four screws required",
+        "Bracket leg orientation 90 or 180 degrees",
+        "Screw tray mixed with M3 decoys",
+        "Access from either side"
+      ],
+      "perception_prompts": [
+        "Find the M4 machine screws.",
+        "Where is the L-shaped steel bracket?",
+        "Locate the Phillips screwdriver."
+      ],
+      "verification": "Check bracket alignment, screw head engagement, and rigidity by light probing.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly",
+        "tool_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Keep fingers away from the screwdriver tip; ensure the bracket is stable before leaning on it.",
+      "tags": [
+        "screw",
+        "phillips",
+        "bracket"
+      ]
+    },
+    {
+      "task_id": "mech_m6_hex_bolt_wrench_tighten",
+      "title": "Tighten M6 hex bolts with adjustable wrench",
+      "domain": "mechanical",
+      "objective": "Use the adjustable wrench to tighten the M6 hex bolts securing the flange plate to the assembly jig.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "flange_plate",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Flange plate is seated on the jig with M6 hex bolts hand-started; the adjustable wrench lies beside it.",
+      "success_criteria": [
+        "Wrench jaws are adjusted to fit the M6 hex heads without slipping.",
+        "All bolts are tightened in a cross pattern until snug.",
+        "Flange plate is clamped flat with no gap at the jig interface."
+      ],
+      "variations": [
+        "Two, four, or six bolts",
+        "Wrench jaw width starts too wide or narrow",
+        "Bolt heads partly recessed",
+        "Approach from left or right"
+      ],
+      "perception_prompts": [
+        "Locate the M6 hex bolts and flange plate.",
+        "Where is the adjustable wrench?",
+        "Are all hex bolt heads accessible around the flange?"
+      ],
+      "verification": "Check each bolt head is snug, flange is flat, and wrench was used without rounding bolt corners.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Adjust jaws before applying torque; pull the wrench toward the body-safe side and avoid pinch points.",
+      "tags": [
+        "bolt",
+        "wrench",
+        "tightening"
+      ]
+    },
+    {
+      "task_id": "mech_hex_key_standoff_fasten",
+      "title": "Fasten hex standoff with hex key set",
+      "domain": "mechanical",
+      "objective": "Thread the hex standoff into the bracket and tighten it using the matching hex key.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "standoff_hex",
+        "hex_key_set",
+        "bracket_l_steel",
+        "screw_m3",
+        "mounting_plate_parts"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "The L-bracket is held on the mounting plate; a hex standoff and M3 screw lie in a tray; hex key set is open.",
+      "success_criteria": [
+        "Hex standoff is threaded fully against the bracket face.",
+        "Correct hex key size is selected and used without slipping.",
+        "M3 screw secures the bracket/plate joint firmly."
+      ],
+      "variations": [
+        "Standoff length long or short",
+        "Bracket mounted vertically or horizontally",
+        "Hex key size decoys in set",
+        "Screw installed before or after standoff"
+      ],
+      "perception_prompts": [
+        "Find the hex standoff.",
+        "Which hex key fits the standoff socket?",
+        "Locate the L-shaped bracket and mounting plate."
+      ],
+      "verification": "Verify standoff is perpendicular and tight, correct key was chosen, and joint is secure.",
+      "skills": [
+        "object_identification",
+        "tool_manipulation",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Use the correct hex key to avoid rounding the socket; do not apply side loads to the standoff.",
+      "tags": [
+        "hex",
+        "standoff",
+        "fastening"
+      ]
+    },
+    {
+      "task_id": "mech_standoff_mounting_plate_spacers",
+      "title": "Install four hex standoffs on mounting plate",
+      "domain": "mechanical",
+      "objective": "Thread four hex standoffs into the mounting plate corner holes to create a level spacer pattern.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "standoff_hex",
+        "mounting_plate_parts",
+        "hex_key_set",
+        "bracket_l_steel",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "initial_state": "Mounting plate lies flat with four empty threaded corner holes; standoffs are in the tray; hex key set is available.",
+      "success_criteria": [
+        "All four standoffs are threaded into the corner holes to the same height.",
+        "Each standoff is tight and vertical within tolerance.",
+        "Bracket placed across standoffs sits level without rocking."
+      ],
+      "variations": [
+        "Three or four standoffs installed",
+        "Standoff heights mixed in tray",
+        "Plate rotated 90 degrees",
+        "Hex key size varies"
+      ],
+      "perception_prompts": [
+        "Locate the four corner holes in the mounting plate.",
+        "Where are the hex standoffs?",
+        "Identify the correct hex key."
+      ],
+      "verification": "Check standoff count, uniform height, perpendicularity, and levelness with the bracket placed on top.",
+      "skills": [
+        "localization",
+        "tool_manipulation",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Keep standoffs from cross-threading; fingers clear of the hex key rotation arc.",
+      "tags": [
+        "standoff",
+        "spacer",
+        "assembly"
+      ]
+    },
+    {
+      "task_id": "mech_loosen_stuck_slotted_screw",
+      "title": "Loosen stuck slotted screw with flathead screwdriver",
+      "domain": "mechanical",
+      "objective": "Use the slotted screwdriver to loosen and remove a stuck slotted M4 screw from the mounting plate.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m4",
+        "screwdriver_slotted",
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "initial_state": "A slotted M4 screw is seated tightly in the plate; slotted and Phillips screwdrivers both lie nearby.",
+      "success_criteria": [
+        "Correct slotted screwdriver is selected and engaged straight in the slot.",
+        "Screw is loosened and removed without stripping the slot.",
+        "Removed screw is placed in the parts tray."
+      ],
+      "variations": [
+        "Screw on left or right side of plate",
+        "Screwdriver selection with Phillips decoy",
+        "Screw partly inserted vs fully tight",
+        "Plate clamped or free"
+      ],
+      "perception_prompts": [
+        "Locate the slotted screw in the mounting plate.",
+        "Which screwdriver matches the screw head?",
+        "Where is the parts tray?"
+      ],
+      "verification": "Inspect screw slot integrity after removal and confirm screw is stored in tray.",
+      "skills": [
+        "inspection_diagnosis",
+        "tool_manipulation",
+        "grasping",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Keep screwdriver aligned with the slot to avoid slipping; support the plate while applying torque.",
+      "tags": [
+        "screwdriver",
+        "slotted",
+        "removal"
+      ]
+    },
+    {
+      "task_id": "mech_screw_size_selection_sort",
+      "title": "Select matching screw size for threaded hole",
+      "domain": "mechanical",
+      "objective": "Match each M3, M4 and M6 fastener to its threaded hole in the assembly jig, then install the correct pair.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "screw_m3",
+        "screw_m4",
+        "screw_m6_hex",
+        "mechanical_assembly_jig",
+        "parts_tray_small",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "initial_state": "A mixed pile of M3, M4 and M6 fasteners sits in a tray; the jig has one M3, one M4 and one M6 threaded hole marked by size.",
+      "success_criteria": [
+        "M3 screw is placed in the M3 hole, M4 in the M4 hole, and M6 bolt in the M6 hole.",
+        "Each fastener threads smoothly without forcing.",
+        "Tray no longer contains the selected fasteners."
+      ],
+      "variations": [
+        "Hole labeling subtle or rotated",
+        "Extra decoy fasteners of each size",
+        "Fastener heads mixed in tray",
+        "Only two of three holes need filling"
+      ],
+      "perception_prompts": [
+        "Identify each screw size in the tray.",
+        "Which threaded holes are present on the jig?",
+        "Locate the correct driver for each fastener."
+      ],
+      "verification": "Verify fastener-to-hole size match, smooth thread engagement, and remaining tray contents.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Do not force a mismatched fastener into a hole; keep small screws away from edges where they can roll off.",
+      "tags": [
+        "fastener",
+        "selection",
+        "sorting"
+      ]
+    },
+    {
+      "task_id": "mech_remove_four_flange_bolts",
+      "title": "Disassemble bolted flange joint",
+      "domain": "mechanical",
+      "objective": "Loosen and remove the four M6 hex bolts holding the flange plate to the mounting plate, then separate the parts.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "flange_plate",
+        "mounting_plate_parts",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "initial_state": "The flange plate is bolted face-down onto the mounting plate in the jig with four M6 bolts installed.",
+      "success_criteria": [
+        "All four M6 bolts are removed without thread damage.",
+        "Flange plate is lifted free of the mounting plate and placed beside it.",
+        "All bolts are collected in the parts tray."
+      ],
+      "variations": [
+        "Bolts in cross-tight pattern or fully tight",
+        "Two to four bolts installed",
+        "Wrench jaw starts too narrow",
+        "Plate on left or right of jig"
+      ],
+      "perception_prompts": [
+        "Locate the M6 bolts around the flange plate.",
+        "Where is the adjustable wrench?",
+        "Is any bolt missing or partially threaded?"
+      ],
+      "verification": "Check bolt count in tray, flange plate separation, and absence of thread damage.",
+      "skills": [
+        "inspection_diagnosis",
+        "tool_manipulation",
+        "multi_step_planning",
+        "failure_recovery"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Support the flange plate when the last bolt is removed so it does not pinch or drop on fingers.",
+      "tags": [
+        "disassembly",
+        "flange",
+        "bolts"
+      ]
+    },
+    {
+      "task_id": "mech_c_clamp_hold_plate_for_screw",
+      "title": "Clamp mounting plate with C-clamp before fastening",
+      "domain": "mechanical",
+      "objective": "Secure the mounting plate to the bench with the C-clamp, then drive M4 screws through the bracket into the plate.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "clamp_c",
+        "mounting_plate_parts",
+        "bracket_l_steel",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Mounting plate, bracket, C-clamp, and screws rest on the bench; nothing is clamped.",
+      "success_criteria": [
+        "C-clamp jaws grip the mounting plate and bench edge securely.",
+        "Bracket is aligned on the clamped plate and all M4 screws are driven.",
+        "Plate does not shift while torque is applied and clamp is released afterward."
+      ],
+      "variations": [
+        "Clamp on near or far edge",
+        "Two or four screws",
+        "Bracket orientation varied",
+        "Clamp spindle approached from left or right"
+      ],
+      "perception_prompts": [
+        "Where is the C-clamp?",
+        "Locate the mounting plate and bracket.",
+        "Identify the M4 screws and Phillips screwdriver."
+      ],
+      "verification": "Confirm plate immobility during screwdriving, screw tightness, and clamp removal at end.",
+      "skills": [
+        "grasping",
+        "tool_manipulation",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Apply clamp force gradually and keep fingers out of the jaw closing path; verify clamp spindle is seated before tightening.",
+      "tags": [
+        "clamp",
+        "fixturing",
+        "screw"
+      ]
+    },
+    {
+      "task_id": "mech_vise_hold_bracket_drive_bolt",
+      "title": "Hold bracket in bench vise and fasten bolt",
+      "domain": "mechanical",
+      "objective": "Clamp the L-bracket in the bench vise, align the flange plate, and tighten the M6 bolt through both parts.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "vise_bench",
+        "bracket_l_steel",
+        "flange_plate",
+        "screw_m6_hex",
+        "wrench_adjustable"
+      ],
+      "fixtures": [
+        "vise_bench"
+      ],
+      "initial_state": "Bench vise is open on the bench; bracket, flange plate and M6 bolt are laid out separately.",
+      "success_criteria": [
+        "Bracket is gripped firmly in the vise with the mounting face exposed.",
+        "Flange plate is aligned to the bracket hole and the M6 bolt tightened.",
+        "Assembly is removed from the vise and holds together when lifted."
+      ],
+      "variations": [
+        "Vise jaw opening arbitrary",
+        "Bracket leg clamped vertical or horizontal",
+        "Bolt started from either side",
+        "Flange plate rotation offset"
+      ],
+      "perception_prompts": [
+        "Where is the bench vise?",
+        "Locate the L-shaped steel bracket and flange plate.",
+        "Identify the M6 bolt and adjustable wrench."
+      ],
+      "verification": "Check vise grip stability, bolt engagement through both parts, and assembly integrity after release.",
+      "skills": [
+        "grasping",
+        "tool_manipulation",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Close vise jaws slowly to avoid crushing fingers; release the vise before lifting the assembly.",
+      "tags": [
+        "vise",
+        "clamp",
+        "bolt"
+      ]
+    },
+    {
+      "task_id": "mech_c_clamp_compress_spring",
+      "title": "Compress spring with C-clamp for installation",
+      "domain": "mechanical",
+      "objective": "Use the C-clamp to compress the compression spring onto the shaft, then release it into position between the bracket and collar.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "clamp_c",
+        "spring_compression",
+        "shaft_keyed",
+        "bracket_l_steel",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Shaft is mounted in the jig; compression spring and C-clamp lie beside the bracket.",
+      "success_criteria": [
+        "Spring is compressed evenly by the C-clamp without buckling.",
+        "Compressed spring is positioned on the shaft against the bracket shoulder.",
+        "Clamp is released slowly and spring stays retained without flying loose."
+      ],
+      "variations": [
+        "Spring installed from either shaft end",
+        "Preload gap large or small",
+        "C-clamp on left or right",
+        "Bracket reversed"
+      ],
+      "perception_prompts": [
+        "Locate the compression spring and keyed shaft.",
+        "Where is the C-clamp?",
+        "Identify the bracket shoulder on the jig."
+      ],
+      "verification": "Check spring is square, retained between bracket and collar, and not permanently deformed.",
+      "skills": [
+        "object_identification",
+        "tool_manipulation",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Store spring energy carefully: release the clamp slowly and keep hands out of the spring line of action.",
+      "tags": [
+        "spring",
+        "clamp",
+        "energy"
+      ]
+    },
+    {
+      "task_id": "mech_vise_hold_flange_disassembly",
+      "title": "Hold flange plate in vise and remove bolts",
+      "domain": "mechanical",
+      "objective": "Grip the flange plate in the bench vise and remove its retained M6 hex bolts and mounting plate adapter.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "vise_bench",
+        "flange_plate",
+        "mounting_plate_parts",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "vise_bench",
+        "parts_tray_small"
+      ],
+      "initial_state": "A flange plate bolted to the mounting plate adapter sits loose; vise is open; wrench and tray are nearby.",
+      "success_criteria": [
+        "Flange plate is clamped securely in the vise.",
+        "All M6 bolts are removed and placed in the tray.",
+        "Mounting plate adapter is separated from the flange without damage."
+      ],
+      "variations": [
+        "Bolts partly tightened or fully tight",
+        "Clamp flange rim or flat side",
+        "Two to four bolts",
+        "Wrench approach side"
+      ],
+      "perception_prompts": [
+        "Locate the bench vise and flange plate.",
+        "Which bolts secure the mounting plate adapter?",
+        "Where is the adjustable wrench?"
+      ],
+      "verification": "Verify all bolts are in the tray, parts separated, and vise released with parts undamaged.",
+      "skills": [
+        "grasping",
+        "tool_manipulation",
+        "multi_step_planning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Clamp only on the flange rim without bending it; keep fingers clear when releasing vise pressure.",
+      "tags": [
+        "vise",
+        "flange",
+        "disassembly"
+      ]
+    },
+    {
+      "task_id": "mech_hammer_seat_hinge_pin",
+      "title": "Tap hinge pin into butt hinge with claw hammer",
+      "domain": "mechanical",
+      "objective": "Align the butt hinge leaves and tap the hinge pin through the knuckles using light controlled strikes with the claw hammer.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "hinge_butt",
+        "hammer_claw",
+        "bracket_l_steel",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "One hinge leaf is screwed to a bracket on the bench; the hinge pin protrudes partially; claw hammer lies nearby.",
+      "success_criteria": [
+        "Hinge pin is driven fully through all knuckles and flush with the leaf edges.",
+        "Hinge leaves are aligned and the hinge swings freely.",
+        "No hinge knuckle is deformed or bracket shifted."
+      ],
+      "variations": [
+        "Pin inserted from top or bottom",
+        "Pin partially pre-inserted or offset",
+        "Hinge leaf orientation 90 or 180 degrees",
+        "Bracket clamped or free"
+      ],
+      "perception_prompts": [
+        "Locate the butt hinge and hinge pin.",
+        "Is the hinge pin aligned with the knuckle bore?",
+        "Where is the claw hammer?"
+      ],
+      "verification": "Check pin flushness, hinge articulation, and bracket position after tapping.",
+      "skills": [
+        "object_identification",
+        "precision_positioning",
+        "tool_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Use light controlled taps away from fingers; support the hinge leaf so force is not transmitted to the bracket screws.",
+      "tags": [
+        "hinge",
+        "hammer",
+        "pin"
+      ]
+    },
+    {
+      "task_id": "mech_pliers_remove_standoff",
+      "title": "Grip and remove tight hex standoff with combination pliers",
+      "domain": "mechanical",
+      "objective": "Use the combination pliers to grip a jammed hex standoff on the bracket and unscrew it.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "pliers_combination",
+        "standoff_hex",
+        "bracket_l_steel",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "parts_tray_small"
+      ],
+      "initial_state": "A hex standoff is threaded tightly into a bracket held flat on the bench; combination pliers and tray are beside it.",
+      "success_criteria": [
+        "Pliers grip the standoff flats without crushing or rounding them.",
+        "Standoff is unscrewed and removed from the bracket.",
+        "Removed standoff is placed in the parts tray."
+      ],
+      "variations": [
+        "Standoff left or right bracket hole",
+        "Standoff tightness varied",
+        "Pliers approached from either side",
+        "Tray position shifted"
+      ],
+      "perception_prompts": [
+        "Locate the hex standoff in the bracket.",
+        "Where are the combination pliers?",
+        "Identify the parts tray."
+      ],
+      "verification": "Inspect standoff flats for damage and confirm bracket thread is clear after removal.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "tool_manipulation",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Grip only the standoff flats; keep fingers clear of plier handles and jaw pinch points.",
+      "tags": [
+        "pliers",
+        "standoff",
+        "removal"
+      ]
+    },
+    {
+      "task_id": "mech_pliers_extract_spring_pin",
+      "title": "Pull retaining pin with combination pliers",
+      "domain": "mechanical",
+      "objective": "Use combination pliers to grip and extract the retaining spring end from the bracket clip so the compression spring can be released.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "pliers_combination",
+        "spring_compression",
+        "bracket_l_steel",
+        "shaft_keyed",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "initial_state": "A compression spring is held compressed under a bracket clip on the jig; combination pliers rest beside it.",
+      "success_criteria": [
+        "Spring arm is gripped securely with pliers and unhooked from the bracket clip.",
+        "Spring is released into the parts tray without flying loose.",
+        "Plier jaws and spring are undamaged."
+      ],
+      "variations": [
+        "Spring clip on left or right side",
+        "Spring preload low or high",
+        "Plier grip angle varied",
+        "Tray placement varied"
+      ],
+      "perception_prompts": [
+        "Locate the spring end at the bracket clip.",
+        "Where are the combination pliers?",
+        "Identify the compression spring on the jig."
+      ],
+      "verification": "Confirm spring is disconnected from clip, stored in tray, and bracket clip is not bent.",
+      "skills": [
+        "localization",
+        "tool_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Control stored spring energy during release; point the spring away from face and keep hands clear.",
+      "tags": [
+        "pliers",
+        "spring",
+        "extraction"
+      ]
+    },
+    {
+      "task_id": "mech_tweezers_place_m3_in_tray",
+      "title": "Pick and place M3 screw with precision tweezers",
+      "domain": "mechanical",
+      "objective": "Use precision tweezers to pick an M3 machine screw out of the tray and place it into a threaded hole in the bracket.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "tweezers_precision",
+        "screw_m3",
+        "parts_tray_small",
+        "bracket_l_steel",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "parts_tray_small",
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Several M3 screws rattle in a shallow tray; bracket is held in the jig; tweezers rest beside the tray.",
+      "success_criteria": [
+        "Tweezers grasp the screw by its head without dropping it.",
+        "Screw is delivered to the target bracket hole and released upright.",
+        "Screw is hand-started in the hole with at least one full thread engaged."
+      ],
+      "variations": [
+        "Screw head orientation varied in tray",
+        "Target hole near bracket corner",
+        "Tray compartment shallow or deep",
+        "Tweezers approached from left or right"
+      ],
+      "perception_prompts": [
+        "Locate the M3 machine screws in the tray.",
+        "Which bracket hole is the target?",
+        "Where are the precision tweezers?"
+      ],
+      "verification": "Check screw is in the target hole, upright, and tray no longer contains that screw.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "deformable_manipulation"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Tweezers have sharp points; never direct them toward fingers; work over the tray to catch dropped screws.",
+      "tags": [
+        "tweezers",
+        "smallpart",
+        "placement"
+      ]
+    },
+    {
+      "task_id": "mech_tweezers_pick_loose_key",
+      "title": "Recover loose shaft key with precision tweezers",
+      "domain": "mechanical",
+      "objective": "Find the loose shaft key that slipped beside the assembly jig and place it into the keyed shaft keyway using tweezers.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "tweezers_precision",
+        "shaft_keyed",
+        "screw_m3",
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "initial_state": "Keyed shaft is held in the jig; a small loose key lies near the jig base among M3 screws; tweezers are available.",
+      "success_criteria": [
+        "Loose key is located and distinguished from M3 screws.",
+        "Tweezers pick the key and seat it into the shaft keyway.",
+        "Key sits flat and full length in the keyway."
+      ],
+      "variations": [
+        "Key placed in front or behind jig base",
+        "M3 screws used as decoys",
+        "Keyway rotated to top or side",
+        "Tray position varied"
+      ],
+      "perception_prompts": [
+        "Where is the small loose key near the jig?",
+        "Locate the keyway on the keyed shaft.",
+        "Identify the precision tweezers."
+      ],
+      "verification": "Inspect keyway occupancy, key seating depth, and that no decoy screw was placed instead.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "failure_recovery"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Use tweezers carefully around the jig corners; do not let sharp tips contact the shaft sealing surface.",
+      "tags": [
+        "tweezers",
+        "keyway",
+        "recovery"
+      ]
+    },
+    {
+      "task_id": "mech_utility_knife_trim_cable_tie",
+      "title": "Trim cable tie tail with utility knife",
+      "domain": "mechanical",
+      "objective": "Tighten the cable tie around the wire bundle on the bracket and trim the excess tail flush with the utility knife.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "utility_knife",
+        "cable_tie_pack",
+        "wire_segment_short",
+        "bracket_l_steel",
+        "safety_goggles"
+      ],
+      "fixtures": [],
+      "initial_state": "A short wire segment is loosely bundled through a bracket opening beside a pack of cable ties; utility knife rests open or closed.",
+      "success_criteria": [
+        "Cable tie is looped around the wire bundle and bracket and pulled snug.",
+        "Excess tail is cut flush at the tie head without nicking the wire insulation.",
+        "Knife blade is retracted or capped and placed safely after use."
+      ],
+      "variations": [
+        "Bundle has one or multiple wires",
+        "Tie routed left or right bracket leg",
+        "Tail length long or short",
+        "Knife initially closed"
+      ],
+      "perception_prompts": [
+        "Locate the cable tie pack and wire segment.",
+        "Where is the utility knife?",
+        "Is the cable tie tail accessible for trimming?"
+      ],
+      "verification": "Check tie snugness, trimmed tail length, intact wire insulation, and knife stored safely.",
+      "skills": [
+        "grasping",
+        "tool_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 9,
+      "safety_notes": "Retract or cover the utility knife blade when not cutting; always cut away from hands and wear goggles.",
+      "tags": [
+        "knife",
+        "cabletie",
+        "trimming"
+      ]
+    },
+    {
+      "task_id": "mech_tape_measure_hole_spacing",
+      "title": "Measure mounting plate hole spacing with tape measure",
+      "domain": "mechanical",
+      "objective": "Use the tape measure to verify the center-to-center spacing of two holes in the mounting plate and compare with the target value.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "tape_measure",
+        "mounting_plate_parts",
+        "marker_pen",
+        "notebook_small",
+        "fiducial_marker"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Mounting plate lies flat on the bench with a marker and notebook beside it; tape measure is retracted.",
+      "success_criteria": [
+        "Tape measure blade is extended and hooked on the first hole edge.",
+        "Center-to-center distance is read and recorded in the notebook.",
+        "Measured spacing is classified as within or outside tolerance relative to target."
+      ],
+      "variations": [
+        "Target spacing 30, 50, or 80 mm",
+        "Plate rotated 90 degrees",
+        "Hole identified from left or right",
+        "Tape hooked on near or far edge"
+      ],
+      "perception_prompts": [
+        "Locate the tape measure and mounting plate holes.",
+        "Which two holes in the mounting plate need measurement?",
+        "Where is the notebook for recording?"
+      ],
+      "verification": "Compare recorded measurement with target spacing and re-measure if outside tolerance.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "tool_manipulation",
+        "inspection_diagnosis"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Retract the tape slowly to avoid snapping the blade; keep fingers clear of the blade return edge.",
+      "tags": [
+        "tape",
+        "measurement",
+        "inspection"
+      ]
+    },
+    {
+      "task_id": "mech_tape_measure_layout_bracket",
+      "title": "Measure bracket position before mounting",
+      "domain": "mechanical",
+      "objective": "Use the tape measure to position the L-bracket at a specified distance from the mounting plate edge, mark it, and fasten it.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "tape_measure",
+        "bracket_l_steel",
+        "mounting_plate_parts",
+        "marker_pen",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Mounting plate, L-bracket, tape measure, marker and M4 screws lie on the bench; bracket is unpositioned.",
+      "success_criteria": [
+        "Bracket edge is placed at the requested offset from the plate edge within 2 mm.",
+        "Marker line confirms the bracket position before fastening.",
+        "Bracket is fastened with M4 screws at the marked location."
+      ],
+      "variations": [
+        "Offset 20, 40, or 60 mm",
+        "Bracket on left or right plate edge",
+        "Bracket leg orientation varies",
+        "Measurement from plate left or right edge"
+      ],
+      "perception_prompts": [
+        "Where is the tape measure and mounting plate?",
+        "Locate the L-shaped bracket and M4 screws.",
+        "Identify the pen for marking position."
+      ],
+      "verification": "Re-measure bracket offset after fastening and confirm screws are tight at the marked location.",
+      "skills": [
+        "localization",
+        "tool_manipulation",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Do not let the tape blade snap back; keep bracket steady while marking and driving screws.",
+      "tags": [
+        "tape",
+        "layout",
+        "bracket"
+      ]
+    },
+    {
+      "task_id": "mech_hinge_butt_mount_bracket",
+      "title": "Mount butt hinge on bracket and plate",
+      "domain": "mechanical",
+      "objective": "Attach the butt hinge to the bracket and mounting plate with M4 screws using the Phillips screwdriver.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "hinge_butt",
+        "bracket_l_steel",
+        "mounting_plate_parts",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Bracket and mounting plate are fixed on the jig; the butt hinge lies closed beside four M4 screws.",
+      "success_criteria": [
+        "Both hinge leaves are attached flat to their respective surfaces with M4 screws.",
+        "Hinge knuckles align on the joint axis and the hinge opens and closes smoothly.",
+        "All screws are tight and no hinge leaf is bent."
+      ],
+      "variations": [
+        "Hinge leaf orientation flipped",
+        "Two or four screws per leaf",
+        "Joint gap varied",
+        "Hinge starts open or closed"
+      ],
+      "perception_prompts": [
+        "Locate the butt hinge and its screw holes.",
+        "Which surfaces of the bracket and plate should receive the hinge leaves?",
+        "Identify the M4 screws and Phillips screwdriver."
+      ],
+      "verification": "Check hinge articulation, leaf flushness, screw count, and knuckle alignment.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Do not pinch fingers in the hinge knuckles when opening or closing; support the bracket while fastening.",
+      "tags": [
+        "hinge",
+        "mounting",
+        "screws"
+      ]
+    },
+    {
+      "task_id": "mech_hinge_butt_install_cabinet_fixture",
+      "title": "Fit butt hinge to hinged cabinet door fixture",
+      "domain": "mechanical",
+      "objective": "Install the butt hinge between the cabinet frame and door of the hinged-door cabinet fixture and adjust door swing.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "hinge_butt",
+        "screw_m4",
+        "screwdriver_phillips",
+        "screwdriver_slotted",
+        "cabinet_hinged_door_fixture"
+      ],
+      "fixtures": [
+        "cabinet_hinged_door_fixture"
+      ],
+      "initial_state": "The mini cabinet fixture sits on the bench with its door removed and placed beside it; hinge and M4 screws are in a tray.",
+      "success_criteria": [
+        "Hinge is fastened to both frame and door using M4 screws.",
+        "Door hangs straight with a consistent gap along the frame edge.",
+        "Door opens and closes through its intended range without binding."
+      ],
+      "variations": [
+        "Door mounted left or right",
+        "Hinge positioned top or middle",
+        "Screw head slotted or Phillips",
+        "Door gap tolerance varied"
+      ],
+      "perception_prompts": [
+        "Locate the cabinet fixture frame and door.",
+        "Where is the butt hinge and its M4 screws?",
+        "Identify the matching screwdriver for the hinge screws."
+      ],
+      "verification": "Check door swing clearance, hinge screw tightness, and consistent door gap after movement.",
+      "skills": [
+        "localization",
+        "precision_positioning",
+        "mechanical_assembly",
+        "opening_closing",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Keep fingers clear of the closing door edge; support the door while driving hinge screws.",
+      "tags": [
+        "hinge",
+        "cabinet",
+        "door"
+      ]
+    },
+    {
+      "task_id": "mech_compression_spring_on_shaft",
+      "title": "Install compression spring on keyed shaft",
+      "domain": "mechanical",
+      "objective": "Slide the compression spring onto the keyed shaft between the bearing unit and bracket shoulder and verify retention.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "spring_compression",
+        "shaft_keyed",
+        "bearing_unit",
+        "bracket_l_steel",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Keyed shaft is mounted in the bearing unit on the jig; compression spring rests on the bench near the bracket.",
+      "success_criteria": [
+        "Spring is slid fully onto the shaft and seated against the bearing collar.",
+        "Spring is not tangled, bent, or caught outside the shaft.",
+        "Spring stays captured between bearing and bracket shoulder."
+      ],
+      "variations": [
+        "Spring installed from either shaft end",
+        "Bracket shoulder distance varied",
+        "Spring orientation end-for-end",
+        "Shaft keyed vs smooth end approached"
+      ],
+      "perception_prompts": [
+        "Locate the compression spring and keyed shaft.",
+        "Which end of the shaft is open for spring installation?",
+        "Identify the bracket shoulder stop."
+      ],
+      "verification": "Verify spring is coaxial, fully seated, and retained without gaps or binding.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Springs can snap sideways; keep fingers clear of coils and do not compress beyond solid height.",
+      "tags": [
+        "spring",
+        "shaft",
+        "installation"
+      ]
+    },
+    {
+      "task_id": "mech_spring_compression_in_vise_install",
+      "title": "Preload spring in vise and transfer to bracket",
+      "domain": "mechanical",
+      "objective": "Compress the spring gently in the bench vise to inspect coil alignment, then install it on the shaft and tighten the bracket.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "spring_compression",
+        "vise_bench",
+        "shaft_keyed",
+        "bracket_l_steel",
+        "screw_m4",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "vise_bench"
+      ],
+      "initial_state": "Vise is open; spring, shaft, bracket and M4 screws rest in a tray; shaft is held in a bracket fixture.",
+      "success_criteria": [
+        "Spring is compressed squarely in the vise jaws without buckling and inspected.",
+        "Spring is installed on the shaft and bracket fastened with M4 screws.",
+        "Spring remains retained and uncompressed length matches original after release."
+      ],
+      "variations": [
+        "Vise jaw opening varied",
+        "Spring too long or short for gap",
+        "Bracket fastened before or after spring",
+        "Screw count two or four"
+      ],
+      "perception_prompts": [
+        "Locate the compression spring and bench vise.",
+        "Where is the keyed shaft and bracket?",
+        "Identify the M4 screws and screwdriver."
+      ],
+      "verification": "Check spring free length before and after compression, alignment on shaft, and bracket screw tightness.",
+      "skills": [
+        "inspection_diagnosis",
+        "tool_manipulation",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Compress the spring only slightly and release vises slowly; keep face and fingers out of the spring axis.",
+      "tags": [
+        "spring",
+        "vise",
+        "preload"
+      ]
+    },
+    {
+      "task_id": "mech_bracket_l_mount_jig",
+      "title": "Mount L-bracket to assembly jig",
+      "domain": "mechanical",
+      "objective": "Position the L-shaped steel bracket on the assembly jig and fasten it with M6 hex bolts and the adjustable wrench.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "bracket_l_steel",
+        "mechanical_assembly_jig",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "initial_state": "Assembly jig sits on the bench; L-bracket and M6 bolts lie in a tray beside it; wrench is alongside.",
+      "success_criteria": [
+        "Bracket base sits flush on the jig mounting pad with bolt holes aligned.",
+        "All M6 bolts are threaded and tightened with the wrench.",
+        "Bracket is upright, square to the jig, and does not rock."
+      ],
+      "variations": [
+        "Bracket vertical leg left or right",
+        "Two, three, or four bolts",
+        "Jig rotated on bench",
+        "Bracket orientation rotated 90 degrees"
+      ],
+      "perception_prompts": [
+        "Locate the L-shaped steel bracket and assembly jig.",
+        "Which jig holes match the bracket base holes?",
+        "Identify the M6 bolts and adjustable wrench."
+      ],
+      "verification": "Check bracket squareness, base flushness, bolt count and tightness.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Do not pinch fingers under the bracket base; check bolt alignment before wrenching.",
+      "tags": [
+        "bracket",
+        "jig",
+        "bolting"
+      ]
+    },
+    {
+      "task_id": "mech_mounting_plate_to_jig_align",
+      "title": "Align mounting plate on assembly jig",
+      "domain": "mechanical",
+      "objective": "Place the mounting plate on the assembly jig using its locating pattern and secure it with the specified fasteners.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "mounting_plate_parts",
+        "mechanical_assembly_jig",
+        "screw_m4",
+        "screwdriver_phillips",
+        "bracket_l_steel"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "The jig sits empty; mounting plate lies face-up beside a bracket; M4 screws are in a parts tray.",
+      "success_criteria": [
+        "Mounting plate is seated on the jig locator pattern in the correct orientation.",
+        "Bracket is attached at the marked location on the plate.",
+        "All M4 screws are driven tight and the plate cannot rotate on the jig."
+      ],
+      "variations": [
+        "Plate flipped face down decoy",
+        "Bracket on left or right end",
+        "Two or four screws",
+        "Jig locator pins on one side"
+      ],
+      "perception_prompts": [
+        "Locate the mounting plate and assembly jig.",
+        "How does the mounting plate hole pattern align with the jig locators?",
+        "Identify the bracket and M4 screws."
+      ],
+      "verification": "Verify plate orientation, seating against locators, bracket location, and screw tightness.",
+      "skills": [
+        "localization",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Support the plate edges when lowering onto the jig; keep fingers clear of locator pin pinch points.",
+      "tags": [
+        "plate",
+        "jig",
+        "alignment"
+      ]
+    },
+    {
+      "task_id": "mech_grey_angle_bracket_mount",
+      "title": "Mount grey right-angle gusset bracket on plate",
+      "domain": "mechanical",
+      "objective": "Mount the grey 3D-printed right-angle gusset bracket onto the mounting plate with M4 screws and check squareness.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "grey_angle_bracket",
+        "mounting_plate_parts",
+        "screw_m4",
+        "screwdriver_phillips",
+        "mechanical_assembly_jig"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Mounting plate is fixed in the jig; gusset bracket and four M4 screws lie in a tray.",
+      "success_criteria": [
+        "Gusset bracket sits flat on the plate with its upright face square.",
+        "All M4 screws are installed and tight.",
+        "Bracket does not deflect when lightly pressed and screw heads are flush."
+      ],
+      "variations": [
+        "Gusset orientation 0 or 90 degrees",
+        "Two or four screws",
+        "Plate rotated on jig",
+        "Bracket seated at front or back edge"
+      ],
+      "perception_prompts": [
+        "Find the grey right-angle gusset bracket.",
+        "Locate the mounting plate and its screw holes.",
+        "Identify the M4 screws and Phillips screwdriver."
+      ],
+      "verification": "Check bracket squareness, screw count, flushness, and rigidity.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Do not over-torque screws in the 3D-printed bracket; keep fingers clear of the screwdriver tip.",
+      "tags": [
+        "bracket",
+        "gusset",
+        "mounting"
+      ]
+    },
+    {
+      "task_id": "mech_black_curved_bracket_install",
+      "title": "Install black curved L-bracket on jig",
+      "domain": "mechanical",
+      "objective": "Install the black curved L-bracket onto the jig face using M6 hex bolts, securing a flange plate against its curved stop.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "black_curved_bracket",
+        "mechanical_assembly_jig",
+        "flange_plate",
+        "screw_m6_hex",
+        "wrench_adjustable"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "Jig is empty; curved bracket, flange plate and M6 bolts sit beside it; wrench is on the bench.",
+      "success_criteria": [
+        "Curved bracket is fastened flush to the jig face with M6 bolts.",
+        "Flange plate rests against the curved stop without gap.",
+        "All bolts are tightened and the bracket-plate stack is stable."
+      ],
+      "variations": [
+        "Curved bracket rotated 180 degrees",
+        "Flange plate on front or back of stop",
+        "Two or four bolts",
+        "Wrench access from left or right"
+      ],
+      "perception_prompts": [
+        "Locate the black curved bracket and jig.",
+        "Which way should the curved face orient to hold the flange plate?",
+        "Identify the M6 bolts and adjustable wrench."
+      ],
+      "verification": "Verify bracket flushness, flange plate contact with curved stop, and bolt tightness.",
+      "skills": [
+        "localization",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Keep fingers clear between the flange plate and curved stop when tightening bolts.",
+      "tags": [
+        "bracket",
+        "flange",
+        "jig"
+      ]
+    },
+    {
+      "task_id": "mech_mounting_plate_bracket_assembly",
+      "title": "Combine bracket and mounting plate on jig with fasteners",
+      "domain": "mechanical",
+      "objective": "Build a bracket-and-plate fixture on the jig using the mounting plate, L-bracket, M6 bolts and M4 screws.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "mounting_plate_parts",
+        "bracket_l_steel",
+        "mechanical_assembly_jig",
+        "screw_m6_hex",
+        "screw_m4",
+        "wrench_adjustable",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "initial_state": "Jig, mounting plate, L-bracket and mixed fasteners are laid out in a tray; tools rest beside the tray.",
+      "success_criteria": [
+        "Mounting plate is bolted to the jig with M6 bolts.",
+        "L-bracket is mounted square on the plate with M4 screws.",
+        "Assembly is rigid and all fasteners are tightened with their matching tools."
+      ],
+      "variations": [
+        "Bracket at left or right end of plate",
+        "Bolt count on plate varies",
+        "Mixed screw sizes in tray",
+        "Jig orientation rotated"
+      ],
+      "perception_prompts": [
+        "Identify the mounting plate, L-bracket, and jig.",
+        "Which fasteners are M6 bolts versus M4 screws?",
+        "Locate the adjustable wrench and Phillips screwdriver."
+      ],
+      "verification": "Verify each fastener type is in the right hole, all are tight, and the assembly is rigid.",
+      "skills": [
+        "object_identification",
+        "multi_step_planning",
+        "tool_manipulation",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 14,
+      "safety_notes": "Use the matching tool for each fastener; support the plate during bolting and avoid pinch points.",
+      "tags": [
+        "multistep",
+        "bracket",
+        "plate"
+      ]
+    },
+    {
+      "task_id": "mech_sort_m3_m4_screws_tray",
+      "title": "Sort M3 and M4 screws into tray compartments",
+      "domain": "mechanical",
+      "objective": "Separate a mixed pile of M3 and M4 machine screws into the correct compartments of the small parts tray.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "screw_m3",
+        "screw_m4",
+        "parts_tray_small",
+        "tray_organizer",
+        "tweezers_precision"
+      ],
+      "fixtures": [
+        "parts_tray_small",
+        "tray_organizer"
+      ],
+      "initial_state": "M3 and M4 screws are jumbled in the tray center; organizer compartments are labeled by size; tweezers lie beside it.",
+      "success_criteria": [
+        "Every M3 screw is in the M3 compartment and every M4 screw in the M4 compartment.",
+        "No screw remains in the mixed central area.",
+        "Screws lie flat and do not overflow compartment walls."
+      ],
+      "variations": [
+        "Screw counts 2+2, 3+3, or 4+2",
+        "Compartments rotated or swapped visually",
+        "Tweezers or fingers only",
+        "Screws partially pre-sorted"
+      ],
+      "perception_prompts": [
+        "Where are the M3 screws versus the M4 screws?",
+        "Locate the labeled tray compartments.",
+        "Identify the precision tweezers."
+      ],
+      "verification": "Count screws per compartment and confirm no mixed-size contamination remains.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Small screws roll easily; keep trays away from bench edges and use tweezers near sharp compartment dividers.",
+      "tags": [
+        "sorting",
+        "screws",
+        "tray"
+      ]
+    },
+    {
+      "task_id": "mech_sort_fasteners_tools_tray",
+      "title": "Sort fasteners from hand tools into organizer",
+      "domain": "mechanical",
+      "objective": "Separate screws, hex bolts, standoffs and hand tools from a mixed bin into designated organizer compartments.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "screw_m3",
+        "screw_m6_hex",
+        "standoff_hex",
+        "screwdriver_phillips",
+        "wrench_adjustable",
+        "tray_organizer",
+        "storage_bin_small"
+      ],
+      "fixtures": [
+        "tray_organizer",
+        "storage_bin_small"
+      ],
+      "initial_state": "A small storage bin contains mixed fasteners and hand tools; the organizer has separate labeled compartments beside it.",
+      "success_criteria": [
+        "All fasteners are separated by type into their organizer compartments.",
+        "Screwdriver and wrench are placed in the tool compartment or on the pegboard.",
+        "Storage bin is empty when sorting is complete."
+      ],
+      "variations": [
+        "Bin contents include one or two tools",
+        "Fastener types mixed in different ratios",
+        "Organizer compartment order varied",
+        "Bin on left or right of organizer"
+      ],
+      "perception_prompts": [
+        "Which items in the storage bin are tools versus fasteners?",
+        "Locate the organizer compartments.",
+        "Where is the small storage bin?"
+      ],
+      "verification": "Verify bin is empty, each compartment contains only its category, and tools are undamaged.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 12,
+      "safety_notes": "Hand tools have sharp or heavy ends; place them down gently and keep fingers clear of pinch points.",
+      "tags": [
+        "sorting",
+        "tools",
+        "organizer"
+      ]
+    },
+    {
+      "task_id": "mech_pegboard_hang_tools",
+      "title": "Hang hand tools on pegboard tool panel",
+      "domain": "mechanical",
+      "objective": "Place the Phillips screwdriver, slotted screwdriver, adjustable wrench and combination pliers on their matching hooks on the pegboard.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "pegboard_tools_panel",
+        "screwdriver_phillips",
+        "screwdriver_slotted",
+        "wrench_adjustable",
+        "pliers_combination"
+      ],
+      "fixtures": [
+        "pegboard_tools_panel"
+      ],
+      "initial_state": "Pegboard panel rests upright on the bench with labeled tool outlines; all four hand tools lie on the bench.",
+      "success_criteria": [
+        "Each tool hangs on the hook matching its silhouette or label.",
+        "Tools are seated stably and do not fall when the panel is nudged.",
+        "No tool occupies another tool's hook."
+      ],
+      "variations": [
+        "Hooks at top or bottom rows",
+        "Tool panel rotated slightly",
+        "One tool missing or extra decoy",
+        "Tool order varied"
+      ],
+      "perception_prompts": [
+        "Where is the pegboard tool panel?",
+        "Which hook matches each hand tool?",
+        "Locate the screwdrivers, wrench and pliers."
+      ],
+      "verification": "Check tool-to-hook matching, stability, and panel occupancy against labels.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "precision_positioning",
+        "sorting_organizing"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Keep sharp tool tips and plier jaws pointed away from hands while hanging; do not let heavy tools swing.",
+      "tags": [
+        "pegboard",
+        "tools",
+        "organization"
+      ]
+    },
+    {
+      "task_id": "mech_pegboard_retrieve_screwdriver",
+      "title": "Retrieve requested tool from pegboard panel",
+      "domain": "mechanical",
+      "objective": "Read a work order requesting the Phillips screwdriver, locate it on the pegboard, and bring it to the bench tray.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "pegboard_tools_panel",
+        "screwdriver_phillips",
+        "screwdriver_slotted",
+        "parts_tray_small",
+        "screw_m3",
+        "screwdriver_phillips"
+      ],
+      "fixtures": [
+        "pegboard_tools_panel",
+        "parts_tray_small"
+      ],
+      "initial_state": "The pegboard holds both screwdrivers, wrench and pliers; a parts tray with an M3 screw waits on the bench.",
+      "success_criteria": [
+        "Correct Phillips screwdriver is removed from its pegboard hook.",
+        "Screwdriver is placed in the tray next to the M3 screw.",
+        "Slotted screwdriver and other tools remain on their hooks."
+      ],
+      "variations": [
+        "Requested tool Phillips, slotted, or pliers",
+        "Target tray left or right of panel",
+        "Screwdriver hook at top or bottom",
+        "M3 screw present or absent"
+      ],
+      "perception_prompts": [
+        "Where is the Phillips screwdriver on the pegboard?",
+        "Locate the small parts tray on the bench.",
+        "Which tools remain on the pegboard?"
+      ],
+      "verification": "Confirm retrieved tool matches the request and other tools stay hung in place.",
+      "skills": [
+        "object_identification",
+        "localization",
+        "grasping",
+        "tool_manipulation"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Remove the tool from its hook without dragging adjacent tools; keep the tip pointed away from the body.",
+      "tags": [
+        "pegboard",
+        "retrieval",
+        "tool"
+      ]
+    },
+    {
+      "task_id": "mech_pick_thin_screw_from_tray",
+      "title": "Extract thin M3 screw from deep tray compartment",
+      "domain": "mechanical",
+      "objective": "Retrieve a thin M3 machine screw from the bottom of a small parts tray compartment using precision tweezers.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m3",
+        "tweezers_precision",
+        "parts_tray_small",
+        "bracket_l_steel",
+        "precision_screwdriver"
+      ],
+      "fixtures": [
+        "parts_tray_small"
+      ],
+      "initial_state": "M3 screws lie at the bottom of a compartmented tray; tweezers and precision screwdriver sit beside the tray.",
+      "success_criteria": [
+        "Tweezers grasp one M3 screw and lift it clear of the compartment wall.",
+        "Screw is not dropped back into the tray.",
+        "Screw is placed next to or driven into the bracket."
+      ],
+      "variations": [
+        "Screw near compartment corner or center",
+        "Tray compartment shallow or deep",
+        "Multiple screws clustered",
+        "Tweezers angled from left or right"
+      ],
+      "perception_prompts": [
+        "Where are the M3 screws in the tray?",
+        "Can the screw be reached without touching neighboring screws?",
+        "Identify the precision tweezers."
+      ],
+      "verification": "Verify one screw is extracted intact and positioned at the target, without disturbing other screws.",
+      "skills": [
+        "localization",
+        "segmentation_depth",
+        "grasping",
+        "precision_positioning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Sharp tweezers and tight compartment walls require careful insertion; avoid pinching fingers against tray walls.",
+      "tags": [
+        "tweezers",
+        "tray",
+        "smallpart"
+      ]
+    },
+    {
+      "task_id": "mech_tray_organizer_fastener_kit",
+      "title": "Prepare fastener kit in tray organizer",
+      "domain": "mechanical",
+      "objective": "Assemble a fastener kit in the tray organizer by placing one M3 screw, one M4 screw, one M6 bolt and one hex standoff in their assigned compartments.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "screw_m3",
+        "screw_m4",
+        "screw_m6_hex",
+        "standoff_hex",
+        "tray_organizer",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "tray_organizer",
+        "parts_tray_small"
+      ],
+      "initial_state": "Bulk fasteners sit in the small parts tray; the empty organizer has four labeled compartments.",
+      "success_criteria": [
+        "Each of the four compartments contains exactly one matching item.",
+        "No extra items are placed in any compartment.",
+        "Items sit flat inside compartment walls."
+      ],
+      "variations": [
+        "Compartment labels rotated or arranged differently",
+        "Extra decoy fasteners in the bulk tray",
+        "Tray has mixed M3/M4",
+        "Organizer on left or right"
+      ],
+      "perception_prompts": [
+        "Where are each fastener type in the tray?",
+        "Locate the four labeled organizer compartments.",
+        "Identify the hex standoff among the fasteners."
+      ],
+      "verification": "Count exactly one of each item in the corresponding compartment and check bulk tray leftovers.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 11,
+      "safety_notes": "Small fasteners can roll; keep the organizer stable and place parts gently into compartments.",
+      "tags": [
+        "kitting",
+        "organizer",
+        "fasteners"
+      ]
+    },
+    {
+      "task_id": "mech_select_tool_for_fastener",
+      "title": "Select screwdriver or wrench for mixed fasteners",
+      "domain": "mechanical",
+      "objective": "Inspect four fasteners on the mounting plate and choose the matching driver or wrench from the tool set to tighten each one.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "mounting_plate_parts",
+        "screw_m3",
+        "screw_m4",
+        "screw_m6_hex",
+        "precision_screwdriver",
+        "screwdriver_phillips",
+        "wrench_adjustable"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Four fasteners with different heads (M3, M4 Phillips, M6 hex) are partially threaded into the mounting plate; tools lie in a row.",
+      "success_criteria": [
+        "Precision screwdriver used for the small M3 fastener.",
+        "Phillips screwdriver used for the M4 screw and adjustable wrench for the M6 hex bolt.",
+        "All four fasteners are snug with no rounded heads."
+      ],
+      "variations": [
+        "Tool order shuffled on bench",
+        "Fastener locations swapped on plate",
+        "One fastener omitted",
+        "Tool rack left or right of plate"
+      ],
+      "perception_prompts": [
+        "What fastener heads are present on the mounting plate?",
+        "Which tools on the bench match each head type?",
+        "Locate the M6 hex bolt and M4 screw."
+      ],
+      "verification": "Check each fastener is tight, head recesses are intact, and correct tool selection was demonstrated.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Use the correct driver size to avoid slipping; keep fingers clear of wrench arc and screwdriver tips.",
+      "tags": [
+        "toolselection",
+        "fastener",
+        "quality"
+      ]
+    },
+    {
+      "task_id": "mech_sort_assembly_parts_storage_bins",
+      "title": "Sort assembly parts into storage bins",
+      "domain": "mechanical",
+      "objective": "Sort a mixed batch of flange plates, gears, bearings and brackets into labeled small storage bins.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "flange_plate",
+        "gear_spur",
+        "bearing_unit",
+        "bracket_l_steel",
+        "storage_bin_small",
+        "storage_bin_red",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "storage_bin_small",
+        "storage_bin_red"
+      ],
+      "initial_state": "Parts are heaped in an open tray organizer; two small storage bins and a red bin sit empty beside it.",
+      "success_criteria": [
+        "Each part type is placed in its designated bin.",
+        "No mixed parts remain in the tray organizer.",
+        "Heavy brackets and flange plates are not placed on top of delicate gears or bearings in a way that damages them."
+      ],
+      "variations": [
+        "Part count per type varied",
+        "Bin labels swapped left or right",
+        "Delicate gears placed carefully among heavier items",
+        "Extra decoy part in tray"
+      ],
+      "perception_prompts": [
+        "Which parts in the tray are gears, bearings, brackets, or flanges?",
+        "Locate the labeled storage bins.",
+        "Which bin should receive the bearing units?"
+      ],
+      "verification": "Check bin labels against contents, tray emptiness, and delicate part condition.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 11,
+      "safety_notes": "Lift heavy metal plates with a secure grip and avoid dropping them on fingers or delicate gears.",
+      "tags": [
+        "sorting",
+        "parts",
+        "bins"
+      ]
+    },
+    {
+      "task_id": "mech_reach_behind_vise_screw",
+      "title": "Retrieve M4 screw from behind bench vise",
+      "domain": "mechanical",
+      "objective": "Locate and pick an M4 screw that rolled behind the bench vise, then place it in the parts tray using available reach.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "vise_bench",
+        "screw_m4",
+        "tweezers_precision",
+        "parts_tray_small",
+        "mounting_plate_parts"
+      ],
+      "fixtures": [
+        "vise_bench",
+        "parts_tray_small"
+      ],
+      "initial_state": "Bench vise sits near the bench edge; a single M4 screw is partially hidden behind its base; tweezers and tray are nearby.",
+      "success_criteria": [
+        "Screw is located behind the vise despite occlusion.",
+        "Screw is retrieved without moving the vise off its mount.",
+        "Screw is placed in the parts tray."
+      ],
+      "variations": [
+        "Screw hidden left or right of vise base",
+        "Screw in front vs behind rear jaw",
+        "Tweezers or direct pinch grasp required",
+        "Tray on opposite side"
+      ],
+      "perception_prompts": [
+        "Can you see the M4 screw around the bench vise base?",
+        "Where is the parts tray relative to the vise?",
+        "Identify the precision tweezers."
+      ],
+      "verification": "Verify screw is in the tray and vise mount is undisturbed.",
+      "skills": [
+        "localization",
+        "occlusion_handling",
+        "collision_avoidance",
+        "grasping",
+        "precision_positioning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Avoid bumping the heavy vise or pinching fingers between vise base and bench; approach slowly from the side.",
+      "tags": [
+        "reach",
+        "occlusion",
+        "vise"
+      ]
+    },
+    {
+      "task_id": "mech_reach_around_conveyor_bolt",
+      "title": "Tighten bolt beside conveyor roller fixture",
+      "domain": "mechanical",
+      "objective": "Reach around the conveyor roller fixture to tighten the M6 hex bolt on its mounting foot with the adjustable wrench.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "conveyor_roller_fixture",
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "bracket_l_steel",
+        "safety_goggles"
+      ],
+      "fixtures": [
+        "conveyor_roller_fixture"
+      ],
+      "initial_state": "The conveyor roller fixture sits on the bench with a bracket at its rear foot and an M6 bolt partly threaded; wrench is on the opposite side.",
+      "success_criteria": [
+        "Wrench reaches the bolt head without colliding with the roller frame.",
+        "Bolt is tightened fully and the bracket foot is clamped firmly.",
+        "Conveyor rollers remain unobstructed and undamaged."
+      ],
+      "variations": [
+        "Bolt on left or right rear foot",
+        "Wrench approached front or side",
+        "Bracket angle varied",
+        "Bolt loosened or removed instead of tight"
+      ],
+      "perception_prompts": [
+        "Where is the M6 bolt on the conveyor roller fixture?",
+        "Can the adjustable wrench access the bolt without hitting the rollers?",
+        "Locate the L-bracket at the fixture foot."
+      ],
+      "verification": "Check bolt tightness, bracket stability, and that rollers still spin freely.",
+      "skills": [
+        "object_identification",
+        "collision_avoidance",
+        "localization",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Keep hands clear of roller nip points; do not lever against the roller frame.",
+      "tags": [
+        "reach",
+        "conveyor",
+        "bolt"
+      ]
+    },
+    {
+      "task_id": "mech_narrow_passage_place_standoff",
+      "title": "Place hex standoff through narrow passage partition",
+      "domain": "mechanical",
+      "objective": "Pass the hex standoff and hex key through a narrow partition opening to thread it into a mounting plate on the far side.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "narrow_passage_partition",
+        "standoff_hex",
+        "hex_key_set",
+        "mounting_plate_parts",
+        "bracket_l_steel"
+      ],
+      "fixtures": [
+        "narrow_passage_partition",
+        "mounting_plate_parts"
+      ],
+      "initial_state": "A narrow partition divides the bench; the mounting plate sits beyond the slot; standoff and hex key lie on the near side.",
+      "success_criteria": [
+        "Standoff is brought through the narrow opening without knocking the partition.",
+        "Standoff is threaded into the far-side mounting plate with the hex key.",
+        "Partition remains upright and bracket/plate are undisturbed."
+      ],
+      "variations": [
+        "Slot narrow or medium",
+        "Standoff on near left or right",
+        "Plate hole offset in slot view",
+        "Hex key orientation varies"
+      ],
+      "perception_prompts": [
+        "How wide is the opening in the narrow passage partition?",
+        "Where is the mounting plate hole beyond the partition?",
+        "Identify the hex standoff and matching hex key."
+      ],
+      "verification": "Inspect standoff engagement on far side and partition stability.",
+      "skills": [
+        "object_identification",
+        "narrow_space_manipulation",
+        "collision_avoidance",
+        "precision_positioning"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Move slowly through the narrow opening; keep fingers out of the slot and avoid applying pressure to the partition.",
+      "tags": [
+        "narrow",
+        "standoff",
+        "reach"
+      ]
+    },
+    {
+      "task_id": "mech_occluded_part_under_jig",
+      "title": "Retrieve dropped bearing from under assembly jig",
+      "domain": "mechanical",
+      "objective": "Locate a bearing unit that rolled partially under the assembly jig and retrieve it without moving the jig or disturbing mounted parts.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "bearing_unit",
+        "mechanical_assembly_jig",
+        "flange_plate",
+        "screw_m6_hex",
+        "tweezers_precision"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "The assembly jig holds a bolted flange plate; a bearing unit is partly visible in shadow under the jig edge; tweezers lie nearby.",
+      "success_criteria": [
+        "Bearing is located under the jig using multiple viewpoints.",
+        "Bearing is extracted without lifting or shifting the jig or flange plate.",
+        "Bearing is placed on the bench clear of the jig and undamaged."
+      ],
+      "variations": [
+        "Bearing under left, right, or rear jig side",
+        "Jig bolted with two or four bolts",
+        "Bearing upright or rolling on edge",
+        "Tweezers available or direct grasp"
+      ],
+      "perception_prompts": [
+        "Can you see the bearing unit under the assembly jig?",
+        "Which side of the jig is the bearing peeking from?",
+        "Are any jig bolts loose before attempting retrieval?"
+      ],
+      "verification": "Confirm bearing is out from under the jig, jig bolts and flange remain intact, and bearing spins freely.",
+      "skills": [
+        "localization",
+        "occlusion_handling",
+        "narrow_space_manipulation",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Do not tip or unbolt the jig to reach the part; keep fingers clear of the flange plate underside.",
+      "tags": [
+        "occlusion",
+        "retrieval",
+        "jig"
+      ]
+    },
+    {
+      "task_id": "mech_recover_dropped_m3_screw",
+      "title": "Recover dropped M3 screw and resume bracket fastening",
+      "domain": "mechanical",
+      "objective": "While fastening a bracket, an M3 screw drops onto the bench; locate it, recover it, and finish the missing fastening step.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m3",
+        "bracket_l_steel",
+        "mounting_plate_parts",
+        "precision_screwdriver",
+        "parts_tray_small",
+        "fiducial_marker"
+      ],
+      "fixtures": [
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "initial_state": "Bracket is mounted on the plate with two of three M3 screws installed; the mission reports a dropped screw near a fiducial marker.",
+      "success_criteria": [
+        "Dropped M3 screw is located and picked successfully.",
+        "Screw is delivered to the remaining bracket hole and tightened.",
+        "All three bracket screws are present and the bracket is secure."
+      ],
+      "variations": [
+        "Screw dropped left or right of plate",
+        "Screw near fiducial marker or tray edge",
+        "One or two screws already installed",
+        "Screwdriver selection with decoy"
+      ],
+      "perception_prompts": [
+        "Where did the M3 screw roll to?",
+        "Which bracket hole is still empty?",
+        "Identify the precision screwdriver and parts tray."
+      ],
+      "verification": "Count all installed screws, confirm the previously missing hole is filled, and bracket does not rock.",
+      "skills": [
+        "localization",
+        "failure_recovery",
+        "grasping",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Watch for small screws rolling toward bench edges; keep the screwdriver tip away from fingers while reaching.",
+      "tags": [
+        "recovery",
+        "screw",
+        "resume"
+      ]
+    },
+    {
+      "task_id": "mech_recover_wrong_tool_selection",
+      "title": "Detect and correct wrong tool choice for fastening",
+      "domain": "mechanical",
+      "objective": "Attempting to fasten an M6 hex bolt with a Phillips screwdriver fails to engage; diagnose the mismatch and switch to the adjustable wrench.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m6_hex",
+        "wrench_adjustable",
+        "screwdriver_phillips",
+        "flange_plate",
+        "mounting_plate_parts"
+      ],
+      "fixtures": [
+        "mounting_plate_parts"
+      ],
+      "initial_state": "Flange plate sits on the mounting plate with an M6 hex bolt partly threaded; both a Phillips screwdriver and adjustable wrench lie nearby.",
+      "success_criteria": [
+        "Wrong-tool attempt is recognized as ineffective without spinning or damaging the screwdriver.",
+        "Adjustable wrench is selected and adjusted to fit the M6 hex head.",
+        "Bolt is fully tightened and flange plate is secure."
+      ],
+      "variations": [
+        "Bolt left or right side",
+        "Wrench jaws initially too wide or narrow",
+        "Plate already has one bolt tight",
+        "Screwdriver placed closer than wrench"
+      ],
+      "perception_prompts": [
+        "Does the Phillips screwdriver fit the M6 hex bolt head?",
+        "Which tool in the scene matches the hex bolt?",
+        "Where is the flange plate bolt that still needs tightening?"
+      ],
+      "verification": "Verify bolt head is undamaged, wrench fit was correct, and bolt/flange are tight.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Do not force a mismatched tool onto a bolt head; adjust wrench jaws before applying force.",
+      "tags": [
+        "recovery",
+        "toolselection",
+        "bolt"
+      ]
+    },
+    {
+      "task_id": "mech_recover_cross_threaded_screw",
+      "title": "Back out cross-threaded M4 screw and restart straight",
+      "domain": "mechanical",
+      "objective": "A bracket M4 screw is cross-threaded and protrudes at an angle; back it out, recover the screw, and reinstall it straight.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "screw_m4",
+        "screwdriver_phillips",
+        "bracket_l_steel",
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "initial_state": "Bracket sits on the mounting plate with one M4 screw visibly angled out of its hole; spare M4 screws are in the tray.",
+      "success_criteria": [
+        "Cross-threaded screw is identified and removed using the Phillips screwdriver without further thread damage.",
+        "Screw is set aside in the parts tray and a straight-start screw is threaded in square.",
+        "Bracket is firmly attached with the reinstalled screw seated flush."
+      ],
+      "variations": [
+        "Cross-threaded screw on left or right hole",
+        "Only one screw installed or two",
+        "Spare M4 screw present or need reuse after cleaning",
+        "Bracket orientation varied"
+      ],
+      "perception_prompts": [
+        "Is any M4 screw sitting at an angle in the bracket?",
+        "Which bracket hole has the cross-threaded screw?",
+        "Identify the spare M4 screws in the tray."
+      ],
+      "verification": "Inspect removed screw and bracket thread, confirm reinstalled screw is straight and flush, and bracket is secure.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "tool_manipulation",
+        "precision_positioning",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Back the screw out gently; do not force it inward; keep the screwdriver aligned to avoid slipping into fingers.",
+      "tags": [
+        "recovery",
+        "crossthread",
+        "repair"
+      ]
+    },
+    {
+      "task_id": "mech_inspect_flange_joint_alignment",
+      "title": "Inspect assembled flange joint for alignment faults",
+      "domain": "mechanical",
+      "objective": "Inspect a pre-assembled flange plate and pipe flange pair on the jig for gap, tilt, or missing bolts, then record findings.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "flange_plate",
+        "pipe_flange_pair",
+        "screw_m6_hex",
+        "tape_measure",
+        "marker_pen",
+        "notebook_small"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig"
+      ],
+      "initial_state": "The flange joint is partly assembled on the jig with one bolt missing and a visible wedge gap on one side; measuring tools lie nearby.",
+      "success_criteria": [
+        "Missing bolt location and gap side are correctly identified.",
+        "Findings are recorded in the notebook with measured gap or bolt count.",
+        "Joint is corrected so flange faces are parallel and all bolts are installed."
+      ],
+      "variations": [
+        "Missing bolt top or bottom",
+        "Gap on left or right side",
+        "Joint tilted or flat offset",
+        "Bolt count 3 or 5 installed"
+      ],
+      "perception_prompts": [
+        "Is the pipe flange pair seated flat against the flange plate?",
+        "Which bolt holes in the flange are empty?",
+        "Locate the tape measure and notebook."
+      ],
+      "verification": "Check pre-inspection report accuracy, post-fix gap closure, bolt count, and flange parallelism.",
+      "skills": [
+        "inspection_diagnosis",
+        "localization",
+        "reobservation_verification",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Inspect without forcing the joint; support components when adding the missing bolt and avoid pinch points.",
+      "tags": [
+        "inspection",
+        "flange",
+        "diagnosis"
+      ]
+    },
+    {
+      "task_id": "mech_inspect_missing_fasteners_plate",
+      "title": "Inspect mounting plate fastener installation",
+      "domain": "mechanical",
+      "objective": "Inspect the mounting plate and bracket assembly for missing, loose, or mismatched fasteners and complete the installation.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "mounting_plate_parts",
+        "bracket_l_steel",
+        "screw_m3",
+        "screw_m4",
+        "screwdriver_phillips",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mounting_plate_parts",
+        "parts_tray_small"
+      ],
+      "initial_state": "Bracket on the plate has two installed M4 screws, one empty hole, and a mismatched M3 screw left loose in the tray.",
+      "success_criteria": [
+        "Empty hole and mismatched loose fastener are identified.",
+        "Correct M4 screw is installed in the empty hole and tightened.",
+        "Mismatched M3 screw is returned to the tray and bracket is fully fastened."
+      ],
+      "variations": [
+        "Missing hole in corner or center",
+        "Tray contains extra M3 decoys",
+        "Screw head type Phillips or slotted",
+        "Plate rotated 90 degrees"
+      ],
+      "perception_prompts": [
+        "Are all bracket holes on the mounting plate filled with screws?",
+        "Is the loose fastener in the tray the same size as the installed screws?",
+        "Where is the Phillips screwdriver?"
+      ],
+      "verification": "Verify complete fastener count, matching screw sizes, tightness, and tray contents.",
+      "skills": [
+        "inspection_diagnosis",
+        "object_identification",
+        "precision_positioning",
+        "mechanical_assembly",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Check screw size before driving to avoid cross-threading; keep fingers clear of the screwdriver tip.",
+      "tags": [
+        "inspection",
+        "fasteners",
+        "audit"
+      ]
+    },
+    {
+      "task_id": "mech_disassemble_gear_bearing_subassembly",
+      "title": "Disassemble gear and bearing subassembly",
+      "domain": "mechanical",
+      "objective": "Remove the spur gear and bearing unit from the keyed shaft assembly on the jig and place all parts in a tray.",
+      "environment_template": "mechanical_assembly",
+      "required_assets": [
+        "shaft_keyed",
+        "gear_spur",
+        "bearing_unit",
+        "mechanical_assembly_jig",
+        "screwdriver_phillips",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "mechanical_assembly_jig",
+        "parts_tray_small"
+      ],
+      "initial_state": "A complete shaft, bearing and gear subassembly is mounted in the jig with retaining screws; an empty parts tray sits beside it.",
+      "success_criteria": [
+        "Retaining screws are removed and stored in the tray.",
+        "Spur gear and bearing unit are slid off the shaft without damage.",
+        "All components are laid out separately in the tray and jig is empty."
+      ],
+      "variations": [
+        "Gear on left or right shaft section",
+        "Two or four retaining screws",
+        "Tray on near or far side",
+        "Bearing tight or free on shaft"
+      ],
+      "perception_prompts": [
+        "Locate the retaining screws on the shaft subassembly.",
+        "Where are the spur gear and bearing unit along the shaft?",
+        "Identify the parts tray."
+      ],
+      "verification": "Check jig is empty, tray contains all removed components, and gear/bearing/shaft show no damage.",
+      "skills": [
+        "inspection_diagnosis",
+        "multi_step_planning",
+        "tool_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 13,
+      "safety_notes": "Support the shaft while sliding parts off; do not let the gear drop onto fingers or the bearing impact the bench.",
+      "tags": [
+        "disassembly",
+        "drivetrain",
+        "parts"
+      ]
+    },
+    {
+      "task_id": "mech_solder_terminal_block_wire",
+      "title": "Solder short wire to terminal block",
+      "domain": "mechanical",
+      "objective": "Place the short wire segment into a terminal block slot and solder it using the soldering iron and solder reel on the anti-static bench mat.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "soldering_iron",
+        "solder_reel",
+        "wire_segment_short",
+        "terminal_block_12way",
+        "electronics_bench_mat",
+        "safety_goggles"
+      ],
+      "fixtures": [
+        "electronics_bench_mat"
+      ],
+      "initial_state": "Terminal block rests on the anti-static mat; stripped wire, solder reel and soldering iron sit nearby; iron is on its stand.",
+      "success_criteria": [
+        "Wire end is positioned in the correct terminal block slot and mechanically stable.",
+        "Solder joint is formed at the wire-terminal junction with the iron and solder reel.",
+        "Soldering iron is returned to its stand and no wire insulation is melted through."
+      ],
+      "variations": [
+        "Terminal slot left, middle, or right",
+        "Wire routed from either side",
+        "Solder amount small or medium",
+        "Iron initially hot on stand"
+      ],
+      "perception_prompts": [
+        "Locate the soldering iron and solder reel.",
+        "Which terminal block slot should receive the stripped wire?",
+        "Is the wire segment stripped end facing the terminal?"
+      ],
+      "verification": "Inspect joint continuity visually, wire seated in slot, insulation intact, and iron parked safely.",
+      "skills": [
+        "precision_positioning",
+        "tool_manipulation",
+        "electrical_manipulation",
+        "mechanical_assembly"
+      ],
+      "difficulty": 5,
+      "estimated_steps": 12,
+      "safety_notes": "Soldering iron is hot: grip only the handle, wear safety goggles, return iron to stand when not in use, and avoid touching the heated tip or fresh joint.",
+      "tags": [
+        "solder",
+        "wire",
+        "terminal"
+      ]
+    }
+  ]
+}

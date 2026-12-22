@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_pegboard_retrieve_screwdriver__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Where is the Phillips screwdriver on the pegboard?",
+      "Locate the small parts tray on the bench.",
+      "Which tools remain on the pegboard?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.56,
+      "intrinsics": {
+        "fx": 455.5859,
+        "fy": 455.5859,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.14,
+        -0.0592,
+        1.9215
+      ],
+      "target": [
+        -0.1607,
+        -0.0606,
+        0.76
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.56,
+      "intrinsics": {
+        "fx": 455.5859,
+        "fy": 455.5859,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0636,
+        -1.6937,
+        1.4237
+      ],
+      "target": [
+        -0.1607,
+        -0.0606,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 48.76,
+      "intrinsics": {
+        "fx": 529.5683,
+        "fy": 529.5683,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.0621,
+        0.0121,
+        1.169
+      ],
+      "target": [
+        -0.1607,
+        -0.0606,
+        0.79
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 71.32,
+      "intrinsics": {
+        "fx": 334.4879,
+        "fy": 334.4879,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.84,
+        1.92,
+        1.8296
+      ],
+      "target": [
+        -0.1607,
+        -0.0606,
+        0.666
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.23,
+      "intrinsics": {
+        "fx": 468.6985,
+        "fy": 468.6985,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1607,
+        -1.0556,
+        1.1819
+      ],
+      "target": [
+        -0.1607,
+        -0.0606,
+        0.78
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_pegboard_retrieve_screwdriver__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

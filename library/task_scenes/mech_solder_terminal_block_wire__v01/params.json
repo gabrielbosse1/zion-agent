@@ -1,0 +1,359 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_solder_terminal_block_wire__v01",
+  "task_id": "mech_solder_terminal_block_wire",
+  "variation_index": 0,
+  "variation_seed": 57803,
+  "task": {
+    "task_id": "mech_solder_terminal_block_wire",
+    "title": "Solder short wire to terminal block",
+    "domain": "mechanical",
+    "objective": "Place the short wire segment into a terminal block slot and solder it using the soldering iron and solder reel on the anti-static bench mat.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "precision_positioning",
+      "tool_manipulation",
+      "electrical_manipulation",
+      "mechanical_assembly"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "Terminal block rests on the anti-static mat; stripped wire, solder reel and soldering iron sit nearby; iron is on its stand.",
+    "success_criteria": [
+      "Wire end is positioned in the correct terminal block slot and mechanically stable.",
+      "Solder joint is formed at the wire-terminal junction with the iron and solder reel.",
+      "Soldering iron is returned to its stand and no wire insulation is melted through."
+    ],
+    "verification": "Inspect joint continuity visually, wire seated in slot, insulation intact, and iron parked safely.",
+    "perception_prompts": [
+      "Locate the soldering iron and solder reel.",
+      "Which terminal block slot should receive the stripped wire?",
+      "Is the wire segment stripped end facing the terminal?"
+    ],
+    "variations": [
+      "Terminal slot left, middle, or right",
+      "Wire routed from either side",
+      "Solder amount small or medium",
+      "Iron initially hot on stand"
+    ],
+    "safety_notes": "Soldering iron is hot: grip only the handle, wear safety goggles, return iron to stand when not in use, and avoid touching the heated tip or fresh joint."
+  },
+  "seed": 57803,
+  "base_seed": 57400,
+  "label": "Solder short wire to terminal block (variation 1)",
+  "focus": "Place the short wire segment into a terminal block slot and solder it using the soldering iron and solder reel on the anti-static bench mat. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_solder_terminal_block_wire__v01",
+    "style": "lab_room",
+    "seed": 57904,
+    "dimensions_m": {
+      "width": 5.66,
+      "depth": 3.72,
+      "height": 2.85
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.602,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.932,
+      "width_m": 1.05,
+      "height_m": 1.17,
+      "sill_m": 0.86
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0897,
+      0.0786,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "ref_light_oak_work_table",
+    "x": -0.0897,
+    "y": 0.0786,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.0897,
+        -0.4014,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "soldering_iron",
+      "role": "tool",
+      "local_x": -0.1251,
+      "local_y": -0.3224,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.23,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "solder_reel",
+      "role": "tool",
+      "local_x": -0.2853,
+      "local_y": -0.3083,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.064,
+        0.064,
+        0.02
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wire_segment_short",
+      "role": "connector_or_cable",
+      "local_x": -0.0689,
+      "local_y": 0.0408,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.136,
+        0.004,
+        0.004
+      ],
+      "mass_kg_estimate": 0.005,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "terminal_block_12way",
+      "role": "manipulable",
+      "local_x": 0.4243,
+      "local_y": -0.2511,
+      "yaw_local_deg": 61.74,
+      "dims_m": [
+        0.12,
+        0.032,
+        0.028
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "safety_goggles",
+      "role": "tool",
+      "local_x": -0.2554,
+      "local_y": -0.1888,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.16,
+        0.14,
+        0.014
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.1449,
+      "local_y": 0.0301,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1144,
+        0.1037,
+        1.9069
+      ],
+      "target": [
+        -0.0897,
+        0.0786,
+        0.77
+      ],
+      "fovy_deg": 50.07,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3523,
+        -0.0047,
+        1.2567
+      ],
+      "target": [
+        -0.0897,
+        0.0786,
+        0.78
+      ],
+      "fovy_deg": 55.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.4244,
+        -0.9439,
+        1.1713
+      ],
+      "target": [
+        -0.0897,
+        0.0786,
+        0.8
+      ],
+      "fovy_deg": 46.03,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.41,
+        -1.44,
+        1.7845
+      ],
+      "target": [
+        -0.0897,
+        0.0786,
+        0.675
+      ],
+      "fovy_deg": 72.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0897,
+        -0.9414,
+        1.0956
+      ],
+      "target": [
+        -0.0897,
+        0.0786,
+        0.79
+      ],
+      "fovy_deg": 54.51,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 15,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0132,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

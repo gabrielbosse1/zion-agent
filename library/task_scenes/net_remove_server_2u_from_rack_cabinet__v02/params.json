@@ -1,0 +1,383 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_remove_server_2u_from_rack_cabinet__v02",
+  "task_id": "net_remove_server_2u_from_rack_cabinet",
+  "variation_index": 1,
+  "variation_seed": 60433,
+  "task": {
+    "task_id": "net_remove_server_2u_from_rack_cabinet",
+    "title": "Remove a 2U server from the rack cabinet",
+    "domain": "networking",
+    "objective": "Unfasten the 2U server from the rack cabinet, slide it out while supporting it, and place it on the electronics bench mat.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "mechanical_assembly",
+      "tool_manipulation",
+      "grasping",
+      "collision_avoidance"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The 2U server is mounted mid-height in the rack with two screws at the ears; the electronics mat is clear on the bench below the rack.",
+    "success_criteria": [
+      "Both retaining screws are removed and set in a parts tray.",
+      "The server is slid out and placed flat on the mat without contacting other rack rails.",
+      "The rack rails are undamaged and the server's rear cables (none) remain clear."
+    ],
+    "verification": "Front view confirms the empty rack bay and screws in tray; bench view shows the server flat and undamaged on the mat.",
+    "perception_prompts": [
+      "2U rack server",
+      "rack mounting screws",
+      "rack cabinet rails",
+      "electronics bench mat"
+    ],
+    "variations": [
+      "Server mounted low or high U position",
+      "Screw head recessed or protruding",
+      "Mat placed left or right of rack",
+      "One adjacent blanking plate distractor"
+    ],
+    "safety_notes": "Never let the server cantilever unsupported; control its weight as it leaves the rails."
+  },
+  "seed": 60433,
+  "base_seed": 59842,
+  "label": "Remove a 2U server from the rack cabinet (variation 2)",
+  "focus": "Unfasten the 2U server from the rack cabinet, slide it out while supporting it, and place it on the electronics bench mat. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_remove_server_2u_from_rack_cabinet__v02",
+    "style": "storage_room",
+    "seed": 60534,
+    "dimensions_m": {
+      "width": 3.6,
+      "depth": 3.47,
+      "height": 2.97
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.498,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.317,
+      "width_m": 1.23,
+      "height_m": 1.2,
+      "sill_m": 0.97
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1582,
+      -0.1051,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": 0.1582,
+    "y": -0.1051,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.1582,
+        -0.6101,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "server_rack_2u",
+      "role": "component",
+      "local_x": 0.6641,
+      "local_y": -0.0402,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.3512,
+        0.0925
+      ],
+      "mass_kg_estimate": 7.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": 0.0467,
+      "local_y": 0.0244,
+      "yaw_local_deg": 118.06,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "precision_screwdriver",
+      "role": "tool",
+      "local_x": -0.2296,
+      "local_y": -0.2522,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "distractor",
+      "local_x": -0.0033,
+      "local_y": -0.1276,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "peg_plastic",
+      "role": "distractor",
+      "local_x": 0.1106,
+      "local_y": -0.341,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.07,
+        0.024,
+        0.024
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.5562,
+      "local_y": 0.1203,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.2801,
+      "local_y": 0.0354,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1563,
+        -0.1279,
+        1.9986
+      ],
+      "target": [
+        0.1582,
+        -0.1051,
+        0.8
+      ],
+      "fovy_deg": 51.27,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3913,
+        0.8263,
+        1.4844
+      ],
+      "target": [
+        0.1582,
+        -0.1051,
+        0.81
+      ],
+      "fovy_deg": 59.29,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.5924,
+        0.8886,
+        1.2083
+      ],
+      "target": [
+        0.1582,
+        -0.1051,
+        0.83
+      ],
+      "fovy_deg": 44.74,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.38,
+        -1.315,
+        1.8237
+      ],
+      "target": [
+        0.1582,
+        -0.1051,
+        0.702
+      ],
+      "fovy_deg": 72.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1582,
+        -1.1501,
+        1.1635
+      ],
+      "target": [
+        0.1582,
+        -0.1051,
+        0.82
+      ],
+      "fovy_deg": 56.76,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 891,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0184,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

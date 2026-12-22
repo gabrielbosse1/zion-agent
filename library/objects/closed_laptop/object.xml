@@ -1,0 +1,18 @@
+<mujoco model="object_closed_laptop">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <material name="mat_laptop_grey" rgba="0.21 0.22 0.24 1" specular="0.6" shininess="0.5" />
+    <material name="mat_dark_rubber" rgba="0.025 0.025 0.027 1" />
+    <mesh name="closed_laptop__body" file="objects/closed_laptop/body.obj" />
+    <mesh name="closed_laptop__feet" file="objects/closed_laptop/feet.obj" />
+    <mesh name="closed_laptop__collision_hull" file="objects/closed_laptop/collision_hull.obj" />
+  </asset>
+  <worldbody>
+    <body name="closed_laptop" pos="0 0 0">
+      <inertial pos="0 0 0.01075" mass="1.35" diaginertia="0.015255927 0.016732559 0.0182025" />
+      <geom name="vis_closed_laptop_body" type="mesh" mesh="closed_laptop__body" material="mat_laptop_grey" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="vis_closed_laptop_feet" type="mesh" mesh="closed_laptop__feet" material="mat_dark_rubber" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="col_closed_laptop_hull" group="3" contype="1" conaffinity="1" friction="0.5 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="mesh" mesh="closed_laptop__collision_hull" mass="1.35" />
+    </body>
+  </worldbody>
+</mujoco>

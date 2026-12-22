@@ -1,0 +1,359 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_sort_plugs_by_standard__v01",
+  "task_id": "elec_sort_plugs_by_standard",
+  "variation_index": 0,
+  "variation_seed": 52682,
+  "task": {
+    "task_id": "elec_sort_plugs_by_standard",
+    "title": "Sort US, EU and IEC plugs into labeled compartments",
+    "domain": "electrical",
+    "objective": "Identify each loose plug by its pin pattern, then place US, EU and IEC C13 plugs into their matching compartments of a tray without mixing standards.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "sorting_organizing",
+      "object_identification",
+      "localization",
+      "grasping",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "Five plugs are scattered on the sorting mat: two US, one EU, one IEC C13 and one IEC C19 look-alike. A compartment tray is labeled US, EU and IEC.",
+    "success_criteria": [
+      "Every plug is in the compartment matching its connector standard, with the C19 kept with IEC or its own labeled section.",
+      "No compartment contains a plug of another standard and all plugs rest inside compartment walls.",
+      "The tray and mat remain in their marked sorting zones."
+    ],
+    "verification": "Re-observe each compartment and check connector pin/key pattern against its label, confirm counts and verify no plug is balanced on a divider.",
+    "perception_prompts": [
+      "US two-blade plug",
+      "round-pin EU plug",
+      "IEC C13 connector",
+      "compartment sorting tray labels"
+    ],
+    "variations": [
+      "Compartments are labeled by text or connector icon",
+      "Plugs start in a pile or spread out",
+      "Lighting is bright or dimmed",
+      "C19 is mixed with C13 or separated"
+    ],
+    "safety_notes": "Keep plugs de-energized and never force a plug into a compartment that bends its pins. Report any damaged plug rather than sorting it as usable."
+  },
+  "seed": 52682,
+  "base_seed": 52331,
+  "label": "Sort US, EU and IEC plugs into labeled compartments (variation 1)",
+  "focus": "Identify each loose plug by its pin pattern, then place US, EU and IEC C13 plugs into their matching compartments of a tray without mixing standards. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_sort_plugs_by_standard__v01",
+    "style": "small_office",
+    "seed": 52783,
+    "dimensions_m": {
+      "width": 2.99,
+      "depth": 2.95,
+      "height": 2.6
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.314,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.136,
+      "width_m": 1.24,
+      "height_m": 1.12,
+      "sill_m": 0.94
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1212,
+      -0.1451,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_packing_table",
+    "x": -0.1212,
+    "y": -0.1451,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.53,
+      "pos": [
+        -0.1212,
+        -0.6751,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_plug_us",
+      "role": "connector_or_cable",
+      "local_x": 0.1706,
+      "local_y": -0.1391,
+      "yaw_local_deg": 349.74,
+      "dims_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_eu",
+      "role": "connector_or_cable",
+      "local_x": 0.2536,
+      "local_y": -0.3412,
+      "yaw_local_deg": 104.1,
+      "dims_m": [
+        0.04,
+        0.1445,
+        0.036
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_iec_c13",
+      "role": "connector_or_cable",
+      "local_x": -0.0158,
+      "local_y": -0.1686,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.2695,
+      "local_y": -0.2787,
+      "yaw_local_deg": 181.52,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "manipulable",
+      "local_x": -0.0021,
+      "local_y": -0.0111,
+      "yaw_local_deg": 193.97,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.3694,
+      "local_y": 0.188,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1603,
+        -0.1755,
+        1.9016
+      ],
+      "target": [
+        -0.1212,
+        -0.1451,
+        0.78
+      ],
+      "fovy_deg": 50.55,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.335,
+        0.4066,
+        1.2606
+      ],
+      "target": [
+        -0.1212,
+        -0.1451,
+        0.79
+      ],
+      "fovy_deg": 58.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7653,
+        -1.0671,
+        1.2783
+      ],
+      "target": [
+        -0.1212,
+        -0.1451,
+        0.81
+      ],
+      "fovy_deg": 48.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.075,
+        1.055,
+        1.7633
+      ],
+      "target": [
+        -0.1212,
+        -0.1451,
+        0.684
+      ],
+      "fovy_deg": 64.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1212,
+        -1.2151,
+        1.1602
+      ],
+      "target": [
+        -0.1212,
+        -0.1451,
+        0.8
+      ],
+      "fovy_deg": 56.51,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 24,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0159,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

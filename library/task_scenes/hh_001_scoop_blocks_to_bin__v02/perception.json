@@ -1,0 +1,140 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_001_scoop_blocks_to_bin__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Where is the scoop?",
+      "How many cubes are inside the ceramic bowl?",
+      "Point to the small storage bin opening."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.08,
+      "intrinsics": {
+        "fx": 502.2678,
+        "fy": 502.2678,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.108,
+        0.0166,
+        1.8931
+      ],
+      "target": [
+        0.0814,
+        -0.0062,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.92,
+      "intrinsics": {
+        "fx": 452.1356,
+        "fy": 452.1356,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.3357,
+        -1.5148,
+        1.4058
+      ],
+      "target": [
+        0.0814,
+        -0.0062,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 46.64,
+      "intrinsics": {
+        "fx": 556.7387,
+        "fy": 556.7387,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.0174,
+        -0.265,
+        1.2925
+      ],
+      "target": [
+        0.0814,
+        -0.0062,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.74,
+      "intrinsics": {
+        "fx": 444.4268,
+        "fy": 444.4268,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0814,
+        -1.0262,
+        1.1421
+      ],
+      "target": [
+        0.0814,
+        -0.0062,
+        0.79
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_001_scoop_blocks_to_bin__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

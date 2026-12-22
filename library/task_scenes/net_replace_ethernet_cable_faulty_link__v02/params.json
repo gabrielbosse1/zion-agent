@@ -1,0 +1,339 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_replace_ethernet_cable_faulty_link__v02",
+  "task_id": "net_replace_ethernet_cable_faulty_link",
+  "variation_index": 1,
+  "variation_seed": 60544,
+  "task": {
+    "task_id": "net_replace_ethernet_cable_faulty_link",
+    "title": "Replace a faulty Ethernet cable between server and switch",
+    "domain": "networking",
+    "objective": "Unplug the damaged black Ethernet cable between switch port 5 and server port 2, set it aside, and install a known-good yellow cable in the same ports.",
+    "environment_template": "network_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "failure_recovery",
+      "connector_insertion",
+      "cable_routing"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A black cable joins switch port 5 to server port 2 and has a visibly crimped jacket near one plug; a spare yellow cable lies on the electronics mat.",
+    "success_criteria": [
+      "The black cable is fully disconnected at both ends and placed in the reject area.",
+      "The yellow cable is seated in switch port 5 and server port 2.",
+      "No other port is disturbed."
+    ],
+    "verification": "Inspect both endpoints to confirm the yellow cable occupies the original ports and the black cable is detached.",
+    "perception_prompts": [
+      "faulty ethernet cable",
+      "yellow ethernet cable",
+      "switch port 5",
+      "server port 2"
+    ],
+    "variations": [
+      "Which end of the bad cable is easier to reach",
+      "Spare cable colour and starting position",
+      "Whether the bad cable is looped around a fixture",
+      "Position of reject area"
+    ],
+    "safety_notes": "Dispose of the damaged cable without snagging nearby leads; do not pull on the cable jacket."
+  },
+  "seed": 60544,
+  "base_seed": 59953,
+  "label": "Replace a faulty Ethernet cable between server and switch (variation 2)",
+  "focus": "Unplug the damaged black Ethernet cable between switch port 5 and server port 2, set it aside, and install a known-good yellow cable in the same ports. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_replace_ethernet_cable_faulty_link__v02",
+    "style": "small_office",
+    "seed": 60645,
+    "dimensions_m": {
+      "width": 3.46,
+      "depth": 3.25,
+      "height": 2.66
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.388,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.059,
+      "width_m": 1.41,
+      "height_m": 1.27,
+      "sill_m": 0.91
+    },
+    "lighting": "office_warm",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0172,
+      0.0566,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "ref_light_oak_work_table",
+    "x": 0.0172,
+    "y": 0.0566,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0172,
+        -0.4234,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "server_rack_1u",
+      "role": "component",
+      "local_x": 0.4577,
+      "local_y": 0.188,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.502,
+        0.3312,
+        0.0485
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": -0.2158,
+      "local_y": -0.0788,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.4274,
+      "local_y": -0.3049,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_yellow_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.0144,
+      "local_y": -0.027,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_blue",
+      "role": "distractor",
+      "local_x": -0.0581,
+      "local_y": -0.2297,
+      "yaw_local_deg": 265.45,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0222,
+        0.0349,
+        1.9509
+      ],
+      "target": [
+        0.0172,
+        0.0566,
+        0.77
+      ],
+      "fovy_deg": 51.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.0118,
+        1.1909,
+        1.3151
+      ],
+      "target": [
+        0.0172,
+        0.0566,
+        0.78
+      ],
+      "fovy_deg": 52.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0006,
+        -0.4667,
+        1.2282
+      ],
+      "target": [
+        0.0172,
+        0.0566,
+        0.8
+      ],
+      "fovy_deg": 45.36,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.31,
+        1.205,
+        1.9591
+      ],
+      "target": [
+        0.0172,
+        0.0566,
+        0.675
+      ],
+      "fovy_deg": 72.08,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0172,
+        -0.9634,
+        1.1294
+      ],
+      "target": [
+        0.0172,
+        0.0566,
+        0.79
+      ],
+      "fovy_deg": 61.82,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "packing": {
+    "attempts": 13,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.043,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

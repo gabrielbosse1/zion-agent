@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_continuity_test_breaker",
+  "title": "Verify breaker contact state with a multimeter",
+  "domain": "electrical",
+  "objective": "With the breaker isolated, probe across its line and load terminals in OFF and ON positions to confirm the contacts open and close with the handle.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A loose 20 A single-pole breaker rests on the bench with its handle OFF and terminals accessible. The multimeter is on continuity range and its probes are disconnected.",
+  "success_criteria": [
+    "With the handle OFF, the meter reads open across the line and load terminals.",
+    "With the handle ON, the meter reads continuity across the same terminals.",
+    "The breaker is returned to OFF, probes are removed and no terminal is bent or marked."
+  ],
+  "variations": [
+    "Breaker handle is black or white",
+    "Terminals are screw or box clamp",
+    "Meter is on continuity or resistance range",
+    "Breaker is new or previously installed"
+  ],
+  "perception_prompts": [
+    "20 A circuit breaker terminals",
+    "breaker handle OFF and ON",
+    "multimeter probes across terminals",
+    "continuity display"
+  ],
+  "verification": "Record meter state for each handle position, verify probes touch only the intended terminals and confirm final handle-OFF and undamaged terminals.",
+  "skills": [
+    "inspection_diagnosis",
+    "opening_closing",
+    "tool_manipulation",
+    "precision_positioning"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 6,
+  "safety_notes": "Test only a de-energized, removed breaker. Never probe inside a live panel and never touch probe tips together across a live source.",
+  "tags": [
+    "multimeter",
+    "circuit-breaker",
+    "continuity"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50814,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

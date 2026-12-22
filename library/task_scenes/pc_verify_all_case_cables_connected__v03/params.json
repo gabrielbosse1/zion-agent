@@ -1,0 +1,426 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_verify_all_case_cables_connected__v03",
+  "task_id": "pc_verify_all_case_cables_connected",
+  "variation_index": 2,
+  "variation_seed": 63488,
+  "task": {
+    "task_id": "pc_verify_all_case_cables_connected",
+    "title": "Verify all internal case cables are connected correctly",
+    "domain": "computer_hardware",
+    "objective": "Inspect an assembled open case and verify SATA data, SATA power, PCIe power and front-panel USB connections, using a multimeter only for safe unpowered continuity checks if needed.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "cable_routing",
+      "reobservation_verification",
+      "electrical_manipulation",
+      "occlusion_handling"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "An open case contains a mounted motherboard, SSD, GPU and PSU with several cables routed; one cable is incorrectly seated or misrouted.",
+    "success_criteria": [
+      "Each checked cable is traced from source to destination and reported pass/fail",
+      "At least one deliberate fault (loose connector or wrong port) is identified",
+      "Multimeter is used only on unpowered continuity or not at all",
+      "Final report lists exact cable endpoints and any corrective action"
+    ],
+    "verification": "Re-observe each suspect connector from a close side view and confirm continuity check only on unpowered hardware; record fault location.",
+    "perception_prompts": [
+      "SATA data connector",
+      "SATA power connector",
+      "PCIe power connector",
+      "front-panel USB header"
+    ],
+    "variations": [
+      "Fault is loose SATA data, loose power, or swapped connector",
+      "Cables routed behind tray or in open view",
+      "Case oriented flat or upright",
+      "Multimeter present on bench or not"
+    ],
+    "safety_notes": "Never probe powered circuits with a multimeter; verify PSU is unplugged and case is unpowered before continuity checks."
+  },
+  "seed": 63488,
+  "base_seed": 62839,
+  "label": "Verify all internal case cables are connected correctly (variation 3)",
+  "focus": "Inspect an assembled open case and verify SATA data, SATA power, PCIe power and front-panel USB connections, using a multimeter only for safe unpowered continuity checks if needed. [variation 3]",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_verify_all_case_cables_connected__v03",
+    "style": "lab_room",
+    "seed": 63589,
+    "dimensions_m": {
+      "width": 4.68,
+      "depth": 4.55,
+      "height": 2.85
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.49,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.604,
+      "width_m": 1.14,
+      "height_m": 1.23,
+      "sill_m": 0.83
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1591,
+      -0.0891,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": -0.1591,
+    "y": -0.0891,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.1591,
+        -0.5691,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.2393,
+      "local_y": -0.179,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ssd_2_5",
+      "role": "component",
+      "local_x": 0.2822,
+      "local_y": -0.337,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.07,
+        0.111,
+        0.0098
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sata_cable_data",
+      "role": "connector_or_cable",
+      "local_x": 0.1672,
+      "local_y": -0.0587,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.33,
+        0.026,
+        0.013
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sata_power_cable",
+      "role": "connector_or_cable",
+      "local_x": -0.252,
+      "local_y": 0.0414,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.25,
+        0.111,
+        0.0105
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pcie_power_cable",
+      "role": "connector_or_cable",
+      "local_x": -0.0734,
+      "local_y": -0.2086,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.306,
+        0.027,
+        0.015
+      ],
+      "mass_kg_estimate": 0.065,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "gpu_card",
+      "role": "component",
+      "local_x": 0.4176,
+      "local_y": -0.195,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "psu_atx",
+      "role": "component",
+      "local_x": 0.1695,
+      "local_y": -0.1954,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.1531,
+        0.253,
+        0.097
+      ],
+      "mass_kg_estimate": 1.6,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.1686,
+      "local_y": 0.1767,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": -0.5831,
+      "local_y": 0.1408,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1468,
+        -0.0771,
+        1.9884
+      ],
+      "target": [
+        -0.1591,
+        -0.0891,
+        0.87
+      ],
+      "fovy_deg": 51.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.1461,
+        1.4736,
+        1.3777
+      ],
+      "target": [
+        -0.1591,
+        -0.0891,
+        0.88
+      ],
+      "fovy_deg": 53.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.3711,
+        0.1476,
+        1.2298
+      ],
+      "target": [
+        -0.1591,
+        -0.0891,
+        0.9
+      ],
+      "fovy_deg": 48.83,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.92,
+        -1.855,
+        1.7572
+      ],
+      "target": [
+        -0.1591,
+        -0.0891,
+        0.75
+      ],
+      "fovy_deg": 66.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1591,
+        -1.1091,
+        1.1987
+      ],
+      "target": [
+        -0.1591,
+        -0.0891,
+        0.89
+      ],
+      "fovy_deg": 59.64,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 1495,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0124,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

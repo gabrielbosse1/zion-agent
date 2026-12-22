@@ -1,0 +1,385 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_remove_cross_threaded_m3_screw__v02",
+  "task_id": "pc_remove_cross_threaded_m3_screw",
+  "variation_index": 1,
+  "variation_seed": 62662,
+  "task": {
+    "task_id": "pc_remove_cross_threaded_m3_screw",
+    "title": "Recover from a cross-threaded M3 screw in a drive bracket",
+    "domain": "computer_hardware",
+    "objective": "Detect that an M3 screw in the drive bracket is cross-threaded or tilted, back it out without stripping the head, then re-align and reinstall it straight.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "failure_recovery",
+      "tool_manipulation",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A 2.5-inch SSD is held loosely in a case bracket by one tilted, partially engaged M3 screw; the screwdriver is beside the case.",
+    "success_criteria": [
+      "Cross-threaded screw condition is recognized before applying more torque",
+      "Screw is backed out and inspected without stripping the head",
+      "Screw is restarted straight into the aligned hole and tightened",
+      "Bracket and SSD threads are undamaged and SSD is secure"
+    ],
+    "verification": "Re-observe the screw axis relative to the bracket before tightening, then verify the SSD is flush and screw head undamaged.",
+    "perception_prompts": [
+      "tilted M3 screw",
+      "drive bracket threaded hole",
+      "Phillips screwdriver tip",
+      "SSD mounting flange"
+    ],
+    "variations": [
+      "Screw tilted clockwise or counterclockwise",
+      "Screw head partially stripped or intact",
+      "Bracket threaded hole or nut behind flange",
+      "One of two mounting positions affected"
+    ],
+    "safety_notes": "Do not force a cross-threaded screw; back it out gently and stop if the head begins to strip."
+  },
+  "seed": 62662,
+  "base_seed": 62136,
+  "label": "Recover from a cross-threaded M3 screw in a drive bracket (variation 2)",
+  "focus": "Detect that an M3 screw in the drive bracket is cross-threaded or tilted, back it out without stripping the head, then re-align and reinstall it straight. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_remove_cross_threaded_m3_screw__v02",
+    "style": "lab_room",
+    "seed": 62763,
+    "dimensions_m": {
+      "width": 5.52,
+      "depth": 4.18,
+      "height": 2.92
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -1.675,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.122,
+      "width_m": 1.45,
+      "height_m": 1.23,
+      "sill_m": 0.9
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0406,
+      0.0258,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "var_oak_sled_training_table",
+    "x": -0.0406,
+    "y": 0.0258,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0406,
+        -0.4292,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ssd_2_5",
+      "role": "component",
+      "local_x": -0.4019,
+      "local_y": -0.2318,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.07,
+        0.111,
+        0.0098
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": 0.3271,
+      "local_y": -0.2847,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": -0.3866,
+      "local_y": -0.3182,
+      "yaw_local_deg": 177.73,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "distractor",
+      "local_x": 0.0314,
+      "local_y": -0.167,
+      "yaw_local_deg": 7.68,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_yellow",
+      "role": "distractor",
+      "local_x": -0.1905,
+      "local_y": -0.1214,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.1475,
+      "local_y": 0.1409,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": 0.3583,
+      "local_y": 0.0664,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0383,
+        -0.0128,
+        1.8581
+      ],
+      "target": [
+        -0.0406,
+        0.0258,
+        0.76
+      ],
+      "fovy_deg": 54.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6628,
+        -1.3606,
+        1.2593
+      ],
+      "target": [
+        -0.0406,
+        0.0258,
+        0.77
+      ],
+      "fovy_deg": 56.98,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7095,
+        -1.0004,
+        1.1903
+      ],
+      "target": [
+        -0.0406,
+        0.0258,
+        0.79
+      ],
+      "fovy_deg": 44.93,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.34,
+        -1.67,
+        1.8697
+      ],
+      "target": [
+        -0.0406,
+        0.0258,
+        0.666
+      ],
+      "fovy_deg": 68.73,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0406,
+        -0.9692,
+        1.1968
+      ],
+      "target": [
+        -0.0406,
+        0.0258,
+        0.78
+      ],
+      "fovy_deg": 55.19,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 12,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.033,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

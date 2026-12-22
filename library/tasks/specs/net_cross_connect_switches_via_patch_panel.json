@@ -1,0 +1,58 @@
+{
+  "task_id": "net_cross_connect_switches_via_patch_panel",
+  "title": "Cross-connect two switches through a patch panel",
+  "domain": "networking",
+  "objective": "Link switch A port 8 to patch panel port 1, then patch panel port 2 to switch B port 8 using two Ethernet cables.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "network_switch_16port",
+    "ethernet_cable_yellow_1m",
+    "ethernet_cable_red_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "Two switches sit on either side of a mounted 12-port patch panel, each with 8 ports; the panel has ports 1 and 2 empty and the rest blanked; a yellow and a red cable lie in front.",
+  "success_criteria": [
+    "Switch A port 8 links to panel port 1 and panel port 2 links to switch B port 8.",
+    "Neither cable plugs into the wrong side of the panel.",
+    "Both switches remain stationary with no cable tension pulling them."
+  ],
+  "variations": [
+    "Which switch is on the left or right",
+    "Whether only one of the two links starts connected",
+    "Cable colours swapped",
+    "Cable slack and routing above or below panel"
+  ],
+  "perception_prompts": [
+    "two network switches",
+    "patch panel port 1",
+    "yellow patch cable",
+    "red patch cable"
+  ],
+  "verification": "Trace both cables visually from end to end and confirm each endpoint port number and latch seating.",
+  "skills": [
+    "multi_step_planning",
+    "cable_routing",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Keep cables clear of the rack door frame and avoid pulling switches off balance.",
+  "tags": [
+    "cross-connect",
+    "patch-panel",
+    "ethernet",
+    "two-switch"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58621,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

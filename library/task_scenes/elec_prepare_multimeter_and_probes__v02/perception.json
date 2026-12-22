@@ -1,0 +1,164 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "elec_prepare_multimeter_and_probes__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "multimeter V ohm and COM jacks",
+      "red and black test leads",
+      "multimeter rotary selector",
+      "AC voltage symbol"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.15,
+      "intrinsics": {
+        "fx": 449.9525,
+        "fy": 449.9525,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0833,
+        0.0582,
+        2.0685
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.92
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.18,
+      "intrinsics": {
+        "fx": 449.6689,
+        "fy": 449.6689,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.6382,
+        -1.315,
+        1.5865
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.93
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.13,
+      "intrinsics": {
+        "fx": 513.1609,
+        "fy": 513.1609,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.1389,
+        0.443,
+        1.283
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.95
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 65.61,
+      "intrinsics": {
+        "fx": 372.3357,
+        "fy": 372.3357,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.305,
+        1.055,
+        1.9394
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.97,
+      "intrinsics": {
+        "fx": 451.6596,
+        "fy": 451.6596,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1104,
+        -0.9084,
+        1.2601
+      ],
+      "target": [
+        0.1104,
+        0.0866,
+        0.94
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/elec_prepare_multimeter_and_probes__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "task_id": "elec_connect_iec_c13_plug_to_pdu",
+  "title": "Connect IEC C13 plug to a 1U PDU outlet",
+  "domain": "electrical",
+  "objective": "Identify the C13 connector, orient it to a vacant outlet on a 1U rack PDU and push it fully home so the latch engages.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "power_plug_iec_c13",
+    "power_cable_iec",
+    "pdu_1u_8outlet"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The C13 plug and attached cable lie in front of a rack-mounted 1U PDU. The PDU is off, four outlets are vacant, and two neighboring outlets are occupied.",
+  "success_criteria": [
+    "The C13 plug is fully inserted in a vacant outlet with no visible gap.",
+    "The connector is oriented correctly and its retention latch is engaged.",
+    "Neighboring plugs and the PDU mounting are undisturbed."
+  ],
+  "variations": [
+    "Vacant outlet is left, center or right",
+    "PDU is mounted horizontally at rack unit 2 or 4",
+    "Cable enters from below or above",
+    "Adjacent outlets are populated or empty"
+  ],
+  "perception_prompts": [
+    "IEC C13 power plug",
+    "1U PDU outlet bank",
+    "vacant PDU socket"
+  ],
+  "verification": "Re-observe the connector seam and latch from front and below, then power the PDU in simulation and confirm the outlet indicator turns on without the plug shifting.",
+  "skills": [
+    "object_identification",
+    "connector_insertion",
+    "precision_positioning"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Keep the PDU de-energized during connection. Use the connector housing, never the cable, and never insert a C13 into a C19 outlet.",
+  "tags": [
+    "iec-c13",
+    "pdu",
+    "connector"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50740,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,324 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_route_pcie_power_cable_under_shroud__v01",
+  "task_id": "pc_route_pcie_power_cable_under_shroud",
+  "variation_index": 0,
+  "variation_seed": 63074,
+  "task": {
+    "task_id": "pc_route_pcie_power_cable_under_shroud",
+    "title": "Route a PCIe power cable through the narrow gap under the PSU shroud",
+    "domain": "computer_hardware",
+    "objective": "Pass the PCIe power cable connector through the narrow opening under the case PSU shroud toward the GPU, keeping it clear of sharp edges and fan zones.",
+    "environment_template": "narrow_passage",
+    "skills": [
+      "cable_routing",
+      "narrow_space_manipulation",
+      "collision_avoidance",
+      "occlusion_handling",
+      "localization"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "An open PC case has a PSU shroud with a narrow cable pass-through slot; the PCIe power cable lies partly inside the case and the GPU sits above.",
+    "success_criteria": [
+      "Cable is threaded through the shroud opening without insulation damage",
+      "Connector end reaches the GPU bay with slack for insertion",
+      "Cable does not cross fan blades or sharp sheet-metal edges",
+      "PSU-side end remains connected or accessible for final connection"
+    ],
+    "verification": "Re-observe both entry and exit of the route to confirm cable passage and check for abrasion or tension near the shroud lip.",
+    "perception_prompts": [
+      "PSU shroud opening",
+      "PCIe power cable connector",
+      "cable grommet",
+      "GPU bay"
+    ],
+    "variations": [
+      "Shroud opening is narrow slot or grommet and partially occluded",
+      "Cable starts on the PSU side or GPU side",
+      "GPU already installed or absent",
+      "Case orientation tilted slightly toward camera"
+    ],
+    "safety_notes": "Keep the cable away from hot or sharp edges; do not force a connector through a gap smaller than its housing."
+  },
+  "seed": 63074,
+  "base_seed": 62580,
+  "label": "Route a PCIe power cable through the narrow gap under the PSU shroud (variation 1)",
+  "focus": "Pass the PCIe power cable connector through the narrow opening under the case PSU shroud toward the GPU, keeping it clear of sharp edges and fan zones. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_route_pcie_power_cable_under_shroud__v01",
+    "style": "storage_room",
+    "seed": 63175,
+    "dimensions_m": {
+      "width": 3.62,
+      "depth": 3.86,
+      "height": 2.83
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.953,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.112,
+      "width_m": 1.25,
+      "height_m": 1.14,
+      "sill_m": 0.85
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0212,
+      -0.032,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.0212,
+    "y": -0.032,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0212,
+        -0.487,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "pcie_power_cable",
+      "role": "connector_or_cable",
+      "local_x": -0.0242,
+      "local_y": -0.2742,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.306,
+        0.027,
+        0.015
+      ],
+      "mass_kg_estimate": 0.065,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "psu_atx",
+      "role": "component",
+      "local_x": -0.1885,
+      "local_y": -0.1671,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.1531,
+        0.253,
+        0.097
+      ],
+      "mass_kg_estimate": 1.6,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "gpu_card",
+      "role": "component",
+      "local_x": 0.0591,
+      "local_y": -0.0439,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.335,
+      "local_y": 0.002,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": -0.266,
+      "local_y": 0.0982,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0103,
+        -0.0639,
+        1.8607
+      ],
+      "target": [
+        -0.0212,
+        -0.032,
+        0.78
+      ],
+      "fovy_deg": 53.07,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.8665,
+        -1.1335,
+        1.2944
+      ],
+      "target": [
+        -0.0212,
+        -0.032,
+        0.79
+      ],
+      "fovy_deg": 59.89,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8424,
+        -0.6947,
+        1.1444
+      ],
+      "target": [
+        -0.0212,
+        -0.032,
+        0.81
+      ],
+      "fovy_deg": 49.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0212,
+        -1.027,
+        1.1306
+      ],
+      "target": [
+        -0.0212,
+        -0.032,
+        0.8
+      ],
+      "fovy_deg": 55.88,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 179,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0162,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

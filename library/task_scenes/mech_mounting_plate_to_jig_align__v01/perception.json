@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_mounting_plate_to_jig_align__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the mounting plate and assembly jig.",
+      "How does the mounting plate hole pattern align with the jig locators?",
+      "Identify the bracket and M4 screws."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.04,
+      "intrinsics": {
+        "fx": 441.6573,
+        "fy": 441.6573,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1655,
+        0.0474,
+        1.9204
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.87
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 59.16,
+      "intrinsics": {
+        "fx": 422.82,
+        "fy": 422.82,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.3909,
+        -1.3862,
+        1.4476
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.88
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 44.76,
+      "intrinsics": {
+        "fx": 582.861,
+        "fy": 582.861,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.9986,
+        0.4877,
+        1.2575
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.9
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 68.94,
+      "intrinsics": {
+        "fx": 349.5942,
+        "fy": 349.5942,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.9,
+        1.585,
+        1.8934
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.07,
+      "intrinsics": {
+        "fx": 460.3489,
+        "fy": 460.3489,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1554,
+        -0.9718,
+        1.2242
+      ],
+      "target": [
+        -0.1554,
+        0.0482,
+        0.89
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_mounting_plate_to_jig_align__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

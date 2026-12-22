@@ -1,0 +1,318 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_recover_cable_unplugged_during_routing__v01",
+  "task_id": "net_recover_cable_unplugged_during_routing",
+  "variation_index": 0,
+  "variation_seed": 60277,
+  "task": {
+    "task_id": "net_recover_cable_unplugged_during_routing",
+    "title": "Reconnect a cable pulled loose during routing",
+    "domain": "networking",
+    "objective": "A patch cable became unplugged from the patch panel while being routed through a channel; locate the loose end, identify its original port from the wiring card, and reconnect it.",
+    "environment_template": "cable_routing",
+    "skills": [
+      "failure_recovery",
+      "localization",
+      "connector_insertion",
+      "cable_routing"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The switch end of the black cable is still in switch port 3, the other end lies loose beside the channel; the wiring card says panel port 3; the channel clip is now empty.",
+    "success_criteria": [
+      "The loose connector is located and identified as belonging to panel port 3.",
+      "The plug is re-seated in panel port 3 and the cable is returned to the channel clip.",
+      "Switch port 3 remains connected and the channel clip holds the cable."
+    ],
+    "verification": "Check switch port 3 and panel port 3 are both occupied, the clip retains the cable, and the wiring card matches.",
+    "perception_prompts": [
+      "loose ethernet connector",
+      "patch panel port 3",
+      "cable management channel",
+      "wiring card"
+    ],
+    "variations": [
+      "Loose end hidden under the channel or visible beside it",
+      "Wiring card rotated",
+      "Cable black or red",
+      "Clip located near or far end of channel"
+    ],
+    "safety_notes": "Do not yank the loose plug through the clip; reseat the connector straight before closing the clip."
+  },
+  "seed": 60277,
+  "base_seed": 59731,
+  "label": "Reconnect a cable pulled loose during routing (variation 1)",
+  "focus": "A patch cable became unplugged from the patch panel while being routed through a channel; locate the loose end, identify its original port from the wiring card, and reconnect it. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_recover_cable_unplugged_during_routing__v01",
+    "style": "lab_room",
+    "seed": 60378,
+    "dimensions_m": {
+      "width": 5.55,
+      "depth": 4.43,
+      "height": 3.02
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.558,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.173,
+      "width_m": 1.45,
+      "height_m": 1.06,
+      "sill_m": 0.83
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1117,
+      -0.0902,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": 0.1117,
+    "y": -0.0902,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1117,
+        -0.5452,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.502,
+      "local_y": 0.0003,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": 0.1613,
+      "local_y": 0.0085,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": 0.4527,
+      "local_y": 0.0337,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_channel_fixture",
+      "role": "fixture",
+      "local_x": -0.1624,
+      "local_y": 0.1646,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.44,
+        0.1,
+        0.055
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0736,
+        -0.1216,
+        1.9333
+      ],
+      "target": [
+        0.1117,
+        -0.0902,
+        0.78
+      ],
+      "fovy_deg": 52.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.7348,
+        -1.1909,
+        1.373
+      ],
+      "target": [
+        0.1117,
+        -0.0902,
+        0.79
+      ],
+      "fovy_deg": 59.08,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.5272,
+        -1.0963,
+        1.2834
+      ],
+      "target": [
+        0.1117,
+        -0.0902,
+        0.81
+      ],
+      "fovy_deg": 49.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.355,
+        1.795,
+        1.7708
+      ],
+      "target": [
+        0.1117,
+        -0.0902,
+        0.684
+      ],
+      "fovy_deg": 68.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1117,
+        -1.0852,
+        1.1067
+      ],
+      "target": [
+        0.1117,
+        -0.0902,
+        0.8
+      ],
+      "fovy_deg": 61.1,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 9,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0205,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

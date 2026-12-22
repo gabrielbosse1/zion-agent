@@ -1,0 +1,410 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "mech_black_curved_bracket_install__v01",
+  "task_id": "mech_black_curved_bracket_install",
+  "variation_index": 0,
+  "seed": 56164,
+  "room_id": "room_mech_black_curved_bracket_install__v01",
+  "objective": "Install the black curved L-bracket onto the jig face using M6 hex bolts, securing a flange plate against its curved stop.",
+  "success_criteria": [
+    "Curved bracket is fastened flush to the jig face with M6 bolts.",
+    "Flange plate rests against the curved stop without gap.",
+    "All bolts are tightened and the bracket-plate stack is stable."
+  ],
+  "verification": "Verify bracket flushness, flange plate contact with curved stop, and bolt tightness.",
+  "skills": [
+    "localization",
+    "grasping",
+    "precision_positioning",
+    "mechanical_assembly"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": -0.1366,
+      "y": -0.083,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1366,
+        "y": -0.538,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "black_curved_bracket",
+      "label": "Black curved L-bracket",
+      "role": "target",
+      "pose": {
+        "x": -0.4345,
+        "y": -0.204,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.2979,
+        "y": -0.121,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.055,
+        0.057,
+        0.048
+      ],
+      "mass_kg_estimate": 0.024,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": null,
+      "domain": null,
+      "tags": [
+        "3d-printed",
+        "dark",
+        "bracket",
+        "irregular",
+        "graspable"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 60.0,
+        "fragile_force_n": 90.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "flange_plate",
+      "label": "Steel flange plate",
+      "role": "component",
+      "pose": {
+        "x": 0.2654,
+        "y": -0.348,
+        "z": 0.9,
+        "yaw_deg": 224.75
+      },
+      "table_local": {
+        "x": 0.402,
+        "y": -0.265,
+        "yaw_deg": 224.75
+      },
+      "dimensions_m": [
+        0.1,
+        0.1,
+        0.025
+      ],
+      "mass_kg_estimate": 0.35,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "flange",
+        "plate",
+        "mechanical",
+        "heavy"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "screw_m6_hex",
+      "label": "M6 hex bolt",
+      "role": "component",
+      "pose": {
+        "x": -0.5539,
+        "y": -0.4233,
+        "z": 0.9,
+        "yaw_deg": 171.95
+      },
+      "table_local": {
+        "x": -0.4173,
+        "y": -0.3403,
+        "yaw_deg": 171.95
+      },
+      "dimensions_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "wrench_adjustable",
+      "label": "Adjustable wrench",
+      "role": "tool",
+      "pose": {
+        "x": -0.1599,
+        "y": -0.1409,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.0233,
+        "y": -0.0579,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.22,
+        0.074,
+        0.016
+      ],
+      "mass_kg_estimate": 0.26,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "wrench",
+        "tool",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "mechanical_assembly_jig",
+      "label": "Assembly jig base",
+      "role": "fixture",
+      "pose": {
+        "x": 0.333,
+        "y": 0.055,
+        "z": 0.9,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.4696,
+        "y": 0.138,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "tags": [
+        "jig",
+        "fixture",
+        "mechanical"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.1811,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0981,
+        -0.0757,
+        2.1024
+      ],
+      "target": [
+        -0.1366,
+        -0.083,
+        0.92
+      ],
+      "fovy_deg": 56.86,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.4382,
+        0.0894,
+        1.4933
+      ],
+      "target": [
+        -0.1366,
+        -0.083,
+        0.93
+      ],
+      "fovy_deg": 52.02,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.507,
+        -0.9609,
+        1.2752
+      ],
+      "target": [
+        -0.1366,
+        -0.083,
+        0.95
+      ],
+      "fovy_deg": 47.73,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.935,
+        1.245,
+        1.8789
+      ],
+      "target": [
+        -0.1366,
+        -0.083,
+        0.75
+      ],
+      "fovy_deg": 71.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1366,
+        -1.078,
+        1.3479
+      ],
+      "target": [
+        -0.1366,
+        -0.083,
+        0.94
+      ],
+      "fovy_deg": 55.93,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": []
+}

@@ -1,0 +1,319 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_uncoil_ethernet_cable_for_routing__v02",
+  "task_id": "net_uncoil_ethernet_cable_for_routing",
+  "variation_index": 1,
+  "variation_seed": 60938,
+  "task": {
+    "task_id": "net_uncoil_ethernet_cable_for_routing",
+    "title": "Uncoil an Ethernet cable for rack routing",
+    "domain": "networking",
+    "objective": "Uncoil the coiled Ethernet patch cable, straighten it gently, and lay it out in a U shape between the switch and patch panel ready for both ends to be plugged.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "deformable_manipulation",
+      "grasping",
+      "cable_routing",
+      "localization"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "The coiled and tied Ethernet cable lies on the bench between the switch and panel; its connectors are tucked at the center of the coil.",
+    "success_criteria": [
+      "The cable is fully uncoiled and laid in a U-shape with no loops or knots.",
+      "Both RJ45 connectors lie near the switch and patch panel respectively and remain undamaged.",
+      "The cable stays on the bench and does not drape over other equipment."
+    ],
+    "verification": "Overhead view confirms the cable is straight and untwisted with connectors at opposite ends near the target devices.",
+    "perception_prompts": [
+      "coiled ethernet cable",
+      "RJ45 connector",
+      "network switch",
+      "patch panel"
+    ],
+    "variations": [
+      "Tie present or absent initially",
+      "Cable colour and coil tightness",
+      "Switch/panel spacing wider or narrower",
+      "One distractor cable along the path"
+    ],
+    "safety_notes": "Do not pull connectors through the coil; release ties carefully to avoid snapping them."
+  },
+  "seed": 60938,
+  "base_seed": 60360,
+  "label": "Uncoil an Ethernet cable for rack routing (variation 2)",
+  "focus": "Uncoil the coiled Ethernet patch cable, straighten it gently, and lay it out in a U shape between the switch and patch panel ready for both ends to be plugged. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_uncoil_ethernet_cable_for_routing__v02",
+    "style": "wide_open_room",
+    "seed": 61039,
+    "dimensions_m": {
+      "width": 5.76,
+      "depth": 3.71,
+      "height": 2.94
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": 0.81,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 1.332,
+      "width_m": 1.47,
+      "height_m": 1.11,
+      "sill_m": 0.95
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1238,
+      0.0955,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.1238,
+    "y": 0.0955,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1238,
+        -0.3595,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_coiled",
+      "role": "connector_or_cable",
+      "local_x": 0.3891,
+      "local_y": -0.1954,
+      "yaw_local_deg": 145.34,
+      "dims_m": [
+        0.178,
+        0.0786,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": -0.2693,
+      "local_y": -0.2016,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "key_ring",
+      "role": "distractor",
+      "local_x": -0.2552,
+      "local_y": -0.3311,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": 0.1825,
+      "local_y": 0.0328,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0945,
+        0.0568,
+        2.0871
+      ],
+      "target": [
+        -0.1238,
+        0.0955,
+        0.92
+      ],
+      "fovy_deg": 51.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.5518,
+        -0.1007,
+        1.6033
+      ],
+      "target": [
+        -0.1238,
+        0.0955,
+        0.93
+      ],
+      "fovy_deg": 53.37,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7913,
+        0.9554,
+        1.3985
+      ],
+      "target": [
+        -0.1238,
+        0.0955,
+        0.95
+      ],
+      "fovy_deg": 50.22,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.46,
+        -1.435,
+        1.8974
+      ],
+      "target": [
+        -0.1238,
+        0.0955,
+        0.75
+      ],
+      "fovy_deg": 64.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1238,
+        -0.8995,
+        1.2947
+      ],
+      "target": [
+        -0.1238,
+        0.0955,
+        0.94
+      ],
+      "fovy_deg": 56.66,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 15,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0299,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

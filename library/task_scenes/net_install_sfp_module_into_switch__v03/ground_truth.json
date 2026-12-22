@@ -1,0 +1,368 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_install_sfp_module_into_switch__v03",
+  "task_id": "net_install_sfp_module_into_switch",
+  "variation_index": 2,
+  "seed": 59812,
+  "room_id": "room_net_install_sfp_module_into_switch__v03",
+  "objective": "Slide the SFP switch module insert into the SFP cage of the 16-port switch until the latch clicks, without connecting a cable yet.",
+  "success_criteria": [
+    "The SFP module is fully inserted in the switch cage and its latch is engaged.",
+    "The module sits flush with the switch faceplate and can be identified as seated.",
+    "No cable is inserted and the switch is not moved from the mat."
+  ],
+  "verification": "Side view confirms the module face is flush with the cage bezel and the latch is in the locked position.",
+  "skills": [
+    "computer_hardware_manipulation",
+    "precision_positioning",
+    "mechanical_assembly",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_esd_electronics_bench",
+    "pose": {
+      "x": -0.0591,
+      "y": 0.0451,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0591,
+        "y": -0.4349,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "sfp_switch_module",
+      "label": "SFP switch module insert",
+      "role": "component",
+      "pose": {
+        "x": -0.0351,
+        "y": -0.158,
+        "z": 0.75,
+        "yaw_deg": 82.1
+      },
+      "table_local": {
+        "x": 0.024,
+        "y": -0.2031,
+        "yaw_deg": 82.1
+      },
+      "dimensions_m": [
+        0.1635,
+        0.1381,
+        0.0271
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "sfp",
+        "module",
+        "small",
+        "rack",
+        "electronics",
+        "ports"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "network_switch_16port",
+      "label": "16-port network switch",
+      "role": "component",
+      "pose": {
+        "x": -0.5692,
+        "y": 0.0024,
+        "z": 0.75,
+        "yaw_deg": 276.57
+      },
+      "table_local": {
+        "x": -0.5101,
+        "y": -0.0427,
+        "yaw_deg": 276.57
+      },
+      "dimensions_m": [
+        0.502,
+        0.2112,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.2,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "switch",
+        "ports",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "key_ring",
+      "label": "Key ring with keys",
+      "role": "distractor",
+      "pose": {
+        "x": -0.3744,
+        "y": -0.1165,
+        "z": 0.75,
+        "yaw_deg": 59.51
+      },
+      "table_local": {
+        "x": -0.3153,
+        "y": -0.1616,
+        "yaw_deg": 59.51
+      },
+      "dimensions_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "key",
+        "small",
+        "thin",
+        "metal"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": 0.1585,
+        "y": 0.1361,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.2176,
+        "y": 0.091,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0136,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0316,
+        0.049,
+        1.8985
+      ],
+      "target": [
+        -0.0591,
+        0.0451,
+        0.77
+      ],
+      "fovy_deg": 57.16,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.4665,
+        -1.3003,
+        1.3931
+      ],
+      "target": [
+        -0.0591,
+        0.0451,
+        0.78
+      ],
+      "fovy_deg": 54.94,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0723,
+        -0.1272,
+        1.2474
+      ],
+      "target": [
+        -0.0591,
+        0.0451,
+        0.8
+      ],
+      "fovy_deg": 50.7,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.855,
+        1.725,
+        1.9116
+      ],
+      "target": [
+        -0.0591,
+        0.0451,
+        0.675
+      ],
+      "fovy_deg": 69.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0591,
+        -0.9749,
+        1.1202
+      ],
+      "target": [
+        -0.0591,
+        0.0451,
+        0.79
+      ],
+      "fovy_deg": 60.81,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

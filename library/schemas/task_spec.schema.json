@@ -1,0 +1,130 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "zion_agent.task_spec.v1"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_]{2,79}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    },
+    "objective": {
+      "type": "string"
+    },
+    "environment_template": {
+      "type": "string"
+    },
+    "required_assets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "fixtures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "initial_state": {
+      "type": "string"
+    },
+    "success_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "variations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "perception_prompts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "verification": {
+      "type": "string"
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "estimated_steps": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "safety_notes": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "robot_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2
+    },
+    "dual_roles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "dual_arm_assignments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "task_id",
+    "title",
+    "domain",
+    "objective",
+    "environment_template",
+    "required_assets",
+    "initial_state",
+    "success_criteria",
+    "variations",
+    "perception_prompts",
+    "verification",
+    "skills",
+    "difficulty",
+    "estimated_steps",
+    "safety_notes",
+    "tags"
+  ],
+  "additionalProperties": true
+}

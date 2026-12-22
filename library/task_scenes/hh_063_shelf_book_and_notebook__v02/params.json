@@ -1,0 +1,337 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_063_shelf_book_and_notebook__v02",
+  "task_id": "hh_063_shelf_book_and_notebook",
+  "variation_index": 1,
+  "variation_seed": 54964,
+  "task": {
+    "task_id": "hh_063_shelf_book_and_notebook",
+    "title": "Organize books on shelf",
+    "domain": "general",
+    "objective": "Stand the hardcover book and notebook upright group on the shelf with spines facing out, and keep the magazine-slot area clear.",
+    "environment_template": "shelf_storage",
+    "skills": [
+      "grasping",
+      "precision_positioning",
+      "multi_step_planning",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A hardcover book and a spiral notebook lie flat on the table; the shelf is empty and the tray holds a marker.",
+    "success_criteria": [
+      "Both books are on the shelf, upright or flat aligned",
+      "Books do not overlap each other",
+      "Marker remains on the tray"
+    ],
+    "verification": "Re-observe shelf to verify book placement and separation; confirm marker still on tray.",
+    "perception_prompts": [
+      "Where is the shelf front edge?",
+      "Locate the hardcover book and notebook.",
+      "Is the tray clear?"
+    ],
+    "variations": [
+      "Books stacked flat versus stood upright",
+      "Spine orientation varied",
+      "Marker placed on shelf as distractor target"
+    ],
+    "safety_notes": "Books have sharp corners and can topple; place flat or brace upright one at a time."
+  },
+  "seed": 54964,
+  "base_seed": 54477,
+  "label": "Organize books on shelf (variation 2)",
+  "focus": "Stand the hardcover book and notebook upright group on the shelf with spines facing out, and keep the magazine-slot area clear. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_063_shelf_book_and_notebook__v02",
+    "style": "lab_room",
+    "seed": 55065,
+    "dimensions_m": {
+      "width": 5.81,
+      "depth": 3.76,
+      "height": 3.11
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.768,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.239,
+      "width_m": 1.14,
+      "height_m": 1.06,
+      "sill_m": 0.88
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      0.044,
+      0.1296,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_packing_table",
+    "x": 0.044,
+    "y": 0.1296,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.53,
+      "pos": [
+        0.044,
+        -0.4004,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "hardcover_book",
+      "role": "target",
+      "local_x": -0.2864,
+      "local_y": -0.1571,
+      "yaw_local_deg": 117.55,
+      "dims_m": [
+        0.221,
+        0.155,
+        0.0261
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "manipulable",
+      "local_x": 0.3503,
+      "local_y": -0.2226,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "manipulable",
+      "local_x": -0.4601,
+      "local_y": -0.26,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.0791,
+      "local_y": -0.2446,
+      "yaw_local_deg": 292.51,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "distractor",
+      "local_x": -0.3152,
+      "local_y": -0.3919,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0301,
+        0.0949,
+        1.9134
+      ],
+      "target": [
+        0.044,
+        0.1296,
+        0.78
+      ],
+      "fovy_deg": 54.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.3865,
+        -1.2284,
+        1.3417
+      ],
+      "target": [
+        0.044,
+        0.1296,
+        0.79
+      ],
+      "fovy_deg": 51.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1161,
+        -0.2102,
+        1.1258
+      ],
+      "target": [
+        0.044,
+        0.1296,
+        0.81
+      ],
+      "fovy_deg": 44.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.485,
+        -1.46,
+        1.9109
+      ],
+      "target": [
+        0.044,
+        0.1296,
+        0.684
+      ],
+      "fovy_deg": 67.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.044,
+        -0.9404,
+        1.2191
+      ],
+      "target": [
+        0.044,
+        0.1296,
+        0.8
+      ],
+      "fovy_deg": 54.65,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 40,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0439,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

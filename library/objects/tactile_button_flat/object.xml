@@ -1,0 +1,35 @@
+<mujoco model="object_tactile_button_flat">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_plastic_dark_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_dark_grey" texture="tex_plastic_dark_grey" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.11 0.115 0.125 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <material name="mat_emissive_green" rgba="0.1 0.95 0.25 1" metallic="0.0" emission="0.85" specular="0.05" shininess="0.0" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_plastic_light_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_light_grey" texture="tex_plastic_light_grey" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.74 0.75 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_label_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_label_white" texture="tex_label_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.93 0.93 0.91 1" metallic="0.0" roughness="0.6" />
+    <material name="mat_port_gold" rgba="0.82 0.65 0.22 1" specular="0.6" shininess="0.5" metallic="0.8" roughness="0.3" />
+  </asset>
+  <worldbody>
+    <body name="tactile_button_flat" pos="0 0 0">
+      <inertial pos="0 0 0.0059" mass="0.02" diaginertia="2.8987333e-06 2.8987333e-06 5.3333333e-06" />
+      <geom type="box" size="0.018 0.018 0.0035" pos="0 0 0.0035" material="mat_plastic_dark_grey" name="vis_tactile_button_flat_housing_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.02 0.02 0.001" pos="0 0 0.0012" material="mat_metal_steel" name="vis_tactile_button_flat_housing_flange_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0135 0.001" pos="0 0 0.0078" material="mat_metal_steel" name="vis_tactile_button_flat_bezel_ring_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0112 0.0007" pos="0 0 0.0084" material="mat_emissive_green" name="vis_tactile_button_flat_led_ring_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0092 0.0015" pos="0 0 0.0094" material="mat_plastic_black" name="vis_tactile_button_flat_button_cap_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0082 0.0006" pos="0 0 0.0112" material="mat_plastic_light_grey" name="vis_tactile_button_flat_button_top_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.009 0.003 0.0003" pos="0 -0.015 0.0072" material="mat_label_white" name="vis_tactile_button_flat_label_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0022 0.0006" pos="-0.013 -0.013 0.0008" material="mat_port_gold" name="vis_tactile_button_flat_solder_pad_0_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0022 0.0006" pos="0.013 -0.013 0.0008" material="mat_port_gold" name="vis_tactile_button_flat_solder_pad_1_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0022 0.0006" pos="-0.013 0.013 0.0008" material="mat_port_gold" name="vis_tactile_button_flat_solder_pad_2_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0022 0.0006" pos="0.013 0.013 0.0008" material="mat_port_gold" name="vis_tactile_button_flat_solder_pad_3_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.018 0.018 0.0035" pos="0 0 0.0035" material="mat_plastic_dark_grey" name="col_tactile_button_flat_0_housing" group="3" contype="1" conaffinity="1" friction="0.62 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.01" />
+      <geom type="cylinder" size="0.0092 0.0015" pos="0 0 0.0094" material="mat_plastic_black" name="col_tactile_button_flat_1_button_cap" group="3" contype="1" conaffinity="1" friction="0.62 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.01" />
+    </body>
+  </worldbody>
+</mujoco>

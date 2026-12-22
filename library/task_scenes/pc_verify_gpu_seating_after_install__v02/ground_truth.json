@@ -1,0 +1,506 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "pc_verify_gpu_seating_after_install__v02",
+  "task_id": "pc_verify_gpu_seating_after_install",
+  "variation_index": 1,
+  "seed": 63428,
+  "room_id": "room_pc_verify_gpu_seating_after_install__v02",
+  "objective": "Inspect an installed GPU in an open case to confirm full slot insertion, closed retention clip, secured bracket, and connected auxiliary power.",
+  "success_criteria": [
+    "Report states slot insertion depth and whether clip is closed",
+    "Bracket screw presence and GPU levelness are verified",
+    "GPU auxiliary power connection status is checked",
+    "Any unconnected cable or loose part in the workspace is flagged"
+  ],
+  "verification": "Use close-up side and rear views of the slot, bracket and power header and record each check as pass or fail with evidence.",
+  "skills": [
+    "inspection_diagnosis",
+    "reobservation_verification",
+    "object_identification",
+    "localization"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_server_build_bench",
+    "pose": {
+      "x": -0.0064,
+      "y": 0.0064,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.85,
+      "height": 0.78
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0064,
+        "y": -0.4986,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "gpu_card",
+      "label": "PCIe graphics card",
+      "role": "component",
+      "pose": {
+        "x": -0.3155,
+        "y": -0.3029,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.3091,
+        "y": -0.3093,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "gpu",
+        "pcie",
+        "large",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "motherboard_atx",
+      "label": "ATX motherboard",
+      "role": "component",
+      "pose": {
+        "x": 0.1625,
+        "y": -0.1704,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.1689,
+        "y": -0.1768,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "physical_properties_status": "estimated",
+      "color_family": "green",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "motherboard",
+        "electronics",
+        "flat",
+        "ports"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "pcie_power_cable",
+      "label": "PCIe 8-pin power cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.0457,
+        "y": -0.1609,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.0393,
+        "y": -0.1673,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.306,
+        0.027,
+        0.015
+      ],
+      "mass_kg_estimate": 0.065,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "computer_hardware",
+      "tags": [
+        "pcie",
+        "power",
+        "cable",
+        "connector"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "m2_ssd_stick",
+      "label": "M.2 NVMe SSD",
+      "role": "component",
+      "pose": {
+        "x": 0.436,
+        "y": -0.3043,
+        "z": 0.78,
+        "yaw_deg": 295.67
+      },
+      "table_local": {
+        "x": 0.4424,
+        "y": -0.3107,
+        "yaw_deg": 295.67
+      },
+      "dimensions_m": [
+        0.0888,
+        0.022,
+        0.0065
+      ],
+      "mass_kg_estimate": 0.008,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "ssd",
+        "m2",
+        "thin",
+        "small",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "snack_bar_wrapped",
+      "label": "Wrapped snack bar",
+      "role": "distractor",
+      "pose": {
+        "x": 0.4078,
+        "y": -0.1703,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.4142,
+        "y": -0.1767,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "package",
+        "small",
+        "flat",
+        "food"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2762,
+        "y": 0.1066,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.2698,
+        "y": 0.1002,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "computer_case_open",
+      "label": "Open PC case fixture",
+      "role": "fixture",
+      "pose": {
+        "x": 0.5099,
+        "y": 0.1452,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.5163,
+        "y": 0.1388,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "tags": [
+        "case",
+        "chassis",
+        "fixture",
+        "computer"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 22.0,
+        "fragile_force_n": 32.0,
+        "max_torque_nm": 1.2,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.013,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0305,
+        -0.0148,
+        1.9758
+      ],
+      "target": [
+        -0.0064,
+        0.0064,
+        0.8
+      ],
+      "fovy_deg": 50.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.529,
+        -0.1682,
+        1.3178
+      ],
+      "target": [
+        -0.0064,
+        0.0064,
+        0.81
+      ],
+      "fovy_deg": 57.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.7341,
+        1.0076,
+        1.2604
+      ],
+      "target": [
+        -0.0064,
+        0.0064,
+        0.83
+      ],
+      "fovy_deg": 49.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.295,
+        -1.31,
+        1.9927
+      ],
+      "target": [
+        -0.0064,
+        0.0064,
+        0.702
+      ],
+      "fovy_deg": 71.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0064,
+        -1.0386,
+        1.1923
+      ],
+      "target": [
+        -0.0064,
+        0.0064,
+        0.82
+      ],
+      "fovy_deg": 56.64,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

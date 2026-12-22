@@ -1,0 +1,315 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "power_insert_us_plug_crowded_strip__v03",
+  "task_id": "power_insert_us_plug_crowded_strip",
+  "variation_index": 2,
+  "seed": 63808,
+  "room_id": "room_power_insert_us_plug_crowded_strip__v03",
+  "objective": "Approach above the strip to clear the raised switch row, then lower and seat the US plug into the marked outlet.",
+  "success_criteria": [
+    "Plug seated in marked outlet.",
+    "Gripper does not press adjacent switches or overload outlet."
+  ],
+  "verification": "Inspect fresh frame + telemetry show target outlet seated and switches unchanged.",
+  "skills": [
+    "connector_insertion",
+    "electrical_manipulation",
+    "collision_avoidance",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": 0.1671,
+      "y": -0.1274,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.1671,
+        "y": -0.5824,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "power_plug_us",
+      "label": "US/NEMA power plug",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.0021,
+        "y": -0.252,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.1692,
+        "y": -0.1246,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "plug",
+        "connector",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "ball_plastic_red",
+      "label": "Red plastic ball",
+      "role": "distractor",
+      "pose": {
+        "x": 0.1751,
+        "y": -0.3637,
+        "z": 0.9,
+        "yaw_deg": 304.82
+      },
+      "table_local": {
+        "x": 0.008,
+        "y": -0.2363,
+        "yaw_deg": 304.82
+      },
+      "dimensions_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "ball",
+        "sphere",
+        "sorting",
+        "red"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "power_strip_4outlet",
+      "label": "4-outlet power strip with switches",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2628,
+        "y": 0.0126,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.4299,
+        "y": 0.14,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.3713,
+        0.0652,
+        0.0485
+      ],
+      "tags": [
+        "small",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0722,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.129,
+        -0.1401,
+        1.9549
+      ],
+      "target": [
+        0.1671,
+        -0.1274,
+        0.92
+      ],
+      "fovy_deg": 51.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2165,
+        1.2071,
+        1.5643
+      ],
+      "target": [
+        0.1671,
+        -0.1274,
+        0.93
+      ],
+      "fovy_deg": 58.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9212,
+        -0.1471,
+        1.3942
+      ],
+      "target": [
+        0.1671,
+        -0.1274,
+        0.95
+      ],
+      "fovy_deg": 49.7,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.295,
+        -1.065,
+        1.8349
+      ],
+      "target": [
+        0.1671,
+        -0.1274,
+        0.75
+      ],
+      "fovy_deg": 65.19,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1671,
+        -1.1224,
+        1.2857
+      ],
+      "target": [
+        0.1671,
+        -0.1274,
+        0.94
+      ],
+      "fovy_deg": 56.19,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

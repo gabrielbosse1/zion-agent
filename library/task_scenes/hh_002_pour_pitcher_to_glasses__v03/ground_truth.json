@@ -1,0 +1,405 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "hh_002_pour_pitcher_to_glasses__v03",
+  "task_id": "hh_002_pour_pitcher_to_glasses",
+  "variation_index": 2,
+  "seed": 53655,
+  "room_id": "room_hh_002_pour_pitcher_to_glasses__v03",
+  "objective": "Lift the measuring cup pitcher by its handle and pour its contents into the glass tumbler, then top up the ceramic mug.",
+  "success_criteria": [
+    "Pitcher is held and tipped toward the glass tumbler first",
+    "Both vessels end upright with their openings facing up",
+    "Pitcher is set down upright on the tray after pouring"
+  ],
+  "verification": "Check via RGB-D that both vessels are upright and the pitcher is resting on the tray with its spout level.",
+  "skills": [
+    "pouring_scooping",
+    "grasping",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_household_dining_table",
+    "pose": {
+      "x": -0.165,
+      "y": -0.0973,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.2,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.165,
+        "y": -0.5773,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "measuring_cup_pitcher",
+      "label": "Measuring cup / pitcher",
+      "role": "target",
+      "pose": {
+        "x": -0.3958,
+        "y": -0.2812,
+        "z": 0.75,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.2308,
+        "y": -0.1839,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.153,
+        0.1,
+        0.131
+      ],
+      "mass_kg_estimate": 0.24,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "pitcher",
+        "cup",
+        "container",
+        "handle",
+        "pour"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "glass_tumbler",
+      "label": "Glass tumbler",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.2732,
+        "y": -0.4299,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.4382,
+        "y": -0.3326,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.068,
+        0.068,
+        0.1
+      ],
+      "mass_kg_estimate": 0.18,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "glass",
+        "cup",
+        "container",
+        "round"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "mug_handle_white",
+      "label": "White ceramic mug",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.0174,
+        "y": -0.4051,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.1476,
+        "y": -0.3078,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.119,
+        0.08,
+        0.09
+      ],
+      "mass_kg_estimate": 0.3,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "mug",
+        "cup",
+        "handle",
+        "ceramic"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "tray_organizer",
+      "label": "Open tray organizer",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.1103,
+        "y": -0.183,
+        "z": 0.75,
+        "yaw_deg": 213.13
+      },
+      "table_local": {
+        "x": 0.0547,
+        "y": -0.0857,
+        "yaw_deg": 213.13
+      },
+      "dimensions_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "tray",
+        "container",
+        "sorting",
+        "fixture"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "snack_bar_wrapped",
+      "label": "Wrapped snack bar",
+      "role": "distractor",
+      "pose": {
+        "x": -0.4107,
+        "y": -0.1236,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.2457,
+        "y": -0.0263,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "package",
+        "small",
+        "flat",
+        "food"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0164,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.174,
+        -0.0619,
+        1.8387
+      ],
+      "target": [
+        -0.165,
+        -0.0973,
+        0.77
+      ],
+      "fovy_deg": 55.07,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.92,
+        -1.2414,
+        1.3465
+      ],
+      "target": [
+        -0.165,
+        -0.0973,
+        0.78
+      ],
+      "fovy_deg": 52.18,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8147,
+        0.1376,
+        1.2815
+      ],
+      "target": [
+        -0.165,
+        -0.0973,
+        0.8
+      ],
+      "fovy_deg": 49.71,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.165,
+        -1.1173,
+        1.1955
+      ],
+      "target": [
+        -0.165,
+        -0.0973,
+        0.79
+      ],
+      "fovy_deg": 57.23,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

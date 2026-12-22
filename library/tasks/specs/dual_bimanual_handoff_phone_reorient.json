@@ -1,0 +1,65 @@
+{
+  "task_id": "dual_bimanual_handoff_phone_reorient",
+  "title": "Dual-arm: hand off and reorient flat phone",
+  "domain": "household",
+  "objective": "Left robot picks the flat phone from the mat edge, hands it to the right robot, which rolls/reorients it and places it screen-up at target.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "smartphone_flat",
+    "electronics_bench_mat"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "Phone flat on ESD mat; both arms ready.",
+  "success_criteria": [
+    "Phone transferred between arms without drop.",
+    "Phone placed at target orientation without screen damage."
+  ],
+  "variations": [
+    "Phone start yaw varied.",
+    "Target pose varied."
+  ],
+  "perception_prompts": [
+    "flat smartphone",
+    "ESD mat",
+    "dual-arm handoff"
+  ],
+  "verification": "Fresh observation + telemetry verify final pose and no fragile limit exceeded.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "multi_step_planning",
+    "collision_avoidance",
+    "reobservation_verification"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 16,
+  "safety_notes": "Simulated fragile phone; keep grip force below fragility limit.",
+  "tags": [
+    "dual",
+    "handoff",
+    "phone",
+    "orientation"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "grasp and hand off the flat phone",
+    "right": "receive, reorient, and place phone"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "smartphone_flat"
+    ],
+    "right": [
+      "smartphone_flat"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50222,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

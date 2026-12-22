@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_isolate_circuit_at_breaker_for_outlet_test",
+  "title": "Isolate an outlet circuit at the breaker and verify it is dead",
+  "domain": "electrical",
+  "objective": "Switch off the breaker feeding a duplex outlet, verify with a multimeter that the outlet is de-energized, then restore the breaker and confirm power returns.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "wall_outlet_duplex",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "A duplex outlet on the bench is fed from the panel circuit labeled BENCH. The 20 A breaker is ON, the outlet is live in simulation, and the meter is set to AC voltage.",
+  "success_criteria": [
+    "The BENCH breaker is OFF and the panel is not left unattended during the dead test.",
+    "The meter reads de-energized at the outlet before any probing inside the outlet body.",
+    "The breaker is restored ON and the meter reads live again at the duplex outlet."
+  ],
+  "variations": [
+    "Breaker is in slot 2, 4 or 6",
+    "Outlet is left or right of panel",
+    "Meter is autoranging or manual range",
+    "Outlet has one socket tested or both"
+  ],
+  "perception_prompts": [
+    "BENCH breaker label",
+    "20 A circuit breaker handle",
+    "duplex outlet slots",
+    "multimeter AC voltage display"
+  ],
+  "verification": "Record breaker handle position and meter reading at each stage: live before isolation, dead after OFF, live after ON; confirm probes are removed and no other breaker changed.",
+  "skills": [
+    "multi_step_planning",
+    "inspection_diagnosis",
+    "electrical_manipulation",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "This is a virtual isolation exercise; on real hardware use proper lockout/tagout and treat the outlet as live until proven dead with a verified meter.",
+  "tags": [
+    "lockout",
+    "breaker-panel",
+    "voltage-test"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51406,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

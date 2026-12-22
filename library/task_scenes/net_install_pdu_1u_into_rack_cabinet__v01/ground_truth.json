@@ -1,0 +1,358 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_install_pdu_1u_into_rack_cabinet__v01",
+  "task_id": "net_install_pdu_1u_into_rack_cabinet",
+  "variation_index": 0,
+  "seed": 59570,
+  "room_id": "room_net_install_pdu_1u_into_rack_cabinet__v01",
+  "objective": "Mount the 8-outlet rack PDU in a free U position of the rack cabinet and secure its ears with screws, leaving all outlets accessible.",
+  "success_criteria": [
+    "The PDU is mounted level in the target bay and its 8 outlets face the front.",
+    "Both mounting ears are secured with screws and the unit does not rock.",
+    "The PDU power cord hangs free and is not trapped behind the rails."
+  ],
+  "verification": "Inspect the PDU is level and fastened and that its cord exits cleanly without being pinched by the rails.",
+  "skills": [
+    "mechanical_assembly",
+    "precision_positioning",
+    "cable_routing",
+    "tool_manipulation"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_server_build_bench",
+    "pose": {
+      "x": -0.1384,
+      "y": -0.0086,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.85,
+      "height": 0.78
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1384,
+        "y": -0.5136,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "screw_m4",
+      "label": "M4 machine screw",
+      "role": "component",
+      "pose": {
+        "x": -0.5265,
+        "y": -0.3989,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.3881,
+        "y": -0.3903,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "screwdriver_phillips",
+      "label": "Phillips screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": -0.5131,
+        "y": -0.1021,
+        "z": 0.78,
+        "yaw_deg": 267.08
+      },
+      "table_local": {
+        "x": -0.3747,
+        "y": -0.0935,
+        "yaw_deg": 267.08
+      },
+      "dimensions_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "tool",
+        "thin",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "pdu_1u_8outlet",
+      "label": "Rack PDU 8-outlet",
+      "role": "fixture",
+      "pose": {
+        "x": -0.023,
+        "y": 0.0348,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.1154,
+        "y": 0.0434,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "tags": [
+        "rack",
+        "pdu",
+        "large",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "server_rack_cabinet",
+      "label": "Open server rack cabinet",
+      "role": "fixture",
+      "pose": {
+        "x": 0.3814,
+        "y": 0.0737,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.5198,
+        "y": 0.0823,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "tags": [
+        "rack",
+        "cabinet",
+        "furniture",
+        "fixture"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0918,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.106,
+        0.0068,
+        1.9386
+      ],
+      "target": [
+        -0.1384,
+        -0.0086,
+        0.8
+      ],
+      "fovy_deg": 57.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6547,
+        1.3176,
+        1.3956
+      ],
+      "target": [
+        -0.1384,
+        -0.0086,
+        0.81
+      ],
+      "fovy_deg": 55.79,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7444,
+        1.0793,
+        1.3015
+      ],
+      "target": [
+        -0.1384,
+        -0.0086,
+        0.83
+      ],
+      "fovy_deg": 46.93,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.855,
+        1.08,
+        1.9975
+      ],
+      "target": [
+        -0.1384,
+        -0.0086,
+        0.702
+      ],
+      "fovy_deg": 64.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1384,
+        -1.0536,
+        1.1718
+      ],
+      "target": [
+        -0.1384,
+        -0.0086,
+        0.82
+      ],
+      "fovy_deg": 55.53,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

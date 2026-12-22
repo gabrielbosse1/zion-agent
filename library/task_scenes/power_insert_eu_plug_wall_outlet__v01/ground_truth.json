@@ -1,0 +1,263 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "power_insert_eu_plug_wall_outlet__v01",
+  "task_id": "power_insert_eu_plug_wall_outlet",
+  "variation_index": 0,
+  "seed": 63551,
+  "room_id": "room_power_insert_eu_plug_wall_outlet__v01",
+  "objective": "Grip the round EU plug by its body and insert both round pins into the outlet with axial alignment.",
+  "success_criteria": [
+    "Both round pins enter sockets; plug seated against faceplate.",
+    "Lateral force stays below delicate connector limit."
+  ],
+  "verification": "Fresh RGB-D/contact check confirms no gap and no overload event.",
+  "skills": [
+    "connector_insertion",
+    "electrical_manipulation",
+    "precision_positioning",
+    "grasping"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_electrical_bench",
+    "pose": {
+      "x": 0.0674,
+      "y": 0.0561,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.4,
+      "width": 0.72,
+      "height": 0.78
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.0674,
+        "y": -0.3839,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.44
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "power_plug_eu",
+      "label": "EU Schuko power plug",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3364,
+        "y": -0.1235,
+        "z": 0.78,
+        "yaw_deg": 211.9
+      },
+      "table_local": {
+        "x": 0.269,
+        "y": -0.1796,
+        "yaw_deg": 211.9
+      },
+      "dimensions_m": [
+        0.04,
+        0.1445,
+        0.036
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "plug",
+        "connector",
+        "eu"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "wall_outlet_quad",
+      "label": "Quad wall outlet plate",
+      "role": "fixture",
+      "pose": {
+        "x": -0.1104,
+        "y": 0.1954,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.1778,
+        "y": 0.1393,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.17,
+        0.0193,
+        0.118
+      ],
+      "tags": [
+        "outlet",
+        "wall",
+        "ac",
+        "connector"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.382,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0372,
+        0.0832,
+        1.8968
+      ],
+      "target": [
+        0.0674,
+        0.0561,
+        0.8
+      ],
+      "fovy_deg": 53.42,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.3533,
+        -1.2388,
+        1.4543
+      ],
+      "target": [
+        0.0674,
+        0.0561,
+        0.81
+      ],
+      "fovy_deg": 52.51,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8278,
+        -0.7884,
+        1.1497
+      ],
+      "target": [
+        0.0674,
+        0.0561,
+        0.83
+      ],
+      "fovy_deg": 48.06,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.92,
+        -1.385,
+        1.9152
+      ],
+      "target": [
+        0.0674,
+        0.0561,
+        0.702
+      ],
+      "fovy_deg": 69.19,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0674,
+        -0.9239,
+        1.2179
+      ],
+      "target": [
+        0.0674,
+        0.0561,
+        0.82
+      ],
+      "fovy_deg": 59.36,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": []
+}

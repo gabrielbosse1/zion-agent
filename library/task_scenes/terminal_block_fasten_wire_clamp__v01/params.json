@@ -1,0 +1,272 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "terminal_block_fasten_wire_clamp__v01",
+  "task_id": "terminal_block_fasten_wire_clamp",
+  "variation_index": 0,
+  "variation_seed": 63921,
+  "task": {
+    "task_id": "terminal_block_fasten_wire_clamp",
+    "title": "Fasten wire clamp on terminal block",
+    "domain": "electrical",
+    "objective": "Use the precision screwdriver to tighten a terminal block clamp screw until firm, stopping before over-torque or thread damage.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "tool_manipulation",
+      "precision_positioning",
+      "electrical_manipulation",
+      "failure_recovery"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "12-way terminal block fixture; precision screwdriver on bench.",
+    "success_criteria": [
+      "Screw turned and clamp tightened.",
+      "No over-torque or driver slip event."
+    ],
+    "verification": "Fresh observation and torque telemetry verify engagement and no damage.",
+    "perception_prompts": [
+      "terminal block",
+      "terminal screw",
+      "precision screwdriver"
+    ],
+    "variations": [
+      "Terminal index varied.",
+      "Driver initial pose varied."
+    ],
+    "safety_notes": "Simulated low-voltage electrical components only."
+  },
+  "seed": 63921,
+  "base_seed": 63505,
+  "label": "Fasten wire clamp on terminal block (variation 1)",
+  "focus": "Use the precision screwdriver to tighten a terminal block clamp screw until firm, stopping before over-torque or thread damage. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_terminal_block_fasten_wire_clamp__v01",
+    "style": "small_office",
+    "seed": 64022,
+    "dimensions_m": {
+      "width": 2.75,
+      "depth": 3.31,
+      "height": 2.76
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.478,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.056,
+      "width_m": 1.32,
+      "height_m": 1.14,
+      "sill_m": 0.85
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1,
+      0.1261,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": -0.1,
+    "y": 0.1261,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        -0.1,
+        -0.3139,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "precision_screwdriver",
+      "role": "tool",
+      "local_x": -0.1218,
+      "local_y": -0.0581,
+      "yaw_local_deg": 54.28,
+      "dims_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "terminal_block_12way",
+      "role": "fixture",
+      "local_x": -0.1598,
+      "local_y": 0.1271,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.12,
+        0.032,
+        0.028
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1064,
+        0.1597,
+        1.8774
+      ],
+      "target": [
+        -0.1,
+        0.1261,
+        0.8
+      ],
+      "fovy_deg": 53.85,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.7262,
+        -1.0676,
+        1.3609
+      ],
+      "target": [
+        -0.1,
+        0.1261,
+        0.81
+      ],
+      "fovy_deg": 52.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8184,
+        -0.3557,
+        1.2466
+      ],
+      "target": [
+        -0.1,
+        0.1261,
+        0.83
+      ],
+      "fovy_deg": 47.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        0.955,
+        1.235,
+        1.9782
+      ],
+      "target": [
+        -0.1,
+        0.1261,
+        0.702
+      ],
+      "fovy_deg": 71.46,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1,
+        -0.8539,
+        1.1555
+      ],
+      "target": [
+        -0.1,
+        0.1261,
+        0.82
+      ],
+      "fovy_deg": 56.44,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 2,
+    "placed": 2,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.057,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

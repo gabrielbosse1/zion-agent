@@ -1,0 +1,316 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "rj45_latch_plug_into_patch_panel__v02",
+  "task_id": "rj45_latch_plug_into_patch_panel",
+  "variation_index": 1,
+  "variation_seed": 63870,
+  "task": {
+    "task_id": "rj45_latch_plug_into_patch_panel",
+    "title": "Insert RJ45 plug into patch panel and verify latch",
+    "domain": "networking",
+    "objective": "Pick the RJ45 plug, orient the latch clip, insert into the specified patch-panel port until latched, and release gently.",
+    "environment_template": "network_bench",
+    "skills": [
+      "connector_insertion",
+      "cable_routing",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Patch panel fixed on bench; Ethernet cable loose.",
+    "success_criteria": [
+      "Plug fully seated with latch engaged.",
+      "Cable retained after gripper release; no connector damage."
+    ],
+    "verification": "Fresh observation after release shows plug still seated; force telemetry healthy.",
+    "perception_prompts": [
+      "RJ45 Ethernet plug",
+      "patch panel port",
+      "blue Ethernet cable"
+    ],
+    "variations": [
+      "Target port index varied.",
+      "Cable approach angle varied."
+    ],
+    "safety_notes": "Low-voltage simulated networking hardware only."
+  },
+  "seed": 63870,
+  "base_seed": 63357,
+  "label": "Insert RJ45 plug into patch panel and verify latch (variation 2)",
+  "focus": "Pick the RJ45 plug, orient the latch clip, insert into the specified patch-panel port until latched, and release gently. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_rj45_latch_plug_into_patch_panel__v02",
+    "style": "wide_open_room",
+    "seed": 63971,
+    "dimensions_m": {
+      "width": 5.4,
+      "depth": 3.95,
+      "height": 3.09
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": -0.929,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -1.582,
+      "width_m": 1.17,
+      "height_m": 1.01,
+      "sill_m": 0.87
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1362,
+      0.1298,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": 0.1362,
+    "y": 0.1298,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1362,
+        -0.3252,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.1763,
+      "local_y": -0.091,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "coin_stack",
+      "role": "distractor",
+      "local_x": 0.102,
+      "local_y": 0.0922,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "distractor",
+      "local_x": -0.3598,
+      "local_y": -0.2824,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": -0.2929,
+      "local_y": 0.1594,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1464,
+        0.1501,
+        1.8316
+      ],
+      "target": [
+        0.1362,
+        0.1298,
+        0.78
+      ],
+      "fovy_deg": 57.18,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.1263,
+        -1.2587,
+        1.3549
+      ],
+      "target": [
+        0.1362,
+        0.1298,
+        0.79
+      ],
+      "fovy_deg": 58.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9172,
+        -0.1444,
+        1.134
+      ],
+      "target": [
+        0.1362,
+        0.1298,
+        0.81
+      ],
+      "fovy_deg": 45.27,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.28,
+        1.555,
+        1.9132
+      ],
+      "target": [
+        0.1362,
+        0.1298,
+        0.684
+      ],
+      "fovy_deg": 71.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1362,
+        -0.8652,
+        1.2095
+      ],
+      "target": [
+        0.1362,
+        0.1298,
+        0.8
+      ],
+      "fovy_deg": 60.84,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 4,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.1319,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

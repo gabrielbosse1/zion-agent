@@ -1,0 +1,51 @@
+<mujoco model="object_multimeter_handheld">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_plastic_yellow" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_yellow" texture="tex_plastic_yellow" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.9 0.72 0.08 1" metallic="0.0" roughness="0.5" />
+    <material name="mat_glass_dark" rgba="0.015 0.02 0.03 1" reflectance="0.35" metallic="0.0" roughness="0.12" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_plastic_dark_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_dark_grey" texture="tex_plastic_dark_grey" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.11 0.115 0.125 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_plastic_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_grey" texture="tex_plastic_grey" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.42 0.44 0.46 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_plastic_blue" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_blue" texture="tex_plastic_blue" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.06 0.24 0.68 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_label_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_label_white" texture="tex_label_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.93 0.93 0.91 1" metallic="0.0" roughness="0.6" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_plastic_red" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_red" texture="tex_plastic_red" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.07 0.07 1" metallic="0.0" roughness="0.5" />
+  </asset>
+  <worldbody>
+    <body name="multimeter_handheld" pos="0 0 0">
+      <inertial pos="0 0 0.0795" mass="0.28" diaginertia="0.00062722333 0.00076246333 0.00020990667" />
+      <geom type="box" size="0.04 0.018 0.075" pos="0 0 0.075" material="mat_plastic_yellow" name="vis_multimeter_handheld_body_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0275 0.002 0.016" pos="0 -0.018 0.118" material="mat_glass_dark" name="vis_multimeter_handheld_screen_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.018 0.005" pos="0 0 0.08" material="mat_plastic_black" name="vis_multimeter_handheld_dial_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.043 0.02 0.009" pos="0 0 0.15" material="mat_plastic_black" name="vis_multimeter_handheld_bumper_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.032 0.0025 0.021" pos="0 -0.0185 0.116" material="mat_plastic_dark_grey" name="vis_multimeter_handheld_screen_bezel_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.027 0.001 0.016" pos="0 -0.0212 0.116" material="mat_glass_dark" name="vis_multimeter_handheld_screen_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.009 0.002 0.05" pos="-0.042 0 0.07" material="mat_plastic_dark_grey" name="vis_multimeter_handheld_grip_pad_l_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.009 0.002 0.05" pos="0.042 0 0.07" material="mat_plastic_dark_grey" name="vis_multimeter_handheld_grip_pad_r_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.002 0.004" pos="-0.025 -0.02 0.062" material="mat_plastic_grey" name="vis_multimeter_handheld_range_button_0_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.002 0.004" pos="0 -0.02 0.062" material="mat_plastic_blue" name="vis_multimeter_handheld_range_button_1_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.002 0.004" pos="0.025 -0.02 0.062" material="mat_plastic_grey" name="vis_multimeter_handheld_range_button_2_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="0.02 0 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_0_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="0.0141421 0.0141421 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_1_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="1.22465e-18 0.02 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_2_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="-0.0141421 0.0141421 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_3_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="-0.02 2.44929e-18 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_4_15" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="-0.0141421 -0.0141421 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_5_16" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="-3.67394e-18 -0.02 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_6_17" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.001 0.004" pos="0.0141421 -0.0141421 0.091" material="mat_label_white" name="vis_multimeter_handheld_dial_tick_7_18" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.002" pos="-0.018 0 0.008" material="mat_port_dark" name="vis_multimeter_handheld_jack_0_19" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.002" pos="0.018 0 0.008" material="mat_plastic_red" name="vis_multimeter_handheld_jack_1_20" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.002" pos="0.054 0 0.008" material="mat_port_dark" name="vis_multimeter_handheld_jack_2_21" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.02 0.003 0.035" pos="0 0.019 0.07" material="mat_plastic_yellow" name="vis_multimeter_handheld_battery_door_22" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.04 0.018 0.075" pos="0 0 0.075" material="mat_plastic_yellow" name="col_multimeter_handheld_0_body" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.14" />
+      <geom type="cylinder" size="0.018 0.005" pos="0 0 0.08" material="mat_plastic_black" name="col_multimeter_handheld_1_dial" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.14" />
+    </body>
+  </worldbody>
+</mujoco>

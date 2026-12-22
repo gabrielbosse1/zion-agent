@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_reset_tripped_breaker",
+  "title": "Identify and reset a tripped breaker",
+  "domain": "electrical",
+  "objective": "Inspect a panel with one breaker in the tripped mid-position, identify it by handle position, move it firmly to OFF, then back to ON, and confirm no other breaker changed.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "circuit_breaker_double",
+    "multimeter_handheld"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "A 20 A single breaker in slot 5 has its handle partway between ON and OFF, indicating a trip. A double breaker in slots 1-2 is ON. Panel power is isolated for training.",
+  "success_criteria": [
+    "The tripped single breaker is correctly identified from its mid-position handle.",
+    "The handle is first reset fully OFF and then moved fully ON.",
+    "The double breaker remains ON and the tripped breaker is not left between detents."
+  ],
+  "variations": [
+    "Tripped breaker is in slot 3, 5 or 8",
+    "Double breaker is left or right of it",
+    "Panel labels are present or absent",
+    "Handle is red or black"
+  ],
+  "perception_prompts": [
+    "tripped circuit breaker mid-position handle",
+    "20 A single-pole breaker",
+    "double breaker ON handle",
+    "breaker panel ON and OFF markings"
+  ],
+  "verification": "Re-observe the handle positions before and after reset, confirm the target is fully ON at the stop and the double breaker is unchanged; in simulation confirm downstream circuit becomes available.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "opening_closing",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 6,
+  "safety_notes": "Find and correct the overload or fault before resetting; never hold a breaker closed. Isolate and lock out the panel before removing covers.",
+  "tags": [
+    "circuit-breaker",
+    "trip-reset",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52035,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

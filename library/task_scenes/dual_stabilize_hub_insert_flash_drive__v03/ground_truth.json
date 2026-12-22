@@ -1,0 +1,374 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "dual_stabilize_hub_insert_flash_drive__v03",
+  "task_id": "dual_stabilize_hub_insert_flash_drive",
+  "variation_index": 2,
+  "seed": 51119,
+  "room_id": "room_dual_stabilize_hub_insert_flash_drive__v03",
+  "objective": "Left arm stabilizes the tight-spacing hub; right arm aligns and seats the USB flash drive in the selected port.",
+  "success_criteria": [
+    "Flash drive seated with hub held steady.",
+    "Inter-robot clearance maintained; peak force below limit."
+  ],
+  "verification": "Fresh observations verify seating and telemetry shows no damage.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": -0.0932,
+      "y": -0.0046,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.3332,
+        "y": -0.4596,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": -0.24,
+        "y": -0.455
+      }
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.1468,
+        "y": -0.4596,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.24,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": {
+    "left": "hold the USB hub",
+    "right": "insert USB flash drive"
+  },
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "usb_hub_tight_4port",
+      "label": "Compact 4-port USB hub (tight port spacing)",
+      "role": "component",
+      "pose": {
+        "x": -0.0132,
+        "y": -0.2046,
+        "z": 0.76,
+        "yaw_deg": 60.0
+      },
+      "table_local": {
+        "x": 0.08,
+        "y": -0.2,
+        "yaw_deg": 60.0
+      },
+      "dimensions_m": [
+        0.0974,
+        0.0385,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "electronics",
+      "tags": [
+        "usb",
+        "hub",
+        "ports",
+        "small",
+        "electronics",
+        "tight"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "left",
+      "assigned_arm": "left",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "usb_flash_drive",
+      "label": "USB flash drive",
+      "role": "component",
+      "pose": {
+        "x": 0.0443,
+        "y": -0.2939,
+        "z": 0.76,
+        "yaw_deg": 330.0
+      },
+      "table_local": {
+        "x": 0.1375,
+        "y": -0.2893,
+        "yaw_deg": -30.0
+      },
+      "dimensions_m": [
+        0.0765,
+        0.0165,
+        0.0112
+      ],
+      "mass_kg_estimate": 0.01,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "electronics",
+      "domain": "electronics",
+      "tags": [
+        "usb",
+        "storage",
+        "small",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.3432,
+        "y": 0.1154,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.25,
+        "y": 0.12,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "left",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.0112,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0536,
+        -0.0059,
+        1.9218
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.78
+      ],
+      "fovy_deg": 54.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.3166,
+        -0.8881,
+        1.4574
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.79
+      ],
+      "fovy_deg": 59.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.2939,
+        -1.022,
+        1.253
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.81
+      ],
+      "fovy_deg": 49.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.35,
+        1.09,
+        1.9414
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.684
+      ],
+      "fovy_deg": 66.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0932,
+        -0.9996,
+        1.1438
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.8
+      ],
+      "fovy_deg": 61.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.3236,
+        -0.3996,
+        1.2
+      ],
+      "target": [
+        -0.2252,
+        -0.0246,
+        0.79
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.1372,
+        -0.3996,
+        1.2
+      ],
+      "target": [
+        0.0388,
+        -0.0246,
+        0.79
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

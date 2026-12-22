@@ -1,0 +1,55 @@
+{
+  "task_id": "elec_flip_single_breaker_off_on",
+  "title": "Switch a single-pole breaker off and back on",
+  "domain": "electrical",
+  "objective": "Locate the 20 A single-pole breaker in an eight-way panel, move its handle fully OFF, pause, then move it fully ON without disturbing the adjacent double breaker.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "circuit_breaker_double"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "An 8-way panel has one 20 A single breaker in slot 3 and a double breaker in slots 5-6. Both handles are ON and the panel dead-front is removed for training access.",
+  "success_criteria": [
+    "The single breaker handle reaches the full OFF stop and then the full ON stop.",
+    "The double breaker handle and adjacent slot are undisturbed.",
+    "The panel is treated as de-energized and the handle is not left between detents."
+  ],
+  "variations": [
+    "Target breaker is in slot 2, 3 or 4",
+    "Double breaker is left or right of target",
+    "Panel is mounted vertically or tilted 20 degrees",
+    "Handle is black or white"
+  ],
+  "perception_prompts": [
+    "20 A single-pole circuit breaker",
+    "circuit breaker handle ON position",
+    "double breaker in panel",
+    "eight-way breaker panel"
+  ],
+  "verification": "Inspect handle position against ON/OFF markings after each move, verify full travel to both stops and confirm the neighboring double breaker stayed ON.",
+  "skills": [
+    "object_identification",
+    "opening_closing",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "De-energize and follow lockout/tagout before removing a panel cover. Never operate a breaker with a wet hand or force a handle that will not move.",
+  "tags": [
+    "circuit-breaker",
+    "panel",
+    "switching"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51110,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

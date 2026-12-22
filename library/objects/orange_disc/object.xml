@@ -1,0 +1,15 @@
+<mujoco model="object_orange_disc">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <material name="mat_print_orange" rgba="0.95 0.36 0.05 1" />
+    <mesh name="orange_disc__body" file="objects/orange_disc/body.obj" />
+    <mesh name="orange_disc__collision_hull" file="objects/orange_disc/collision_hull.obj" />
+  </asset>
+  <worldbody>
+    <body name="orange_disc" pos="0 0 0">
+      <inertial pos="0 0 0.009" mass="0.04" diaginertia="3.4166832e-05 3.9504649e-05 4.4826667e-05" />
+      <geom name="vis_orange_disc_body" type="mesh" mesh="orange_disc__body" material="mat_print_orange" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="col_orange_disc_hull" group="3" contype="1" conaffinity="1" friction="0.6 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="mesh" mesh="orange_disc__collision_hull" mass="0.04" />
+    </body>
+  </worldbody>
+</mujoco>

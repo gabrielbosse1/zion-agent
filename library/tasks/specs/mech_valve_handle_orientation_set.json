@@ -1,0 +1,54 @@
+{
+  "task_id": "mech_valve_handle_orientation_set",
+  "title": "Set valve lever to specified orientation",
+  "domain": "mechanical",
+  "objective": "Rotate the ball valve lever to a requested orientation (open, closed, or 45 degrees) and verify visually.",
+  "environment_template": "workshop_bench",
+  "required_assets": [
+    "valve_ball_handle",
+    "marker_pen",
+    "fiducial_marker",
+    "bracket_l_steel"
+  ],
+  "fixtures": [],
+  "initial_state": "Valve is mounted on a bracket on the bench; a fiducial marker defines the frame; lever starts at a random angle.",
+  "success_criteria": [
+    "Lever reaches the requested angle within 10 degrees.",
+    "Valve stays fixed in its bracket during manipulation.",
+    "Final orientation is confirmed by reobservation against the marker."
+  ],
+  "variations": [
+    "Target open, closed, or half-open",
+    "Starting angle random",
+    "Fiducial marker placed left or right",
+    "Bracket orientation"
+  ],
+  "perception_prompts": [
+    "Where is the valve lever relative to the fiducial marker?",
+    "What angle is the lever currently at?",
+    "Locate the valve mounting bracket."
+  ],
+  "verification": "Reobserve lever angle relative to the fiducial marker and compare with target.",
+  "skills": [
+    "localization",
+    "tool_manipulation",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Avoid using the fragile valve stem as a lever point; rotate only the handle.",
+  "tags": [
+    "valve",
+    "orientation",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "mechanical_tools.json",
+  "base_seed": 57881,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

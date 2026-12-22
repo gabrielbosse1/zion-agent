@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_screw_size_selection_sort__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Identify each screw size in the tray.",
+      "Which threaded holes are present on the jig?",
+      "Locate the correct driver for each fastener."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.99,
+      "intrinsics": {
+        "fx": 503.2835,
+        "fy": 503.2835,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0454,
+        0.0366,
+        1.9467
+      ],
+      "target": [
+        -0.0477,
+        0.0556,
+        0.82
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 59.99,
+      "intrinsics": {
+        "fx": 415.776,
+        "fy": 415.776,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.9935,
+        -1.0512,
+        1.4687
+      ],
+      "target": [
+        -0.0477,
+        0.0556,
+        0.83
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.4,
+      "intrinsics": {
+        "fx": 510.026,
+        "fy": 510.026,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.3378,
+        -1.0341,
+        1.2052
+      ],
+      "target": [
+        -0.0477,
+        0.0556,
+        0.85
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 65.56,
+      "intrinsics": {
+        "fx": 372.6927,
+        "fy": 372.6927,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        2.475,
+        -1.395,
+        1.8468
+      ],
+      "target": [
+        -0.0477,
+        0.0556,
+        0.72
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 58.87,
+      "intrinsics": {
+        "fx": 425.3237,
+        "fy": 425.3237,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0477,
+        -0.9894,
+        1.2408
+      ],
+      "target": [
+        -0.0477,
+        0.0556,
+        0.84
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_screw_size_selection_sort__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

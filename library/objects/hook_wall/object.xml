@@ -1,0 +1,20 @@
+<mujoco model="object_hook_wall">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_plastic_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_white" texture="tex_plastic_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.88 0.88 0.86 1" metallic="0.0" roughness="0.45" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+  </asset>
+  <worldbody>
+    <body name="hook_wall" pos="0 0 0">
+      <inertial pos="0 0 0.02" mass="0.02" diaginertia="4.9483333e-06 5.3333333e-06 4.9483333e-06" />
+      <geom type="box" size="0.02 0.003 0.02" pos="0 -0.0155 0.02" material="mat_plastic_white" name="vis_hook_wall_plate_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006 0.015 0.006" pos="0 0.0025 0.01" material="mat_metal_steel" name="vis_hook_wall_hook_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006 0.004 0.009" pos="0 0.0145 0.024" material="mat_metal_steel" name="vis_hook_wall_lip_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.02 0.003 0.02" pos="0 -0.0155 0.02" material="mat_plastic_white" name="col_hook_wall_0_plate" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00666667" />
+      <geom type="box" size="0.006 0.015 0.006" pos="0 0.0025 0.01" material="mat_metal_steel" name="col_hook_wall_1_hook" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00666667" />
+      <geom type="box" size="0.006 0.004 0.009" pos="0 0.0145 0.024" material="mat_metal_steel" name="col_hook_wall_2_lip" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00666667" />
+    </body>
+  </worldbody>
+</mujoco>

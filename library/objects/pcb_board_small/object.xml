@@ -1,0 +1,56 @@
+<mujoco model="object_pcb_board_small">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_pcb_soldermask" file="textures/pcb_green/albedo.png" />
+    <material name="mat_pcb_soldermask" texture="tex_pcb_soldermask" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.24 0.13 1" metallic="0.0" roughness="0.42" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <material name="mat_port_gold" rgba="0.82 0.65 0.22 1" specular="0.6" shininess="0.5" metallic="0.8" roughness="0.3" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_label_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_label_white" texture="tex_label_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.93 0.93 0.91 1" metallic="0.0" roughness="0.6" />
+    <material name="mat_solder_silver" rgba="0.74 0.76 0.78 1" specular="0.6" shininess="0.5" metallic="0.9" roughness="0.22" />
+    <material name="mat_ceramic_cap" rgba="0.62 0.46 0.26 1" metallic="0.0" roughness="0.35" />
+  </asset>
+  <worldbody>
+    <body name="pcb_board_small" pos="0 0 0">
+      <inertial pos="0 0 0.00385" mass="0.028" diaginertia="8.5383433e-06 1.9844767e-05 2.8106423e-05" />
+      <geom type="box" size="0.043 0.03 0.0008" pos="0.00295 0 0.0008" material="mat_pcb_soldermask" name="vis_pcb_board_small_pcb_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.007 0.0009" pos="-0.00105 0.004 0.0025" material="mat_plastic_black" name="vis_pcb_board_small_mcu_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0004 0.006 0.0004" pos="-0.00855 0.004 0.002" material="mat_port_gold" name="vis_pcb_board_small_mcu_pin_a_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0004 0.006 0.0004" pos="0.00645 0.004 0.002" material="mat_port_gold" name="vis_pcb_board_small_mcu_pin_b_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.004 0.003 0.0008" pos="0.02295 -0.012 0.0024" material="mat_plastic_black" name="vis_pcb_board_small_regulator_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.012 0.003 0.003" pos="0.02095 0.024 0.0038" material="mat_plastic_black" name="vis_pcb_board_small_header_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0045 0.0009 0.0016" pos="-0.04105 0 0.0022" material="mat_metal_steel" name="vis_pcb_board_small_usb_c_bezel_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0039 0.0007 0.0011" pos="-0.04205 0 0.0022" material="mat_port_dark" name="vis_pcb_board_small_usb_c_cavity_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.017 0.01 0.00025" pos="0.00695 -0.008 0.0036" material="mat_label_white" name="vis_pcb_board_small_label_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.014 0.0006 0.0002" pos="-0.01705 -0.022 0.0018" material="mat_label_white" name="vis_pcb_board_small_silkscreen_a_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.02 0.0005 0.0002" pos="-0.00505 0.018 0.0018" material="mat_label_white" name="vis_pcb_board_small_silkscreen_b_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0032 0.001" pos="-0.03405 -0.023 0.001" material="mat_port_dark" name="vis_pcb_board_small_mount_hole_0_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0032 0.001" pos="0.03995 -0.023 0.001" material="mat_port_dark" name="vis_pcb_board_small_mount_hole_1_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0032 0.001" pos="-0.03405 0.023 0.001" material="mat_port_dark" name="vis_pcb_board_small_mount_hole_2_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0032 0.001" pos="0.03995 0.023 0.001" material="mat_port_dark" name="vis_pcb_board_small_mount_hole_3_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0048 0.0009" pos="-0.03405 -0.023 0.0009" material="mat_solder_silver" name="vis_pcb_board_small_mount_ring_0_15" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0048 0.0009" pos="0.03995 -0.023 0.0009" material="mat_solder_silver" name="vis_pcb_board_small_mount_ring_1_16" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0048 0.0009" pos="-0.03405 0.023 0.0009" material="mat_solder_silver" name="vis_pcb_board_small_mount_ring_2_17" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0048 0.0009" pos="0.03995 0.023 0.0009" material="mat_solder_silver" name="vis_pcb_board_small_mount_ring_3_18" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0028 0.003" pos="0.03095 0.006 0.0038" material="mat_ceramic_cap" name="vis_pcb_board_small_cap_0_19" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0028 0.003" pos="0.03795 0.006 0.0038" material="mat_ceramic_cap" name="vis_pcb_board_small_cap_1_20" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0008 0.0004" pos="-0.02305 -0.004 0.002" material="mat_plastic_black" name="vis_pcb_board_small_smd_r_0_21" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0008 0.0004" pos="-0.01705 -0.004 0.002" material="mat_plastic_black" name="vis_pcb_board_small_smd_r_1_22" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0008 0.0004" pos="-0.01105 -0.004 0.002" material="mat_plastic_black" name="vis_pcb_board_small_smd_r_2_23" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0008 0.0004" pos="-0.00505 -0.004 0.002" material="mat_plastic_black" name="vis_pcb_board_small_smd_r_3_24" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.01095 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_0_25" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.01395 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_1_26" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.01695 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_2_27" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.01995 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_3_28" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.02295 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_4_29" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.02595 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_5_30" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.02895 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_6_31" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0005 0.0005 0.0025" pos="0.03195 0.024 0.0052" material="mat_port_gold" name="vis_pcb_board_small_header_pin_7_32" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.043 0.03 0.0008" pos="0.00295 0 0.0008" material="mat_pcb_soldermask" name="col_pcb_board_small_0_pcb" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.028" />
+    </body>
+  </worldbody>
+</mujoco>

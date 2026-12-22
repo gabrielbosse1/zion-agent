@@ -1,0 +1,338 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_power_1u_server_from_pdu__v01",
+  "task_id": "elec_power_1u_server_from_pdu",
+  "variation_index": 0,
+  "variation_seed": 51894,
+  "task": {
+    "task_id": "elec_power_1u_server_from_pdu",
+    "title": "Power a 1U server from a 1U PDU",
+    "domain": "electrical",
+    "objective": "Connect an IEC C13 cord between a vacant PDU outlet and the power inlet on the rear of a 1U server, leaving a service loop and no strain on either connector.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "connector_insertion",
+      "cable_routing",
+      "precision_positioning",
+      "multi_step_planning",
+      "collision_avoidance"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A 1U server is slid partway out on rack rails with its rear C14 inlet empty. A 1U PDU sits above it with vacant outlets, and the C13 cord is coiled on a shelf.",
+    "success_criteria": [
+      "Both C13 ends are fully seated, one at the PDU and one at the server inlet.",
+      "The cord has a service loop and does not pull straight down on either connector.",
+      "The server slides at least 5 cm farther into the rack without straining the cord, and no adjacent outlet is disturbed."
+    ],
+    "verification": "Re-observe both connector seams and latch engagement, slide the server on its rails to check cord slack, then energize in simulation and confirm the PDU outlet and server power indicator respond.",
+    "perception_prompts": [
+      "1U rack server power inlet",
+      "IEC C13 cord",
+      "1U PDU outlet",
+      "empty server power socket"
+    ],
+    "variations": [
+      "Server is at rack unit 3 or 5",
+      "PDU is above or below the server",
+      "Cord is 1 m or 2 m virtual length",
+      "Vacant PDU outlet is leftmost or rightmost"
+    ],
+    "safety_notes": "De-energize PDU and server before connection. Use a C13-to-C14 cord only, support the server while sliding, and keep fingers clear of rack rails."
+  },
+  "seed": 51894,
+  "base_seed": 51517,
+  "label": "Power a 1U server from a 1U PDU (variation 1)",
+  "focus": "Connect an IEC C13 cord between a vacant PDU outlet and the power inlet on the rear of a 1U server, leaving a service loop and no strain on either connector. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_power_1u_server_from_pdu__v01",
+    "style": "storage_room",
+    "seed": 51995,
+    "dimensions_m": {
+      "width": 3.84,
+      "depth": 3.46,
+      "height": 2.97
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.551,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.523,
+      "width_m": 1.21,
+      "height_m": 1.23,
+      "sill_m": 0.97
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1419,
+      -0.0876,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": 0.1419,
+    "y": -0.0876,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1419,
+        -0.5426,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "server_rack_1u",
+      "role": "component",
+      "local_x": -0.5151,
+      "local_y": -0.013,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.3312,
+        0.0485
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": 0.377,
+      "local_y": 0.0002,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_iec_c13",
+      "role": "connector_or_cable",
+      "local_x": -0.261,
+      "local_y": -0.2712,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pdu_1u_8outlet",
+      "role": "manipulable",
+      "local_x": 0.2883,
+      "local_y": -0.2559,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": 0.0056,
+      "local_y": 0.03,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1506,
+        -0.1074,
+        2.0911
+      ],
+      "target": [
+        0.1419,
+        -0.0876,
+        0.92
+      ],
+      "fovy_deg": 52.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.3567,
+        -0.0461,
+        1.6123
+      ],
+      "target": [
+        0.1419,
+        -0.0876,
+        0.93
+      ],
+      "fovy_deg": 56.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.1688,
+        -1.1308,
+        1.3641
+      ],
+      "target": [
+        0.1419,
+        -0.0876,
+        0.95
+      ],
+      "fovy_deg": 49.77,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.5,
+        1.31,
+        1.9897
+      ],
+      "target": [
+        0.1419,
+        -0.0876,
+        0.75
+      ],
+      "fovy_deg": 69.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1419,
+        -1.0826,
+        1.309
+      ],
+      "target": [
+        0.1419,
+        -0.0876,
+        0.94
+      ],
+      "fovy_deg": 54.68,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 57,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0233,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

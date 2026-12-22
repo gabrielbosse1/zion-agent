@@ -1,0 +1,20 @@
+<mujoco model="object_pipe_tee">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_aluminium" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_aluminium" texture="tex_metal_aluminium" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.3" rgba="0.74 0.76 0.78 1" metallic="0.8" roughness="0.28" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+  </asset>
+  <worldbody>
+    <body name="pipe_tee" pos="0 0 0">
+      <inertial pos="0 0 0.03525" mass="0.18" diaginertia="8.991375e-05 0.00036855375 0.00030936" />
+      <geom type="cylinder" size="0.016 0.07" quat="0.707107 0 0.707107 0" pos="0 0 0.016" material="mat_metal_aluminium" name="vis_pipe_tee_run_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.016 0.0275" pos="0 0 0.043" material="mat_metal_aluminium" name="vis_pipe_tee_branch_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.004" quat="0.707107 0 0.707107 0" pos="-0.067 0 0.016" material="mat_port_dark" name="vis_pipe_tee_bore_x_a_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.004" quat="0.707107 0 0.707107 0" pos="0.067 0 0.016" material="mat_port_dark" name="vis_pipe_tee_bore_x_b_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.004" pos="0 0 0.068" material="mat_port_dark" name="vis_pipe_tee_bore_z_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.016 0.07" quat="0.707107 0 0.707107 0" pos="0 0 0.016" material="mat_metal_aluminium" name="col_pipe_tee_0_run" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.09" />
+      <geom type="cylinder" size="0.016 0.0275" pos="0 0 0.043" material="mat_metal_aluminium" name="col_pipe_tee_1_branch" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.09" />
+    </body>
+  </worldbody>
+</mujoco>

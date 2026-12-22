@@ -1,0 +1,405 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_remove_hdd_3_5_from_cage__v03",
+  "task_id": "pc_remove_hdd_3_5_from_cage",
+  "variation_index": 2,
+  "variation_seed": 62755,
+  "task": {
+    "task_id": "pc_remove_hdd_3_5_from_cage",
+    "title": "Remove a 3.5-inch HDD from a PC case drive cage",
+    "domain": "computer_hardware",
+    "objective": "Disconnect cables from the mounted HDD, remove the M4 cage screws, and slide the drive out of the case onto the bench mat.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "tool_manipulation",
+      "cable_routing",
+      "computer_hardware_manipulation",
+      "localization"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A 3.5-inch HDD is installed in the open case cage with M4 screws and a SATA data cable plugged in; screwdriver is on the mat.",
+    "success_criteria": [
+      "SATA cable is unplugged before the drive leaves the cage",
+      "All cage screws are removed and accounted for",
+      "HDD slides out without binding and rests flat on the mat",
+      "Drive connectors and case cage show no damage"
+    ],
+    "verification": "Re-observe the empty cage and verify removed screws and drive condition; check no cable remains snagged.",
+    "perception_prompts": [
+      "3.5-inch HDD",
+      "SATA data connector",
+      "M4 cage screw",
+      "drive cage"
+    ],
+    "variations": [
+      "One or two screws per side",
+      "Cable routed tight against cage wall",
+      "Case upright versus lying flat",
+      "Screws stuck slightly tight"
+    ],
+    "safety_notes": "Support the drive weight to avoid sudden drop; unplug power before disconnecting cables."
+  },
+  "seed": 62755,
+  "base_seed": 62210,
+  "label": "Remove a 3.5-inch HDD from a PC case drive cage (variation 3)",
+  "focus": "Disconnect cables from the mounted HDD, remove the M4 cage screws, and slide the drive out of the case onto the bench mat. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_remove_hdd_3_5_from_cage__v03",
+    "style": "small_office",
+    "seed": 62856,
+    "dimensions_m": {
+      "width": 3.2,
+      "depth": 2.95,
+      "height": 2.6
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.615,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.01,
+      "width_m": 1.06,
+      "height_m": 1.22,
+      "sill_m": 0.93
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0664,
+      0.0822,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": 0.0664,
+    "y": 0.0822,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.0664,
+        -0.4228,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "hdd_3_5",
+      "role": "component",
+      "local_x": 0.1723,
+      "local_y": -0.1321,
+      "yaw_local_deg": 329.56,
+      "dims_m": [
+        0.1016,
+        0.1645,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": 0.0411,
+      "local_y": -0.0906,
+      "yaw_local_deg": 213.44,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.2874,
+      "local_y": -0.154,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sata_cable_data",
+      "role": "connector_or_cable",
+      "local_x": -0.1853,
+      "local_y": -0.3648,
+      "yaw_local_deg": 351.35,
+      "dims_m": [
+        0.33,
+        0.026,
+        0.013
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cylinder_wood",
+      "role": "distractor",
+      "local_x": 0.4439,
+      "local_y": -0.2308,
+      "yaw_local_deg": 288.12,
+      "dims_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "key_ring",
+      "role": "distractor",
+      "local_x": 0.4389,
+      "local_y": -0.1351,
+      "yaw_local_deg": 60.46,
+      "dims_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.229,
+      "local_y": 0.1993,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": -0.5789,
+      "local_y": 0.068,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0756,
+        0.1063,
+        1.932
+      ],
+      "target": [
+        0.0664,
+        0.0822,
+        0.8
+      ],
+      "fovy_deg": 57.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.2062,
+        1.315,
+        1.4703
+      ],
+      "target": [
+        0.0664,
+        0.0822,
+        0.81
+      ],
+      "fovy_deg": 56.35,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1024,
+        0.512,
+        1.1803
+      ],
+      "target": [
+        0.0664,
+        0.0822,
+        0.83
+      ],
+      "fovy_deg": 47.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.18,
+        1.055,
+        1.834
+      ],
+      "target": [
+        0.0664,
+        0.0822,
+        0.702
+      ],
+      "fovy_deg": 72.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0664,
+        -0.9628,
+        1.1842
+      ],
+      "target": [
+        0.0664,
+        0.0822,
+        0.82
+      ],
+      "fovy_deg": 55.6,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 15,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0156,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

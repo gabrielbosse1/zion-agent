@@ -1,0 +1,423 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_final_rack_verification_after_patching__v01",
+  "task_id": "net_final_rack_verification_after_patching",
+  "variation_index": 0,
+  "variation_seed": 59278,
+  "task": {
+    "task_id": "net_final_rack_verification_after_patching",
+    "title": "Run a final visual verification of a patched rack",
+    "domain": "networking",
+    "objective": "After a rack has been patched with three coloured Ethernet links, two power links and a fiber link, verify every connection is seated and report any that are loose or missing.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "inspection_diagnosis",
+      "occlusion_handling",
+      "multi_step_planning",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The rack is fully populated with a switch, patch panel, PDU and a 1U server; cables are dressed, one power plug is visibly not fully seated, and one Ethernet plug is missing from the panel.",
+    "success_criteria": [
+      "The verification report names the specific loose power connector and the specific missing Ethernet link.",
+      "All correctly seated links are confirmed as connected and latched.",
+      "No cable is moved during verification."
+    ],
+    "verification": "Compare the robot's per-connection status report with the known ground-truth faults and confirm no connector was displaced.",
+    "perception_prompts": [
+      "patch panel ports",
+      "PDU outlets",
+      "server ports",
+      "colored ethernet cables"
+    ],
+    "variations": [
+      "Fault is loose power plug or missing Ethernet link or both",
+      "Fault location upper or lower half of rack",
+      "Lighting and cable occlusion vary",
+      "Number of healthy links (four to six)"
+    ],
+    "safety_notes": "Inspection only; do not tug live cables and keep hands clear of the PDU outlets."
+  },
+  "seed": 59278,
+  "base_seed": 58732,
+  "label": "Run a final visual verification of a patched rack (variation 1)",
+  "focus": "After a rack has been patched with three coloured Ethernet links, two power links and a fiber link, verify every connection is seated and report any that are loose or missing. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_final_rack_verification_after_patching__v01",
+    "style": "storage_room",
+    "seed": 59379,
+    "dimensions_m": {
+      "width": 3.58,
+      "depth": 3.92,
+      "height": 2.65
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.353,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.657,
+      "width_m": 1.03,
+      "height_m": 1.19,
+      "sill_m": 0.98
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1703,
+      0.0448,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.1703,
+    "y": 0.0448,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1703,
+        -0.4102,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": 0.4144,
+      "local_y": -0.192,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_red_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.1291,
+      "local_y": -0.2694,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_yellow_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.0561,
+      "local_y": -0.2982,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.3776,
+      "local_y": 0.1681,
+      "yaw_local_deg": 104.26,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.3536,
+      "local_y": -0.0144,
+      "yaw_local_deg": 75.02,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "fiber_patch_cable_lc",
+      "role": "connector_or_cable",
+      "local_x": -0.3316,
+      "local_y": -0.3335,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": -0.5046,
+      "local_y": 0.0754,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pdu_1u_8outlet",
+      "role": "fixture",
+      "local_x": 0.2801,
+      "local_y": 0.0523,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.048,
+      "local_y": 0.0352,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1966,
+        0.0556,
+        2.0396
+      ],
+      "target": [
+        -0.1703,
+        0.0448,
+        0.92
+      ],
+      "fovy_deg": 57.6,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.8321,
+        -0.916,
+        1.618
+      ],
+      "target": [
+        -0.1703,
+        0.0448,
+        0.93
+      ],
+      "fovy_deg": 51.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.7606,
+        0.6089,
+        1.2658
+      ],
+      "target": [
+        -0.1703,
+        0.0448,
+        0.95
+      ],
+      "fovy_deg": 44.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.37,
+        -1.54,
+        1.8175
+      ],
+      "target": [
+        -0.1703,
+        0.0448,
+        0.75
+      ],
+      "fovy_deg": 67.29,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1703,
+        -0.9502,
+        1.296
+      ],
+      "target": [
+        -0.1703,
+        0.0448,
+        0.94
+      ],
+      "fovy_deg": 61.08,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 2903,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_03": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0128,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 3,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

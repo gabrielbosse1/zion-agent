@@ -1,0 +1,557 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "mech_hinge_butt_mount_bracket__v02",
+  "task_id": "mech_hinge_butt_mount_bracket",
+  "variation_index": 1,
+  "seed": 56690,
+  "room_id": "room_mech_hinge_butt_mount_bracket__v02",
+  "objective": "Attach the butt hinge to the bracket and mounting plate with M4 screws using the Phillips screwdriver.",
+  "success_criteria": [
+    "Both hinge leaves are attached flat to their respective surfaces with M4 screws.",
+    "Hinge knuckles align on the joint axis and the hinge opens and closes smoothly.",
+    "All screws are tight and no hinge leaf is bent."
+  ],
+  "verification": "Check hinge articulation, leaf flushness, screw count, and knuckle alignment.",
+  "skills": [
+    "localization",
+    "grasping",
+    "precision_positioning",
+    "mechanical_assembly",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": 0.0421,
+      "y": 0.0278,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.0421,
+        "y": -0.4272,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "hinge_butt",
+      "label": "Butt hinge",
+      "role": "component",
+      "pose": {
+        "x": -0.3345,
+        "y": -0.162,
+        "z": 0.9,
+        "yaw_deg": 354.06
+      },
+      "table_local": {
+        "x": -0.3766,
+        "y": -0.1898,
+        "yaw_deg": 354.06
+      },
+      "dimensions_m": [
+        0.106,
+        0.024,
+        0.014
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "hinge",
+        "hardware",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "bracket_l_steel",
+      "label": "L-shaped steel bracket",
+      "role": "component",
+      "pose": {
+        "x": 0.0911,
+        "y": 0.0644,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.049,
+        "y": 0.0366,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "bracket",
+        "mechanical",
+        "steel"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 60.0,
+        "fragile_force_n": 90.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "mounting_plate_parts",
+      "label": "Mounting plate with hole pattern",
+      "role": "component",
+      "pose": {
+        "x": 0.3189,
+        "y": -0.1364,
+        "z": 0.9,
+        "yaw_deg": 87.98
+      },
+      "table_local": {
+        "x": 0.2768,
+        "y": -0.1642,
+        "yaw_deg": 87.98
+      },
+      "dimensions_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "plate",
+        "mechanical"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "screw_m4",
+      "label": "M4 machine screw",
+      "role": "component",
+      "pose": {
+        "x": -0.12,
+        "y": -0.1111,
+        "z": 0.9,
+        "yaw_deg": 327.6
+      },
+      "table_local": {
+        "x": -0.1621,
+        "y": -0.1389,
+        "yaw_deg": 327.6
+      },
+      "dimensions_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "screwdriver_phillips",
+      "label": "Phillips screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": -0.0246,
+        "y": -0.195,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.0667,
+        "y": -0.2228,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "tool",
+        "thin",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_06",
+      "instance_index": 6,
+      "asset_id": "ball_plastic_red",
+      "label": "Red plastic ball",
+      "role": "distractor",
+      "pose": {
+        "x": 0.4268,
+        "y": -0.0361,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.3847,
+        "y": -0.0639,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "ball",
+        "sphere",
+        "sorting",
+        "red"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_07",
+      "instance_index": 7,
+      "asset_id": "cylinder_wood",
+      "label": "Wooden cylinder",
+      "role": "distractor",
+      "pose": {
+        "x": 0.1395,
+        "y": -0.0547,
+        "z": 0.9,
+        "yaw_deg": 171.1
+      },
+      "table_local": {
+        "x": 0.0974,
+        "y": -0.0825,
+        "yaw_deg": 171.1
+      },
+      "dimensions_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "wood",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cylinder",
+        "wood",
+        "round"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "mechanical_assembly_jig",
+      "label": "Assembly jig base",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2611,
+        "y": 0.1636,
+        "z": 0.9,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.3032,
+        "y": 0.1358,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "tags": [
+        "jig",
+        "fixture",
+        "mechanical"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0408,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0684,
+        0.0295,
+        2.1125
+      ],
+      "target": [
+        0.0421,
+        0.0278,
+        0.92
+      ],
+      "fovy_deg": 51.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.4073,
+        -1.3172,
+        1.4742
+      ],
+      "target": [
+        0.0421,
+        0.0278,
+        0.93
+      ],
+      "fovy_deg": 51.41,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.725,
+        -0.7445,
+        1.3822
+      ],
+      "target": [
+        0.0421,
+        0.0278,
+        0.95
+      ],
+      "fovy_deg": 46.95,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.8,
+        -1.875,
+        1.9466
+      ],
+      "target": [
+        0.0421,
+        0.0278,
+        0.75
+      ],
+      "fovy_deg": 67.18,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0421,
+        -0.9672,
+        1.3102
+      ],
+      "target": [
+        0.0421,
+        0.0278,
+        0.94
+      ],
+      "fovy_deg": 59.9,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

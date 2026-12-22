@@ -1,0 +1,420 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "pc_connect_fiber_patch_cable_to_sfp__v01",
+  "task_id": "pc_connect_fiber_patch_cable_to_sfp",
+  "variation_index": 0,
+  "seed": 61148,
+  "room_id": "room_pc_connect_fiber_patch_cable_to_sfp__v01",
+  "objective": "Insert an SFP module into a switch SFP cage if needed, remove protective dust caps, align the LC duplex fiber connector, and seat it until latched.",
+  "success_criteria": [
+    "SFP module is fully seated in the switch cage and latched",
+    "LC duplex connector is correctly keyed and fully inserted into the SFP port",
+    "Dust caps are removed and stored, not left in ports",
+    "Fiber cable is not bent below a safe radius or strained"
+  ],
+  "verification": "Inspect the LC connector seating and latch, verify no dust cap remains in either port, and check fiber bend radius.",
+  "skills": [
+    "object_identification",
+    "precision_positioning",
+    "connector_insertion",
+    "cable_routing",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_esd_electronics_bench",
+    "pose": {
+      "x": -0.1754,
+      "y": 0.1288,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1754,
+        "y": -0.3512,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "fiber_patch_cable_lc",
+      "label": "LC fiber patch cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.2091,
+        "y": 0.064,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.3845,
+        "y": -0.0648,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "fiber",
+        "lc",
+        "thin",
+        "cable",
+        "flexible"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "sfp_switch_module",
+      "label": "SFP switch module insert",
+      "role": "component",
+      "pose": {
+        "x": -0.3736,
+        "y": -0.0947,
+        "z": 0.75,
+        "yaw_deg": 269.31
+      },
+      "table_local": {
+        "x": -0.1982,
+        "y": -0.2235,
+        "yaw_deg": 269.31
+      },
+      "dimensions_m": [
+        0.1635,
+        0.1381,
+        0.0271
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "sfp",
+        "module",
+        "small",
+        "rack",
+        "electronics",
+        "ports"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "network_switch_8port",
+      "label": "8-port managed network switch",
+      "role": "component",
+      "pose": {
+        "x": -0.5736,
+        "y": 0.0233,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.3982,
+        "y": -0.1055,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "switch",
+        "ports",
+        "small",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "tweezers_precision",
+      "label": "Precision tweezers",
+      "role": "tool",
+      "pose": {
+        "x": 0.1668,
+        "y": -0.0888,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.3422,
+        "y": -0.2176,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.12,
+        0.02,
+        0.0045
+      ],
+      "mass_kg_estimate": 0.02,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "tweezers",
+        "tool",
+        "tiny",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.1272,
+        "y": 0.2086,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.0482,
+        "y": 0.0798,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0223,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1768,
+        0.1587,
+        1.8906
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.77
+      ],
+      "fovy_deg": 53.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.4444,
+        -1.2904,
+        1.2948
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.78
+      ],
+      "fovy_deg": 54.79,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8555,
+        -0.3681,
+        1.123
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.8
+      ],
+      "fovy_deg": 45.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.655,
+        1.28,
+        1.8713
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.675
+      ],
+      "fovy_deg": 70.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1754,
+        -0.8912,
+        1.2076
+      ],
+      "target": [
+        -0.1754,
+        0.1288,
+        0.79
+      ],
+      "fovy_deg": 54.01,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

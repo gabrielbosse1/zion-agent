@@ -1,0 +1,680 @@
+<mujoco model="zion_agent_task_net_connect_console_cable_router_to_usb_hub__v02">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <option timestep="0.002" iterations="60" solver="Newton" integrator="Euler" gravity="0 0 -9.81" />
+  <statistic center="0 0 1.2465" extent="4.7814" />
+  <custom>
+    <numeric name="force_limit_N__scene_object_01" data="25" />
+    <numeric name="force_fragile_N__scene_object_01" data="36" />
+    <numeric name="force_torque_limit_Nm__scene_object_01" data="1.5" />
+    <numeric name="force_limit_N__scene_object_02" data="30" />
+    <numeric name="force_fragile_N__scene_object_02" data="42" />
+    <numeric name="force_torque_limit_Nm__scene_object_02" data="2.5" />
+    <numeric name="force_limit_N__scene_object_03" data="25" />
+    <numeric name="force_fragile_N__scene_object_03" data="36" />
+    <numeric name="force_torque_limit_Nm__scene_object_03" data="1.5" />
+    <numeric name="force_limit_N__scene_object_04" data="30" />
+    <numeric name="force_fragile_N__scene_object_04" data="42" />
+    <numeric name="force_torque_limit_Nm__scene_object_04" data="2.5" />
+    <numeric name="force_limit_N__fixture_01" data="80" />
+    <numeric name="force_fragile_N__fixture_01" data="120" />
+    <numeric name="force_torque_limit_Nm__fixture_01" data="8" />
+  </custom>
+  <visual>
+    <headlight diffuse="0.20 0.20 0.20" ambient="0.20 0.19 0.19" specular="0.08 0.07 0.06" />
+    <rgba haze="0.90 0.84 0.74 0.25" />
+    <global azimuth="130" elevation="-22" />
+    <quality shadowsize="4096" />
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.76 0.64 0.48" rgb2="0.25 0.19 0.15" width="512" height="3072" />
+    <material name="room_wall" rgba="0.39 0.51 0.63 1" metallic="0" roughness="0.72" reflectance="0.04" />
+    <texture type="2d" name="rtex_room_floor" file="textures/dirty_carpet/albedo.png" />
+    <material name="room_floor" texture="rtex_room_floor" rgba="0.42 0.44 0.44 1" texrepeat="6.81111 4.35556" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.02" />
+    <texture type="2d" name="rtex_room_ceiling" file="textures/ceiling_tiles/albedo.png" />
+    <material name="room_ceiling" texture="rtex_room_ceiling" rgba="0.88 0.88 0.86 1" texrepeat="1 1" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="room_trim" rgba="0.87 0.87 0.85 1" metallic="0" roughness="0.72" reflectance="0.03" />
+    <material name="room_window_frame" rgba="0.79 0.8 0.81 1" specular="0.6" shininess="0.55" metallic="1" roughness="0.32" />
+    <material name="room_window_glass" rgba="0.58 0.74 0.88 0.28" metallic="0" roughness="0.72" reflectance="0.25" />
+    <material name="room_board" rgba="0.92 0.93 0.92 1" metallic="0" roughness="0.72" reflectance="0.18" />
+    <material name="room_board_frame" rgba="0.2 0.2 0.21 1" specular="0.6" shininess="0.55" metallic="1" roughness="0.32" />
+    <material name="room_light_panel" rgba="1 0.99 0.94 1" metallic="0" roughness="0.72" specular="0.05" shininess="0.0" emission="0.85" />
+    <texture type="2d" name="rtex_room_door" file="textures/fine_grained_wood/albedo.png" />
+    <material name="room_door" texture="rtex_room_door" rgba="0.54 0.4 0.26 1" texrepeat="1 1.5" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.05" />
+    <texture type="2d" name="rtex_env_wood_cabinet" file="textures/fine_grained_wood/albedo.png" />
+    <material name="env_wood_cabinet" texture="rtex_env_wood_cabinet" rgba="0.66 0.52 0.36 1" texrepeat="1.2 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.05" />
+    <texture type="2d" name="rtex_env_wood_dark" file="textures/plywood/albedo.png" />
+    <material name="env_wood_dark" texture="rtex_env_wood_dark" rgba="0.36 0.25 0.16 1" texrepeat="1.2 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.04" />
+    <texture type="2d" name="rtex_env_counter" file="textures/brushed_metal/albedo.png" />
+    <material name="env_counter" texture="rtex_env_counter" rgba="0.74 0.75 0.76 1" texrepeat="1.5 1.5" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.14" />
+    <texture type="2d" name="rtex_env_lab_top" file="textures/esd_mat_dark/albedo.png" />
+    <material name="env_lab_top" texture="rtex_env_lab_top" rgba="0.2 0.24 0.27 1" texrepeat="1.2 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.06" />
+    <texture type="2d" name="rtex_env_metal" file="textures/brushed_metal/albedo.png" />
+    <material name="env_metal" texture="rtex_env_metal" rgba="0.56 0.58 0.6 1" texrepeat="1.5 1.5" specular="0.62" shininess="0.5" metallic="1" roughness="0.32" reflectance="0.18" />
+    <material name="env_plastic_dark" rgba="0.07 0.075 0.085 1" metallic="0" roughness="0.72" reflectance="0.04" />
+    <material name="env_plastic_grey" rgba="0.44 0.46 0.48 1" metallic="0" roughness="0.72" reflectance="0.04" />
+    <material name="env_plastic_white" rgba="0.92 0.92 0.9 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_cardboard" rgba="0.62 0.47 0.3 1" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="env_bin_blue" rgba="0.1 0.3 0.58 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_bin_green" rgba="0.12 0.38 0.22 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_book_red" rgba="0.54 0.12 0.12 1" metallic="0" roughness="0.72" />
+    <material name="env_book_blue" rgba="0.12 0.22 0.46 1" metallic="0" roughness="0.72" />
+    <material name="env_book_green" rgba="0.14 0.38 0.22 1" metallic="0" roughness="0.72" />
+    <material name="env_book_yellow" rgba="0.78 0.62 0.14 1" metallic="0" roughness="0.72" />
+    <material name="env_paper" rgba="0.9 0.9 0.87 1" metallic="0" roughness="0.72" />
+    <material name="env_plant" rgba="0.16 0.42 0.2 1" metallic="0" roughness="0.72" reflectance="0.03" />
+    <material name="env_plant_dark" rgba="0.09 0.26 0.12 1" metallic="0" roughness="0.72" reflectance="0.03" />
+    <material name="env_pot" rgba="0.62 0.34 0.22 1" metallic="0" roughness="0.72" reflectance="0.05" />
+    <material name="env_cloth" rgba="0.32 0.42 0.52 1" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="env_outlet" rgba="0.93 0.93 0.91 1" metallic="0" roughness="0.72" reflectance="0.06" />
+    <material name="env_outlet_dark" rgba="0.03 0.03 0.035 1" metallic="0" roughness="0.72" reflectance="0.02" />
+    <material name="env_conduit" rgba="0.68 0.69 0.7 1" specular="0.6" shininess="0.55" metallic="1" roughness="0.32" />
+    <texture type="2d" name="rtex_env_poster_blueprint" file="textures/poster_blueprint/albedo.png" />
+    <material name="env_poster_blueprint" texture="rtex_env_poster_blueprint" rgba="0.9 0.94 0.98 1" texrepeat="1 1" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.04" />
+    <texture type="2d" name="rtex_env_sign_safety" file="textures/sign_safety/albedo.png" />
+    <material name="env_sign_safety" texture="rtex_env_sign_safety" rgba="0.95 0.95 0.92 1" texrepeat="1 1" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.04" />
+    <material name="env_clock_face" rgba="0.94 0.94 0.92 1" metallic="0" roughness="0.72" />
+    <material name="env_clock_rim" rgba="0.12 0.12 0.13 1" metallic="0" roughness="0.72" />
+    <material name="env_clock_hand" rgba="0.04 0.04 0.04 1" metallic="0" roughness="0.72" />
+    <texture type="2d" name="rtex_env_rug" file="textures/woven_rug/albedo.png" />
+    <material name="env_rug" texture="rtex_env_rug" rgba="0.62 0.55 0.47 1" texrepeat="1.4 1.2" specular="0.28" shininess="0.22" metallic="0" roughness="0.72" reflectance="0.01" />
+    <material name="mat_black_edge" rgba="0.06 0.06 0.06 1" reflectance="0.03" />
+    <texture type="2d" name="tex_oak_ash" file="textures/white_oak_veneer/albedo.png" />
+    <material name="mat_oak_ash" texture="tex_oak_ash" texrepeat="1.1 1.1" specular="0.18" shininess="0.25" reflectance="0.04" />
+    <material name="mat_dark_rubber" rgba="0.025 0.025 0.027 1" />
+    <material name="mat_black_powdercoat" rgba="0.035 0.035 0.04 1" reflectance="0.08" specular="0.6" shininess="0.5" />
+    <mesh name="ref_light_oak_work_table__top_band" file="tables/ref_light_oak_work_table/top_band.obj" />
+    <mesh name="ref_light_oak_work_table__top_inlay" file="tables/ref_light_oak_work_table/top_inlay.obj" />
+    <mesh name="ref_light_oak_work_table__leg_foot_0" file="tables/ref_light_oak_work_table/leg_foot_0.obj" />
+    <mesh name="ref_light_oak_work_table__leg_0" file="tables/ref_light_oak_work_table/leg_0.obj" />
+    <mesh name="ref_light_oak_work_table__leg_foot_1" file="tables/ref_light_oak_work_table/leg_foot_1.obj" />
+    <mesh name="ref_light_oak_work_table__leg_1" file="tables/ref_light_oak_work_table/leg_1.obj" />
+    <mesh name="ref_light_oak_work_table__leg_foot_2" file="tables/ref_light_oak_work_table/leg_foot_2.obj" />
+    <mesh name="ref_light_oak_work_table__leg_2" file="tables/ref_light_oak_work_table/leg_2.obj" />
+    <mesh name="ref_light_oak_work_table__leg_foot_3" file="tables/ref_light_oak_work_table/leg_foot_3.obj" />
+    <mesh name="ref_light_oak_work_table__leg_3" file="tables/ref_light_oak_work_table/leg_3.obj" />
+    <mesh name="ref_light_oak_work_table__apron_long_a" file="tables/ref_light_oak_work_table/apron_long_a.obj" />
+    <mesh name="ref_light_oak_work_table__apron_long_b" file="tables/ref_light_oak_work_table/apron_long_b.obj" />
+    <mesh name="ref_light_oak_work_table__apron_side_a" file="tables/ref_light_oak_work_table/apron_side_a.obj" />
+    <mesh name="ref_light_oak_work_table__apron_side_b" file="tables/ref_light_oak_work_table/apron_side_b.obj" />
+    <mesh name="ref_light_oak_work_table__stretcher_side_a" file="tables/ref_light_oak_work_table/stretcher_side_a.obj" />
+    <mesh name="ref_light_oak_work_table__stretcher_side_b" file="tables/ref_light_oak_work_table/stretcher_side_b.obj" />
+    <mesh name="ref_light_oak_work_table__stretcher_long_a" file="tables/ref_light_oak_work_table/stretcher_long_a.obj" />
+    <mesh name="ref_light_oak_work_table__stretcher_long_b" file="tables/ref_light_oak_work_table/stretcher_long_b.obj" />
+    <mesh name="ref_light_oak_work_table__collision_top" file="tables/ref_light_oak_work_table/collision_top.obj" />
+    <texture type="2d" name="tex_esd_mat_blue" file="textures/esd_mat_blue/albedo.png" />
+    <material name="mat_esd_mat_blue" texture="tex_esd_mat_blue" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.08 0.22 0.42 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_esd_mat_dark" file="textures/esd_mat_dark/albedo.png" />
+    <material name="mat_esd_mat_dark" texture="tex_esd_mat_dark" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.07 0.12 0.14 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_metal_brass" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_brass" texture="tex_metal_brass" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.22" rgba="0.78 0.62 0.24 1" metallic="0.8" roughness="0.34" />
+    <texture type="2d" name="tex_label_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_label_white" texture="tex_label_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.93 0.93 0.91 1" metallic="0.0" roughness="0.6" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_rubber_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_rubber_black" texture="tex_rubber_black" texrepeat="2 2" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.02 0.02 0.022 1" metallic="0.0" roughness="0.9" />
+    <texture type="2d" name="tex_plastic_dark_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_dark_grey" texture="tex_plastic_dark_grey" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.11 0.115 0.125 1" metallic="0.0" roughness="0.55" />
+    <material name="mat_emissive_amber" rgba="0.95 0.62 0.08 1" metallic="0.0" emission="0.85" specular="0.05" shininess="0.0" />
+    <material name="mat_emissive_green" rgba="0.1 0.95 0.25 1" metallic="0.0" emission="0.85" specular="0.05" shininess="0.0" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <material name="mat_port_gold" rgba="0.82 0.65 0.22 1" specular="0.6" shininess="0.5" metallic="0.8" roughness="0.3" />
+    <texture type="2d" name="tex_metal_aluminium" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_aluminium" texture="tex_metal_aluminium" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.3" rgba="0.74 0.76 0.78 1" metallic="0.8" roughness="0.28" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+    <material name="mat_label_blue" rgba="0.12 0.28 0.72 1" metallic="0.0" roughness="0.6" />
+    <texture type="2d" name="tex_plastic_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_white" texture="tex_plastic_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.88 0.88 0.86 1" metallic="0.0" roughness="0.45" />
+    <texture type="2d" name="tex_rubber_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_rubber_grey" texture="tex_rubber_grey" texrepeat="2 2" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.22 0.22 0.23 1" metallic="0.0" roughness="0.9" />
+    <texture type="2d" name="tex_metal_grey" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_grey" texture="tex_metal_grey" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.16" rgba="0.42 0.44 0.46 1" metallic="0.6" roughness="0.42" />
+  </asset>
+  <worldbody>
+    <geom name="room_floor" type="box" size="3.185 2.08 0.05" pos="0 0 -0.05" material="room_floor" group="0" contype="1" conaffinity="1" castshadow="false" friction="0.9 0.01 0.001" />
+    <geom name="room_ceiling" type="box" size="3.185 2.08 0.05" pos="0 0 2.82" material="room_ceiling" group="0" contype="1" conaffinity="1" castshadow="false" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_front_0" size="3.065 0.06 1.385" pos="0 -2.02 1.385" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_front_end" size="3.065 0.009 0.0375" pos="0 -1.951 0.0375" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_back_0" size="3.065 0.06 1.385" pos="0 2.02 1.385" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_back_end" size="3.065 0.009 0.0375" pos="0 1.951 0.0375" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_left_0" size="0.06 0.382 1.385" pos="-3.125 -1.578 1.385" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_left_1" size="0.06 0.45 0.36" pos="-3.125 -0.746 2.41" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_left_2" size="0.06 1.128 1.385" pos="-3.125 0.832 1.385" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_left_2" size="0.009 0.382 0.0375" pos="-3.056 -1.578 0.0375" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_left_end" size="0.009 1.128 0.0375" pos="-3.056 0.832 0.0375" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_right_0" size="0.06 0.266 1.385" pos="3.125 -1.694 1.385" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_right_1" size="0.06 0.575 0.41" pos="3.125 -0.853 0.41" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_right_2" size="0.06 0.575 0.32" pos="3.125 -0.853 2.45" />
+    <geom type="box" material="room_wall" group="0" contype="1" conaffinity="1" castshadow="false" name="wall_right_3" size="0.06 1.119 1.385" pos="3.125 0.841 1.385" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="base_right_end" size="0.009 1.96 0.0375" pos="3.056 0 0.0375" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="door_jamb_left_0_-0.746" size="0.075 0.035 1.06" pos="-3.14 -1.231 1.06" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="door_jamb_left_1_-0.746" size="0.075 0.035 1.06" pos="-3.14 -0.261 1.06" />
+    <geom type="box" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" name="door_head_left_-0.746" size="0.075 0.52 0.035" pos="-3.14 -0.746 2.085" />
+    <geom type="box" material="room_door" group="0" contype="1" conaffinity="1" castshadow="false" name="door_leaf_left_-0.746" size="0.0175 0.432 1.01" pos="-3.0025 -1.698 1.02" />
+    <geom type="box" material="room_window_glass" group="1" contype="0" conaffinity="0" castshadow="false" name="window_glass_right_-0.853" size="0.006 0.575 0.655" pos="3.071 -0.853 1.475" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_vframe_right_0_-0.853" size="0.07 0.0225 0.7" pos="3.135 -1.4505 1.475" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_vframe_right_1_-0.853" size="0.07 0.0225 0.7" pos="3.135 -0.2555 1.475" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_hframe_right_0_-0.853" size="0.07 0.5975 0.0225" pos="3.135 -0.853 0.7975" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_hframe_right_1_-0.853" size="0.07 0.5975 0.0225" pos="3.135 -0.853 2.1525" />
+    <geom type="box" material="room_window_frame" group="1" contype="0" conaffinity="0" castshadow="false" name="win_mullion_right_-0.853" size="0.0675 0.014 0.655" pos="3.1325 -0.853 1.475" />
+    <geom type="box" material="room_board" group="1" contype="0" conaffinity="0" castshadow="false" name="whiteboard_back" size="0.65 0.011 0.425" pos="0 1.949 1.55" />
+    <geom name="env_ceilbar_x_1" type="box" size="0.014 1.96 0.009" pos="-2.29875 0 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_2" type="box" size="0.014 1.96 0.009" pos="-1.5325 0 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_3" type="box" size="0.014 1.96 0.009" pos="-0.76625 0 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_4" type="box" size="0.014 1.96 0.009" pos="0 0 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_5" type="box" size="0.014 1.96 0.009" pos="0.76625 0 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_6" type="box" size="0.014 1.96 0.009" pos="1.5325 0 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_x_7" type="box" size="0.014 1.96 0.009" pos="2.29875 0 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_1" type="box" size="3.065 0.014 0.009" pos="0 -1.176 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_2" type="box" size="3.065 0.014 0.009" pos="0 -0.392 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_3" type="box" size="3.065 0.014 0.009" pos="0 0.392 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_ceilbar_y_4" type="box" size="3.065 0.014 0.009" pos="0 1.176 2.752" material="env_plastic_white" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rug" type="box" size="1.2873 0.8232 0.003" pos="-0.0498 0.0421 0.004" material="env_rug" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_front_39" type="box" size="3.015 0.011 0.0225" pos="-9.02056e-17 -1.937 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_back_40" type="box" size="3.015 0.011 0.0225" pos="-9.02056e-17 1.937 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_left_41" type="box" size="0.011 0.312 0.0225" pos="-3.042 -1.598 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_left_42" type="box" size="0.011 1.058 0.0225" pos="-3.042 0.852 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_rail_right_43" type="box" size="0.011 1.049 0.0225" pos="3.042 0.861 0.94" material="room_trim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_frame" type="box" size="0.009 0.18 0.09" pos="-3.048 -1.588 2.38" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_grille" type="box" size="0.008 0.16 0.07" pos="-3.045 -1.588 2.38" material="env_plastic_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_0" type="box" size="0.005 0.15 0.006" pos="-3.04 -1.588 2.328" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_1" type="box" size="0.005 0.15 0.006" pos="-3.04 -1.588 2.354" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_2" type="box" size="0.005 0.15 0.006" pos="-3.04 -1.588 2.38" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_3" type="box" size="0.005 0.15 0.006" pos="-3.04 -1.588 2.406" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_vent_slat_4" type="box" size="0.005 0.15 0.006" pos="-3.04 -1.588 2.432" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_plate" type="box" size="0.007 0.0575 0.0425" pos="3.064 -1.708 0.32" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_face_0" type="box" size="0.002 0.025 0.03" pos="3.055 -1.736 0.32" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_face_0c" type="box" size="0.0015 0.022 0.027" pos="3.053 -1.736 0.32" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_slot_0_0" type="box" size="0.0015 0.003 0.011" pos="3.0515 -1.746 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_slot_0_1" type="box" size="0.0015 0.003 0.011" pos="3.0515 -1.726 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_gnd_0" type="box" size="0.0015 0.006 0.007" pos="3.0515 -1.736 0.305" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_screw_0" type="box" size="0.002 0.004 0.004" pos="3.055 -1.736 0.363" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_face_1" type="box" size="0.002 0.025 0.03" pos="3.055 -1.68 0.32" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_face_1c" type="box" size="0.0015 0.022 0.027" pos="3.053 -1.68 0.32" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_slot_1_0" type="box" size="0.0015 0.003 0.011" pos="3.0515 -1.69 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_slot_1_1" type="box" size="0.0015 0.003 0.011" pos="3.0515 -1.67 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_gnd_1" type="box" size="0.0015 0.006 0.007" pos="3.0515 -1.68 0.305" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_screw_1" type="box" size="0.002 0.004 0.004" pos="3.055 -1.68 0.363" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_conduit" type="box" size="0.011 0.011 1.2" pos="3.05 -1.608 1.57" material="env_conduit" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_clip_0" type="box" size="0.015 0.0225 0.011" pos="3.044 -1.608 0.44" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_clip_1" type="box" size="0.015 0.0225 0.011" pos="3.044 -1.608 1.12333" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_clip_2" type="box" size="0.015 0.0225 0.011" pos="3.044 -1.608 1.80667" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_jbox" type="box" size="0.0275 0.065 0.065" pos="3.0275 -1.608 0.94" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_jbox_lid" type="box" size="0.006 0.05 0.05" pos="3.029 -1.608 0.94" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_switch" type="box" size="0.006 0.0375 0.0575" pos="3.063 -1.623 0.34" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_right_0_switch_rocker" type="box" size="0.005 0.014 0.025" pos="3.05 -1.623 0.34" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_plate" type="box" size="0.0575 0.007 0.0425" pos="-0.012 1.959 0.32" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_face_0" type="box" size="0.025 0.002 0.03" pos="-0.04 1.95 0.32" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_face_0c" type="box" size="0.022 0.0015 0.027" pos="-0.04 1.948 0.32" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_slot_0_0" type="box" size="0.003 0.0015 0.011" pos="-0.05 1.9465 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_slot_0_1" type="box" size="0.003 0.0015 0.011" pos="-0.03 1.9465 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_gnd_0" type="box" size="0.006 0.0015 0.007" pos="-0.04 1.9465 0.305" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_screw_0" type="box" size="0.004 0.002 0.004" pos="-0.04 1.95 0.363" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_face_1" type="box" size="0.025 0.002 0.03" pos="0.016 1.95 0.32" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_face_1c" type="box" size="0.022 0.0015 0.027" pos="0.016 1.948 0.32" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_slot_1_0" type="box" size="0.003 0.0015 0.011" pos="0.006 1.9465 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_slot_1_1" type="box" size="0.003 0.0015 0.011" pos="0.026 1.9465 0.326" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_gnd_1" type="box" size="0.006 0.0015 0.007" pos="0.016 1.9465 0.305" material="env_outlet_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_screw_1" type="box" size="0.004 0.002 0.004" pos="0.016 1.95 0.363" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_conduit" type="box" size="0.011 0.011 1.2" pos="2.905 1.945 1.57" material="env_conduit" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_clip_0" type="box" size="0.0225 0.015 0.011" pos="2.905 1.939 0.44" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_clip_1" type="box" size="0.0225 0.015 0.011" pos="2.905 1.939 1.12333" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_clip_2" type="box" size="0.0225 0.015 0.011" pos="2.905 1.939 1.80667" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_jbox" type="box" size="0.065 0.0275 0.065" pos="2.905 1.9225 0.94" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_jbox_lid" type="box" size="0.05 0.006 0.05" pos="2.905 1.924 0.94" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_switch" type="box" size="0.0375 0.006 0.0575" pos="0.073 1.958 0.34" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_outlet_back_1_switch_rocker" type="box" size="0.014 0.005 0.025" pos="0.073 1.945 0.34" material="env_outlet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_poster_right_frame" type="box" size="0.011 0.3825 0.2925" pos="3.062 0.871 1.57599" material="env_clock_rim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_poster_right_art" type="box" size="0.005 0.36 0.27" pos="3.046 0.871 1.57599" material="env_poster_blueprint" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_poster_right_plate" type="box" size="0.004 0.09 0.014" pos="3.055 0.871 1.26099" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_rim" type="cylinder" size="0.145 0.012" pos="-2.565 -1.944 2.02" quat="0.707107 0.707107 0 0" material="env_clock_rim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_face" type="cylinder" size="0.130 0.006" pos="-2.565 -1.93 2.02" quat="0.707107 0.707107 0 0" material="env_clock_face" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_hand_h" type="box" size="0.035 0.002 0.006" pos="-2.535 -1.922 2.03" material="env_clock_hand" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_hand_m" type="box" size="0.006 0.002 0.05" pos="-2.565 -1.92 2.065" material="env_clock_hand" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_clock_front_pin" type="cylinder" size="0.012 0.004" pos="-2.565 -1.93 2.02" quat="0.707107 0.707107 0 0" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_body" type="box" size="0.537863 0.18 0.41" pos="2.20558 -1.765 0.41" material="env_wood_cabinet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_top" type="box" size="0.562863 0.2 0.02" pos="2.20558 -1.765 0.84" material="env_wood_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_plinth" type="box" size="0.505591 0.1584 0.035" pos="2.20558 -1.765 0.035" material="env_clock_rim" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_col" type="box" size="0.537863 0.18 0.43" pos="2.20558 -1.765 0.43" material="env_wood_cabinet" group="3" contype="1" conaffinity="1" castshadow="false" />
+    <geom name="env_cabinet_1_door_0" type="box" size="0.171288 0.009 0.35" pos="1.851 -1.939 0.435" material="env_wood_cabinet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_handle_0" type="box" size="0.011 0.011 0.05" pos="1.851 -1.907 0.5412" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_door_1" type="box" size="0.171288 0.009 0.35" pos="2.20558 -1.939 0.435" material="env_wood_cabinet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_handle_1" type="box" size="0.011 0.011 0.05" pos="2.20558 -1.907 0.5412" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_door_2" type="box" size="0.171288 0.009 0.35" pos="2.56015 -1.939 0.435" material="env_wood_cabinet" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_handle_2" type="box" size="0.011 0.011 0.05" pos="2.56015 -1.907 0.5412" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_0_0" type="box" size="0.015 0.075 0.105" pos="1.92833 -2.00288 0.965" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_0_1" type="box" size="0.015 0.075 0.105" pos="1.92833 -1.97088 0.965" material="env_book_yellow" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_0_2" type="box" size="0.015 0.075 0.105" pos="1.92833 -1.93888 0.965" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_0_3" type="box" size="0.015 0.075 0.105" pos="1.92833 -1.90688 0.965" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_1_0" type="box" size="0.015 0.075 0.105" pos="2.22967 -1.94707 0.965" material="env_book_green" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_1_1" type="box" size="0.015 0.075 0.105" pos="2.22967 -1.91507 0.965" material="env_book_green" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_1_2" type="box" size="0.015 0.075 0.105" pos="2.22967 -1.88307 0.965" material="env_book_yellow" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_book_1_3" type="box" size="0.015 0.075 0.105" pos="2.22967 -1.85107 0.965" material="env_book_yellow" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_box_2" type="box" size="0.12 0.085 0.08" pos="2.47828 -1.95295 0.94" material="env_cardboard" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_cabinet_1_tape_2" type="box" size="0.114 0.02 0.002" pos="2.47828 -1.95295 1.022" material="env_paper" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_board" type="box" size="0.5 0.11 0.0175" pos="0 -1.77 1.5235" material="env_wood_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_0" type="box" size="0.0125 0.0175 0.09" pos="-0.41 -1.8825 1.4235" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_h_0" type="box" size="0.0125 0.0825 0.0125" pos="-0.41 -1.7975 1.5015" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_1" type="box" size="0.0125 0.0175 0.09" pos="0.41 -1.8825 1.4235" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_bracket_h_1" type="box" size="0.0125 0.0825 0.0125" pos="0.41 -1.7975 1.5015" material="env_metal" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_binder_0_0" type="box" size="0.0325 0.1 0.125" pos="-0.375 -1.839 1.6685" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_binder_0_1" type="box" size="0.0325 0.1 0.125" pos="-0.375 -1.839 1.6685" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_1_0" type="box" size="0.015 0.08 0.1" pos="-0.159 -1.839 1.6435" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_1_1" type="box" size="0.015 0.08 0.1" pos="-0.125 -1.839 1.6435" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_book_1_2" type="box" size="0.015 0.08 0.1" pos="-0.091 -1.839 1.6435" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_binder_2_0" type="box" size="0.0325 0.1 0.125" pos="0.125 -1.839 1.6685" material="env_book_red" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_binder_2_1" type="box" size="0.0325 0.1 0.125" pos="0.125 -1.839 1.6685" material="env_book_blue" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_pot_3" type="cylinder" size="0.055 0.065" pos="0.375 -1.839 1.6085" material="env_pot" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_leaf_3_0" type="box" size="0.0425 0.0175 0.09" pos="0.375 -1.839 1.7335" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_shelf_2_leaf_3_1" type="box" size="0.0425 0.0175 0.09" pos="0.375 -1.839 1.7335" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.923880 0 0 0.382683" />
+    <geom name="env_shelf_2_leaf_3_2" type="box" size="0.0425 0.0175 0.09" pos="0.375 -1.839 1.7335" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.707107 0 0 0.707107" />
+    <geom name="env_shelf_2_leaf_3_3" type="box" size="0.0425 0.0175 0.09" pos="0.375 -1.839 1.7335" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.382683 0 0 0.923880" />
+    <geom name="env_shelf_2_leafcore_3" type="box" size="0.02 0.02 0.08" pos="0.375 -1.839 1.7135" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_pot" type="cylinder" size="0.16 0.14" pos="-2.785 1.68 0.16" material="env_pot" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_pot_rim" type="box" size="0.17 0.17 0.02" pos="-2.785 1.68 0.305" material="env_wood_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_stem" type="cylinder" size="0.028 0.36" pos="-2.785 1.68 0.66" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_leaf_0" type="box" size="0.15 0.055 0.011" pos="-2.655 1.68 0.72" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_plant_leaf_1" type="box" size="0.15 0.055 0.011" pos="-2.69308 1.77192 0.83" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.923880 0 0 0.382683" />
+    <geom name="env_plant_leaf_2" type="box" size="0.15 0.055 0.011" pos="-2.785 1.81 0.94" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.707107 0 0 0.707107" />
+    <geom name="env_plant_leaf_3" type="box" size="0.15 0.055 0.011" pos="-2.87692 1.77192 0.72" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.382683 0 0 0.923880" />
+    <geom name="env_plant_leaf_4" type="box" size="0.15 0.055 0.011" pos="-2.915 1.68 0.83" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" quat="0.000000 0 0 1.000000" />
+    <geom name="env_plant_leaf_5" type="box" size="0.15 0.055 0.011" pos="-2.87692 1.58808 0.94" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="-0.382683 0 0 0.923880" />
+    <geom name="env_plant_leaf_6" type="box" size="0.15 0.055 0.011" pos="-2.785 1.55 0.72" material="env_plant_dark" group="1" contype="0" conaffinity="0" castshadow="false" quat="-0.707107 0 0 0.707107" />
+    <geom name="env_plant_leaf_7" type="box" size="0.15 0.055 0.011" pos="-2.69308 1.58808 0.83" material="env_plant" group="1" contype="0" conaffinity="0" castshadow="false" quat="-0.923880 0 0 0.382683" />
+    <geom name="env_bin_body" type="cylinder" size="0.13 0.22" pos="0 -1.74 0.22" material="env_plastic_grey" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="env_bin_rim" type="cylinder" size="0.145 0.02" pos="0 -1.74 0.445" material="env_plastic_dark" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_0" type="box" size="0.29 0.21 0.009" pos="-0.9498 -0.6579 2.725" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_1" type="box" size="0.29 0.21 0.009" pos="0.8502 -0.6579 2.725" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_2" type="box" size="0.29 0.21 0.009" pos="-0.9498 0.7421 2.725" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <geom name="ceiling_light_panel_3" type="box" size="0.29 0.21 0.009" pos="0.8502 0.7421 2.725" material="room_light_panel" group="1" contype="0" conaffinity="0" castshadow="false" />
+    <light pos="-0.0498 0.0421 2.03" dir="0 0 -1" cutoff="84" exponent="1.4" diffuse="0.74 0.64 0.50" specular="0.20 0.16 0.12" ambient="0.06 0.06 0.07" attenuation="0.85 0.06 0" castshadow="true" />
+    <light pos="2.5746 -1.6464 2.53" dir="-0.54 0.56 -0.62" directional="true" diffuse="0.26 0.31 0.40" specular="0.05 0.06 0.08" ambient="0.04 0.05 0.06" castshadow="false" />
+    <light pos="-2.5746 1.6464 2.33" dir="0.50 -0.50 -0.70" directional="true" diffuse="0.20 0.15 0.10" specular="0.08 0.06 0.04" ambient="0.03 0.02 0.015" castshadow="false" />
+    <body name="robot_pedestal_01" pos="0.43020 0.04210 0">
+      <geom name="robot_pedestal_01_column" type="cylinder" size="0.0850 0.3190" pos="0 0 0.3190" material="env_metal" friction="0.9 0.01 0.001" />
+      <geom name="robot_pedestal_01_foot" type="box" size="0.1100 0.1100 0.010" pos="0 0 0.010" material="env_plastic_dark" friction="0.9 0.01 0.001" />
+      <geom name="robot_pedestal_01_flange" type="cylinder" size="0.1050 0.008" pos="0 0 0.6420" material="env_metal" friction="0.9 0.01 0.001" />
+    </body>
+    <body name="table_main" pos="-0.0498 0.0421 0" quat="0.707107 0 0 0.707107">
+      <geom name="table_main__vis_ref_light_oak_work_table_top_band" type="mesh" mesh="ref_light_oak_work_table__top_band" material="mat_black_edge" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_top_inlay" type="mesh" mesh="ref_light_oak_work_table__top_inlay" material="mat_oak_ash" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_foot_0" type="mesh" mesh="ref_light_oak_work_table__leg_foot_0" material="mat_dark_rubber" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_0" type="mesh" mesh="ref_light_oak_work_table__leg_0" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_foot_1" type="mesh" mesh="ref_light_oak_work_table__leg_foot_1" material="mat_dark_rubber" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_1" type="mesh" mesh="ref_light_oak_work_table__leg_1" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_foot_2" type="mesh" mesh="ref_light_oak_work_table__leg_foot_2" material="mat_dark_rubber" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_2" type="mesh" mesh="ref_light_oak_work_table__leg_2" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_foot_3" type="mesh" mesh="ref_light_oak_work_table__leg_foot_3" material="mat_dark_rubber" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_leg_3" type="mesh" mesh="ref_light_oak_work_table__leg_3" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_apron_long_a" type="mesh" mesh="ref_light_oak_work_table__apron_long_a" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_apron_long_b" type="mesh" mesh="ref_light_oak_work_table__apron_long_b" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_apron_side_a" type="mesh" mesh="ref_light_oak_work_table__apron_side_a" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_apron_side_b" type="mesh" mesh="ref_light_oak_work_table__apron_side_b" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_stretcher_side_a" type="mesh" mesh="ref_light_oak_work_table__stretcher_side_a" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_stretcher_side_b" type="mesh" mesh="ref_light_oak_work_table__stretcher_side_b" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_stretcher_long_a" type="mesh" mesh="ref_light_oak_work_table__stretcher_long_a" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__vis_ref_light_oak_work_table_stretcher_long_b" type="mesh" mesh="ref_light_oak_work_table__stretcher_long_b" material="mat_black_powdercoat" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_top" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="mesh" mesh="ref_light_oak_work_table__collision_top" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_foot_0" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.0216 0.0216 0.005" pos="-0.71 -0.31 0.005" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_0" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.02 0.02 0.356" pos="-0.71 -0.31 0.366" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_foot_1" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.0216 0.0216 0.005" pos="-0.71 0.31 0.005" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_1" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.02 0.02 0.356" pos="-0.71 0.31 0.366" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_foot_2" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.0216 0.0216 0.005" pos="0.71 -0.31 0.005" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_2" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.02 0.02 0.356" pos="0.71 -0.31 0.366" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_foot_3" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.0216 0.0216 0.005" pos="0.71 0.31 0.005" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_leg_3" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.02 0.02 0.356" pos="0.71 0.31 0.366" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_apron_long_a" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.745 0.01 0.0225" pos="0 0.335 0.6995" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_apron_long_b" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.745 0.01 0.0225" pos="0 -0.335 0.6995" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_apron_side_a" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.01 0.345 0.0225" pos="0.735 0 0.6995" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_apron_side_b" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.01 0.345 0.0225" pos="-0.735 0 0.6995" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_stretcher_side_a" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.011 0.31 0.011" pos="0.71 0 0.12" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_stretcher_side_b" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.011 0.31 0.011" pos="-0.71 0 0.12" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_stretcher_long_a" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.71 0.011 0.011" pos="0 0.31 0.12" />
+      <geom name="table_main__col_ref_light_oak_work_table_collision_stretcher_long_b" group="3" contype="1" conaffinity="1" friction="1.0 0.02 0.002" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.71 0.011 0.011" pos="0 -0.31 0.12" />
+    </body>
+    <body name="fixture_01" pos="-0.15520 -0.12470 0.75080" quat="-0.707107 0 0 0.707107">
+      <geom type="box" size="0.275 0.19 0.0025" pos="0 0 0.00275" material="mat_esd_mat_blue" name="fixture_01__vis_electronics_bench_mat_mat_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.275 0.006 0.00275" pos="0 -0.184 0.00275" material="mat_esd_mat_dark" name="fixture_01__vis_electronics_bench_mat_mat_border_a_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.275 0.006 0.00275" pos="0 0.184 0.00275" material="mat_esd_mat_dark" name="fixture_01__vis_electronics_bench_mat_mat_border_b_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006 0.19 0.00275" pos="-0.269 0 0.00275" material="mat_esd_mat_dark" name="fixture_01__vis_electronics_bench_mat_mat_border_c_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006 0.19 0.00275" pos="0.269 0 0.00275" material="mat_esd_mat_dark" name="fixture_01__vis_electronics_bench_mat_mat_border_d_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.01 0.003" pos="-0.24 -0.16 0.00825" material="mat_metal_steel" name="fixture_01__vis_electronics_bench_mat_ground_stud_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.006 0.001" pos="-0.24 -0.16 0.01125" material="mat_metal_brass" name="fixture_01__vis_electronics_bench_mat_ground_snap_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.08 0.055 0.001" pos="0.15 0.1 0.00625" material="mat_esd_mat_dark" name="fixture_01__vis_electronics_bench_mat_tray_outline_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0725 0.0475 0.0011" pos="0.15 0.1 0.00645" material="mat_esd_mat_blue" name="fixture_01__vis_electronics_bench_mat_tray_outline_inner_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.045 0.00125" pos="0.15 0.1 0.00665" material="mat_esd_mat_dark" name="fixture_01__vis_electronics_bench_mat_tray_divider_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.1 0.0015 0.0005" pos="-0.04 0.14 0.00575" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_printed_scale_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="-0.135 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_0_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="-0.115 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_1_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="-0.095 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_2_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="-0.075 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_3_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="-0.055 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_4_15" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="-0.035 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_5_16" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="-0.015 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_6_17" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="0.005 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_7_18" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="0.025 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_8_19" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="0.045 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_9_20" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.004 0.0005" pos="0.065 0.14 0.00585" material="mat_label_white" name="fixture_01__vis_electronics_bench_mat_scale_tick_10_21" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.275 0.19 0.0025" pos="0 0 0.00275" material="mat_esd_mat_blue" name="fixture_01__col_electronics_bench_mat_0_mat" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="1.1" />
+    </body>
+    <body name="scene_object_01" pos="0.13370 -0.13220 0.75080" quat="-0.707107 0 0 0.707107">
+      <freejoint name="joint_scene_object_01" />
+      <inertial pos="0 0 0.01975" mass="0.45" diaginertia="0.00091581337 0.0030406594 0.003839454" />
+      <geom type="box" size="0.11 0.07 0.0145" pos="0 0.0056 0.0205" material="mat_plastic_black" name="scene_object_01__vis_router_4port_chassis_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.1067 0.0672 0.002" pos="0 0.0056 0.036" material="mat_plastic_black" name="scene_object_01__vis_router_4port_top_cover_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="-0.08 -0.0344 0.003" material="mat_rubber_black" name="scene_object_01__vis_router_4port_foot_0_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="-0.08 0.0456 0.003" material="mat_rubber_black" name="scene_object_01__vis_router_4port_foot_1_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="0.08 -0.0344 0.003" material="mat_rubber_black" name="scene_object_01__vis_router_4port_foot_2_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="0.08 0.0456 0.003" material="mat_rubber_black" name="scene_object_01__vis_router_4port_foot_3_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.1078 0.004 0.002995" pos="0 -0.0684 0.031425" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_top_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.1078 0.004 0.003865" pos="0 -0.0684 0.009865" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_bottom_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0077 0.004 0.00735" pos="-0.1001 -0.0684 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_left_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0077 0.004 0.00735" pos="0.1001 -0.0684 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_right_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.004 0.00735" pos="-0.0693 -0.0684 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_bridge_1_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.004 0.00735" pos="-0.0231 -0.0684 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_bridge_3_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.004 0.00735" pos="0.0231 -0.0684 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_bridge_5_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.004 0.00735" pos="0.0693 -0.0684 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_faceplate_bridge_7_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0009 0.0011" pos="-0.0704 -0.0736 0.03443" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_status_led_0_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0009 0.0011" pos="0.0704 -0.0736 0.03443" material="mat_emissive_green" name="scene_object_01__vis_router_4port_status_led_1_15" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="-0.0693 -0.0741 0.02683" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_0_bezel_0_16" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="-0.0693 -0.0741 0.01533" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_0_bezel_1_17" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="-0.07795 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_0_bezel_2_18" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="-0.06065 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_0_bezel_3_19" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.0006 0.00435" pos="-0.0693 -0.0629 0.02108" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_0_cavity_back_20" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="-0.07585 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_0_cavity_left_21" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="-0.06275 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_0_cavity_right_22" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="-0.0693 -0.0679 0.02473" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_0_cavity_top_23" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="-0.0693 -0.0679 0.01743" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_0_cavity_bottom_24" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0742481 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_0_25" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0728344 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_1_26" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0714206 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_2_27" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0700069 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_3_28" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0685931 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_4_29" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0671794 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_5_30" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0657656 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_6_31" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0643519 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_0_pin_7_32" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002465 0.0008 0.000783" pos="-0.0693 -0.0707 0.023864" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_0_latch_slot_33" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="-0.07394 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_0_shield_tab_-1_34" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="-0.06466 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_0_shield_tab_1_35" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="-0.07423 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_0_led_ring_0_36" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="-0.07423 -0.0747 0.02993" material="mat_emissive_green" name="scene_object_01__vis_router_4port_port_0_led_0_37" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="-0.06437 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_0_led_ring_1_38" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="-0.06437 -0.0747 0.02993" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_port_0_led_1_39" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0061625 0.0006 0.0015" pos="-0.0693 -0.0735 0.01123" material="mat_label_white" name="scene_object_01__vis_router_4port_port_label_0_40" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="-0.0231 -0.0741 0.02683" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_1_bezel_0_41" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="-0.0231 -0.0741 0.01533" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_1_bezel_1_42" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="-0.03175 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_1_bezel_2_43" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="-0.01445 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_1_bezel_3_44" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.0006 0.00435" pos="-0.0231 -0.0629 0.02108" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_1_cavity_back_45" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="-0.02965 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_1_cavity_left_46" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="-0.01655 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_1_cavity_right_47" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="-0.0231 -0.0679 0.02473" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_1_cavity_top_48" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="-0.0231 -0.0679 0.01743" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_1_cavity_bottom_49" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0280481 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_0_50" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0266344 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_1_51" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0252206 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_2_52" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0238069 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_3_53" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0223931 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_4_54" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0209794 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_5_55" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0195656 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_6_56" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="-0.0181519 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_1_pin_7_57" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002465 0.0008 0.000783" pos="-0.0231 -0.0707 0.023864" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_1_latch_slot_58" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="-0.02774 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_1_shield_tab_-1_59" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="-0.01846 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_1_shield_tab_1_60" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="-0.02803 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_1_led_ring_0_61" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="-0.02803 -0.0747 0.02993" material="mat_emissive_green" name="scene_object_01__vis_router_4port_port_1_led_0_62" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="-0.01817 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_1_led_ring_1_63" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="-0.01817 -0.0747 0.02993" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_port_1_led_1_64" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0061625 0.0006 0.0015" pos="-0.0231 -0.0735 0.01123" material="mat_label_white" name="scene_object_01__vis_router_4port_port_label_1_65" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="0.0231 -0.0741 0.02683" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_2_bezel_0_66" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="0.0231 -0.0741 0.01533" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_2_bezel_1_67" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="0.01445 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_2_bezel_2_68" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="0.03175 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_2_bezel_3_69" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.0006 0.00435" pos="0.0231 -0.0629 0.02108" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_2_cavity_back_70" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="0.01655 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_2_cavity_left_71" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="0.02965 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_2_cavity_right_72" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="0.0231 -0.0679 0.02473" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_2_cavity_top_73" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="0.0231 -0.0679 0.01743" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_2_cavity_bottom_74" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0181519 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_0_75" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0195656 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_1_76" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0209794 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_2_77" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0223931 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_3_78" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0238069 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_4_79" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0252206 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_5_80" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0266344 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_6_81" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0280481 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_2_pin_7_82" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002465 0.0008 0.000783" pos="0.0231 -0.0707 0.023864" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_2_latch_slot_83" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="0.01846 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_2_shield_tab_-1_84" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="0.02774 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_2_shield_tab_1_85" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="0.01817 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_2_led_ring_0_86" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="0.01817 -0.0747 0.02993" material="mat_emissive_green" name="scene_object_01__vis_router_4port_port_2_led_0_87" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="0.02803 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_2_led_ring_1_88" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="0.02803 -0.0747 0.02993" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_port_2_led_1_89" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0061625 0.0006 0.0015" pos="0.0231 -0.0735 0.01123" material="mat_label_white" name="scene_object_01__vis_router_4port_port_label_2_90" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="0.0693 -0.0741 0.02683" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_3_bezel_0_91" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00865 0.0011 0.0007" pos="0.0693 -0.0741 0.01533" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_3_bezel_1_92" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="0.06065 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_3_bezel_2_93" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.0011 0.00435" pos="0.07795 -0.0741 0.02108" material="mat_metal_steel" name="scene_object_01__vis_router_4port_port_3_bezel_3_94" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.0006 0.00435" pos="0.0693 -0.0629 0.02108" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_3_cavity_back_95" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="0.06275 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_3_cavity_left_96" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0007 0.005 0.00435" pos="0.07585 -0.0679 0.02108" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_3_cavity_right_97" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="0.0693 -0.0679 0.02473" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_3_cavity_top_98" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00725 0.005 0.0007" pos="0.0693 -0.0679 0.01743" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_3_cavity_bottom_99" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0643519 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_0_100" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0657656 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_1_101" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0671794 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_2_102" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0685931 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_3_103" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0700069 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_4_104" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0714206 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_5_105" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0728344 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_6_106" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.000388781 0.00275 0.0006" pos="0.0742481 -0.0645 0.019775" material="mat_port_gold" name="scene_object_01__vis_router_4port_port_3_pin_7_107" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002465 0.0008 0.000783" pos="0.0693 -0.0707 0.023864" material="mat_port_dark" name="scene_object_01__vis_router_4port_port_3_latch_slot_108" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="0.06466 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_3_shield_tab_-1_109" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00116 0.0009 0.00087" pos="0.07394 -0.0709 0.021776" material="mat_metal_aluminium" name="scene_object_01__vis_router_4port_port_3_shield_tab_1_110" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="0.06437 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_3_led_ring_0_111" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="0.06437 -0.0747 0.02993" material="mat_emissive_green" name="scene_object_01__vis_router_4port_port_3_led_0_112" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002295 0.0008 0.002295" pos="0.07423 -0.0741 0.02993" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_port_3_led_ring_1_113" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001595 0.0009 0.001595" pos="0.07423 -0.0747 0.02993" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_port_3_led_1_114" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0061625 0.0006 0.0015" pos="0.0693 -0.0735 0.01123" material="mat_label_white" name="scene_object_01__vis_router_4port_port_label_3_115" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.1106 -0.0112 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_-1_0_116" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.1106 0.0028 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_-1_1_117" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.1106 0.0168 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_-1_2_118" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.1106 0.0308 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_-1_3_119" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.1106 0.0448 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_-1_4_120" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.1106 0.0588 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_-1_5_121" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.1106 0.0728 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_-1_6_122" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.1106 -0.0112 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_1_0_123" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.1106 0.0028 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_1_1_124" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.1106 0.0168 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_1_2_125" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.1106 0.0308 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_1_3_126" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.1106 0.0448 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_1_4_127" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.1106 0.0588 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_1_5_128" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.1106 0.0728 0.0205" material="mat_port_dark" name="scene_object_01__vis_router_4port_side_vent_1_6_129" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="-0.0416 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_0_130" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="-0.0246 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_1_131" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="-0.0076 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_2_132" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.0094 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_3_133" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.0264 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_4_134" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.0434 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_5_135" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.0604 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_6_136" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.0774 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_7_137" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.0944 0.0056 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_top_vent_8_138" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.015 0.005 0.01392" pos="-0.126 -0.0584 0.0205" material="mat_metal_dark" name="scene_object_01__vis_router_4port_ear_-1_139" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="-0.126 -0.0654 0.0118" material="mat_metal_steel" name="scene_object_01__vis_router_4port_ear_screw_-1_0_140" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="-0.126 -0.0658 0.0118" material="mat_port_dark" name="scene_object_01__vis_router_4port_ear_hole_-1_0_141" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="-0.126 -0.0654 0.0292" material="mat_metal_steel" name="scene_object_01__vis_router_4port_ear_screw_-1_1_142" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="-0.126 -0.0658 0.0292" material="mat_port_dark" name="scene_object_01__vis_router_4port_ear_hole_-1_1_143" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.015 0.005 0.01392" pos="0.126 -0.0584 0.0205" material="mat_metal_dark" name="scene_object_01__vis_router_4port_ear_1_144" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="0.126 -0.0654 0.0118" material="mat_metal_steel" name="scene_object_01__vis_router_4port_ear_screw_1_0_145" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="0.126 -0.0658 0.0118" material="mat_port_dark" name="scene_object_01__vis_router_4port_ear_hole_1_0_146" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="0.126 -0.0654 0.0292" material="mat_metal_steel" name="scene_object_01__vis_router_4port_ear_screw_1_1_147" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="0.126 -0.0658 0.0292" material="mat_port_dark" name="scene_object_01__vis_router_4port_ear_hole_1_1_148" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0198 0.0007 0.0035" pos="0.0726 -0.0736 0.03094" material="mat_label_white" name="scene_object_01__vis_router_4port_name_plate_149" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.012 0.0009 0.005" pos="-0.0792 -0.0738 0.03094" material="mat_label_blue" name="scene_object_01__vis_router_4port_badge_150" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.095 0.055 0.0015" pos="0 0 0.0365" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_top_panel_151" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.095 0.003 0.012" pos="0 -0.071 0.018" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_front_trim_152" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.06 0.002 0.0005" pos="0 0.02 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_vent_top_a_153" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.06 0.002 0.0005" pos="0 0.032 0.0385" material="mat_port_dark" name="scene_object_01__vis_router_4port_vent_top_b_154" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.055" pos="-0.075 0.05 0.085" material="mat_plastic_black" name="scene_object_01__vis_router_4port_antenna_0_155" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.055" pos="0.075 0.05 0.085" material="mat_plastic_black" name="scene_object_01__vis_router_4port_antenna_1_156" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.007 0.007" pos="-0.075 0.05 0.045" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_antenna_base_0_157" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.007 0.007" pos="0.075 0.05 0.045" material="mat_plastic_dark_grey" name="scene_object_01__vis_router_4port_antenna_base_1_158" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0015 0.0015" pos="-0.08 -0.075 0.026" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_status_led_0_159" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0015 0.0015" pos="-0.068 -0.075 0.026" material="mat_emissive_green" name="scene_object_01__vis_router_4port_status_led_1_160" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0015 0.0015" pos="-0.056 -0.075 0.026" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_status_led_2_161" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0015 0.0015" pos="-0.044 -0.075 0.026" material="mat_emissive_green" name="scene_object_01__vis_router_4port_status_led_3_162" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0015 0.0015" pos="-0.032 -0.075 0.026" material="mat_emissive_amber" name="scene_object_01__vis_router_4port_status_led_4_163" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0015 0.0015" pos="-0.02 -0.075 0.026" material="mat_emissive_green" name="scene_object_01__vis_router_4port_status_led_5_164" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.11 0.07 0.0145" pos="0 0.0056 0.0205" material="mat_plastic_black" name="scene_object_01__col_router_4port_0_chassis" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.45" />
+    </body>
+    <body name="scene_object_02" pos="0.31310 -0.14270 0.75080" quat="-0.707107 0 0 0.707107">
+      <freejoint name="joint_scene_object_02" />
+      <inertial pos="0 0 0.0108" mass="0.045" diaginertia="2.83335e-06 0.00040089608 0.00040023023" />
+      <geom type="capsule" size="0.003 0.03975" quat="0.707107 0 0.707107 0" pos="-0.072875 -0.002 0.0036" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_cable_run_0_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.003 0.03975" quat="0.707107 0 0.707107 0" pos="0.002125 0.004 0.0036" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_cable_run_1_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.003 0.03975" quat="0.707107 0 0.707107 0" pos="0.077125 -0.002 0.0036" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_cable_run_2_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.003 0.007" quat="0.707107 0 0.707107 0" pos="-0.114375 0 0.0036" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_strain_cable_a_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.003 0.007" quat="0.707107 0 0.707107 0" pos="0.118625 0 0.0036" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_strain_cable_b_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.011 0.008 0.0065" pos="-0.139875 0 0.0101" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_housing_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.008 0.007 0.0045" pos="-0.153875 0 0.0101" material="mat_metal_steel" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_shell_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00075 0.005 0.0026" pos="-0.162375 0 0.0101" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_shell_cavity_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0006 0.0005" pos="-0.159875 -0.0045 0.0084" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_contact_0_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0006 0.0005" pos="-0.159875 -0.0015 0.0084" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_contact_1_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0006 0.0005" pos="-0.159875 0.0015 0.0084" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_contact_2_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0006 0.0005" pos="-0.159875 0.0045 0.0084" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_contact_3_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0085 0.007" pos="-0.134875 0 0.0101" material="mat_plastic_white" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_grip_rib_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0045 0.0025" quat="0.707107 0 0.707107 0" pos="-0.125875 0 0.0101" material="mat_rubber_grey" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_boot_0_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0039 0.0025" quat="0.707107 0 0.707107 0" pos="-0.120875 0 0.0101" material="mat_rubber_grey" name="scene_object_02__vis_console_cable_rj45_usb_connector_a_boot_1_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.011 0.008 0.0065" pos="0.144125 0 0.0101" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_housing_15" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.003 0.00625 0.005" pos="0.158125 0 0.0104" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_plug_body_16" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.007 0.00575" pos="0.162125 0 0.0104" material="mat_metal_steel" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_shield_lip_17" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 -0.0052 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_0_18" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 -0.0052 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_0_19" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 -0.00371429 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_1_20" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 -0.00371429 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_1_21" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 -0.00222857 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_2_22" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 -0.00222857 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_2_23" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 -0.000742857 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_3_24" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 -0.000742857 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_3_25" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 0.000742857 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_4_26" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 0.000742857 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_4_27" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 0.00222857 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_5_28" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 0.00222857 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_5_29" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 0.00371429 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_6_30" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 0.00371429 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_6_31" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0005 0.00045" pos="0.160625 0.0052 0.008" material="mat_port_gold" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_contact_7_32" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.00025 0.0006" pos="0.161625 0.0052 0.0124" material="mat_port_dark" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_groove_7_33" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.009 0.003 0.0009" pos="0.140125 0 0.0191" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_latch_34" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0045 0.0015" pos="0.150125 0 0.0201" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_latch_hook_35" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0035 0.002" pos="0.132125 0 0.0171" material="mat_plastic_black" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_latch_hinge_36" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0055 0.00225" quat="0.707107 0 0.707107 0" pos="0.132125 0 0.0101" material="mat_plastic_white" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_boot_0_37" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0048 0.00225" quat="0.707107 0 0.707107 0" pos="0.127125 0 0.0101" material="mat_rubber_grey" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_boot_1_38" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0041 0.00225" quat="0.707107 0 0.707107 0" pos="0.122125 0 0.0101" material="mat_rubber_grey" name="scene_object_02__vis_console_cable_rj45_usb_connector_b_boot_2_39" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0036 0.004" quat="0.707107 0 0.707107 0" pos="-0.117875 0 0.0036" material="mat_plastic_white" name="scene_object_02__vis_console_cable_rj45_usb_band_a_40" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0036 0.004" quat="0.707107 0 0.707107 0" pos="0.122125 0 0.0036" material="mat_plastic_white" name="scene_object_02__vis_console_cable_rj45_usb_band_b_41" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.003 0.03975" quat="0.707107 0 0.707107 0" pos="-0.072875 -0.002 0.0036" material="mat_plastic_black" name="scene_object_02__col_console_cable_rj45_usb_0_cable_run_0" group="3" contype="1" conaffinity="1" friction="0.65 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.015" />
+      <geom type="box" size="0.011 0.008 0.0065" pos="-0.139875 0 0.0101" material="mat_plastic_black" name="scene_object_02__col_console_cable_rj45_usb_1_connector_a_housing" group="3" contype="1" conaffinity="1" friction="0.65 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.015" />
+      <geom type="box" size="0.011 0.008 0.0065" pos="0.144125 0 0.0101" material="mat_plastic_black" name="scene_object_02__col_console_cable_rj45_usb_2_connector_b_housing" group="3" contype="1" conaffinity="1" friction="0.65 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.015" />
+    </body>
+    <body name="scene_object_03" pos="0.27210 0.37830 0.75080" quat="-0.707107 0 0 0.707107">
+      <freejoint name="joint_scene_object_03" />
+      <inertial pos="0 0 0.01219" mass="0.06" diaginertia="4.3023172e-05 0.00013663317 0.0001737125" />
+      <geom type="box" size="0.05 0.02 0.006" pos="-0.00075 -0.0072 0.012" material="mat_plastic_black" name="scene_object_03__vis_usb_hub_4port_chassis_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0485 0.0192 0.002" pos="-0.00075 -0.0072 0.019" material="mat_plastic_black" name="scene_object_03__vis_usb_hub_4port_top_cover_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="-0.02075 0.0028 0.003" material="mat_rubber_black" name="scene_object_03__vis_usb_hub_4port_foot_0_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="-0.02075 -0.0172 0.003" material="mat_rubber_black" name="scene_object_03__vis_usb_hub_4port_foot_1_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="0.01925 0.0028 0.003" material="mat_rubber_black" name="scene_object_03__vis_usb_hub_4port_foot_2_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.003" pos="0.01925 -0.0172 0.003" material="mat_rubber_black" name="scene_object_03__vis_usb_hub_4port_foot_3_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.049 0.004 0.00024" pos="-0.00075 -0.0312 0.01752" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_top_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.049 0.004 0.0006" pos="-0.00075 -0.0312 0.0066" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_bottom_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0035 0.004 0.00504" pos="-0.04625 -0.0312 0.01224" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_left_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0035 0.004 0.00504" pos="0.04475 -0.0312 0.01224" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_right_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00714 0.004 0.00504" pos="-0.03225 -0.0312 0.01224" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_bridge_1_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00714 0.004 0.00504" pos="-0.01125 -0.0312 0.01224" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_bridge_3_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00714 0.004 0.00504" pos="0.00975 -0.0312 0.01224" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_bridge_5_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00714 0.004 0.00504" pos="0.03075 -0.0312 0.01224" material="mat_plastic_dark_grey" name="scene_object_03__vis_usb_hub_4port_faceplate_bridge_7_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0009 0.0011" pos="-0.03275 -0.0364 0.02328" material="mat_emissive_amber" name="scene_object_03__vis_usb_hub_4port_status_led_0_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0016 0.0009 0.0011" pos="0.03125 -0.0364 0.02328" material="mat_emissive_green" name="scene_object_03__vis_usb_hub_4port_status_led_1_15" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007497 0.002 0.001632" pos="-0.03225 -0.0362 0.01224" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_port_0_shell_16" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055692 0.001 0.0005304" pos="-0.03225 -0.0384 0.0127296" material="mat_plastic_white" name="scene_object_03__vis_usb_hub_4port_port_0_tongue_17" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0059976 0.0008 0.00102" pos="-0.03225 -0.0382 0.0119136" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_port_0_cavity_18" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0012 0.0008 0.0009" pos="-0.03225 -0.0382 0.01828" material="mat_emissive_green" name="scene_object_03__vis_usb_hub_4port_port_0_led_19" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006069 0.0006 0.0015" pos="-0.03225 -0.0363 0.0047" material="mat_label_white" name="scene_object_03__vis_usb_hub_4port_port_label_0_20" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007497 0.002 0.001632" pos="-0.01125 -0.0362 0.01224" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_port_1_shell_21" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055692 0.001 0.0005304" pos="-0.01125 -0.0384 0.0127296" material="mat_plastic_white" name="scene_object_03__vis_usb_hub_4port_port_1_tongue_22" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0059976 0.0008 0.00102" pos="-0.01125 -0.0382 0.0119136" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_port_1_cavity_23" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0012 0.0008 0.0009" pos="-0.01125 -0.0382 0.01828" material="mat_emissive_green" name="scene_object_03__vis_usb_hub_4port_port_1_led_24" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006069 0.0006 0.0015" pos="-0.01125 -0.0363 0.0047" material="mat_label_white" name="scene_object_03__vis_usb_hub_4port_port_label_1_25" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007497 0.002 0.001632" pos="0.00975 -0.0362 0.01224" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_port_2_shell_26" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055692 0.001 0.0005304" pos="0.00975 -0.0384 0.0127296" material="mat_plastic_white" name="scene_object_03__vis_usb_hub_4port_port_2_tongue_27" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0059976 0.0008 0.00102" pos="0.00975 -0.0382 0.0119136" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_port_2_cavity_28" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0012 0.0008 0.0009" pos="0.00975 -0.0382 0.01828" material="mat_emissive_green" name="scene_object_03__vis_usb_hub_4port_port_2_led_29" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006069 0.0006 0.0015" pos="0.00975 -0.0363 0.0047" material="mat_label_white" name="scene_object_03__vis_usb_hub_4port_port_label_2_30" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007497 0.002 0.001632" pos="0.03075 -0.0362 0.01224" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_port_3_shell_31" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055692 0.001 0.0005304" pos="0.03075 -0.0384 0.0127296" material="mat_plastic_white" name="scene_object_03__vis_usb_hub_4port_port_3_tongue_32" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0059976 0.0008 0.00102" pos="0.03075 -0.0382 0.0119136" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_port_3_cavity_33" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0012 0.0008 0.0009" pos="0.03075 -0.0382 0.01828" material="mat_emissive_green" name="scene_object_03__vis_usb_hub_4port_port_3_led_34" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006069 0.0006 0.0015" pos="0.03075 -0.0363 0.0047" material="mat_label_white" name="scene_object_03__vis_usb_hub_4port_port_label_3_35" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.05135 -0.042 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_-1_0_36" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.05135 -0.028 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_-1_1_37" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.05135 -0.014 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_-1_2_38" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.05135 1.73472e-18 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_-1_3_39" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.05135 0.014 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_-1_4_40" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.05135 0.028 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_-1_5_41" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="-0.05135 0.042 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_-1_6_42" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.04985 -0.042 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_1_0_43" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.04985 -0.028 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_1_1_44" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.04985 -0.014 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_1_2_45" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.04985 1.73472e-18 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_1_3_46" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.04985 0.014 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_1_4_47" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.04985 0.028 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_1_5_48" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.001 0.00275 0.0015" pos="0.04985 0.042 0.012" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_side_vent_1_6_49" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="-0.05675 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_0_50" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="-0.03975 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_1_51" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="-0.02275 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_2_52" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="-0.00575 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_3_53" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.01125 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_4_54" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.02825 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_5_55" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.04525 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_6_56" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.06225 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_7_57" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0025 0.001 0.001" pos="0.07925 -0.0072 0.0215" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_top_vent_8_58" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.015 0.005 0.00576" pos="-0.06675 -0.0212 0.012" material="mat_metal_dark" name="scene_object_03__vis_usb_hub_4port_ear_-1_59" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="-0.06675 -0.0282 0.0084" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_ear_screw_-1_0_60" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="-0.06675 -0.0286 0.0084" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_ear_hole_-1_0_61" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="-0.06675 -0.0282 0.0156" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_ear_screw_-1_1_62" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="-0.06675 -0.0286 0.0156" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_ear_hole_-1_1_63" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.015 0.005 0.00576" pos="0.06525 -0.0212 0.012" material="mat_metal_dark" name="scene_object_03__vis_usb_hub_4port_ear_1_64" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="0.06525 -0.0282 0.0084" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_ear_screw_1_0_65" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="0.06525 -0.0286 0.0084" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_ear_hole_1_0_66" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.004 0.0015" quat="0.707107 0.707107 0 0" pos="0.06525 -0.0282 0.0156" material="mat_metal_steel" name="scene_object_03__vis_usb_hub_4port_ear_screw_1_1_67" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0017 0.0017" quat="0.707107 0.707107 0 0" pos="0.06525 -0.0286 0.0156" material="mat_port_dark" name="scene_object_03__vis_usb_hub_4port_ear_hole_1_1_68" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.009 0.0007 0.0035" pos="0.03225 -0.0364 0.01632" material="mat_label_white" name="scene_object_03__vis_usb_hub_4port_name_plate_69" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.012 0.0009 0.005" pos="-0.03675 -0.0366 0.01632" material="mat_label_blue" name="scene_object_03__vis_usb_hub_4port_badge_70" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.05 0.02 0.006" pos="-0.00075 -0.0072 0.012" material="mat_plastic_black" name="scene_object_03__col_usb_hub_4port_0_chassis" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.06" />
+    </body>
+    <body name="scene_object_04" pos="0.23900 -0.30100 0.75080" quat="-0.707107 0 0 0.707107">
+      <freejoint name="joint_scene_object_04" />
+      <inertial pos="0 0 0.00774" mass="0.004" diaginertia="1.2021013e-07 1.2021013e-07 8.0666667e-08" />
+      <geom type="cylinder" size="0.0055 0.0015" pos="0 0 0.0015" material="mat_metal_steel" name="scene_object_04__vis_screw_m3_head_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0025 0.006" pos="0 0 0.009" material="mat_metal_steel" name="scene_object_04__vis_screw_m3_shaft_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.001625 0.00048" pos="0 0 0.015" material="mat_metal_dark" name="scene_object_04__vis_screw_m3_tip_chamfer_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.00495 0.000525" pos="0 0 0.0033" material="mat_metal_steel" name="scene_object_04__vis_screw_m3_head_dome_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0034375 0.0006 0.0006" pos="0 0 0.0039" material="mat_port_dark" name="scene_object_04__vis_screw_m3_driver_slot_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0006 0.0034375 0.0006" pos="0 0 0.0039" material="mat_port_dark" name="scene_object_04__vis_screw_m3_driver_slot_cross_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0029 0.00021" pos="0 0 0.0048" material="mat_metal_grey" name="scene_object_04__vis_screw_m3_thread_0_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0029 0.00021" pos="0 0 0.00768" material="mat_metal_grey" name="scene_object_04__vis_screw_m3_thread_1_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0029 0.00021" pos="0 0 0.01056" material="mat_metal_grey" name="scene_object_04__vis_screw_m3_thread_2_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0029 0.00021" pos="0 0 0.01344" material="mat_metal_grey" name="scene_object_04__vis_screw_m3_thread_3_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0055 0.0015" pos="0 0 0.0015" material="mat_metal_steel" name="scene_object_04__col_screw_m3_0_head" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.002" />
+      <geom type="cylinder" size="0.0025 0.006" pos="0 0 0.009" material="mat_metal_steel" name="scene_object_04__col_screw_m3_1_shaft" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.002" />
+    </body>
+    <camera name="cam_overhead" mode="fixed" pos="-0.075 0.0421 1.8613" xyaxes="0.999733 -0.000000 0.023086 0.000000 1.000000 0.000000" fovy="52.52" />
+    <camera name="cam_oblique" mode="fixed" pos="-0.4017 1.6103 1.2867" xyaxes="-0.975736 -0.218953 0.000000 0.065835 -0.293384 0.953725" fovy="51.15" />
+    <camera name="cam_corner_close" mode="fixed" pos="-1.1421 0.3835 1.2004" xyaxes="-0.298320 -0.954466 0.000000 0.315208 -0.098519 0.943895" fovy="46.36" />
+    <camera name="cam_room_wide" mode="fixed" pos="-2.645 1.54 1.7628" xyaxes="-0.499890 -0.866089 0.000000 0.295543 -0.170582 0.939977" fovy="65.73" />
+    <camera name="cam_robot_pov" mode="fixed" pos="-0.0498 -1.3779 1.2027" xyaxes="1.000000 -0.000000 0.000000 0.000000 0.279086 0.960266" fovy="54.7" />
+  </worldbody>
+</mujoco>

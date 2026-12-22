@@ -1,0 +1,57 @@
+{
+  "task_id": "net_find_and_fix_misplaced_ethernet_cable",
+  "title": "Find and move a misplaced Ethernet cable to the correct port",
+  "domain": "networking",
+  "objective": "Inspect the patched rack, find the Ethernet cable plugged into the wrong switch port, and move that plug to the port specified by the wiring sheet.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "Five cables are already patched between the switch and panel; the wiring sheet says the red cable belongs in switch port 4 and panel port 4, but it is currently in switch port 3 and panel port 4.",
+  "success_criteria": [
+    "The red cable's switch end is removed from port 3 and seated in port 4.",
+    "The red cable's panel end remains correctly in panel port 4.",
+    "All other existing cables remain unchanged and all plugs are latched."
+  ],
+  "variations": [
+    "Which port number is miswired",
+    "Whether the miswire is on the switch or panel end",
+    "Number of already-patched links (3 to 6)",
+    "Switch mounted higher or lower"
+  ],
+  "perception_prompts": [
+    "red ethernet cable",
+    "switch port 3",
+    "switch port 4",
+    "patch panel port 4"
+  ],
+  "verification": "Re-inspect port occupancy after the move to confirm port 3 is empty, port 4 holds the red plug, and all other links are untouched.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Press the connector latch before removing to avoid breaking it or damaging the port.",
+  "tags": [
+    "repair",
+    "miswire",
+    "inspection",
+    "ethernet"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58769,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

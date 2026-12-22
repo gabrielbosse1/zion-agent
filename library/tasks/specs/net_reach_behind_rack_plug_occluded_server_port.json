@@ -1,0 +1,57 @@
+{
+  "task_id": "net_reach_behind_rack_plug_occluded_server_port",
+  "title": "Plug a server cable behind an occluding rack device",
+  "domain": "networking",
+  "objective": "Reach behind the mounted 1U server and connect an Ethernet cable into its rear port 1 while a shelf and cable bundle obscure the view.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "server_rack_1u",
+    "ethernet_cable_1m"
+  ],
+  "fixtures": [
+    "server_rack_cabinet",
+    "cable_channel_fixture"
+  ],
+  "initial_state": "The 1U server is mounted facing backward in the rack so its Ethernet ports face the rear; a cable channel and loose cables partially occlude port 1; the cable's far end is pre-routed to the switch.",
+  "success_criteria": [
+    "The Ethernet plug is seated in rear port 1 of the server despite occlusion.",
+    "The cable does not snag on the channel or dislodge other cables.",
+    "The switch end remains connected and the cable has a service loop."
+  ],
+  "variations": [
+    "Port 1 or port 2 targeted",
+    "Occlusion from channel fixture on left or right",
+    "Cable colour red or black",
+    "Rear access from left or right side"
+  ],
+  "perception_prompts": [
+    "rear server ports",
+    "ethernet cable",
+    "cable channel",
+    "server rack cabinet"
+  ],
+  "verification": "Use a mirror-like side view or reobservation from an alternate pose to confirm the plug is flush in port 1.",
+  "skills": [
+    "narrow_space_manipulation",
+    "occlusion_handling",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Do not push cables into the server fan or squeeze fingers between rack devices; use gentle guiding motions.",
+  "tags": [
+    "occlusion",
+    "rear-access",
+    "ethernet",
+    "server"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59694,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,362 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_sort_breakers_by_type__v02",
+  "task_id": "elec_sort_breakers_by_type",
+  "variation_index": 1,
+  "variation_seed": 52729,
+  "task": {
+    "task_id": "elec_sort_breakers_by_type",
+    "title": "Separate single-pole and double-pole breakers",
+    "domain": "electrical",
+    "objective": "Sort a mixed group of breakers into single-pole and double-pole trays with all handles OFF, identifying each by its pole width and tied handle.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "sorting_organizing",
+      "object_identification",
+      "localization",
+      "grasping",
+      "opening_closing"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "Four 20 A single-pole breakers and two double-pole breakers lie on the sorting mat. Two trays are labeled 1-POLE and 2-POLE; two single handles are ON.",
+    "success_criteria": [
+      "All single-pole breakers are in the 1-POLE tray and all double-pole breakers in the 2-POLE tray.",
+      "Every breaker is placed with its handle in the OFF position.",
+      "No breaker is stacked on another or balanced on a tray divider, and terminals are not bent."
+    ],
+    "verification": "Count breakers per tray, verify single versus double width and tied handle, confirm every handle is OFF and inspect terminals and clips for damage.",
+    "perception_prompts": [
+      "20 A single-pole breaker",
+      "double-pole breaker with tied handle",
+      "tray labeled 1-POLE",
+      "tray labeled 2-POLE"
+    ],
+    "variations": [
+      "Mix is 4 single and 2 double or 3 single and 3 double",
+      "Some handles start ON or all OFF",
+      "Trays are left/right or front/back",
+      "Breakers are loose or in a pile"
+    ],
+    "safety_notes": "Turn handles OFF before handling and do not drop breakers on their terminals. Treat breakers as electrical devices even when loose on a bench."
+  },
+  "seed": 52729,
+  "base_seed": 52294,
+  "label": "Separate single-pole and double-pole breakers (variation 2)",
+  "focus": "Sort a mixed group of breakers into single-pole and double-pole trays with all handles OFF, identifying each by its pole width and tied handle. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_sort_breakers_by_type__v02",
+    "style": "lab_room",
+    "seed": 52830,
+    "dimensions_m": {
+      "width": 4.84,
+      "depth": 4.48,
+      "height": 2.83
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.086,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.121,
+      "width_m": 1.2,
+      "height_m": 1.1,
+      "sill_m": 0.87
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1104,
+      -0.0403,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_packing_table",
+    "x": 0.1104,
+    "y": -0.0403,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.53,
+      "pos": [
+        0.1104,
+        -0.5703,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "target",
+      "local_x": 0.3273,
+      "local_y": -0.3417,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "circuit_breaker_double",
+      "role": "manipulable",
+      "local_x": -0.2746,
+      "local_y": -0.2411,
+      "yaw_local_deg": 347.55,
+      "dims_m": [
+        0.05,
+        0.046,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "manipulable",
+      "local_x": -0.2568,
+      "local_y": -0.0948,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.0352,
+      "local_y": -0.2624,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cylinder_wood",
+      "role": "distractor",
+      "local_x": 0.248,
+      "local_y": -0.2007,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.4494,
+      "local_y": 0.1224,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1476,
+        -0.0282,
+        1.9574
+      ],
+      "target": [
+        0.1104,
+        -0.0403,
+        0.78
+      ],
+      "fovy_deg": 51.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.8507,
+        -1.3754,
+        1.3272
+      ],
+      "target": [
+        0.1104,
+        -0.0403,
+        0.79
+      ],
+      "fovy_deg": 55.85,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.2016,
+        0.2319,
+        1.1222
+      ],
+      "target": [
+        0.1104,
+        -0.0403,
+        0.81
+      ],
+      "fovy_deg": 50.71,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.0,
+        1.82,
+        1.8169
+      ],
+      "target": [
+        0.1104,
+        -0.0403,
+        0.684
+      ],
+      "fovy_deg": 65.05,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1104,
+        -1.1103,
+        1.1144
+      ],
+      "target": [
+        0.1104,
+        -0.0403,
+        0.8
+      ],
+      "fovy_deg": 60.05,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 11,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0261,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

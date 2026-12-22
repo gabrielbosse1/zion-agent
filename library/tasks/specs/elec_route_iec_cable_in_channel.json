@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_route_iec_cable_in_channel",
+  "title": "Route an IEC cable through a cable channel to a server",
+  "domain": "electrical",
+  "objective": "Nest an IEC power cord along a cable channel from the PDU side of a rack to a 1U server, then connect the C13 end to the server inlet with a service loop.",
+  "environment_template": "cable_routing",
+  "required_assets": [
+    "power_cable_iec",
+    "power_plug_iec_c13",
+    "cable_channel_fixture",
+    "server_rack_1u"
+  ],
+  "fixtures": [
+    "cable_channel_fixture",
+    "server_rack_cabinet"
+  ],
+  "initial_state": "A cable channel runs along the left rack rail. A loose IEC cord lies across the front of a 1U server whose inlet is empty; the PDU end is not yet connected.",
+  "success_criteria": [
+    "The cord lies fully inside the channel, retained by at least one clip, with no section crossing the rack door opening.",
+    "A service loop remains at the server inlet and the C13 plug is fully seated.",
+    "The cable does not pinch under the channel lip and both connector ends are accessible."
+  ],
+  "variations": [
+    "Channel is on left or right rail",
+    "Server is at rack unit 2 or 5",
+    "Cord is 1 m or 1.5 m long",
+    "Channel has snap clips or slotted fingers"
+  ],
+  "perception_prompts": [
+    "cable channel along rack rail",
+    "IEC C13 cable",
+    "server power inlet",
+    "rack door clearance gap"
+  ],
+  "verification": "Trace the cable end to end for pinch or door interference, confirm the plug is latched and the channel clips engage the cable jacket, then virtually close the door.",
+  "skills": [
+    "cable_routing",
+    "connector_insertion",
+    "collision_avoidance",
+    "narrow_space_manipulation"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "De-energize equipment before connecting. Do not run cords through door hinges or over sharp rail edges, and do not over-bend the cable at the connector.",
+  "tags": [
+    "cable-routing",
+    "channel",
+    "server"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52146,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

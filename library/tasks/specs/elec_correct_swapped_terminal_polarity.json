@@ -1,0 +1,61 @@
+{
+  "task_id": "elec_correct_swapped_terminal_polarity",
+  "title": "Correct swapped red and black wires on a terminal block",
+  "domain": "electrical",
+  "objective": "Recognize that red and black wires are landed on the wrong marked terminals of a terminal block, isolate the circuit, swap them to RED and BLK, and verify the mapping with a multimeter.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "terminal_block_12way",
+    "wire_segment_short",
+    "wire_spool_red",
+    "wire_spool_black",
+    "screwdriver_slotted",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A de-energized terminal block has labels RED at terminal 1 and BLK at terminal 2, but the red wire is in terminal 2 and the black wire is in terminal 1. Both screws are accessible.",
+  "success_criteria": [
+    "The red wire is terminated at the RED terminal 1 and the black wire at the BLK terminal 2.",
+    "Both terminations are snug, with no stray strands bridging terminals 1 and 2.",
+    "The meter confirms red-to-red and black-to-black continuity with no cross-connection."
+  ],
+  "variations": [
+    "Terminals are adjacent 1-2 or spaced 5-6",
+    "Wires enter from same side or opposite sides",
+    "Labels are printed or colour-coded markers",
+    "Wires are equal or different lengths"
+  ],
+  "perception_prompts": [
+    "RED terminal label",
+    "BLK terminal label",
+    "red wire in wrong terminal",
+    "black wire in wrong terminal"
+  ],
+  "verification": "Inspect labels before moving any wire, tug both after re-termination, and use the meter to confirm correct end-to-end mapping and isolation between red and black circuits.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "electrical_manipulation",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "De-energize and verify dead before swapping conductors. Correcting polarity on line-voltage wiring must follow the equipment wiring diagram and local code.",
+  "tags": [
+    "polarity",
+    "terminal-block",
+    "repair"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50888,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

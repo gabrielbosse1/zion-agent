@@ -1,0 +1,403 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_spring_compression_in_vise_install__v02",
+  "task_id": "mech_spring_compression_in_vise_install",
+  "variation_index": 1,
+  "variation_seed": 58152,
+  "task": {
+    "task_id": "mech_spring_compression_in_vise_install",
+    "title": "Preload spring in vise and transfer to bracket",
+    "domain": "mechanical",
+    "objective": "Compress the spring gently in the bench vise to inspect coil alignment, then install it on the shaft and tighten the bracket.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "tool_manipulation",
+      "mechanical_assembly",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Vise is open; spring, shaft, bracket and M4 screws rest in a tray; shaft is held in a bracket fixture.",
+    "success_criteria": [
+      "Spring is compressed squarely in the vise jaws without buckling and inspected.",
+      "Spring is installed on the shaft and bracket fastened with M4 screws.",
+      "Spring remains retained and uncompressed length matches original after release."
+    ],
+    "verification": "Check spring free length before and after compression, alignment on shaft, and bracket screw tightness.",
+    "perception_prompts": [
+      "Locate the compression spring and bench vise.",
+      "Where is the keyed shaft and bracket?",
+      "Identify the M4 screws and screwdriver."
+    ],
+    "variations": [
+      "Vise jaw opening varied",
+      "Spring too long or short for gap",
+      "Bracket fastened before or after spring",
+      "Screw count two or four"
+    ],
+    "safety_notes": "Compress the spring only slightly and release vises slowly; keep face and fingers out of the spring axis."
+  },
+  "seed": 58152,
+  "base_seed": 57548,
+  "label": "Preload spring in vise and transfer to bracket (variation 2)",
+  "focus": "Compress the spring gently in the bench vise to inspect coil alignment, then install it on the shaft and tighten the bracket. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_spring_compression_in_vise_install__v02",
+    "style": "storage_room",
+    "seed": 58253,
+    "dimensions_m": {
+      "width": 3.74,
+      "depth": 3.16,
+      "height": 2.83
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.02,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.113,
+      "width_m": 1.47,
+      "height_m": 1.0,
+      "sill_m": 0.98
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1665,
+      -0.0153,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.1665,
+    "y": -0.0153,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.1665,
+        -0.4953,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "spring_compression",
+      "role": "component",
+      "local_x": 0.4144,
+      "local_y": -0.0763,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.06,
+        0.038,
+        0.038
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "shaft_keyed",
+      "role": "component",
+      "local_x": -0.0233,
+      "local_y": -0.2246,
+      "yaw_local_deg": 119.14,
+      "dims_m": [
+        0.16,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": 0.1109,
+      "local_y": -0.2702,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": 0.2234,
+      "local_y": -0.0764,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": -0.0811,
+      "local_y": -0.0515,
+      "yaw_local_deg": 344.9,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "distractor",
+      "local_x": -0.3011,
+      "local_y": -0.3382,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pencil_wood",
+      "role": "distractor",
+      "local_x": 0.1065,
+      "local_y": -0.0762,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "vise_bench",
+      "role": "fixture",
+      "local_x": 0.1633,
+      "local_y": 0.1913,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.16,
+        0.2,
+        0.095
+      ],
+      "mass_kg_estimate": 3.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1632,
+        0.0,
+        1.9946
+      ],
+      "target": [
+        0.1665,
+        -0.0153,
+        0.87
+      ],
+      "fovy_deg": 57.41,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.3566,
+        0.1748,
+        1.4633
+      ],
+      "target": [
+        0.1665,
+        -0.0153,
+        0.88
+      ],
+      "fovy_deg": 51.38,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.0029,
+        1.2079,
+        1.2298
+      ],
+      "target": [
+        0.1665,
+        -0.0153,
+        0.9
+      ],
+      "fovy_deg": 47.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.45,
+        1.16,
+        1.8709
+      ],
+      "target": [
+        0.1665,
+        -0.0153,
+        0.75
+      ],
+      "fovy_deg": 65.03,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1665,
+        -1.0353,
+        1.1971
+      ],
+      "target": [
+        0.1665,
+        -0.0153,
+        0.89
+      ],
+      "fovy_deg": 61.51,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 50,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0478,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

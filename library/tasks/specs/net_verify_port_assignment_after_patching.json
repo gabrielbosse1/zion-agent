@@ -1,0 +1,58 @@
+{
+  "task_id": "net_verify_port_assignment_after_patching",
+  "title": "Verify a patch job against the wiring schedule",
+  "domain": "networking",
+  "objective": "Inspect an already-patched switch-to-panel setup and report which scheduled links are missing, wrong, or correct without modifying the wiring unless instructed.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "The switch and panel have six scheduled links; visually, one panel port is empty, one cable is in the wrong port, and four links match the schedule card placed on the bench.",
+  "success_criteria": [
+    "The report identifies the missing link, the miswired link and the correct links.",
+    "No cable is moved during the inspection-only pass.",
+    "The observation includes port numbers read from the panel and switch."
+  ],
+  "variations": [
+    "Number of faults embedded (one to three)",
+    "Which colour cables carry faults",
+    "Schedule card rotated or partly shadowed",
+    "One fault hidden behind another cable"
+  ],
+  "perception_prompts": [
+    "patch panel ports",
+    "switch ports",
+    "connection schedule card",
+    "ethernet cables"
+  ],
+  "verification": "Compare the captured port occupancy against the schedule card and verify the robot did not displace any connector.",
+  "skills": [
+    "inspection_diagnosis",
+    "localization",
+    "occlusion_handling",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "Inspection only; do not pull on installed cables while peering behind them.",
+  "tags": [
+    "audit",
+    "verification",
+    "patch-panel",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 60397,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

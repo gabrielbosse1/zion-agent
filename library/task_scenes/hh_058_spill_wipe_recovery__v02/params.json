@@ -1,0 +1,321 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_058_spill_wipe_recovery__v02",
+  "task_id": "hh_058_spill_wipe_recovery",
+  "variation_index": 1,
+  "variation_seed": 54838,
+  "task": {
+    "task_id": "hh_058_spill_wipe_recovery",
+    "title": "Recover tipped cup spill and wipe counter",
+    "domain": "household",
+    "objective": "Right the tipped glass tumbler, wipe the area around it with the sponge, and return both to the tray.",
+    "environment_template": "kitchen_counter",
+    "skills": [
+      "failure_recovery",
+      "multi_step_planning",
+      "grasping",
+      "tool_manipulation",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A glass tumbler lies on its side next to a puddle marker area; a sponge rests on the tray with the pitcher behind it.",
+    "success_criteria": [
+      "Glass tumbler is set upright on the tray",
+      "Sponge is moved across the table surface near the spill area",
+      "Pitcher remains upright and untouched"
+    ],
+    "verification": "Re-observe tumbler upright on tray, sponge on tray after wiping, and pitcher unchanged.",
+    "perception_prompts": [
+      "Where is the tipped glass?",
+      "Locate the sponge on the tray.",
+      "Is the pitcher behind the tray?"
+    ],
+    "variations": [
+      "Tumbler on side in different orientations",
+      "Sponge starts wet or dry side down",
+      "Pitcher as obstacle between tumbler and sponge"
+    ],
+    "safety_notes": "Right the glass slowly to avoid rolling; keep the sponge away from the robot's gripper edges."
+  },
+  "seed": 54838,
+  "base_seed": 54403,
+  "label": "Recover tipped cup spill and wipe counter (variation 2)",
+  "focus": "Right the tipped glass tumbler, wipe the area around it with the sponge, and return both to the tray. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_058_spill_wipe_recovery__v02",
+    "style": "home_dining",
+    "seed": 54939,
+    "dimensions_m": {
+      "width": 4.0,
+      "depth": 3.26,
+      "height": 2.6
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.112,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.678,
+      "width_m": 1.31,
+      "height_m": 1.02,
+      "sill_m": 0.95
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0186,
+      0.0991,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_household_kitchen_counter",
+    "x": -0.0186,
+    "y": 0.0991,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.405,
+      "pos": [
+        -0.0186,
+        -0.3059,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "glass_tumbler",
+      "role": "target",
+      "local_x": -0.3538,
+      "local_y": -0.2008,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.068,
+        0.068,
+        0.1
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "manipulable",
+      "local_x": -0.2289,
+      "local_y": -0.2423,
+      "yaw_local_deg": 308.09,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "measuring_cup_pitcher",
+      "role": "manipulable",
+      "local_x": -0.3582,
+      "local_y": -0.087,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.153,
+        0.1,
+        0.131
+      ],
+      "mass_kg_estimate": 0.24,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.1614,
+      "local_y": -0.0808,
+      "yaw_local_deg": 218.49,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "distractor",
+      "local_x": -0.1962,
+      "local_y": -0.0581,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0143,
+        0.0851,
+        2.0532
+      ],
+      "target": [
+        -0.0186,
+        0.0991,
+        0.92
+      ],
+      "fovy_deg": 55.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2469,
+        1.47,
+        1.4736
+      ],
+      "target": [
+        -0.0186,
+        0.0991,
+        0.93
+      ],
+      "fovy_deg": 56.55,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0305,
+        -0.0427,
+        1.3858
+      ],
+      "target": [
+        -0.0186,
+        0.0991,
+        0.95
+      ],
+      "fovy_deg": 48.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0186,
+        -0.8459,
+        1.2639
+      ],
+      "target": [
+        -0.0186,
+        0.0991,
+        0.94
+      ],
+      "fovy_deg": 56.88,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 36,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0135,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

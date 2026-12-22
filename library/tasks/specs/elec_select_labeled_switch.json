@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_select_labeled_switch",
+  "title": "Operate only the switch labeled PUMP 2",
+  "domain": "electrical",
+  "objective": "Read the labels beside three panel switches, identify the toggle labeled PUMP 2, and change only that switch from OFF to ON.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "toggle_switch",
+    "rocker_switch",
+    "push_button"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A control plate holds a toggle labeled PUMP 2, a rocker labeled FAN 1 and a momentary push button labeled RESET. All three are in their off/released state.",
+  "success_criteria": [
+    "The toggle switch changes from OFF to ON.",
+    "The rocker switch and push button retain their initial states.",
+    "The selected switch matches the PUMP 2 label and the operator can point to the label before actuating."
+  ],
+  "variations": [
+    "PUMP 2 label is on the toggle, rocker or button in different test variants",
+    "Labels are printed black or engraved white",
+    "Panel is horizontal or propped at 30 degrees",
+    "PANEL layout order is shuffled"
+  ],
+  "perception_prompts": [
+    "PUMP 2 label",
+    "toggle switch next to label",
+    "rocker switch FAN 1",
+    "reset push button"
+  ],
+  "verification": "Re-read the label, record the final state of all three devices, and confirm exactly one state changed and it corresponds to PUMP 2.",
+  "skills": [
+    "object_identification",
+    "localization",
+    "opening_closing",
+    "reobservation_verification"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Confirm the label at close range before actuating; wrong switch operation can damage equipment. Do not press switches with wet or damaged hands.",
+  "tags": [
+    "labeled-switch",
+    "selection",
+    "panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52257,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

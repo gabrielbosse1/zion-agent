@@ -1,0 +1,321 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_041_retrieve_from_drawer__v02",
+  "task_id": "hh_041_retrieve_from_drawer",
+  "variation_index": 1,
+  "variation_seed": 54444,
+  "task": {
+    "task_id": "hh_041_retrieve_from_drawer",
+    "title": "Open drawer and retrieve marker",
+    "domain": "household",
+    "objective": "Open the small drawer unit, remove the marker pen from inside, close the drawer, and place the marker on the tray.",
+    "environment_template": "drawer_cabinet",
+    "skills": [
+      "opening_closing",
+      "narrow_space_manipulation",
+      "grasping",
+      "multi_step_planning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The desktop drawer unit sits on the table with a marker inside the lower drawer; tray is empty in front.",
+    "success_criteria": [
+      "Drawer is pulled open far enough then returned closed",
+      "Marker lies on the tray organizer",
+      "Drawer unit stays upright and unmoved from table"
+    ],
+    "verification": "Re-observe drawer opening before closing to confirm marker removed; final view confirms drawer closed and marker on tray.",
+    "perception_prompts": [
+      "Which drawer is closed?",
+      "Can you see the marker inside?",
+      "Where is the tray organizer?"
+    ],
+    "variations": [
+      "Marker in upper versus lower drawer",
+      "Tray placed on top of drawer unit versus beside",
+      "Battery also inside drawer as distractor"
+    ],
+    "safety_notes": "Pull the drawer gently to its stop; do not force past the rail or let the unit slide."
+  },
+  "seed": 54444,
+  "base_seed": 53996,
+  "label": "Open drawer and retrieve marker (variation 2)",
+  "focus": "Open the small drawer unit, remove the marker pen from inside, close the drawer, and place the marker on the tray. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_041_retrieve_from_drawer__v02",
+    "style": "storage_room",
+    "seed": 54545,
+    "dimensions_m": {
+      "width": 4.26,
+      "depth": 3.9,
+      "height": 2.94
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.404,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.606,
+      "width_m": 1.27,
+      "height_m": 1.34,
+      "sill_m": 0.96
+    },
+    "lighting": "office_warm",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0697,
+      0.0859,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_household_dining_table",
+    "x": -0.0697,
+    "y": 0.0859,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.0697,
+        -0.3941,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "marker_pen",
+      "role": "target",
+      "local_x": -0.1689,
+      "local_y": -0.1877,
+      "yaw_local_deg": 12.02,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "battery_aa",
+      "role": "manipulable",
+      "local_x": 0.0026,
+      "local_y": 0.0884,
+      "yaw_local_deg": 34.41,
+      "dims_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.303,
+      "local_y": -0.1232,
+      "yaw_local_deg": 316.3,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "distractor",
+      "local_x": -0.1321,
+      "local_y": -0.077,
+      "yaw_local_deg": 304.98,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "drawer_unit_small",
+      "role": "fixture",
+      "local_x": -0.2258,
+      "local_y": 0.2052,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.24,
+        0.227,
+        0.18
+      ],
+      "mass_kg_estimate": 1.6,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0772,
+        0.1047,
+        1.8488
+      ],
+      "target": [
+        -0.0697,
+        0.0859,
+        0.77
+      ],
+      "fovy_deg": 57.27,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.5477,
+        1.5834,
+        1.2811
+      ],
+      "target": [
+        -0.0697,
+        0.0859,
+        0.78
+      ],
+      "fovy_deg": 55.29,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.6621,
+        0.8554,
+        1.2749
+      ],
+      "target": [
+        -0.0697,
+        0.0859,
+        0.8
+      ],
+      "fovy_deg": 50.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0697,
+        -0.9341,
+        1.1436
+      ],
+      "target": [
+        -0.0697,
+        0.0859,
+        0.79
+      ],
+      "fovy_deg": 59.45,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "packing": {
+    "attempts": 12,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0572,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

@@ -1,0 +1,319 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "din_terminal_tighten_screw_with_precision_driver__v03",
+  "task_id": "din_terminal_tighten_screw_with_precision_driver",
+  "variation_index": 2,
+  "seed": 50966,
+  "room_id": "room_din_terminal_tighten_screw_with_precision_driver__v03",
+  "objective": "Mount/steady the terminal block, align the precision screwdriver with a terminal screw, and tighten to firm engagement without stripping threads.",
+  "success_criteria": [
+    "Screw engaged and tightened without slip/strip.",
+    "Torque below terminal limit."
+  ],
+  "verification": "Fresh observation + torque/force telemetry show engagement without over-torque damage.",
+  "skills": [
+    "tool_manipulation",
+    "precision_positioning",
+    "electrical_manipulation",
+    "failure_recovery"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_esd_electronics_bench",
+    "pose": {
+      "x": 0.1362,
+      "y": 0.0176,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.1362,
+        "y": -0.4624,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "terminal_block_din_4way",
+      "label": "DIN terminal block (4-way screw)",
+      "role": "target",
+      "pose": {
+        "x": 0.2162,
+        "y": -0.1224,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.08,
+        "y": -0.14,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.0485,
+        0.0335,
+        0.0376
+      ],
+      "mass_kg_estimate": 0.032,
+      "physical_properties_status": "estimated",
+      "color_family": "green",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "terminal",
+        "block",
+        "din",
+        "screw",
+        "wiring",
+        "electrical",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "precision_screwdriver",
+      "label": "Precision electronics screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": 0.3862,
+        "y": -0.2324,
+        "z": 0.75,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.25,
+        "y": -0.25,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "precision",
+        "tool",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "din_rail_section",
+      "label": "DIN rail section (35 mm)",
+      "role": "fixture",
+      "pose": {
+        "x": -0.0138,
+        "y": -0.0824,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.15,
+        "y": -0.1,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.236,
+        0.063,
+        0.017
+      ],
+      "tags": [
+        "din",
+        "rail",
+        "fixture",
+        "electrical",
+        "mounting"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0877,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1604,
+        0.0297,
+        1.9688
+      ],
+      "target": [
+        0.1362,
+        0.0176,
+        0.77
+      ],
+      "fovy_deg": 54.78,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3977,
+        -0.88,
+        1.3148
+      ],
+      "target": [
+        0.1362,
+        0.0176,
+        0.78
+      ],
+      "fovy_deg": 56.85,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.0279,
+        -1.1217,
+        1.1315
+      ],
+      "target": [
+        0.1362,
+        0.0176,
+        0.8
+      ],
+      "fovy_deg": 49.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.43,
+        -1.315,
+        1.7546
+      ],
+      "target": [
+        0.1362,
+        0.0176,
+        0.675
+      ],
+      "fovy_deg": 64.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1362,
+        -1.0024,
+        1.1644
+      ],
+      "target": [
+        0.1362,
+        0.0176,
+        0.79
+      ],
+      "fovy_deg": 54.17,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

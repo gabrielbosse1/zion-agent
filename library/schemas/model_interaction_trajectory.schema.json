@@ -1,0 +1,364 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "zion_agent.model_interaction_trajectory.v1"
+    },
+    "trajectory_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "scene_id": {
+      "type": "string"
+    },
+    "variation_index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "linked_robot_action_trajectory_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "target_model_family": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "vision": {
+              "type": "boolean"
+            },
+            "tool_calling": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "provider",
+        "model_id"
+      ],
+      "additionalProperties": true
+    },
+    "system_prompt": {
+      "type": "string"
+    },
+    "model_facing_context": {
+      "type": "object"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "system",
+              "user",
+              "assistant",
+              "tool"
+            ]
+          },
+          "content": {
+            "type": [
+              "string",
+              "array",
+              "null"
+            ]
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
+                "camera": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_call_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "tool_definitions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "tool_definitions_version": {
+      "type": "string"
+    },
+    "tool_calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "result": {
+            "type": "object"
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "duration_ms": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "arguments",
+          "ok"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "perception": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "type": "string"
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "backend_kind": {
+            "type": "string"
+          },
+          "is_sam31": {
+            "type": "boolean"
+          },
+          "overlay_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "depth_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "masks": {
+            "type": "array"
+          },
+          "spatial": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "camera",
+          "provider",
+          "model_id"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "generated_policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "script_id": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source_code": {
+            "type": "string"
+          },
+          "ast_validated": {
+            "type": "boolean"
+          },
+          "execution_trace": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_code",
+          "ast_validated"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer"
+          },
+          "camera": {
+            "type": "string"
+          },
+          "image_path": {
+            "type": "string"
+          },
+          "depth_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "intrinsics": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "camera_pose": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "step",
+          "camera",
+          "image_path"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "independent_verified": {
+          "type": "boolean"
+        },
+        "classification": {
+          "type": "string"
+        },
+        "success_criteria_results": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "stop_reason": {
+      "type": "string"
+    },
+    "usage": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "timestamps": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "trajectory_id",
+    "task_id",
+    "scene_id",
+    "model",
+    "system_prompt",
+    "messages",
+    "tool_calls",
+    "perception",
+    "generated_policies",
+    "observations",
+    "outcome"
+  ],
+  "additionalProperties": true
+}

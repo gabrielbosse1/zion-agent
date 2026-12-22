@@ -1,0 +1,57 @@
+{
+  "task_id": "net_diagnose_missing_link_switch_to_panel",
+  "title": "Diagnose a missing link between switch and panel",
+  "domain": "networking",
+  "objective": "Investigate why link 4 between the switch and patch panel is absent: check both ends, find that the panel-side plug is missing, and report the fault before fixing it.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "Switch port 4 has a cable plugged in, but the cable's other connector is not in panel port 4; it hangs loose beside the panel while the correct pair port is visible.",
+  "success_criteria": [
+    "The diagnosis states that switch port 4 is populated while panel port 4 is empty and the loose end is unseated.",
+    "The loose cable end is located and its intended panel port is identified.",
+    "No existing connections are removed."
+  ],
+  "variations": [
+    "Fault at switch end vs panel end",
+    "Loose cable colour",
+    "Panel 12-port vs 24-port variant",
+    "Cable partially hidden behind panel edge"
+  ],
+  "perception_prompts": [
+    "panel port 4",
+    "switch port 4",
+    "unplugged ethernet connector",
+    "yellow patch cable"
+  ],
+  "verification": "Inspect both endpoints after diagnosis and verify the reported fault location matches the visible empty jack and loose plug.",
+  "skills": [
+    "inspection_diagnosis",
+    "localization",
+    "occlusion_handling",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Do not short or bend exposed connector pins while inspecting the loose plug.",
+  "tags": [
+    "diagnosis",
+    "link-down",
+    "patch-panel",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58658,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

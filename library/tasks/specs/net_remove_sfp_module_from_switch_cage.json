@@ -1,0 +1,57 @@
+{
+  "task_id": "net_remove_sfp_module_from_switch_cage",
+  "title": "Remove and stage an SFP module from a switch",
+  "domain": "networking",
+  "objective": "Unplug the DAC cable from the SFP module, release the module latch, pull the SFP module straight out of the switch cage, and place it in the parts tray.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "network_switch_16port",
+    "sfp_switch_module",
+    "dac_cable_sfp"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A switch on the mat has an SFP module installed with a DAC cable attached; the free end of the DAC rests on the mat; a tray organizer sits nearby.",
+  "success_criteria": [
+    "The DAC transceiver is disconnected from the module and laid aside without damage.",
+    "The SFP module is removed from the switch cage and rests inside the tray organizer.",
+    "The switch cage is empty and the switch remains on the mat."
+  ],
+  "variations": [
+    "Latch design and module position (upper/lower cage)",
+    "DAC cable attached or already loose",
+    "Tray placed left or right",
+    "Distractor fibre connector on mat"
+  ],
+  "perception_prompts": [
+    "SFP module latch",
+    "DAC cable connector",
+    "switch SFP cage",
+    "parts tray"
+  ],
+  "verification": "Camera view confirms the switch cage is empty, module is in the tray, and DAC cable end is free and undamaged.",
+  "skills": [
+    "computer_hardware_manipulation",
+    "precision_positioning",
+    "tool_manipulation",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Pull the module only after latch release; do not yank the DAC cable by its fiber or wire.",
+  "tags": [
+    "sfp",
+    "removal",
+    "dac",
+    "staging"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59879,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

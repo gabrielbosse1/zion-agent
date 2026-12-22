@@ -1,0 +1,356 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_tuck_extension_cord_in_channel__v01",
+  "task_id": "elec_tuck_extension_cord_in_channel",
+  "variation_index": 0,
+  "seed": 53119,
+  "room_id": "room_elec_tuck_extension_cord_in_channel__v01",
+  "objective": "Lay a power extension cord along an open cable channel, press it below the channel lips, and bring the socket end out through the designated notch with the plug accessible.",
+  "success_criteria": [
+    "The entire straight section of the cord sits below the channel lips and exits through the notch.",
+    "Neither the plug nor socket end is trapped or bent sharply.",
+    "The extension socket remains reachable and a strip plug can still be inserted without lifting the cord out of the channel."
+  ],
+  "verification": "Inspect along the channel for any section riding on a lip, confirm both ends are free, and virtually attempt a strip-plug insertion at the exposed socket.",
+  "skills": [
+    "cable_routing",
+    "deformable_manipulation",
+    "collision_avoidance",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": -0.0757,
+      "y": 0.1243,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0757,
+        "y": -0.3307,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "power_cable_extension",
+      "label": "Extension cord",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.5107,
+        "y": 0.0768,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.435,
+        "y": -0.0475,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.398,
+        0.026,
+        0.0294
+      ],
+      "mass_kg_estimate": 0.16,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "cables",
+      "domain": "electrical",
+      "tags": [
+        "power",
+        "extension",
+        "ac",
+        "cable",
+        "flexible",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "power_strip_4outlet",
+      "label": "4-outlet power strip with switches",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.2239,
+        "y": 0.0326,
+        "z": 0.76,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.1482,
+        "y": -0.0917,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.3713,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.45,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "cable_channel_fixture",
+      "label": "Cable management channel fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.423,
+        "y": 0.1846,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.3473,
+        "y": 0.0603,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.44,
+        0.1,
+        0.055
+      ],
+      "tags": [
+        "cable_management",
+        "channel",
+        "fixture",
+        "routing"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": 0.3108,
+        "y": 0.1266,
+        "z": 0.76,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.3865,
+        "y": 0.0023,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0247,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1137,
+        0.1267,
+        1.9641
+      ],
+      "target": [
+        -0.0757,
+        0.1243,
+        0.78
+      ],
+      "fovy_deg": 50.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.9519,
+        -1.0313,
+        1.3604
+      ],
+      "target": [
+        -0.0757,
+        0.1243,
+        0.79
+      ],
+      "fovy_deg": 55.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.4185,
+        -0.9088,
+        1.3033
+      ],
+      "target": [
+        -0.0757,
+        0.1243,
+        0.81
+      ],
+      "fovy_deg": 51.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        0.955,
+        1.81,
+        1.856
+      ],
+      "target": [
+        -0.0757,
+        0.1243,
+        0.684
+      ],
+      "fovy_deg": 67.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0757,
+        -0.8707,
+        1.1116
+      ],
+      "target": [
+        -0.0757,
+        0.1243,
+        0.8
+      ],
+      "fovy_deg": 56.83,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "challenges": []
+}

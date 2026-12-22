@@ -1,0 +1,56 @@
+{
+  "task_id": "elec_install_single_breaker",
+  "title": "Install a 20 A single-pole breaker in the panel",
+  "domain": "electrical",
+  "objective": "With the panel de-energized, align a 20 A single-pole breaker with an empty slot and bus stab, press it squarely onto the rail until it clips in, and verify the handle moves freely.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "circuit_breaker_double",
+    "screwdriver_slotted"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "An 8-way panel has an empty slot 4 with its bus stab visible and a double breaker in slots 6-7. A 20 A single breaker sits in a parts tray, handle OFF.",
+  "success_criteria": [
+    "The breaker sits flush against the panel rail with its clip fully engaged.",
+    "The handle moves OFF to ON without binding and does not collide with neighbors.",
+    "The double breaker and panel dead-front mounting points are undamaged and the panel remains de-energized."
+  ],
+  "variations": [
+    "Empty slot is 2, 4 or 7",
+    "Bus stab is left or right oriented",
+    "Neighbor breaker is single or double",
+    "Breaker handle is OFF or ON before installation"
+  ],
+  "perception_prompts": [
+    "empty breaker panel slot",
+    "bus stab inside breaker panel",
+    "20 A single-pole breaker",
+    "breaker mounting rail"
+  ],
+  "verification": "Inspect flushness at top and bottom of the breaker, cycle the handle once in simulation, and check that the clip engages the rail without rocking.",
+  "skills": [
+    "mechanical_assembly",
+    "precision_positioning",
+    "opening_closing",
+    "inspection_diagnosis"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Panel must be de-energized and locked out. Never install a breaker onto a live bus stab or force it past a misaligned clip.",
+  "tags": [
+    "circuit-breaker",
+    "installation",
+    "panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51369,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

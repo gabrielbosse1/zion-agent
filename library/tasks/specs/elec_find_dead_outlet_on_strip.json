@@ -1,0 +1,59 @@
+{
+  "task_id": "elec_find_dead_outlet_on_strip",
+  "title": "Locate and mark the dead outlet on a six-outlet strip",
+  "domain": "electrical",
+  "objective": "Test all six outlets of a power strip with a multimeter, find the single dead outlet, mark the strip beside that outlet, and leave all probes removed and strip off.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "power_strip_6outlet",
+    "multimeter_handheld",
+    "probe_lead_pair",
+    "power_plug_us",
+    "marker_pen"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A six-outlet strip is connected to a simulated supply; five outlets are live and outlet 4 is dead. The strip is on, a marker pen is nearby, and meter probes are on the bench.",
+  "success_criteria": [
+    "All six outlets are probed and the dead outlet is correctly identified as outlet 4.",
+    "A mark is placed on the housing beside the dead outlet, not inside the socket slots.",
+    "The strip is switched off and probes are removed at completion, and the good outlets are not marked or damaged."
+  ],
+  "variations": [
+    "Dead outlet is 2, 4 or 6",
+    "Strip is straight or angled",
+    "Outlets are spaced or close together",
+    "Marker is red or black"
+  ],
+  "perception_prompts": [
+    "six-outlet power strip",
+    "outlet positions 1 through 6",
+    "multimeter probe tips",
+    "marker pen beside strip"
+  ],
+  "verification": "Review the six recorded readings, confirm only the dead outlet is marked, verify the mark is on the housing and confirm strip-off and probes-removed final state.",
+  "skills": [
+    "inspection_diagnosis",
+    "localization",
+    "multi_step_planning",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 9,
+  "safety_notes": "Use properly rated probes for the simulated voltage and never insert a marker or tool into outlet slots. Switch off before marking the housing.",
+  "tags": [
+    "diagnosis",
+    "power-strip",
+    "multimeter"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51073,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

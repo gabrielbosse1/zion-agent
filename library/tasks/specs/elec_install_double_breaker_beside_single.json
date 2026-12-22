@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_install_double_breaker_beside_single",
+  "title": "Install a double-pole breaker beside a single breaker",
+  "domain": "electrical",
+  "objective": "Place a double-pole breaker in the empty adjacent pair immediately to the left of an existing single breaker, seat both poles on the bus, and verify independent handle movement.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_double",
+    "circuit_breaker_20a",
+    "screwdriver_slotted"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "A 20 A single breaker is installed in slot 4. Slots 2-3 are empty, slots 1 and 5-8 are blanked, and a double breaker with handle OFF rests in a tray.",
+  "success_criteria": [
+    "The double breaker is installed in slots 2-3 directly left of the single breaker and sits flush.",
+    "Both poles engage the rail/bus and the tie handle moves OFF to ON freely.",
+    "The single breaker in slot 4 is still flush and in its original state."
+  ],
+  "variations": [
+    "Existing single is in slot 4 or 6",
+    "Empty pair is left or right of it",
+    "Panel has one or two blank fillers",
+    "Double breaker handle starts OFF or ON"
+  ],
+  "perception_prompts": [
+    "empty adjacent breaker slots",
+    "double-pole breaker",
+    "single-pole breaker to its right",
+    "panel bus stabs"
+  ],
+  "verification": "Check alignment against the slot labels, flushness of both poles, handle travel and independent seating of the neighboring single breaker; confirm panel remains isolated.",
+  "skills": [
+    "localization",
+    "mechanical_assembly",
+    "precision_positioning",
+    "multi_step_planning",
+    "inspection_diagnosis"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "De-energize and lock out the panel. Do not install a double breaker across a gap or onto damaged stabs, and keep fillers in unused openings.",
+  "tags": [
+    "double-breaker",
+    "installation",
+    "panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51332,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

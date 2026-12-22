@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_route_black_wire_around_corner",
+  "title": "Route a black wire around a channel corner into a junction box",
+  "domain": "electrical",
+  "objective": "Lay a black wire around the 90-degree corner of a cable channel, maintain bend radius, pass it through the junction box gland, and terminate it without pinching.",
+  "environment_template": "cable_routing",
+  "required_assets": [
+    "wire_spool_black",
+    "wire_segment_short",
+    "terminal_block_12way"
+  ],
+  "fixtures": [
+    "cable_channel_fixture",
+    "junction_box_open"
+  ],
+  "initial_state": "A cable channel makes a right-angle turn beside an open junction box. The black wire is 30 cm long and must run from the left channel end around the corner to terminal 2 inside the box.",
+  "success_criteria": [
+    "The wire lies fully inside the channel around the corner and does not lift out at the bend.",
+    "The bend radius is at least two wire diameters and the wire is not pinched at the channel edge.",
+    "The wire enters the junction box through its gland and is clamped at terminal 2 with a service loop."
+  ],
+  "variations": [
+    "Corner is left-hand or right-hand",
+    "Channel has one or two retaining clips",
+    "Junction box opens from top or side",
+    "Wire is 25 cm or 35 cm long"
+  ],
+  "perception_prompts": [
+    "90-degree cable channel corner",
+    "black wire in channel",
+    "open junction box side gland",
+    "terminal block inside box"
+  ],
+  "verification": "Trace the full wire path for lift, pinch or sharp bend, inspect gland entry and termination, tug gently and virtually fit the channel cover.",
+  "skills": [
+    "cable_routing",
+    "collision_avoidance",
+    "deformable_manipulation",
+    "electrical_manipulation"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "De-energize before routing into a box. Keep cables out of pinch points, respect bend radius and do not use the wire to pull equipment.",
+  "tags": [
+    "cable-routing",
+    "channel",
+    "junction-box"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52072,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

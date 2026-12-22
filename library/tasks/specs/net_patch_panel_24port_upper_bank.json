@@ -1,0 +1,58 @@
+{
+  "task_id": "net_patch_panel_24port_upper_bank",
+  "title": "Populate the upper bank of a 24-port patch panel",
+  "domain": "networking",
+  "objective": "Connect ports 1 through 6 of the 24-port patch panel to ports 1 through 6 of the 16-port switch, leaving the lower bank untouched.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_16port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [
+    "patch_panel_24port"
+  ],
+  "initial_state": "The 24-port patch panel is mounted with its upper bank rows 1-6 empty and lower rows 13-24 pre-labeled blanked; the switch is on the shelf below and six cables lie on the mat.",
+  "success_criteria": [
+    "Panel ports 1-6 are each connected to switch ports 1-6 in order.",
+    "No cable is inserted in the lower bank ports 13-24.",
+    "All plugs are fully seated and cables do not obscure adjacent port numbers."
+  ],
+  "variations": [
+    "Port numbering direction left-to-right or right-to-left",
+    "Which colours appear in which positions",
+    "Half the cables initially coiled",
+    "Shelf height relative to robot reach"
+  ],
+  "perception_prompts": [
+    "24-port patch panel",
+    "switch ports",
+    "ethernet cable",
+    "port number labels"
+  ],
+  "verification": "Overhead inspection verifies exactly six new links on the upper bank and none in the lower bank.",
+  "skills": [
+    "localization",
+    "precision_positioning",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 10,
+  "safety_notes": "Do not let unused cables cover active ports; check numbering before every insertion.",
+  "tags": [
+    "patch-panel",
+    "24-port",
+    "upper-bank",
+    "ethernet"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59435,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

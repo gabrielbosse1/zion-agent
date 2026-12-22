@@ -1,0 +1,315 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_insert_eu_plug_into_strip__v01",
+  "task_id": "elec_insert_eu_plug_into_strip",
+  "variation_index": 0,
+  "variation_seed": 51574,
+  "task": {
+    "task_id": "elec_insert_eu_plug_into_strip",
+    "title": "Insert round EU plug into six-outlet power strip",
+    "domain": "electrical",
+    "objective": "Align a round EU plug with the keyed socket of a six-outlet power strip and seat it straight in without rotating the strip.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "object_identification",
+      "connector_insertion",
+      "precision_positioning",
+      "collision_avoidance"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "The EU plug lies beside the strip with its round pins facing up. The strip is off and two of its six sockets are already occupied by other plugs.",
+    "success_criteria": [
+      "The EU plug is fully seated in the intended empty socket with no gap.",
+      "Existing plugs remain seated and the strip has not spun or slid.",
+      "The round plug is not forced into a socket of the wrong profile."
+    ],
+    "verification": "Re-observe the plug-to-socket interface from two sides to confirm full seating, key alignment and no movement of the strip or existing plugs.",
+    "perception_prompts": [
+      "round EU power plug",
+      "six-outlet power strip",
+      "empty socket between plugs"
+    ],
+    "variations": [
+      "Intended socket is at either end or middle",
+      "Strip has two or four neighboring plugs installed",
+      "Plug cable enters from above or below",
+      "Strip switch is on the left or right end"
+    ],
+    "safety_notes": "Insert only when the socket profile matches the plug. Keep fingers behind the plug shoulder and off the pins."
+  },
+  "seed": 51574,
+  "base_seed": 51184,
+  "label": "Insert round EU plug into six-outlet power strip (variation 1)",
+  "focus": "Align a round EU plug with the keyed socket of a six-outlet power strip and seat it straight in without rotating the strip. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_insert_eu_plug_into_strip__v01",
+    "style": "small_office",
+    "seed": 51675,
+    "dimensions_m": {
+      "width": 3.46,
+      "depth": 3.13,
+      "height": 2.68
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.365,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.51,
+      "width_m": 1.24,
+      "height_m": 1.23,
+      "sill_m": 0.91
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.035,
+      0.0785,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.035,
+    "y": 0.0785,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.035,
+        -0.3765,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_plug_eu",
+      "role": "connector_or_cable",
+      "local_x": -0.114,
+      "local_y": -0.2685,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.04,
+        0.1445,
+        0.036
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_strip_6outlet",
+      "role": "manipulable",
+      "local_x": -0.1,
+      "local_y": -0.12,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.4517,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.65,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_extension",
+      "role": "connector_or_cable",
+      "local_x": 0.42,
+      "local_y": -0.02,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.398,
+        0.026,
+        0.0294
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.42,
+      "local_y": 0.16,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0529,
+        0.0857,
+        2.0087
+      ],
+      "target": [
+        -0.035,
+        0.0785,
+        0.92
+      ],
+      "fovy_deg": 53.8,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.5134,
+        -1.225,
+        1.5822
+      ],
+      "target": [
+        -0.035,
+        0.0785,
+        0.93
+      ],
+      "fovy_deg": 57.6,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.855,
+        -0.5482,
+        1.3492
+      ],
+      "target": [
+        -0.035,
+        0.0785,
+        0.95
+      ],
+      "fovy_deg": 47.16,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.31,
+        1.145,
+        1.8126
+      ],
+      "target": [
+        -0.035,
+        0.0785,
+        0.75
+      ],
+      "fovy_deg": 66.77,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.035,
+        -0.9165,
+        1.3258
+      ],
+      "target": [
+        -0.035,
+        0.0785,
+        0.94
+      ],
+      "fovy_deg": 59.34,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 7,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0437,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

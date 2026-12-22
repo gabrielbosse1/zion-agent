@@ -1,0 +1,343 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_reseat_unseated_ram__v02",
+  "task_id": "pc_reseat_unseated_ram",
+  "variation_index": 1,
+  "variation_seed": 62926,
+  "task": {
+    "task_id": "pc_reseat_unseated_ram",
+    "title": "Detect and reseat a partially seated RAM module",
+    "domain": "computer_hardware",
+    "objective": "Observe a motherboard where one RAM stick is tilted and one clip is open, then release the module, re-align it with the DIMM slot, and reseat it fully.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "localization",
+      "failure_recovery",
+      "connector_insertion",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "One RAM stick protrudes slightly from its DIMM slot at a tilt with the right clip open and the left clip closed, while the system is unpowered.",
+    "success_criteria": [
+      "Partially seated RAM stick is identified and reported before manipulation",
+      "RAM module is removed, realigned, and fully reinserted",
+      "Both retaining clips are closed and the module is level",
+      "Post-install inspection confirms no exposed contacts"
+    ],
+    "verification": "Use a side-view re-observation after reseating to confirm the module is flush and both clips are fully latched.",
+    "perception_prompts": [
+      "tilted RAM stick",
+      "open DIMM retaining clip",
+      "DIMM slot",
+      "motherboard"
+    ],
+    "variations": [
+      "Tilt is toward left or right side",
+      "One or both clips open",
+      "RAM is mismatched in slot position",
+      "Distractor screwdriver lies beside the board"
+    ],
+    "safety_notes": "Never push a tilted module further in; remove and realign it first to avoid damaging contacts or slot."
+  },
+  "seed": 62926,
+  "base_seed": 62543,
+  "label": "Detect and reseat a partially seated RAM module (variation 2)",
+  "focus": "Observe a motherboard where one RAM stick is tilted and one clip is open, then release the module, re-align it with the DIMM slot, and reseat it fully. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_reseat_unseated_ram__v02",
+    "style": "lab_room",
+    "seed": 63027,
+    "dimensions_m": {
+      "width": 5.99,
+      "depth": 3.88,
+      "height": 3.15
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.707,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.047,
+      "width_m": 1.28,
+      "height_m": 1.21,
+      "sill_m": 0.9
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1629,
+      -0.1299,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": -0.1629,
+    "y": -0.1299,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        -0.1629,
+        -0.6349,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": 0.1463,
+      "local_y": -0.1658,
+      "yaw_local_deg": 12.98,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ram_stick_ddr",
+      "role": "component",
+      "local_x": -0.4177,
+      "local_y": -0.1443,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.133,
+        0.0328,
+        0.0121
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "distractor",
+      "local_x": -0.1168,
+      "local_y": 0.0083,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "distractor",
+      "local_x": -0.1779,
+      "local_y": -0.0855,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.5716,
+      "local_y": 0.1544,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1435,
+        -0.1031,
+        1.9849
+      ],
+      "target": [
+        -0.1629,
+        -0.1299,
+        0.8
+      ],
+      "fovy_deg": 55.15,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.5981,
+        0.4428,
+        1.4258
+      ],
+      "target": [
+        -0.1629,
+        -0.1299,
+        0.81
+      ],
+      "fovy_deg": 55.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1409,
+        -0.9008,
+        1.2751
+      ],
+      "target": [
+        -0.1629,
+        -0.1299,
+        0.83
+      ],
+      "fovy_deg": 46.12,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.575,
+        1.52,
+        1.92
+      ],
+      "target": [
+        -0.1629,
+        -0.1299,
+        0.702
+      ],
+      "fovy_deg": 73.7,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1629,
+        -1.1749,
+        1.1676
+      ],
+      "target": [
+        -0.1629,
+        -0.1299,
+        0.82
+      ],
+      "fovy_deg": 60.21,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 8,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0141,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

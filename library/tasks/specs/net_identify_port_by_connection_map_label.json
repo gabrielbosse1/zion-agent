@@ -1,0 +1,56 @@
+{
+  "task_id": "net_identify_port_by_connection_map_label",
+  "title": "Match a cable to its port using the connection map",
+  "domain": "networking",
+  "objective": "Given a connection map, identify the switch port whose label corresponds to patch panel port 9 and place a marker-free pointer beside that switch port for the technician.",
+  "environment_template": "network_bench",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "A connection map card lists logical names against physical panel and switch ports; the switch has all ports empty and port labels are small and partly shadowed.",
+  "success_criteria": [
+    "The correct switch port matching panel port 9 is identified according to the map.",
+    "The robot's end effector indicates the port without inserting a cable or disturbing labels.",
+    "The reported mapping matches the card exactly."
+  ],
+  "variations": [
+    "Map layout table rows reordered",
+    "Port labels left or right of the jacks",
+    "Lighting dims one side of the switch",
+    "Distractor map card present"
+  ],
+  "perception_prompts": [
+    "port number labels",
+    "switch port",
+    "connection map card",
+    "patch panel port 9"
+  ],
+  "verification": "Read the map card and switch label together in an overhead image to confirm the pointed port number.",
+  "skills": [
+    "object_identification",
+    "localization",
+    "inspection_diagnosis",
+    "occlusion_handling"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Do not press or scratch port labels; keep the pointer away from nearby cables.",
+  "tags": [
+    "mapping",
+    "labels",
+    "port-identification",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58880,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

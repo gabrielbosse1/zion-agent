@@ -1,0 +1,345 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_route_cable_through_narrow_passage_behind_rack__v03",
+  "task_id": "net_route_cable_through_narrow_passage_behind_rack",
+  "variation_index": 2,
+  "seed": 60982,
+  "room_id": "room_net_route_cable_through_narrow_passage_behind_rack__v03",
+  "objective": "Feed the connector end of an Ethernet cable through the narrow gap between the rack cabinet and a partition, then plug it into the rear switch port.",
+  "success_criteria": [
+    "The cable end has been threaded through the narrow gap without snagging.",
+    "The connector is fully seated in port 1 of the far-side switch.",
+    "The cable is not pinched between the cabinet and partition and the near end remains free."
+  ],
+  "verification": "Verify from the far side that the plug is seated and from the near side that the cable moves freely without pinching.",
+  "skills": [
+    "narrow_space_manipulation",
+    "cable_routing",
+    "connector_insertion",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "ref_oak_conference_table",
+    "pose": {
+      "x": 0.0861,
+      "y": 0.1129,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 2.4,
+      "width": 1.0,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.0861,
+        "y": -0.4671,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.58
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "ethernet_cable_1m",
+      "label": "Ethernet patch cable 1 m (straight)",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.1875,
+        "y": -0.0898,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.2736,
+        "y": -0.2027,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "ethernet",
+        "patch",
+        "data",
+        "cable",
+        "flexible",
+        "rj45"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "network_switch_8port",
+      "label": "8-port managed network switch",
+      "role": "component",
+      "pose": {
+        "x": 0.1734,
+        "y": -0.2323,
+        "z": 0.75,
+        "yaw_deg": 1.84
+      },
+      "table_local": {
+        "x": 0.0873,
+        "y": -0.3452,
+        "yaw_deg": 1.84
+      },
+      "dimensions_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "switch",
+        "ports",
+        "small",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "server_rack_cabinet",
+      "label": "Open server rack cabinet",
+      "role": "fixture",
+      "pose": {
+        "x": 0.0058,
+        "y": 0.2345,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.0803,
+        "y": 0.1216,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "tags": [
+        "rack",
+        "cabinet",
+        "furniture",
+        "fixture"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "narrow_passage_partition",
+      "label": "Narrow passage partition fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.6035,
+        "y": -0.2471,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.6896,
+        "y": -0.36,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "tags": [
+        "obstacle",
+        "partition",
+        "fixture",
+        "narrow"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.035,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1226,
+        0.0772,
+        1.8931
+      ],
+      "target": [
+        0.0861,
+        0.1129,
+        0.77
+      ],
+      "fovy_deg": 51.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2226,
+        -1.7112,
+        1.4546
+      ],
+      "target": [
+        0.0861,
+        0.1129,
+        0.78
+      ],
+      "fovy_deg": 52.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.457,
+        -0.0328,
+        1.1116
+      ],
+      "target": [
+        0.0861,
+        0.1129,
+        0.8
+      ],
+      "fovy_deg": 49.3,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0861,
+        -1.0071,
+        1.1244
+      ],
+      "target": [
+        0.0861,
+        0.1129,
+        0.79
+      ],
+      "fovy_deg": 54.54,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty",
+    "occlusion"
+  ]
+}

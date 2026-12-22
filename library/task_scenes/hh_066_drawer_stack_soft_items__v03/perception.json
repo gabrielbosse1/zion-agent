@@ -1,0 +1,140 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_066_drawer_stack_soft_items__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Which drawer is empty?",
+      "Locate the folded towel and notebook.",
+      "Where is the marker?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.21,
+      "intrinsics": {
+        "fx": 449.3857,
+        "fy": 449.3857,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1717,
+        0.1038,
+        1.9038
+      ],
+      "target": [
+        0.1668,
+        0.0695,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 58.74,
+      "intrinsics": {
+        "fx": 426.4533,
+        "fy": 426.4533,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.6774,
+        -1.1026,
+        1.3522
+      ],
+      "target": [
+        0.1668,
+        0.0695,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.29,
+      "intrinsics": {
+        "fx": 499.9107,
+        "fy": 499.9107,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.9033,
+        0.4752,
+        1.1868
+      ],
+      "target": [
+        0.1668,
+        0.0695,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.39,
+      "intrinsics": {
+        "fx": 467.0898,
+        "fy": 467.0898,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1668,
+        -0.9505,
+        1.1757
+      ],
+      "target": [
+        0.1668,
+        0.0695,
+        0.79
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_066_drawer_stack_soft_items__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

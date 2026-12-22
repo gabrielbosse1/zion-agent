@@ -1,0 +1,317 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_disconnect_usb_cable_from_hub__v01",
+  "task_id": "pc_disconnect_usb_cable_from_hub",
+  "variation_index": 0,
+  "variation_seed": 61516,
+  "task": {
+    "task_id": "pc_disconnect_usb_cable_from_hub",
+    "title": "Disconnect a USB cable from a USB hub and laptop",
+    "domain": "computer_hardware",
+    "objective": "Release and remove the USB-C cable plugs from a 4-port USB hub and a laptop without damaging either receptacle, then place the cable neatly aside.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "localization",
+      "connector_insertion",
+      "electrical_manipulation",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A USB-C cable connects a laptop to a 4-port USB hub on the bench; both plugs are inserted.",
+    "success_criteria": [
+      "Both USB-C plugs are removed cleanly without twisting",
+      "Hub and laptop receptacles are undamaged and clear",
+      "Cable is placed neatly on the mat and not left under devices",
+      "No downstream device was accidentally unplugged"
+    ],
+    "verification": "Inspect both receptacles for damage and confirm cable is fully disconnected at both ends.",
+    "perception_prompts": [
+      "USB-C plug",
+      "USB hub upstream port",
+      "laptop USB-C port",
+      "cable connector housing"
+    ],
+    "variations": [
+      "Cable endpoints laptop-to-hub in either order",
+      "Hub has devices plugged into downstream ports",
+      "Laptop ports adjacent and tight",
+      "Cable connector angled or straight"
+    ],
+    "safety_notes": "Pull straight on the connector housing, not the cable; do not twist the plug in the receptacle."
+  },
+  "seed": 61516,
+  "base_seed": 61100,
+  "label": "Disconnect a USB cable from a USB hub and laptop (variation 1)",
+  "focus": "Release and remove the USB-C cable plugs from a 4-port USB hub and a laptop without damaging either receptacle, then place the cable neatly aside. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_pc_disconnect_usb_cable_from_hub__v01",
+    "style": "small_office",
+    "seed": 61617,
+    "dimensions_m": {
+      "width": 3.35,
+      "depth": 3.34,
+      "height": 2.61
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.528,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.105,
+      "width_m": 1.11,
+      "height_m": 1.22,
+      "sill_m": 0.95
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1403,
+      -0.0837,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.1403,
+    "y": -0.0837,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1403,
+        -0.5387,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "usb_cable_usbc",
+      "role": "connector_or_cable",
+      "local_x": 0.0024,
+      "local_y": -0.0791,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.3015,
+        0.016,
+        0.012
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "usb_hub_4port",
+      "role": "component",
+      "local_x": 0.2566,
+      "local_y": -0.2314,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.1635,
+        0.0895,
+        0.0244
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ext_classic_laptop",
+      "role": "manipulable",
+      "local_x": -0.2832,
+      "local_y": -0.0849,
+      "yaw_local_deg": 222.78,
+      "dims_m": [
+        0.339,
+        0.2527,
+        0.2823
+      ],
+      "mass_kg_estimate": 1.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.3013,
+      "local_y": 0.0263,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1139,
+        -0.115,
+        1.9078
+      ],
+      "target": [
+        -0.1403,
+        -0.0837,
+        0.78
+      ],
+      "fovy_deg": 52.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.8861,
+        -1.3495,
+        1.4733
+      ],
+      "target": [
+        -0.1403,
+        -0.0837,
+        0.79
+      ],
+      "fovy_deg": 56.3,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.3956,
+        -1.0312,
+        1.2847
+      ],
+      "target": [
+        -0.1403,
+        -0.0837,
+        0.81
+      ],
+      "fovy_deg": 44.96,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.255,
+        -1.25,
+        1.9729
+      ],
+      "target": [
+        -0.1403,
+        -0.0837,
+        0.684
+      ],
+      "fovy_deg": 73.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1403,
+        -1.0787,
+        1.1157
+      ],
+      "target": [
+        -0.1403,
+        -0.0837,
+        0.8
+      ],
+      "fovy_deg": 61.83,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 47,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0159,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

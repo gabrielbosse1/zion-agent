@@ -1,0 +1,24 @@
+<mujoco model="object_pipe_segment">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_aluminium" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_aluminium" texture="tex_metal_aluminium" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.3" rgba="0.74 0.76 0.78 1" metallic="0.8" roughness="0.28" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+  </asset>
+  <worldbody>
+    <body name="pipe_segment" pos="0 0 0">
+      <inertial pos="0 0 0.022" mass="0.28" diaginertia="9.0346667e-05 0.00076794667 0.00076794667" />
+      <geom type="cylinder" size="0.016 0.08" quat="0.707107 0 0.707107 0" pos="0 0 0.022" material="mat_metal_aluminium" name="vis_pipe_segment_pipe_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.022 0.006" quat="0.707107 0 0.707107 0" pos="-0.082 0 0.022" material="mat_metal_steel" name="vis_pipe_segment_flare_a_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.022 0.006" quat="0.707107 0 0.707107 0" pos="0.082 0 0.022" material="mat_metal_steel" name="vis_pipe_segment_flare_b_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.007" quat="0.707107 0 0.707107 0" pos="-0.086 0 0.016" material="mat_port_dark" name="vis_pipe_segment_bore_a_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.007" quat="0.707107 0 0.707107 0" pos="0.086 0 0.016" material="mat_port_dark" name="vis_pipe_segment_bore_b_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.003 0.017 0.017" pos="0.03 0 0.016" material="mat_metal_steel" name="vis_pipe_segment_weld_seam_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.016 0.08" quat="0.707107 0 0.707107 0" pos="0 0 0.022" material="mat_metal_aluminium" name="col_pipe_segment_0_pipe" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0933333" />
+      <geom type="cylinder" size="0.022 0.006" quat="0.707107 0 0.707107 0" pos="-0.082 0 0.022" material="mat_metal_steel" name="col_pipe_segment_1_flare_a" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0933333" />
+      <geom type="cylinder" size="0.022 0.006" quat="0.707107 0 0.707107 0" pos="0.082 0 0.022" material="mat_metal_steel" name="col_pipe_segment_2_flare_b" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0933333" />
+    </body>
+  </worldbody>
+</mujoco>

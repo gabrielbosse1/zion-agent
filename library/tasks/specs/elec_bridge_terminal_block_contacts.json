@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_bridge_terminal_block_contacts",
+  "title": "Install a wire bridge between two adjacent terminals",
+  "domain": "electrical",
+  "objective": "Cut and terminate a short wire jumper between terminals 1 and 2 of a terminal block, then use a multimeter to verify continuity across the bridge and isolation from terminal 3.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "wire_segment_short",
+    "terminal_block_12way",
+    "screwdriver_slotted",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "Terminals 1 and 2 on a 12-way block are empty and must be commoned. A short insulated wire segment, slotted screwdriver and multimeter with probes are on the bench.",
+  "success_criteria": [
+    "Both ends of the jumper are clamped in terminals 1 and 2 with no exposed copper outside the terminals.",
+    "The meter reads continuity between terminals 1 and 2.",
+    "The meter reads open between terminal 2 and terminal 3, and terminal 3 remains unwired."
+  ],
+  "variations": [
+    "Bridge spans terminals 1-2, 4-5 or 9-10",
+    "Jumper loops above or beside the block",
+    "Terminal 3 is empty or wired to a separate circuit",
+    "Meter is on continuity or resistance range"
+  ],
+  "perception_prompts": [
+    "12-way terminal block",
+    "short wire jumper",
+    "screwdriver at terminal screw",
+    "multimeter continuity display"
+  ],
+  "verification": "Tug both jumper ends, confirm continuity 1-2 and isolation to terminal 3 with the meter, then inspect for stray strands and remove probes.",
+  "skills": [
+    "electrical_manipulation",
+    "mechanical_assembly",
+    "precision_positioning",
+    "inspection_diagnosis"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "De-energize before wiring and probing. Size the jumper for the terminal and never let exposed wire bridge to a third terminal.",
+  "tags": [
+    "wiring",
+    "jumper",
+    "terminal-block"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50592,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

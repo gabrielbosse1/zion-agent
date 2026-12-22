@@ -1,0 +1,68 @@
+{
+  "task_id": "dual_bimanual_handoff_nvme_orientation",
+  "title": "Dual-arm: bimanual handoff and reorientation of NVMe drive",
+  "domain": "computer_hardware",
+  "objective": "Left robot picks up the awkwardly rotated NVMe enclosure and hands it to the right robot, which rolls/reorients it and connects it to the USB hub via cable.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "nvme_usb_enclosure",
+    "usb_hub_tight_4port",
+    "usb_cable_usbc"
+  ],
+  "fixtures": [],
+  "initial_state": "NVMe enclosure, USB hub, and cable on bench; arms at ready poses.",
+  "success_criteria": [
+    "Successful handoff without drop.",
+    "NVMe correctly reoriented and cabled to hub.",
+    "No inter-arm collision or over-force damage."
+  ],
+  "variations": [
+    "NVMe starting yaw/roll varied.",
+    "Hub/cable positions varied."
+  ],
+  "perception_prompts": [
+    "NVMe enclosure",
+    "USB hub",
+    "USB-C cable",
+    "two robot arms handing off"
+  ],
+  "verification": "Fresh observations + telemetry verify handoff, cable seating, and healthy parts.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "multi_step_planning",
+    "collision_avoidance",
+    "connector_insertion"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 18,
+  "safety_notes": "Dual-arm simulated hardware; verify inter-arm clearance throughout handoff.",
+  "tags": [
+    "dual",
+    "handoff",
+    "nvme",
+    "orientation",
+    "cable"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "pick and hand off the NVMe enclosure",
+    "right": "receive, reorient, and connect NVMe to hub"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "nvme_usb_enclosure"
+    ],
+    "right": [
+      "usb_hub_tight_4port",
+      "usb_cable_usbc"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50185,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

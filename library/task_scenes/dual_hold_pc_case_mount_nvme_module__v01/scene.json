@@ -1,0 +1,234 @@
+{
+  "scene_id": "dual_hold_pc_case_mount_nvme_module__v01",
+  "task_id": "dual_hold_pc_case_mount_nvme_module",
+  "variation_index": 0,
+  "label": "Dual-arm: hold enclosure and mount NVMe module (variation 1)",
+  "focus": "Left robot holds the PCB steady on the enclosure while right robot aligns the M.2 NVMe module with the board/connector and seats it gently; then lid can be placed. [variation 1]",
+  "seed": 50788,
+  "variation_seed": 50788,
+  "room_id": "room_dual_hold_pc_case_mount_nvme_module__v01",
+  "style": "storage_room",
+  "lighting": "office_daylight",
+  "table_asset": "proc_esd_electronics_bench",
+  "environment_template": "computer_case_bench",
+  "domain": "computer_hardware",
+  "difficulty": 5,
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "computer_hardware_manipulation",
+    "collision_avoidance"
+  ],
+  "object_count": 3,
+  "fixture_count": 1,
+  "objects": [
+    "pcb_board_small",
+    "nvme_ssd_module",
+    "pcb_snap_case_lid"
+  ],
+  "fixtures": [
+    "pcb_enclosure_base"
+  ],
+  "cameras": [
+    "cam_overhead",
+    "cam_oblique",
+    "cam_corner_close",
+    "cam_room_wide",
+    "cam_robot_pov",
+    "cam_robot_pov_left",
+    "cam_robot_pov_right"
+  ],
+  "camera_specs": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0686,
+        0.0989,
+        1.8533
+      ],
+      "target": [
+        -0.071,
+        0.1122,
+        0.77
+      ],
+      "fovy_deg": 53.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.1318,
+        -1.4665,
+        1.3364
+      ],
+      "target": [
+        -0.071,
+        0.1122,
+        0.78
+      ],
+      "fovy_deg": 52.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0834,
+        -0.4214,
+        1.2884
+      ],
+      "target": [
+        -0.071,
+        0.1122,
+        0.8
+      ],
+      "fovy_deg": 47.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.525,
+        -1.38,
+        1.8416
+      ],
+      "target": [
+        -0.071,
+        0.1122,
+        0.675
+      ],
+      "fovy_deg": 69.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.071,
+        -0.9078,
+        1.1576
+      ],
+      "target": [
+        -0.071,
+        0.1122,
+        0.79
+      ],
+      "fovy_deg": 54.73,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.3014,
+        -0.3078,
+        1.19
+      ],
+      "target": [
+        -0.203,
+        0.0922,
+        0.78
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.1594,
+        -0.3078,
+        1.19
+      ],
+      "target": [
+        0.061,
+        0.0922,
+        0.78
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room_dimensions_m": {
+    "width": 3.89,
+    "depth": 3.6,
+    "height": 2.68
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.311,
+        "y": -0.3678,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.169,
+        "y": -0.3678,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65
+    }
+  ],
+  "force_limits_count": 4,
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.0211,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "schema": "zion_agent.task_scene_manifest.v1",
+  "generator_version": "1.0.0",
+  "xml": "library/task_scenes/dual_hold_pc_case_mount_nvme_module__v01/scene.xml",
+  "params": "library/task_scenes/dual_hold_pc_case_mount_nvme_module__v01/params.json",
+  "ground_truth": "library/task_scenes/dual_hold_pc_case_mount_nvme_module__v01/ground_truth.json",
+  "perception": "library/task_scenes/dual_hold_pc_case_mount_nvme_module__v01/perception.json",
+  "xml_sha256": "f9ba51d9249a74b16fe0d44f18ef63bb9a7dfa7c5a61a280769e77c53f630519",
+  "params_sha256": "ae4b964c3010be533b3e74282ead1838d74fed8ba9295d77226e04fef3cffcbc",
+  "packing": {
+    "attempts": 10,
+    "placed": 4,
+    "unplaced": []
+  },
+  "status": "created",
+  "validation": {}
+}

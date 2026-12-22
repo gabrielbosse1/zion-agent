@@ -1,0 +1,300 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_install_double_breaker_beside_single__v01",
+  "task_id": "elec_install_double_breaker_beside_single",
+  "variation_index": 0,
+  "variation_seed": 51865,
+  "task": {
+    "task_id": "elec_install_double_breaker_beside_single",
+    "title": "Install a double-pole breaker beside a single breaker",
+    "domain": "electrical",
+    "objective": "Place a double-pole breaker in the empty adjacent pair immediately to the left of an existing single breaker, seat both poles on the bus, and verify independent handle movement.",
+    "environment_template": "breaker_panel_bench",
+    "skills": [
+      "localization",
+      "mechanical_assembly",
+      "precision_positioning",
+      "multi_step_planning",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A 20 A single breaker is installed in slot 4. Slots 2-3 are empty, slots 1 and 5-8 are blanked, and a double breaker with handle OFF rests in a tray.",
+    "success_criteria": [
+      "The double breaker is installed in slots 2-3 directly left of the single breaker and sits flush.",
+      "Both poles engage the rail/bus and the tie handle moves OFF to ON freely.",
+      "The single breaker in slot 4 is still flush and in its original state."
+    ],
+    "verification": "Check alignment against the slot labels, flushness of both poles, handle travel and independent seating of the neighboring single breaker; confirm panel remains isolated.",
+    "perception_prompts": [
+      "empty adjacent breaker slots",
+      "double-pole breaker",
+      "single-pole breaker to its right",
+      "panel bus stabs"
+    ],
+    "variations": [
+      "Existing single is in slot 4 or 6",
+      "Empty pair is left or right of it",
+      "Panel has one or two blank fillers",
+      "Double breaker handle starts OFF or ON"
+    ],
+    "safety_notes": "De-energize and lock out the panel. Do not install a double breaker across a gap or onto damaged stabs, and keep fillers in unused openings."
+  },
+  "seed": 51865,
+  "base_seed": 51332,
+  "label": "Install a double-pole breaker beside a single breaker (variation 1)",
+  "focus": "Place a double-pole breaker in the empty adjacent pair immediately to the left of an existing single breaker, seat both poles on the bus, and verify independent handle movement. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_install_double_breaker_beside_single__v01",
+    "style": "lab_room",
+    "seed": 51966,
+    "dimensions_m": {
+      "width": 5.92,
+      "depth": 4.15,
+      "height": 3.1
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.585,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.444,
+      "width_m": 1.04,
+      "height_m": 1.07,
+      "sill_m": 0.88
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0716,
+      0.085,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": 0.0716,
+    "y": 0.085,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        0.0716,
+        -0.355,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_double",
+      "role": "target",
+      "local_x": 0.3923,
+      "local_y": -0.1368,
+      "yaw_local_deg": 106.79,
+      "dims_m": [
+        0.05,
+        0.046,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "manipulable",
+      "local_x": -0.0919,
+      "local_y": 0.017,
+      "yaw_local_deg": 39.48,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_slotted",
+      "role": "tool",
+      "local_x": -0.0333,
+      "local_y": -0.1842,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.2135,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "breaker_panel_8way",
+      "role": "fixture",
+      "local_x": 0.2545,
+      "local_y": 0.1036,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "mass_kg_estimate": 1.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.078,
+        0.0812,
+        1.8713
+      ],
+      "target": [
+        0.0716,
+        0.085,
+        0.8
+      ],
+      "fovy_deg": 54.07,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.5443,
+        -1.2749,
+        1.4295
+      ],
+      "target": [
+        0.0716,
+        0.085,
+        0.81
+      ],
+      "fovy_deg": 51.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0513,
+        0.4255,
+        1.1768
+      ],
+      "target": [
+        0.0716,
+        0.085,
+        0.83
+      ],
+      "fovy_deg": 49.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0716,
+        -0.895,
+        1.1917
+      ],
+      "target": [
+        0.0716,
+        0.085,
+        0.82
+      ],
+      "fovy_deg": 59.57,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 6,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0598,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

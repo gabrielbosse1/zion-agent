@@ -1,0 +1,515 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "hh_106_cable_coil_place_bench__v03",
+  "task_id": "hh_106_cable_coil_place_bench",
+  "variation_index": 2,
+  "seed": 56084,
+  "room_id": "room_hh_106_cable_coil_place_bench__v03",
+  "objective": "Move the coiled ethernet cable from the bench to the tray and place the cable tie pack beside it without uncoiling the cable.",
+  "success_criteria": [
+    "Coiled cable rests on tray still coiled",
+    "Cable tie pack is on tray beside cable",
+    "Screwdriver and parts tray remain off the organizer tray"
+  ],
+  "verification": "Re-observe tray to confirm cable remains coiled and both items contained; check screwdriver untouched.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "multi_step_planning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": -0.0728,
+      "y": 0.1442,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0728,
+        "y": -0.3108,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "ethernet_cable_coiled",
+      "label": "Coiled Ethernet patch cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.2808,
+        "y": 0.0159,
+        "z": 0.76,
+        "yaw_deg": 283.21
+      },
+      "table_local": {
+        "x": 0.3536,
+        "y": -0.1283,
+        "yaw_deg": 283.21
+      },
+      "dimensions_m": [
+        0.178,
+        0.0786,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "ethernet",
+        "coiled",
+        "cable_management",
+        "cable",
+        "flexible",
+        "rj45"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "cable_tie_pack",
+      "label": "Cable tie pack",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3886,
+        "y": -0.0326,
+        "z": 0.76,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.4614,
+        "y": -0.1768,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "cable_tie",
+        "thin",
+        "pack",
+        "cable_management"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "parts_tray_small",
+      "label": "Small parts tray",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.2623,
+        "y": -0.0701,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.1895,
+        "y": -0.2143,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "tray",
+        "container",
+        "small",
+        "sorting"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "screwdriver_phillips",
+      "label": "Phillips screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": -0.4088,
+        "y": 0.0202,
+        "z": 0.76,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.336,
+        "y": -0.124,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "tool",
+        "thin",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "tray_organizer",
+      "label": "Open tray organizer",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.079,
+        "y": 0.0298,
+        "z": 0.76,
+        "yaw_deg": 96.8
+      },
+      "table_local": {
+        "x": 0.1518,
+        "y": -0.1144,
+        "yaw_deg": 96.8
+      },
+      "dimensions_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "tray",
+        "container",
+        "sorting",
+        "fixture"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_06",
+      "instance_index": 6,
+      "asset_id": "block_cube_blue",
+      "label": "Blue wooden cube",
+      "role": "distractor",
+      "pose": {
+        "x": 0.3142,
+        "y": -0.1199,
+        "z": 0.76,
+        "yaw_deg": 276.53
+      },
+      "table_local": {
+        "x": 0.387,
+        "y": -0.2641,
+        "yaw_deg": 276.53
+      },
+      "dimensions_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cube",
+        "block",
+        "sorting",
+        "blue"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.3461,
+        "y": 0.2429,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.2733,
+        "y": 0.0987,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.018,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0337,
+        0.1769,
+        1.9046
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.78
+      ],
+      "fovy_deg": 52.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.1343,
+        -1.2288,
+        1.2724
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.79
+      ],
+      "fovy_deg": 59.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0035,
+        0.3066,
+        1.1883
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.81
+      ],
+      "fovy_deg": 44.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.4,
+        -1.51,
+        1.9029
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.684
+      ],
+      "fovy_deg": 71.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0728,
+        -0.8508,
+        1.2139
+      ],
+      "target": [
+        -0.0728,
+        0.1442,
+        0.8
+      ],
+      "fovy_deg": 59.79,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "cable"
+  ]
+}

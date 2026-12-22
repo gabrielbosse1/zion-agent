@@ -1,0 +1,404 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_sort_power_cables_by_connector__v02",
+  "task_id": "elec_sort_power_cables_by_connector",
+  "variation_index": 1,
+  "variation_seed": 52920,
+  "task": {
+    "task_id": "elec_sort_power_cables_by_connector",
+    "title": "Sort power cables and connectors by type",
+    "domain": "electrical",
+    "objective": "Group power leads by connector type - extension/US, IEC C13 and IEC C19 - and lay each group in its labeled tray with no cable crossing another.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "sorting_organizing",
+      "object_identification",
+      "localization",
+      "grasping",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Loose power leads, a US plug, a C13 plug and a C19 plug are mixed in one pile on the mat. Three trays are labeled EXT/US, C13 and C19.",
+    "success_criteria": [
+      "Each lead and matching connector is placed in the tray for its type, with no C13/C19 mix-up.",
+      "Cables are arranged without crossing between trays, sharp bends or connector ends hanging over tray walls.",
+      "All connectors remain visible for inspection and trays stay within marked zones."
+    ],
+    "verification": "Recheck each connector keyway and pin count against its tray label, trace cables for crossings or tray overhang and confirm no lead is kinked at a connector.",
+    "perception_prompts": [
+      "IEC C13 connector",
+      "IEC C19 connector",
+      "extension cord and US plug",
+      "three connector sorting trays"
+    ],
+    "variations": [
+      "Pile contains one or two leads of each type",
+      "C13 and C19 plugs start adjacent or separated",
+      "Trays are in a row or three-way cluster",
+      "Cables start coiled or loosely draped"
+    ],
+    "safety_notes": "Do not drag cables by their connectors or bend them sharply at the strain relief. Keep connectors de-energized and report cracked housings."
+  },
+  "seed": 52920,
+  "base_seed": 52368,
+  "label": "Sort power cables and connectors by type (variation 2)",
+  "focus": "Group power leads by connector type - extension/US, IEC C13 and IEC C19 - and lay each group in its labeled tray with no cable crossing another. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_sort_power_cables_by_connector__v02",
+    "style": "small_office",
+    "seed": 53021,
+    "dimensions_m": {
+      "width": 3.42,
+      "depth": 3.33,
+      "height": 2.73
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.33,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.33,
+      "width_m": 1.08,
+      "height_m": 1.03,
+      "sill_m": 0.84
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1457,
+      0.1333,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.1457,
+    "y": 0.1333,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1457,
+        -0.3217,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.3511,
+      "local_y": -0.012,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_extension",
+      "role": "connector_or_cable",
+      "local_x": -0.2848,
+      "local_y": 0.0893,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.398,
+        0.026,
+        0.0294
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_iec_c13",
+      "role": "connector_or_cable",
+      "local_x": -0.2156,
+      "local_y": -0.1465,
+      "yaw_local_deg": 173.75,
+      "dims_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_iec_c19",
+      "role": "connector_or_cable",
+      "local_x": 0.1276,
+      "local_y": -0.251,
+      "yaw_local_deg": 277.18,
+      "dims_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_us",
+      "role": "connector_or_cable",
+      "local_x": -0.3633,
+      "local_y": -0.149,
+      "yaw_local_deg": 40.91,
+      "dims_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.0328,
+      "local_y": -0.0367,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_green",
+      "role": "distractor",
+      "local_x": 0.0831,
+      "local_y": -0.1746,
+      "yaw_local_deg": 270.57,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.4034,
+      "local_y": 0.0132,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1126,
+        0.1481,
+        1.8727
+      ],
+      "target": [
+        -0.1457,
+        0.1333,
+        0.78
+      ],
+      "fovy_deg": 51.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2319,
+        -1.2525,
+        1.4574
+      ],
+      "target": [
+        -0.1457,
+        0.1333,
+        0.79
+      ],
+      "fovy_deg": 54.1,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1203,
+        -0.3514,
+        1.2864
+      ],
+      "target": [
+        -0.1457,
+        0.1333,
+        0.81
+      ],
+      "fovy_deg": 46.85,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.29,
+        1.245,
+        1.9751
+      ],
+      "target": [
+        -0.1457,
+        0.1333,
+        0.684
+      ],
+      "fovy_deg": 68.66,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1457,
+        -0.8617,
+        1.1811
+      ],
+      "target": [
+        -0.1457,
+        0.1333,
+        0.8
+      ],
+      "fovy_deg": 54.45,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 108,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.013,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

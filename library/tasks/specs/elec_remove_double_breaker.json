@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_remove_double_breaker",
+  "title": "Remove a double-pole breaker and park it safely",
+  "domain": "electrical",
+  "objective": "Switch off a double-pole breaker, release its rail clip, remove it squarely from the panel, and place it handle-OFF in a parts tray without disturbing adjacent breakers.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_double",
+    "circuit_breaker_20a",
+    "parts_tray_small",
+    "screwdriver_slotted"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "A double-pole breaker is clipped into slots 3-4 with its handle ON. A single breaker sits in slot 7, and a parts tray is at the right of the de-energized training panel.",
+  "success_criteria": [
+    "The double breaker is switched OFF before removal and lifted off both bus stabs without bending them.",
+    "The breaker rests handle-OFF inside the parts tray, not loose on the bench.",
+    "The single breaker in slot 7 and the panel rail are undamaged."
+  ],
+  "variations": [
+    "Double breaker in left, center or right pair of slots",
+    "Parts tray is left or right of panel",
+    "Single breaker is above or below removed breaker",
+    "Breaker clip releases from top or bottom"
+  ],
+  "perception_prompts": [
+    "double-pole breaker in panel",
+    "breaker rail clip",
+    "parts tray",
+    "empty double breaker slot"
+  ],
+  "verification": "Verify the removed breaker is intact with handle OFF, the tray contains it, the single breaker is unchanged and the vacated panel slots have unbent stabs.",
+  "skills": [
+    "mechanical_assembly",
+    "opening_closing",
+    "precision_positioning",
+    "collision_avoidance"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "De-energize and lock out the panel first. Support the breaker while releasing the clip and never pry against the bus stabs.",
+  "tags": [
+    "circuit-breaker",
+    "removal",
+    "panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51739,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

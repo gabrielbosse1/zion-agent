@@ -1,0 +1,423 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_inventory_check_missing_component__v01",
+  "task_id": "pc_inventory_check_missing_component",
+  "variation_index": 0,
+  "variation_seed": 62308,
+  "task": {
+    "task_id": "pc_inventory_check_missing_component",
+    "title": "Check a PC build kit inventory and identify missing or extra components",
+    "domain": "computer_hardware",
+    "objective": "Compare the components present on the bench against a required build list (motherboard, CPU, RAM, SSD, GPU, PSU, Phillips screwdriver) and report missing or extra items.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "segmentation_depth",
+      "inspection_diagnosis",
+      "occlusion_handling",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A nearly complete set of PC build components sits on the bench with one listed component absent and an unrelated SD card present.",
+    "success_criteria": [
+      "Each required item is identified as present or missing with evidence",
+      "The missing required component is named correctly",
+      "The extra unrelated item is flagged as not part of the kit",
+      "Inventory report does not invent unseen items"
+    ],
+    "verification": "Re-scan the bench after the first count to ensure no small item was hidden behind a larger component; verify counts against the list.",
+    "perception_prompts": [
+      "motherboard",
+      "CPU processor",
+      "RAM stick",
+      "GPU card"
+    ],
+    "variations": [
+      "Different required item missing each episode",
+      "SD card or other distractor placed among components",
+      "Some items partially occluded by others",
+      "Component layout reordered on mat"
+    ],
+    "safety_notes": "Inspection task; do not move components unnecessarily and never touch CPU pins when checking inventory."
+  },
+  "seed": 62308,
+  "base_seed": 61840,
+  "label": "Check a PC build kit inventory and identify missing or extra components (variation 1)",
+  "focus": "Compare the components present on the bench against a required build list (motherboard, CPU, RAM, SSD, GPU, PSU, Phillips screwdriver) and report missing or extra items. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_pc_inventory_check_missing_component__v01",
+    "style": "storage_room",
+    "seed": 62409,
+    "dimensions_m": {
+      "width": 3.95,
+      "depth": 3.85,
+      "height": 2.78
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.529,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.01,
+      "width_m": 1.46,
+      "height_m": 1.34,
+      "sill_m": 0.84
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0667,
+      0.0443,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "ref_oak_conference_table",
+    "x": 0.0667,
+    "y": 0.0443,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.58,
+      "pos": [
+        0.0667,
+        -0.5357,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.0371,
+      "local_y": -0.3073,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cpu_processor",
+      "role": "component",
+      "local_x": -0.4718,
+      "local_y": -0.4148,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.045,
+        0.045,
+        0.0085
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ram_stick_ddr",
+      "role": "component",
+      "local_x": -0.4632,
+      "local_y": -0.24,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.133,
+        0.0328,
+        0.0121
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ssd_2_5",
+      "role": "component",
+      "local_x": 0.2055,
+      "local_y": -0.4255,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.07,
+        0.111,
+        0.0098
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "gpu_card",
+      "role": "component",
+      "local_x": -0.3295,
+      "local_y": -0.3131,
+      "yaw_local_deg": 83.79,
+      "dims_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "psu_atx",
+      "role": "component",
+      "local_x": 0.2746,
+      "local_y": -0.164,
+      "yaw_local_deg": 279.35,
+      "dims_m": [
+        0.1531,
+        0.253,
+        0.097
+      ],
+      "mass_kg_estimate": 1.6,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.3475,
+      "local_y": -0.3131,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sd_card",
+      "role": "component",
+      "local_x": 0.2741,
+      "local_y": -0.4423,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.032,
+        0.025,
+        0.0033
+      ],
+      "mass_kg_estimate": 0.003,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.1302,
+      "local_y": 0.16,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0996,
+        0.0296,
+        1.8156
+      ],
+      "target": [
+        0.0667,
+        0.0443,
+        0.77
+      ],
+      "fovy_deg": 51.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.962,
+        -1.4933,
+        1.4216
+      ],
+      "target": [
+        0.0667,
+        0.0443,
+        0.78
+      ],
+      "fovy_deg": 53.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.4007,
+        0.5434,
+        1.1281
+      ],
+      "target": [
+        0.0667,
+        0.0443,
+        0.8
+      ],
+      "fovy_deg": 48.64,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.555,
+        -1.505,
+        1.8767
+      ],
+      "target": [
+        0.0667,
+        0.0443,
+        0.675
+      ],
+      "fovy_deg": 67.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0667,
+        -1.0757,
+        1.2007
+      ],
+      "target": [
+        0.0667,
+        0.0443,
+        0.79
+      ],
+      "fovy_deg": 60.32,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 168,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_08": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0176,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 8,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

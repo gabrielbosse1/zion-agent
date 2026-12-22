@@ -1,0 +1,342 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_route_cable_through_narrow_passage_behind_rack__v02",
+  "task_id": "net_route_cable_through_narrow_passage_behind_rack",
+  "variation_index": 1,
+  "variation_seed": 60885,
+  "task": {
+    "task_id": "net_route_cable_through_narrow_passage_behind_rack",
+    "title": "Route a cable through the narrow gap behind a rack",
+    "domain": "networking",
+    "objective": "Feed the connector end of an Ethernet cable through the narrow gap between the rack cabinet and a partition, then plug it into the rear switch port.",
+    "environment_template": "narrow_passage",
+    "skills": [
+      "narrow_space_manipulation",
+      "cable_routing",
+      "connector_insertion",
+      "collision_avoidance"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The rack cabinet stands beside a partition leaving a narrow vertical gap; the switch sits at the far side with port 1 empty; the cable lies on the near side.",
+    "success_criteria": [
+      "The cable end has been threaded through the narrow gap without snagging.",
+      "The connector is fully seated in port 1 of the far-side switch.",
+      "The cable is not pinched between the cabinet and partition and the near end remains free."
+    ],
+    "verification": "Verify from the far side that the plug is seated and from the near side that the cable moves freely without pinching.",
+    "perception_prompts": [
+      "narrow passage",
+      "ethernet cable connector",
+      "network switch",
+      "rack cabinet partition"
+    ],
+    "variations": [
+      "Gap width narrow or moderate",
+      "Switch port 1 or 2 targeted",
+      "Switch on far left or far right of gap",
+      "Cable end initially coiled"
+    ],
+    "safety_notes": "Do not force the connector through a gap narrower than the plug; avoid pinching fingers between rack and partition."
+  },
+  "seed": 60885,
+  "base_seed": 60138,
+  "label": "Route a cable through the narrow gap behind a rack (variation 2)",
+  "focus": "Feed the connector end of an Ethernet cable through the narrow gap between the rack cabinet and a partition, then plug it into the rear switch port. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty",
+    "occlusion"
+  ],
+  "room": {
+    "room_id": "room_net_route_cable_through_narrow_passage_behind_rack__v02",
+    "style": "narrow_room",
+    "seed": 60986,
+    "dimensions_m": {
+      "width": 2.8,
+      "depth": 4.42,
+      "height": 2.74
+    },
+    "wall_material": "wall_sage",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.463,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.056,
+      "width_m": 1.24,
+      "height_m": 1.24,
+      "sill_m": 0.87
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0726,
+      0.0738,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.0726,
+    "y": 0.0738,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0726,
+        -0.3812,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.49,
+      "local_y": -0.0361,
+      "yaw_local_deg": 100.63,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": 0.0618,
+      "local_y": -0.0679,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "coin_stack",
+      "role": "distractor",
+      "local_x": -0.459,
+      "local_y": -0.2633,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "distractor",
+      "local_x": 0.0,
+      "local_y": 0.0,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": false,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.3173,
+      "local_y": 0.0553,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "narrow_passage_partition",
+      "role": "fixture",
+      "local_x": 0.293,
+      "local_y": 0.0458,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "mass_kg_estimate": 1.4,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0816,
+        0.0773,
+        1.9535
+      ],
+      "target": [
+        -0.0726,
+        0.0738,
+        0.78
+      ],
+      "fovy_deg": 53.64,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.0222,
+        -1.1191,
+        1.4546
+      ],
+      "target": [
+        -0.0726,
+        0.0738,
+        0.79
+      ],
+      "fovy_deg": 58.96,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.5777,
+        -0.8058,
+        1.1971
+      ],
+      "target": [
+        -0.0726,
+        0.0738,
+        0.81
+      ],
+      "fovy_deg": 50.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0726,
+        -0.9212,
+        1.1414
+      ],
+      "target": [
+        -0.0726,
+        0.0738,
+        0.8
+      ],
+      "fovy_deg": 57.18,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 2895,
+    "placed": 5,
+    "unplaced": [
+      "notebook_small"
+    ]
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0135,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

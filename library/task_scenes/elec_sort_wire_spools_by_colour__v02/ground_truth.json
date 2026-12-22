@@ -1,0 +1,464 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_sort_wire_spools_by_colour__v02",
+  "task_id": "elec_sort_wire_spools_by_colour",
+  "variation_index": 1,
+  "seed": 52905,
+  "room_id": "room_elec_sort_wire_spools_by_colour__v02",
+  "objective": "Pick up red and black wire spools, keep their free ends wound, and place each spool in the bin marked for its insulation colour.",
+  "success_criteria": [
+    "All red spools are in the RED bin and all black spools in the BLACK bin.",
+    "The loose red tail is rewound or contained so it does not cross bins or hang outside.",
+    "Each spool rests flat and stable inside its bin without stacking on another spool."
+  ],
+  "verification": "Check bin labels and spool colours under the final layout, inspect tails for tangles or cross-bin bridging and confirm every spool is flat and fully inside a bin.",
+  "skills": [
+    "sorting_organizing",
+    "object_identification",
+    "localization",
+    "grasping",
+    "deformable_manipulation"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_mech_assembly_bench",
+    "pose": {
+      "x": -0.0018,
+      "y": -0.0719,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.85,
+      "height": 0.8
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0018,
+        "y": -0.5769,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "wire_spool_red",
+      "label": "Red hookup wire spool",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.404,
+        "y": -0.1511,
+        "z": 0.8,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.4022,
+        "y": -0.0792,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.09,
+        0.09,
+        0.03
+      ],
+      "mass_kg_estimate": 0.09,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "wire",
+        "spool",
+        "red",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "wire_spool_black",
+      "label": "Black hookup wire spool",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.279,
+        "y": -0.3945,
+        "z": 0.8,
+        "yaw_deg": 294.99
+      },
+      "table_local": {
+        "x": -0.2772,
+        "y": -0.3226,
+        "yaw_deg": 294.99
+      },
+      "dimensions_m": [
+        0.09,
+        0.09,
+        0.03
+      ],
+      "mass_kg_estimate": 0.09,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "wire",
+        "spool",
+        "black",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "parts_tray_small",
+      "label": "Small parts tray",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.0011,
+        "y": -0.3682,
+        "z": 0.8,
+        "yaw_deg": 350.76
+      },
+      "table_local": {
+        "x": 0.0007,
+        "y": -0.2963,
+        "yaw_deg": 350.76
+      },
+      "dimensions_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "tray",
+        "container",
+        "small",
+        "sorting"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "tray_organizer",
+      "label": "Open tray organizer",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.2881,
+        "y": -0.3302,
+        "z": 0.8,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.2899,
+        "y": -0.2583,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "tray",
+        "container",
+        "sorting",
+        "fixture"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "snack_bar_wrapped",
+      "label": "Wrapped snack bar",
+      "role": "distractor",
+      "pose": {
+        "x": -0.425,
+        "y": -0.3299,
+        "z": 0.8,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.4232,
+        "y": -0.258,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "package",
+        "small",
+        "flat",
+        "food"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.1011,
+        "y": -0.0164,
+        "z": 0.8,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.0993,
+        "y": 0.0555,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0156,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0272,
+        -0.0393,
+        1.8815
+      ],
+      "target": [
+        -0.0018,
+        -0.0719,
+        0.82
+      ],
+      "fovy_deg": 50.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.2995,
+        -0.9798,
+        1.4964
+      ],
+      "target": [
+        -0.0018,
+        -0.0719,
+        0.83
+      ],
+      "fovy_deg": 51.2,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.6596,
+        0.876,
+        1.3197
+      ],
+      "target": [
+        -0.0018,
+        -0.0719,
+        0.85
+      ],
+      "fovy_deg": 49.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.045,
+        1.26,
+        1.9341
+      ],
+      "target": [
+        -0.0018,
+        -0.0719,
+        0.72
+      ],
+      "fovy_deg": 65.54,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0018,
+        -1.1169,
+        1.1951
+      ],
+      "target": [
+        -0.0018,
+        -0.0719,
+        0.84
+      ],
+      "fovy_deg": 55.42,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

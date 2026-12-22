@@ -1,0 +1,68 @@
+{
+  "task_id": "dual_hold_pc_case_mount_nvme_module",
+  "title": "Dual-arm: hold enclosure and mount NVMe module",
+  "domain": "computer_hardware",
+  "objective": "Left robot holds the PCB steady on the enclosure while right robot aligns the M.2 NVMe module with the board/connector and seats it gently; then lid can be placed.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "pcb_board_small",
+    "nvme_ssd_module",
+    "pcb_snap_case_lid"
+  ],
+  "fixtures": [
+    "pcb_enclosure_base"
+  ],
+  "initial_state": "PCB seated in case fixture; NVMe module and lid on bench.",
+  "success_criteria": [
+    "NVMe module aligned and seated without board flex damage.",
+    "No inter-arm collision; lid placement optional verified."
+  ],
+  "variations": [
+    "Module orientation varied.",
+    "Case position varied."
+  ],
+  "perception_prompts": [
+    "PCB assembly",
+    "M.2 NVMe module",
+    "enclosure",
+    "dual arms"
+  ],
+  "verification": "Fresh observation + telemetry show module seated and healthy board/module.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "computer_hardware_manipulation",
+    "collision_avoidance"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 15,
+  "safety_notes": "Dual-arm simulated hardware; avoid board over-force.",
+  "tags": [
+    "dual",
+    "nvme",
+    "m2",
+    "pcb",
+    "assembly"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "hold the PCB/enclosure steady",
+    "right": "align and seat the NVMe module"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "pcb_board_small"
+    ],
+    "right": [
+      "nvme_ssd_module",
+      "pcb_snap_case_lid"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50333,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

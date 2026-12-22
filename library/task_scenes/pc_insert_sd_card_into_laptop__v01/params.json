@@ -1,0 +1,296 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_insert_sd_card_into_laptop__v01",
+  "task_id": "pc_insert_sd_card_into_laptop",
+  "variation_index": 0,
+  "variation_seed": 61588,
+  "task": {
+    "task_id": "pc_insert_sd_card_into_laptop",
+    "title": "Insert an SD card into a closed laptop card reader slot",
+    "domain": "computer_hardware",
+    "objective": "Identify the SD card slot on the edge of a closed laptop, orient the SD card contacts correctly, and push it into the slot until it latches.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "connector_insertion",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A closed laptop rests on the bench mat with its side ports facing the camera; an SD card lies on the mat label-up.",
+    "success_criteria": [
+      "SD card is inserted into the correct SD slot and latches flush or slightly proud",
+      "Card orientation matches slot keying and contacts are not exposed",
+      "No card corners are chipped and laptop edge is undamaged",
+      "Card can be recognized as seated by its latch feel/report"
+    ],
+    "verification": "Visually verify the card is fully inserted past the slot lip and re-observe the edge profile to confirm latch engagement.",
+    "perception_prompts": [
+      "SD card",
+      "laptop SD card slot",
+      "card orientation notch",
+      "laptop side ports"
+    ],
+    "variations": [
+      "Laptop rotated so slot faces left or right",
+      "SD card starts face-up or face-down",
+      "Slot has a spring latch or friction fit",
+      "MicroSD adapter versus full SD size"
+    ],
+    "safety_notes": "Do not force a card backward; stop if it will not enter past the slot lip."
+  },
+  "seed": 61588,
+  "base_seed": 61211,
+  "label": "Insert an SD card into a closed laptop card reader slot (variation 1)",
+  "focus": "Identify the SD card slot on the edge of a closed laptop, orient the SD card contacts correctly, and push it into the slot until it latches. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_pc_insert_sd_card_into_laptop__v01",
+    "style": "lab_room",
+    "seed": 61689,
+    "dimensions_m": {
+      "width": 4.49,
+      "depth": 3.65,
+      "height": 2.89
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.038,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.101,
+      "width_m": 1.18,
+      "height_m": 1.14,
+      "sill_m": 0.98
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0336,
+      0.0474,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.0336,
+    "y": 0.0474,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0336,
+        -0.4326,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "closed_laptop",
+      "role": "target",
+      "local_x": -0.2249,
+      "local_y": -0.0677,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.33,
+        0.23,
+        0.0215
+      ],
+      "mass_kg_estimate": 1.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sd_card",
+      "role": "component",
+      "local_x": -0.2533,
+      "local_y": -0.2875,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.032,
+        0.025,
+        0.0033
+      ],
+      "mass_kg_estimate": 0.003,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.3129,
+      "local_y": 0.0568,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.005,
+        0.0652,
+        1.9343
+      ],
+      "target": [
+        0.0336,
+        0.0474,
+        0.77
+      ],
+      "fovy_deg": 51.7,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.0777,
+        -1.4075,
+        1.327
+      ],
+      "target": [
+        0.0336,
+        0.0474,
+        0.78
+      ],
+      "fovy_deg": 56.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1132,
+        -0.3322,
+        1.1306
+      ],
+      "target": [
+        0.0336,
+        0.0474,
+        0.8
+      ],
+      "fovy_deg": 48.71,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.825,
+        -1.405,
+        1.9772
+      ],
+      "target": [
+        0.0336,
+        0.0474,
+        0.675
+      ],
+      "fovy_deg": 72.99,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0336,
+        -0.9726,
+        1.1827
+      ],
+      "target": [
+        0.0336,
+        0.0474,
+        0.79
+      ],
+      "fovy_deg": 58.46,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 6,
+    "placed": 3,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0423,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

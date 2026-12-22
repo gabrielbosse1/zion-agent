@@ -1,0 +1,56 @@
+{
+  "task_id": "hh_081_drop_ball_recover",
+  "title": "Recover dropped ball from table edge",
+  "domain": "household",
+  "objective": "Locate the dropped red ball near the table edge, retrieve it safely, and place it upright in the small storage bin.",
+  "environment_template": "household_table",
+  "required_assets": [
+    "ball_plastic_red",
+    "bowl_ceramic",
+    "storage_bin_small",
+    "tray_organizer"
+  ],
+  "fixtures": [
+    "narrow_passage_partition"
+  ],
+  "initial_state": "A red plastic ball rests near the table edge beside a partition; bowl and bin sit further in.",
+  "success_criteria": [
+    "Ball is inside the small storage bin",
+    "Arm does not knock the ball off the table edge during approach",
+    "Bowl and partition remain unmoved"
+  ],
+  "variations": [
+    "Ball on different side of partition",
+    "Table edge on left or right",
+    "Bowl positioned near approach path"
+  ],
+  "perception_prompts": [
+    "Where is the red ball?",
+    "How close is the ball to the table edge?",
+    "Locate the small storage bin."
+  ],
+  "verification": "Re-observe bin interior to confirm ball contained; check table edge clear and partition unchanged.",
+  "skills": [
+    "failure_recovery",
+    "collision_avoidance",
+    "grasping",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Approach from the table side and scoop the ball inward rather than pushing outward toward the edge.",
+  "tags": [
+    "recovery",
+    "ball",
+    "edge",
+    "bin"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "household_deformable.json",
+  "base_seed": 55032,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

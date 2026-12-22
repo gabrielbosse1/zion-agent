@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_pliers_extract_spring_pin__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the spring end at the bracket clip.",
+      "Where are the combination pliers?",
+      "Identify the compression spring on the jig."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.13,
+      "intrinsics": {
+        "fx": 450.1417,
+        "fy": 450.1417,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0639,
+        -0.1403,
+        2.0366
+      ],
+      "target": [
+        0.0313,
+        -0.1302,
+        0.87
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.57,
+      "intrinsics": {
+        "fx": 475.4285,
+        "fy": 475.4285,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.3207,
+        0.7025,
+        1.4184
+      ],
+      "target": [
+        0.0313,
+        -0.1302,
+        0.88
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 48.14,
+      "intrinsics": {
+        "fx": 537.2813,
+        "fy": 537.2813,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.6387,
+        0.9071,
+        1.2921
+      ],
+      "target": [
+        0.0313,
+        -0.1302,
+        0.9
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 69.52,
+      "intrinsics": {
+        "fx": 345.8297,
+        "fy": 345.8297,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.64,
+        -1.4,
+        1.8731
+      ],
+      "target": [
+        0.0313,
+        -0.1302,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 61.14,
+      "intrinsics": {
+        "fx": 406.3032,
+        "fy": 406.3032,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.0313,
+        -1.1502,
+        1.2707
+      ],
+      "target": [
+        0.0313,
+        -0.1302,
+        0.89
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_pliers_extract_spring_pin__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

@@ -1,0 +1,372 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "dual_stabilize_power_strip_insert_plug__v01",
+  "task_id": "dual_stabilize_power_strip_insert_plug",
+  "variation_index": 0,
+  "seed": 51012,
+  "room_id": "room_dual_stabilize_power_strip_insert_plug__v01",
+  "objective": "Left robot holds the power strip fixture steady; right robot routes and inserts the US plug into the selected outlet.",
+  "success_criteria": [
+    "Plug seated in chosen outlet while strip held stable.",
+    "No pin bending or overload; no arm contact."
+  ],
+  "verification": "Fresh observation verifies seated plug; force/overload telemetry healthy.",
+  "skills": [
+    "grasping",
+    "connector_insertion",
+    "electrical_manipulation",
+    "collision_avoidance",
+    "multi_step_planning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_electrical_bench",
+    "pose": {
+      "x": -0.0978,
+      "y": 0.0139,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.4,
+      "width": 0.72,
+      "height": 0.78
+    }
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.3378,
+        "y": -0.4261,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": -0.24,
+        "y": -0.44
+      }
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.1422,
+        "y": -0.4261,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.24,
+        "y": -0.44
+      }
+    }
+  ],
+  "dual_roles": {
+    "left": "hold the power strip",
+    "right": "insert the US plug"
+  },
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "power_strip_6outlet",
+      "label": "6-outlet power strip",
+      "role": "target",
+      "pose": {
+        "x": -0.0498,
+        "y": -0.0601,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.048,
+        "y": -0.074,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.4517,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.65,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "medium",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "left",
+      "assigned_arm": "left",
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "power_plug_us",
+      "label": "US/NEMA power plug",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.1845,
+        "y": -0.2541,
+        "z": 0.78,
+        "yaw_deg": 240.0
+      },
+      "table_local": {
+        "x": 0.2823,
+        "y": -0.268,
+        "yaw_deg": 240.0
+      },
+      "dimensions_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "plug",
+        "connector",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "breaker_panel_8way",
+      "label": "8-way breaker panel fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.4478,
+        "y": 0.1339,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.35,
+        "y": 0.12,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "tags": [
+        "panel",
+        "breaker",
+        "fixture",
+        "electrical"
+      ],
+      "arm_id": "left",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.1314,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.131,
+        0.0203,
+        1.8353
+      ],
+      "target": [
+        -0.0978,
+        0.0139,
+        0.8
+      ],
+      "fovy_deg": 57.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.1747,
+        -1.2952,
+        1.3895
+      ],
+      "target": [
+        -0.0978,
+        0.0139,
+        0.81
+      ],
+      "fovy_deg": 56.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9176,
+        0.2253,
+        1.235
+      ],
+      "target": [
+        -0.0978,
+        0.0139,
+        0.83
+      ],
+      "fovy_deg": 46.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.41,
+        -1.605,
+        1.8902
+      ],
+      "target": [
+        -0.0978,
+        0.0139,
+        0.702
+      ],
+      "fovy_deg": 71.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0978,
+        -0.9661,
+        1.1806
+      ],
+      "target": [
+        -0.0978,
+        0.0139,
+        0.82
+      ],
+      "fovy_deg": 57.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.3282,
+        -0.3661,
+        1.22
+      ],
+      "target": [
+        -0.2298,
+        -0.0061,
+        0.81
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.1326,
+        -0.3661,
+        1.22
+      ],
+      "target": [
+        0.0342,
+        -0.0061,
+        0.81
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

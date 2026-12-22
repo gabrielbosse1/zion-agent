@@ -1,0 +1,384 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_occluded_part_under_jig__v02",
+  "task_id": "mech_occluded_part_under_jig",
+  "variation_index": 1,
+  "variation_seed": 57084,
+  "task": {
+    "task_id": "mech_occluded_part_under_jig",
+    "title": "Retrieve dropped bearing from under assembly jig",
+    "domain": "mechanical",
+    "objective": "Locate a bearing unit that rolled partially under the assembly jig and retrieve it without moving the jig or disturbing mounted parts.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "localization",
+      "occlusion_handling",
+      "narrow_space_manipulation",
+      "grasping",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The assembly jig holds a bolted flange plate; a bearing unit is partly visible in shadow under the jig edge; tweezers lie nearby.",
+    "success_criteria": [
+      "Bearing is located under the jig using multiple viewpoints.",
+      "Bearing is extracted without lifting or shifting the jig or flange plate.",
+      "Bearing is placed on the bench clear of the jig and undamaged."
+    ],
+    "verification": "Confirm bearing is out from under the jig, jig bolts and flange remain intact, and bearing spins freely.",
+    "perception_prompts": [
+      "Can you see the bearing unit under the assembly jig?",
+      "Which side of the jig is the bearing peeking from?",
+      "Are any jig bolts loose before attempting retrieval?"
+    ],
+    "variations": [
+      "Bearing under left, right, or rear jig side",
+      "Jig bolted with two or four bolts",
+      "Bearing upright or rolling on edge",
+      "Tweezers available or direct grasp"
+    ],
+    "safety_notes": "Do not tip or unbolt the jig to reach the part; keep fingers clear of the flange plate underside."
+  },
+  "seed": 57084,
+  "base_seed": 56623,
+  "label": "Retrieve dropped bearing from under assembly jig (variation 2)",
+  "focus": "Locate a bearing unit that rolled partially under the assembly jig and retrieve it without moving the jig or disturbing mounted parts. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty",
+    "occlusion"
+  ],
+  "room": {
+    "room_id": "room_mech_occluded_part_under_jig__v02",
+    "style": "lab_room",
+    "seed": 57185,
+    "dimensions_m": {
+      "width": 5.26,
+      "depth": 4.34,
+      "height": 3.07
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.504,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.898,
+      "width_m": 1.18,
+      "height_m": 1.32,
+      "sill_m": 0.85
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0428,
+      0.1014,
+      0.8
+    ]
+  },
+  "table": {
+    "asset_id": "proc_mech_assembly_bench",
+    "x": 0.0428,
+    "y": 0.1014,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.5478,
+        0.1014,
+        0.7
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "bearing_unit",
+      "role": "component",
+      "local_x": -0.0677,
+      "local_y": -0.2495,
+      "yaw_local_deg": 76.99,
+      "dims_m": [
+        0.06,
+        0.06,
+        0.021
+      ],
+      "mass_kg_estimate": 0.09,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "flange_plate",
+      "role": "component",
+      "local_x": 0.1424,
+      "local_y": -0.1491,
+      "yaw_local_deg": 116.78,
+      "dims_m": [
+        0.1,
+        0.1,
+        0.025
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m6_hex",
+      "role": "component",
+      "local_x": -0.0826,
+      "local_y": -0.1707,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tweezers_precision",
+      "role": "tool",
+      "local_x": 0.1249,
+      "local_y": -0.3227,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.12,
+        0.02,
+        0.0045
+      ],
+      "mass_kg_estimate": 0.02,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "snack_bar_wrapped",
+      "role": "distractor",
+      "local_x": -0.3137,
+      "local_y": -0.1747,
+      "yaw_local_deg": 152.53,
+      "dims_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "peg_plastic",
+      "role": "distractor",
+      "local_x": 0.3397,
+      "local_y": -0.0879,
+      "yaw_local_deg": 129.3,
+      "dims_m": [
+        0.07,
+        0.024,
+        0.024
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": -0.2896,
+      "local_y": 0.1657,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0255,
+        0.0773,
+        1.8861
+      ],
+      "target": [
+        0.0428,
+        0.1014,
+        0.82
+      ],
+      "fovy_deg": 55.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.7433,
+        1.3777,
+        1.4389
+      ],
+      "target": [
+        0.0428,
+        0.1014,
+        0.83
+      ],
+      "fovy_deg": 52.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.5567,
+        1.0897,
+        1.2304
+      ],
+      "target": [
+        0.0428,
+        0.1014,
+        0.85
+      ],
+      "fovy_deg": 50.55,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.21,
+        1.75,
+        1.9454
+      ],
+      "target": [
+        0.0428,
+        0.1014,
+        0.72
+      ],
+      "fovy_deg": 67.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0428,
+        -1.3186,
+        1.1973
+      ],
+      "target": [
+        0.0428,
+        0.1014,
+        0.84
+      ],
+      "fovy_deg": 56.46,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 11,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0333,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

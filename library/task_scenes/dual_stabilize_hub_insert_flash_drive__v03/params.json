@@ -1,0 +1,359 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "dual_stabilize_hub_insert_flash_drive__v03",
+  "task_id": "dual_stabilize_hub_insert_flash_drive",
+  "variation_index": 2,
+  "variation_seed": 51119,
+  "task": {
+    "task_id": "dual_stabilize_hub_insert_flash_drive",
+    "title": "Dual-arm: hold hub and insert USB flash drive",
+    "domain": "electronics",
+    "objective": "Left arm stabilizes the tight-spacing hub; right arm aligns and seats the USB flash drive in the selected port.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "grasping",
+      "precision_positioning",
+      "connector_insertion",
+      "collision_avoidance"
+    ],
+    "difficulty": 4,
+    "robot_count": 2,
+    "initial_state": "Hub and flash drive separated on bench.",
+    "success_criteria": [
+      "Flash drive seated with hub held steady.",
+      "Inter-robot clearance maintained; peak force below limit."
+    ],
+    "verification": "Fresh observations verify seating and telemetry shows no damage.",
+    "perception_prompts": [
+      "USB hub",
+      "USB flash drive",
+      "dual-arm manipulation"
+    ],
+    "variations": [
+      "Port index and flash yaw varied.",
+      "Starting positions varied."
+    ],
+    "safety_notes": "Dual-arm simulated electronics; coordinated collision checks enforced."
+  },
+  "seed": 51119,
+  "base_seed": 50444,
+  "label": "Dual-arm: hold hub and insert USB flash drive (variation 3)",
+  "focus": "Left arm stabilizes the tight-spacing hub; right arm aligns and seats the USB flash drive in the selected port. [variation 3]",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_dual_stabilize_hub_insert_flash_drive__v03",
+    "style": "small_office",
+    "seed": 51220,
+    "dimensions_m": {
+      "width": 3.54,
+      "depth": 3.02,
+      "height": 2.6
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.333,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.195,
+      "width_m": 1.15,
+      "height_m": 1.31,
+      "sill_m": 0.89
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0932,
+      -0.0046,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.0932,
+    "y": -0.0046,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 2,
+  "dual": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "name": "left",
+      "local_x": -0.24,
+      "local_y": -0.455,
+      "pos": [
+        -0.3332,
+        -0.4596,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    },
+    {
+      "arm_id": "right",
+      "name": "right",
+      "local_x": 0.24,
+      "local_y": -0.455,
+      "pos": [
+        0.1468,
+        -0.4596,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_02"
+    }
+  ],
+  "dual_roles": {
+    "left": "hold the USB hub",
+    "right": "insert USB flash drive"
+  },
+  "objects": [
+    {
+      "asset_id": "usb_hub_tight_4port",
+      "role": "component",
+      "local_x": 0.08,
+      "local_y": -0.2,
+      "yaw_local_deg": 60.0,
+      "dims_m": [
+        0.0974,
+        0.0385,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "left",
+      "allowed_arms": [
+        "left"
+      ],
+      "assigned_arm": "left"
+    },
+    {
+      "asset_id": "usb_flash_drive",
+      "role": "component",
+      "local_x": 0.1375,
+      "local_y": -0.2893,
+      "yaw_local_deg": -30.0,
+      "dims_m": [
+        0.0765,
+        0.0165,
+        0.0112
+      ],
+      "mass_kg_estimate": 0.01,
+      "placed": true,
+      "arm_id": "right",
+      "allowed_arms": [
+        "right"
+      ],
+      "assigned_arm": "right"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.25,
+      "local_y": 0.12,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "left"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0536,
+        -0.0059,
+        1.9218
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.78
+      ],
+      "fovy_deg": 54.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.3166,
+        -0.8881,
+        1.4574
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.79
+      ],
+      "fovy_deg": 59.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.2939,
+        -1.022,
+        1.253
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.81
+      ],
+      "fovy_deg": 49.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.35,
+        1.09,
+        1.9414
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.684
+      ],
+      "fovy_deg": 66.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0932,
+        -0.9996,
+        1.1438
+      ],
+      "target": [
+        -0.0932,
+        -0.0046,
+        0.8
+      ],
+      "fovy_deg": 61.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.3236,
+        -0.3996,
+        1.2
+      ],
+      "target": [
+        -0.2252,
+        -0.0246,
+        0.79
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.1372,
+        -0.3996,
+        1.2
+      ],
+      "target": [
+        0.0388,
+        -0.0246,
+        0.79
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 13,
+    "placed": 3,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.0112,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

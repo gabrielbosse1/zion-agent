@@ -1,0 +1,68 @@
+{
+  "task_id": "dual_hold_pcb_press_snapfit_lid",
+  "title": "Dual-arm: hold PCB case and press snap-fit lid clips",
+  "domain": "computer_hardware",
+  "objective": "Left robot stabilizes the PCB/case assembly while the right robot positions the snap-fit lid and presses each perimeter clip gently until engaged.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "pcb_board_small",
+    "pcb_enclosure_base",
+    "pcb_snap_case_lid"
+  ],
+  "fixtures": [
+    "pcb_enclosure_base"
+  ],
+  "initial_state": "PCB seated in base fixture; lid on bench.",
+  "success_criteria": [
+    "Lid flush with all clips engaged; PCB stays seated.",
+    "No case/PCB damage and no inter-robot contact."
+  ],
+  "variations": [
+    "Lid offset/corner order varied.",
+    "Case position varied."
+  ],
+  "perception_prompts": [
+    "PCB case",
+    "snap-fit lid",
+    "perimeter clips",
+    "dual arms"
+  ],
+  "verification": "Fresh observation + per-clip telemetry confirm engagement below fracture limit.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "computer_hardware_manipulation",
+    "opening_closing",
+    "collision_avoidance"
+  ],
+  "difficulty": 5,
+  "estimated_steps": 16,
+  "safety_notes": "Simulated snap-fit clips; controlled pressing only.",
+  "tags": [
+    "dual",
+    "snap-fit",
+    "pcb",
+    "lid",
+    "force"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "hold and stabilize the PCB/case",
+    "right": "place lid and press snap-fit clips"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "pcb_board_small"
+    ],
+    "right": [
+      "pcb_snap_case_lid"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50370,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

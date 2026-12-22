@@ -1,0 +1,341 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_check_rocker_switch_continuity__v02",
+  "task_id": "elec_check_rocker_switch_continuity",
+  "variation_index": 1,
+  "variation_seed": 51181,
+  "task": {
+    "task_id": "elec_check_rocker_switch_continuity",
+    "title": "Check rocker switch continuity on the marked throw",
+    "domain": "electrical",
+    "objective": "Identify COM and NO terminals on a rocker switch, verify continuity only when the I side is pressed, and return the rocker to O (OFF) with probes removed.",
+    "environment_template": "lab_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "object_identification",
+      "opening_closing",
+      "tool_manipulation",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A three-terminal rocker switch is mounted on a test plate with I and O markings. The O side is pressed, the meter is on continuity range, and terminals are labeled COM, NO and NC.",
+    "success_criteria": [
+      "Probes contact COM and NO without touching NC.",
+      "Meter reads open when O is pressed and continuous when I is pressed.",
+      "The rocker ends in the O (OFF) position and the probes are removed without bending the terminals."
+    ],
+    "verification": "Verify readings with I pressed and with O pressed, confirm no probe bridges to NC, then return O and re-observe the open reading after removing probes.",
+    "perception_prompts": [
+      "rocker switch COM NO NC labels",
+      "rocker I and O markings",
+      "multimeter continuity display",
+      "red and black probes"
+    ],
+    "variations": [
+      "Switch is SPST or SPDT with NC present",
+      "O is left/right or top/bottom",
+      "Terminals are blade or screw type",
+      "Meter beeps or shows resistance"
+    ],
+    "safety_notes": "De-energize before probing. Confirm terminal labels and do not force probes into tightly spaced terminals where they could bridge."
+  },
+  "seed": 51181,
+  "base_seed": 50629,
+  "label": "Check rocker switch continuity on the marked throw (variation 2)",
+  "focus": "Identify COM and NO terminals on a rocker switch, verify continuity only when the I side is pressed, and return the rocker to O (OFF) with probes removed. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_check_rocker_switch_continuity__v02",
+    "style": "storage_room",
+    "seed": 51282,
+    "dimensions_m": {
+      "width": 4.38,
+      "depth": 3.33,
+      "height": 2.96
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.348,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.906,
+      "width_m": 1.45,
+      "height_m": 1.04,
+      "sill_m": 0.91
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0277,
+      -0.0855,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_lab_biology_bench",
+    "x": 0.0277,
+    "y": -0.0855,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.4827,
+        -0.0855,
+        0.8
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "rocker_switch",
+      "role": "target",
+      "local_x": 0.3537,
+      "local_y": -0.2133,
+      "yaw_local_deg": 27.11,
+      "dims_m": [
+        0.05,
+        0.031,
+        0.0265
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": 0.4308,
+      "local_y": -0.1426,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": 0.1565,
+      "local_y": -0.2601,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "distractor",
+      "local_x": -0.1154,
+      "local_y": -0.2453,
+      "yaw_local_deg": 268.34,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.0238,
+      "local_y": 0.0702,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0588,
+        -0.0886,
+        2.0439
+      ],
+      "target": [
+        0.0277,
+        -0.0855,
+        0.92
+      ],
+      "fovy_deg": 50.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.3279,
+        -1.4667,
+        1.4998
+      ],
+      "target": [
+        0.0277,
+        -0.0855,
+        0.93
+      ],
+      "fovy_deg": 53.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0209,
+        -0.3775,
+        1.3267
+      ],
+      "target": [
+        0.0277,
+        -0.0855,
+        0.95
+      ],
+      "fovy_deg": 46.69,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.77,
+        1.245,
+        1.949
+      ],
+      "target": [
+        0.0277,
+        -0.0855,
+        0.75
+      ],
+      "fovy_deg": 67.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0277,
+        -1.4555,
+        1.2989
+      ],
+      "target": [
+        0.0277,
+        -0.0855,
+        0.94
+      ],
+      "fovy_deg": 56.27,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 9,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0278,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

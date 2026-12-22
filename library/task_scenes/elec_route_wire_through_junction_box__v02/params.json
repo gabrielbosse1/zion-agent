@@ -1,0 +1,383 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_route_wire_through_junction_box__v02",
+  "task_id": "elec_route_wire_through_junction_box",
+  "variation_index": 1,
+  "variation_seed": 52748,
+  "task": {
+    "task_id": "elec_route_wire_through_junction_box",
+    "title": "Route and terminate a wire inside an open junction box",
+    "domain": "electrical",
+    "objective": "Feed a black wire through the side gland of an open junction box, route it around the internal boss to a terminal block, and terminate it with slack for the cover.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "cable_routing",
+      "narrow_space_manipulation",
+      "electrical_manipulation",
+      "collision_avoidance"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "An open junction box has a side cable gland, a central mounting boss and a 12-way terminal block at the bottom. The black wire lies outside the box and must terminate at terminal 4.",
+    "success_criteria": [
+      "The wire enters through the side gland, not over the box lip or under the lid seat.",
+      "It bends around the boss with a radius of at least two wire diameters and reaches terminal 4 without crossing the cover plane.",
+      "The conductor is clamped at terminal 4 and the wire has a small service loop inside the box."
+    ],
+    "verification": "Inspect the gland entry and full wire path for sharp bends or lid interference, tug the terminated end and virtually place the cover to check clearance.",
+    "perception_prompts": [
+      "open junction box",
+      "side cable gland",
+      "central mounting boss",
+      "12-way terminal block inside box"
+    ],
+    "variations": [
+      "Gland is on left or right wall",
+      "Boss is centered or offset high",
+      "Terminal block is at bottom or side",
+      "Wire is routed clockwise or counterclockwise around boss"
+    ],
+    "safety_notes": "Isolate power before opening or wiring a junction box. Use the gland for strain relief, respect bend radius and keep conductors clear of cover screws."
+  },
+  "seed": 52748,
+  "base_seed": 52183,
+  "label": "Route and terminate a wire inside an open junction box (variation 2)",
+  "focus": "Feed a black wire through the side gland of an open junction box, route it around the internal boss to a terminal block, and terminate it with slack for the cover. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_elec_route_wire_through_junction_box__v02",
+    "style": "storage_room",
+    "seed": 52849,
+    "dimensions_m": {
+      "width": 4.6,
+      "depth": 3.71,
+      "height": 2.81
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.394,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.841,
+      "width_m": 1.21,
+      "height_m": 1.07,
+      "sill_m": 0.98
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1696,
+      -0.1005,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.1696,
+    "y": -0.1005,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.2854,
+        -0.1005,
+        0.8
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "wire_segment_short",
+      "role": "connector_or_cable",
+      "local_x": 0.0203,
+      "local_y": 0.0213,
+      "yaw_local_deg": 305.49,
+      "dims_m": [
+        0.136,
+        0.004,
+        0.004
+      ],
+      "mass_kg_estimate": 0.005,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wire_spool_black",
+      "role": "connector_or_cable",
+      "local_x": -0.2386,
+      "local_y": -0.2414,
+      "yaw_local_deg": 125.66,
+      "dims_m": [
+        0.09,
+        0.09,
+        0.03
+      ],
+      "mass_kg_estimate": 0.09,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "terminal_block_12way",
+      "role": "manipulable",
+      "local_x": -0.3722,
+      "local_y": -0.0487,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.12,
+        0.032,
+        0.028
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_green",
+      "role": "distractor",
+      "local_x": -0.1929,
+      "local_y": -0.0646,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cylinder_wood",
+      "role": "distractor",
+      "local_x": -0.4569,
+      "local_y": -0.3185,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "junction_box_open",
+      "role": "fixture",
+      "local_x": 0.0009,
+      "local_y": 0.192,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.14,
+        0.11,
+        0.068
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.4097,
+      "local_y": 0.0714,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.2013,
+        -0.0711,
+        2.0416
+      ],
+      "target": [
+        -0.1696,
+        -0.1005,
+        0.92
+      ],
+      "fovy_deg": 56.09,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.1995,
+        0.742,
+        1.5204
+      ],
+      "target": [
+        -0.1696,
+        -0.1005,
+        0.93
+      ],
+      "fovy_deg": 57.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7401,
+        0.8265,
+        1.3113
+      ],
+      "target": [
+        -0.1696,
+        -0.1005,
+        0.95
+      ],
+      "fovy_deg": 46.1,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.88,
+        -1.435,
+        1.8595
+      ],
+      "target": [
+        -0.1696,
+        -0.1005,
+        0.75
+      ],
+      "fovy_deg": 69.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1696,
+        -1.4705,
+        1.2619
+      ],
+      "target": [
+        -0.1696,
+        -0.1005,
+        0.94
+      ],
+      "fovy_deg": 60.18,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 49,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0442,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

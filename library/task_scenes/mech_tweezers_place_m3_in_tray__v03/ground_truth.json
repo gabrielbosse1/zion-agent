@@ -1,0 +1,452 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "mech_tweezers_place_m3_in_tray__v03",
+  "task_id": "mech_tweezers_place_m3_in_tray",
+  "variation_index": 2,
+  "seed": 58391,
+  "room_id": "room_mech_tweezers_place_m3_in_tray__v03",
+  "objective": "Use precision tweezers to pick an M3 machine screw out of the tray and place it into a threaded hole in the bracket.",
+  "success_criteria": [
+    "Tweezers grasp the screw by its head without dropping it.",
+    "Screw is delivered to the target bracket hole and released upright.",
+    "Screw is hand-started in the hole with at least one full thread engaged."
+  ],
+  "verification": "Check screw is in the target hole, upright, and tray no longer contains that screw.",
+  "skills": [
+    "localization",
+    "grasping",
+    "precision_positioning",
+    "deformable_manipulation"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_oak_sled_training_table",
+    "pose": {
+      "x": 0.087,
+      "y": -0.0017,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.75,
+      "height": 0.74
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.087,
+        "y": -0.4567,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "tweezers_precision",
+      "label": "Precision tweezers",
+      "role": "tool",
+      "pose": {
+        "x": 0.3241,
+        "y": -0.2679,
+        "z": 0.74,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.2371,
+        "y": -0.2662,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.12,
+        0.02,
+        0.0045
+      ],
+      "mass_kg_estimate": 0.02,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "tweezers",
+        "tool",
+        "tiny",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "screw_m3",
+      "label": "M3 machine screw",
+      "role": "component",
+      "pose": {
+        "x": 0.0768,
+        "y": -0.1118,
+        "z": 0.74,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.0102,
+        "y": -0.1101,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "bracket_l_steel",
+      "label": "L-shaped steel bracket",
+      "role": "component",
+      "pose": {
+        "x": 0.4516,
+        "y": -0.1371,
+        "z": 0.74,
+        "yaw_deg": 16.53
+      },
+      "table_local": {
+        "x": 0.3646,
+        "y": -0.1354,
+        "yaw_deg": 16.53
+      },
+      "dimensions_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "mechanical",
+      "domain": "mechanical",
+      "tags": [
+        "bracket",
+        "mechanical",
+        "steel"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 60.0,
+        "fragile_force_n": 90.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "marker_pen",
+      "label": "Dry-erase marker",
+      "role": "distractor",
+      "pose": {
+        "x": 0.1052,
+        "y": -0.2953,
+        "z": 0.74,
+        "yaw_deg": 324.68
+      },
+      "table_local": {
+        "x": 0.0182,
+        "y": -0.2936,
+        "yaw_deg": 324.68
+      },
+      "dimensions_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "pen",
+        "thin",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "parts_tray_small",
+      "label": "Small parts tray",
+      "role": "fixture",
+      "pose": {
+        "x": 0.0933,
+        "y": 0.1992,
+        "z": 0.74,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.0063,
+        "y": 0.2009,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "tags": [
+        "tray",
+        "container",
+        "small",
+        "sorting"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "mechanical_assembly_jig",
+      "label": "Assembly jig base",
+      "role": "fixture",
+      "pose": {
+        "x": -0.3425,
+        "y": 0.1119,
+        "z": 0.74,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.4295,
+        "y": 0.1136,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "tags": [
+        "jig",
+        "fixture",
+        "mechanical"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0768,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0475,
+        -0.0212,
+        1.8252
+      ],
+      "target": [
+        0.087,
+        -0.0017,
+        0.76
+      ],
+      "fovy_deg": 56.93,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.8522,
+        1.1998,
+        1.3519
+      ],
+      "target": [
+        0.087,
+        -0.0017,
+        0.77
+      ],
+      "fovy_deg": 55.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0405,
+        -0.4806,
+        1.2781
+      ],
+      "target": [
+        0.087,
+        -0.0017,
+        0.79
+      ],
+      "fovy_deg": 44.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.9,
+        1.91,
+        1.9587
+      ],
+      "target": [
+        0.087,
+        -0.0017,
+        0.666
+      ],
+      "fovy_deg": 69.03,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.087,
+        -0.9967,
+        1.1802
+      ],
+      "target": [
+        0.087,
+        -0.0017,
+        0.78
+      ],
+      "fovy_deg": 58.52,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

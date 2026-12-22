@@ -1,0 +1,366 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_isolate_circuit_at_breaker_for_outlet_test__v02",
+  "task_id": "elec_isolate_circuit_at_breaker_for_outlet_test",
+  "variation_index": 1,
+  "variation_seed": 52114,
+  "task": {
+    "task_id": "elec_isolate_circuit_at_breaker_for_outlet_test",
+    "title": "Isolate an outlet circuit at the breaker and verify it is dead",
+    "domain": "electrical",
+    "objective": "Switch off the breaker feeding a duplex outlet, verify with a multimeter that the outlet is de-energized, then restore the breaker and confirm power returns.",
+    "environment_template": "breaker_panel_bench",
+    "skills": [
+      "multi_step_planning",
+      "inspection_diagnosis",
+      "electrical_manipulation",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A duplex outlet on the bench is fed from the panel circuit labeled BENCH. The 20 A breaker is ON, the outlet is live in simulation, and the meter is set to AC voltage.",
+    "success_criteria": [
+      "The BENCH breaker is OFF and the panel is not left unattended during the dead test.",
+      "The meter reads de-energized at the outlet before any probing inside the outlet body.",
+      "The breaker is restored ON and the meter reads live again at the duplex outlet."
+    ],
+    "verification": "Record breaker handle position and meter reading at each stage: live before isolation, dead after OFF, live after ON; confirm probes are removed and no other breaker changed.",
+    "perception_prompts": [
+      "BENCH breaker label",
+      "20 A circuit breaker handle",
+      "duplex outlet slots",
+      "multimeter AC voltage display"
+    ],
+    "variations": [
+      "Breaker is in slot 2, 4 or 6",
+      "Outlet is left or right of panel",
+      "Meter is autoranging or manual range",
+      "Outlet has one socket tested or both"
+    ],
+    "safety_notes": "This is a virtual isolation exercise; on real hardware use proper lockout/tagout and treat the outlet as live until proven dead with a verified meter."
+  },
+  "seed": 52114,
+  "base_seed": 51406,
+  "label": "Isolate an outlet circuit at the breaker and verify it is dead (variation 2)",
+  "focus": "Switch off the breaker feeding a duplex outlet, verify with a multimeter that the outlet is de-energized, then restore the breaker and confirm power returns. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_elec_isolate_circuit_at_breaker_for_outlet_test__v02",
+    "style": "storage_room",
+    "seed": 52215,
+    "dimensions_m": {
+      "width": 4.09,
+      "depth": 3.7,
+      "height": 2.95
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.526,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.067,
+      "width_m": 1.2,
+      "height_m": 1.31,
+      "sill_m": 0.9
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1218,
+      -0.0369,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": -0.1218,
+    "y": -0.0369,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.1218,
+        -0.5169,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "target",
+      "local_x": 0.3606,
+      "local_y": -0.0213,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wall_outlet_duplex",
+      "role": "connector_or_cable",
+      "local_x": 0.198,
+      "local_y": -0.014,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.092,
+        0.0193,
+        0.118
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": -0.4174,
+      "local_y": -0.2795,
+      "yaw_local_deg": 346.72,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": -0.051,
+      "local_y": -0.2509,
+      "yaw_local_deg": 167.33,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "key_ring",
+      "role": "distractor",
+      "local_x": 0.1839,
+      "local_y": -0.3405,
+      "yaw_local_deg": 248.42,
+      "dims_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "distractor",
+      "local_x": 0.1022,
+      "local_y": -0.1872,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "breaker_panel_8way",
+      "role": "fixture",
+      "local_x": -0.0528,
+      "local_y": 0.0986,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "mass_kg_estimate": 1.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1116,
+        -0.0505,
+        2.0086
+      ],
+      "target": [
+        -0.1218,
+        -0.0369,
+        0.87
+      ],
+      "fovy_deg": 53.7,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.4167,
+        1.4004,
+        1.4461
+      ],
+      "target": [
+        -0.1218,
+        -0.0369,
+        0.88
+      ],
+      "fovy_deg": 58.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1073,
+        -0.1561,
+        1.363
+      ],
+      "target": [
+        -0.1218,
+        -0.0369,
+        0.9
+      ],
+      "fovy_deg": 51.95,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1218,
+        -1.0569,
+        1.2962
+      ],
+      "target": [
+        -0.1218,
+        -0.0369,
+        0.89
+      ],
+      "fovy_deg": 57.04,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 8,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0174,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

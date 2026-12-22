@@ -1,0 +1,297 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_toggle_recessed_switch_narrow_space__v01",
+  "task_id": "elec_toggle_recessed_switch_narrow_space",
+  "variation_index": 0,
+  "seed": 53110,
+  "room_id": "room_elec_toggle_recessed_switch_narrow_space__v01",
+  "objective": "Reach behind a slim partition, engage the tip of a precision screwdriver against a recessed toggle switch, and flip it from OFF to ON without touching adjacent wiring.",
+  "success_criteria": [
+    "The toggle is fully in the up (ON) detent, verified from the side view.",
+    "The screwdriver tip only contacts the insulated bat handle, not terminals or wires.",
+    "The partition and enclosure are not moved and the tool is withdrawn after switching."
+  ],
+  "verification": "Withdraw the tool, inspect the toggle detent through the gap, and confirm no wires were pulled, terminals touched or enclosure shifted.",
+  "skills": [
+    "tool_manipulation",
+    "narrow_space_manipulation",
+    "collision_avoidance",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": -0.1591,
+      "y": 0.001,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1591,
+        "y": -0.454,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "toggle_switch",
+      "label": "Toggle switch",
+      "role": "target",
+      "pose": {
+        "x": -0.5528,
+        "y": -0.0625,
+        "z": 0.76,
+        "yaw_deg": 194.54
+      },
+      "table_local": {
+        "x": -0.3937,
+        "y": -0.0635,
+        "yaw_deg": 194.54
+      },
+      "dimensions_m": [
+        0.045,
+        0.0279,
+        0.05
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "switch",
+        "toggle",
+        "electrical"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "precision_screwdriver",
+      "label": "Precision electronics screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": -0.2348,
+        "y": -0.059,
+        "z": 0.76,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.0757,
+        "y": -0.06,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "precision",
+        "tool",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "narrow_passage_partition",
+      "label": "Narrow passage partition fixture",
+      "role": "fixture",
+      "pose": {
+        "x": 0.1265,
+        "y": 0.0707,
+        "z": 0.76,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.2856,
+        "y": 0.0697,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "tags": [
+        "obstacle",
+        "partition",
+        "fixture",
+        "narrow"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.1531,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1831,
+        -0.0003,
+        1.8899
+      ],
+      "target": [
+        -0.1591,
+        0.001,
+        0.78
+      ],
+      "fovy_deg": 53.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.4561,
+        -1.4798,
+        1.3569
+      ],
+      "target": [
+        -0.1591,
+        0.001,
+        0.79
+      ],
+      "fovy_deg": 51.86,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9203,
+        -0.1399,
+        1.2976
+      ],
+      "target": [
+        -0.1591,
+        0.001,
+        0.81
+      ],
+      "fovy_deg": 48.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1591,
+        -0.994,
+        1.1696
+      ],
+      "target": [
+        -0.1591,
+        0.001,
+        0.8
+      ],
+      "fovy_deg": 56.7,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

@@ -1,0 +1,361 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_flange_plate_bolt_assembly__v02",
+  "task_id": "mech_flange_plate_bolt_assembly",
+  "variation_index": 1,
+  "variation_seed": 56494,
+  "task": {
+    "task_id": "mech_flange_plate_bolt_assembly",
+    "title": "Bolt flange plate to mounting plate",
+    "domain": "mechanical",
+    "objective": "Place the steel flange plate on the mounting plate on the assembly jig and fasten it with four M6 hex bolts.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "object_identification",
+      "grasping",
+      "precision_positioning",
+      "mechanical_assembly",
+      "tool_manipulation"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Flange plate rests loose beside the assembly jig; mounting plate is fixed in the jig; four M6 hex bolts lie in a parts tray.",
+    "success_criteria": [
+      "Flange plate sits flat on the mounting plate with hole axes aligned within 2 mm.",
+      "All four M6 bolts are threaded fully and tightened with the adjustable wrench.",
+      "No bolt remains loose in the parts tray and the flange cannot be lifted by hand."
+    ],
+    "verification": "Check flange-to-plate contact, bolt head seating, and residual thread protrusion by reobservation after wrenching.",
+    "perception_prompts": [
+      "Where is the steel flange plate?",
+      "Locate the mounting plate hole pattern on the assembly jig.",
+      "Identify the M6 hex bolts and adjustable wrench."
+    ],
+    "variations": [
+      "Bolt count 3 to 6",
+      "Bolt hole pattern rotation offset",
+      "Flange plate placed from left or right side",
+      "Wrench approach angle"
+    ],
+    "safety_notes": "Keep fingers clear of the flange pinch points; do not over-torque small threads; verify bolts are not cross-threaded before tightening."
+  },
+  "seed": 56494,
+  "base_seed": 55994,
+  "label": "Bolt flange plate to mounting plate (variation 2)",
+  "focus": "Place the steel flange plate on the mounting plate on the assembly jig and fasten it with four M6 hex bolts. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_mech_flange_plate_bolt_assembly__v02",
+    "style": "storage_room",
+    "seed": 56595,
+    "dimensions_m": {
+      "width": 4.8,
+      "depth": 3.59,
+      "height": 2.73
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.604,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.599,
+      "width_m": 1.41,
+      "height_m": 1.29,
+      "sill_m": 0.88
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0021,
+      0.017,
+      0.8
+    ]
+  },
+  "table": {
+    "asset_id": "proc_mech_assembly_bench",
+    "x": 0.0021,
+    "y": 0.017,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.0021,
+        -0.488,
+        0.7
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "flange_plate",
+      "role": "component",
+      "local_x": 0.0049,
+      "local_y": -0.2183,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.1,
+        0.1,
+        0.025
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m6_hex",
+      "role": "component",
+      "local_x": -0.2512,
+      "local_y": -0.1643,
+      "yaw_local_deg": 267.98,
+      "dims_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wrench_adjustable",
+      "role": "tool",
+      "local_x": 0.2251,
+      "local_y": -0.1723,
+      "yaw_local_deg": 35.43,
+      "dims_m": [
+        0.22,
+        0.074,
+        0.016
+      ],
+      "mass_kg_estimate": 0.26,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "distractor",
+      "local_x": -0.3526,
+      "local_y": -0.1474,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": -0.4356,
+      "local_y": 0.1751,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "fixture",
+      "local_x": -0.5584,
+      "local_y": -0.363,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0004,
+        0.0282,
+        1.9125
+      ],
+      "target": [
+        0.0021,
+        0.017,
+        0.82
+      ],
+      "fovy_deg": 50.87,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2626,
+        1.5023,
+        1.3472
+      ],
+      "target": [
+        0.0021,
+        0.017,
+        0.83
+      ],
+      "fovy_deg": 56.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1359,
+        -0.1858,
+        1.2017
+      ],
+      "target": [
+        0.0021,
+        0.017,
+        0.85
+      ],
+      "fovy_deg": 51.8,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.98,
+        1.375,
+        1.9865
+      ],
+      "target": [
+        0.0021,
+        0.017,
+        0.72
+      ],
+      "fovy_deg": 70.69,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0021,
+        -1.028,
+        1.1845
+      ],
+      "target": [
+        0.0021,
+        0.017,
+        0.84
+      ],
+      "fovy_deg": 54.32,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 2609,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0591,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

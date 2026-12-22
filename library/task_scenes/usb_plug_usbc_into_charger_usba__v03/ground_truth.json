@@ -1,0 +1,315 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "usb_plug_usbc_into_charger_usba__v03",
+  "task_id": "usb_plug_usbc_into_charger_usba",
+  "variation_index": 2,
+  "seed": 64287,
+  "room_id": "room_usb_plug_usbc_into_charger_usba__v03",
+  "objective": "Insert the USB-A end of the cable into the charger's USB-A receptacle, aligning contact tongue and shell.",
+  "success_criteria": [
+    "USB-A connector fully seated.",
+    "Charger and cable undamaged."
+  ],
+  "verification": "Fresh observation and telemetry confirm seating without overload.",
+  "skills": [
+    "connector_insertion",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": -0.1259,
+      "y": 0.0828,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1259,
+        "y": -0.3722,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "usb_cable_ab",
+      "label": "USB-A to USB-B cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.1634,
+        "y": 0.0454,
+        "z": 0.76,
+        "yaw_deg": 279.97
+      },
+      "table_local": {
+        "x": 0.2893,
+        "y": -0.0374,
+        "yaw_deg": 279.97
+      },
+      "dimensions_m": [
+        0.325,
+        0.022,
+        0.019
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "electronics",
+      "tags": [
+        "usb",
+        "cable",
+        "connector"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "pencil_wood",
+      "label": "Wooden pencil",
+      "role": "distractor",
+      "pose": {
+        "x": -0.078,
+        "y": 0.0659,
+        "z": 0.76,
+        "yaw_deg": 280.87
+      },
+      "table_local": {
+        "x": 0.0479,
+        "y": -0.0169,
+        "yaw_deg": 280.87
+      },
+      "dimensions_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "physical_properties_status": "estimated",
+      "color_family": "wood",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "pencil",
+        "thin",
+        "long",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "usb_charger_brick",
+      "label": "USB wall charger brick (USB-A + USB-C)",
+      "role": "fixture",
+      "pose": {
+        "x": -0.6197,
+        "y": -0.1819,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.4938,
+        "y": -0.2647,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.0525,
+        0.0565,
+        0.026
+      ],
+      "tags": [
+        "usb",
+        "charger",
+        "adapter",
+        "power",
+        "ports",
+        "small"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.1816,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1372,
+        0.1228,
+        1.8798
+      ],
+      "target": [
+        -0.1259,
+        0.0828,
+        0.78
+      ],
+      "fovy_deg": 55.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.9876,
+        -0.7467,
+        1.3309
+      ],
+      "target": [
+        -0.1259,
+        0.0828,
+        0.79
+      ],
+      "fovy_deg": 59.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.2526,
+        -0.9983,
+        1.2918
+      ],
+      "target": [
+        -0.1259,
+        0.0828,
+        0.81
+      ],
+      "fovy_deg": 50.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.615,
+        1.225,
+        1.971
+      ],
+      "target": [
+        -0.1259,
+        0.0828,
+        0.684
+      ],
+      "fovy_deg": 64.44,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1259,
+        -0.9122,
+        1.1666
+      ],
+      "target": [
+        -0.1259,
+        0.0828,
+        0.8
+      ],
+      "fovy_deg": 55.87,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

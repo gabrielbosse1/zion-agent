@@ -1,0 +1,59 @@
+{
+  "task_id": "elec_route_cable_clear_of_rack_door",
+  "title": "Reroute a server cord clear of the rack door swing",
+  "domain": "electrical",
+  "objective": "Identify a power cord draped across the swing path of a rack door, reroute it inside the rack rail with a service loop, and secure it without over-bending.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "power_cable_iec",
+    "power_plug_iec_c13",
+    "server_rack_1u",
+    "pdu_1u_8outlet",
+    "cable_tie_pack"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "A connected 1U server cord hangs outside the rack rail across the door opening. The door will not close, the PDU is above the server, and the cord has excess slack at the bottom.",
+  "success_criteria": [
+    "The cord no longer crosses the door swing and the door closes virtually without touching it.",
+    "The cord is secured to a rail with a tie that does not crush it and retains a service loop at both ends.",
+    "Both C13 connectors stay fully seated during rerouting."
+  ],
+  "variations": [
+    "Door hinges left or right",
+    "PDU is above or below server",
+    "Cord is 1 m or 2 m virtual length",
+    "Tie anchor is on front or side rail"
+  ],
+  "perception_prompts": [
+    "rack door swing path",
+    "power cord crossing door opening",
+    "IEC C13 connectors",
+    "rack rail anchor point"
+  ],
+  "verification": "Swing the virtual door through its full arc, inspect the cord for pinch at the hinge and rail, check both connector latches and confirm the tie is not over-tightened.",
+  "skills": [
+    "cable_routing",
+    "collision_avoidance",
+    "narrow_space_manipulation",
+    "opening_closing",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Do not disconnect energized equipment casually; in this simulation power down first. Keep cords out of hinge pinch points and never bend below the minimum radius.",
+  "tags": [
+    "cable-routing",
+    "rack",
+    "door-clearance"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52109,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

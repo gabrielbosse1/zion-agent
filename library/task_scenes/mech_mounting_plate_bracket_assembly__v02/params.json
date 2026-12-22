@@ -1,0 +1,425 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_mounting_plate_bracket_assembly__v02",
+  "task_id": "mech_mounting_plate_bracket_assembly",
+  "variation_index": 1,
+  "variation_seed": 57077,
+  "task": {
+    "task_id": "mech_mounting_plate_bracket_assembly",
+    "title": "Combine bracket and mounting plate on jig with fasteners",
+    "domain": "mechanical",
+    "objective": "Build a bracket-and-plate fixture on the jig using the mounting plate, L-bracket, M6 bolts and M4 screws.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "object_identification",
+      "multi_step_planning",
+      "tool_manipulation",
+      "mechanical_assembly",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Jig, mounting plate, L-bracket and mixed fasteners are laid out in a tray; tools rest beside the tray.",
+    "success_criteria": [
+      "Mounting plate is bolted to the jig with M6 bolts.",
+      "L-bracket is mounted square on the plate with M4 screws.",
+      "Assembly is rigid and all fasteners are tightened with their matching tools."
+    ],
+    "verification": "Verify each fastener type is in the right hole, all are tight, and the assembly is rigid.",
+    "perception_prompts": [
+      "Identify the mounting plate, L-bracket, and jig.",
+      "Which fasteners are M6 bolts versus M4 screws?",
+      "Locate the adjustable wrench and Phillips screwdriver."
+    ],
+    "variations": [
+      "Bracket at left or right end of plate",
+      "Bolt count on plate varies",
+      "Mixed screw sizes in tray",
+      "Jig orientation rotated"
+    ],
+    "safety_notes": "Use the matching tool for each fastener; support the plate during bolting and avoid pinch points."
+  },
+  "seed": 57077,
+  "base_seed": 56512,
+  "label": "Combine bracket and mounting plate on jig with fasteners (variation 2)",
+  "focus": "Build a bracket-and-plate fixture on the jig using the mounting plate, L-bracket, M6 bolts and M4 screws. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_mounting_plate_bracket_assembly__v02",
+    "style": "lab_room",
+    "seed": 57178,
+    "dimensions_m": {
+      "width": 5.79,
+      "depth": 3.91,
+      "height": 2.92
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.347,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.578,
+      "width_m": 1.15,
+      "height_m": 1.27,
+      "sill_m": 0.95
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0588,
+      -0.0755,
+      0.8
+    ]
+  },
+  "table": {
+    "asset_id": "proc_mech_assembly_bench",
+    "x": 0.0588,
+    "y": -0.0755,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.0588,
+        -0.5805,
+        0.7
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "component",
+      "local_x": 0.233,
+      "local_y": 0.0117,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": -0.2548,
+      "local_y": -0.0244,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m6_hex",
+      "role": "component",
+      "local_x": -0.3134,
+      "local_y": -0.0381,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": 0.3716,
+      "local_y": -0.2143,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wrench_adjustable",
+      "role": "tool",
+      "local_x": -0.1459,
+      "local_y": -0.2384,
+      "yaw_local_deg": 146.86,
+      "dims_m": [
+        0.22,
+        0.074,
+        0.016
+      ],
+      "mass_kg_estimate": 0.26,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.274,
+      "local_y": -0.2141,
+      "yaw_local_deg": 65.46,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "coin_stack",
+      "role": "distractor",
+      "local_x": -0.1177,
+      "local_y": -0.0948,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": -0.0034,
+      "local_y": 0.1761,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "fixture",
+      "local_x": -0.5503,
+      "local_y": -0.3525,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0756,
+        -0.0962,
+        1.9028
+      ],
+      "target": [
+        0.0588,
+        -0.0755,
+        0.82
+      ],
+      "fovy_deg": 56.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.1467,
+        -1.2828,
+        1.3465
+      ],
+      "target": [
+        0.0588,
+        -0.0755,
+        0.83
+      ],
+      "fovy_deg": 53.82,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9175,
+        0.6983,
+        1.3342
+      ],
+      "target": [
+        0.0588,
+        -0.0755,
+        0.85
+      ],
+      "fovy_deg": 44.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.475,
+        -1.535,
+        1.963
+      ],
+      "target": [
+        0.0588,
+        -0.0755,
+        0.72
+      ],
+      "fovy_deg": 68.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0588,
+        -1.1205,
+        1.1966
+      ],
+      "target": [
+        0.0588,
+        -0.0755,
+        0.84
+      ],
+      "fovy_deg": 58.94,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 2615,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0121,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

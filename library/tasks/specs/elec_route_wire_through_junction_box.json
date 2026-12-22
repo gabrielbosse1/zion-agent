@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_route_wire_through_junction_box",
+  "title": "Route and terminate a wire inside an open junction box",
+  "domain": "electrical",
+  "objective": "Feed a black wire through the side gland of an open junction box, route it around the internal boss to a terminal block, and terminate it with slack for the cover.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "wire_segment_short",
+    "wire_spool_black",
+    "terminal_block_12way"
+  ],
+  "fixtures": [
+    "junction_box_open",
+    "electronics_bench_mat"
+  ],
+  "initial_state": "An open junction box has a side cable gland, a central mounting boss and a 12-way terminal block at the bottom. The black wire lies outside the box and must terminate at terminal 4.",
+  "success_criteria": [
+    "The wire enters through the side gland, not over the box lip or under the lid seat.",
+    "It bends around the boss with a radius of at least two wire diameters and reaches terminal 4 without crossing the cover plane.",
+    "The conductor is clamped at terminal 4 and the wire has a small service loop inside the box."
+  ],
+  "variations": [
+    "Gland is on left or right wall",
+    "Boss is centered or offset high",
+    "Terminal block is at bottom or side",
+    "Wire is routed clockwise or counterclockwise around boss"
+  ],
+  "perception_prompts": [
+    "open junction box",
+    "side cable gland",
+    "central mounting boss",
+    "12-way terminal block inside box"
+  ],
+  "verification": "Inspect the gland entry and full wire path for sharp bends or lid interference, tug the terminated end and virtually place the cover to check clearance.",
+  "skills": [
+    "cable_routing",
+    "narrow_space_manipulation",
+    "electrical_manipulation",
+    "collision_avoidance"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 8,
+  "safety_notes": "Isolate power before opening or wiring a junction box. Use the gland for strain relief, respect bend radius and keep conductors clear of cover screws.",
+  "tags": [
+    "junction-box",
+    "cable-routing",
+    "wiring"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52183,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

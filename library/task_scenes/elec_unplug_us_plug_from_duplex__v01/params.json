@@ -1,0 +1,315 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_unplug_us_plug_from_duplex__v01",
+  "task_id": "elec_unplug_us_plug_from_duplex",
+  "variation_index": 0,
+  "variation_seed": 53104,
+  "task": {
+    "task_id": "elec_unplug_us_plug_from_duplex",
+    "title": "Unplug US plug from duplex wall outlet",
+    "domain": "electrical",
+    "objective": "Grasp the plug body, not the cord, and remove the US plug straight out of the top socket of a duplex wall outlet while the downstream strip is switched off.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "object_identification",
+      "grasping",
+      "opening_closing",
+      "precision_positioning"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A US plug occupies the top socket of a bench-mounted duplex outlet and feeds a switched-off four-outlet strip. The bottom socket is empty and the cord has little slack.",
+    "success_criteria": [
+      "The plug is completely free of the outlet and the outlet face is undamaged.",
+      "The plug was pulled by its body, with no visible cord strain or sharp bend.",
+      "The downstream strip is off and undisturbed, and the bottom socket stayed empty."
+    ],
+    "verification": "Confirm the plug is clear of the outlet and the cord grip/insulation is intact; re-observe the outlet face for cracks or loose contacts and that the strip is off.",
+    "perception_prompts": [
+      "duplex wall outlet",
+      "US plug in top socket",
+      "plug body and cord grip"
+    ],
+    "variations": [
+      "Cord exits left or right",
+      "Outlet mounted horizontally or vertically",
+      "Plug has a right-angle or straight body",
+      "Top or bottom socket is occupied"
+    ],
+    "safety_notes": "Switch off and unplug downstream loads first. Pull straight out by the plug body; never yank the cord or insert fingers into the socket."
+  },
+  "seed": 53104,
+  "base_seed": 52701,
+  "label": "Unplug US plug from duplex wall outlet (variation 1)",
+  "focus": "Grasp the plug body, not the cord, and remove the US plug straight out of the top socket of a duplex wall outlet while the downstream strip is switched off. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_unplug_us_plug_from_duplex__v01",
+    "style": "storage_room",
+    "seed": 53205,
+    "dimensions_m": {
+      "width": 4.13,
+      "depth": 3.78,
+      "height": 2.77
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.778,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.329,
+      "width_m": 1.41,
+      "height_m": 1.16,
+      "sill_m": 0.87
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1382,
+      0.0374,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": 0.1382,
+    "y": 0.0374,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        0.1382,
+        -0.4026,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "wall_outlet_duplex",
+      "role": "connector_or_cable",
+      "local_x": 0.1736,
+      "local_y": 0.0727,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.092,
+        0.0193,
+        0.118
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_us",
+      "role": "connector_or_cable",
+      "local_x": 0.3603,
+      "local_y": -0.2065,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_strip_4outlet",
+      "role": "manipulable",
+      "local_x": 0.4016,
+      "local_y": -0.0239,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.3713,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.2309,
+      "local_y": 0.0027,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1491,
+        0.0469,
+        1.9399
+      ],
+      "target": [
+        0.1382,
+        0.0374,
+        0.8
+      ],
+      "fovy_deg": 53.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.3597,
+        -1.3543,
+        1.4616
+      ],
+      "target": [
+        0.1382,
+        0.0374,
+        0.81
+      ],
+      "fovy_deg": 57.06,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.6673,
+        -0.6159,
+        1.2737
+      ],
+      "target": [
+        0.1382,
+        0.0374,
+        0.83
+      ],
+      "fovy_deg": 45.08,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.645,
+        -1.47,
+        1.8586
+      ],
+      "target": [
+        0.1382,
+        0.0374,
+        0.702
+      ],
+      "fovy_deg": 65.08,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1382,
+        -0.9426,
+        1.211
+      ],
+      "target": [
+        0.1382,
+        0.0374,
+        0.82
+      ],
+      "fovy_deg": 58.06,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 6,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0544,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

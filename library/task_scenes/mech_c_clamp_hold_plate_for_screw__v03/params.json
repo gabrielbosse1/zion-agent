@@ -1,0 +1,360 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_c_clamp_hold_plate_for_screw__v03",
+  "task_id": "mech_c_clamp_hold_plate_for_screw",
+  "variation_index": 2,
+  "variation_seed": 56469,
+  "task": {
+    "task_id": "mech_c_clamp_hold_plate_for_screw",
+    "title": "Clamp mounting plate with C-clamp before fastening",
+    "domain": "mechanical",
+    "objective": "Secure the mounting plate to the bench with the C-clamp, then drive M4 screws through the bracket into the plate.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "grasping",
+      "tool_manipulation",
+      "mechanical_assembly",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Mounting plate, bracket, C-clamp, and screws rest on the bench; nothing is clamped.",
+    "success_criteria": [
+      "C-clamp jaws grip the mounting plate and bench edge securely.",
+      "Bracket is aligned on the clamped plate and all M4 screws are driven.",
+      "Plate does not shift while torque is applied and clamp is released afterward."
+    ],
+    "verification": "Confirm plate immobility during screwdriving, screw tightness, and clamp removal at end.",
+    "perception_prompts": [
+      "Where is the C-clamp?",
+      "Locate the mounting plate and bracket.",
+      "Identify the M4 screws and Phillips screwdriver."
+    ],
+    "variations": [
+      "Clamp on near or far edge",
+      "Two or four screws",
+      "Bracket orientation varied",
+      "Clamp spindle approached from left or right"
+    ],
+    "safety_notes": "Apply clamp force gradually and keep fingers out of the jaw closing path; verify clamp spindle is seated before tightening."
+  },
+  "seed": 56469,
+  "base_seed": 55846,
+  "label": "Clamp mounting plate with C-clamp before fastening (variation 3)",
+  "focus": "Secure the mounting plate to the bench with the C-clamp, then drive M4 screws through the bracket into the plate. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_mech_c_clamp_hold_plate_for_screw__v03",
+    "style": "lab_room",
+    "seed": 56570,
+    "dimensions_m": {
+      "width": 5.3,
+      "depth": 4.14,
+      "height": 2.98
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.699,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.995,
+      "width_m": 1.35,
+      "height_m": 1.33,
+      "sill_m": 0.97
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0185,
+      -0.1029,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "var_oak_sled_training_table",
+    "x": 0.0185,
+    "y": -0.1029,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0185,
+        -0.5579,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "clamp_c",
+      "role": "tool",
+      "local_x": 0.3377,
+      "local_y": -0.2186,
+      "yaw_local_deg": 132.1,
+      "dims_m": [
+        0.08,
+        0.199,
+        0.09
+      ],
+      "mass_kg_estimate": 0.55,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": -0.0284,
+      "local_y": 0.0451,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": -0.2577,
+      "local_y": -0.3446,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.2632,
+      "local_y": -0.0026,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_red",
+      "role": "distractor",
+      "local_x": -0.3269,
+      "local_y": -0.2204,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "fixture",
+      "local_x": -0.515,
+      "local_y": -0.313,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0505,
+        -0.0742,
+        1.8571
+      ],
+      "target": [
+        0.0185,
+        -0.1029,
+        0.76
+      ],
+      "fovy_deg": 52.3,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.047,
+        1.4218,
+        1.4093
+      ],
+      "target": [
+        0.0185,
+        -0.1029,
+        0.77
+      ],
+      "fovy_deg": 57.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1586,
+        0.2362,
+        1.1734
+      ],
+      "target": [
+        0.0185,
+        -0.1029,
+        0.79
+      ],
+      "fovy_deg": 49.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.23,
+        1.65,
+        1.8911
+      ],
+      "target": [
+        0.0185,
+        -0.1029,
+        0.666
+      ],
+      "fovy_deg": 73.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0185,
+        -1.0979,
+        1.1148
+      ],
+      "target": [
+        0.0185,
+        -0.1029,
+        0.78
+      ],
+      "fovy_deg": 55.04,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 2610,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.092,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

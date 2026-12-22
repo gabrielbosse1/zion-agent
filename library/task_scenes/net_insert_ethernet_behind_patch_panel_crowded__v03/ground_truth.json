@@ -1,0 +1,467 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_insert_ethernet_behind_patch_panel_crowded__v03",
+  "task_id": "net_insert_ethernet_behind_patch_panel_crowded",
+  "variation_index": 2,
+  "seed": 59746,
+  "room_id": "room_net_insert_ethernet_behind_patch_panel_crowded__v03",
+  "objective": "Plug a new Ethernet cable into patch panel port 7 while adjacent ports 6 and 8 already contain cables that crowd the connector.",
+  "success_criteria": [
+    "The new cable is fully seated in panel port 7 and switch port 7.",
+    "Adjacent cables at ports 6 and 8 remain seated and undisturbed.",
+    "The inserted plug latch is engaged and the cable routes downward without covering neighboring labels."
+  ],
+  "verification": "Close-up inspection confirms port 7 occupied and ports 6 and 8 unchanged; check connector seating is flush.",
+  "skills": [
+    "narrow_space_manipulation",
+    "precision_positioning",
+    "connector_insertion",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_server_build_bench",
+    "pose": {
+      "x": 0.1414,
+      "y": 0.1475,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.85,
+      "height": 0.78
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.1414,
+        "y": -0.3575,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "ethernet_cable_1m",
+      "label": "Ethernet patch cable 1 m (straight)",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3414,
+        "y": -0.0925,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.2,
+        "y": -0.24,
+        "yaw_deg": -90.0
+      },
+      "dimensions_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "ethernet",
+        "patch",
+        "data",
+        "cable",
+        "flexible",
+        "rj45"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "ethernet_cable_red_1m",
+      "label": "Ethernet patch cable 1 m (red)",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.1414,
+        "y": -0.2125,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.0,
+        "y": -0.36,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "ethernet",
+        "patch",
+        "red",
+        "cable",
+        "flexible",
+        "rj45"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "ethernet_cable_yellow_1m",
+      "label": "Ethernet patch cable 1 m (yellow)",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.4086,
+        "y": -0.1975,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.55,
+        "y": -0.345,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "ethernet",
+        "patch",
+        "yellow",
+        "cable",
+        "flexible",
+        "rj45"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "network_switch_8port",
+      "label": "8-port managed network switch",
+      "role": "component",
+      "pose": {
+        "x": 0.24585,
+        "y": 0.1737,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.10445,
+        "y": 0.0262,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "switch",
+        "ports",
+        "small",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "patch_panel_12port",
+      "label": "12-port patch panel",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2786,
+        "y": 0.1875,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.42,
+        "y": 0.04,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "tags": [
+        "patch_panel",
+        "ports",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "server_rack_cabinet",
+      "label": "Open server rack cabinet",
+      "role": "fixture",
+      "pose": {
+        "x": 0.6614,
+        "y": 0.2275,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.52,
+        "y": 0.08,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "tags": [
+        "rack",
+        "cabinet",
+        "furniture",
+        "fixture"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": false,
+    "issues": [
+      "object approach clearance tight: ethernet_cable_1m / network_switch_8port gap 9.6 mm < 18 mm"
+    ],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0096,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1037,
+        0.1462,
+        1.8716
+      ],
+      "target": [
+        0.1414,
+        0.1475,
+        0.8
+      ],
+      "fovy_deg": 54.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.6853,
+        0.0811,
+        1.3175
+      ],
+      "target": [
+        0.1414,
+        0.1475,
+        0.81
+      ],
+      "fovy_deg": 56.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.5151,
+        1.3354,
+        1.1842
+      ],
+      "target": [
+        0.1414,
+        0.1475,
+        0.83
+      ],
+      "fovy_deg": 50.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.66,
+        1.56,
+        1.8421
+      ],
+      "target": [
+        0.1414,
+        0.1475,
+        0.702
+      ],
+      "fovy_deg": 72.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1414,
+        -0.8975,
+        1.2249
+      ],
+      "target": [
+        0.1414,
+        0.1475,
+        0.82
+      ],
+      "fovy_deg": 60.99,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty",
+    "precision"
+  ]
+}

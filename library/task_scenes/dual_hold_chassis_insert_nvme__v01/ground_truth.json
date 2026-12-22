@@ -1,0 +1,426 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "dual_hold_chassis_insert_nvme__v01",
+  "task_id": "dual_hold_chassis_insert_nvme",
+  "variation_index": 0,
+  "seed": 50673,
+  "room_id": "room_dual_hold_chassis_insert_nvme__v01",
+  "objective": "Left robot holds/aligns the PCB while the right robot reorients the NVMe enclosure and connects its USB-C port via cable without over-torquing.",
+  "success_criteria": [
+    "PCB stabilized and undamaged; NVMe cable mated at port.",
+    "No inter-arm collisions or connector overload."
+  ],
+  "verification": "Fresh observation + telemetry verify cable seating and healthy components.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "computer_hardware_manipulation",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_server_build_bench",
+    "pose": {
+      "x": 0.1571,
+      "y": -0.1432,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.85,
+      "height": 0.78
+    }
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0829,
+        "y": -0.6482,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": -0.24,
+        "y": -0.505
+      }
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.3971,
+        "y": -0.6482,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.24,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": {
+    "left": "stabilize and hold the PCB",
+    "right": "reorient NVMe and connect USB-C cable"
+  },
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "pcb_board_small",
+      "label": "Small PCB assembly board",
+      "role": "component",
+      "pose": {
+        "x": 0.0371,
+        "y": -0.3632,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.12,
+        "y": -0.22,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.0919,
+        0.06,
+        0.0077
+      ],
+      "mass_kg_estimate": 0.028,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "pcb",
+        "board",
+        "electronics",
+        "component",
+        "precision",
+        "mounting"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "left",
+      "assigned_arm": "left",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "nvme_usb_enclosure",
+      "label": "NVMe USB-C enclosure (M.2 SSD)",
+      "role": "component",
+      "pose": {
+        "x": 0.1771,
+        "y": -0.3432,
+        "z": 0.78,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.02,
+        "y": -0.2,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.1149,
+        0.0405,
+        0.016
+      ],
+      "mass_kg_estimate": 0.07,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "nvme",
+        "ssd",
+        "enclosure",
+        "usb-c",
+        "storage",
+        "electronics",
+        "orientation"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 22.0,
+        "fragile_force_n": 32.0,
+        "max_torque_nm": 1.2,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "usb_cable_usbc",
+      "label": "USB-C cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3971,
+        "y": -0.3982,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.24,
+        "y": -0.255,
+        "yaw_deg": -90.0
+      },
+      "dimensions_m": [
+        0.3015,
+        0.016,
+        0.012
+      ],
+      "mass_kg_estimate": 0.035,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "electronics",
+      "tags": [
+        "usb",
+        "usb-c",
+        "cable",
+        "connector"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "computer_case_open",
+      "label": "Open PC case fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.1929,
+        "y": 0.0068,
+        "z": 0.78,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.35,
+        "y": 0.15,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "tags": [
+        "case",
+        "chassis",
+        "fixture",
+        "computer"
+      ],
+      "arm_id": "left",
+      "force_limits": {
+        "max_force_n": 22.0,
+        "fragile_force_n": 32.0,
+        "max_torque_nm": 1.2,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.0366,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1698,
+        -0.1107,
+        1.9255
+      ],
+      "target": [
+        0.1571,
+        -0.1432,
+        0.8
+      ],
+      "fovy_deg": 53.37,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.2869,
+        -0.6935,
+        1.4634
+      ],
+      "target": [
+        0.1571,
+        -0.1432,
+        0.81
+      ],
+      "fovy_deg": 55.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.0407,
+        -1.3727,
+        1.2306
+      ],
+      "target": [
+        0.1571,
+        -0.1432,
+        0.83
+      ],
+      "fovy_deg": 44.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.965,
+        -1.545,
+        1.9118
+      ],
+      "target": [
+        0.1571,
+        -0.1432,
+        0.702
+      ],
+      "fovy_deg": 71.75,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1571,
+        -1.1882,
+        1.1434
+      ],
+      "target": [
+        0.1571,
+        -0.1432,
+        0.82
+      ],
+      "fovy_deg": 56.73,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.0733,
+        -0.5882,
+        1.22
+      ],
+      "target": [
+        0.0251,
+        -0.1632,
+        0.81
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.3875,
+        -0.5882,
+        1.22
+      ],
+      "target": [
+        0.2891,
+        -0.1632,
+        0.81
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

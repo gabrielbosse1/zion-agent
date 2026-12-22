@@ -1,0 +1,360 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_pipe_tee_branch_assembly__v02",
+  "task_id": "mech_pipe_tee_branch_assembly",
+  "variation_index": 1,
+  "variation_seed": 57356,
+  "task": {
+    "task_id": "mech_pipe_tee_branch_assembly",
+    "title": "Assemble tee fitting onto pipe run",
+    "domain": "mechanical",
+    "objective": "Connect the pipe segment into the tee fitting branch and align the tee outlet with the flange pair.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "segmentation_depth",
+      "grasping",
+      "precision_positioning",
+      "mechanical_assembly"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The pipe tee is fixed on one port in the jig; a pipe segment lies loose; the flange pair sits beside the assembly.",
+    "success_criteria": [
+      "Pipe segment is seated in the tee branch port to full depth.",
+      "Tee outlet points in the target direction relative to the jig axis.",
+      "Flange pair is attached coaxially and bolts are snug."
+    ],
+    "verification": "Inspect joint engagement depth, branch angle, and bolt seating.",
+    "perception_prompts": [
+      "Locate the pipe tee and its branch opening.",
+      "Where is the pipe segment relative to the tee?",
+      "Identify the flange pair and bolts."
+    ],
+    "variations": [
+      "Branch port chosen among three",
+      "Pipe segment length/orientation",
+      "Tee rotation offset",
+      "Bolts pre-installed or loose"
+    ],
+    "safety_notes": "Do not force a misaligned pipe into the tee; check for pinch points at branch port."
+  },
+  "seed": 57356,
+  "base_seed": 56882,
+  "label": "Assemble tee fitting onto pipe run (variation 2)",
+  "focus": "Connect the pipe segment into the tee fitting branch and align the tee outlet with the flange pair. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_mech_pipe_tee_branch_assembly__v02",
+    "style": "lab_room",
+    "seed": 57457,
+    "dimensions_m": {
+      "width": 4.24,
+      "depth": 4.28,
+      "height": 2.81
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.422,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.971,
+      "width_m": 1.19,
+      "height_m": 1.25,
+      "sill_m": 0.83
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1658,
+      0.1449,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": 0.1658,
+    "y": 0.1449,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.1658,
+        -0.3101,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "pipe_segment",
+      "role": "component",
+      "local_x": 0.4105,
+      "local_y": -0.1092,
+      "yaw_local_deg": 103.74,
+      "dims_m": [
+        0.176,
+        0.044,
+        0.044
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pipe_tee",
+      "role": "component",
+      "local_x": 0.1906,
+      "local_y": -0.2313,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.14,
+        0.032,
+        0.0705
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pipe_flange_pair",
+      "role": "component",
+      "local_x": 0.209,
+      "local_y": -0.0282,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.08,
+        0.08,
+        0.08
+      ],
+      "mass_kg_estimate": 0.42,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m6_hex",
+      "role": "component",
+      "local_x": -0.0539,
+      "local_y": -0.3125,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.019,
+        0.019,
+        0.0289
+      ],
+      "mass_kg_estimate": 0.012,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cylinder_wood",
+      "role": "distractor",
+      "local_x": -0.064,
+      "local_y": -0.1378,
+      "yaw_local_deg": 90.43,
+      "dims_m": [
+        0.044,
+        0.044,
+        0.09
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": 0.0739,
+      "local_y": 0.1788,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1897,
+        0.1661,
+        2.0968
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.92
+      ],
+      "fovy_deg": 55.96,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6408,
+        -1.1599,
+        1.4111
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.93
+      ],
+      "fovy_deg": 51.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1887,
+        0.5172,
+        1.4194
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.95
+      ],
+      "fovy_deg": 46.92,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.7,
+        1.72,
+        1.791
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.75
+      ],
+      "fovy_deg": 73.99,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1658,
+        -0.8501,
+        1.3207
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.94
+      ],
+      "fovy_deg": 61.96,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 9,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.027,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

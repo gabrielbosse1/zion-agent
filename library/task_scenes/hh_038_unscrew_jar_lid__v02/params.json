@@ -1,0 +1,299 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_038_unscrew_jar_lid__v02",
+  "task_id": "hh_038_unscrew_jar_lid",
+  "variation_index": 1,
+  "variation_seed": 54268,
+  "task": {
+    "task_id": "hh_038_unscrew_jar_lid",
+    "title": "Unscrew jar lid and place beside jar",
+    "domain": "household",
+    "objective": "Grasp the jar with one hand or hold it steady, unscrew the separate lid counterclockwise, and place the lid on the tray with the jar open.",
+    "environment_template": "kitchen_counter",
+    "skills": [
+      "opening_closing",
+      "grasping",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A glass jar with its separate lid screwed on sits on the counter; the tray is empty beside it.",
+    "success_criteria": [
+      "Lid is separated from jar and rests flat on tray",
+      "Jar remains upright and open",
+      "No tipping or rolling of jar or lid"
+    ],
+    "verification": "Re-observe jar opening to confirm lid removed and tray to confirm lid sits flat inside it.",
+    "perception_prompts": [
+      "Is the jar lid on or off?",
+      "Where is the tray?",
+      "Locate the jar body."
+    ],
+    "variations": [
+      "Lid tightened more or less",
+      "Jar placed left or right of tray",
+      "Lid placed upside down on counter as distractor start"
+    ],
+    "safety_notes": "Glass jar is slippery; avoid excessive downward force and keep the jar clear of table edge."
+  },
+  "seed": 54268,
+  "base_seed": 53885,
+  "label": "Unscrew jar lid and place beside jar (variation 2)",
+  "focus": "Grasp the jar with one hand or hold it steady, unscrew the separate lid counterclockwise, and place the lid on the tray with the jar open. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_038_unscrew_jar_lid__v02",
+    "style": "home_dining",
+    "seed": 54369,
+    "dimensions_m": {
+      "width": 3.92,
+      "depth": 3.31,
+      "height": 2.6
+    },
+    "wall_material": "wall_warm",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.332,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.805,
+      "width_m": 1.01,
+      "height_m": 1.09,
+      "sill_m": 0.91
+    },
+    "lighting": "office_warm",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1693,
+      -0.1186,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "proc_household_kitchen_counter",
+    "x": -0.1693,
+    "y": -0.1186,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.405,
+      "pos": [
+        -0.1693,
+        -0.5236,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "jar_glass",
+      "role": "target",
+      "local_x": 0.2166,
+      "local_y": -0.1606,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.096,
+        0.096,
+        0.128
+      ],
+      "mass_kg_estimate": 0.42,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "jar_lid_separate",
+      "role": "manipulable",
+      "local_x": -0.3402,
+      "local_y": 0.0345,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.096,
+        0.096,
+        0.02
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.2516,
+      "local_y": -0.1384,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "distractor",
+      "local_x": -0.4416,
+      "local_y": -0.0756,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1778,
+        -0.146,
+        1.9936
+      ],
+      "target": [
+        -0.1693,
+        -0.1186,
+        0.92
+      ],
+      "fovy_deg": 53.3,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.8816,
+        -1.3191,
+        1.4447
+      ],
+      "target": [
+        -0.1693,
+        -0.1186,
+        0.93
+      ],
+      "fovy_deg": 59.06,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.7094,
+        -0.64,
+        1.2829
+      ],
+      "target": [
+        -0.1693,
+        -0.1186,
+        0.95
+      ],
+      "fovy_deg": 49.81,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1693,
+        -1.0636,
+        1.3055
+      ],
+      "target": [
+        -0.1693,
+        -0.1186,
+        0.94
+      ],
+      "fovy_deg": 61.26,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_warm",
+  "packing": {
+    "attempts": 5,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0249,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

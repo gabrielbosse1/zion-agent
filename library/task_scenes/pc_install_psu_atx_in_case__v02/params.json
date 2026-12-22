@@ -1,0 +1,385 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_install_psu_atx_in_case__v02",
+  "task_id": "pc_install_psu_atx_in_case",
+  "variation_index": 1,
+  "variation_seed": 62164,
+  "task": {
+    "task_id": "pc_install_psu_atx_in_case",
+    "title": "Install an ATX power supply into the PC case PSU bay",
+    "domain": "computer_hardware",
+    "objective": "Orient the ATX PSU so its fan and cables face the correct case openings, slide it into the PSU bay, and fasten it with M4 screws from the rear panel.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "mechanical_assembly",
+      "tool_manipulation",
+      "collision_avoidance"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "An open case with an empty bottom PSU bay sits on the bench; the ATX PSU and four M4 screws are on the mat.",
+    "success_criteria": [
+      "PSU sits flush against the case rear panel with fan opening unobstructed",
+      "PSU modular cable side faces the interior cable channel",
+      "At least two rear-panel M4 screws secure the PSU",
+      "No PSU cables are pinched under or behind the unit"
+    ],
+    "verification": "Check PSU flushness against the rear panel and screw alignment; verify cables exit freely and fan grille is clear.",
+    "perception_prompts": [
+      "ATX PSU",
+      "PSU bay",
+      "rear panel screw holes",
+      "PSU fan grille"
+    ],
+    "variations": [
+      "Bottom or top PSU mount",
+      "Fan-up or fan-down orientation",
+      "Modular or fixed cables on PSU side",
+      "Case on side or upright"
+    ],
+    "safety_notes": "Support the PSU weight with two hands; do not insert fingers into the fan opening and keep unit unplugged."
+  },
+  "seed": 62164,
+  "base_seed": 61729,
+  "label": "Install an ATX power supply into the PC case PSU bay (variation 2)",
+  "focus": "Orient the ATX PSU so its fan and cables face the correct case openings, slide it into the PSU bay, and fasten it with M4 screws from the rear panel. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_install_psu_atx_in_case__v02",
+    "style": "lab_room",
+    "seed": 62265,
+    "dimensions_m": {
+      "width": 4.3,
+      "depth": 3.75,
+      "height": 2.87
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -1.153,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.274,
+      "width_m": 1.49,
+      "height_m": 1.26,
+      "sill_m": 0.96
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0579,
+      0.0157,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": -0.0579,
+    "y": 0.0157,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.4471,
+        0.0157,
+        0.68
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "psu_atx",
+      "role": "component",
+      "local_x": 0.0338,
+      "local_y": -0.2848,
+      "yaw_local_deg": 73.79,
+      "dims_m": [
+        0.1531,
+        0.253,
+        0.097
+      ],
+      "mass_kg_estimate": 1.6,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": 0.2845,
+      "local_y": -0.3453,
+      "yaw_local_deg": 334.05,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.4216,
+      "local_y": -0.2866,
+      "yaw_local_deg": 251.74,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_blue",
+      "role": "distractor",
+      "local_x": 0.324,
+      "local_y": -0.2262,
+      "yaw_local_deg": 66.6,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "distractor",
+      "local_x": -0.3915,
+      "local_y": -0.1983,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.1374,
+      "local_y": 0.1232,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": -0.3238,
+      "local_y": 0.1131,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0498,
+        -0.0229,
+        1.9787
+      ],
+      "target": [
+        -0.0579,
+        0.0157,
+        0.8
+      ],
+      "fovy_deg": 57.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.7743,
+        1.4051,
+        1.364
+      ],
+      "target": [
+        -0.0579,
+        0.0157,
+        0.81
+      ],
+      "fovy_deg": 55.41,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9242,
+        0.9103,
+        1.2535
+      ],
+      "target": [
+        -0.0579,
+        0.0157,
+        0.83
+      ],
+      "fovy_deg": 45.55,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.73,
+        -1.455,
+        1.9339
+      ],
+      "target": [
+        -0.0579,
+        0.0157,
+        0.702
+      ],
+      "fovy_deg": 65.6,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0579,
+        -1.5043,
+        1.2021
+      ],
+      "target": [
+        -0.0579,
+        0.0157,
+        0.82
+      ],
+      "fovy_deg": 57.25,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 54,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0162,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

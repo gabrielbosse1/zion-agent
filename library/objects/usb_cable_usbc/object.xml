@@ -1,0 +1,37 @@
+<mujoco model="object_usb_cable_usbc">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_rubber_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_rubber_black" texture="tex_rubber_black" texrepeat="2 2" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.02 0.02 0.022 1" metallic="0.0" roughness="0.9" />
+    <texture type="2d" name="tex_metal_aluminium" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_aluminium" texture="tex_metal_aluminium" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.3" rgba="0.74 0.76 0.78 1" metallic="0.8" roughness="0.28" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_plastic_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_white" texture="tex_plastic_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.88 0.88 0.86 1" metallic="0.0" roughness="0.45" />
+    <material name="mat_port_gold" rgba="0.82 0.65 0.22 1" specular="0.6" shininess="0.5" metallic="0.8" roughness="0.3" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+  </asset>
+  <worldbody>
+    <body name="usb_cable_usbc" pos="0 0 0">
+      <inertial pos="0 0 0.006" mass="0.035" diaginertia="1.1666667e-06 0.00026555156 0.00026587823" />
+      <geom type="box" size="0.05 0.004 0.002" pos="-0.08625 0 0.004" material="mat_rubber_black" name="vis_usb_cable_usbc_run_a_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.05 0.004 0.002" quat="0.999848 0 0 0.017452" pos="0.01375 0.002 0.004" material="mat_rubber_black" name="vis_usb_cable_usbc_run_b_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.011 0.005 0.004" pos="-0.13625 0 0.005" material="mat_metal_aluminium" name="vis_usb_cable_usbc_usb_c_shell_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0015 0.0035 0.00225" pos="-0.14925 0 0.005" material="mat_port_dark" name="vis_usb_cable_usbc_usb_c_cavity_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.005 0.0025 0.001" pos="-0.14325 0 0.005" material="mat_plastic_white" name="vis_usb_cable_usbc_usb_c_tongue_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.004 0.002 0.0005" pos="-0.14325 0 0.0068" material="mat_port_gold" name="vis_usb_cable_usbc_usb_c_contacts_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006 0.005 0.005" pos="-0.12325 0 0.005" material="mat_plastic_black" name="vis_usb_cable_usbc_usb_c_boot_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.014 0.008 0.005" pos="0.13375 0 0.006" material="mat_metal_steel" name="vis_usb_cable_usbc_usb_a_shell_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.002 0.0055 0.0025" pos="0.14875 0 0.006" material="mat_port_dark" name="vis_usb_cable_usbc_usb_a_cavity_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0065 0.0055 0.0015" pos="0.14075 0 0.006" material="mat_plastic_white" name="vis_usb_cable_usbc_usb_a_insert_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.007 0.006" pos="0.11875 0 0.006" material="mat_plastic_black" name="vis_usb_cable_usbc_usb_a_boot_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.05 0.004 0.002" pos="-0.08625 0 0.004" material="mat_rubber_black" name="col_usb_cable_usbc_0_run_a" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00875" />
+      <geom type="box" size="0.05 0.004 0.002" quat="0.999848 0 0 0.017452" pos="0.01375 0.002 0.004" material="mat_rubber_black" name="col_usb_cable_usbc_1_run_b" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00875" />
+      <geom type="box" size="0.011 0.005 0.004" pos="-0.13625 0 0.005" material="mat_metal_aluminium" name="col_usb_cable_usbc_2_usb_c_shell" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00875" />
+      <geom type="box" size="0.014 0.008 0.005" pos="0.13375 0 0.006" material="mat_metal_steel" name="col_usb_cable_usbc_3_usb_a_shell" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.00875" />
+    </body>
+  </worldbody>
+</mujoco>

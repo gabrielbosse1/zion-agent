@@ -1,0 +1,316 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_patch_switch8_port1_to_patch_panel_port1__v01",
+  "task_id": "net_patch_switch8_port1_to_patch_panel_port1",
+  "variation_index": 0,
+  "variation_seed": 60192,
+  "task": {
+    "task_id": "net_patch_switch8_port1_to_patch_panel_port1",
+    "title": "Patch switch port 1 to patch panel port 1",
+    "domain": "networking",
+    "objective": "Plug one end of a straight Ethernet patch cable into port 1 of the 8-port network switch and the other end into port 1 of the 12-port patch panel.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "localization",
+      "grasping",
+      "connector_insertion",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "The switch sits on the left of the rack workspace with all 8 ports empty; the patch panel is mounted on the right with 12 empty keystone ports; a straight black Ethernet cable lies coiled-free on the bench between them.",
+    "success_criteria": [
+      "Both RJ45 plugs are fully seated with the latch engaged in switch port 1 and patch panel port 1 respectively.",
+      "The cable runs without sharp kinks or crossing in front of either device's other ports.",
+      "No other port on the switch or patch panel is occupied."
+    ],
+    "verification": "An overhead camera confirms both connectors are flush in the correct numbered ports and tugging each plug end causes no motion.",
+    "perception_prompts": [
+      "ethernet port",
+      "network switch",
+      "patch panel port 1",
+      "black ethernet cable"
+    ],
+    "variations": [
+      "Cable length and slack on the bench",
+      "Switch placed left or right of the panel",
+      "Lighting angle and cable colour distractors",
+      "Port numbering label orientation"
+    ],
+    "safety_notes": "Keep fingers and cables clear of rack edges; do not force a connector into the wrong jack."
+  },
+  "seed": 60192,
+  "base_seed": 59620,
+  "label": "Patch switch port 1 to patch panel port 1 (variation 1)",
+  "focus": "Plug one end of a straight Ethernet patch cable into port 1 of the 8-port network switch and the other end into port 1 of the 12-port patch panel. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_net_patch_switch8_port1_to_patch_panel_port1__v01",
+    "style": "wide_open_room",
+    "seed": 60293,
+    "dimensions_m": {
+      "width": 5.37,
+      "depth": 4.06,
+      "height": 2.87
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": 0.732,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.27,
+      "width_m": 1.2,
+      "height_m": 1.25,
+      "sill_m": 0.98
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.1623,
+      0.0063,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": -0.1623,
+    "y": 0.0063,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1623,
+        -0.4487,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": -0.2738,
+      "local_y": 0.0181,
+      "yaw_local_deg": 5.82,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.3068,
+      "local_y": -0.2518,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": -0.523,
+      "local_y": 0.0298,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": 0.2156,
+      "local_y": 0.0173,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.2007,
+        -0.0029,
+        1.9034
+      ],
+      "target": [
+        -0.1623,
+        0.0063,
+        0.78
+      ],
+      "fovy_deg": 57.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.8424,
+        -1.2043,
+        1.3068
+      ],
+      "target": [
+        -0.1623,
+        0.0063,
+        0.79
+      ],
+      "fovy_deg": 54.4,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.6164,
+        -0.7543,
+        1.2181
+      ],
+      "target": [
+        -0.1623,
+        0.0063,
+        0.81
+      ],
+      "fovy_deg": 45.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.265,
+        1.61,
+        1.8781
+      ],
+      "target": [
+        -0.1623,
+        0.0063,
+        0.684
+      ],
+      "fovy_deg": 71.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1623,
+        -0.9887,
+        1.2095
+      ],
+      "target": [
+        -0.1623,
+        0.0063,
+        0.8
+      ],
+      "fovy_deg": 61.81,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 47,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0183,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

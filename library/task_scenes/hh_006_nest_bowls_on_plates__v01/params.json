@@ -1,0 +1,296 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_006_nest_bowls_on_plates__v01",
+  "task_id": "hh_006_nest_bowls_on_plates",
+  "variation_index": 0,
+  "variation_seed": 53533,
+  "task": {
+    "task_id": "hh_006_nest_bowls_on_plates",
+    "title": "Nest bowls onto stacked plates",
+    "domain": "household",
+    "objective": "Place the dinner plate flat in the center of the tray, then nest the ceramic bowl concentrically on top of it.",
+    "environment_template": "household_table",
+    "skills": [
+      "grasping",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A dinner plate and ceramic bowl lie separately on the table in front of the cabinet; the tray is centered.",
+    "success_criteria": [
+      "Plate lies flat inside the tray boundary",
+      "Bowl rests upright nested inside the plate rim",
+      "No tilt or overhang of the bowl beyond the plate"
+    ],
+    "verification": "Re-observe the stack from an elevated view to confirm the bowl sits within the plate rim and is upright.",
+    "perception_prompts": [
+      "Where is the dinner plate?",
+      "Find the ceramic bowl.",
+      "Is the tray clear of obstacles?"
+    ],
+    "variations": [
+      "Bowl and plate swapped in starting positions",
+      "Tray offset left or right",
+      "Cabinet door open versus closed beside the stack"
+    ],
+    "safety_notes": "Ceramic items are fragile; place gently from low height and avoid dropping."
+  },
+  "seed": 53533,
+  "base_seed": 53182,
+  "label": "Nest bowls onto stacked plates (variation 1)",
+  "focus": "Place the dinner plate flat in the center of the tray, then nest the ceramic bowl concentrically on top of it. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_hh_006_nest_bowls_on_plates__v01",
+    "style": "wide_open_room",
+    "seed": 53634,
+    "dimensions_m": {
+      "width": 6.37,
+      "depth": 3.86,
+      "height": 2.9
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.838,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -1.427,
+      "width_m": 1.23,
+      "height_m": 1.01,
+      "sill_m": 0.97
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0413,
+      -0.0051,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_household_dining_table",
+    "x": -0.0413,
+    "y": -0.0051,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.0413,
+        -0.4851,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "plate_dinner",
+      "role": "target",
+      "local_x": -0.0811,
+      "local_y": -0.2181,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.27,
+        0.27,
+        0.013
+      ],
+      "mass_kg_estimate": 0.32,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bowl_ceramic",
+      "role": "manipulable",
+      "local_x": -0.3471,
+      "local_y": -0.0205,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.18,
+        0.18,
+        0.052
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.3062,
+      "local_y": -0.1841,
+      "yaw_local_deg": 289.14,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "cabinet_hinged_door_fixture",
+      "role": "fixture",
+      "local_x": 0.1045,
+      "local_y": 0.1912,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.26,
+        0.229,
+        0.3
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0543,
+        -0.0038,
+        1.8528
+      ],
+      "target": [
+        -0.0413,
+        -0.0051,
+        0.77
+      ],
+      "fovy_deg": 56.36,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.0358,
+        1.6269,
+        1.3267
+      ],
+      "target": [
+        -0.0413,
+        -0.0051,
+        0.78
+      ],
+      "fovy_deg": 55.94,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9785,
+        0.2494,
+        1.1217
+      ],
+      "target": [
+        -0.0413,
+        -0.0051,
+        0.8
+      ],
+      "fovy_deg": 52.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0413,
+        -1.0251,
+        1.0942
+      ],
+      "target": [
+        -0.0413,
+        -0.0051,
+        0.79
+      ],
+      "fovy_deg": 59.81,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 16,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.041,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

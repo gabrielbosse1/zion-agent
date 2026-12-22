@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_c_clamp_compress_spring__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the compression spring and keyed shaft.",
+      "Where is the C-clamp?",
+      "Identify the bracket shoulder on the jig."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.35,
+      "intrinsics": {
+        "fx": 438.8234,
+        "fy": 438.8234,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.008,
+        -0.0106,
+        1.9798
+      ],
+      "target": [
+        -0.0162,
+        -0.0099,
+        0.82
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 59.4,
+      "intrinsics": {
+        "fx": 420.7648,
+        "fy": 420.7648,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.5129,
+        -1.39,
+        1.4538
+      ],
+      "target": [
+        -0.0162,
+        -0.0099,
+        0.83
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 45.59,
+      "intrinsics": {
+        "fx": 571.0769,
+        "fy": 571.0769,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.7461,
+        -0.9062,
+        1.3344
+      ],
+      "target": [
+        -0.0162,
+        -0.0099,
+        0.85
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 65.27,
+      "intrinsics": {
+        "fx": 374.773,
+        "fy": 374.773,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.285,
+        -1.13,
+        1.9266
+      ],
+      "target": [
+        -0.0162,
+        -0.0099,
+        0.72
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.26,
+      "intrinsics": {
+        "fx": 439.6433,
+        "fy": 439.6433,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0162,
+        -1.0549,
+        1.1617
+      ],
+      "target": [
+        -0.0162,
+        -0.0099,
+        0.84
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_c_clamp_compress_spring__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

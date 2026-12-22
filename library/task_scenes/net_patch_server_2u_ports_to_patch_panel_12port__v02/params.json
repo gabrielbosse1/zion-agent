@@ -1,0 +1,425 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_patch_server_2u_ports_to_patch_panel_12port__v02",
+  "task_id": "net_patch_server_2u_ports_to_patch_panel_12port",
+  "variation_index": 1,
+  "variation_seed": 60291,
+  "task": {
+    "task_id": "net_patch_server_2u_ports_to_patch_panel_12port",
+    "title": "Patch a 2U server to the 12-port patch panel",
+    "domain": "networking",
+    "objective": "Connect the eight RJ45 ports of the 2U server in sequence to ports 1 through 8 of the 12-port patch panel using routed Ethernet patch cables.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "multi_step_planning",
+      "cable_routing",
+      "connector_insertion",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The 2U server is placed below a mounted 12-port patch panel; four patch cables (three straight colours plus one coiled) rest on the lower shelf, all ports on both devices empty.",
+    "success_criteria": [
+      "Ports 1-8 on the 2U server are connected to patch panel ports 1-8 in order.",
+      "Each plug is fully seated and no cable crosses another's connector head.",
+      "Unused patch panel ports 9-12 remain open and the spare cable lies off to the side."
+    ],
+    "verification": "A post-task scan from two angles verifies eight continuous, correctly ordered port-to-port links and no loose connectors.",
+    "perception_prompts": [
+      "2U server ports",
+      "patch panel ports",
+      "coiled ethernet cable",
+      "RJ45 connector"
+    ],
+    "variations": [
+      "Order in which cables are installed (top-down vs bottom-up)",
+      "Which coloured cable is used for which port pair",
+      "Distractor cable left on the shelf",
+      "Rack lighting and occlusion from the shelf lip"
+    ],
+    "safety_notes": "Support long cable runs so plugs bear no hanging weight; avoid pinching cables at rack edges."
+  },
+  "seed": 60291,
+  "base_seed": 59583,
+  "label": "Patch a 2U server to the 12-port patch panel (variation 2)",
+  "focus": "Connect the eight RJ45 ports of the 2U server in sequence to ports 1 through 8 of the 12-port patch panel using routed Ethernet patch cables. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_patch_server_2u_ports_to_patch_panel_12port__v02",
+    "style": "lab_room",
+    "seed": 60392,
+    "dimensions_m": {
+      "width": 4.49,
+      "depth": 4.71,
+      "height": 3.1
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -0.895,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.143,
+      "width_m": 1.22,
+      "height_m": 1.01,
+      "sill_m": 0.86
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1338,
+      -0.0669,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.1338,
+    "y": -0.0669,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.1338,
+        -0.5219,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "server_rack_2u",
+      "role": "component",
+      "local_x": -0.5498,
+      "local_y": 0.0527,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.3512,
+        0.0925
+      ],
+      "mass_kg_estimate": 7.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.3586,
+      "local_y": -0.2947,
+      "yaw_local_deg": 163.31,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_red_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.2868,
+      "local_y": 0.0294,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_yellow_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.3958,
+      "local_y": -0.3192,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_coiled",
+      "role": "connector_or_cable",
+      "local_x": -0.0251,
+      "local_y": -0.2705,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.178,
+        0.0786,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_yellow",
+      "role": "distractor",
+      "local_x": -0.4498,
+      "local_y": -0.2602,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "coin_stack",
+      "role": "distractor",
+      "local_x": -0.3453,
+      "local_y": -0.1837,
+      "yaw_local_deg": 197.14,
+      "dims_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": 0.4974,
+      "local_y": 0.0533,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": 0.0281,
+      "local_y": 0.0261,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1611,
+        -0.0461,
+        1.9758
+      ],
+      "target": [
+        -0.1338,
+        -0.0669,
+        0.92
+      ],
+      "fovy_deg": 56.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.2225,
+        0.2304,
+        1.6129
+      ],
+      "target": [
+        -0.1338,
+        -0.0669,
+        0.93
+      ],
+      "fovy_deg": 54.86,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.5997,
+        -0.8712,
+        1.4097
+      ],
+      "target": [
+        -0.1338,
+        -0.0669,
+        0.95
+      ],
+      "fovy_deg": 51.78,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.825,
+        -1.935,
+        1.8709
+      ],
+      "target": [
+        -0.1338,
+        -0.0669,
+        0.75
+      ],
+      "fovy_deg": 67.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1338,
+        -1.0619,
+        1.3305
+      ],
+      "target": [
+        -0.1338,
+        -0.0669,
+        0.94
+      ],
+      "fovy_deg": 59.18,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 198,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0139,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

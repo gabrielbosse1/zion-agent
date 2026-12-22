@@ -1,0 +1,446 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_recover_breaker_wrong_slot__v03",
+  "task_id": "elec_recover_breaker_wrong_slot",
+  "variation_index": 2,
+  "seed": 52262,
+  "room_id": "room_elec_recover_breaker_wrong_slot__v03",
+  "objective": "Recognize that a 20 A breaker is installed under the wrong panel label, remove it while isolated, install it in the correct empty slot, and restore the original slot to blank.",
+  "success_criteria": [
+    "The breaker is removed from slot 2 and installed in slot 6 under the OFFICE label.",
+    "The relocated breaker is flush, clipped and moves freely OFF to ON.",
+    "Slot 2 is empty/blanked, the double breaker is untouched and the panel stays de-energized."
+  ],
+  "verification": "Compare slot labels before and after, verify old slot empty and new slot flush, cycle handle in simulation and check the adjacent double breaker is unchanged.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "localization",
+    "mechanical_assembly",
+    "multi_step_planning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_electrical_bench",
+    "pose": {
+      "x": 0.067,
+      "y": 0.0159,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.4,
+      "width": 0.72,
+      "height": 0.78
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.067,
+        "y": -0.4241,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.44
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "circuit_breaker_20a",
+      "label": "20A circuit breaker",
+      "role": "target",
+      "pose": {
+        "x": 0.0631,
+        "y": 0.0715,
+        "z": 0.78,
+        "yaw_deg": 92.09
+      },
+      "table_local": {
+        "x": -0.0039,
+        "y": 0.0556,
+        "yaw_deg": 92.09
+      },
+      "dimensions_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "breaker",
+        "switch",
+        "electrical"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "circuit_breaker_double",
+      "label": "Double-pole circuit breaker",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.3585,
+        "y": 0.0131,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.2915,
+        "y": -0.0028,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.05,
+        0.046,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "breaker",
+        "switch",
+        "electrical"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "screwdriver_slotted",
+      "label": "Slotted flathead screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": 0.0982,
+        "y": -0.1291,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.0312,
+        "y": -0.145,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.2135,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.1,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "tool",
+        "thin",
+        "workshop"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "block_cube_yellow",
+      "label": "Yellow wooden cube",
+      "role": "distractor",
+      "pose": {
+        "x": 0.3849,
+        "y": -0.2335,
+        "z": 0.78,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.3179,
+        "y": -0.2494,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cube",
+        "block",
+        "sorting",
+        "yellow"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "pencil_wood",
+      "label": "Wooden pencil",
+      "role": "distractor",
+      "pose": {
+        "x": 0.188,
+        "y": -0.0731,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.121,
+        "y": -0.089,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "physical_properties_status": "estimated",
+      "color_family": "wood",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "pencil",
+        "thin",
+        "long",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "breaker_panel_8way",
+      "label": "8-way breaker panel fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.1924,
+        "y": 0.07,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.2594,
+        "y": 0.0541,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "tags": [
+        "panel",
+        "breaker",
+        "fixture",
+        "electrical"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0723,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0382,
+        0.0072,
+        1.9103
+      ],
+      "target": [
+        0.067,
+        0.0159,
+        0.8
+      ],
+      "fovy_deg": 53.28,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.42,
+        -1.3728,
+        1.4858
+      ],
+      "target": [
+        0.067,
+        0.0159,
+        0.81
+      ],
+      "fovy_deg": 54.37,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1041,
+        0.0025,
+        1.2299
+      ],
+      "target": [
+        0.067,
+        0.0159,
+        0.83
+      ],
+      "fovy_deg": 50.16,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.067,
+        -0.9641,
+        1.1473
+      ],
+      "target": [
+        0.067,
+        0.0159,
+        0.82
+      ],
+      "fovy_deg": 60.23,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

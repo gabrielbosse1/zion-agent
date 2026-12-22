@@ -1,0 +1,58 @@
+{
+  "task_id": "mech_occluded_part_under_jig",
+  "title": "Retrieve dropped bearing from under assembly jig",
+  "domain": "mechanical",
+  "objective": "Locate a bearing unit that rolled partially under the assembly jig and retrieve it without moving the jig or disturbing mounted parts.",
+  "environment_template": "mechanical_assembly",
+  "required_assets": [
+    "bearing_unit",
+    "mechanical_assembly_jig",
+    "flange_plate",
+    "screw_m6_hex",
+    "tweezers_precision"
+  ],
+  "fixtures": [
+    "mechanical_assembly_jig"
+  ],
+  "initial_state": "The assembly jig holds a bolted flange plate; a bearing unit is partly visible in shadow under the jig edge; tweezers lie nearby.",
+  "success_criteria": [
+    "Bearing is located under the jig using multiple viewpoints.",
+    "Bearing is extracted without lifting or shifting the jig or flange plate.",
+    "Bearing is placed on the bench clear of the jig and undamaged."
+  ],
+  "variations": [
+    "Bearing under left, right, or rear jig side",
+    "Jig bolted with two or four bolts",
+    "Bearing upright or rolling on edge",
+    "Tweezers available or direct grasp"
+  ],
+  "perception_prompts": [
+    "Can you see the bearing unit under the assembly jig?",
+    "Which side of the jig is the bearing peeking from?",
+    "Are any jig bolts loose before attempting retrieval?"
+  ],
+  "verification": "Confirm bearing is out from under the jig, jig bolts and flange remain intact, and bearing spins freely.",
+  "skills": [
+    "localization",
+    "occlusion_handling",
+    "narrow_space_manipulation",
+    "grasping",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Do not tip or unbolt the jig to reach the part; keep fingers clear of the flange plate underside.",
+  "tags": [
+    "occlusion",
+    "retrieval",
+    "jig"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "mechanical_tools.json",
+  "base_seed": 56623,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

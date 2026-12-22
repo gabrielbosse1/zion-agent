@@ -1,0 +1,425 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_audit_cable_inventory_on_bench__v02",
+  "task_id": "net_audit_cable_inventory_on_bench",
+  "variation_index": 1,
+  "variation_seed": 58568,
+  "task": {
+    "task_id": "net_audit_cable_inventory_on_bench",
+    "title": "Audit and sort the networking cable inventory",
+    "domain": "networking",
+    "objective": "Identify and count each cable type on the bench (straight Ethernet, coiled Ethernet, LC fiber, DAC, console) and group them into labelled piles on the sorting mat.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "object_identification",
+      "sorting_organizing",
+      "grasping",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Seven different cables are mixed in a loose pile on the sorting station mat with no labels; the mat has clear regions for each cable type.",
+    "success_criteria": [
+      "Each cable is placed in the region matching its type with no cross-type mixing.",
+      "The report lists the count per cable type and totals seven cables.",
+      "Cables are not tangled across region boundaries."
+    ],
+    "verification": "Overhead inventory scan confirms seven cables sorted into the correct five type regions with matching counts.",
+    "perception_prompts": [
+      "ethernet cable",
+      "coiled ethernet cable",
+      "LC fiber cable",
+      "DAC cable"
+    ],
+    "variations": [
+      "Cable order and pile arrangement",
+      "Presence of an unknown/extra cable",
+      "Lighting and reflective connectors",
+      "Region layout mirrored"
+    ],
+    "safety_notes": "Lift cables by their connectors or jacket bodies, not by fiber strands; avoid dropping connectors."
+  },
+  "seed": 58568,
+  "base_seed": 58029,
+  "label": "Audit and sort the networking cable inventory (variation 2)",
+  "focus": "Identify and count each cable type on the bench (straight Ethernet, coiled Ethernet, LC fiber, DAC, console) and group them into labelled piles on the sorting mat. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_audit_cable_inventory_on_bench__v02",
+    "style": "lab_room",
+    "seed": 58669,
+    "dimensions_m": {
+      "width": 5.37,
+      "depth": 4.33,
+      "height": 2.93
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.835,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 1.103,
+      "width_m": 1.28,
+      "height_m": 1.04,
+      "sill_m": 0.84
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1594,
+      -0.117,
+      0.8
+    ]
+  },
+  "table": {
+    "asset_id": "proc_mech_assembly_bench",
+    "x": -0.1594,
+    "y": -0.117,
+    "yaw_deg": 90.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.3456,
+        -0.117,
+        0.7
+      ],
+      "yaw_deg": 180.0,
+      "elevation_m": 0.7,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.602,
+      "local_y": -0.0609,
+      "yaw_local_deg": 307.49,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_red_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.1972,
+      "local_y": -0.3206,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_yellow_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.3423,
+      "local_y": -0.0769,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_coiled",
+      "role": "connector_or_cable",
+      "local_x": 0.2153,
+      "local_y": -0.2093,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.178,
+        0.0786,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "fiber_patch_cable_lc",
+      "role": "connector_or_cable",
+      "local_x": -0.133,
+      "local_y": -0.2254,
+      "yaw_local_deg": 6.6,
+      "dims_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "dac_cable_sfp",
+      "role": "connector_or_cable",
+      "local_x": -0.2171,
+      "local_y": 0.0049,
+      "yaw_local_deg": 339.18,
+      "dims_m": [
+        0.27,
+        0.016,
+        0.0202
+      ],
+      "mass_kg_estimate": 0.07,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "console_cable_rj45_usb",
+      "role": "connector_or_cable",
+      "local_x": 0.154,
+      "local_y": -0.2775,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.3262,
+        0.017,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_yellow",
+      "role": "distractor",
+      "local_x": -0.2845,
+      "local_y": -0.1505,
+      "yaw_local_deg": 160.86,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.1539,
+      "local_y": 0.1199,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1658,
+        -0.115,
+        1.8877
+      ],
+      "target": [
+        -0.1594,
+        -0.117,
+        0.82
+      ],
+      "fovy_deg": 50.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.1811,
+        -1.6354,
+        1.4379
+      ],
+      "target": [
+        -0.1594,
+        -0.117,
+        0.83
+      ],
+      "fovy_deg": 54.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0097,
+        -0.9,
+        1.3173
+      ],
+      "target": [
+        -0.1594,
+        -0.117,
+        0.85
+      ],
+      "fovy_deg": 51.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.265,
+        1.745,
+        1.8201
+      ],
+      "target": [
+        -0.1594,
+        -0.117,
+        0.72
+      ],
+      "fovy_deg": 66.96,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1594,
+        -1.537,
+        1.1838
+      ],
+      "target": [
+        -0.1594,
+        -0.117,
+        0.84
+      ],
+      "fovy_deg": 59.84,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 26,
+    "placed": 9,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_08": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0149,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 8,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

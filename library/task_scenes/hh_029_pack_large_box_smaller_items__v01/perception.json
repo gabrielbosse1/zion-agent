@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_029_pack_large_box_smaller_items__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Where is the large shipping box?",
+      "Which two boxes are smaller parcels?",
+      "Locate the snack pouch."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.84,
+      "intrinsics": {
+        "fx": 462.6116,
+        "fy": 462.6116,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1036,
+        0.0861,
+        1.9268
+      ],
+      "target": [
+        -0.0992,
+        0.0532,
+        0.76
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.75,
+      "intrinsics": {
+        "fx": 506.0085,
+        "fy": 506.0085,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1656,
+        1.325,
+        1.3474
+      ],
+      "target": [
+        -0.0992,
+        0.0532,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.64,
+      "intrinsics": {
+        "fx": 496.0219,
+        "fy": 496.0219,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.9494,
+        0.4351,
+        1.1485
+      ],
+      "target": [
+        -0.0992,
+        0.0532,
+        0.79
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 69.68,
+      "intrinsics": {
+        "fx": 344.8008,
+        "fy": 344.8008,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.1,
+        -1.065,
+        1.8676
+      ],
+      "target": [
+        -0.0992,
+        0.0532,
+        0.666
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.01,
+      "intrinsics": {
+        "fx": 441.933,
+        "fy": 441.933,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0992,
+        -0.8668,
+        1.1497
+      ],
+      "target": [
+        -0.0992,
+        0.0532,
+        0.78
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_029_pack_large_box_smaller_items__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

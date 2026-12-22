@@ -1,0 +1,59 @@
+{
+  "task_id": "elec_diagnose_open_red_wire",
+  "title": "Identify which red wire lead has an open circuit",
+  "domain": "electrical",
+  "objective": "Test two apparently identical red wire leads with a multimeter, identify the open lead, separate it into a reject tray and leave the good lead available for use.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "wire_spool_red",
+    "wire_segment_short",
+    "multimeter_handheld",
+    "probe_lead_pair",
+    "parts_tray_small"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "Two red leads lie on the mat: one is continuous end to end, the other has a hidden internal open near one end. Both look intact externally. A reject tray is at the left.",
+  "success_criteria": [
+    "Both leads are tested end to end with probes on bare conductor, not on insulation.",
+    "The open lead is correctly identified and placed in the reject tray while the good lead stays on the keep area of the mat.",
+    "The good lead is not cut or modified and the report states which lead is open."
+  ],
+  "variations": [
+    "Open lead is on left or right",
+    "Open is near either end",
+    "Leads are red or black in different variants",
+    "Reject tray is left or right"
+  ],
+  "perception_prompts": [
+    "two red wire leads",
+    "red and black probe tips on wire ends",
+    "multimeter open-circuit reading",
+    "reject parts tray"
+  ],
+  "verification": "Show meter readings for both leads, verify the rejected lead consistently reads open and the kept lead reads continuous, and confirm reject tray placement.",
+  "skills": [
+    "inspection_diagnosis",
+    "localization",
+    "failure_recovery",
+    "tool_manipulation",
+    "sorting_organizing"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "Only test de-energized leads. Do not pull on suspected open leads or use a lead that fails continuity; tag and reject it.",
+  "tags": [
+    "diagnosis",
+    "open-circuit",
+    "wire"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 50999,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

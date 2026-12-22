@@ -1,0 +1,361 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_remove_pcie_nic_card__v03",
+  "task_id": "pc_remove_pcie_nic_card",
+  "variation_index": 2,
+  "variation_seed": 62851,
+  "task": {
+    "task_id": "pc_remove_pcie_nic_card",
+    "title": "Remove a PCIe NIC card from a computer case",
+    "domain": "computer_hardware",
+    "objective": "Remove the NIC bracket screw, open the PCIe retention clip, and pull the NIC straight out of its slot.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "tool_manipulation",
+      "opening_closing",
+      "computer_hardware_manipulation",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A PCIe NIC card is installed in an open case with its bracket screw and slot clip engaged; screwdriver lies on the mat.",
+    "success_criteria": [
+      "Bracket screw is removed and accounted for",
+      "Retention clip is opened before card extraction",
+      "NIC card is pulled straight and removed without bending gold fingers",
+      "Card is placed safely on the mat with bracket clear of other parts"
+    ],
+    "verification": "Inspect the empty slot, removed card contacts and screws; confirm no screw remains loose in the case.",
+    "perception_prompts": [
+      "installed PCIe NIC card",
+      "bracket screw",
+      "PCIe retention clip",
+      "PCIe slot"
+    ],
+    "variations": [
+      "Bracket screw tight or loose",
+      "Card in x1 or x4 slot",
+      "Adjacent cables partially obscure clip",
+      "Case oriented upright or flat"
+    ],
+    "safety_notes": "Keep the card level while pulling and do not pry with metal tools against the motherboard."
+  },
+  "seed": 62851,
+  "base_seed": 62358,
+  "label": "Remove a PCIe NIC card from a computer case (variation 3)",
+  "focus": "Remove the NIC bracket screw, open the PCIe retention clip, and pull the NIC straight out of its slot. [variation 3]",
+  "challenges": [
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_pc_remove_pcie_nic_card__v03",
+    "style": "lab_room",
+    "seed": 62952,
+    "dimensions_m": {
+      "width": 4.24,
+      "depth": 4.47,
+      "height": 2.85
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.428,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 1.166,
+      "width_m": 1.22,
+      "height_m": 1.17,
+      "sill_m": 0.91
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0327,
+      -0.1283,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": -0.0327,
+    "y": -0.1283,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.0327,
+        -0.6083,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "pcie_nic_card",
+      "role": "component",
+      "local_x": 0.2219,
+      "local_y": -0.1464,
+      "yaw_local_deg": 158.57,
+      "dims_m": [
+        0.21,
+        0.1085,
+        0.0511
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.0568,
+      "local_y": -0.0683,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": 0.1055,
+      "local_y": 0.0814,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.2123,
+      "local_y": -0.2837,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.4099,
+      "local_y": 0.0416,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": 0.4101,
+      "local_y": 0.128,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0018,
+        -0.135,
+        1.9308
+      ],
+      "target": [
+        -0.0327,
+        -0.1283,
+        0.77
+      ],
+      "fovy_deg": 56.75,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.702,
+        -1.4659,
+        1.31
+      ],
+      "target": [
+        -0.0327,
+        -0.1283,
+        0.78
+      ],
+      "fovy_deg": 52.03,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9908,
+        -0.6404,
+        1.1101
+      ],
+      "target": [
+        -0.0327,
+        -0.1283,
+        0.8
+      ],
+      "fovy_deg": 47.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.7,
+        1.815,
+        1.8759
+      ],
+      "target": [
+        -0.0327,
+        -0.1283,
+        0.675
+      ],
+      "fovy_deg": 73.87,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0327,
+        -1.1483,
+        1.1323
+      ],
+      "target": [
+        -0.0327,
+        -0.1283,
+        0.79
+      ],
+      "fovy_deg": 60.44,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 42,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0237,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

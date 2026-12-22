@@ -1,0 +1,60 @@
+{
+  "task_id": "net_patch_server_1u_all_four_ports_to_switch8",
+  "title": "Patch all four ports of a 1U server to the switch",
+  "domain": "networking",
+  "objective": "Connect the four RJ45 ports of the 1U rack server to ports 1 through 4 of the 8-port switch using four straight Ethernet cables in matching order.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "server_rack_1u",
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m",
+    "ethernet_cable_coiled"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The 1U server rests at the bottom-left of the rack work area, the 8-port switch to its right, and four uncoiled Ethernet cables (black, red, yellow, coiled-straightened) lie on the electronics mat.",
+  "success_criteria": [
+    "Server ports 1-4 are each linked to switch ports 1-4 in numeric order with no port skipped or swapped.",
+    "All eight RJ45 plugs are latched and flush.",
+    "Cables form four separate, untangled runs with no connector resting on the floor."
+  ],
+  "variations": [
+    "Cable colour assignment order",
+    "Whether one cable starts coiled and must be straightened",
+    "Number of distractor cables on the mat",
+    "Distance between server and switch"
+  ],
+  "perception_prompts": [
+    "server ports",
+    "switch ports",
+    "red ethernet cable",
+    "yellow ethernet cable"
+  ],
+  "verification": "Independent overhead and side views plus a plug-seating check confirm all eight endpoints map 1:1, 2:2, 3:3, 4:4.",
+  "skills": [
+    "precision_positioning",
+    "multi_step_planning",
+    "connector_insertion",
+    "cable_routing"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 12,
+  "safety_notes": "Avoid pulling the server off the bench with taut cables; leave service loops.",
+  "tags": [
+    "ethernet",
+    "server",
+    "switch",
+    "patching"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59546,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

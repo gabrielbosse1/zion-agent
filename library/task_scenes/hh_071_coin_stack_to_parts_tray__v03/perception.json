@@ -1,0 +1,140 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "hh_071_coin_stack_to_parts_tray__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Where is the coin stack?",
+      "Is the key ring touching the coins?",
+      "Locate the parts tray."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.62,
+      "intrinsics": {
+        "fx": 455.008,
+        "fy": 455.008,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1647,
+        0.0422,
+        1.9509
+      ],
+      "target": [
+        -0.1288,
+        0.0192,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.98,
+      "intrinsics": {
+        "fx": 471.2298,
+        "fy": 471.2298,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.953,
+        -1.0826,
+        1.3667
+      ],
+      "target": [
+        -0.1288,
+        0.0192,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 44.56,
+      "intrinsics": {
+        "fx": 585.7628,
+        "fy": 585.7628,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.7101,
+        -0.9666,
+        1.1402
+      ],
+      "target": [
+        -0.1288,
+        0.0192,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 60.96,
+      "intrinsics": {
+        "fx": 407.7646,
+        "fy": 407.7646,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1288,
+        -1.0008,
+        1.2032
+      ],
+      "target": [
+        -0.1288,
+        0.0192,
+        0.79
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/hh_071_coin_stack_to_parts_tray__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

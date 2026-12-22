@@ -1,0 +1,59 @@
+{
+  "task_id": "pc_reseat_unseated_ram",
+  "title": "Detect and reseat a partially seated RAM module",
+  "domain": "computer_hardware",
+  "objective": "Observe a motherboard where one RAM stick is tilted and one clip is open, then release the module, re-align it with the DIMM slot, and reseat it fully.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "motherboard_atx",
+    "ram_stick_ddr",
+    "electronics_bench_mat"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "One RAM stick protrudes slightly from its DIMM slot at a tilt with the right clip open and the left clip closed, while the system is unpowered.",
+  "success_criteria": [
+    "Partially seated RAM stick is identified and reported before manipulation",
+    "RAM module is removed, realigned, and fully reinserted",
+    "Both retaining clips are closed and the module is level",
+    "Post-install inspection confirms no exposed contacts"
+  ],
+  "variations": [
+    "Tilt is toward left or right side",
+    "One or both clips open",
+    "RAM is mismatched in slot position",
+    "Distractor screwdriver lies beside the board"
+  ],
+  "perception_prompts": [
+    "tilted RAM stick",
+    "open DIMM retaining clip",
+    "DIMM slot",
+    "motherboard"
+  ],
+  "verification": "Use a side-view re-observation after reseating to confirm the module is flush and both clips are fully latched.",
+  "skills": [
+    "inspection_diagnosis",
+    "localization",
+    "failure_recovery",
+    "connector_insertion",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "Never push a tilted module further in; remove and realign it first to avoid damaging contacts or slot.",
+  "tags": [
+    "ram",
+    "recovery",
+    "reseat",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 62543,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

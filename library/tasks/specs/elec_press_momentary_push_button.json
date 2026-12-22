@@ -1,0 +1,55 @@
+{
+  "task_id": "elec_press_momentary_push_button",
+  "title": "Press and release a momentary push button while observing continuity",
+  "domain": "electrical",
+  "objective": "Locate the momentary push button, press and hold it while monitoring meter continuity, then release it and confirm the actuator returns and continuity opens.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "push_button",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A panel-mount momentary push button is wired to the meter through probe leads. The plunger is fully extended and the meter reads open circuit.",
+  "success_criteria": [
+    "Continuity appears only while the plunger is held depressed past its actuation point.",
+    "The plunger returns fully to its extended rest position on release.",
+    "Continuity is open again after release and the probes remain on the correct terminals."
+  ],
+  "variations": [
+    "Button cap is red, green or black",
+    "Actuation force is light or firm",
+    "Probes held by clips or by hand",
+    "Meter is mounted left or right of button"
+  ],
+  "perception_prompts": [
+    "momentary push button",
+    "push button plunger and nut",
+    "multimeter continuity reading"
+  ],
+  "verification": "Record meter state before, during and after a 2-second hold; inspect the plunger return and confirm no sticking, chatter or probe slip.",
+  "skills": [
+    "object_identification",
+    "precision_positioning",
+    "inspection_diagnosis",
+    "reobservation_verification"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 5,
+  "safety_notes": "Use a closed circuit only in simulation; on real hardware isolate power before probing. Do not exceed the button actuator force.",
+  "tags": [
+    "push-button",
+    "continuity",
+    "momentary"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51628,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

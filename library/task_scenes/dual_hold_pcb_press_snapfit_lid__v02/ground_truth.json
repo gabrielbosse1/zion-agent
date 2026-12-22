@@ -1,0 +1,381 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "dual_hold_pcb_press_snapfit_lid__v02",
+  "task_id": "dual_hold_pcb_press_snapfit_lid",
+  "variation_index": 1,
+  "seed": 50870,
+  "room_id": "room_dual_hold_pcb_press_snapfit_lid__v02",
+  "objective": "Left robot stabilizes the PCB/case assembly while the right robot positions the snap-fit lid and presses each perimeter clip gently until engaged.",
+  "success_criteria": [
+    "Lid flush with all clips engaged; PCB stays seated.",
+    "No case/PCB damage and no inter-robot contact."
+  ],
+  "verification": "Fresh observation + per-clip telemetry confirm engagement below fracture limit.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "computer_hardware_manipulation",
+    "opening_closing",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_server_build_bench",
+    "pose": {
+      "x": -0.1549,
+      "y": 0.0159,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.85,
+      "height": 0.78
+    }
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.3949,
+        "y": -0.4891,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": -0.24,
+        "y": -0.505
+      }
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.0851,
+        "y": -0.4891,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.24,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": {
+    "left": "hold and stabilize the PCB/case",
+    "right": "place lid and press snap-fit clips"
+  },
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "pcb_board_small",
+      "label": "Small PCB assembly board",
+      "role": "component",
+      "pose": {
+        "x": -0.2549,
+        "y": -0.1841,
+        "z": 0.78,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.1,
+        "y": -0.2,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.0919,
+        0.06,
+        0.0077
+      ],
+      "mass_kg_estimate": 0.028,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "pcb",
+        "board",
+        "electronics",
+        "component",
+        "precision",
+        "mounting"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "left",
+      "assigned_arm": "left",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "pcb_snap_case_lid",
+      "label": "PCB enclosure snap-fit lid",
+      "role": "component",
+      "pose": {
+        "x": 0.2451,
+        "y": -0.3891,
+        "z": 0.78,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.4,
+        "y": -0.405,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.132,
+        0.102,
+        0.0272
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "case",
+        "lid",
+        "snap-fit",
+        "clip",
+        "enclosure",
+        "electronics",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 22.0,
+        "fragile_force_n": 32.0,
+        "max_torque_nm": 1.2,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "pcb_enclosure_base",
+      "label": "PCB enclosure base (open, mounting posts)",
+      "role": "fixture",
+      "pose": {
+        "x": 0.0851,
+        "y": 0.0359,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.24,
+        "y": 0.02,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.127,
+        0.105,
+        0.034
+      ],
+      "tags": [
+        "case",
+        "enclosure",
+        "base",
+        "pcb",
+        "snap-fit",
+        "fixture",
+        "electronics"
+      ],
+      "arm_id": "left",
+      "force_limits": {
+        "max_force_n": 22.0,
+        "fragile_force_n": 32.0,
+        "max_torque_nm": 1.2,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.2415,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1559,
+        0.0151,
+        1.9468
+      ],
+      "target": [
+        -0.1549,
+        0.0159,
+        0.8
+      ],
+      "fovy_deg": 55.51,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.1263,
+        -1.5291,
+        1.4716
+      ],
+      "target": [
+        -0.1549,
+        0.0159,
+        0.81
+      ],
+      "fovy_deg": 51.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.3516,
+        -0.3286,
+        1.3033
+      ],
+      "target": [
+        -0.1549,
+        0.0159,
+        0.83
+      ],
+      "fovy_deg": 49.16,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.45,
+        -1.95,
+        1.9959
+      ],
+      "target": [
+        -0.1549,
+        0.0159,
+        0.702
+      ],
+      "fovy_deg": 67.05,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1549,
+        -1.0291,
+        1.1906
+      ],
+      "target": [
+        -0.1549,
+        0.0159,
+        0.82
+      ],
+      "fovy_deg": 59.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.3853,
+        -0.4291,
+        1.22
+      ],
+      "target": [
+        -0.2869,
+        -0.0041,
+        0.81
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.0755,
+        -0.4291,
+        1.22
+      ],
+      "target": [
+        -0.0229,
+        -0.0041,
+        0.81
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

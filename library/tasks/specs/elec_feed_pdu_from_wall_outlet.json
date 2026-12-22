@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_feed_pdu_from_wall_outlet",
+  "title": "Feed a 1U PDU from a duplex wall outlet",
+  "domain": "electrical",
+  "objective": "Connect the PDU input cord to a wall outlet, route the cord to the rack, and secure it so the PDU can be energized without tension on the plug.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "pdu_1u_8outlet",
+    "power_plug_us",
+    "power_cable_extension",
+    "wall_outlet_duplex"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "A 1U PDU is mounted in an otherwise empty rack. Its input cord with US plug lies coiled on top of the rack. A duplex outlet is on the wall to the left, and the PDU switch is off.",
+  "success_criteria": [
+    "The PDU plug is fully seated in the lower duplex socket.",
+    "The cord runs from the outlet to the PDU with a drip/service loop and is not stretched across a walkway.",
+    "The PDU is off during connection and its input breaker is functional after simulated power-up."
+  ],
+  "variations": [
+    "Outlet is left or right of the rack",
+    "Rack is 30 cm or 80 cm from outlet",
+    "Plug is straight or right-angle",
+    "Upper or lower duplex socket used"
+  ],
+  "perception_prompts": [
+    "PDU input plug",
+    "duplex wall outlet",
+    "PDU power cord",
+    "rack-mounted PDU"
+  ],
+  "verification": "Check plug seating and outlet condition, inspect the full cord path for tension or pinch, then energize virtually and confirm PDU input indicator and outlet availability.",
+  "skills": [
+    "connector_insertion",
+    "cable_routing",
+    "multi_step_planning",
+    "collision_avoidance"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Do not connect the PDU with its switch on. Keep the cord out of walkways and never daisy-chain the PDU into another PDU or strip.",
+  "tags": [
+    "pdu",
+    "wall-outlet",
+    "power-cord"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51036,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

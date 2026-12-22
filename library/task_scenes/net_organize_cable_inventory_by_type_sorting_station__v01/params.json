@@ -1,0 +1,381 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_organize_cable_inventory_by_type_sorting_station__v01",
+  "task_id": "net_organize_cable_inventory_by_type_sorting_station",
+  "variation_index": 0,
+  "variation_seed": 59963,
+  "task": {
+    "task_id": "net_organize_cable_inventory_by_type_sorting_station",
+    "title": "Organize a mixed cable inventory by type and length",
+    "domain": "networking",
+    "objective": "Sort Ethernet patch cables, IEC power cables, fiber patch cables and DAC cables from a mixed bin into separate labelled regions, keeping coiled cables coiled and straight cables straightened.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "object_identification",
+      "sorting_organizing",
+      "grasping",
+      "multi_step_planning"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Five cable types are jumbled in and beside a parts tray on the sorting mat; regions are marked for Ethernet, power, fiber and DAC.",
+    "success_criteria": [
+      "Each cable is placed in the correct type region: Ethernet (straight and coiled together), power, fiber, and DAC.",
+      "No connector is damaged and cables do not cross region boundaries.",
+      "The parts tray is left empty."
+    ],
+    "verification": "Overhead scan checks all five cables are in the correct type region and the tray is empty.",
+    "perception_prompts": [
+      "ethernet cable",
+      "IEC power cable",
+      "fiber patch cable",
+      "DAC cable"
+    ],
+    "variations": [
+      "Region order shuffled",
+      "One cable draped over the tray edge",
+      "Lighting and reflective jacket colours",
+      "Tray located left or right"
+    ],
+    "safety_notes": "Lift fiber and DAC cables with care; do not stack heavy power cables on fiber optics."
+  },
+  "seed": 59963,
+  "base_seed": 59287,
+  "label": "Organize a mixed cable inventory by type and length (variation 1)",
+  "focus": "Sort Ethernet patch cables, IEC power cables, fiber patch cables and DAC cables from a mixed bin into separate labelled regions, keeping coiled cables coiled and straight cables straightened. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_organize_cable_inventory_by_type_sorting_station__v01",
+    "style": "wide_open_room",
+    "seed": 60064,
+    "dimensions_m": {
+      "width": 5.94,
+      "depth": 3.58,
+      "height": 3.14
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 2.12,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 1.307,
+      "width_m": 1.22,
+      "height_m": 1.08,
+      "sill_m": 0.99
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0197,
+      0.0459,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_packing_table",
+    "x": 0.0197,
+    "y": 0.0459,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.53,
+      "pos": [
+        0.0197,
+        -0.4841,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.406,
+      "local_y": 0.0001,
+      "yaw_local_deg": 275.68,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_coiled",
+      "role": "connector_or_cable",
+      "local_x": -0.2503,
+      "local_y": -0.1285,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.178,
+        0.0786,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.5406,
+      "local_y": -0.1367,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "fiber_patch_cable_lc",
+      "role": "connector_or_cable",
+      "local_x": -0.1012,
+      "local_y": -0.2661,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "dac_cable_sfp",
+      "role": "connector_or_cable",
+      "local_x": 0.2042,
+      "local_y": -0.3193,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.27,
+        0.016,
+        0.0202
+      ],
+      "mass_kg_estimate": 0.07,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.0484,
+      "local_y": 0.0806,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "fixture",
+      "local_x": -0.5601,
+      "local_y": -0.3775,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0338,
+        0.0134,
+        1.8493
+      ],
+      "target": [
+        0.0197,
+        0.0459,
+        0.78
+      ],
+      "fovy_deg": 57.73,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.3646,
+        -1.3364,
+        1.3767
+      ],
+      "target": [
+        0.0197,
+        0.0459,
+        0.79
+      ],
+      "fovy_deg": 53.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1008,
+        -0.2639,
+        1.2417
+      ],
+      "target": [
+        0.0197,
+        0.0459,
+        0.81
+      ],
+      "fovy_deg": 45.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.55,
+        -1.37,
+        1.992
+      ],
+      "target": [
+        0.0197,
+        0.0459,
+        0.684
+      ],
+      "fovy_deg": 67.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0197,
+        -1.0241,
+        1.206
+      ],
+      "target": [
+        0.0197,
+        0.0459,
+        0.8
+      ],
+      "fovy_deg": 60.96,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 2612,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0352,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

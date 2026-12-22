@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_connect_router_power_adapter_to_power_strip__v03",
+  "task_id": "net_connect_router_power_adapter_to_power_strip",
+  "variation_index": 2,
+  "variation_seed": 59241,
+  "task": {
+    "task_id": "net_connect_router_power_adapter_to_power_strip",
+    "title": "Power the router from the power strip",
+    "domain": "networking",
+    "objective": "Plug the router's AC power adapter brick into a switched outlet on the 6-outlet power strip, route the low-voltage barrel lead to the router, and plug it into the router power jack.",
+    "environment_template": "network_bench",
+    "skills": [
+      "electrical_manipulation",
+      "connector_insertion",
+      "cable_routing",
+      "precision_positioning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The router sits unpowered on the mat; the black AC adapter brick and its cable lie beside the 6-outlet power strip whose switches are OFF.",
+    "success_criteria": [
+      "The adapter's AC plug is seated in one power strip outlet and that outlet switch is turned ON.",
+      "The barrel/DC lead is plugged into the router power jack and the brick rests flat on the mat.",
+      "No other outlet is occupied and the cable is not taut."
+    ],
+    "verification": "Inspect the AC plug seated in the strip, the router DC jack seated, and the outlet switch in ON position.",
+    "perception_prompts": [
+      "AC power adapter brick",
+      "power strip outlet",
+      "router power jack",
+      "power strip switch"
+    ],
+    "variations": [
+      "Power strip outlet chosen (left, middle, right)",
+      "Adapter brick placed left or right of router",
+      "Power strip switch initially ON or OFF",
+      "Distractor IEC cable on bench"
+    ],
+    "safety_notes": "Verify plug voltage polarity is not forced; keep the adapter brick ventilated and away from liquids."
+  },
+  "seed": 59241,
+  "base_seed": 58436,
+  "label": "Power the router from the power strip (variation 3)",
+  "focus": "Plug the router's AC power adapter brick into a switched outlet on the 6-outlet power strip, route the low-voltage barrel lead to the router, and plug it into the router power jack. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_connect_router_power_adapter_to_power_strip__v03",
+    "style": "wide_open_room",
+    "seed": 59342,
+    "dimensions_m": {
+      "width": 5.45,
+      "depth": 3.66,
+      "height": 2.92
+    },
+    "wall_material": "wall_blue",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.237,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.525,
+      "width_m": 1.05,
+      "height_m": 1.05,
+      "sill_m": 0.87
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0425,
+      0.0162,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": -0.0425,
+    "y": 0.0162,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        -0.0425,
+        -0.4638,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "router_4port",
+      "role": "component",
+      "local_x": 0.1976,
+      "local_y": -0.1588,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.282,
+        0.1512,
+        0.0395
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "black_power_brick",
+      "role": "connector_or_cable",
+      "local_x": -0.4178,
+      "local_y": -0.1288,
+      "yaw_local_deg": 264.96,
+      "dims_m": [
+        0.1787,
+        0.1097,
+        0.0349
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_blue",
+      "role": "distractor",
+      "local_x": 0.4245,
+      "local_y": -0.2539,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "power_strip_6outlet",
+      "role": "fixture",
+      "local_x": 0.376,
+      "local_y": 0.0801,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.4517,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.65,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.1505,
+      "local_y": 0.037,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0599,
+        0.0389,
+        1.8669
+      ],
+      "target": [
+        -0.0425,
+        0.0162,
+        0.77
+      ],
+      "fovy_deg": 53.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.7496,
+        -1.3725,
+        1.4253
+      ],
+      "target": [
+        -0.0425,
+        0.0162,
+        0.78
+      ],
+      "fovy_deg": 57.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.6199,
+        -0.9719,
+        1.1696
+      ],
+      "target": [
+        -0.0425,
+        0.0162,
+        0.8
+      ],
+      "fovy_deg": 49.36,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.305,
+        1.41,
+        1.9017
+      ],
+      "target": [
+        -0.0425,
+        0.0162,
+        0.675
+      ],
+      "fovy_deg": 69.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0425,
+        -1.0038,
+        1.1145
+      ],
+      "target": [
+        -0.0425,
+        0.0162,
+        0.79
+      ],
+      "fovy_deg": 55.44,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 88,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0148,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

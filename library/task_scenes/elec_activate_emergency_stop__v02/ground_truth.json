@@ -1,0 +1,416 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_activate_emergency_stop__v02",
+  "task_id": "elec_activate_emergency_stop",
+  "variation_index": 1,
+  "seed": 51016,
+  "room_id": "room_elec_activate_emergency_stop__v02",
+  "objective": "Identify the red mushroom emergency-stop button, strike it to latch the stop condition, and confirm the downstream rack equipment is de-energized.",
+  "success_criteria": [
+    "The mushroom cap is fully latched in the depressed position.",
+    "The PDU outlets supplying the server switch off and the server power indicator clears.",
+    "Hands and loose cables are clear of the button and rack rails."
+  ],
+  "verification": "Re-observe the latched cap and confirm the equipment power and PDU outlet indicators are off; verify no cable was pulled during the strike.",
+  "skills": [
+    "object_identification",
+    "opening_closing",
+    "inspection_diagnosis",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_esd_electronics_bench",
+    "pose": {
+      "x": 0.0098,
+      "y": 0.0141,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.0098,
+        "y": -0.4659,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "emergency_stop_button",
+      "label": "Emergency stop button",
+      "role": "target",
+      "pose": {
+        "x": -0.1596,
+        "y": -0.2429,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.1694,
+        "y": -0.257,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.08,
+        0.064,
+        0.078
+      ],
+      "mass_kg_estimate": 0.14,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "estop",
+        "button",
+        "safety"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 38.0,
+        "max_torque_nm": 3.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "server_rack_1u",
+      "label": "1U rack server (4 RJ45 ports)",
+      "role": "component",
+      "pose": {
+        "x": 0.5093,
+        "y": 0.0551,
+        "z": 0.75,
+        "yaw_deg": 87.91
+      },
+      "table_local": {
+        "x": 0.4995,
+        "y": 0.041,
+        "yaw_deg": 87.91
+      },
+      "dimensions_m": [
+        0.502,
+        0.3312,
+        0.0485
+      ],
+      "mass_kg_estimate": 4.5,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "server",
+        "rack",
+        "ports",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "pdu_1u_8outlet",
+      "label": "Rack PDU 8-outlet",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.1413,
+        "y": -0.009,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.1315,
+        "y": -0.0231,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "rack",
+        "pdu",
+        "large",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "block_cube_blue",
+      "label": "Blue wooden cube",
+      "role": "distractor",
+      "pose": {
+        "x": 0.0634,
+        "y": -0.2298,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.0536,
+        "y": -0.2439,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cube",
+        "block",
+        "sorting",
+        "blue"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "server_rack_cabinet",
+      "label": "Open server rack cabinet",
+      "role": "fixture",
+      "pose": {
+        "x": -0.4478,
+        "y": 0.0458,
+        "z": 0.75,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.4576,
+        "y": 0.0317,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "tags": [
+        "rack",
+        "cabinet",
+        "furniture",
+        "fixture"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0182,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0225,
+        0.0078,
+        1.8284
+      ],
+      "target": [
+        0.0098,
+        0.0141,
+        0.77
+      ],
+      "fovy_deg": 52.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.6636,
+        -1.4758,
+        1.2846
+      ],
+      "target": [
+        0.0098,
+        0.0141,
+        0.78
+      ],
+      "fovy_deg": 53.32,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.8835,
+        -0.7013,
+        1.1951
+      ],
+      "target": [
+        0.0098,
+        0.0141,
+        0.8
+      ],
+      "fovy_deg": 47.59,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.295,
+        -1.235,
+        1.7536
+      ],
+      "target": [
+        0.0098,
+        0.0141,
+        0.675
+      ],
+      "fovy_deg": 66.74,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0098,
+        -1.0059,
+        1.2046
+      ],
+      "target": [
+        0.0098,
+        0.0141,
+        0.79
+      ],
+      "fovy_deg": 54.31,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

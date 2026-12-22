@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_utility_knife_trim_cable_tie__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the cable tie pack and wire segment.",
+      "Where is the utility knife?",
+      "Is the cable tie tail accessible for trimming?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.8,
+      "intrinsics": {
+        "fx": 473.0658,
+        "fy": 473.0658,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1015,
+        0.0784,
+        1.927
+      ],
+      "target": [
+        -0.099,
+        0.0659,
+        0.87
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.89,
+      "intrinsics": {
+        "fx": 443.0387,
+        "fy": 443.0387,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.0275,
+        -0.9767,
+        1.5431
+      ],
+      "target": [
+        -0.099,
+        0.0659,
+        0.88
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 48.53,
+      "intrinsics": {
+        "fx": 532.408,
+        "fy": 532.408,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.3723,
+        -1.1384,
+        1.2952
+      ],
+      "target": [
+        -0.099,
+        0.0659,
+        0.9
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 65.99,
+      "intrinsics": {
+        "fx": 369.6382,
+        "fy": 369.6382,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.955,
+        -1.84,
+        1.7928
+      ],
+      "target": [
+        -0.099,
+        0.0659,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 54.65,
+      "intrinsics": {
+        "fx": 464.4941,
+        "fy": 464.4941,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.099,
+        -0.9541,
+        1.2853
+      ],
+      "target": [
+        -0.099,
+        0.0659,
+        0.89
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_utility_knife_trim_cable_tie__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

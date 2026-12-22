@@ -1,0 +1,360 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_inspect_missing_fasteners_plate__v01",
+  "task_id": "mech_inspect_missing_fasteners_plate",
+  "variation_index": 0,
+  "variation_seed": 56758,
+  "task": {
+    "task_id": "mech_inspect_missing_fasteners_plate",
+    "title": "Inspect mounting plate fastener installation",
+    "domain": "mechanical",
+    "objective": "Inspect the mounting plate and bracket assembly for missing, loose, or mismatched fasteners and complete the installation.",
+    "environment_template": "workshop_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "object_identification",
+      "precision_positioning",
+      "mechanical_assembly",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Bracket on the plate has two installed M4 screws, one empty hole, and a mismatched M3 screw left loose in the tray.",
+    "success_criteria": [
+      "Empty hole and mismatched loose fastener are identified.",
+      "Correct M4 screw is installed in the empty hole and tightened.",
+      "Mismatched M3 screw is returned to the tray and bracket is fully fastened."
+    ],
+    "verification": "Verify complete fastener count, matching screw sizes, tightness, and tray contents.",
+    "perception_prompts": [
+      "Are all bracket holes on the mounting plate filled with screws?",
+      "Is the loose fastener in the tray the same size as the installed screws?",
+      "Where is the Phillips screwdriver?"
+    ],
+    "variations": [
+      "Missing hole in corner or center",
+      "Tray contains extra M3 decoys",
+      "Screw head type Phillips or slotted",
+      "Plate rotated 90 degrees"
+    ],
+    "safety_notes": "Check screw size before driving to avoid cross-threading; keep fingers clear of the screwdriver tip."
+  },
+  "seed": 56758,
+  "base_seed": 56290,
+  "label": "Inspect mounting plate fastener installation (variation 1)",
+  "focus": "Inspect the mounting plate and bracket assembly for missing, loose, or mismatched fasteners and complete the installation. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_inspect_missing_fasteners_plate__v01",
+    "style": "lab_room",
+    "seed": 56859,
+    "dimensions_m": {
+      "width": 5.27,
+      "depth": 3.91,
+      "height": 3.02
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -1.017,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.08,
+      "width_m": 1.46,
+      "height_m": 1.33,
+      "sill_m": 0.97
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.1692,
+      0.087,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": -0.1692,
+    "y": 0.087,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        -0.1692,
+        -0.418,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "bracket_l_steel",
+      "role": "component",
+      "local_x": -0.1517,
+      "local_y": 0.0211,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.06,
+        0.074,
+        0.07
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": 0.2197,
+      "local_y": -0.3481,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m4",
+      "role": "component",
+      "local_x": 0.3384,
+      "local_y": -0.0952,
+      "yaw_local_deg": 299.52,
+      "dims_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": -0.06,
+      "local_y": -0.1367,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mounting_plate_parts",
+      "role": "fixture",
+      "local_x": -0.3939,
+      "local_y": -0.363,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.12,
+        0.08,
+        0.019
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "fixture",
+      "local_x": -0.5682,
+      "local_y": -0.3525,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1476,
+        0.1175,
+        1.9
+      ],
+      "target": [
+        -0.1692,
+        0.087,
+        0.8
+      ],
+      "fovy_deg": 51.19,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3507,
+        -0.1922,
+        1.4107
+      ],
+      "target": [
+        -0.1692,
+        0.087,
+        0.81
+      ],
+      "fovy_deg": 56.45,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.3651,
+        1.2119,
+        1.2564
+      ],
+      "target": [
+        -0.1692,
+        0.087,
+        0.83
+      ],
+      "fovy_deg": 51.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.215,
+        -1.535,
+        1.8769
+      ],
+      "target": [
+        -0.1692,
+        0.087,
+        0.702
+      ],
+      "fovy_deg": 64.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1692,
+        -0.958,
+        1.1468
+      ],
+      "target": [
+        -0.1692,
+        0.087,
+        0.82
+      ],
+      "fovy_deg": 57.4,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 5204,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0438,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

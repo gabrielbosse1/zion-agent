@@ -1,0 +1,295 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "power_insert_bulk_adapter_into_strip__v01",
+  "task_id": "power_insert_bulk_adapter_into_strip",
+  "variation_index": 0,
+  "variation_seed": 63566,
+  "task": {
+    "task_id": "power_insert_bulk_adapter_into_strip",
+    "title": "Insert bulk power adapter into strip with neighbor clearance",
+    "domain": "electrical",
+    "objective": "Position the bulk adapter beside occupied neighboring sockets and insert its plug without contacting adjacent plugs or toggling their switches.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "connector_insertion",
+      "electrical_manipulation",
+      "collision_avoidance",
+      "narrow_space_manipulation",
+      "precision_positioning"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "Six-outlet strip fixture has neighboring plug already seated; bulk adapter and plug lie nearby.",
+    "success_criteria": [
+      "Bulk adapter plug fully seated in target outlet.",
+      "Neighbor plug/switch remains undisturbed.",
+      "Torque/force within limits."
+    ],
+    "verification": "Fresh state shows neighbor unchanged and target seated without overload.",
+    "perception_prompts": [
+      "power strip",
+      "black power adapter brick",
+      "neighboring plug"
+    ],
+    "variations": [
+      "Neighbor socket position varies.",
+      "Target outlet switches indices."
+    ],
+    "safety_notes": "Simulated electrical only; keep real plugs clear of live sockets."
+  },
+  "seed": 63566,
+  "base_seed": 63098,
+  "label": "Insert bulk power adapter into strip with neighbor clearance (variation 1)",
+  "focus": "Position the bulk adapter beside occupied neighboring sockets and insert its plug without contacting adjacent plugs or toggling their switches. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_power_insert_bulk_adapter_into_strip__v01",
+    "style": "lab_room",
+    "seed": 63667,
+    "dimensions_m": {
+      "width": 5.69,
+      "depth": 4.6,
+      "height": 2.97
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.982,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.089,
+      "width_m": 1.12,
+      "height_m": 1.28,
+      "sill_m": 0.96
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.0231,
+      0.1115,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.0231,
+    "y": 0.1115,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0231,
+        -0.3435,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "black_power_brick",
+      "role": "connector_or_cable",
+      "local_x": 0.3385,
+      "local_y": -0.2202,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.1787,
+        0.1097,
+        0.0349
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_plug_us",
+      "role": "connector_or_cable",
+      "local_x": -0.4043,
+      "local_y": -0.0614,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "power_strip_6outlet",
+      "role": "fixture",
+      "local_x": 0.1873,
+      "local_y": 0.1068,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.4517,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.65,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0444,
+        0.1278,
+        2.0556
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.92
+      ],
+      "fovy_deg": 51.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.6182,
+        1.3813,
+        1.4851
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.93
+      ],
+      "fovy_deg": 58.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0947,
+        -0.0796,
+        1.3832
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.95
+      ],
+      "fovy_deg": 47.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.425,
+        1.88,
+        1.8485
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.75
+      ],
+      "fovy_deg": 64.38,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0231,
+        -0.8835,
+        1.3041
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.94
+      ],
+      "fovy_deg": 55.18,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 6,
+    "placed": 3,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0463,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

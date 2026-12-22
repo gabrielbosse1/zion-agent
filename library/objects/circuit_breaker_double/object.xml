@@ -1,0 +1,41 @@
+<mujoco model="object_circuit_breaker_double">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_plastic_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_white" texture="tex_plastic_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.88 0.88 0.86 1" metallic="0.0" roughness="0.45" />
+    <texture type="2d" name="tex_plastic_light_grey" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_light_grey" texture="tex_plastic_light_grey" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.74 0.75 1" metallic="0.0" roughness="0.5" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_plastic_blue" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_blue" texture="tex_plastic_blue" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.06 0.24 0.68 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+    <texture type="2d" name="tex_label_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_label_white" texture="tex_label_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.93 0.93 0.91 1" metallic="0.0" roughness="0.6" />
+    <material name="mat_label_blue" rgba="0.12 0.28 0.72 1" metallic="0.0" roughness="0.6" />
+  </asset>
+  <worldbody>
+    <body name="circuit_breaker_double" pos="0 0 0">
+      <inertial pos="0 0 0.0355" mass="0.05" diaginertia="2.9820833e-05 3.1420833e-05 1.9233333e-05" />
+      <geom type="box" size="0.025 0.02 0.024" pos="0 -0.001 0.024" material="mat_plastic_white" name="vis_circuit_breaker_double_body_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0225 0.0175 0.002" pos="0 -0.0035 0.049" material="mat_plastic_light_grey" name="vis_circuit_breaker_double_front_face_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0085 0.005 0.0015" pos="0 -0.0035 0.052" material="mat_port_dark" name="vis_circuit_breaker_double_toggle_slot_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0065 0.004 0.009" quat="0.997564 0 0 -0.069756" pos="0 -0.005 0.062" material="mat_plastic_blue" name="vis_circuit_breaker_double_toggle_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055 0.003 0.006" pos="-0.01 0.017 0.012" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_top_a_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055 0.003 0.006" pos="0.01 0.017 0.012" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_top_b_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055 0.003 0.006" pos="-0.01 -0.019 0.012" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_bot_a_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0055 0.003 0.006" pos="0.01 -0.019 0.012" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_bot_b_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0155 0.005 0.008" pos="0 0.018 0.024" material="mat_metal_dark" name="vis_circuit_breaker_double_din_clip_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.018 0.0015 0.0035" pos="0 -0.0215 0.054" material="mat_label_white" name="vis_circuit_breaker_double_label_strip_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.007 0.0005 0.005" pos="0 -0.02125 0.03" material="mat_label_blue" name="vis_circuit_breaker_double_rating_mark_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.003 0.0015" pos="-0.01 0.017 0.027" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_screw_0_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.003 0.0015" pos="0.01 0.017 0.027" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_screw_1_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.003 0.0015" pos="-0.01 -0.019 0.027" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_screw_2_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.003 0.0015" pos="0.01 -0.019 0.027" material="mat_metal_steel" name="vis_circuit_breaker_double_terminal_screw_3_14" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.025 0.02 0.024" pos="0 -0.001 0.024" material="mat_plastic_white" name="col_circuit_breaker_double_0_body" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.025" />
+      <geom type="box" size="0.0065 0.004 0.009" quat="0.997564 0 0 -0.069756" pos="0 -0.005 0.062" material="mat_plastic_blue" name="col_circuit_breaker_double_1_toggle" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.025" />
+    </body>
+  </worldbody>
+</mujoco>

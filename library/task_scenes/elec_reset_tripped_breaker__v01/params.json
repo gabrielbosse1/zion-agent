@@ -1,0 +1,299 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_reset_tripped_breaker__v01",
+  "task_id": "elec_reset_tripped_breaker",
+  "variation_index": 0,
+  "variation_seed": 52373,
+  "task": {
+    "task_id": "elec_reset_tripped_breaker",
+    "title": "Identify and reset a tripped breaker",
+    "domain": "electrical",
+    "objective": "Inspect a panel with one breaker in the tripped mid-position, identify it by handle position, move it firmly to OFF, then back to ON, and confirm no other breaker changed.",
+    "environment_template": "breaker_panel_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "failure_recovery",
+      "opening_closing",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A 20 A single breaker in slot 5 has its handle partway between ON and OFF, indicating a trip. A double breaker in slots 1-2 is ON. Panel power is isolated for training.",
+    "success_criteria": [
+      "The tripped single breaker is correctly identified from its mid-position handle.",
+      "The handle is first reset fully OFF and then moved fully ON.",
+      "The double breaker remains ON and the tripped breaker is not left between detents."
+    ],
+    "verification": "Re-observe the handle positions before and after reset, confirm the target is fully ON at the stop and the double breaker is unchanged; in simulation confirm downstream circuit becomes available.",
+    "perception_prompts": [
+      "tripped circuit breaker mid-position handle",
+      "20 A single-pole breaker",
+      "double breaker ON handle",
+      "breaker panel ON and OFF markings"
+    ],
+    "variations": [
+      "Tripped breaker is in slot 3, 5 or 8",
+      "Double breaker is left or right of it",
+      "Panel labels are present or absent",
+      "Handle is red or black"
+    ],
+    "safety_notes": "Find and correct the overload or fault before resetting; never hold a breaker closed. Isolate and lock out the panel before removing covers."
+  },
+  "seed": 52373,
+  "base_seed": 52035,
+  "label": "Identify and reset a tripped breaker (variation 1)",
+  "focus": "Inspect a panel with one breaker in the tripped mid-position, identify it by handle position, move it firmly to OFF, then back to ON, and confirm no other breaker changed. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_reset_tripped_breaker__v01",
+    "style": "storage_room",
+    "seed": 52474,
+    "dimensions_m": {
+      "width": 3.42,
+      "depth": 3.87,
+      "height": 2.69
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.72,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.023,
+      "width_m": 1.48,
+      "height_m": 1.23,
+      "sill_m": 0.84
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0198,
+      -0.0989,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": -0.0198,
+    "y": -0.0989,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        -0.0198,
+        -0.5389,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "target",
+      "local_x": 0.3746,
+      "local_y": -0.0148,
+      "yaw_local_deg": 179.43,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "circuit_breaker_double",
+      "role": "manipulable",
+      "local_x": -0.094,
+      "local_y": 0.107,
+      "yaw_local_deg": 292.54,
+      "dims_m": [
+        0.05,
+        0.046,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": -0.022,
+      "local_y": -0.1505,
+      "yaw_local_deg": 58.78,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "breaker_panel_8way",
+      "role": "fixture",
+      "local_x": -0.4108,
+      "local_y": 0.0661,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "mass_kg_estimate": 1.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0095,
+        -0.093,
+        1.8526
+      ],
+      "target": [
+        -0.0198,
+        -0.0989,
+        0.8
+      ],
+      "fovy_deg": 56.48,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.7855,
+        -1.367,
+        1.3116
+      ],
+      "target": [
+        -0.0198,
+        -0.0989,
+        0.81
+      ],
+      "fovy_deg": 59.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.699,
+        -0.8465,
+        1.166
+      ],
+      "target": [
+        -0.0198,
+        -0.0989,
+        0.83
+      ],
+      "fovy_deg": 45.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0198,
+        -1.0789,
+        1.1863
+      ],
+      "target": [
+        -0.0198,
+        -0.0989,
+        0.82
+      ],
+      "fovy_deg": 60.6,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 4,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.076,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

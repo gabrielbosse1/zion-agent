@@ -1,0 +1,28 @@
+<mujoco model="object_pipe_flange_pair">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_rubber_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_rubber_black" texture="tex_rubber_black" texrepeat="2 2" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.02 0.02 0.022 1" metallic="0.0" roughness="0.9" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+  </asset>
+  <worldbody>
+    <body name="pipe_flange_pair" pos="0 0 0">
+      <inertial pos="0 0 0.04" mass="0.42" diaginertia="0.000448 0.000448 0.000448" />
+      <geom type="cylinder" size="0.04 0.006" quat="0.707107 0 0.707107 0" pos="-0.015 0 0.04" material="mat_metal_steel" name="vis_pipe_flange_pair_flange_a_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.04 0.006" quat="0.707107 0 0.707107 0" pos="0.015 0 0.04" material="mat_metal_steel" name="vis_pipe_flange_pair_flange_b_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.034 0.0015" quat="0.707107 0 0.707107 0" pos="0 0 0.04" material="mat_rubber_black" name="vis_pipe_flange_pair_gasket_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.04 0.03 0.009" pos="0 0 0.009" material="mat_metal_dark" name="vis_pipe_flange_pair_foot_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.04 0.00075" quat="0.707107 0 0.707107 0" pos="-0.015 0 0.04" material="mat_metal_dark" name="vis_pipe_flange_pair_bolt_circle_a_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.017" quat="0.707107 0 0.707107 0" pos="0 -0.028 0.04" material="mat_metal_dark" name="vis_pipe_flange_pair_flange_bolt_0_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.017" quat="0.707107 0 0.707107 0" pos="0 0.028 0.04" material="mat_metal_dark" name="vis_pipe_flange_pair_flange_bolt_1_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.017" quat="0.707107 0 0.707107 0" pos="0 0 0.068" material="mat_metal_dark" name="vis_pipe_flange_pair_flange_bolt_2_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0035 0.017" quat="0.707107 0 0.707107 0" pos="0 0 0.012" material="mat_metal_dark" name="vis_pipe_flange_pair_flange_bolt_3_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.04 0.006" quat="0.707107 0 0.707107 0" pos="-0.015 0 0.04" material="mat_metal_steel" name="col_pipe_flange_pair_0_flange_a" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.14" />
+      <geom type="cylinder" size="0.04 0.006" quat="0.707107 0 0.707107 0" pos="0.015 0 0.04" material="mat_metal_steel" name="col_pipe_flange_pair_1_flange_b" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.14" />
+      <geom type="box" size="0.04 0.03 0.009" pos="0 0 0.009" material="mat_metal_dark" name="col_pipe_flange_pair_2_foot" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.14" />
+    </body>
+  </worldbody>
+</mujoco>

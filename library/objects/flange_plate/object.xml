@@ -1,0 +1,33 @@
+<mujoco model="object_flange_plate">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_metal_aluminium" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_aluminium" texture="tex_metal_aluminium" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.3" rgba="0.74 0.76 0.78 1" metallic="0.8" roughness="0.28" />
+    <texture type="2d" name="tex_rubber_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_rubber_black" texture="tex_rubber_black" texrepeat="2 2" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.02 0.02 0.022 1" metallic="0.0" roughness="0.9" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+  </asset>
+  <worldbody>
+    <body name="flange_plate" pos="0 0 0">
+      <inertial pos="0 0 0.0125" mass="0.35" diaginertia="0.00030989583 0.00030989583 0.00058333333" />
+      <geom type="box" size="0.05 0.05 0.006" pos="0 0 0.006" material="mat_metal_steel" name="vis_flange_plate_plate_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.028 0.007" pos="0 0 0.018" material="mat_metal_aluminium" name="vis_flange_plate_boss_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.047 0.047 0.00075" pos="0 0 0.001" material="mat_rubber_black" name="vis_flange_plate_gasket_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0075 0.0065" pos="-0.036 -0.036 0.007" material="mat_port_dark" name="vis_flange_plate_bolt_hole_0_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0075 0.0065" pos="0.036 -0.036 0.007" material="mat_port_dark" name="vis_flange_plate_bolt_hole_1_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0075 0.0065" pos="-0.036 0.036 0.007" material="mat_port_dark" name="vis_flange_plate_bolt_hole_2_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0075 0.0065" pos="0.036 0.036 0.007" material="mat_port_dark" name="vis_flange_plate_bolt_hole_3_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.012 0.008" pos="0 0 0.018" material="mat_port_dark" name="vis_flange_plate_bore_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0045 0.008" pos="-0.036 -0.036 0.01" material="mat_metal_dark" name="vis_flange_plate_bolt_0_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0045 0.008" pos="0.036 -0.036 0.01" material="mat_metal_dark" name="vis_flange_plate_bolt_1_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0045 0.008" pos="-0.036 0.036 0.01" material="mat_metal_dark" name="vis_flange_plate_bolt_2_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0045 0.008" pos="0.036 0.036 0.01" material="mat_metal_dark" name="vis_flange_plate_bolt_3_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.05 0.05 0.006" pos="0 0 0.006" material="mat_metal_steel" name="col_flange_plate_0_plate" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.175" />
+      <geom type="cylinder" size="0.028 0.007" pos="0 0 0.018" material="mat_metal_aluminium" name="col_flange_plate_1_boss" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.175" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,338 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_verify_emergency_stop_continuity__v01",
+  "task_id": "elec_verify_emergency_stop_continuity",
+  "variation_index": 0,
+  "variation_seed": 53330,
+  "task": {
+    "task_id": "elec_verify_emergency_stop_continuity",
+    "title": "Verify emergency-stop contact continuity through pressed and released states",
+    "domain": "electrical",
+    "objective": "Probe the contact terminals of an emergency-stop button, confirm continuity when released, confirm open when latched, then reset the button and recheck continuity.",
+    "environment_template": "lab_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "opening_closing",
+      "tool_manipulation",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "An emergency-stop station with normally closed contacts rests on a test board in the released state. Its contact terminals are accessible, the meter is on continuity, and a separate reset push button is unused.",
+    "success_criteria": [
+      "Meter reads continuous across the E-stop contacts while the cap is released.",
+      "Meter reads open after the cap is pressed and latched down.",
+      "After twist-reset, the cap stands released and continuity returns; probes are removed without bending contacts."
+    ],
+    "verification": "Record readings released, latched and reset, inspect the cap and contact block for damage and confirm final released state with probes removed.",
+    "perception_prompts": [
+      "red mushroom emergency stop button",
+      "emergency stop contact terminals",
+      "multimeter continuity display",
+      "probe tips on contact screws"
+    ],
+    "variations": [
+      "E-stop is twist-release or pull-release",
+      "Contacts are screw or blade terminals",
+      "Meter beeps or display only",
+      "Button is mounted on a plate or loose station"
+    ],
+    "safety_notes": "De-energize the control circuit before probing. Test the E-stop function only in simulation; never rely on a continuity test alone as proof of safety function."
+  },
+  "seed": 53330,
+  "base_seed": 52849,
+  "label": "Verify emergency-stop contact continuity through pressed and released states (variation 1)",
+  "focus": "Probe the contact terminals of an emergency-stop button, confirm continuity when released, confirm open when latched, then reset the button and recheck continuity. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_verify_emergency_stop_continuity__v01",
+    "style": "small_office",
+    "seed": 53431,
+    "dimensions_m": {
+      "width": 2.78,
+      "depth": 2.74,
+      "height": 2.62
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.54,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": -0.104,
+      "width_m": 1.47,
+      "height_m": 1.15,
+      "sill_m": 0.99
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0813,
+      0.1361,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": 0.0813,
+    "y": 0.1361,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0813,
+        -0.3189,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "emergency_stop_button",
+      "role": "target",
+      "local_x": -0.0253,
+      "local_y": -0.1716,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.08,
+        0.064,
+        0.078
+      ],
+      "mass_kg_estimate": 0.14,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": 0.1541,
+      "local_y": -0.2826,
+      "yaw_local_deg": 81.9,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": 0.2038,
+      "local_y": -0.0518,
+      "yaw_local_deg": 14.43,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "push_button",
+      "role": "manipulable",
+      "local_x": -0.0562,
+      "local_y": -0.2998,
+      "yaw_local_deg": 35.27,
+      "dims_m": [
+        0.045,
+        0.0315,
+        0.038
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.3587,
+      "local_y": 0.0539,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0724,
+        0.1099,
+        1.9728
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.92
+      ],
+      "fovy_deg": 51.45,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.23,
+        -0.3404,
+        1.4361
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.93
+      ],
+      "fovy_deg": 50.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.5229,
+        1.0416,
+        1.2924
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.95
+      ],
+      "fovy_deg": 47.93,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -0.97,
+        -0.95,
+        1.9162
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.75
+      ],
+      "fovy_deg": 70.74,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0813,
+        -0.8589,
+        1.3512
+      ],
+      "target": [
+        0.0813,
+        0.1361,
+        0.94
+      ],
+      "fovy_deg": 54.76,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 5,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0703,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

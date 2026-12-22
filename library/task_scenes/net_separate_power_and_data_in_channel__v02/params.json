@@ -1,0 +1,383 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_separate_power_and_data_in_channel__v02",
+  "task_id": "net_separate_power_and_data_in_channel",
+  "variation_index": 1,
+  "variation_seed": 60840,
+  "task": {
+    "task_id": "net_separate_power_and_data_in_channel",
+    "title": "Separate power and data cables in the same channel",
+    "domain": "networking",
+    "objective": "Re-route an IEC power cable and an Ethernet cable so they run on opposite sides of the cable channel instead of tangled together, and secure both with clips.",
+    "environment_template": "cable_routing",
+    "skills": [
+      "cable_routing",
+      "failure_recovery",
+      "collision_avoidance",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A server, PDU and open cable channel sit on the bench; the IEC cord and Ethernet cable are crossed and twisted together inside the channel with both ends already connected.",
+    "success_criteria": [
+      "The power cable and Ethernet cable run side by side without touching or crossing inside the channel.",
+      "Both cables remain connected at their original endpoints and each is held by a clip.",
+      "The power cable stays on the PDU side and the data cable on the switch/server side."
+    ],
+    "verification": "Overhead inspection confirms physical separation between power and data runs and intact connections at both ends.",
+    "perception_prompts": [
+      "power cable",
+      "ethernet cable",
+      "cable management channel",
+      "PDU outlet"
+    ],
+    "variations": [
+      "Which side of the channel carries power vs data",
+      "Cable colours and initial tangle severity",
+      "Number of extra cables present",
+      "Channel orientation"
+    ],
+    "safety_notes": "Do not pull connected plugs sideways while untangling; keep power leads away from signal connectors."
+  },
+  "seed": 60840,
+  "base_seed": 60249,
+  "label": "Separate power and data cables in the same channel (variation 2)",
+  "focus": "Re-route an IEC power cable and an Ethernet cable so they run on opposite sides of the cable channel instead of tangled together, and secure both with clips. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_separate_power_and_data_in_channel__v02",
+    "style": "storage_room",
+    "seed": 60941,
+    "dimensions_m": {
+      "width": 4.6,
+      "depth": 3.39,
+      "height": 2.81
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.541,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.332,
+      "width_m": 1.18,
+      "height_m": 1.14,
+      "sill_m": 0.99
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1256,
+      -0.0869,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_cable_routing_bench",
+    "x": 0.1256,
+    "y": -0.0869,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.43,
+      "pos": [
+        0.1256,
+        -0.5169,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_cable_iec",
+      "role": "connector_or_cable",
+      "local_x": -0.5776,
+      "local_y": -0.0959,
+      "yaw_local_deg": 234.45,
+      "dims_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.5357,
+      "local_y": 0.0184,
+      "yaw_local_deg": 278.11,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_1u",
+      "role": "component",
+      "local_x": 0.0075,
+      "local_y": -0.0804,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.502,
+        0.3312,
+        0.0485
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "cable_tie_pack",
+      "role": "distractor",
+      "local_x": -0.3509,
+      "local_y": -0.0678,
+      "yaw_local_deg": 214.61,
+      "dims_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "distractor",
+      "local_x": 0.3785,
+      "local_y": -0.0082,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "cable_channel_fixture",
+      "role": "fixture",
+      "local_x": 0.1813,
+      "local_y": 0.1651,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.44,
+        0.1,
+        0.055
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pdu_1u_8outlet",
+      "role": "fixture",
+      "local_x": -0.4033,
+      "local_y": 0.1719,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1263,
+        -0.1214,
+        1.8421
+      ],
+      "target": [
+        0.1256,
+        -0.0869,
+        0.8
+      ],
+      "fovy_deg": 50.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.0044,
+        -1.535,
+        1.3594
+      ],
+      "target": [
+        0.1256,
+        -0.0869,
+        0.81
+      ],
+      "fovy_deg": 55.22,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1998,
+        -0.1729,
+        1.2311
+      ],
+      "target": [
+        0.1256,
+        -0.0869,
+        0.83
+      ],
+      "fovy_deg": 47.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.88,
+        1.275,
+        1.8682
+      ],
+      "target": [
+        0.1256,
+        -0.0869,
+        0.702
+      ],
+      "fovy_deg": 72.04,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1256,
+        -1.0569,
+        1.16
+      ],
+      "target": [
+        0.1256,
+        -0.0869,
+        0.82
+      ],
+      "fovy_deg": 60.43,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 176,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.021,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

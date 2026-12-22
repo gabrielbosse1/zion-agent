@@ -1,0 +1,59 @@
+{
+  "task_id": "net_connect_server2u_sfp_to_switch_via_fiber",
+  "title": "Link a 2U server SFP port to a switch via fiber",
+  "domain": "networking",
+  "objective": "Install one SFP module into the 2U server, then connect an LC fiber patch cable between the server SFP and the switch SFP.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "server_rack_2u",
+    "network_switch_16port",
+    "sfp_switch_module",
+    "fiber_patch_cable_lc"
+  ],
+  "fixtures": [
+    "server_rack_cabinet",
+    "patch_panel_12port"
+  ],
+  "initial_state": "The 2U server has an empty SFP+ cage; the switch has an installed SFP module; a spare SFP module and a coiled LC fiber cable lie on the shelf; the patch panel is above.",
+  "success_criteria": [
+    "The spare SFP module is seated in the 2U server cage and latched.",
+    "The fiber LC connectors are seated in both SFP modules and the run is routed cleanly past the patch panel.",
+    "Both connectors are latched and the fiber maintains its minimum bend radius."
+  ],
+  "variations": [
+    "Server mounted above or below switch",
+    "Fiber routed left or right of panel",
+    "Which SFP cage on server is used",
+    "Presence of black Ethernet distractor"
+  ],
+  "perception_prompts": [
+    "2U server SFP cage",
+    "SFP module",
+    "LC fiber patch cable",
+    "16-port switch"
+  ],
+  "verification": "Confirm the module is flush in the server and trace the fiber between both transceivers end to end.",
+  "skills": [
+    "computer_hardware_manipulation",
+    "connector_insertion",
+    "cable_routing",
+    "multi_step_planning"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Support the module and fiber; avoid pinching fiber against the cabinet upright.",
+  "tags": [
+    "fiber",
+    "sfp",
+    "server",
+    "switch"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58473,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,61 @@
+{
+  "task_id": "pc_inspect_case_interior_for_missing_parts",
+  "title": "Inspect an open case for missing screws, standoffs and disconnected cables",
+  "domain": "computer_hardware",
+  "objective": "Survey the interior of an open, unpowered PC case and report any missing motherboard screws, empty standoff holes, disconnected power/data connectors, or loose hardware.",
+  "environment_template": "computer_case_bench",
+  "required_assets": [
+    "computer_case_open",
+    "motherboard_atx",
+    "gpu_card",
+    "sata_cable_data",
+    "psu_atx"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "An open case contains a partially assembled motherboard, GPU and PSU with one SATA cable hanging loose and a missing board screw near a corner.",
+  "success_criteria": [
+    "All missing or loose fasteners are identified with locations",
+    "Unconnected cable endpoints and their intended destinations are reported",
+    "No loose hardware is left inside the case after inspection",
+    "Report distinguishes normal empty holes from required open mounting points"
+  ],
+  "variations": [
+    "Missing screw at top or bottom board corner",
+    "Loose SATA or power cable",
+    "Standoff missing under board or extra standoff present",
+    "Interior lighting and cable occlusion vary"
+  ],
+  "perception_prompts": [
+    "motherboard mounting screw holes",
+    "loose SATA cable connector",
+    "case standoffs",
+    "GPU power header"
+  ],
+  "verification": "Cross-check inspection from multiple camera viewpoints and against the motherboard/component layout; re-observe suspect regions closely.",
+  "skills": [
+    "inspection_diagnosis",
+    "object_identification",
+    "occlusion_handling",
+    "reobservation_verification",
+    "localization"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 8,
+  "safety_notes": "Power must be off and unplugged; do not poke inside the case with fingers near sharp edges or fans.",
+  "tags": [
+    "inspection",
+    "case",
+    "diagnosis",
+    "cables"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 61285,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

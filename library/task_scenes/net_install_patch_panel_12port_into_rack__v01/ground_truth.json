@@ -1,0 +1,357 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "net_install_patch_panel_12port_into_rack__v01",
+  "task_id": "net_install_patch_panel_12port_into_rack",
+  "variation_index": 0,
+  "seed": 59585,
+  "room_id": "room_net_install_patch_panel_12port_into_rack__v01",
+  "objective": "Position the 12-port patch panel at the top U of the rack cabinet, align the mounting ears, and fasten it with four M4 screws using the precision screwdriver.",
+  "success_criteria": [
+    "The patch panel sits level in the top bay with all 12 ports facing forward.",
+    "All four corner screws are inserted and tightened at the ears.",
+    "The panel does not protrude unevenly and adjacent bays remain clear."
+  ],
+  "verification": "Front view confirms four screws present and panel level; close-up confirms each screw head is seated.",
+  "skills": [
+    "mechanical_assembly",
+    "tool_manipulation",
+    "precision_positioning",
+    "multi_step_planning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_server_build_bench",
+    "pose": {
+      "x": -0.1137,
+      "y": 0.0443,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.8,
+      "width": 0.85,
+      "height": 0.78
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1137,
+        "y": -0.4607,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.505
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "screw_m4",
+      "label": "M4 machine screw",
+      "role": "component",
+      "pose": {
+        "x": -0.2725,
+        "y": -0.0071,
+        "z": 0.78,
+        "yaw_deg": 213.81
+      },
+      "table_local": {
+        "x": -0.1588,
+        "y": -0.0514,
+        "yaw_deg": 213.81
+      },
+      "dimensions_m": [
+        0.0144,
+        0.0144,
+        0.0201
+      ],
+      "mass_kg_estimate": 0.006,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "screw",
+        "fastener",
+        "small",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "precision_screwdriver",
+      "label": "Precision electronics screwdriver",
+      "role": "tool",
+      "pose": {
+        "x": 0.0323,
+        "y": -0.2688,
+        "z": 0.78,
+        "yaw_deg": 282.02
+      },
+      "table_local": {
+        "x": 0.146,
+        "y": -0.3131,
+        "yaw_deg": 282.02
+      },
+      "dimensions_m": [
+        0.1565,
+        0.016,
+        0.016
+      ],
+      "mass_kg_estimate": 0.035,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "tools",
+      "domain": "tools",
+      "tags": [
+        "screwdriver",
+        "precision",
+        "tool",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "patch_panel_12port",
+      "label": "12-port patch panel",
+      "role": "fixture",
+      "pose": {
+        "x": 0.1974,
+        "y": 0.0985,
+        "z": 0.78,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.3111,
+        "y": 0.0542,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "tags": [
+        "patch_panel",
+        "ports",
+        "rack",
+        "rj45",
+        "electronics"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "fixture_02",
+      "asset_id": "server_rack_cabinet",
+      "label": "Open server rack cabinet",
+      "role": "fixture",
+      "pose": {
+        "x": -0.6146,
+        "y": 0.1628,
+        "z": 0.78,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.5009,
+        "y": 0.1185,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "tags": [
+        "rack",
+        "cabinet",
+        "furniture",
+        "fixture"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.079,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.114,
+        0.0729,
+        1.8702
+      ],
+      "target": [
+        -0.1137,
+        0.0443,
+        0.8
+      ],
+      "fovy_deg": 52.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2279,
+        -1.4968,
+        1.3765
+      ],
+      "target": [
+        -0.1137,
+        0.0443,
+        0.81
+      ],
+      "fovy_deg": 53.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9158,
+        -0.6563,
+        1.1588
+      ],
+      "target": [
+        -0.1137,
+        0.0443,
+        0.83
+      ],
+      "fovy_deg": 49.54,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.515,
+        -1.615,
+        1.8933
+      ],
+      "target": [
+        -0.1137,
+        0.0443,
+        0.702
+      ],
+      "fovy_deg": 69.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1137,
+        -1.0007,
+        1.1234
+      ],
+      "target": [
+        -0.1137,
+        0.0443,
+        0.82
+      ],
+      "fovy_deg": 59.5,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

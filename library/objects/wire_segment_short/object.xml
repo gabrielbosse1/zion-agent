@@ -1,0 +1,22 @@
+<mujoco model="object_wire_segment_short">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_plastic_red" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_red" texture="tex_plastic_red" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.07 0.07 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_metal_copper" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_copper" texture="tex_metal_copper" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.2" rgba="0.72 0.42 0.2 1" metallic="0.8" roughness="0.35" />
+    <texture type="2d" name="tex_plastic_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_white" texture="tex_plastic_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.88 0.88 0.86 1" metallic="0.0" roughness="0.45" />
+  </asset>
+  <worldbody>
+    <body name="wire_segment_short" pos="0 0 0">
+      <inertial pos="0 0 0.002" mass="0.005" diaginertia="1.3333333e-08 7.7133333e-06 7.7133333e-06" />
+      <geom type="capsule" size="0.002 0.05" quat="0.707107 0 0.707107 0" pos="0 0 0.002" material="mat_plastic_red" name="vis_wire_segment_short_insulation_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006 0.001 0.001" pos="-0.062 0 0.002" material="mat_metal_copper" name="vis_wire_segment_short_end_a_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.006 0.001 0.001" pos="0.062 0 0.002" material="mat_metal_copper" name="vis_wire_segment_short_end_b_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.01 0.0021 0.0021" pos="-0.045 0 0.002" material="mat_plastic_white" name="vis_wire_segment_short_stripe_a_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.01 0.0021 0.0021" pos="0.045 0 0.002" material="mat_plastic_white" name="vis_wire_segment_short_stripe_b_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.002 0.05" quat="0.707107 0 0.707107 0" pos="0 0 0.002" material="mat_plastic_red" name="col_wire_segment_short_0_insulation" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.005" />
+    </body>
+  </worldbody>
+</mujoco>

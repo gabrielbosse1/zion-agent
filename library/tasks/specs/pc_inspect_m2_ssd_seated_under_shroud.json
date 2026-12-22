@@ -1,0 +1,60 @@
+{
+  "task_id": "pc_inspect_m2_ssd_seated_under_shroud",
+  "title": "Inspect an M.2 SSD seated beneath a partially covering shroud",
+  "domain": "computer_hardware",
+  "objective": "Look beneath a motherboard M.2 heat spreader or shroud to determine whether the M.2 SSD is fully inserted and its tail screw is installed, without disturbing surrounding components.",
+  "environment_template": "narrow_passage",
+  "required_assets": [
+    "motherboard_atx",
+    "m2_ssd_stick",
+    "m2_standoff_screw",
+    "gpu_card",
+    "computer_case_open"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A motherboard in an open case has a GPU and shroud partially covering the M.2 slot area; the SSD tail region is visible only through a narrow gap.",
+  "success_criteria": [
+    "Inspection correctly determines M.2 socket insertion status despite occlusion",
+    "Presence or absence of the M.2 tail screw is reported",
+    "GPU and shroud are not removed or disturbed for inspection",
+    "Any bend in the SSD or misaligned standoff is noted"
+  ],
+  "variations": [
+    "SSD fully seated with screw, tilted without screw, or missing screw",
+    "Gap visible from above or low side",
+    "GPU bracket blocks left or right side",
+    "Shroud edge casts shadow over slot"
+  ],
+  "perception_prompts": [
+    "M.2 SSD stick",
+    "M.2 standoff screw",
+    "GPU underside",
+    "M.2 slot under shroud"
+  ],
+  "verification": "Use multiple oblique viewpoints to see under the shroud and record what is visible versus occluded; flag unverifiable details honestly.",
+  "skills": [
+    "inspection_diagnosis",
+    "occlusion_handling",
+    "narrow_space_manipulation",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 7,
+  "safety_notes": "Inspection only; do not pull on the GPU or shroud and keep fingers clear of fan blades and sharp edges.",
+  "tags": [
+    "m2",
+    "inspection",
+    "occlusion",
+    "narrow-space"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "computer_hardware.json",
+  "base_seed": 61359,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

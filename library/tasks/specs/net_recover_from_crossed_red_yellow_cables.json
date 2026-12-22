@@ -1,0 +1,57 @@
+{
+  "task_id": "net_recover_from_crossed_red_yellow_cables",
+  "title": "Untangle and correct crossed red and yellow cables",
+  "domain": "networking",
+  "objective": "Two Ethernet cables are crossed between the switch and patch panel: separate them and reconnect red switch port 1 to panel port 1 and yellow switch port 2 to panel port 2.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "The red cable runs from switch port 1 to panel port 2 and the yellow cable from switch port 2 to panel port 1, with the two cables twisted around each other mid-span.",
+  "success_criteria": [
+    "Both cables are untangled and unplugged as needed so red links switch port 1 to panel port 1 and yellow links switch port 2 to panel port 2.",
+    "All four plugs are fully seated and latched.",
+    "The cables no longer cross each other between the devices."
+  ],
+  "variations": [
+    "Which end is corrected first",
+    "Cables twisted once or twice mid-span",
+    "Switch and panel positions left-right",
+    "Presence of an untouched third link"
+  ],
+  "perception_prompts": [
+    "red ethernet cable",
+    "yellow ethernet cable",
+    "switch port 1",
+    "patch panel port 1"
+  ],
+  "verification": "Trace red and yellow runs end to end after correction and confirm both cable paths are untwisted and all plugs seated.",
+  "skills": [
+    "failure_recovery",
+    "cable_routing",
+    "connector_insertion",
+    "deformable_manipulation"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 11,
+  "safety_notes": "Unplug before untangling to avoid pulling connectors sideways or stressing ports.",
+  "tags": [
+    "recovery",
+    "crossed-cables",
+    "untangle",
+    "patch-panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59768,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,299 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_verify_single_breaker_seated_flush__v01",
+  "task_id": "elec_verify_single_breaker_seated_flush",
+  "variation_index": 0,
+  "variation_seed": 53430,
+  "task": {
+    "task_id": "elec_verify_single_breaker_seated_flush",
+    "title": "Diagnose a breaker that protrudes from the panel",
+    "domain": "electrical",
+    "objective": "Inspect a single-pole breaker whose bottom edge protrudes about 3 mm, determine that it is not fully clipped, reseat it without removing it, and confirm a flush fit.",
+    "environment_template": "breaker_panel_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "reobservation_verification",
+      "precision_positioning",
+      "opening_closing"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A 20 A single breaker in slot 3 has its handle OFF but its lower body sits 3 mm proud of the panel rail. A double breaker beside it is flush, and the panel is de-energized.",
+    "success_criteria": [
+      "The breaker lower edge is flush with the panel rail after reseating.",
+      "The breaker clip is engaged and the handle still moves OFF to ON smoothly.",
+      "The adjacent double breaker and panel rail are not damaged or loosened."
+    ],
+    "verification": "Take side-view before and after observations, check the clip is latched and the gap is closed, then cycle the handle and confirm the neighboring breaker is unchanged.",
+    "perception_prompts": [
+      "protruding circuit breaker lower edge",
+      "breaker clip below handle",
+      "adjacent flush double breaker",
+      "panel rail gap"
+    ],
+    "variations": [
+      "Protrusion is at top or bottom of breaker",
+      "Breaker is in slot 2, 3 or 5",
+      "Adjacent device is single or double",
+      "Clip is blocked by a wire or simply unclicked"
+    ],
+    "safety_notes": "Isolate the panel before pressing on a breaker. Never hammer a breaker into a rail; remove and investigate if the clip will not engage by hand."
+  },
+  "seed": 53430,
+  "base_seed": 52923,
+  "label": "Diagnose a breaker that protrudes from the panel (variation 1)",
+  "focus": "Inspect a single-pole breaker whose bottom edge protrudes about 3 mm, determine that it is not fully clipped, reseat it without removing it, and confirm a flush fit. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_verify_single_breaker_seated_flush__v01",
+    "style": "lab_room",
+    "seed": 53531,
+    "dimensions_m": {
+      "width": 4.89,
+      "depth": 4.4,
+      "height": 3.16
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.312,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.005,
+      "width_m": 1.38,
+      "height_m": 1.02,
+      "sill_m": 0.91
+    },
+    "lighting": "overcast",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1046,
+      0.1474,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.1046,
+    "y": 0.1474,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.1046,
+        -0.3326,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "target",
+      "local_x": 0.3437,
+      "local_y": -0.2593,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "circuit_breaker_double",
+      "role": "manipulable",
+      "local_x": 0.3126,
+      "local_y": -0.1685,
+      "yaw_local_deg": 37.76,
+      "dims_m": [
+        0.05,
+        0.046,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": 0.0472,
+      "local_y": 0.0446,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "breaker_panel_8way",
+      "role": "fixture",
+      "local_x": -0.2899,
+      "local_y": 0.0407,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "mass_kg_estimate": 1.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.077,
+        0.1106,
+        1.9399
+      ],
+      "target": [
+        0.1046,
+        0.1474,
+        0.77
+      ],
+      "fovy_deg": 56.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.635,
+        -1.0933,
+        1.4196
+      ],
+      "target": [
+        0.1046,
+        0.1474,
+        0.78
+      ],
+      "fovy_deg": 54.88,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9966,
+        0.459,
+        1.1559
+      ],
+      "target": [
+        0.1046,
+        0.1474,
+        0.8
+      ],
+      "fovy_deg": 46.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1046,
+        -0.8726,
+        1.1367
+      ],
+      "target": [
+        0.1046,
+        0.1474,
+        0.79
+      ],
+      "fovy_deg": 56.17,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 6,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0398,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

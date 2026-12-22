@@ -1,0 +1,327 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "dual_bimanual_handoff_phone_reorient__v02",
+  "task_id": "dual_bimanual_handoff_phone_reorient",
+  "variation_index": 1,
+  "seed": 50787,
+  "room_id": "room_dual_bimanual_handoff_phone_reorient__v02",
+  "objective": "Left robot picks the flat phone from the mat edge, hands it to the right robot, which rolls/reorients it and places it screen-up at target.",
+  "success_criteria": [
+    "Phone transferred between arms without drop.",
+    "Phone placed at target orientation without screen damage."
+  ],
+  "verification": "Fresh observation + telemetry verify final pose and no fragile limit exceeded.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "multi_step_planning",
+    "collision_avoidance",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_lab_biology_bench",
+    "pose": {
+      "x": 0.0375,
+      "y": -0.1221,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.2025,
+        "y": -0.5771,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": -0.24,
+        "y": -0.455
+      }
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.2775,
+        "y": -0.5771,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.24,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": {
+    "left": "grasp and hand off the flat phone",
+    "right": "receive, reorient, and place phone"
+  },
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "smartphone_flat",
+      "label": "Smartphone (flat, screen up)",
+      "role": "component",
+      "pose": {
+        "x": -0.0025,
+        "y": -0.4021,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.04,
+        "y": -0.28,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.15,
+        0.0752,
+        0.0113
+      ],
+      "mass_kg_estimate": 0.185,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "electronics",
+      "tags": [
+        "phone",
+        "smartphone",
+        "flat",
+        "thin",
+        "glass",
+        "electronics",
+        "fragile"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": 0.2775,
+        "y": -0.1421,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.24,
+        "y": -0.02,
+        "yaw_deg": -90.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "left",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.015,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 1,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0505,
+        -0.1366,
+        1.9576
+      ],
+      "target": [
+        0.0375,
+        -0.1221,
+        0.92
+      ],
+      "fovy_deg": 50.83,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.2064,
+        1.3826,
+        1.493
+      ],
+      "target": [
+        0.0375,
+        -0.1221,
+        0.93
+      ],
+      "fovy_deg": 54.72,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.976,
+        0.2751,
+        1.302
+      ],
+      "target": [
+        0.0375,
+        -0.1221,
+        0.95
+      ],
+      "fovy_deg": 45.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.68,
+        -1.22,
+        1.982
+      ],
+      "target": [
+        0.0375,
+        -0.1221,
+        0.75
+      ],
+      "fovy_deg": 72.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0375,
+        -1.1171,
+        1.3172
+      ],
+      "target": [
+        0.0375,
+        -0.1221,
+        0.94
+      ],
+      "fovy_deg": 57.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.1929,
+        -0.5171,
+        1.34
+      ],
+      "target": [
+        -0.0945,
+        -0.1421,
+        0.93
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.2679,
+        -0.5171,
+        1.34
+      ],
+      "target": [
+        0.1695,
+        -0.1421,
+        0.93
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "challenges": [
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

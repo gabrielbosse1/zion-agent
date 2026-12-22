@@ -1,0 +1,3316 @@
+{
+  "domain": "household_deformable",
+  "tasks": [
+    {
+      "task_id": "hh_001_scoop_blocks_to_bin",
+      "title": "Scoop blocks from bowl into storage bin",
+      "domain": "household",
+      "objective": "Use the plastic scoop to transfer the loose blocks from the ceramic bowl into the small storage bin without dropping any on the table.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "bowl_ceramic",
+        "scoop_plastic",
+        "block_cube_red",
+        "block_cube_blue",
+        "storage_bin_small"
+      ],
+      "fixtures": [
+        "tray_organizer"
+      ],
+      "initial_state": "The ceramic bowl sits left of center containing two painted cubes; the small storage bin is to the right and the scoop lies on the tray in front.",
+      "success_criteria": [
+        "Both cubes finish inside the storage bin and not on the table",
+        "The scoop is returned to the tray",
+        "No cube remains in the bowl"
+      ],
+      "variations": [
+        "Scoop held level versus tilted",
+        "Bin placed left or right of bowl",
+        "Blocks arranged separately versus touching in bowl"
+      ],
+      "perception_prompts": [
+        "Where is the scoop?",
+        "How many cubes are inside the ceramic bowl?",
+        "Point to the small storage bin opening."
+      ],
+      "verification": "Re-observe the bowl interior and the bin interior with RGB-D; confirm both cubes are inside the bin and the scoop is resting on the tray.",
+      "skills": [
+        "pouring_scooping",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Keep the scoop low and clear of the bowl rim; do not swing the arm above table height limits.",
+      "tags": [
+        "scoop",
+        "transfer",
+        "blocks",
+        "bowl"
+      ]
+    },
+    {
+      "task_id": "hh_002_pour_pitcher_to_glasses",
+      "title": "Pour from measuring pitcher into two vessels",
+      "domain": "household",
+      "objective": "Lift the measuring cup pitcher by its handle and pour its contents into the glass tumbler, then top up the ceramic mug.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "measuring_cup_pitcher",
+        "glass_tumbler",
+        "mug_handle_white",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A filled measuring pitcher stands on the counter with a glass tumbler and a white mug spaced in front of it on the tray.",
+      "success_criteria": [
+        "Pitcher is held and tipped toward the glass tumbler first",
+        "Both vessels end upright with their openings facing up",
+        "Pitcher is set down upright on the tray after pouring"
+      ],
+      "variations": [
+        "Target vessel order reversed",
+        "Vessels placed at different distances from the pitcher",
+        "Pitcher handle rotated left or right"
+      ],
+      "perception_prompts": [
+        "Which vessel is closest to the pitcher?",
+        "Locate the pitcher spout and handle.",
+        "Is the glass tumbler upright?"
+      ],
+      "verification": "Check via RGB-D that both vessels are upright and the pitcher is resting on the tray with its spout level.",
+      "skills": [
+        "pouring_scooping",
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Move slowly while tipped to avoid splashing; keep the pitcher clear of the counter edge.",
+      "tags": [
+        "pour",
+        "pitcher",
+        "kitchen",
+        "transfer"
+      ]
+    },
+    {
+      "task_id": "hh_003_bottle_pour_into_mug",
+      "title": "Pour water bottle into ceramic mug",
+      "domain": "household",
+      "objective": "Open or uncap the water bottle, pour into the ceramic mug until near the rim, and return the bottle upright to its marked spot.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "bottle_water",
+        "ceramic_mug",
+        "glass_tumbler",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A closed water bottle stands beside a ceramic mug and an empty glass on the tray.",
+      "success_criteria": [
+        "Bottle cap is removed and set beside the bottle",
+        "Mug is filled and upright without overflow",
+        "Bottle is returned upright with cap resting on top or beside it"
+      ],
+      "variations": [
+        "Mug rotated so handle faces left or right",
+        "Bottle placed closer or farther from mug",
+        "Pour target changed to glass_tumbler"
+      ],
+      "perception_prompts": [
+        "Find the water bottle cap.",
+        "Which object is the ceramic mug?",
+        "Where is the tray edge?"
+      ],
+      "verification": "Re-observe the mug fill level if visible and verify bottle and cap are upright and not tipped over.",
+      "skills": [
+        "pouring_scooping",
+        "opening_closing",
+        "grasping",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Avoid dropping the small cap; keep the bottle neck above the mug rim before tilting.",
+      "tags": [
+        "bottle",
+        "pour",
+        "mug",
+        "cap"
+      ]
+    },
+    {
+      "task_id": "hh_004_kettle_pour_cup",
+      "title": "Pour from compact kettle into mug",
+      "domain": "household",
+      "objective": "Grasp the kettle handle, lift the kettle, and pour steadily into the white mug without spilling on the counter.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "kettle_small",
+        "mug_handle_white",
+        "measuring_cup_pitcher",
+        "soup_spoon",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A compact kettle sits to the left of a white mug; the pitcher and spoon rest on the tray to the right.",
+      "success_criteria": [
+        "Kettle is lifted by its handle and tilted toward the mug",
+        "Mug ends upright and directly under the spout path",
+        "Kettle is set back down upright without contact with the mug"
+      ],
+      "variations": [
+        "Mug placed left or right of kettle",
+        "Kettle handle angled toward or away from robot",
+        "Tray obstacle placed between kettle and mug"
+      ],
+      "perception_prompts": [
+        "Locate the kettle handle.",
+        "Where is the mug opening?",
+        "Is there any obstacle between the kettle and mug?"
+      ],
+      "verification": "Verify after pouring that the kettle and mug are both upright and no object was knocked over.",
+      "skills": [
+        "pouring_scooping",
+        "grasping",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Kettle is heavy when full; lift close to the body and keep the spout directed away from the robot.",
+      "tags": [
+        "kettle",
+        "pour",
+        "mug",
+        "kitchen"
+      ]
+    },
+    {
+      "task_id": "hh_006_nest_bowls_on_plates",
+      "title": "Nest bowls onto stacked plates",
+      "domain": "household",
+      "objective": "Place the dinner plate flat in the center of the tray, then nest the ceramic bowl concentrically on top of it.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "plate_dinner",
+        "bowl_ceramic",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "cabinet_hinged_door_fixture"
+      ],
+      "initial_state": "A dinner plate and ceramic bowl lie separately on the table in front of the cabinet; the tray is centered.",
+      "success_criteria": [
+        "Plate lies flat inside the tray boundary",
+        "Bowl rests upright nested inside the plate rim",
+        "No tilt or overhang of the bowl beyond the plate"
+      ],
+      "variations": [
+        "Bowl and plate swapped in starting positions",
+        "Tray offset left or right",
+        "Cabinet door open versus closed beside the stack"
+      ],
+      "perception_prompts": [
+        "Where is the dinner plate?",
+        "Find the ceramic bowl.",
+        "Is the tray clear of obstacles?"
+      ],
+      "verification": "Re-observe the stack from an elevated view to confirm the bowl sits within the plate rim and is upright.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Ceramic items are fragile; place gently from low height and avoid dropping.",
+      "tags": [
+        "stack",
+        "nest",
+        "plate",
+        "bowl"
+      ]
+    },
+    {
+      "task_id": "hh_008_plate_stack_cabinet",
+      "title": "Stack plates and store in cabinet",
+      "domain": "household",
+      "objective": "Place the two plates into a neat stack and move the stack into the open cabinet shelf without toppling.",
+      "environment_template": "drawer_cabinet",
+      "required_assets": [
+        "plate_dinner",
+        "bowl_ceramic",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "cabinet_hinged_door_fixture"
+      ],
+      "initial_state": "Two plates lie offset on the table; the cabinet door is open, and the tray sits in front.",
+      "success_criteria": [
+        "Both plates are stacked flat and aligned",
+        "Stack is placed inside the cabinet without leaning on the door",
+        "Cabinet door remains open and obstacle-free"
+      ],
+      "variations": [
+        "Cabinet door opened to different angles",
+        "Plates starting separated or overlapping",
+        "Bowl placed nearby as distractor"
+      ],
+      "perception_prompts": [
+        "Is the cabinet door open?",
+        "Where are the two plates?",
+        "Locate the cabinet shelf surface."
+      ],
+      "verification": "Re-observe the cabinet interior to confirm the plate stack is upright and stable; slight shift check via second frame.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Mind the cabinet door edges and shelf clearance; do not force a plate past the opening.",
+      "tags": [
+        "plates",
+        "stack",
+        "cabinet",
+        "storage"
+      ]
+    },
+    {
+      "task_id": "hh_009_block_tower_stack",
+      "title": "Build stable stacked block tower",
+      "domain": "sorting",
+      "objective": "Stack four colored cubes into a single vertical tower ordered blue, red, green, yellow from bottom to top.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "block_cube_blue",
+        "block_cube_red",
+        "block_cube_green",
+        "block_cube_yellow",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Four cubes lie scattered in front of the tray with colors visible from above.",
+      "success_criteria": [
+        "All four cubes form one vertical tower",
+        "Color order matches blue-red-green-yellow bottom to top",
+        "Tower remains standing for a two-second settle interval"
+      ],
+      "variations": [
+        "Order reversed or randomized",
+        "Cubes offset laterally between placements",
+        "Tray used as tower base versus table"
+      ],
+      "perception_prompts": [
+        "Identify the color of each cube.",
+        "Where is the yellow cube?",
+        "Which cube is at the base of the planned tower?"
+      ],
+      "verification": "Inspect tower alignment and color sequence with RGB plus depth; verify stability by observing no motion after release.",
+      "skills": [
+        "object_identification",
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Place each cube slowly with centered release to avoid knocking the tower.",
+      "tags": [
+        "blocks",
+        "stack",
+        "tower",
+        "color_order"
+      ]
+    },
+    {
+      "task_id": "hh_012_nested_bowl_plate_tower",
+      "title": "Nest bowl on plate then place in bin",
+      "domain": "household",
+      "objective": "Assemble a nested set by placing the bowl on the plate, then lift both together into the large storage bin.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "plate_dinner",
+        "bowl_ceramic",
+        "storage_bin_small",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "The plate and bowl lie apart; the storage bin is empty and to the right, and the tray is behind.",
+      "success_criteria": [
+        "Bowl is nested on the plate at lift time",
+        "Both items end inside the storage bin",
+        "Bowl remains upright and plate remains under it"
+      ],
+      "variations": [
+        "Plate and bowl positions swapped",
+        "Bin on left or right",
+        "Tray acting as obstacle between assembly and bin"
+      ],
+      "perception_prompts": [
+        "Which item is the bowl?",
+        "Where is the storage bin?",
+        "Is the plate flat on the table?"
+      ],
+      "verification": "Verify the bin contains both plate and bowl, with the bowl upright and plate beneath it.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Support the plate from below when lifting; avoid pinching fingers or tilting the bowl.",
+      "tags": [
+        "nest",
+        "plate",
+        "bowl",
+        "bin"
+      ]
+    },
+    {
+      "task_id": "hh_007_cutlery_tray_sort",
+      "title": "Sort cutlery into tray compartments",
+      "domain": "sorting",
+      "objective": "Separate the spoon, fork, and dinner plate items and place the cutlery into designated tray compartments by type.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "soup_spoon",
+        "fork_dinner",
+        "tray_organizer",
+        "bowl_ceramic"
+      ],
+      "fixtures": [
+        "narrow_passage_partition"
+      ],
+      "initial_state": "A spoon, fork, and spoon lie mixed on the table beside a divided tray; a bowl sits near the partition.",
+      "success_criteria": [
+        "Spoons are placed in the same tray compartment",
+        "Fork is placed in a separate compartment from spoons",
+        "All utensils lie fully inside tray dividers"
+      ],
+      "variations": [
+        "Tray rotated 90 degrees",
+        "Number of spoons varies from one to three",
+        "Partition placed between start area and tray"
+      ],
+      "perception_prompts": [
+        "Where are the spoons and fork?",
+        "Which tray compartment is empty?",
+        "Locate all cutlery handles."
+      ],
+      "verification": "Re-observe tray compartments and count utensils per compartment; verify none straddle a divider.",
+      "skills": [
+        "sorting_organizing",
+        "object_identification",
+        "grasping",
+        "precision_positioning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Thin utensil edges can catch on tray dividers; lift vertically before moving.",
+      "tags": [
+        "cutlery",
+        "sort",
+        "tray",
+        "kitchen"
+      ]
+    },
+    {
+      "task_id": "hh_010_ball_bowl_arrangement",
+      "title": "Arrange colored balls into bowl and bin",
+      "domain": "sorting",
+      "objective": "Place the blue and green balls into the ceramic bowl and the red and yellow balls into the storage bin.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "ball_plastic_blue",
+        "ball_plastic_green",
+        "ball_plastic_red",
+        "ball_plastic_yellow",
+        "bowl_ceramic",
+        "storage_bin_red",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Four balls are scattered on the table between a bowl, a red bin, and the tray.",
+      "success_criteria": [
+        "Blue and green balls are within the bowl footprint",
+        "Red and yellow balls are inside the red bin",
+        "No ball remains on the table surface"
+      ],
+      "variations": [
+        "Target bowls/bins swapped left-right",
+        "Balls including white extra as distractor",
+        "Tray used to separate starting zones"
+      ],
+      "perception_prompts": [
+        "Where are the blue and green balls?",
+        "Which container is the red bin?",
+        "Count the balls still on the table."
+      ],
+      "verification": "Check each container interior with depth and RGB to confirm the color assignment and absence of stray balls.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Balls roll easily; place them inside containers before releasing and avoid letting them roll off the edge.",
+      "tags": [
+        "balls",
+        "color_sort",
+        "bowl",
+        "bin"
+      ]
+    },
+    {
+      "task_id": "hh_011_shape_type_sort",
+      "title": "Sort cubes and balls by shape",
+      "domain": "sorting",
+      "objective": "Put all cubes into the small storage bin and all balls into the tray organizer's wide compartment.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "block_cube_white",
+        "block_cube_blue",
+        "ball_plastic_white",
+        "ball_plastic_yellow",
+        "block_cube_yellow",
+        "storage_bin_small",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Mixed cubes and balls sit in a loose pile; empty storage bin and tray are on opposite sides.",
+      "success_criteria": [
+        "All cubes are inside the storage bin",
+        "All balls are inside the tray organizer",
+        "No shape remains mixed on the starting surface"
+      ],
+      "variations": [
+        "Cube-to-ball ratio varied",
+        "Tray or bin placed at different sides",
+        "One shape starts on edge of table near robot"
+      ],
+      "perception_prompts": [
+        "Classify each object as cube or ball.",
+        "Locate the storage bin.",
+        "Where is the tray organizer?"
+      ],
+      "verification": "Re-observe both containers to count cubes and balls; ensure no ball rests on a bin rim.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Rolling balls should be approached from above and placed gently inside the tray.",
+      "tags": [
+        "shape_sort",
+        "cubes",
+        "balls",
+        "containers"
+      ]
+    },
+    {
+      "task_id": "hh_015_block_color_bins",
+      "title": "Sort colored cubes into two bins by color group",
+      "domain": "sorting",
+      "objective": "Place red and blue cubes into the red bin and yellow and green cubes into the small bin.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "block_cube_red",
+        "block_cube_blue",
+        "block_cube_yellow",
+        "block_cube_green",
+        "storage_bin_red",
+        "storage_bin_small"
+      ],
+      "fixtures": [
+        "tray_organizer"
+      ],
+      "initial_state": "Four cubes lie spread on the table between the red bin and the small bin.",
+      "success_criteria": [
+        "Red and blue cubes are inside the red bin",
+        "Yellow and green cubes are inside the small bin",
+        "No cube remains outside a bin"
+      ],
+      "variations": [
+        "Bin locations mirrored",
+        "Additional white cube treated as neutral or assigned",
+        "Cubes shuffled into tray before start"
+      ],
+      "perception_prompts": [
+        "Which cubes are red or blue?",
+        "Locate both storage bins.",
+        "Are any cubes hidden behind the tray?"
+      ],
+      "verification": "Re-observe each bin interior and count correct colors; flag any misplaced cube.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Keep cube grasps centered; avoid pushing cubes against bin walls.",
+      "tags": [
+        "cubes",
+        "color",
+        "bins",
+        "sort"
+      ]
+    },
+    {
+      "task_id": "hh_016_snack_packaging_sort",
+      "title": "Sort wrapped bars and pouches into bins",
+      "domain": "sorting",
+      "objective": "Separate rigid wrapped snack bars from flexible snack pouches, placing bars in the red bin and pouches in the small bin.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "snack_bar_wrapped",
+        "snack_pouch",
+        "storage_bin_red",
+        "storage_bin_small"
+      ],
+      "fixtures": [
+        "tray_organizer"
+      ],
+      "initial_state": "Two wrapped bars and two flexible pouches lie mixed on the tray; both bins are empty beside it.",
+      "success_criteria": [
+        "Both wrapped bars are inside the red bin",
+        "Both pouches are inside the small bin",
+        "Bins remain upright and no item on the counter"
+      ],
+      "variations": [
+        "Counts of bars and pouches varied",
+        "Bins swapped left and right",
+        "One pouch leaning against tray divider"
+      ],
+      "perception_prompts": [
+        "Which items are flexible pouches?",
+        "Where are the wrapped bars?",
+        "Locate the two storage bins."
+      ],
+      "verification": "Check bin interiors via RGB-D and verify by re-observation that no pouch is dangling over a rim.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "deformable_manipulation",
+        "grasping"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Handle flexible pouches without squeezing; avoid dropping them across the bin rim.",
+      "tags": [
+        "snacks",
+        "sort",
+        "pouch",
+        "bin"
+      ]
+    },
+    {
+      "task_id": "hh_017_tool_vs_utensil_sort",
+      "title": "Separate kitchen utensils and workshop tools",
+      "domain": "sorting",
+      "objective": "Put soup spoon, fork, and scoop in the tray organizer, and place the screwdriver and wrench in the red bin.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "soup_spoon",
+        "fork_dinner",
+        "scoop_plastic",
+        "screwdriver_phillips",
+        "wrench_adjustable",
+        "tray_organizer",
+        "storage_bin_red"
+      ],
+      "fixtures": [],
+      "initial_state": "Five elongated items lie mixed on the sorting table; tray and red bin are empty at opposite ends.",
+      "success_criteria": [
+        "All utensils end in the tray organizer",
+        "Both tools end in the red bin",
+        "Elongated items lie flat and inside container footprints"
+      ],
+      "variations": [
+        "Starting pile rotated",
+        "One tool placed partly under tray",
+        "Tray and bin swapped sides"
+      ],
+      "perception_prompts": [
+        "Which items are utensils?",
+        "Where is the adjustable wrench?",
+        "Is any object lying underneath the tray?"
+      ],
+      "verification": "Re-observe both containers and verify item type classification; check no long handle protrudes outside.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "tool_manipulation",
+        "grasping"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 9,
+      "safety_notes": "Long tools can lever against container edges; lift horizontally before depositing.",
+      "tags": [
+        "sort",
+        "utensils",
+        "tools",
+        "tray"
+      ]
+    },
+    {
+      "task_id": "hh_021_fruit_ball_basket_mix",
+      "title": "Sort balls by color into bowl and bin using tray",
+      "domain": "sorting",
+      "objective": "Collect the blue and white balls into the bowl and the green and yellow balls into the bin, leaving the red ball on the tray.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "ball_plastic_blue",
+        "ball_plastic_white",
+        "ball_plastic_green",
+        "ball_plastic_yellow",
+        "ball_plastic_red",
+        "bowl_ceramic",
+        "storage_bin_red",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Five balls rest on the table; bowl and bin are on opposite sides, and the tray is empty in front.",
+      "success_criteria": [
+        "Blue and white balls are inside the ceramic bowl",
+        "Green and yellow balls are inside the red bin",
+        "Red ball remains on the tray organizer"
+      ],
+      "variations": [
+        "Target colors reassigned",
+        "Balls placed behind tray to require re-observation",
+        "Bin/lid obstacle partially covering bowl"
+      ],
+      "perception_prompts": [
+        "Which ball is red?",
+        "Where are the blue and white balls?",
+        "Locate the ceramic bowl and red bin."
+      ],
+      "verification": "Check interior of bowl, bin, and tray; confirm red ball remains on tray and count all five balls.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "occlusion_handling",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Balls roll; ensure containers have stable bases before releasing and avoid fast arm swings.",
+      "tags": [
+        "balls",
+        "sort",
+        "tray",
+        "colors"
+      ]
+    },
+    {
+      "task_id": "hh_076_pencil_glass_sort",
+      "title": "Place pencil and ballpoint pen in cup",
+      "domain": "sorting",
+      "objective": "Put the wooden pencil and ballpoint pen into the brown slotted cup, keeping the cup upright and both tools inside its slots.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "pencil_wood",
+        "ballpoint_pen",
+        "brown_slotted_cup",
+        "marker_pen",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A brown slotted cup stands on the table; pencil, ballpoint pen, and marker lie on the tray.",
+      "success_criteria": [
+        "Pencil and ballpoint pen are inside the brown slotted cup",
+        "Marker remains on the tray",
+        "Cup stays upright and unmoved"
+      ],
+      "variations": [
+        "Cup rotated so slot faces side",
+        "Marker placed near cup as distractor",
+        "Pencil oriented point up or down"
+      ],
+      "perception_prompts": [
+        "Where is the brown slotted cup?",
+        "Locate the pencil and ballpoint pen.",
+        "Which writing tool should stay on the tray?"
+      ],
+      "verification": "Re-observe cup contents to confirm pencil and pen inside, marker on tray, and cup upright.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "sorting_organizing",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Thin objects can jam in slots; align with slot opening and release without pushing the cup over.",
+      "tags": [
+        "pencil",
+        "pen",
+        "cup",
+        "insert"
+      ]
+    },
+    {
+      "task_id": "hh_027_pack_small_box",
+      "title": "Pack items into shipping box",
+      "domain": "packaging",
+      "objective": "Place the snack bar, battery, and marker inside the small shipping box and close its top flaps if present.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "shipping_box_small",
+        "snack_bar_wrapped",
+        "battery_aa",
+        "marker_pen",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "An empty taped small shipping box sits open or closed in front of the tray holding the three pack items.",
+      "success_criteria": [
+        "All three items are fully inside the shipping box interior",
+        "Box is upright and not shifted more than its width from start",
+        "Tray is clear of pack items"
+      ],
+      "variations": [
+        "Box rotated 90 degrees",
+        "Item positions permuted on tray",
+        "Extra fragile vial taped versus loose"
+      ],
+      "perception_prompts": [
+        "Where is the shipping box?",
+        "Which items need packing?",
+        "Is the box interior accessible from the top?"
+      ],
+      "verification": "Re-observe the box opening from above with RGB-D to confirm all items are inside and box remains upright.",
+      "skills": [
+        "grasping",
+        "multi_step_planning",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Do not drop items from height inside the box; avoid crushing thin cardboard walls.",
+      "tags": [
+        "pack",
+        "box",
+        "shipping",
+        "items"
+      ]
+    },
+    {
+      "task_id": "hh_028_unpack_small_box",
+      "title": "Unpack small shipping box onto tray",
+      "domain": "packaging",
+      "objective": "Remove the contents of the small shipping box and arrange the bottle cup, snack bar, and battery on the tray organizer.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "shipping_box_small",
+        "water_cup_open",
+        "snack_bar_wrapped",
+        "battery_aa",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A small shipping box sits on the table with items visible or implied inside; the tray is empty beside it.",
+      "success_criteria": [
+        "Cup, bar, and battery all rest on the tray",
+        "Shipping box is empty of items",
+        "Cup remains upright and battery lies flat on tray"
+      ],
+      "variations": [
+        "Box on left or right of tray",
+        "One item partially occluded by box rim",
+        "Box rotated with opening away from robot"
+      ],
+      "perception_prompts": [
+        "Is the shipping box open?",
+        "Peek inside the box: what objects are visible?",
+        "Where is the tray organizer?"
+      ],
+      "verification": "Inspect box interior after unpacking to ensure empty; inspect tray to confirm all three items present and cup upright.",
+      "skills": [
+        "grasping",
+        "occlusion_handling",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Reach carefully into the box without crushing walls; keep the cup upright as it clears the rim.",
+      "tags": [
+        "unpack",
+        "box",
+        "tray",
+        "battery"
+      ]
+    },
+    {
+      "task_id": "hh_029_pack_large_box_smaller_items",
+      "title": "Consolidate small items into large shipping box",
+      "domain": "packaging",
+      "objective": "Place the small shipping box, gift box, and snack pouch inside or against the large shipping box staging area on the packing station.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "shipping_box_large",
+        "shipping_box_small",
+        "red_gift_box",
+        "snack_pouch",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A large shipping box is closed/open on the packing station; smaller parcels and a pouch sit around it.",
+      "success_criteria": [
+        "All three smaller items are grouped on top of or inside the large box footprint",
+        "Large box remains upright and unreversed",
+        "No item falls off the packing table"
+      ],
+      "variations": [
+        "Large box open or closed",
+        "Smaller boxes stacked versus side by side",
+        "Pouch positioned separately from boxes"
+      ],
+      "perception_prompts": [
+        "Where is the large shipping box?",
+        "Which two boxes are smaller parcels?",
+        "Locate the snack pouch."
+      ],
+      "verification": "Re-observe the large box top surface and check that items are stable within its footprint or interior.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Large boxes obscure view and have sharp corners; approach from above and avoid pushing against the table edge.",
+      "tags": [
+        "pack",
+        "consolidate",
+        "boxes",
+        "stack"
+      ]
+    },
+    {
+      "task_id": "hh_030_gift_box_wrap_cloth",
+      "title": "Wrap gift box with cloth as fabric wrapping",
+      "domain": "packaging",
+      "objective": "Drape the small yellow cloth over the gift box so its top is covered, tuck the edges, and place the wrapped box on the tray.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "red_gift_box",
+        "cloth_small_yellow",
+        "folded_towl_cloth",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A red gift box sits upright next to a spread yellow cloth and folded towel; the tray is empty to the side.",
+      "success_criteria": [
+        "Gift box is placed on the tray",
+        "Cloth covers at least the top face and two sides of the box",
+        "Cloth does not lie underneath the tray or trail on the table"
+      ],
+      "variations": [
+        "Cloth starting spread versus folded",
+        "Gift box rotated",
+        "Second cloth used as distractor"
+      ],
+      "perception_prompts": [
+        "Where is the small yellow cloth?",
+        "Locate the red gift box.",
+        "Which cloth is folded?"
+      ],
+      "verification": "Re-observe the gift box from two views to confirm the cloth covers the top and hangs along the sides.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Fabric may snag on box corners; lift and drape gently without dragging the table.",
+      "tags": [
+        "wrap",
+        "cloth",
+        "gift_box",
+        "deformable"
+      ]
+    },
+    {
+      "task_id": "hh_031_unwrap_gift_box",
+      "title": "Unwrap cloth-wrapped gift box",
+      "domain": "packaging",
+      "objective": "Remove the yellow cloth covering the gift box, place the cloth flat on the tray, and leave the gift box upright on the table.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "red_gift_box",
+        "cloth_small_yellow",
+        "folded_towl_cloth",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "The red gift box is covered with a yellow cloth; the tray is empty nearby with a spare folded towel.",
+      "success_criteria": [
+        "Gift box is uncovered and upright",
+        "Yellow cloth is resting fully on the tray organizer",
+        "Folded towel remains untouched"
+      ],
+      "variations": [
+        "Cloth draped from top versus tucked around sides",
+        "Gift box on left or right",
+        "Towel placed on tray as obstacle"
+      ],
+      "perception_prompts": [
+        "What is covering the gift box?",
+        "Where is the tray organizer?",
+        "Is the folded towel on the tray?"
+      ],
+      "verification": "Inspect gift box top face uncovered and cloth fully on tray with no part hanging off.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Do not lift the gift box with the cloth; separate cloth before moving box to avoid tipping.",
+      "tags": [
+        "unwrap",
+        "gift_box",
+        "cloth",
+        "tray"
+      ]
+    },
+    {
+      "task_id": "hh_032_unwrap_cup_foil_lid",
+      "title": "Peel foil lid from water cup",
+      "domain": "packaging",
+      "objective": "Peel the foil lid off the water cup from its curled corner, place the lid in the tray organizer, and keep the cup upright.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "water_cup_open",
+        "water_cup_foil_lid",
+        "tray_organizer",
+        "sponge_scrub"
+      ],
+      "fixtures": [],
+      "initial_state": "A water cup with a foil lid sits upright on the counter; a sponge lies beside it and the tray is in front.",
+      "success_criteria": [
+        "Foil lid is separated from the cup and lies inside the tray",
+        "Cup stays upright and its open top is unobstructed",
+        "Cup has not been crushed or tipped"
+      ],
+      "variations": [
+        "Lid corner oriented at different angles",
+        "Cup placed farther back on counter",
+        "Sponge placed directly beside cup"
+      ],
+      "perception_prompts": [
+        "Where is the curled corner of the foil lid?",
+        "Is the water cup upright?",
+        "Locate the tray organizer."
+      ],
+      "verification": "Re-observe the cup opening to confirm the lid is fully removed and resting in the tray.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "opening_closing",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Thin foil edges can catch; pull upward gently and avoid squeezing the tapered cup.",
+      "tags": [
+        "foil_lid",
+        "cup",
+        "peel",
+        "opening"
+      ]
+    },
+    {
+      "task_id": "hh_033_pack_tray_items_box",
+      "title": "Pack tray contents into large box with recovery check",
+      "domain": "packaging",
+      "objective": "Move the ceramic mug, sponge, and wrapped bar from the tray into the open large shipping box, verifying nothing is left behind.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "shipping_box_large",
+        "ceramic_mug",
+        "sponge_scrub",
+        "snack_bar_wrapped",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "An open large shipping box sits beside a tray holding a mug, sponge, and bar; a box flap lies partly in front of the tray.",
+      "success_criteria": [
+        "Mug, sponge, and bar all lie inside the large box",
+        "Mug remains upright or on its side without breakage",
+        "No item remains on the tray"
+      ],
+      "variations": [
+        "Box flap partially obstructing the opening",
+        "Mug handle facing robot versus away",
+        "Sponge placed on top of mug on tray"
+      ],
+      "perception_prompts": [
+        "Where is the large box opening?",
+        "Which items are on the tray?",
+        "Is the box flap blocking the opening?"
+      ],
+      "verification": "Re-observe box interior and tray to confirm all items are in the box and tray is empty.",
+      "skills": [
+        "grasping",
+        "collision_avoidance",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Lift the box flap clear before inserting items; place mug gently to avoid ceramic chipping.",
+      "tags": [
+        "pack",
+        "box",
+        "mug",
+        "flap"
+      ]
+    },
+    {
+      "task_id": "hh_035_nested_parcel_unpack",
+      "title": "Unpack nested small box from large box",
+      "domain": "packaging",
+      "objective": "Remove the small shipping box from the large box, open it if needed, and place the wrapped snack bar from it on the tray.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "shipping_box_large",
+        "shipping_box_small",
+        "snack_bar_wrapped",
+        "battery_aa",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "The large box contains the smaller box; the tray sits in front and bins are outside frame.",
+      "success_criteria": [
+        "Small box is removed from the large box and placed beside it",
+        "Snack bar lies on the tray organizer",
+        "Battery remains in small box or is placed neatly beside bar"
+      ],
+      "variations": [
+        "Small box oriented sideways inside large box",
+        "Bar versus battery placement order varied",
+        "Tray placed left of large box"
+      ],
+      "perception_prompts": [
+        "Where is the small box inside the large box?",
+        "Locate the snack bar.",
+        "Is the large box empty after removing small box?"
+      ],
+      "verification": "Re-observe the large box interior to confirm the small box was removed, and tray to confirm bar placement.",
+      "skills": [
+        "grasping",
+        "occlusion_handling",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Two nested boxes can wedge; lift vertically and avoid pinching fingers between walls.",
+      "tags": [
+        "nested_boxes",
+        "unpack",
+        "tray",
+        "occlusion"
+      ]
+    },
+    {
+      "task_id": "hh_103_mixed_objects_into_gift_box",
+      "title": "Pack selected irregular items into gift box",
+      "domain": "packaging",
+      "objective": "Place the sponge, battery, and key ring into the red gift box, leaving the wrapped snack bar and tray organizer undisturbed.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "red_gift_box",
+        "sponge_scrub",
+        "battery_aa",
+        "key_ring",
+        "snack_bar_wrapped",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A red gift box sits open or with lid aside; selected items and a wrapped bar lie on the table and tray.",
+      "success_criteria": [
+        "Sponge, battery, and key ring are all inside the gift box",
+        "Snack bar remains on the table/tray outside",
+        "Gift box stays upright and tray undisturbed"
+      ],
+      "variations": [
+        "Battery placed in small bag or loose",
+        "Gift box rotated",
+        "Snack bar placed on tray as distractor"
+      ],
+      "perception_prompts": [
+        "Which items belong in the gift box?",
+        "Where is the snack bar?",
+        "Is the gift box opening accessible?"
+      ],
+      "verification": "Re-observe box interior to confirm the three selected items inside and snack bar still outside.",
+      "skills": [
+        "grasping",
+        "deformable_manipulation",
+        "sorting_organizing",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Soft sponge may fill box and hide small items; place battery and key ring first, sponge last.",
+      "tags": [
+        "gift_box",
+        "pack",
+        "irregular",
+        "selection"
+      ]
+    },
+    {
+      "task_id": "hh_038_unscrew_jar_lid",
+      "title": "Unscrew jar lid and place beside jar",
+      "domain": "household",
+      "objective": "Grasp the jar with one hand or hold it steady, unscrew the separate lid counterclockwise, and place the lid on the tray with the jar open.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "jar_glass",
+        "jar_lid_separate",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A glass jar with its separate lid screwed on sits on the counter; the tray is empty beside it.",
+      "success_criteria": [
+        "Lid is separated from jar and rests flat on tray",
+        "Jar remains upright and open",
+        "No tipping or rolling of jar or lid"
+      ],
+      "variations": [
+        "Lid tightened more or less",
+        "Jar placed left or right of tray",
+        "Lid placed upside down on counter as distractor start"
+      ],
+      "perception_prompts": [
+        "Is the jar lid on or off?",
+        "Where is the tray?",
+        "Locate the jar body."
+      ],
+      "verification": "Re-observe jar opening to confirm lid removed and tray to confirm lid sits flat inside it.",
+      "skills": [
+        "opening_closing",
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Glass jar is slippery; avoid excessive downward force and keep the jar clear of table edge.",
+      "tags": [
+        "jar",
+        "unscrew",
+        "lid",
+        "opening"
+      ]
+    },
+    {
+      "task_id": "hh_039_screw_jar_lid_align",
+      "title": "Align and replace jar lid",
+      "domain": "household",
+      "objective": "Pick up the separate lid from the tray and place it onto the open jar mouth aligned and seated, then verify it sits level.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "jar_glass",
+        "jar_lid_separate",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "An open glass jar stands upright; its lid lies flat on the tray next to it.",
+      "success_criteria": [
+        "Lid rests on jar mouth centered and level",
+        "Jar remains upright",
+        "Tray no longer holds the lid"
+      ],
+      "variations": [
+        "Lid on tray left or right",
+        "Jar offset from center",
+        "Tray edge partially under lid"
+      ],
+      "perception_prompts": [
+        "Where is the jar lid?",
+        "Is the jar open?",
+        "Locate the jar mouth center."
+      ],
+      "verification": "Re-observe lid-to-jar alignment from above and side; confirm lid is centered and not tilted.",
+      "skills": [
+        "opening_closing",
+        "precision_positioning",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 6,
+      "safety_notes": "Do not press too hard on the glass rim; align before lowering the lid.",
+      "tags": [
+        "jar",
+        "lid",
+        "align",
+        "closing"
+      ]
+    },
+    {
+      "task_id": "hh_040_open_close_cabinet",
+      "title": "Open cabinet door, place mug, and close door",
+      "domain": "household",
+      "objective": "Open the hinged cabinet door, place the white mug inside, close the door, and confirm it latches.",
+      "environment_template": "drawer_cabinet",
+      "required_assets": [
+        "mug_handle_white",
+        "bowl_ceramic",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "cabinet_hinged_door_fixture"
+      ],
+      "initial_state": "A small cabinet with closed hinged door sits on the table; a mug and bowl rest outside on the tray.",
+      "success_criteria": [
+        "Cabinet door is closed at the end",
+        "Mug is inside the cabinet and upright",
+        "Bowl remains outside on the tray"
+      ],
+      "variations": [
+        "Door hinged left or right",
+        "Mug handle orientation varied",
+        "Bowl placed near door swing as obstacle"
+      ],
+      "perception_prompts": [
+        "Is the cabinet door open or closed?",
+        "Where is the cabinet knob?",
+        "Where is the white mug?"
+      ],
+      "verification": "Re-observe cabinet door state and, after opening, verify mug inside before closing; final frame confirms door closed.",
+      "skills": [
+        "opening_closing",
+        "grasping",
+        "collision_avoidance",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Watch the door swing arc to avoid knocking the mug or bowl; move fingers clear before closing.",
+      "tags": [
+        "cabinet",
+        "door",
+        "mug",
+        "open_close"
+      ]
+    },
+    {
+      "task_id": "hh_041_retrieve_from_drawer",
+      "title": "Open drawer and retrieve marker",
+      "domain": "household",
+      "objective": "Open the small drawer unit, remove the marker pen from inside, close the drawer, and place the marker on the tray.",
+      "environment_template": "drawer_cabinet",
+      "required_assets": [
+        "marker_pen",
+        "battery_aa",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "drawer_unit_small"
+      ],
+      "initial_state": "The desktop drawer unit sits on the table with a marker inside the lower drawer; tray is empty in front.",
+      "success_criteria": [
+        "Drawer is pulled open far enough then returned closed",
+        "Marker lies on the tray organizer",
+        "Drawer unit stays upright and unmoved from table"
+      ],
+      "variations": [
+        "Marker in upper versus lower drawer",
+        "Tray placed on top of drawer unit versus beside",
+        "Battery also inside drawer as distractor"
+      ],
+      "perception_prompts": [
+        "Which drawer is closed?",
+        "Can you see the marker inside?",
+        "Where is the tray organizer?"
+      ],
+      "verification": "Re-observe drawer opening before closing to confirm marker removed; final view confirms drawer closed and marker on tray.",
+      "skills": [
+        "opening_closing",
+        "narrow_space_manipulation",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Pull the drawer gently to its stop; do not force past the rail or let the unit slide.",
+      "tags": [
+        "drawer",
+        "retrieve",
+        "marker",
+        "close"
+      ]
+    },
+    {
+      "task_id": "hh_042_place_into_drawer",
+      "title": "Open drawer and place battery inside",
+      "domain": "household",
+      "objective": "Open the drawer, place the AA battery inside, close the drawer, and verify the drawer unit top tray remains clear.",
+      "environment_template": "drawer_cabinet",
+      "required_assets": [
+        "battery_aa",
+        "coin_stack",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "drawer_unit_small"
+      ],
+      "initial_state": "The drawer unit sits closed; battery and coin stack lie on the tray in front.",
+      "success_criteria": [
+        "Battery is inside the drawer when open and remains there after closing",
+        "Drawer is closed at completion",
+        "Coin stack is still on the tray organizer"
+      ],
+      "variations": [
+        "Drawer selected upper or lower",
+        "Battery placed left or right inside drawer",
+        "Tray placed behind drawer unit"
+      ],
+      "perception_prompts": [
+        "Which drawers are closed?",
+        "Where is the battery?",
+        "Is there space inside the drawer?"
+      ],
+      "verification": "Re-observe drawer interior while open and after closing; verify battery is not protruding from the closed seam.",
+      "skills": [
+        "opening_closing",
+        "narrow_space_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Small items can snag on drawer rails; place well inside before closing to avoid jamming.",
+      "tags": [
+        "drawer",
+        "place",
+        "battery",
+        "close"
+      ]
+    },
+    {
+      "task_id": "hh_047_open_close_gift_box",
+      "title": "Open and reclose gift box with item swap",
+      "domain": "packaging",
+      "objective": "Open the red gift box lid, replace the battery inside with the coin stack, and close the lid again.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "red_gift_box",
+        "battery_aa",
+        "coin_stack",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A closed red gift box sits beside a battery, a coin stack, and an empty tray.",
+      "success_criteria": [
+        "Gift box lid is closed at completion",
+        "Coin stack is inside the box and battery is on the tray",
+        "Box is upright and lid seam aligned"
+      ],
+      "variations": [
+        "Box lid orientation rotated",
+        "Coin stack inside small bag or loose",
+        "Tray behind box as obstacle"
+      ],
+      "perception_prompts": [
+        "Where is the gift box lid seam?",
+        "Which small items are outside the box?",
+        "Locate the tray."
+      ],
+      "verification": "Re-observe box by briefly opening or inspecting lid seam; confirm coin stack inside and battery on tray after closing.",
+      "skills": [
+        "opening_closing",
+        "precision_positioning",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Small coin stack can slide under the lid edge; ensure it is fully inside before closing.",
+      "tags": [
+        "gift_box",
+        "lid",
+        "swap",
+        "close"
+      ]
+    },
+    {
+      "task_id": "hh_066_drawer_stack_soft_items",
+      "title": "Place folded cloth and notebook in drawer",
+      "domain": "household",
+      "objective": "Open the drawer, lay the folded towel flat inside, place the notebook on top, close the drawer, and verify it closes flush.",
+      "environment_template": "drawer_cabinet",
+      "required_assets": [
+        "folded_towl_cloth",
+        "notebook_small",
+        "marker_pen",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "drawer_unit_small"
+      ],
+      "initial_state": "Drawer unit has an empty drawer; towel, notebook, and marker lie on the table; tray is empty.",
+      "success_criteria": [
+        "Folded towel and notebook are inside the drawer when closed",
+        "Drawer closes flush without obstruction",
+        "Marker remains on the table/tray"
+      ],
+      "variations": [
+        "Drawer upper versus lower",
+        "Notebook centered versus offset",
+        "Towel folded differently"
+      ],
+      "perception_prompts": [
+        "Which drawer is empty?",
+        "Locate the folded towel and notebook.",
+        "Where is the marker?"
+      ],
+      "verification": "Re-observe drawer while open to confirm items fit, then after closing confirm flush seam and marker outside.",
+      "skills": [
+        "opening_closing",
+        "narrow_space_manipulation",
+        "multi_step_planning",
+        "deformable_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Stack height must not block drawer closure; press items flat before shutting gently.",
+      "tags": [
+        "drawer",
+        "towel",
+        "notebook",
+        "close"
+      ]
+    },
+    {
+      "task_id": "hh_048_fold_towel_flat",
+      "title": "Fold spread cloth into quarter fold",
+      "domain": "deformable",
+      "objective": "Fold the unfolded square cloth in half twice into a compact folded towel, aligning edges as closely as possible.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "cloth_square_unfolded",
+        "folded_towl_cloth",
+        "pillow_mini",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A large square cloth lies flat in the center of the table; a folded towel and small pillow sit to the side.",
+      "success_criteria": [
+        "Cloth footprint is reduced to roughly one quarter of original area",
+        "Cloth edges are folded inward without loose corners sticking out",
+        "Folded cloth remains a single compact stack"
+      ],
+      "variations": [
+        "Cloth rotated 45 degrees",
+        "Fold direction along either axis",
+        "Towel placed on tray before or after folding"
+      ],
+      "perception_prompts": [
+        "Where is the unfolded cloth?",
+        "Locate the folded towel for size reference.",
+        "Is the cloth flat enough to fold?"
+      ],
+      "verification": "Top-down depth/RGB re-observation checks the cloth footprint and corner alignment after each fold.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Keep fingertips away from table surface pinch points; lift corners instead of dragging cloth across obstacles.",
+      "tags": [
+        "fold",
+        "cloth",
+        "towel",
+        "deformable"
+      ]
+    },
+    {
+      "task_id": "hh_049_unfold_cloth_for_inspection",
+      "title": "Unfold cloth and smooth flat on tray",
+      "domain": "deformable",
+      "objective": "Unfold the folded towel into a single flat layer and smooth it over the tray organizer so its corners are visible.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "folded_towl_cloth",
+        "cloth_small_yellow",
+        "pillow_mini",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A folded towel sits on the table next to a small yellow cloth and mini pillow; the tray is empty.",
+      "success_criteria": [
+        "Towel is unfolded to a flat layer covering most of the tray",
+        "Towel does not hang off the tray beyond its rim",
+        "Other cloth and pillow remain off the tray"
+      ],
+      "variations": [
+        "Towel folded in opposite direction",
+        "Tray placed left or right",
+        "Yellow cloth already on tray as boundary obstacle"
+      ],
+      "perception_prompts": [
+        "Which cloth is folded?",
+        "Where is the tray organizer?",
+        "Is the towel extending beyond the tray?"
+      ],
+      "verification": "Re-observe tray from above to check the towel lies flat, covers the tray, and no bunched folds remain.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Pull cloth gently with small lifts; avoid dragging the tray off the table.",
+      "tags": [
+        "unfold",
+        "towel",
+        "tray",
+        "deformable"
+      ]
+    },
+    {
+      "task_id": "hh_050_stack_cloths_two_layer",
+      "title": "Stack two cloths neatly into tray",
+      "domain": "deformable",
+      "objective": "Lay the folded towel flat in the tray organizer, then place the small yellow cloth centered on top of it.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "folded_towl_cloth",
+        "cloth_small_yellow",
+        "cloth_square_unfolded",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Two cloths lie on the table; the tray is empty and the square cloth acts as an unused distractor.",
+      "success_criteria": [
+        "Folded towel lies flat inside tray",
+        "Yellow cloth sits on top of folded towel without touching tray surface",
+        "Cloths are roughly centered and aligned"
+      ],
+      "variations": [
+        "Order reversed (yellow below towel)",
+        "Tray rotated",
+        "Small cloth folded in half first"
+      ],
+      "perception_prompts": [
+        "Where is the folded towel?",
+        "Locate the small yellow cloth.",
+        "Which cloth is the largest?"
+      ],
+      "verification": "Re-observe stack from the side and top; confirm yellow cloth is supported by towel and not tray.",
+      "skills": [
+        "deformable_manipulation",
+        "precision_positioning",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Soft objects deform under grasp; use broad gentle grasps and avoid squeezing corners over tray edges.",
+      "tags": [
+        "stack",
+        "cloths",
+        "towel",
+        "tray"
+      ]
+    },
+    {
+      "task_id": "hh_051_pillow_place_in_bin",
+      "title": "Place mini pillow and cloth into storage bin",
+      "domain": "deformable",
+      "objective": "Compress the mini pillow gently and place it inside the storage bin, then place the folded towel beside it.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "pillow_mini",
+        "folded_towl_cloth",
+        "cloth_small_yellow",
+        "storage_bin_small"
+      ],
+      "fixtures": [
+        "tray_organizer"
+      ],
+      "initial_state": "A mini pillow and folded towel lie on the table; the storage bin is empty and the tray is near the bin.",
+      "success_criteria": [
+        "Pillow is fully inside the storage bin",
+        "Folded towel is inside the bin beside pillow",
+        "Bin remains upright and cloth distractor remains on tray"
+      ],
+      "variations": [
+        "Pillow starting on tray versus table",
+        "Bin shallow side versus long side facing robot",
+        "Towel placed first versus second"
+      ],
+      "perception_prompts": [
+        "Where is the mini pillow?",
+        "Locate the storage bin.",
+        "Which cloth is on the tray?"
+      ],
+      "verification": "Re-observe bin interior to confirm both soft items are contained and bin not tipped.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Do not over-compress the pillow so it springs out during release; place low inside the bin.",
+      "tags": [
+        "pillow",
+        "bin",
+        "towel",
+        "soft_objects"
+      ]
+    },
+    {
+      "task_id": "hh_053_pouch_reposition_on_shelf",
+      "title": "Reposition flexible pouches side by side",
+      "domain": "deformable",
+      "objective": "Move the two snack pouches from a messy stack on the tray into two separate positions on the tray, both fully inside and flat.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "snack_pouch",
+        "pillow_mini",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Two flexible pouches overlap on the tray; a mini pillow rests beside the tray.",
+      "success_criteria": [
+        "Both pouches lie flat on the tray without overlapping each other",
+        "Each pouch is fully inside the tray boundary",
+        "Pillow remains off the tray"
+      ],
+      "variations": [
+        "Pouches initially stacked versus leaning on rim",
+        "Tray rotated",
+        "One pouch placed upside down"
+      ],
+      "perception_prompts": [
+        "Where are the two snack pouches?",
+        "Are the pouches overlapping?",
+        "Locate the tray boundary."
+      ],
+      "verification": "Top-down re-observation confirms non-overlapping pouch footprints and both inside tray borders.",
+      "skills": [
+        "deformable_manipulation",
+        "sorting_organizing",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 8,
+      "safety_notes": "Slippery pouches can slide; place one at a time and release low to the tray.",
+      "tags": [
+        "pouch",
+        "rearrange",
+        "tray",
+        "soft_objects"
+      ]
+    },
+    {
+      "task_id": "hh_055_cloth_wipe_and_fold",
+      "title": "Wipe ceramic bowl with cloth then fold cloth",
+      "domain": "deformable",
+      "objective": "Rub the inside of the ceramic bowl with the small yellow cloth, then fold the cloth and set it beside the bowl on the tray.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "cloth_small_yellow",
+        "bowl_ceramic",
+        "sponge_scrub",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "An empty ceramic bowl sits on the table, a yellow cloth lies flat beside it, and the tray holds a sponge.",
+      "success_criteria": [
+        "Cloth makes contact inside the bowl during wiping",
+        "Cloth ends folded and placed on the tray",
+        "Bowl remains upright and the sponge is untouched"
+      ],
+      "variations": [
+        "Bowl placed left or right",
+        "Cloth folded once versus twice",
+        "Sponge on tray as obstacle near folding area"
+      ],
+      "perception_prompts": [
+        "Where is the small yellow cloth?",
+        "Locate the bowl interior.",
+        "Is the sponge on the tray?"
+      ],
+      "verification": "Re-observe bowl and tray; confirm cloth is folded on tray and bowl upright.",
+      "skills": [
+        "deformable_manipulation",
+        "tool_manipulation",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Avoid pressing the bowl so hard it slides or tips; keep cloth clear of bowl rim chips.",
+      "tags": [
+        "wipe",
+        "cloth",
+        "bowl",
+        "fold"
+      ]
+    },
+    {
+      "task_id": "hh_110_pillow_and_pouch_pack_gift_box",
+      "title": "Pack soft items into gift box with cloth",
+      "domain": "deformable",
+      "objective": "Place the mini pillow and snack pouch into the gift box, cover them with the yellow cloth, and verify the cover stays on.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "red_gift_box",
+        "pillow_mini",
+        "snack_pouch",
+        "cloth_small_yellow",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "The red gift box sits open; mini pillow, flexible pouch, and yellow cloth lie around it; tray sits to the side.",
+      "success_criteria": [
+        "Pillow and pouch are inside the gift box",
+        "Yellow cloth covers the box opening and at least part of sides",
+        "Gift box remains upright and tray is not under cloth"
+      ],
+      "variations": [
+        "Cloth draped versus tucked",
+        "Pillow placed first versus pouch first",
+        "Gift box rotated"
+      ],
+      "perception_prompts": [
+        "Is the gift box open?",
+        "Where are the pillow and yellow cloth?",
+        "Does the box have room for both soft items?"
+      ],
+      "verification": "Re-observe the gift box from above and side to confirm both items inside and cloth covering the opening.",
+      "skills": [
+        "deformable_manipulation",
+        "grasping",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Soft items may bulge above the box rim; compress gently before draping cloth and avoid pulling the box off the table.",
+      "tags": [
+        "deformable",
+        "gift_box",
+        "pillow",
+        "cloth"
+      ]
+    },
+    {
+      "task_id": "hh_056_wipe_tray_with_sponge",
+      "title": "Wipe tray surface with scrub sponge",
+      "domain": "household",
+      "objective": "Pick up the scrub sponge and wipe across the tray organizer surface in overlapping passes, then return the sponge to the tray corner.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "sponge_scrub",
+        "kitchen_sponge",
+        "tray_organizer",
+        "bowl_ceramic"
+      ],
+      "fixtures": [],
+      "initial_state": "A sponge rests beside an empty tray with a second kitchen sponge and a bowl nearby.",
+      "success_criteria": [
+        "Sponge is moved in contact across the tray surface in at least two passes",
+        "Sponge ends resting inside the tray",
+        "Bowl and second sponge remain unperturbed"
+      ],
+      "variations": [
+        "Sponge starts inside versus outside tray",
+        "Tray rotated",
+        "Bowl positioned near tray edge"
+      ],
+      "perception_prompts": [
+        "Where is the scrub sponge?",
+        "Locate the tray surface.",
+        "Is the bowl blocking the tray edge?"
+      ],
+      "verification": "Re-observe tray and sponge; verify sponge is on tray and no other object moved from start.",
+      "skills": [
+        "tool_manipulation",
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Apply moderate downward pressure without tipping the tray or knocking the bowl.",
+      "tags": [
+        "wipe",
+        "sponge",
+        "tray",
+        "cleaning"
+      ]
+    },
+    {
+      "task_id": "hh_057_scrub_brush_clean_bowl",
+      "title": "Brush ceramic bowl with handled scrub brush",
+      "domain": "household",
+      "objective": "Grasp the scrub brush handle, brush the interior of the ceramic bowl, and place the brush back on the tray bristles down.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "scrub_brush",
+        "bowl_ceramic",
+        "sponge_scrub",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A scrub brush and sponge sit on the tray; the ceramic bowl is on the counter beside it.",
+      "success_criteria": [
+        "Brush handle is grasped and bristles enter bowl interior",
+        "Brush is returned to the tray with bristles facing down",
+        "Bowl remains upright on the counter"
+      ],
+      "variations": [
+        "Bowl positions swapped with tray",
+        "Brush starts handle facing robot or away",
+        "Sponge placed between bowl and tray"
+      ],
+      "perception_prompts": [
+        "Where is the scrub brush handle?",
+        "Look at the bowl opening and bristles.",
+        "Locate the tray."
+      ],
+      "verification": "Re-observe brush placement on tray and bowl uprightness; confirm brush rests on bristles.",
+      "skills": [
+        "tool_manipulation",
+        "grasping",
+        "collision_avoidance",
+        "precision_positioning"
+      ],
+      "difficulty": 2,
+      "estimated_steps": 7,
+      "safety_notes": "Keep bristles from catching on the bowl rim; avoid excessive force that slides the bowl.",
+      "tags": [
+        "brush",
+        "bowl",
+        "cleaning",
+        "tool"
+      ]
+    },
+    {
+      "task_id": "hh_058_spill_wipe_recovery",
+      "title": "Recover tipped cup spill and wipe counter",
+      "domain": "household",
+      "objective": "Right the tipped glass tumbler, wipe the area around it with the sponge, and return both to the tray.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "glass_tumbler",
+        "sponge_scrub",
+        "measuring_cup_pitcher",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A glass tumbler lies on its side next to a puddle marker area; a sponge rests on the tray with the pitcher behind it.",
+      "success_criteria": [
+        "Glass tumbler is set upright on the tray",
+        "Sponge is moved across the table surface near the spill area",
+        "Pitcher remains upright and untouched"
+      ],
+      "variations": [
+        "Tumbler on side in different orientations",
+        "Sponge starts wet or dry side down",
+        "Pitcher as obstacle between tumbler and sponge"
+      ],
+      "perception_prompts": [
+        "Where is the tipped glass?",
+        "Locate the sponge on the tray.",
+        "Is the pitcher behind the tray?"
+      ],
+      "verification": "Re-observe tumbler upright on tray, sponge on tray after wiping, and pitcher unchanged.",
+      "skills": [
+        "failure_recovery",
+        "multi_step_planning",
+        "grasping",
+        "tool_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Right the glass slowly to avoid rolling; keep the sponge away from the robot's gripper edges.",
+      "tags": [
+        "recovery",
+        "spill",
+        "wipe",
+        "glass"
+      ]
+    },
+    {
+      "task_id": "hh_062_shelf_mug_and_bowl",
+      "title": "Place mug and bowl on storage shelf",
+      "domain": "household",
+      "objective": "Arrange the mug and bowl upright on the storage shelf with clearance from the shelf front edge.",
+      "environment_template": "shelf_storage",
+      "required_assets": [
+        "mug_handle_white",
+        "bowl_ceramic",
+        "tray_organizer",
+        "hardcover_book"
+      ],
+      "fixtures": [
+        "cabinet_hinged_door_fixture"
+      ],
+      "initial_state": "The shelf is empty; mug, bowl, book, and tray sit on the table in front.",
+      "success_criteria": [
+        "Mug and bowl both inside shelf footprint and upright",
+        "Items do not overhang shelf front edge",
+        "Book and tray remain off the shelf"
+      ],
+      "variations": [
+        "Shelf position left or right",
+        "Mug handle facing in or out",
+        "Bowl placed behind mug as obstacle"
+      ],
+      "perception_prompts": [
+        "How deep is the shelf?",
+        "Where is the mug?",
+        "Locate the bowl and the shelf surface."
+      ],
+      "verification": "Re-observe shelf from front and above to confirm both items sit fully on shelf and are upright.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Check vertical clearance before lifting items onto the shelf; avoid pushing objects off the back.",
+      "tags": [
+        "shelf",
+        "place",
+        "mug",
+        "bowl"
+      ]
+    },
+    {
+      "task_id": "hh_063_shelf_book_and_notebook",
+      "title": "Organize books on shelf",
+      "domain": "general",
+      "objective": "Stand the hardcover book and notebook upright group on the shelf with spines facing out, and keep the magazine-slot area clear.",
+      "environment_template": "shelf_storage",
+      "required_assets": [
+        "hardcover_book",
+        "notebook_small",
+        "marker_pen",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A hardcover book and a spiral notebook lie flat on the table; the shelf is empty and the tray holds a marker.",
+      "success_criteria": [
+        "Both books are on the shelf, upright or flat aligned",
+        "Books do not overlap each other",
+        "Marker remains on the tray"
+      ],
+      "variations": [
+        "Books stacked flat versus stood upright",
+        "Spine orientation varied",
+        "Marker placed on shelf as distractor target"
+      ],
+      "perception_prompts": [
+        "Where is the shelf front edge?",
+        "Locate the hardcover book and notebook.",
+        "Is the tray clear?"
+      ],
+      "verification": "Re-observe shelf to verify book placement and separation; confirm marker still on tray.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Books have sharp corners and can topple; place flat or brace upright one at a time.",
+      "tags": [
+        "shelf",
+        "books",
+        "organize",
+        "upright"
+      ]
+    },
+    {
+      "task_id": "hh_064_tray_to_drawer_top_transfer",
+      "title": "Transfer tray items to drawer unit top",
+      "domain": "household",
+      "objective": "Move the coin stack, key ring, and battery from the tray onto the open top tray of the drawer unit, grouped by item type.",
+      "environment_template": "drawer_cabinet",
+      "required_assets": [
+        "coin_stack",
+        "key_ring",
+        "battery_aa",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "drawer_unit_small"
+      ],
+      "initial_state": "The drawer unit's open top tray is empty; coins, keys, and battery lie on the larger organizer tray in front.",
+      "success_criteria": [
+        "All three items rest in the drawer unit top tray",
+        "Small items do not roll off the top tray edges",
+        "Drawer unit stays in place"
+      ],
+      "variations": [
+        "Drawer unit rotated",
+        "Organizer tray placed left or right",
+        "One drawer pulled open slightly as obstacle"
+      ],
+      "perception_prompts": [
+        "Where is the drawer unit top tray?",
+        "Locate the key ring and battery.",
+        "Is the big tray in front or beside?"
+      ],
+      "verification": "Re-observe the top tray after placement; confirm all three small items are contained and drawer unit stable.",
+      "skills": [
+        "precision_positioning",
+        "grasping",
+        "narrow_space_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Small round items can roll off the top tray; place slowly toward the tray center.",
+      "tags": [
+        "drawer",
+        "tray",
+        "transfer",
+        "small_items"
+      ]
+    },
+    {
+      "task_id": "hh_065_organizer_tray_shelf_handoff",
+      "title": "Place organized tray on shelf",
+      "domain": "general",
+      "objective": "Lift the tray organizer containing the mug and marker and set the whole tray flat on the storage shelf without spilling contents.",
+      "environment_template": "shelf_storage",
+      "required_assets": [
+        "tray_organizer",
+        "mug_handle_white",
+        "marker_pen",
+        "bowl_ceramic"
+      ],
+      "fixtures": [],
+      "initial_state": "The tray holds an upright mug and a marker; bowl sits beside the tray; the shelf is empty.",
+      "success_criteria": [
+        "Tray rests flat and fully on shelf",
+        "Mug remains upright and marker remains on tray",
+        "Bowl stays on the table"
+      ],
+      "variations": [
+        "Tray contents shifted within compartments",
+        "Shelf height differs",
+        "Bowl placed in path to shelf"
+      ],
+      "perception_prompts": [
+        "Is the tray stable to lift?",
+        "Where is the shelf surface?",
+        "Is the bowl in the way?"
+      ],
+      "verification": "Re-observe shelf and tray contents; confirm tray is supported and mug upright, marker still in tray.",
+      "skills": [
+        "multi_step_planning",
+        "grasping",
+        "collision_avoidance",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Lifting a loaded tray risks tipping; support near the center of mass and move smoothly with two-hand or edge support.",
+      "tags": [
+        "tray",
+        "shelf",
+        "carry",
+        "contents"
+      ]
+    },
+    {
+      "task_id": "hh_067_narrow_reach_marker",
+      "title": "Reach through narrow partition opening for marker",
+      "domain": "general",
+      "objective": "Reach over the narrow passage partition wall, retrieve the marker pen from behind it, and place it in the tray in front.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "marker_pen",
+        "key_ring",
+        "parts_tray_small",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "narrow_passage_partition"
+      ],
+      "initial_state": "A U-shaped partition blocks direct access to a marker lying behind the wall; the tray sits in front and a key ring lies outside the passage.",
+      "success_criteria": [
+        "Marker pen is retrieved from behind the partition",
+        "Marker lies on the tray organizer on the near side",
+        "Partition is not knocked over and key ring stays put"
+      ],
+      "variations": [
+        "Marker placed deeper behind partition",
+        "Marker oriented along or across the opening",
+        "Key ring placed near partition base as obstacle"
+      ],
+      "perception_prompts": [
+        "Can you see the marker behind the partition?",
+        "Where is the narrow opening?",
+        "Locate the tray on this side."
+      ],
+      "verification": "Re-observe behind the partition to confirm marker removed and check partition and key ring unchanged.",
+      "skills": [
+        "narrow_space_manipulation",
+        "collision_avoidance",
+        "grasping",
+        "occlusion_handling",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Avoid pushing the partition or colliding with its upper edge; approach along the opening axis.",
+      "tags": [
+        "narrow_passage",
+        "reach",
+        "marker",
+        "partition"
+      ]
+    },
+    {
+      "task_id": "hh_068_narrow_passage_mug",
+      "title": "Extract mug through narrow partition opening",
+      "domain": "general",
+      "objective": "Retrieve the ceramic mug from behind the narrow partition, keeping it upright, and set it on the tray on the near side.",
+      "environment_template": "narrow_passage",
+      "required_assets": [
+        "mug_handle_white",
+        "ball_plastic_blue",
+        "tray_organizer",
+        "sponge_scrub"
+      ],
+      "fixtures": [
+        "narrow_passage_partition"
+      ],
+      "initial_state": "A mug stands behind the partition; a blue ball and sponge occupy the corners near the opening; tray sits in front.",
+      "success_criteria": [
+        "Mug is moved from behind partition to the tray",
+        "Mug remains upright throughout and at rest",
+        "Ball and sponge are not displaced out of assigned corners"
+      ],
+      "variations": [
+        "Mug handle rotated left or right",
+        "Opening narrower or offset",
+        "Ball placed directly in approach path"
+      ],
+      "perception_prompts": [
+        "Is the mug visible through the opening?",
+        "Where is the blue ball?",
+        "Locate the tray."
+      ],
+      "verification": "Re-observe behind partition to confirm mug gone and front tray to confirm mug upright; check ball/sponge positions.",
+      "skills": [
+        "narrow_space_manipulation",
+        "collision_avoidance",
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Handle the mug by the body or handle where clearance allows; never squeeze past the partition rim.",
+      "tags": [
+        "narrow_passage",
+        "mug",
+        "extract",
+        "obstacle"
+      ]
+    },
+    {
+      "task_id": "hh_069_reach_around_bottle",
+      "title": "Retrieve battery behind standing bottle",
+      "domain": "household",
+      "objective": "Reach around the tall water bottle without tipping it to pick up the battery behind it and place the battery in the parts tray.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "bottle_water",
+        "battery_aa",
+        "coin_stack",
+        "parts_tray_small",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A tall water bottle stands in the center of the table with a battery directly behind it, a coin stack to the left, and a parts tray to the right.",
+      "success_criteria": [
+        "Battery is placed inside the parts tray",
+        "Water bottle remains upright in its original spot",
+        "Coin stack is undisturbed"
+      ],
+      "variations": [
+        "Bottle placed left or right of battery",
+        "Coin stack closer to battery",
+        "Parts tray positioned on opposite side"
+      ],
+      "perception_prompts": [
+        "Is the battery hidden behind the bottle?",
+        "Where is the bottle base?",
+        "Locate the parts tray."
+      ],
+      "verification": "Re-observe around the bottle to confirm battery removed; confirm bottle upright and coin stack unchanged.",
+      "skills": [
+        "collision_avoidance",
+        "occlusion_handling",
+        "grasping",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Approach the battery laterally to avoid brushing the bottle; move slowly near the tall object.",
+      "tags": [
+        "occlusion",
+        "bottle",
+        "battery",
+        "reach"
+      ]
+    },
+    {
+      "task_id": "hh_070_under_tray_occluded_ball",
+      "title": "Retrieve ball and battery hidden by tray rim",
+      "domain": "sorting",
+      "objective": "Look under and around the tray organizer to locate the blue ball and the battery, then place the ball in the bowl and battery in the parts tray.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "tray_organizer",
+        "ball_plastic_blue",
+        "battery_aa",
+        "bowl_ceramic",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "narrow_passage_partition"
+      ],
+      "initial_state": "A tray organizer sits between the robot and two partially hidden objects; bowl and parts tray are at the front.",
+      "success_criteria": [
+        "Blue ball ends inside the ceramic bowl",
+        "Battery ends inside the parts tray",
+        "Tray organizer and partition remain upright and unmoved"
+      ],
+      "variations": [
+        "Objects hidden under opposite tray edges",
+        "Tray rotated",
+        "One object fully occluded requiring repositioning around tray"
+      ],
+      "perception_prompts": [
+        "Where are the blue ball and battery?",
+        "Are they hidden behind the tray?",
+        "Locate the bowl and parts tray."
+      ],
+      "verification": "Re-observe around both sides of the tray to confirm both objects found and correctly placed; check obstacles unchanged.",
+      "skills": [
+        "occlusion_handling",
+        "collision_avoidance",
+        "object_identification",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Do not push the tray to reveal items; approach from clear sides and avoid trapping fingers under objects.",
+      "tags": [
+        "occlusion",
+        "tray",
+        "ball",
+        "battery"
+      ]
+    },
+    {
+      "task_id": "hh_071_coin_stack_to_parts_tray",
+      "title": "Transfer coin stack into parts tray",
+      "domain": "general",
+      "objective": "Pick up the coin stack without scattering it and place it flat in the parts tray, then verify all coins remain together.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "coin_stack",
+        "key_ring",
+        "battery_aa",
+        "parts_tray_small"
+      ],
+      "fixtures": [
+        "tray_organizer"
+      ],
+      "initial_state": "A neat coin stack sits on the table beside a key ring and battery; the parts tray is empty in front.",
+      "success_criteria": [
+        "Coin stack is inside the parts tray as a single stack or neatly grouped pile",
+        "No coin lies outside the parts tray",
+        "Key ring and battery remain outside the tray"
+      ],
+      "variations": [
+        "Coin stack placed near tray edge or center",
+        "Key ring overlapping next to stack",
+        "Battery between stack and tray"
+      ],
+      "perception_prompts": [
+        "Where is the coin stack?",
+        "Is the key ring touching the coins?",
+        "Locate the parts tray."
+      ],
+      "verification": "Re-observe parts tray and count/verify coins are contained without scattering across table; key ring and battery unchanged.",
+      "skills": [
+        "precision_positioning",
+        "grasping",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Coins slip; grasp the stack around its full height and avoid dropping coins near table edges.",
+      "tags": [
+        "coins",
+        "precision",
+        "parts_tray",
+        "small_objects"
+      ]
+    },
+    {
+      "task_id": "hh_072_key_ring_hang",
+      "title": "Hang key ring on wall hook",
+      "domain": "general",
+      "objective": "Lift the key ring by its ring and hang it on the wall hook so the keys dangle freely without slipping off.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "key_ring",
+        "hook_wall",
+        "tray_organizer",
+        "battery_aa"
+      ],
+      "fixtures": [
+        "cabinet_hinged_door_fixture"
+      ],
+      "initial_state": "A small wall hook fixture stands on the table; a key ring and battery lie near the tray.",
+      "success_criteria": [
+        "Key ring is suspended from the hook",
+        "Keys hang below without touching table or tray",
+        "Battery remains on table/tray off hook"
+      ],
+      "variations": [
+        "Hook height raised or rotated",
+        "Key ring orientation varied",
+        "Battery placed directly below hook as obstacle"
+      ],
+      "perception_prompts": [
+        "Where is the wall hook opening?",
+        "Locate the key ring and its loop.",
+        "Is the battery in front of the hook?"
+      ],
+      "verification": "Re-observe from side and front to confirm key ring is supported by hook and hanging free.",
+      "skills": [
+        "precision_positioning",
+        "grasping",
+        "narrow_space_manipulation",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Small hook and ring require fine alignment; avoid bumping the hook fixture or dropping keys on the table.",
+      "tags": [
+        "key_ring",
+        "hook",
+        "hang",
+        "small_objects"
+      ]
+    },
+    {
+      "task_id": "hh_073_thin_utensil_awkward_transfer",
+      "title": "Transfer thin fork and spoon into bowl",
+      "domain": "general",
+      "objective": "Pick up the fork and soup spoon by their handles and place both into the ceramic bowl with handles resting on the rim or inside.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "fork_dinner",
+        "soup_spoon",
+        "bowl_ceramic",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A fork and spoon lie side by side on the table; the bowl is empty and tray rests behind them.",
+      "success_criteria": [
+        "Both utensils rest in or across the bowl without falling to table",
+        "Utensils are not left on the tray",
+        "Bowl remains upright and unmoved"
+      ],
+      "variations": [
+        "Utensils overlapping versus separated",
+        "Bowl rotated",
+        "Tray on left versus right"
+      ],
+      "perception_prompts": [
+        "Where are the fork and spoon?",
+        "Locate the bowl opening.",
+        "Which end of each utensil is the handle?"
+      ],
+      "verification": "Re-observe bowl to confirm both utensils are present and supported; check tray empty of utensils.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Thin utensils flex and slip; grasp handles near balance point and lower into bowl slowly.",
+      "tags": [
+        "utensils",
+        "bowl",
+        "awkward_grasp",
+        "precision"
+      ]
+    },
+    {
+      "task_id": "hh_074_mug_handle_pour_from_pitcher",
+      "title": "Hold mug by handle and pour from pitcher",
+      "domain": "household",
+      "objective": "Grasp the ceramic mug by its handle, hold it steady under the pitcher spout, and pour from the pitcher while keeping the mug upright.",
+      "environment_template": "kitchen_counter",
+      "required_assets": [
+        "ceramic_mug",
+        "measuring_cup_pitcher",
+        "scoop_plastic",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "The ceramic mug sits on the counter; the measuring pitcher is beside it; scoop and tray lie behind.",
+      "success_criteria": [
+        "Mug handle is grasped and mug is lifted or stabilized upright",
+        "Pitcher is tilted toward mug mouth without contact",
+        "Mug ends upright on the tray"
+      ],
+      "variations": [
+        "Mug handle facing away or toward robot",
+        "Mug placed farther from pitcher",
+        "Scoop placed between mug and tray"
+      ],
+      "perception_prompts": [
+        "Locate the mug handle.",
+        "Where is the pitcher spout?",
+        "Is the mug upright on the counter?"
+      ],
+      "verification": "Re-observe mug on tray upright and pitcher resting upright after pour; verify no spill/knockover.",
+      "skills": [
+        "pouring_scooping",
+        "grasping",
+        "precision_positioning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Two-object coordination risks collision; keep mug above counter and move the pitcher slowly above the rim.",
+      "tags": [
+        "mug_handle",
+        "pour",
+        "pitcher",
+        "awkward_grasp"
+      ]
+    },
+    {
+      "task_id": "hh_075_marker_cap_place",
+      "title": "Place marker pen into glass with cap aligned",
+      "domain": "general",
+      "objective": "Pick up the marker pen by its barrel and insert it cap-up into the glass tumbler, then verify it stands without tipping the glass.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "marker_pen",
+        "glass_tumbler",
+        "pencil_wood",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A marker pen and pencil lie on the table; the glass tumbler stands empty beside the tray.",
+      "success_criteria": [
+        "Marker pen stands inside glass tumbler",
+        "Glass tumbler remains upright and in place",
+        "Pencil remains on the table/tray outside the glass"
+      ],
+      "variations": [
+        "Tumbler placed closer or farther",
+        "Marker cap facing left or right on table",
+        "Pencil leaning on tumbler as obstacle"
+      ],
+      "perception_prompts": [
+        "Where is the marker cap?",
+        "Locate the glass tumbler opening.",
+        "Is the pencil inside the glass?"
+      ],
+      "verification": "Re-observe tumbler and marker; confirm marker contained and tumbler upright, pencil outside.",
+      "skills": [
+        "precision_positioning",
+        "grasping",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Insert thin objects gently to avoid tipping the glass; keep the marker vertical during insertion.",
+      "tags": [
+        "marker",
+        "glass",
+        "insert",
+        "thin_objects"
+      ]
+    },
+    {
+      "task_id": "hh_079_mug_handle_place_awkward",
+      "title": "Grasp mug by handle and move to tray",
+      "domain": "general",
+      "objective": "Lift the white mug using only its handle where possible and move it from the table to the center of the tray organizer without spilling.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "mug_handle_white",
+        "ceramic_mug",
+        "soup_spoon",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Two mugs sit on the table, one with handle facing the robot; a spoon lies beside them and tray is empty.",
+      "success_criteria": [
+        "Target white mug is on the tray upright",
+        "Other mug and spoon remain in their start regions",
+        "Target mug is not tipped during transport"
+      ],
+      "variations": [
+        "Target mug handle oriented different directions",
+        "Mug placed farther from tray",
+        "Spoon lying across tray edge"
+      ],
+      "perception_prompts": [
+        "Where is the white mug handle?",
+        "Which mug is the target?",
+        "Locate the tray center."
+      ],
+      "verification": "Re-observe tray to confirm target mug upright and check other mug/spoon untouched.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Handle grasp can rotate the mug; lift slightly and keep the mug level over the tray.",
+      "tags": [
+        "mug_handle",
+        "awkward_grasp",
+        "tray",
+        "transport"
+      ]
+    },
+    {
+      "task_id": "hh_081_drop_ball_recover",
+      "title": "Recover dropped ball from table edge",
+      "domain": "household",
+      "objective": "Locate the dropped red ball near the table edge, retrieve it safely, and place it upright in the small storage bin.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "ball_plastic_red",
+        "bowl_ceramic",
+        "storage_bin_small",
+        "tray_organizer"
+      ],
+      "fixtures": [
+        "narrow_passage_partition"
+      ],
+      "initial_state": "A red plastic ball rests near the table edge beside a partition; bowl and bin sit further in.",
+      "success_criteria": [
+        "Ball is inside the small storage bin",
+        "Arm does not knock the ball off the table edge during approach",
+        "Bowl and partition remain unmoved"
+      ],
+      "variations": [
+        "Ball on different side of partition",
+        "Table edge on left or right",
+        "Bowl positioned near approach path"
+      ],
+      "perception_prompts": [
+        "Where is the red ball?",
+        "How close is the ball to the table edge?",
+        "Locate the small storage bin."
+      ],
+      "verification": "Re-observe bin interior to confirm ball contained; check table edge clear and partition unchanged.",
+      "skills": [
+        "failure_recovery",
+        "collision_avoidance",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Approach from the table side and scoop the ball inward rather than pushing outward toward the edge.",
+      "tags": [
+        "recovery",
+        "ball",
+        "edge",
+        "bin"
+      ]
+    },
+    {
+      "task_id": "hh_083_tray_contents_spill_recover",
+      "title": "Recover spilled tray contents",
+      "domain": "household",
+      "objective": "After a simulated nudge tips the tray, gather the scattered battery, coin stack, and key ring back into the tray organizer in a tidy row.",
+      "environment_template": "household_table",
+      "required_assets": [
+        "battery_aa",
+        "coin_stack",
+        "key_ring",
+        "tray_organizer",
+        "sponge_scrub"
+      ],
+      "fixtures": [
+        "narrow_passage_partition"
+      ],
+      "initial_state": "The tray sits tilted or displaced with battery, coins, and keys scattered around it; sponge lies separate.",
+      "success_criteria": [
+        "Battery, coin stack, and key ring all lie inside the tray organizer",
+        "Tray is flat and upright",
+        "All coins remain together and sponge untouched"
+      ],
+      "variations": [
+        "Tray displaced left or right",
+        "Items scattered behind partition",
+        "Coin stack split near table edge"
+      ],
+      "perception_prompts": [
+        "Where are the scattered items?",
+        "Is the tray flat or tilted?",
+        "Locate each small object around the tray."
+      ],
+      "verification": "Re-observe tray interior to confirm all three items contained and tray flat; count coins.",
+      "skills": [
+        "failure_recovery",
+        "multi_step_planning",
+        "sorting_organizing",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Small items can hide under tray edges; stabilize tray before collecting coins near edges.",
+      "tags": [
+        "recovery",
+        "spill",
+        "tray",
+        "small_items"
+      ]
+    },
+    {
+      "task_id": "hh_085_reobserve_hidden_bin_item",
+      "title": "Re-observe and retrieve item hidden in bin",
+      "domain": "sorting",
+      "objective": "Check the small storage bin for the hidden battery, retrieve it, and place it in the parts tray; verify the bin is empty afterward.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "battery_aa",
+        "block_cube_white",
+        "storage_bin_small",
+        "parts_tray_small",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A white cube sits on the table; the small bin appears empty but a battery lies inside behind the near wall.",
+      "success_criteria": [
+        "Battery is retrieved from the bin into the parts tray",
+        "Small bin is empty of battery",
+        "White cube remains on the table outside the bin and tray"
+      ],
+      "variations": [
+        "Battery placed at near or far wall inside bin",
+        "White cube on tray as distractor",
+        "Bin rotated"
+      ],
+      "perception_prompts": [
+        "Does the small bin contain anything?",
+        "Where is the battery hidden?",
+        "Locate the parts tray and white cube."
+      ],
+      "verification": "Re-observe bin interior after retrieval from above to confirm empty; verify battery in parts tray and cube untouched.",
+      "skills": [
+        "occlusion_handling",
+        "reobservation_verification",
+        "narrow_space_manipulation",
+        "grasping"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "The bin wall occludes the item; insert gripper vertically and avoid crushing the bin rim.",
+      "tags": [
+        "occlusion",
+        "bin",
+        "retrieve",
+        "verification"
+      ]
+    },
+    {
+      "task_id": "hh_086_check_and_fix_block_stack",
+      "title": "Inspect unstable tower and restack correctly",
+      "domain": "sorting",
+      "objective": "The existing block tower is leaning or out of order; inspect it, disassemble carefully, and rebuild in blue-red-green-yellow order.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "block_cube_blue",
+        "block_cube_red",
+        "block_cube_green",
+        "block_cube_yellow",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A partially built four-cube tower sits on the tray with two cubes out of order; spare cubes are within reach.",
+      "success_criteria": [
+        "Tower stands upright with blue at base and yellow on top",
+        "All four cubes used once",
+        "Tower remains stable after release"
+      ],
+      "variations": [
+        "Tower tilted toward robot or away",
+        "Two cubes swapped in order",
+        "Tray used as base or table as base"
+      ],
+      "perception_prompts": [
+        "Is the current tower leaning?",
+        "What color order are the cubes in now?",
+        "Which cube should be at the bottom?"
+      ],
+      "verification": "Re-observe tower order and vertical alignment after rebuilding; confirm no cube motion in a second frame.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Dismantle from top down to avoid toppling cubes off the tray; place gently when rebuilding.",
+      "tags": [
+        "verification",
+        "stack",
+        "blocks",
+        "rebuild"
+      ]
+    },
+    {
+      "task_id": "hh_088_reobserve_after_pack",
+      "title": "Re-observe packed box and add missing item",
+      "domain": "packaging",
+      "objective": "Inspect the packed small shipping box, identify that the snack bar is missing, add it from the tray, and confirm the box contains all three items.",
+      "environment_template": "packing_station",
+      "required_assets": [
+        "shipping_box_small",
+        "battery_aa",
+        "marker_pen",
+        "snack_bar_wrapped",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "The small shipping box holds a battery and marker but not the snack bar, which sits on the tray.",
+      "success_criteria": [
+        "Snack bar is inside the shipping box with battery and marker",
+        "Box remains upright",
+        "Tray has no packing items left",
+        "No extra item added to box"
+      ],
+      "variations": [
+        "Missing item varied among battery, marker, bar",
+        "Box rotated",
+        "Tray item placed under another item"
+      ],
+      "perception_prompts": [
+        "Check the box contents: which of the three items is missing?",
+        "Where is the missing item on the tray?",
+        "Is the box upright?"
+      ],
+      "verification": "Re-observe box interior after insertion and confirm all three items are present and tray is clear.",
+      "skills": [
+        "inspection_diagnosis",
+        "reobservation_verification",
+        "grasping",
+        "multi_step_planning"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Do not disturb already packed items while inserting the missing one; place it beside them.",
+      "tags": [
+        "verification",
+        "pack",
+        "box",
+        "missing_item"
+      ]
+    },
+    {
+      "task_id": "hh_090_vial_into_rack",
+      "title": "Place sample vial into tube rack",
+      "domain": "lab",
+      "objective": "Pick up the sample vial and insert it upright into an empty slot of the tube rack without tipping the rack.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "lab_sample_vial",
+        "lab_rack_tubes",
+        "safety_goggles",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A sample vial stands on the tray; the tube rack is beside it with an empty slot; goggles rest at the edge.",
+      "success_criteria": [
+        "Vial stands upright in the rack",
+        "Rack remains upright and in place",
+        "Safety goggles untouched"
+      ],
+      "variations": [
+        "Vial in different starting side of tray",
+        "Empty slot left or right",
+        "Rack rotated slightly"
+      ],
+      "perception_prompts": [
+        "Where is the tube rack empty slot?",
+        "Locate the sample vial.",
+        "Are the safety goggles nearby?"
+      ],
+      "verification": "Re-observe rack and vial to confirm upright insertion and rack stability.",
+      "skills": [
+        "precision_positioning",
+        "grasping",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Insert vial vertically with minimal lateral force to avoid tipping the rack; do not lift rack by tubes.",
+      "tags": [
+        "lab",
+        "vial",
+        "rack",
+        "insert"
+      ]
+    },
+    {
+      "task_id": "hh_091_vial_transfer_between_racks",
+      "title": "Transfer vial from rack slot to vial stand",
+      "domain": "lab",
+      "objective": "Remove the sample vial from the tube rack and place it upright on the tray organizer, then verify the rack slot is empty.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "lab_sample_vial",
+        "lab_rack_tubes",
+        "lab_pipette",
+        "parts_tray_small"
+      ],
+      "fixtures": [],
+      "initial_state": "The tube rack holds a vial; a pipette and parts tray sit alongside; tray organizer is empty.",
+      "success_criteria": [
+        "Vial stands upright on the tray organizer",
+        "Original rack slot is empty",
+        "Pipette remains on the bench and rack upright"
+      ],
+      "variations": [
+        "Vial slot position varied",
+        "Tray organizer placed left or right",
+        "Pipette placed between rack and tray"
+      ],
+      "perception_prompts": [
+        "Which slot contains the vial?",
+        "Where is the tray organizer?",
+        "Is the pipette in the way?"
+      ],
+      "verification": "Re-observe rack to confirm slot empty and tray to confirm vial upright.",
+      "skills": [
+        "precision_positioning",
+        "grasping",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 7,
+      "safety_notes": "Lift vial straight up before moving sideways to avoid clipping other tubes; keep glass upright.",
+      "tags": [
+        "lab",
+        "vial",
+        "transfer",
+        "rack"
+      ]
+    },
+    {
+      "task_id": "hh_092_pipette_place_on_tray",
+      "title": "Pick up pipette and rest beside vial rack",
+      "domain": "lab",
+      "objective": "Grasp the manual pipette by its barrel and lay it horizontally on the tray organizer beside the tube rack, tip clear of objects.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "lab_pipette",
+        "lab_rack_tubes",
+        "lab_sample_vial",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A pipette lies across the bench near the rack; vial is seated in the rack; tray is empty.",
+      "success_criteria": [
+        "Pipette lies flat on tray organizer",
+        "Pipette tip does not touch vial or rack",
+        "Rack and vial remain undeformed/upright"
+      ],
+      "variations": [
+        "Pipette pointing left or right",
+        "Tray placed on either side",
+        "Pipette leaning on rack edge at start"
+      ],
+      "perception_prompts": [
+        "Where is the pipette barrel and tip?",
+        "Locate the tray organizer.",
+        "Is the pipette touching the rack?"
+      ],
+      "verification": "Re-observe tray to confirm pipette lies flat and tip is inside tray; check rack and vial unchanged.",
+      "skills": [
+        "precision_positioning",
+        "grasping",
+        "tool_manipulation",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 8,
+      "safety_notes": "Handle pipette by barrel away from plunger and tip; avoid dropping so tip does not snap.",
+      "tags": [
+        "lab",
+        "pipette",
+        "place",
+        "tray"
+      ]
+    },
+    {
+      "task_id": "hh_094_vial_cap_transfer",
+      "title": "Transfer vial between tray and rack with recovery",
+      "domain": "lab",
+      "objective": "A vial has tipped over beside the rack; right it, place it in the rack slot, and verify no tube or rack damage.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "lab_sample_vial",
+        "lab_rack_tubes",
+        "safety_goggles",
+        "parts_tray_small"
+      ],
+      "fixtures": [],
+      "initial_state": "The sample vial lies on its side near the rack; goggles and parts tray are at the far side.",
+      "success_criteria": [
+        "Vial ends upright inside the rack",
+        "Rack remains upright and intact",
+        "Goggles and parts tray unchanged"
+      ],
+      "variations": [
+        "Vial on side pointing toward or away from rack",
+        "Slot on near or far side of rack",
+        "Goggles placed between vial and rack"
+      ],
+      "perception_prompts": [
+        "Where is the tipped sample vial?",
+        "Locate the rack opening.",
+        "Is the safety goggles blocking the path?"
+      ],
+      "verification": "Re-observe rack and vial to confirm upright seating; check goggles and parts tray unmoved.",
+      "skills": [
+        "failure_recovery",
+        "precision_positioning",
+        "grasping",
+        "collision_avoidance",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 10,
+      "safety_notes": "Keep the vial above bench height when rotating upright; avoid hitting rack tubes.",
+      "tags": [
+        "lab",
+        "recovery",
+        "vial",
+        "rack"
+      ]
+    },
+    {
+      "task_id": "hh_097_lab_goggles_check_recover",
+      "title": "Inspect and reposition lab goggles and rack",
+      "domain": "lab",
+      "objective": "The safety goggles are upside-down on the tray and blocking the empty rack slot; turn them face-up, move them aside, and insert the vial from parts tray into the rack.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "safety_goggles",
+        "lab_sample_vial",
+        "lab_rack_tubes",
+        "parts_tray_small",
+        "lab_pipette"
+      ],
+      "fixtures": [],
+      "initial_state": "Goggles lie upside-down across the rack base; vial rests in the parts tray; pipette is beside the rack.",
+      "success_criteria": [
+        "Goggles are face-up and clear of the rack",
+        "Vial stands in the rack",
+        "Pipette and parts tray are clear of the vial and stable"
+      ],
+      "variations": [
+        "Goggles covering different rack corners",
+        "Vial in parts tray left or right",
+        "Pipette crossing behind rack"
+      ],
+      "perception_prompts": [
+        "Are the goggles facing up?",
+        "Which rack slot is blocked?",
+        "Locate the vial in the parts tray."
+      ],
+      "verification": "Re-observe goggles orientation, rack vial placement, and pipette/tray stability.",
+      "skills": [
+        "inspection_diagnosis",
+        "failure_recovery",
+        "deformable_manipulation",
+        "precision_positioning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Unfold goggles away from face; avoid pushing the rack while clearing its base.",
+      "tags": [
+        "lab",
+        "goggles",
+        "recovery",
+        "rack"
+      ]
+    },
+    {
+      "task_id": "hh_098_lab_bench_full_reset",
+      "title": "Reset lab bench to organized layout",
+      "domain": "lab",
+      "objective": "Organize the bench: goggles back at the rear, pipette on the tray, vial in rack, and wipe/sweep loose items into the parts tray.",
+      "environment_template": "lab_bench",
+      "required_assets": [
+        "safety_goggles",
+        "lab_pipette",
+        "lab_sample_vial",
+        "lab_rack_tubes",
+        "parts_tray_small",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "The bench is cluttered: vial out of rack, pipette crossing tray edge, goggles near the front, parts tray empty.",
+      "success_criteria": [
+        "Vial stands upright in rack",
+        "Pipette lies fully on tray organizer",
+        "Goggles placed face-up behind rack and parts tray used for small loose items"
+      ],
+      "variations": [
+        "Clutter arrangement varied",
+        "Rack placed left or right",
+        "Parts tray already contains a spare vial"
+      ],
+      "perception_prompts": [
+        "What needs to be moved where?",
+        "Locate the rack and tray organizer.",
+        "Where are the goggles currently?"
+      ],
+      "verification": "Re-observe entire bench; confirm each item matches target location and orientation and nothing remains on the front edge.",
+      "skills": [
+        "multi_step_planning",
+        "inspection_diagnosis",
+        "precision_positioning",
+        "sorting_organizing",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 12,
+      "safety_notes": "Move glass items one at a time and keep loose parts from rolling off bench; avoid clutter collisions.",
+      "tags": [
+        "lab",
+        "reset",
+        "organize",
+        "bench"
+      ]
+    },
+    {
+      "task_id": "hh_105_tool_panel_organize",
+      "title": "Return tools to pegboard and tray",
+      "domain": "general",
+      "objective": "Hang the screwdriver and pliers on the pegboard tools panel, and place the adjustable wrench on the tray organizer.",
+      "environment_template": "workshop_bench",
+      "required_assets": [
+        "pegboard_tools_panel",
+        "screwdriver_slotted",
+        "pliers_combination",
+        "wrench_adjustable",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A pegboard panel stands at the back of the bench; screwdriver, pliers, and wrench lie on the bench; tray is at the side.",
+      "success_criteria": [
+        "Screwdriver and pliers are supported by pegboard hooks",
+        "Wrench lies flat on tray organizer",
+        "Pegboard remains upright and not tipped"
+      ],
+      "variations": [
+        "Pegboard hooks at different heights",
+        "Tools laid on left or right",
+        "Tray placed in front of pegboard"
+      ],
+      "perception_prompts": [
+        "Where are the pegboard hooks?",
+        "Locate the screwdriver and pliers.",
+        "Which tool belongs on the tray?"
+      ],
+      "verification": "Re-observe pegboard to confirm both tools hang supported; check wrench on tray and panel upright.",
+      "skills": [
+        "tool_manipulation",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 4,
+      "estimated_steps": 11,
+      "safety_notes": "Hanging tools requires aligning handles with hooks; avoid leaning heavy tools against the panel causing tip-over.",
+      "tags": [
+        "tools",
+        "pegboard",
+        "organize",
+        "hang"
+      ]
+    },
+    {
+      "task_id": "hh_106_cable_coil_place_bench",
+      "title": "Place coiled cable and tie pack on tray",
+      "domain": "general",
+      "objective": "Move the coiled ethernet cable from the bench to the tray and place the cable tie pack beside it without uncoiling the cable.",
+      "environment_template": "electronics_bench",
+      "required_assets": [
+        "ethernet_cable_coiled",
+        "cable_tie_pack",
+        "parts_tray_small",
+        "screwdriver_phillips",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "A coiled cable, cable tie pack, screwdriver, and parts tray sit on the bench; organizer tray is empty.",
+      "success_criteria": [
+        "Coiled cable rests on tray still coiled",
+        "Cable tie pack is on tray beside cable",
+        "Screwdriver and parts tray remain off the organizer tray"
+      ],
+      "variations": [
+        "Cable on left or right",
+        "Tie pack placed near tray edge",
+        "Screwdriver between cable and tray"
+      ],
+      "perception_prompts": [
+        "Where is the coiled cable?",
+        "Locate the cable tie pack.",
+        "Which tray items should stay off the organizer?"
+      ],
+      "verification": "Re-observe tray to confirm cable remains coiled and both items contained; check screwdriver untouched.",
+      "skills": [
+        "grasping",
+        "precision_positioning",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 9,
+      "safety_notes": "Coiled cable can unspool and snag; lift with broad support and place gently.",
+      "tags": [
+        "cable",
+        "coiled",
+        "tray",
+        "organize"
+      ]
+    },
+    {
+      "task_id": "hh_111_ball_bowl_bin_relay",
+      "title": "Relay balls from table to bowl and bin",
+      "domain": "sorting",
+      "objective": "Move the blue and yellow balls into the ceramic bowl and the red and white balls into the red bin in a single organized sequence.",
+      "environment_template": "sorting_station",
+      "required_assets": [
+        "ball_plastic_blue",
+        "ball_plastic_yellow",
+        "ball_plastic_red",
+        "ball_plastic_white",
+        "bowl_ceramic",
+        "storage_bin_red",
+        "tray_organizer"
+      ],
+      "fixtures": [],
+      "initial_state": "Four balls lie around an empty tray; bowl and red bin are positioned at the back of the sorting station.",
+      "success_criteria": [
+        "Blue and yellow balls are inside bowl",
+        "Red and white balls are inside red bin",
+        "Tray organizer remains empty"
+      ],
+      "variations": [
+        "Tray used as temporary holding area",
+        "Bin and bowl swapped locations",
+        "One ball behind the other near station edge"
+      ],
+      "perception_prompts": [
+        "Where are the four balls?",
+        "Locate the bowl and red bin.",
+        "Is the tray empty?"
+      ],
+      "verification": "Re-observe bowl, bin, and tray to confirm assignment and that tray is empty; check all four balls accounted for.",
+      "skills": [
+        "object_identification",
+        "sorting_organizing",
+        "grasping",
+        "multi_step_planning",
+        "reobservation_verification"
+      ],
+      "difficulty": 3,
+      "estimated_steps": 10,
+      "safety_notes": "Balls may roll during transit; keep them centered in the gripper and release inside containers.",
+      "tags": [
+        "balls",
+        "relay",
+        "bowl",
+        "bin"
+      ]
+    }
+  ]
+}

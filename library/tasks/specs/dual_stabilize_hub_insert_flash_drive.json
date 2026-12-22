@@ -1,0 +1,62 @@
+{
+  "task_id": "dual_stabilize_hub_insert_flash_drive",
+  "title": "Dual-arm: hold hub and insert USB flash drive",
+  "domain": "electronics",
+  "objective": "Left arm stabilizes the tight-spacing hub; right arm aligns and seats the USB flash drive in the selected port.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "usb_hub_tight_4port",
+    "usb_flash_drive"
+  ],
+  "fixtures": [],
+  "initial_state": "Hub and flash drive separated on bench.",
+  "success_criteria": [
+    "Flash drive seated with hub held steady.",
+    "Inter-robot clearance maintained; peak force below limit."
+  ],
+  "variations": [
+    "Port index and flash yaw varied.",
+    "Starting positions varied."
+  ],
+  "perception_prompts": [
+    "USB hub",
+    "USB flash drive",
+    "dual-arm manipulation"
+  ],
+  "verification": "Fresh observations verify seating and telemetry shows no damage.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "collision_avoidance"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 12,
+  "safety_notes": "Dual-arm simulated electronics; coordinated collision checks enforced.",
+  "tags": [
+    "dual",
+    "usb",
+    "hub",
+    "flash drive"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "hold the USB hub",
+    "right": "insert USB flash drive"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "usb_hub_tight_4port"
+    ],
+    "right": [
+      "usb_flash_drive"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50444,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

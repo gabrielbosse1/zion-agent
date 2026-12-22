@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_pipe_tee_branch_assembly__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the pipe tee and its branch opening.",
+      "Where is the pipe segment relative to the tee?",
+      "Identify the flange pair and bolts."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 55.96,
+      "intrinsics": {
+        "fx": 451.7547,
+        "fy": 451.7547,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1897,
+        0.1661,
+        2.0968
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.92
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.39,
+      "intrinsics": {
+        "fx": 498.7946,
+        "fy": 498.7946,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.6408,
+        -1.1599,
+        1.4111
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.93
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 46.92,
+      "intrinsics": {
+        "fx": 553.0177,
+        "fy": 553.0177,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.1887,
+        0.5172,
+        1.4194
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.95
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 73.99,
+      "intrinsics": {
+        "fx": 318.5486,
+        "fy": 318.5486,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.7,
+        1.72,
+        1.791
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 61.96,
+      "intrinsics": {
+        "fx": 399.7431,
+        "fy": 399.7431,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1658,
+        -0.8501,
+        1.3207
+      ],
+      "target": [
+        0.1658,
+        0.1449,
+        0.94
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_pipe_tee_branch_assembly__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

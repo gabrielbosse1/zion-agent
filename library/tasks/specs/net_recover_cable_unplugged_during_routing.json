@@ -1,0 +1,57 @@
+{
+  "task_id": "net_recover_cable_unplugged_during_routing",
+  "title": "Reconnect a cable pulled loose during routing",
+  "domain": "networking",
+  "objective": "A patch cable became unplugged from the patch panel while being routed through a channel; locate the loose end, identify its original port from the wiring card, and reconnect it.",
+  "environment_template": "cable_routing",
+  "required_assets": [
+    "ethernet_cable_1m",
+    "network_switch_8port"
+  ],
+  "fixtures": [
+    "patch_panel_12port",
+    "cable_channel_fixture"
+  ],
+  "initial_state": "The switch end of the black cable is still in switch port 3, the other end lies loose beside the channel; the wiring card says panel port 3; the channel clip is now empty.",
+  "success_criteria": [
+    "The loose connector is located and identified as belonging to panel port 3.",
+    "The plug is re-seated in panel port 3 and the cable is returned to the channel clip.",
+    "Switch port 3 remains connected and the channel clip holds the cable."
+  ],
+  "variations": [
+    "Loose end hidden under the channel or visible beside it",
+    "Wiring card rotated",
+    "Cable black or red",
+    "Clip located near or far end of channel"
+  ],
+  "perception_prompts": [
+    "loose ethernet connector",
+    "patch panel port 3",
+    "cable management channel",
+    "wiring card"
+  ],
+  "verification": "Check switch port 3 and panel port 3 are both occupied, the clip retains the cable, and the wiring card matches.",
+  "skills": [
+    "failure_recovery",
+    "localization",
+    "connector_insertion",
+    "cable_routing"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "Do not yank the loose plug through the clip; reseat the connector straight before closing the clip.",
+  "tags": [
+    "recovery",
+    "unplugged",
+    "routing",
+    "patch-panel"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59731,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

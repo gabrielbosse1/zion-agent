@@ -1,0 +1,398 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_021_fruit_ball_basket_mix__v01",
+  "task_id": "hh_021_fruit_ball_basket_mix",
+  "variation_index": 0,
+  "variation_seed": 53916,
+  "task": {
+    "task_id": "hh_021_fruit_ball_basket_mix",
+    "title": "Sort balls by color into bowl and bin using tray",
+    "domain": "sorting",
+    "objective": "Collect the blue and white balls into the bowl and the green and yellow balls into the bin, leaving the red ball on the tray.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "object_identification",
+      "sorting_organizing",
+      "grasping",
+      "occlusion_handling",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "Five balls rest on the table; bowl and bin are on opposite sides, and the tray is empty in front.",
+    "success_criteria": [
+      "Blue and white balls are inside the ceramic bowl",
+      "Green and yellow balls are inside the red bin",
+      "Red ball remains on the tray organizer"
+    ],
+    "verification": "Check interior of bowl, bin, and tray; confirm red ball remains on tray and count all five balls.",
+    "perception_prompts": [
+      "Which ball is red?",
+      "Where are the blue and white balls?",
+      "Locate the ceramic bowl and red bin."
+    ],
+    "variations": [
+      "Target colors reassigned",
+      "Balls placed behind tray to require re-observation",
+      "Bin/lid obstacle partially covering bowl"
+    ],
+    "safety_notes": "Balls roll; ensure containers have stable bases before releasing and avoid fast arm swings."
+  },
+  "seed": 53916,
+  "base_seed": 53552,
+  "label": "Sort balls by color into bowl and bin using tray (variation 1)",
+  "focus": "Collect the blue and white balls into the bowl and the green and yellow balls into the bin, leaving the red ball on the tray. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_hh_021_fruit_ball_basket_mix__v01",
+    "style": "lab_room",
+    "seed": 54017,
+    "dimensions_m": {
+      "width": 4.28,
+      "depth": 4.5,
+      "height": 3.03
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.669,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.407,
+      "width_m": 1.18,
+      "height_m": 1.06,
+      "sill_m": 0.95
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      -0.088,
+      -0.0368,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "var_white_conference_small",
+    "x": -0.088,
+    "y": -0.0368,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.38,
+      "pos": [
+        -0.088,
+        -0.4168,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ball_plastic_blue",
+      "role": "target",
+      "local_x": -0.3574,
+      "local_y": 0.0737,
+      "yaw_local_deg": 309.13,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_white",
+      "role": "manipulable",
+      "local_x": 0.0172,
+      "local_y": 0.1403,
+      "yaw_local_deg": 197.28,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_green",
+      "role": "manipulable",
+      "local_x": -0.1374,
+      "local_y": 0.1428,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_yellow",
+      "role": "manipulable",
+      "local_x": 0.0671,
+      "local_y": -0.0253,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_red",
+      "role": "manipulable",
+      "local_x": 0.0859,
+      "local_y": -0.2423,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bowl_ceramic",
+      "role": "manipulable",
+      "local_x": -0.3732,
+      "local_y": -0.0728,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.18,
+        0.18,
+        0.052
+      ],
+      "mass_kg_estimate": 0.35,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "storage_bin_red",
+      "role": "manipulable",
+      "local_x": -0.1333,
+      "local_y": -0.0688,
+      "yaw_local_deg": 26.75,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": 0.2896,
+      "local_y": -0.0609,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0548,
+        -0.0317,
+        1.8205
+      ],
+      "target": [
+        -0.088,
+        -0.0368,
+        0.76
+      ],
+      "fovy_deg": 50.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.4538,
+        -0.0202,
+        1.4161
+      ],
+      "target": [
+        -0.088,
+        -0.0368,
+        0.77
+      ],
+      "fovy_deg": 50.8,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.0984,
+        0.9346,
+        1.1562
+      ],
+      "target": [
+        -0.088,
+        -0.0368,
+        0.79
+      ],
+      "fovy_deg": 50.41,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.72,
+        1.83,
+        1.7595
+      ],
+      "target": [
+        -0.088,
+        -0.0368,
+        0.666
+      ],
+      "fovy_deg": 71.83,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.088,
+        -0.9568,
+        1.0847
+      ],
+      "target": [
+        -0.088,
+        -0.0368,
+        0.78
+      ],
+      "fovy_deg": 57.34,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 119,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_08": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.015,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 8,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

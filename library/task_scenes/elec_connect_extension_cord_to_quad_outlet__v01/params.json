@@ -1,0 +1,315 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_connect_extension_cord_to_quad_outlet__v01",
+  "task_id": "elec_connect_extension_cord_to_quad_outlet",
+  "variation_index": 0,
+  "variation_seed": 51249,
+  "task": {
+    "task_id": "elec_connect_extension_cord_to_quad_outlet",
+    "title": "Connect extension cord and downstream strip to quad outlet",
+    "domain": "electrical",
+    "objective": "Plug the extension cord into the lower socket of a quad wall outlet, route its cable clear of the bench edge, and connect a four-outlet strip to the extension socket.",
+    "environment_template": "electrical_bench",
+    "skills": [
+      "object_identification",
+      "connector_insertion",
+      "cable_routing",
+      "multi_step_planning"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A quad outlet is mounted at the back of the bench. The extension cord and a switched-off four-outlet strip lie coiled on the bench; the extension socket faces sideways.",
+    "success_criteria": [
+      "The extension plug is fully seated in the lower-left quad socket.",
+      "The four-outlet strip plug is fully seated in the extension socket.",
+      "The extension cable is routed on the bench, not dangling, and both strip and outlet are off during assembly."
+    ],
+    "verification": "After assembly, re-observe both connection seams, trace the cable for edge overhang, then power the circuit in simulation and confirm the strip indicates power with no intermittent flicker.",
+    "perception_prompts": [
+      "quad wall outlet",
+      "extension cord socket",
+      "four-outlet power strip"
+    ],
+    "variations": [
+      "Target socket is lower-left or lower-right",
+      "Extension cable is 1 m or 2 m virtual length",
+      "Strip is placed left or right of the outlet",
+      "Quad outlet has one or three sockets already occupied"
+    ],
+    "safety_notes": "Keep all devices switched off while connecting. Do not run cords across walkways or over the bench edge; never overload the extension beyond its rating."
+  },
+  "seed": 51249,
+  "base_seed": 50703,
+  "label": "Connect extension cord and downstream strip to quad outlet (variation 1)",
+  "focus": "Plug the extension cord into the lower socket of a quad wall outlet, route its cable clear of the bench edge, and connect a four-outlet strip to the extension socket. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_connect_extension_cord_to_quad_outlet__v01",
+    "style": "lab_room",
+    "seed": 51350,
+    "dimensions_m": {
+      "width": 4.68,
+      "depth": 4.56,
+      "height": 2.82
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.328,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -1.13,
+      "width_m": 1.13,
+      "height_m": 1.32,
+      "sill_m": 0.91
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0066,
+      -0.1245,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": 0.0066,
+    "y": -0.1245,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        0.0066,
+        -0.5645,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "power_cable_extension",
+      "role": "connector_or_cable",
+      "local_x": -0.3962,
+      "local_y": 0.0774,
+      "yaw_local_deg": 134.11,
+      "dims_m": [
+        0.398,
+        0.026,
+        0.0294
+      ],
+      "mass_kg_estimate": 0.16,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "wall_outlet_quad",
+      "role": "connector_or_cable",
+      "local_x": -0.3149,
+      "local_y": -0.2005,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.17,
+        0.0193,
+        0.118
+      ],
+      "mass_kg_estimate": 0.12,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "power_strip_4outlet",
+      "role": "manipulable",
+      "local_x": -0.1442,
+      "local_y": 0.033,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.3713,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.3769,
+      "local_y": 0.0029,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0028,
+        -0.1239,
+        1.9541
+      ],
+      "target": [
+        0.0066,
+        -0.1245,
+        0.8
+      ],
+      "fovy_deg": 54.46,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.6543,
+        -1.3264,
+        1.4819
+      ],
+      "target": [
+        0.0066,
+        -0.1245,
+        0.81
+      ],
+      "fovy_deg": 50.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0385,
+        -0.1463,
+        1.2132
+      ],
+      "target": [
+        0.0066,
+        -0.1245,
+        0.83
+      ],
+      "fovy_deg": 46.12,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.92,
+        -1.86,
+        1.8012
+      ],
+      "target": [
+        0.0066,
+        -0.1245,
+        0.702
+      ],
+      "fovy_deg": 67.33,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0066,
+        -1.1045,
+        1.1549
+      ],
+      "target": [
+        0.0066,
+        -0.1245,
+        0.82
+      ],
+      "fovy_deg": 60.4,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 15,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0531,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

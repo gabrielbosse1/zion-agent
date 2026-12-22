@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_shaft_bearing_gear_train__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Identify all drivetrain components in the tray.",
+      "Locate the bearing unit and bracket mount.",
+      "Which shaft end should receive the pulley?"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.41,
+      "intrinsics": {
+        "fx": 447.5043,
+        "fy": 447.5043,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1213,
+        0.0781,
+        2.0032
+      ],
+      "target": [
+        -0.143,
+        0.0548,
+        0.92
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.27,
+      "intrinsics": {
+        "fx": 500.1344,
+        "fy": 500.1344,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.4041,
+        0.1551,
+        1.4498
+      ],
+      "target": [
+        -0.143,
+        0.0548,
+        0.93
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.09,
+      "intrinsics": {
+        "fx": 502.1551,
+        "fy": 502.1551,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.4787,
+        -0.8771,
+        1.394
+      ],
+      "target": [
+        -0.143,
+        0.0548,
+        0.95
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 64.11,
+      "intrinsics": {
+        "fx": 383.2611,
+        "fy": 383.2611,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        2.02,
+        -1.675,
+        1.9073
+      ],
+      "target": [
+        -0.143,
+        0.0548,
+        0.75
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.69,
+      "intrinsics": {
+        "fx": 435.7474,
+        "fy": 435.7474,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.143,
+        -0.9402,
+        1.3061
+      ],
+      "target": [
+        -0.143,
+        0.0548,
+        0.94
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_shaft_bearing_gear_train__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

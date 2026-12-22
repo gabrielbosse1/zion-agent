@@ -1,0 +1,403 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "hh_049_unfold_cloth_for_inspection__v02",
+  "task_id": "hh_049_unfold_cloth_for_inspection",
+  "variation_index": 1,
+  "seed": 54683,
+  "room_id": "room_hh_049_unfold_cloth_for_inspection__v02",
+  "objective": "Unfold the folded towel into a single flat layer and smooth it over the tray organizer so its corners are visible.",
+  "success_criteria": [
+    "Towel is unfolded to a flat layer covering most of the tray",
+    "Towel does not hang off the tray beyond its rim",
+    "Other cloth and pillow remain off the tray"
+  ],
+  "verification": "Re-observe tray from above to check the towel lies flat, covers the tray, and no bunched folds remain.",
+  "skills": [
+    "deformable_manipulation",
+    "grasping",
+    "multi_step_planning",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_household_dining_table",
+    "pose": {
+      "x": 0.1154,
+      "y": -0.0642,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.2,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.1154,
+        "y": -0.5442,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "folded_towl_cloth",
+      "label": "Folded cloth towel",
+      "role": "target",
+      "pose": {
+        "x": -0.0212,
+        "y": -0.2347,
+        "z": 0.75,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": -0.1366,
+        "y": -0.1705,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.222,
+        0.16,
+        0.016
+      ],
+      "mass_kg_estimate": 0.18,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "deformable",
+      "domain": "deformable",
+      "tags": [
+        "cloth",
+        "towel",
+        "foldable",
+        "soft",
+        "flat"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 20.0,
+        "fragile_force_n": 30.0,
+        "max_torque_nm": 1.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "cloth_small_yellow",
+      "label": "Small yellow cloth",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.3831,
+        "y": -0.0584,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.2677,
+        "y": 0.0058,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.16,
+        0.16,
+        0.008
+      ],
+      "mass_kg_estimate": 0.06,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "deformable",
+      "domain": "deformable",
+      "tags": [
+        "cloth",
+        "soft",
+        "flat",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 20.0,
+        "fragile_force_n": 30.0,
+        "max_torque_nm": 1.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "pillow_mini",
+      "label": "Mini cushion",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.1991,
+        "y": -0.227,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.3145,
+        "y": -0.1628,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.224,
+        0.16,
+        0.055
+      ],
+      "mass_kg_estimate": 0.28,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "deformable",
+      "domain": "deformable",
+      "tags": [
+        "cushion",
+        "soft",
+        "plush"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 20.0,
+        "fragile_force_n": 30.0,
+        "max_torque_nm": 1.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "tray_organizer",
+      "label": "Open tray organizer",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.3674,
+        "y": -0.2506,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.252,
+        "y": -0.1864,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "tray",
+        "container",
+        "sorting",
+        "fixture"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "peg_plastic",
+      "label": "Cylindrical peg",
+      "role": "distractor",
+      "pose": {
+        "x": -0.3183,
+        "y": -0.2819,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.4337,
+        "y": -0.2177,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.07,
+        0.024,
+        0.024
+      ],
+      "mass_kg_estimate": 0.018,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "peg",
+        "cylinder",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0122,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0975,
+        -0.0337,
+        1.8959
+      ],
+      "target": [
+        0.1154,
+        -0.0642,
+        0.77
+      ],
+      "fovy_deg": 55.77,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.3696,
+        0.5332,
+        1.3103
+      ],
+      "target": [
+        0.1154,
+        -0.0642,
+        0.78
+      ],
+      "fovy_deg": 57.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.0702,
+        0.9404,
+        1.1156
+      ],
+      "target": [
+        0.1154,
+        -0.0642,
+        0.8
+      ],
+      "fovy_deg": 49.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1154,
+        -1.0842,
+        1.1461
+      ],
+      "target": [
+        0.1154,
+        -0.0642,
+        0.79
+      ],
+      "fovy_deg": 59.6,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ]
+}

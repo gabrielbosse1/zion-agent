@@ -1,0 +1,33 @@
+<mujoco model="object_screw_m6_hex">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_metal_dark" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_dark" texture="tex_metal_dark" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.08" rgba="0.1 0.105 0.115 1" metallic="0.55" roughness="0.45" />
+    <material name="mat_port_dark" rgba="0.01 0.01 0.012 1" metallic="0.0" roughness="0.75" />
+    <texture type="2d" name="tex_metal_grey" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_grey" texture="tex_metal_grey" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.16" rgba="0.42 0.44 0.46 1" metallic="0.6" roughness="0.42" />
+  </asset>
+  <worldbody>
+    <body name="screw_m6_hex" pos="0 0 0">
+      <inertial pos="0 0 0.014455" mass="0.012" diaginertia="1.1967881e-06 1.1967881e-06 7.22e-07" />
+      <geom type="cylinder" size="0.0095 0.003" pos="0 0 0.00303" material="mat_metal_steel" name="vis_screw_m6_hex_head_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.005 0.011" pos="0 0 0.01703" material="mat_metal_steel" name="vis_screw_m6_hex_shaft_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.00325 0.00088" pos="0 0 0.02803" material="mat_metal_dark" name="vis_screw_m6_hex_tip_chamfer_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00437 0.00075 0.00303" pos="0.00494 0 0.00303" material="mat_metal_steel" name="vis_screw_m6_hex_hex_flat_0_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00437 0.00075 0.00303" quat="0.866025 0 0 0.500000" pos="0.00247 0.00427817 0.00303" material="mat_metal_steel" name="vis_screw_m6_hex_hex_flat_1_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00437 0.00075 0.00303" quat="0.500000 0 0 0.866025" pos="-0.00247 0.00427817 0.00303" material="mat_metal_steel" name="vis_screw_m6_hex_hex_flat_2_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00437 0.00075 0.00303" quat="0.000000 0 0 1.000000" pos="-0.00494 6.04976e-19 0.00303" material="mat_metal_steel" name="vis_screw_m6_hex_hex_flat_3_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00437 0.00075 0.00303" quat="-0.500000 0 0 0.866025" pos="-0.00247 -0.00427817 0.00303" material="mat_metal_steel" name="vis_screw_m6_hex_hex_flat_4_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.00437 0.00075 0.00303" quat="-0.866025 0 0 0.500000" pos="0.00247 -0.00427817 0.00303" material="mat_metal_steel" name="vis_screw_m6_hex_hex_flat_5_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.00456 0.00075" pos="0 0 0.00653" material="mat_port_dark" name="vis_screw_m6_hex_hex_socket_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0058 0.000385" pos="0 0 0.00933" material="mat_metal_grey" name="vis_screw_m6_hex_thread_0_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0058 0.000385" pos="0 0 0.01461" material="mat_metal_grey" name="vis_screw_m6_hex_thread_1_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0058 0.000385" pos="0 0 0.01989" material="mat_metal_grey" name="vis_screw_m6_hex_thread_2_12" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0058 0.000385" pos="0 0 0.02517" material="mat_metal_grey" name="vis_screw_m6_hex_thread_3_13" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.0095 0.003" pos="0 0 0.00303" material="mat_metal_steel" name="col_screw_m6_hex_0_head" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.006" />
+      <geom type="cylinder" size="0.005 0.011" pos="0 0 0.01703" material="mat_metal_steel" name="col_screw_m6_hex_1_shaft" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.006" />
+    </body>
+  </worldbody>
+</mujoco>

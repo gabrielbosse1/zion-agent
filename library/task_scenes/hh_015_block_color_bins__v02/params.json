@@ -1,0 +1,401 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_015_block_color_bins__v02",
+  "task_id": "hh_015_block_color_bins",
+  "variation_index": 1,
+  "variation_seed": 53837,
+  "task": {
+    "task_id": "hh_015_block_color_bins",
+    "title": "Sort colored cubes into two bins by color group",
+    "domain": "sorting",
+    "objective": "Place red and blue cubes into the red bin and yellow and green cubes into the small bin.",
+    "environment_template": "sorting_station",
+    "skills": [
+      "object_identification",
+      "sorting_organizing",
+      "grasping",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "Four cubes lie spread on the table between the red bin and the small bin.",
+    "success_criteria": [
+      "Red and blue cubes are inside the red bin",
+      "Yellow and green cubes are inside the small bin",
+      "No cube remains outside a bin"
+    ],
+    "verification": "Re-observe each bin interior and count correct colors; flag any misplaced cube.",
+    "perception_prompts": [
+      "Which cubes are red or blue?",
+      "Locate both storage bins.",
+      "Are any cubes hidden behind the tray?"
+    ],
+    "variations": [
+      "Bin locations mirrored",
+      "Additional white cube treated as neutral or assigned",
+      "Cubes shuffled into tray before start"
+    ],
+    "safety_notes": "Keep cube grasps centered; avoid pushing cubes against bin walls."
+  },
+  "seed": 53837,
+  "base_seed": 53441,
+  "label": "Sort colored cubes into two bins by color group (variation 2)",
+  "focus": "Place red and blue cubes into the red bin and yellow and green cubes into the small bin. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_015_block_color_bins__v02",
+    "style": "storage_room",
+    "seed": 53938,
+    "dimensions_m": {
+      "width": 3.88,
+      "depth": 3.75,
+      "height": 2.78
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.974,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.648,
+      "width_m": 1.01,
+      "height_m": 1.33,
+      "sill_m": 0.95
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0935,
+      -0.0605,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_packing_table",
+    "x": 0.0935,
+    "y": -0.0605,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.53,
+      "pos": [
+        0.0935,
+        -0.5905,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "block_cube_red",
+      "role": "target",
+      "local_x": 0.4662,
+      "local_y": -0.1931,
+      "yaw_local_deg": 356.95,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_blue",
+      "role": "manipulable",
+      "local_x": 0.2728,
+      "local_y": -0.0914,
+      "yaw_local_deg": 113.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_yellow",
+      "role": "manipulable",
+      "local_x": -0.1,
+      "local_y": -0.0991,
+      "yaw_local_deg": 347.34,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_green",
+      "role": "manipulable",
+      "local_x": 0.0731,
+      "local_y": -0.1675,
+      "yaw_local_deg": 319.17,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "storage_bin_red",
+      "role": "manipulable",
+      "local_x": 0.2732,
+      "local_y": -0.3149,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "storage_bin_small",
+      "role": "manipulable",
+      "local_x": -0.0993,
+      "local_y": -0.2802,
+      "yaw_local_deg": 86.21,
+      "dims_m": [
+        0.221,
+        0.161,
+        0.093
+      ],
+      "mass_kg_estimate": 0.3,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "coin_stack",
+      "role": "distractor",
+      "local_x": -0.3071,
+      "local_y": -0.1586,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.024,
+        0.024,
+        0.006
+      ],
+      "mass_kg_estimate": 0.022,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "tray_organizer",
+      "role": "fixture",
+      "local_x": 0.1741,
+      "local_y": 0.1898,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1266,
+        -0.0575,
+        1.8681
+      ],
+      "target": [
+        0.0935,
+        -0.0605,
+        0.78
+      ],
+      "fovy_deg": 55.13,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.5435,
+        -1.3836,
+        1.4281
+      ],
+      "target": [
+        0.0935,
+        -0.0605,
+        0.79
+      ],
+      "fovy_deg": 52.02,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.7272,
+        -0.9896,
+        1.2324
+      ],
+      "target": [
+        0.0935,
+        -0.0605,
+        0.81
+      ],
+      "fovy_deg": 51.03,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.52,
+        1.455,
+        1.8715
+      ],
+      "target": [
+        0.0935,
+        -0.0605,
+        0.684
+      ],
+      "fovy_deg": 66.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0935,
+        -1.1305,
+        1.213
+      ],
+      "target": [
+        0.0935,
+        -0.0605,
+        0.8
+      ],
+      "fovy_deg": 58.94,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 14,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_07": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0416,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 7,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

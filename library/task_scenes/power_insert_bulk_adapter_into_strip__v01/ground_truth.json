@@ -1,0 +1,317 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "power_insert_bulk_adapter_into_strip__v01",
+  "task_id": "power_insert_bulk_adapter_into_strip",
+  "variation_index": 0,
+  "seed": 63566,
+  "room_id": "room_power_insert_bulk_adapter_into_strip__v01",
+  "objective": "Position the bulk adapter beside occupied neighboring sockets and insert its plug without contacting adjacent plugs or toggling their switches.",
+  "success_criteria": [
+    "Bulk adapter plug fully seated in target outlet.",
+    "Neighbor plug/switch remains undisturbed.",
+    "Torque/force within limits."
+  ],
+  "verification": "Fresh state shows neighbor unchanged and target seated without overload.",
+  "skills": [
+    "connector_insertion",
+    "electrical_manipulation",
+    "collision_avoidance",
+    "narrow_space_manipulation",
+    "precision_positioning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_grey_lab_bench",
+    "pose": {
+      "x": -0.0231,
+      "y": 0.1115,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.9
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0231,
+        "y": -0.3435,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "black_power_brick",
+      "label": "Black AC power adapter brick with cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3154,
+        "y": -0.1087,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.3385,
+        "y": -0.2202,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.1787,
+        0.1097,
+        0.0349
+      ],
+      "mass_kg_estimate": 0.22,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": null,
+      "domain": null,
+      "tags": [
+        "electronics",
+        "large-ish",
+        "dark",
+        "cable",
+        "graspable"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "power_plug_us",
+      "label": "US/NEMA power plug",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.4274,
+        "y": 0.0501,
+        "z": 0.9,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.4043,
+        "y": -0.0614,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "plug",
+        "connector",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "power_strip_6outlet",
+      "label": "6-outlet power strip",
+      "role": "fixture",
+      "pose": {
+        "x": 0.1642,
+        "y": 0.2183,
+        "z": 0.9,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.1873,
+        "y": 0.1068,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.4517,
+        0.0652,
+        0.0485
+      ],
+      "tags": [
+        "medium",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0463,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0444,
+        0.1278,
+        2.0556
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.92
+      ],
+      "fovy_deg": 51.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.6182,
+        1.3813,
+        1.4851
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.93
+      ],
+      "fovy_deg": 58.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0947,
+        -0.0796,
+        1.3832
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.95
+      ],
+      "fovy_deg": 47.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.425,
+        1.88,
+        1.8485
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.75
+      ],
+      "fovy_deg": 64.38,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0231,
+        -0.8835,
+        1.3041
+      ],
+      "target": [
+        -0.0231,
+        0.1115,
+        0.94
+      ],
+      "fovy_deg": 55.18,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

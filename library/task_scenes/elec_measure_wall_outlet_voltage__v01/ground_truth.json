@@ -1,0 +1,362 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_measure_wall_outlet_voltage__v01",
+  "task_id": "elec_measure_wall_outlet_voltage",
+  "variation_index": 0,
+  "seed": 51859,
+  "room_id": "room_elec_measure_wall_outlet_voltage__v01",
+  "objective": "Set a multimeter to AC voltage, insert the red and black probes into the correct hot and neutral slots of a duplex outlet, read and report the voltage, then remove the probes.",
+  "success_criteria": [
+    "Red probe is in the hot slot and black probe is in the neutral slot, not in the ground hole or bridged.",
+    "Meter is set to AC volts and displays a valid nominal supply voltage in simulation.",
+    "Probes are removed from the outlet and leads are disconnected or parked safely at completion."
+  ],
+  "verification": "Record the measured value and range, verify probe placement against slot geometry and check hands are on insulated probe grips; confirm probes are clear of the outlet afterward.",
+  "skills": [
+    "inspection_diagnosis",
+    "tool_manipulation",
+    "precision_positioning",
+    "electrical_manipulation"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_esd_electronics_bench",
+    "pose": {
+      "x": -0.0551,
+      "y": 0.0007,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0551,
+        "y": -0.4793,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "wall_outlet_duplex",
+      "label": "Duplex wall outlet plate",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.1441,
+        "y": 0.0504,
+        "z": 0.75,
+        "yaw_deg": 166.72
+      },
+      "table_local": {
+        "x": 0.1992,
+        "y": 0.0497,
+        "yaw_deg": 166.72
+      },
+      "dimensions_m": [
+        0.092,
+        0.0193,
+        0.118
+      ],
+      "mass_kg_estimate": 0.12,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "outlet",
+        "wall",
+        "ac",
+        "connector"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "multimeter_handheld",
+      "label": "Handheld digital multimeter",
+      "role": "tool",
+      "pose": {
+        "x": 0.113,
+        "y": -0.1997,
+        "z": 0.75,
+        "yaw_deg": 32.39
+      },
+      "table_local": {
+        "x": 0.1681,
+        "y": -0.2004,
+        "yaw_deg": 32.39
+      },
+      "dimensions_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "tools",
+      "domain": "electrical",
+      "tags": [
+        "multimeter",
+        "tool",
+        "test",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "probe_lead_pair",
+      "label": "Multimeter probe lead pair",
+      "role": "tool",
+      "pose": {
+        "x": 0.0641,
+        "y": -0.0505,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.1192,
+        "y": -0.0512,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "tools",
+      "domain": "electrical",
+      "tags": [
+        "probe",
+        "lead",
+        "tool",
+        "thin"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.2179,
+        "y": 0.0058,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.1628,
+        "y": 0.0051,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0297,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0678,
+        0.0238,
+        1.9589
+      ],
+      "target": [
+        -0.0551,
+        0.0007,
+        0.77
+      ],
+      "fovy_deg": 52.05,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.6293,
+        -1.3247,
+        1.4005
+      ],
+      "target": [
+        -0.0551,
+        0.0007,
+        0.78
+      ],
+      "fovy_deg": 55.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.995,
+        -0.4543,
+        1.1998
+      ],
+      "target": [
+        -0.0551,
+        0.0007,
+        0.8
+      ],
+      "fovy_deg": 44.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.23,
+        -1.585,
+        1.76
+      ],
+      "target": [
+        -0.0551,
+        0.0007,
+        0.675
+      ],
+      "fovy_deg": 73.76,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0551,
+        -1.0193,
+        1.1832
+      ],
+      "target": [
+        -0.0551,
+        0.0007,
+        0.79
+      ],
+      "fovy_deg": 58.97,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": []
+}

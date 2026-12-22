@@ -1,0 +1,62 @@
+{
+  "task_id": "net_final_rack_verification_after_patching",
+  "title": "Run a final visual verification of a patched rack",
+  "domain": "networking",
+  "objective": "After a rack has been patched with three coloured Ethernet links, two power links and a fiber link, verify every connection is seated and report any that are loose or missing.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m",
+    "ethernet_cable_1m",
+    "power_cable_iec",
+    "fiber_patch_cable_lc"
+  ],
+  "fixtures": [
+    "patch_panel_12port",
+    "pdu_1u_8outlet",
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The rack is fully populated with a switch, patch panel, PDU and a 1U server; cables are dressed, one power plug is visibly not fully seated, and one Ethernet plug is missing from the panel.",
+  "success_criteria": [
+    "The verification report names the specific loose power connector and the specific missing Ethernet link.",
+    "All correctly seated links are confirmed as connected and latched.",
+    "No cable is moved during verification."
+  ],
+  "variations": [
+    "Fault is loose power plug or missing Ethernet link or both",
+    "Fault location upper or lower half of rack",
+    "Lighting and cable occlusion vary",
+    "Number of healthy links (four to six)"
+  ],
+  "perception_prompts": [
+    "patch panel ports",
+    "PDU outlets",
+    "server ports",
+    "colored ethernet cables"
+  ],
+  "verification": "Compare the robot's per-connection status report with the known ground-truth faults and confirm no connector was displaced.",
+  "skills": [
+    "inspection_diagnosis",
+    "occlusion_handling",
+    "multi_step_planning",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 11,
+  "safety_notes": "Inspection only; do not tug live cables and keep hands clear of the PDU outlets.",
+  "tags": [
+    "verification",
+    "audit",
+    "rack",
+    "inspection"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58732,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,297 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_recover_misaligned_ethernet_partial_insertion__v02",
+  "task_id": "net_recover_misaligned_ethernet_partial_insertion",
+  "variation_index": 1,
+  "variation_seed": 60539,
+  "task": {
+    "task_id": "net_recover_misaligned_ethernet_partial_insertion",
+    "title": "Recover from a misaligned partial Ethernet insertion",
+    "domain": "networking",
+    "objective": "The Ethernet plug in switch port 6 is only half inserted and tilted; remove it, reseat it straight and fully, and confirm the latch is engaged.",
+    "environment_template": "network_bench",
+    "skills": [
+      "failure_recovery",
+      "precision_positioning",
+      "connector_insertion",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "An Ethernet cable's RJ45 plug is jammed at an angle in switch port 6 with the clip above the jack; the other end is plugged into a server port.",
+    "success_criteria": [
+      "The tilted plug is withdrawn without damage to the port or latch.",
+      "The plug is reinserted straight and fully seated in port 6 with a click.",
+      "The other end remains seated and the switch stays in place."
+    ],
+    "verification": "Side-view inspection confirms the plug housing is flush with the port face and the latch is in its locked position.",
+    "perception_prompts": [
+      "RJ45 connector",
+      "switch port 6",
+      "ethernet cable",
+      "connector latch"
+    ],
+    "variations": [
+      "Tilt direction left or right",
+      "Cable colour black or red",
+      "Port number 5, 6, or 7",
+      "Latch bent slightly or intact"
+    ],
+    "safety_notes": "Pull the plug straight out before retrying; do not use excessive force that could crack the jack."
+  },
+  "seed": 60539,
+  "base_seed": 59805,
+  "label": "Recover from a misaligned partial Ethernet insertion (variation 2)",
+  "focus": "The Ethernet plug in switch port 6 is only half inserted and tilted; remove it, reseat it straight and fully, and confirm the latch is engaged. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_recover_misaligned_ethernet_partial_insertion__v02",
+    "style": "lab_room",
+    "seed": 60640,
+    "dimensions_m": {
+      "width": 4.24,
+      "depth": 3.83,
+      "height": 2.96
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -1.178,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.776,
+      "width_m": 1.43,
+      "height_m": 1.1,
+      "sill_m": 0.96
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0938,
+      0.0926,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.0938,
+    "y": 0.0926,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0938,
+        -0.3874,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": 0.0265,
+      "local_y": -0.1245,
+      "yaw_local_deg": 246.13,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": -0.4345,
+      "local_y": -0.0422,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "key_ring",
+      "role": "distractor",
+      "local_x": 0.4096,
+      "local_y": -0.2264,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.0685,
+        0.028,
+        0.004
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1089,
+        0.1166,
+        1.8616
+      ],
+      "target": [
+        0.0938,
+        0.0926,
+        0.77
+      ],
+      "fovy_deg": 53.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.4498,
+        -1.3073,
+        1.3685
+      ],
+      "target": [
+        0.0938,
+        0.0926,
+        0.78
+      ],
+      "fovy_deg": 54.14,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.2029,
+        0.3747,
+        1.2754
+      ],
+      "target": [
+        0.0938,
+        0.0926,
+        0.8
+      ],
+      "fovy_deg": 49.48,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.7,
+        1.495,
+        1.8947
+      ],
+      "target": [
+        0.0938,
+        0.0926,
+        0.675
+      ],
+      "fovy_deg": 65.91,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0938,
+        -0.9274,
+        1.1507
+      ],
+      "target": [
+        0.0938,
+        0.0926,
+        0.79
+      ],
+      "fovy_deg": 59.97,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 8,
+    "placed": 3,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.2257,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

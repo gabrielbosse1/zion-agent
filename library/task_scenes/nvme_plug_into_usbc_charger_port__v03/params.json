@@ -1,0 +1,318 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "nvme_plug_into_usbc_charger_port__v03",
+  "task_id": "nvme_plug_into_usbc_charger_port",
+  "variation_index": 2,
+  "variation_seed": 61081,
+  "task": {
+    "task_id": "nvme_plug_into_usbc_charger_port",
+    "title": "Plug NVMe enclosure directly into USB-C port",
+    "domain": "computer_hardware",
+    "objective": "Reorient the NVMe USB-C enclosure so its port aligns with the fixed USB-C receptacle, then insert without rocking or crushing the shell.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "grasping",
+      "precision_positioning",
+      "connector_insertion",
+      "failure_recovery"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "NVMe enclosure placed at an awkward yaw/roll; audio interface fixture exposes USB-C port.",
+    "success_criteria": [
+      "NVMe enclosure seated in USB-C port.",
+      "Peak force below enclosure limit; no fault event."
+    ],
+    "verification": "Fresh observation + telemetry confirm seating and undamaged enclosure.",
+    "perception_prompts": [
+      "NVMe USB enclosure",
+      "USB-C port",
+      "orientation arrow"
+    ],
+    "variations": [
+      "NVMe orientation varied.",
+      "Fixture moved within reach."
+    ],
+    "safety_notes": "Low-voltage simulated hardware only; do not force connectors."
+  },
+  "seed": 61081,
+  "base_seed": 60471,
+  "label": "Plug NVMe enclosure directly into USB-C port (variation 3)",
+  "focus": "Reorient the NVMe USB-C enclosure so its port aligns with the fixed USB-C receptacle, then insert without rocking or crushing the shell. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_nvme_plug_into_usbc_charger_port__v03",
+    "style": "storage_room",
+    "seed": 61182,
+    "dimensions_m": {
+      "width": 4.3,
+      "depth": 3.85,
+      "height": 2.86
+    },
+    "wall_material": "wall_grey_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.442,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.876,
+      "width_m": 1.02,
+      "height_m": 1.01,
+      "sill_m": 0.99
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0312,
+      -0.1164,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.0312,
+    "y": -0.1164,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0312,
+        -0.5964,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "nvme_usb_enclosure",
+      "role": "component",
+      "local_x": -0.1662,
+      "local_y": 0.0638,
+      "yaw_local_deg": 25.44,
+      "dims_m": [
+        0.1149,
+        0.0405,
+        0.016
+      ],
+      "mass_kg_estimate": 0.07,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_blue",
+      "role": "distractor",
+      "local_x": -0.049,
+      "local_y": 0.0029,
+      "yaw_local_deg": 254.72,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "battery_aa",
+      "role": "distractor",
+      "local_x": -0.2972,
+      "local_y": -0.1252,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "audio_interface_usb",
+      "role": "fixture",
+      "local_x": -0.5263,
+      "local_y": -0.2936,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.0602,
+        0.0488,
+        0.0277
+      ],
+      "mass_kg_estimate": 0.095,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0046,
+        -0.1491,
+        1.937
+      ],
+      "target": [
+        0.0312,
+        -0.1164,
+        0.77
+      ],
+      "fovy_deg": 57.02,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.0368,
+        -1.1204,
+        1.3482
+      ],
+      "target": [
+        0.0312,
+        -0.1164,
+        0.78
+      ],
+      "fovy_deg": 59.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.9418,
+        0.4861,
+        1.22
+      ],
+      "target": [
+        0.0312,
+        -0.1164,
+        0.8
+      ],
+      "fovy_deg": 51.75,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.73,
+        -1.505,
+        1.8501
+      ],
+      "target": [
+        0.0312,
+        -0.1164,
+        0.675
+      ],
+      "fovy_deg": 72.25,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0312,
+        -1.1364,
+        1.166
+      ],
+      "target": [
+        0.0312,
+        -0.1164,
+        0.79
+      ],
+      "fovy_deg": 58.06,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 2603,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0321,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

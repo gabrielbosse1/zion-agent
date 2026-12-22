@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_verify_emergency_stop_continuity",
+  "title": "Verify emergency-stop contact continuity through pressed and released states",
+  "domain": "electrical",
+  "objective": "Probe the contact terminals of an emergency-stop button, confirm continuity when released, confirm open when latched, then reset the button and recheck continuity.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "emergency_stop_button",
+    "multimeter_handheld",
+    "probe_lead_pair",
+    "push_button"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "An emergency-stop station with normally closed contacts rests on a test board in the released state. Its contact terminals are accessible, the meter is on continuity, and a separate reset push button is unused.",
+  "success_criteria": [
+    "Meter reads continuous across the E-stop contacts while the cap is released.",
+    "Meter reads open after the cap is pressed and latched down.",
+    "After twist-reset, the cap stands released and continuity returns; probes are removed without bending contacts."
+  ],
+  "variations": [
+    "E-stop is twist-release or pull-release",
+    "Contacts are screw or blade terminals",
+    "Meter beeps or display only",
+    "Button is mounted on a plate or loose station"
+  ],
+  "perception_prompts": [
+    "red mushroom emergency stop button",
+    "emergency stop contact terminals",
+    "multimeter continuity display",
+    "probe tips on contact screws"
+  ],
+  "verification": "Record readings released, latched and reset, inspect the cap and contact block for damage and confirm final released state with probes removed.",
+  "skills": [
+    "inspection_diagnosis",
+    "opening_closing",
+    "tool_manipulation",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 7,
+  "safety_notes": "De-energize the control circuit before probing. Test the E-stop function only in simulation; never rely on a continuity test alone as proof of safety function.",
+  "tags": [
+    "emergency-stop",
+    "multimeter",
+    "continuity"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 52849,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

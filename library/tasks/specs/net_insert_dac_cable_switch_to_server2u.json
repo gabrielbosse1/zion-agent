@@ -1,0 +1,58 @@
+{
+  "task_id": "net_insert_dac_cable_switch_to_server2u",
+  "title": "Connect a DAC cable from switch SFP to 2U server",
+  "domain": "networking",
+  "objective": "Plug one SFP+ end of the DAC cable into the installed SFP module on the switch and the other end into the SFP+ cage of the 2U server.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_16port",
+    "sfp_switch_module",
+    "server_rack_2u",
+    "dac_cable_sfp"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "The switch on the upper shelf already has an SFP module installed; the 2U server below has an empty SFP+ cage; the DAC cable lies on the lower shelf with both transceiver ends free.",
+  "success_criteria": [
+    "Both DAC transceiver ends are fully inserted and latched in the switch SFP module and 2U server SFP+ cage.",
+    "The cable has a gentle service loop and does not bear load on either connector.",
+    "The RJ45 ports on both devices are left empty."
+  ],
+  "variations": [
+    "Which switch SFP cage is used",
+    "DAC cable starts coiled or straight",
+    "Server located above or below switch",
+    "One distractor fibre cable present"
+  ],
+  "perception_prompts": [
+    "SFP+ DAC cable",
+    "SFP module",
+    "2U server SFP cage",
+    "DAC connector latch"
+  ],
+  "verification": "Tug test on each transceiver latch plus side-view inspection confirms both ends are seated and the cable is supported.",
+  "skills": [
+    "grasping",
+    "connector_insertion",
+    "cable_routing",
+    "precision_positioning"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "Do not bend the DAC cable past its minimum radius or pull on the transceiver bail latch.",
+  "tags": [
+    "dac",
+    "sfp",
+    "switch",
+    "server"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58917,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,163 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "mech_hinge_butt_install_cabinet_fixture__v03",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "Locate the cabinet fixture frame and door.",
+      "Where is the butt hinge and its M4 screws?",
+      "Identify the matching screwdriver for the hinge screws."
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 51.04,
+      "intrinsics": {
+        "fx": 502.7188,
+        "fy": 502.7188,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0492,
+        -0.1582,
+        1.9142
+      ],
+      "target": [
+        -0.0887,
+        -0.1488,
+        0.76
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 56.05,
+      "intrinsics": {
+        "fx": 450.8996,
+        "fy": 450.8996,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.8871,
+        -1.4481,
+        1.3697
+      ],
+      "target": [
+        -0.0887,
+        -0.1488,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 47.71,
+      "intrinsics": {
+        "fx": 542.7412,
+        "fy": 542.7412,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.4945,
+        -1.2261,
+        1.2733
+      ],
+      "target": [
+        -0.0887,
+        -0.1488,
+        0.79
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 72.12,
+      "intrinsics": {
+        "fx": 329.6053,
+        "fy": 329.6053,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.825,
+        -1.795,
+        1.8282
+      ],
+      "target": [
+        -0.0887,
+        -0.1488,
+        0.666
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.4,
+      "intrinsics": {
+        "fx": 438.369,
+        "fy": 438.369,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0887,
+        -1.1438,
+        1.1911
+      ],
+      "target": [
+        -0.0887,
+        -0.1488,
+        0.78
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/mech_hinge_butt_install_cabinet_fixture__v03/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

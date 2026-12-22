@@ -1,0 +1,18 @@
+<mujoco model="object_kitchen_sponge">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <material name="mat_sponge" rgba="0.85 0.73 0.25 1" />
+    <material name="mat_sponge_scour" rgba="0.18 0.34 0.16 1" />
+    <mesh name="kitchen_sponge__base" file="objects/kitchen_sponge/base.obj" />
+    <mesh name="kitchen_sponge__scour" file="objects/kitchen_sponge/scour.obj" />
+    <mesh name="kitchen_sponge__collision_hull" file="objects/kitchen_sponge/collision_hull.obj" />
+  </asset>
+  <worldbody>
+    <body name="kitchen_sponge" pos="0 0 0">
+      <inertial pos="0 0 0.013" mass="0.012" diaginertia="1.0240048e-05 1.0972218e-05 1.17e-05" />
+      <geom name="vis_kitchen_sponge_base" type="mesh" mesh="kitchen_sponge__base" material="mat_sponge" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="vis_kitchen_sponge_scour" type="mesh" mesh="kitchen_sponge__scour" material="mat_sponge_scour" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="col_kitchen_sponge_hull" group="3" contype="1" conaffinity="1" friction="0.75 0.01 0.001" solref="0.03 1" solimp="0.85 0.97 0.003" type="mesh" mesh="kitchen_sponge__collision_hull" mass="0.012" />
+    </body>
+  </worldbody>
+</mujoco>

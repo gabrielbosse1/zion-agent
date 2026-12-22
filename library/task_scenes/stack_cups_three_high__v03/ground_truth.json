@@ -1,0 +1,307 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "stack_cups_three_high__v03",
+  "task_id": "stack_cups_three_high",
+  "variation_index": 2,
+  "seed": 63935,
+  "room_id": "room_stack_cups_three_high__v03",
+  "objective": "Grasp each cup by its rim, align it over the previous cup's stacking lip, lower gently, and release without tipping the stack.",
+  "success_criteria": [
+    "Three cups form a stable nested stack.",
+    "Stack remains upright after gripper release and settle."
+  ],
+  "verification": "Fresh observation shows stable three-cup stack; no cup fallen.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "sorting_organizing",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "var_oak_round_table",
+    "pose": {
+      "x": -0.0822,
+      "y": -0.12,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 0.9,
+      "width": 0.9,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0822,
+        "y": -0.65,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.53
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "stacking_cup_blue",
+      "label": "Stackable cup (blue)",
+      "role": "target",
+      "pose": {
+        "x": -0.2422,
+        "y": -0.27,
+        "z": 0.75,
+        "yaw_deg": 168.97
+      },
+      "table_local": {
+        "x": -0.16,
+        "y": -0.15,
+        "yaw_deg": 168.97
+      },
+      "dimensions_m": [
+        0.084,
+        0.084,
+        0.0907
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "cup",
+        "stacking",
+        "container",
+        "round",
+        "dishware"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "stacking_cup_red",
+      "label": "Stackable cup (red)",
+      "role": "manipulable",
+      "pose": {
+        "x": -0.3822,
+        "y": -0.24,
+        "z": 0.75,
+        "yaw_deg": 286.01
+      },
+      "table_local": {
+        "x": -0.3,
+        "y": -0.12,
+        "yaw_deg": 286.01
+      },
+      "dimensions_m": [
+        0.084,
+        0.084,
+        0.0907
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "red",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "cup",
+        "stacking",
+        "container",
+        "round",
+        "dishware"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "stacking_cup_yellow",
+      "label": "Stackable cup (yellow)",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.0878,
+        "y": -0.25,
+        "z": 0.75,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.17,
+        "y": -0.13,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.084,
+        0.084,
+        0.0907
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "household",
+      "domain": "household",
+      "tags": [
+        "cup",
+        "stacking",
+        "container",
+        "round",
+        "dishware"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0388,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0971,
+        -0.1442,
+        1.9457
+      ],
+      "target": [
+        -0.0822,
+        -0.12,
+        0.77
+      ],
+      "fovy_deg": 50.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.5385,
+        -1.4192,
+        1.3725
+      ],
+      "target": [
+        -0.0822,
+        -0.12,
+        0.78
+      ],
+      "fovy_deg": 50.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9928,
+        -0.204,
+        1.1369
+      ],
+      "target": [
+        -0.0822,
+        -0.12,
+        0.8
+      ],
+      "fovy_deg": 46.61,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0822,
+        -1.19,
+        1.1974
+      ],
+      "target": [
+        -0.0822,
+        -0.12,
+        0.79
+      ],
+      "fovy_deg": 57.8,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "variation_shifted_layout"
+  ]
+}

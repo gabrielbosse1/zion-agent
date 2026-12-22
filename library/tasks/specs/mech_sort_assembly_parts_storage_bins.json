@@ -1,0 +1,60 @@
+{
+  "task_id": "mech_sort_assembly_parts_storage_bins",
+  "title": "Sort assembly parts into storage bins",
+  "domain": "mechanical",
+  "objective": "Sort a mixed batch of flange plates, gears, bearings and brackets into labeled small storage bins.",
+  "environment_template": "sorting_station",
+  "required_assets": [
+    "flange_plate",
+    "gear_spur",
+    "bearing_unit",
+    "bracket_l_steel",
+    "storage_bin_small",
+    "storage_bin_red",
+    "tray_organizer"
+  ],
+  "fixtures": [
+    "storage_bin_small",
+    "storage_bin_red"
+  ],
+  "initial_state": "Parts are heaped in an open tray organizer; two small storage bins and a red bin sit empty beside it.",
+  "success_criteria": [
+    "Each part type is placed in its designated bin.",
+    "No mixed parts remain in the tray organizer.",
+    "Heavy brackets and flange plates are not placed on top of delicate gears or bearings in a way that damages them."
+  ],
+  "variations": [
+    "Part count per type varied",
+    "Bin labels swapped left or right",
+    "Delicate gears placed carefully among heavier items",
+    "Extra decoy part in tray"
+  ],
+  "perception_prompts": [
+    "Which parts in the tray are gears, bearings, brackets, or flanges?",
+    "Locate the labeled storage bins.",
+    "Which bin should receive the bearing units?"
+  ],
+  "verification": "Check bin labels against contents, tray emptiness, and delicate part condition.",
+  "skills": [
+    "object_identification",
+    "sorting_organizing",
+    "grasping",
+    "multi_step_planning"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 11,
+  "safety_notes": "Lift heavy metal plates with a secure grip and avoid dropping them on fingers or delicate gears.",
+  "tags": [
+    "sorting",
+    "parts",
+    "bins"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "mechanical_tools.json",
+  "base_seed": 57437,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

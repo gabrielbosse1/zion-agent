@@ -1,0 +1,55 @@
+{
+  "task_id": "hh_027_pack_small_box",
+  "title": "Pack items into shipping box",
+  "domain": "packaging",
+  "objective": "Place the snack bar, battery, and marker inside the small shipping box and close its top flaps if present.",
+  "environment_template": "packing_station",
+  "required_assets": [
+    "shipping_box_small",
+    "snack_bar_wrapped",
+    "battery_aa",
+    "marker_pen",
+    "tray_organizer"
+  ],
+  "fixtures": [],
+  "initial_state": "An empty taped small shipping box sits open or closed in front of the tray holding the three pack items.",
+  "success_criteria": [
+    "All three items are fully inside the shipping box interior",
+    "Box is upright and not shifted more than its width from start",
+    "Tray is clear of pack items"
+  ],
+  "variations": [
+    "Box rotated 90 degrees",
+    "Item positions permuted on tray",
+    "Extra fragile vial taped versus loose"
+  ],
+  "perception_prompts": [
+    "Where is the shipping box?",
+    "Which items need packing?",
+    "Is the box interior accessible from the top?"
+  ],
+  "verification": "Re-observe the box opening from above with RGB-D to confirm all items are inside and box remains upright.",
+  "skills": [
+    "grasping",
+    "multi_step_planning",
+    "precision_positioning",
+    "reobservation_verification"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 9,
+  "safety_notes": "Do not drop items from height inside the box; avoid crushing thin cardboard walls.",
+  "tags": [
+    "pack",
+    "box",
+    "shipping",
+    "items"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "household_deformable.json",
+  "base_seed": 53589,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

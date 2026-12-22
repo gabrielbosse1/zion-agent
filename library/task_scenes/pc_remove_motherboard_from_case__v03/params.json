@@ -1,0 +1,406 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_remove_motherboard_from_case__v03",
+  "task_id": "pc_remove_motherboard_from_case",
+  "variation_index": 2,
+  "variation_seed": 62881,
+  "task": {
+    "task_id": "pc_remove_motherboard_from_case",
+    "title": "Remove a mounted motherboard from a computer case",
+    "domain": "computer_hardware",
+    "objective": "Remove all motherboard mounting screws, disconnect attached headers/cables as needed, and lift the motherboard out by its edges onto the bench mat.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "tool_manipulation",
+      "localization",
+      "multi_step_planning",
+      "computer_hardware_manipulation",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "A motherboard is mounted in an open case with several M3 screws and at least one SATA cable attached; screwdriver is on the mat.",
+    "success_criteria": [
+      "All motherboard mounting screws are removed and kept in a tray",
+      "Any attached cable is disconnected before lifting the board",
+      "Board is lifted free without bending or scraping on standoffs",
+      "Motherboard rests on the mat without loose screws underneath"
+    ],
+    "verification": "Count empty standoffs against removed screws and inspect board underside/edges for damage after removal.",
+    "perception_prompts": [
+      "motherboard mounting screw",
+      "case standoff",
+      "SATA connector",
+      "motherboard edge"
+    ],
+    "variations": [
+      "Six or nine mounting screws",
+      "Cables attached or already detached",
+      "Some screw heads recessed",
+      "Board partially obscured by PSU shroud or cooler"
+    ],
+    "safety_notes": "Lift the board evenly by the edges; never pull by the CPU socket, RAM slots or heatsinks."
+  },
+  "seed": 62881,
+  "base_seed": 62284,
+  "label": "Remove a mounted motherboard from a computer case (variation 3)",
+  "focus": "Remove all motherboard mounting screws, disconnect attached headers/cables as needed, and lift the motherboard out by its edges onto the bench mat. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_remove_motherboard_from_case__v03",
+    "style": "lab_room",
+    "seed": 62982,
+    "dimensions_m": {
+      "width": 4.49,
+      "depth": 4.51,
+      "height": 2.84
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.89,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 1.111,
+      "width_m": 1.14,
+      "height_m": 1.16,
+      "sill_m": 0.91
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0226,
+      0.0302,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.0226,
+    "y": 0.0302,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0226,
+        -0.4498,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.2892,
+      "local_y": -0.2185,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": 0.4635,
+      "local_y": -0.2693,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": -0.0777,
+      "local_y": -0.1709,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sata_cable_data",
+      "role": "connector_or_cable",
+      "local_x": 0.2244,
+      "local_y": -0.1696,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.33,
+        0.026,
+        0.013
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "pencil_wood",
+      "role": "distractor",
+      "local_x": 0.4395,
+      "local_y": -0.154,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.185,
+        0.007,
+        0.007
+      ],
+      "mass_kg_estimate": 0.008,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_red",
+      "role": "distractor",
+      "local_x": 0.1427,
+      "local_y": -0.2846,
+      "yaw_local_deg": 21.18,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.4912,
+      "local_y": 0.181,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": 0.0567,
+      "local_y": 0.1185,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.014,
+        -0.0056,
+        1.9733
+      ],
+      "target": [
+        0.0226,
+        0.0302,
+        0.87
+      ],
+      "fovy_deg": 54.84,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.0198,
+        -1.5938,
+        1.5644
+      ],
+      "target": [
+        0.0226,
+        0.0302,
+        0.88
+      ],
+      "fovy_deg": 53.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0756,
+        -0.6149,
+        1.307
+      ],
+      "target": [
+        0.0226,
+        0.0302,
+        0.9
+      ],
+      "fovy_deg": 48.52,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.825,
+        -1.835,
+        1.7809
+      ],
+      "target": [
+        0.0226,
+        0.0302,
+        0.75
+      ],
+      "fovy_deg": 66.57,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0226,
+        -0.9898,
+        1.2219
+      ],
+      "target": [
+        0.0226,
+        0.0302,
+        0.89
+      ],
+      "fovy_deg": 57.04,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 27,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0156,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

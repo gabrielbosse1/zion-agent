@@ -1,0 +1,65 @@
+{
+  "task_id": "dual_stabilize_power_strip_insert_plug",
+  "title": "Dual-arm: steady power strip and insert US plug",
+  "domain": "electrical",
+  "objective": "Left robot holds the power strip fixture steady; right robot routes and inserts the US plug into the selected outlet.",
+  "environment_template": "electrical_bench",
+  "required_assets": [
+    "power_strip_6outlet",
+    "power_plug_us"
+  ],
+  "fixtures": [],
+  "initial_state": "Power strip and plug rest on electrical bench.",
+  "success_criteria": [
+    "Plug seated in chosen outlet while strip held stable.",
+    "No pin bending or overload; no arm contact."
+  ],
+  "variations": [
+    "Outlet and strip yaw varied.",
+    "Plug start position varied."
+  ],
+  "perception_prompts": [
+    "power strip",
+    "US plug",
+    "stabilizing arm",
+    "inserting arm"
+  ],
+  "verification": "Fresh observation verifies seated plug; force/overload telemetry healthy.",
+  "skills": [
+    "grasping",
+    "connector_insertion",
+    "electrical_manipulation",
+    "collision_avoidance",
+    "multi_step_planning"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 12,
+  "safety_notes": "Simulated electrical only; dual-arm collision checks enforced.",
+  "tags": [
+    "dual",
+    "power",
+    "strip",
+    "plug",
+    "stabilize"
+  ],
+  "robot_count": 2,
+  "dual_roles": {
+    "left": "hold the power strip",
+    "right": "insert the US plug"
+  },
+  "dual_arm_assignments": {
+    "left": [
+      "power_strip_6outlet"
+    ],
+    "right": [
+      "power_plug_us"
+    ]
+  },
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "dual_robot.json",
+  "base_seed": 50518,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

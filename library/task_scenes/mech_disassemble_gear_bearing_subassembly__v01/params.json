@@ -1,0 +1,359 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "mech_disassemble_gear_bearing_subassembly__v01",
+  "task_id": "mech_disassemble_gear_bearing_subassembly",
+  "variation_index": 0,
+  "variation_seed": 56453,
+  "task": {
+    "task_id": "mech_disassemble_gear_bearing_subassembly",
+    "title": "Disassemble gear and bearing subassembly",
+    "domain": "mechanical",
+    "objective": "Remove the spur gear and bearing unit from the keyed shaft assembly on the jig and place all parts in a tray.",
+    "environment_template": "mechanical_assembly",
+    "skills": [
+      "inspection_diagnosis",
+      "multi_step_planning",
+      "tool_manipulation",
+      "mechanical_assembly"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "A complete shaft, bearing and gear subassembly is mounted in the jig with retaining screws; an empty parts tray sits beside it.",
+    "success_criteria": [
+      "Retaining screws are removed and stored in the tray.",
+      "Spur gear and bearing unit are slid off the shaft without damage.",
+      "All components are laid out separately in the tray and jig is empty."
+    ],
+    "verification": "Check jig is empty, tray contains all removed components, and gear/bearing/shaft show no damage.",
+    "perception_prompts": [
+      "Locate the retaining screws on the shaft subassembly.",
+      "Where are the spur gear and bearing unit along the shaft?",
+      "Identify the parts tray."
+    ],
+    "variations": [
+      "Gear on left or right shaft section",
+      "Two or four retaining screws",
+      "Tray on near or far side",
+      "Bearing tight or free on shaft"
+    ],
+    "safety_notes": "Support the shaft while sliding parts off; do not let the gear drop onto fingers or the bearing impact the bench."
+  },
+  "seed": 56453,
+  "base_seed": 55920,
+  "label": "Disassemble gear and bearing subassembly (variation 1)",
+  "focus": "Remove the spur gear and bearing unit from the keyed shaft assembly on the jig and place all parts in a tray. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_mech_disassemble_gear_bearing_subassembly__v01",
+    "style": "lab_room",
+    "seed": 56554,
+    "dimensions_m": {
+      "width": 4.24,
+      "depth": 4.21,
+      "height": 2.92
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 0.88,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.841,
+      "width_m": 1.29,
+      "height_m": 1.34,
+      "sill_m": 0.84
+    },
+    "lighting": "lab_bright",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0308,
+      -0.06,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": 0.0308,
+    "y": -0.06,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0308,
+        -0.515,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "shaft_keyed",
+      "role": "component",
+      "local_x": -0.1451,
+      "local_y": 0.0359,
+      "yaw_local_deg": 312.24,
+      "dims_m": [
+        0.16,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.22,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "gear_spur",
+      "role": "component",
+      "local_x": -0.352,
+      "local_y": -0.1942,
+      "yaw_local_deg": 2.78,
+      "dims_m": [
+        0.09,
+        0.09,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "bearing_unit",
+      "role": "component",
+      "local_x": 0.2507,
+      "local_y": -0.1204,
+      "yaw_local_deg": 42.02,
+      "dims_m": [
+        0.06,
+        0.06,
+        0.021
+      ],
+      "mass_kg_estimate": 0.09,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.0115,
+      "local_y": -0.2374,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "mechanical_assembly_jig",
+      "role": "fixture",
+      "local_x": -0.5609,
+      "local_y": 0.0538,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.42,
+        0.28,
+        0.0425
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "fixture",
+      "local_x": 0.1062,
+      "local_y": 0.185,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0455,
+        -0.0616,
+        2.1091
+      ],
+      "target": [
+        0.0308,
+        -0.06,
+        0.92
+      ],
+      "fovy_deg": 56.45,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.6346,
+        0.2913,
+        1.5186
+      ],
+      "target": [
+        0.0308,
+        -0.06,
+        0.93
+      ],
+      "fovy_deg": 54.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.7642,
+        -0.8644,
+        1.2823
+      ],
+      "target": [
+        0.0308,
+        -0.06,
+        0.95
+      ],
+      "fovy_deg": 49.68,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.7,
+        1.685,
+        1.7536
+      ],
+      "target": [
+        0.0308,
+        -0.06,
+        0.75
+      ],
+      "fovy_deg": 64.84,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0308,
+        -1.055,
+        1.333
+      ],
+      "target": [
+        0.0308,
+        -0.06,
+        0.94
+      ],
+      "fovy_deg": 58.33,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 84,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0218,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

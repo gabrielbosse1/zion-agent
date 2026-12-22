@@ -1,0 +1,35 @@
+<mujoco model="object_probe_lead_pair">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <texture type="2d" name="tex_plastic_red" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_red" texture="tex_plastic_red" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.72 0.07 0.07 1" metallic="0.0" roughness="0.5" />
+    <texture type="2d" name="tex_plastic_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_black" texture="tex_plastic_black" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.03 0.032 0.036 1" metallic="0.0" roughness="0.55" />
+    <texture type="2d" name="tex_metal_steel" file="textures/brushed_metal/albedo.png" />
+    <material name="mat_metal_steel" texture="tex_metal_steel" texrepeat="1 1" specular="0.6" shininess="0.5" reflectance="0.25" rgba="0.58 0.6 0.62 1" metallic="0.85" roughness="0.3" />
+    <texture type="2d" name="tex_plastic_white" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_plastic_white" texture="tex_plastic_white" texrepeat="1 1" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.88 0.88 0.86 1" metallic="0.0" roughness="0.45" />
+    <material name="mat_rubber_red" rgba="0.56 0.05 0.04 1" metallic="0.0" roughness="0.85" />
+    <texture type="2d" name="tex_rubber_black" file="textures/plastic_grain/albedo.png" />
+    <material name="mat_rubber_black" texture="tex_rubber_black" texrepeat="2 2" specular="0.35" shininess="0.28" reflectance="0.05" rgba="0.02 0.02 0.022 1" metallic="0.0" roughness="0.9" />
+  </asset>
+  <worldbody>
+    <body name="probe_lead_pair" pos="0 0 0">
+      <inertial pos="0 0 0.006" mass="0.045" diaginertia="7.155e-06 5.8665937e-05 6.4740938e-05" />
+      <geom type="cylinder" size="0.006 0.045" quat="0.707107 0 0.707107 0" pos="-0.01725 -0.015 0.006" material="mat_plastic_red" name="vis_probe_lead_pair_probe_a_0" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.006 0.045" quat="0.707107 0 0.707107 0" pos="-0.01725 0.015 0.006" material="mat_plastic_black" name="vis_probe_lead_pair_probe_b_1" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0175 0.0015 0.0015" pos="0.04475 -0.015 0.004" material="mat_metal_steel" name="vis_probe_lead_pair_tip_a_2" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.0175 0.0015 0.0015" pos="0.04475 0.015 0.004" material="mat_metal_steel" name="vis_probe_lead_pair_tip_b_3" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.025 0.006 0.006" pos="-0.01 0 0.006" material="mat_plastic_red" name="vis_probe_lead_pair_probe_a_grip_4" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.025 0.006 0.006" pos="-0.01 0.03 0.006" material="mat_plastic_black" name="vis_probe_lead_pair_probe_b_grip_5" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.004 0.005 0.005" pos="0.03 0 0.006" material="mat_plastic_white" name="vis_probe_lead_pair_probe_a_collar_6" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.004 0.005 0.005" pos="0.03 0.03 0.006" material="mat_plastic_red" name="vis_probe_lead_pair_probe_b_collar_7" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.009 0.001 0.001" pos="0.05 0 0.004" material="mat_metal_steel" name="vis_probe_lead_pair_probe_a_needle_8" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="box" size="0.009 0.001 0.001" pos="0.05 0.03 0.004" material="mat_metal_steel" name="vis_probe_lead_pair_probe_b_needle_9" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.0025 0.03" quat="0.707107 0 0.707107 0" pos="-0.04 0.014 0.003" material="mat_rubber_red" name="vis_probe_lead_pair_lead_wire_a_10" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="capsule" size="0.0025 0.03" quat="0.707107 0 0.707107 0" pos="-0.04 0.044 0.003" material="mat_rubber_black" name="vis_probe_lead_pair_lead_wire_b_11" group="1" contype="0" conaffinity="0" density="0" />
+      <geom type="cylinder" size="0.006 0.045" quat="0.707107 0 0.707107 0" pos="-0.01725 -0.015 0.006" material="mat_plastic_red" name="col_probe_lead_pair_0_probe_a" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0225" />
+      <geom type="cylinder" size="0.006 0.045" quat="0.707107 0 0.707107 0" pos="-0.01725 0.015 0.006" material="mat_plastic_black" name="col_probe_lead_pair_1_probe_b" group="3" contype="1" conaffinity="1" friction="0.55 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" mass="0.0225" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,316 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_verify_push_button_continuity__v01",
+  "task_id": "elec_verify_push_button_continuity",
+  "variation_index": 0,
+  "variation_seed": 53328,
+  "task": {
+    "task_id": "elec_verify_push_button_continuity",
+    "title": "Verify push-button continuity while holding it depressed",
+    "domain": "electrical",
+    "objective": "Probe the correct two terminals of a push button, hold the button depressed, confirm continuity, and release it while keeping the probes from slipping.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "inspection_diagnosis",
+      "tool_manipulation",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "A normally open push button sits on a test plate. The meter is on continuity range, probe tips rest near the terminals, and the button is released.",
+    "success_criteria": [
+      "Probes contact one terminal pair without bridging to the housing.",
+      "Meter reads open when released and continuous while the button is depressed.",
+      "The button is released at completion and the probes are removed without bending them."
+    ],
+    "verification": "Check open reading before pressing, continuous reading during a firm hold, open reading after release, then confirm the probes were removed and the button is not stuck.",
+    "perception_prompts": [
+      "normally open push button",
+      "push button screw terminals",
+      "red and black probe tips",
+      "multimeter continuity display"
+    ],
+    "variations": [
+      "Terminals are screw or solder type",
+      "Button is mounted horizontally or vertically",
+      "Probes are held one in each hand or clipped",
+      "Meter is on continuity range or lowest resistance range"
+    ],
+    "safety_notes": "Isolate the circuit before probing. Use only the low-voltage test mode of the meter and never bridge adjacent terminals with the probe tips."
+  },
+  "seed": 53328,
+  "base_seed": 52886,
+  "label": "Verify push-button continuity while holding it depressed (variation 1)",
+  "focus": "Probe the correct two terminals of a push button, hold the button depressed, confirm continuity, and release it while keeping the probes from slipping. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_elec_verify_push_button_continuity__v01",
+    "style": "small_office",
+    "seed": 53429,
+    "dimensions_m": {
+      "width": 2.8,
+      "depth": 2.81,
+      "height": 2.6
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": -0.527,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "back",
+      "offset_m": 0.07,
+      "width_m": 1.06,
+      "height_m": 1.1,
+      "sill_m": 0.92
+    },
+    "lighting": "overcast",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0414,
+      0.0609,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": 0.0414,
+    "y": 0.0609,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0414,
+        -0.3941,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "push_button",
+      "role": "target",
+      "local_x": 0.1579,
+      "local_y": -0.2321,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.045,
+        0.0315,
+        0.038
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "multimeter_handheld",
+      "role": "tool",
+      "local_x": 0.3517,
+      "local_y": -0.2,
+      "yaw_local_deg": 174.72,
+      "dims_m": [
+        0.086,
+        0.04,
+        0.159
+      ],
+      "mass_kg_estimate": 0.28,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "probe_lead_pair",
+      "role": "tool",
+      "local_x": -0.3099,
+      "local_y": 0.0103,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.1245,
+        0.042,
+        0.012
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.2047,
+      "local_y": 0.0376,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0119,
+        0.0994,
+        1.8722
+      ],
+      "target": [
+        0.0414,
+        0.0609,
+        0.78
+      ],
+      "fovy_deg": 50.23,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.5418,
+        -1.245,
+        1.4327
+      ],
+      "target": [
+        0.0414,
+        0.0609,
+        0.79
+      ],
+      "fovy_deg": 54.26,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.0403,
+        -0.0609,
+        1.1742
+      ],
+      "target": [
+        0.0414,
+        0.0609,
+        0.81
+      ],
+      "fovy_deg": 45.97,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        0.98,
+        0.985,
+        1.8972
+      ],
+      "target": [
+        0.0414,
+        0.0609,
+        0.684
+      ],
+      "fovy_deg": 65.11,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0414,
+        -0.9341,
+        1.1637
+      ],
+      "target": [
+        0.0414,
+        0.0609,
+        0.8
+      ],
+      "fovy_deg": 58.14,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "packing": {
+    "attempts": 7,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0237,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

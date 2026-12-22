@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_power_1u_server_from_pdu",
+  "title": "Power a 1U server from a 1U PDU",
+  "domain": "electrical",
+  "objective": "Connect an IEC C13 cord between a vacant PDU outlet and the power inlet on the rear of a 1U server, leaving a service loop and no strain on either connector.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "server_rack_1u",
+    "power_cable_iec",
+    "power_plug_iec_c13",
+    "pdu_1u_8outlet"
+  ],
+  "fixtures": [
+    "server_rack_cabinet"
+  ],
+  "initial_state": "A 1U server is slid partway out on rack rails with its rear C14 inlet empty. A 1U PDU sits above it with vacant outlets, and the C13 cord is coiled on a shelf.",
+  "success_criteria": [
+    "Both C13 ends are fully seated, one at the PDU and one at the server inlet.",
+    "The cord has a service loop and does not pull straight down on either connector.",
+    "The server slides at least 5 cm farther into the rack without straining the cord, and no adjacent outlet is disturbed."
+  ],
+  "variations": [
+    "Server is at rack unit 3 or 5",
+    "PDU is above or below the server",
+    "Cord is 1 m or 2 m virtual length",
+    "Vacant PDU outlet is leftmost or rightmost"
+  ],
+  "perception_prompts": [
+    "1U rack server power inlet",
+    "IEC C13 cord",
+    "1U PDU outlet",
+    "empty server power socket"
+  ],
+  "verification": "Re-observe both connector seams and latch engagement, slide the server on its rails to check cord slack, then energize in simulation and confirm the PDU outlet and server power indicator respond.",
+  "skills": [
+    "connector_insertion",
+    "cable_routing",
+    "precision_positioning",
+    "multi_step_planning",
+    "collision_avoidance"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 8,
+  "safety_notes": "De-energize PDU and server before connection. Use a C13-to-C14 cord only, support the server while sliding, and keep fingers clear of rack rails.",
+  "tags": [
+    "server",
+    "pdu",
+    "iec-c13"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51517,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

@@ -1,0 +1,404 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_connect_server2u_sfp_to_switch_via_fiber__v03",
+  "task_id": "net_connect_server2u_sfp_to_switch_via_fiber",
+  "variation_index": 2,
+  "variation_seed": 59239,
+  "task": {
+    "task_id": "net_connect_server2u_sfp_to_switch_via_fiber",
+    "title": "Link a 2U server SFP port to a switch via fiber",
+    "domain": "networking",
+    "objective": "Install one SFP module into the 2U server, then connect an LC fiber patch cable between the server SFP and the switch SFP.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "computer_hardware_manipulation",
+      "connector_insertion",
+      "cable_routing",
+      "multi_step_planning"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The 2U server has an empty SFP+ cage; the switch has an installed SFP module; a spare SFP module and a coiled LC fiber cable lie on the shelf; the patch panel is above.",
+    "success_criteria": [
+      "The spare SFP module is seated in the 2U server cage and latched.",
+      "The fiber LC connectors are seated in both SFP modules and the run is routed cleanly past the patch panel.",
+      "Both connectors are latched and the fiber maintains its minimum bend radius."
+    ],
+    "verification": "Confirm the module is flush in the server and trace the fiber between both transceivers end to end.",
+    "perception_prompts": [
+      "2U server SFP cage",
+      "SFP module",
+      "LC fiber patch cable",
+      "16-port switch"
+    ],
+    "variations": [
+      "Server mounted above or below switch",
+      "Fiber routed left or right of panel",
+      "Which SFP cage on server is used",
+      "Presence of black Ethernet distractor"
+    ],
+    "safety_notes": "Support the module and fiber; avoid pinching fiber against the cabinet upright."
+  },
+  "seed": 59239,
+  "base_seed": 58473,
+  "label": "Link a 2U server SFP port to a switch via fiber (variation 3)",
+  "focus": "Install one SFP module into the 2U server, then connect an LC fiber patch cable between the server SFP and the switch SFP. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_connect_server2u_sfp_to_switch_via_fiber__v03",
+    "style": "lab_room",
+    "seed": 59340,
+    "dimensions_m": {
+      "width": 4.58,
+      "depth": 4.45,
+      "height": 2.95
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.351,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.946,
+      "width_m": 1.49,
+      "height_m": 1.15,
+      "sill_m": 0.88
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0335,
+      -0.0596,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_server_build_bench",
+    "x": 0.0335,
+    "y": -0.0596,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.505,
+      "pos": [
+        0.0335,
+        -0.5646,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "server_rack_2u",
+      "role": "component",
+      "local_x": 0.6051,
+      "local_y": -0.1186,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.3512,
+        0.0925
+      ],
+      "mass_kg_estimate": 7.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_16port",
+      "role": "component",
+      "local_x": -0.1194,
+      "local_y": -0.0868,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.2112,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sfp_switch_module",
+      "role": "component",
+      "local_x": 0.3284,
+      "local_y": -0.2456,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.1635,
+        0.1381,
+        0.0271
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "fiber_patch_cable_lc",
+      "role": "connector_or_cable",
+      "local_x": 0.0096,
+      "local_y": -0.2093,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.322,
+        0.02,
+        0.0163
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "notebook_small",
+      "role": "distractor",
+      "local_x": 0.1177,
+      "local_y": -0.2622,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.144,
+        0.198,
+        0.024
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ball_plastic_red",
+      "role": "distractor",
+      "local_x": 0.1385,
+      "local_y": -0.1194,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.4992,
+      "local_y": 0.104,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": 0.2939,
+      "local_y": 0.1063,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0447,
+        -0.0689,
+        1.8919
+      ],
+      "target": [
+        0.0335,
+        -0.0596,
+        0.8
+      ],
+      "fovy_deg": 50.9,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.9638,
+        -1.2935,
+        1.4492
+      ],
+      "target": [
+        0.0335,
+        -0.0596,
+        0.81
+      ],
+      "fovy_deg": 55.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.2695,
+        0.0925,
+        1.3258
+      ],
+      "target": [
+        0.0335,
+        -0.0596,
+        0.83
+      ],
+      "fovy_deg": 48.5,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.87,
+        1.805,
+        1.9212
+      ],
+      "target": [
+        0.0335,
+        -0.0596,
+        0.702
+      ],
+      "fovy_deg": 73.54,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0335,
+        -1.1046,
+        1.1528
+      ],
+      "target": [
+        0.0335,
+        -0.0596,
+        0.82
+      ],
+      "fovy_deg": 61.22,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 164,
+    "placed": 8,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0134,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

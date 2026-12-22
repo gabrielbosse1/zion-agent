@@ -1,0 +1,358 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_027_pack_small_box__v03",
+  "task_id": "hh_027_pack_small_box",
+  "variation_index": 2,
+  "variation_seed": 54056,
+  "task": {
+    "task_id": "hh_027_pack_small_box",
+    "title": "Pack items into shipping box",
+    "domain": "packaging",
+    "objective": "Place the snack bar, battery, and marker inside the small shipping box and close its top flaps if present.",
+    "environment_template": "packing_station",
+    "skills": [
+      "grasping",
+      "multi_step_planning",
+      "precision_positioning",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "An empty taped small shipping box sits open or closed in front of the tray holding the three pack items.",
+    "success_criteria": [
+      "All three items are fully inside the shipping box interior",
+      "Box is upright and not shifted more than its width from start",
+      "Tray is clear of pack items"
+    ],
+    "verification": "Re-observe the box opening from above with RGB-D to confirm all items are inside and box remains upright.",
+    "perception_prompts": [
+      "Where is the shipping box?",
+      "Which items need packing?",
+      "Is the box interior accessible from the top?"
+    ],
+    "variations": [
+      "Box rotated 90 degrees",
+      "Item positions permuted on tray",
+      "Extra fragile vial taped versus loose"
+    ],
+    "safety_notes": "Do not drop items from height inside the box; avoid crushing thin cardboard walls."
+  },
+  "seed": 54056,
+  "base_seed": 53589,
+  "label": "Pack items into shipping box (variation 3)",
+  "focus": "Place the snack bar, battery, and marker inside the small shipping box and close its top flaps if present. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_hh_027_pack_small_box__v03",
+    "style": "small_office",
+    "seed": 54157,
+    "dimensions_m": {
+      "width": 3.37,
+      "depth": 2.99,
+      "height": 2.61
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.466,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.314,
+      "width_m": 1.4,
+      "height_m": 1.33,
+      "sill_m": 0.94
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.087,
+      -0.0857,
+      0.74
+    ]
+  },
+  "table": {
+    "asset_id": "var_white_conference_small",
+    "x": -0.087,
+    "y": -0.0857,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.38,
+      "pos": [
+        -0.087,
+        -0.4657,
+        0.64
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "shipping_box_small",
+      "role": "target",
+      "local_x": 0.1329,
+      "local_y": -0.0562,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.182,
+        0.14,
+        0.102
+      ],
+      "mass_kg_estimate": 0.32,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "snack_bar_wrapped",
+      "role": "manipulable",
+      "local_x": 0.3363,
+      "local_y": -0.1164,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.132,
+        0.0365,
+        0.019
+      ],
+      "mass_kg_estimate": 0.04,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "battery_aa",
+      "role": "manipulable",
+      "local_x": -0.1649,
+      "local_y": -0.1546,
+      "yaw_local_deg": 297.99,
+      "dims_m": [
+        0.054,
+        0.014,
+        0.0175
+      ],
+      "mass_kg_estimate": 0.024,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "marker_pen",
+      "role": "manipulable",
+      "local_x": -0.4289,
+      "local_y": -0.0474,
+      "yaw_local_deg": 125.65,
+      "dims_m": [
+        0.152,
+        0.02,
+        0.02
+      ],
+      "mass_kg_estimate": 0.018,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.1838,
+      "local_y": -0.0039,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sponge_scrub",
+      "role": "distractor",
+      "local_x": -0.0405,
+      "local_y": -0.2282,
+      "yaw_local_deg": 15.28,
+      "dims_m": [
+        0.092,
+        0.062,
+        0.03
+      ],
+      "mass_kg_estimate": 0.015,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0569,
+        -0.1232,
+        1.9471
+      ],
+      "target": [
+        -0.087,
+        -0.0857,
+        0.76
+      ],
+      "fovy_deg": 50.01,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.5075,
+        -0.0747,
+        1.2942
+      ],
+      "target": [
+        -0.087,
+        -0.0857,
+        0.77
+      ],
+      "fovy_deg": 51.86,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.0958,
+        -1.2203,
+        1.2028
+      ],
+      "target": [
+        -0.087,
+        -0.0857,
+        0.79
+      ],
+      "fovy_deg": 48.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.265,
+        -1.075,
+        1.9511
+      ],
+      "target": [
+        -0.087,
+        -0.0857,
+        0.666
+      ],
+      "fovy_deg": 64.62,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.087,
+        -1.0057,
+        1.1157
+      ],
+      "target": [
+        -0.087,
+        -0.0857,
+        0.78
+      ],
+      "fovy_deg": 57.92,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 22,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 20.0,
+      "fragile_force_n": 30.0,
+      "max_torque_nm": 1.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0236,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

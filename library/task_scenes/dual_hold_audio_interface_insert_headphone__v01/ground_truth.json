@@ -1,0 +1,378 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "dual_hold_audio_interface_insert_headphone__v01",
+  "task_id": "dual_hold_audio_interface_insert_headphone",
+  "variation_index": 0,
+  "seed": 50805,
+  "room_id": "room_dual_hold_audio_interface_insert_headphone__v01",
+  "objective": "Left robot holds the audio interface steady; right robot aligns the 3.5mm plug and inserts to detent without bending the barrel.",
+  "success_criteria": [
+    "Plug seated to detent in held interface.",
+    "Interface not crushed; inter-arm clearance safe."
+  ],
+  "verification": "Fresh observation + axial force trace confirm detent and healthy telemetry.",
+  "skills": [
+    "grasping",
+    "precision_positioning",
+    "connector_insertion",
+    "collision_avoidance"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": 0.0547,
+      "y": 0.101,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 2,
+  "dual_robot": true,
+  "robots": [
+    {
+      "arm_id": "left",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1853,
+        "y": -0.354,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": -0.24,
+        "y": -0.455
+      }
+    },
+    {
+      "arm_id": "right",
+      "pedestal_body": "robot_pedestal_02",
+      "pose": {
+        "x": 0.2947,
+        "y": -0.354,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.24,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": {
+    "left": "hold the USB audio interface",
+    "right": "align and insert the 3.5mm plug"
+  },
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "audio_interface_usb",
+      "label": "Compact USB audio interface (3.5 mm jack)",
+      "role": "component",
+      "pose": {
+        "x": -0.0453,
+        "y": -0.199,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.1,
+        "y": -0.3,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.0602,
+        0.0488,
+        0.0277
+      ],
+      "mass_kg_estimate": 0.095,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electronics",
+      "domain": "electronics",
+      "tags": [
+        "audio",
+        "jack",
+        "3.5mm",
+        "interface",
+        "dac",
+        "usb",
+        "electronics",
+        "ports"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "left",
+      "assigned_arm": "left",
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "headphone_plug_35mm",
+      "label": "3.5 mm TRS headphone plug with cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3987,
+        "y": -0.009,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.344,
+        "y": -0.11,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.1341,
+        0.0279,
+        0.0076
+      ],
+      "mass_kg_estimate": 0.02,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "cables",
+      "domain": "electronics",
+      "tags": [
+        "audio",
+        "3.5mm",
+        "jack",
+        "plug",
+        "connector",
+        "thin",
+        "small"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "right",
+      "assigned_arm": "right",
+      "force_limits": {
+        "max_force_n": 10.0,
+        "fragile_force_n": 15.0,
+        "max_torque_nm": 0.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": -0.1953,
+        "y": 0.221,
+        "z": 0.76,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": -0.25,
+        "y": 0.12,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "left",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 2,
+    "dual": true,
+    "robot_arms": [
+      "left",
+      "right"
+    ],
+    "workspace_overlap": {
+      "dual": true,
+      "mount_separation_m": 0.48,
+      "overlap_area_m2": 0.51636,
+      "overlap_fraction": 0.4886,
+      "note": "Coordinated shared workspace requires inter-robot collision checks."
+    },
+    "min_neighbor_gap_m": 0.2056,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0945,
+        0.0879,
+        1.9454
+      ],
+      "target": [
+        0.0547,
+        0.101,
+        0.78
+      ],
+      "fovy_deg": 53.47,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.7307,
+        -1.1489,
+        1.2672
+      ],
+      "target": [
+        0.0547,
+        0.101,
+        0.79
+      ],
+      "fovy_deg": 53.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.7361,
+        -0.647,
+        1.2325
+      ],
+      "target": [
+        0.0547,
+        0.101,
+        0.81
+      ],
+      "fovy_deg": 50.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.835,
+        -1.45,
+        1.8916
+      ],
+      "target": [
+        0.0547,
+        0.101,
+        0.684
+      ],
+      "fovy_deg": 72.43,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0547,
+        -0.894,
+        1.1151
+      ],
+      "target": [
+        0.0547,
+        0.101,
+        0.8
+      ],
+      "fovy_deg": 54.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "pos": [
+        -0.1757,
+        -0.294,
+        1.2
+      ],
+      "target": [
+        -0.0773,
+        0.081,
+        0.79
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "pos": [
+        0.2851,
+        -0.294,
+        1.2
+      ],
+      "target": [
+        0.1867,
+        0.081,
+        0.79
+      ],
+      "fovy_deg": 62.0,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "challenges": [
+    "high_difficulty"
+  ]
+}

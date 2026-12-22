@@ -1,0 +1,340 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_remove_sfp_module_from_switch_cage__v02",
+  "task_id": "net_remove_sfp_module_from_switch_cage",
+  "variation_index": 1,
+  "variation_seed": 60470,
+  "task": {
+    "task_id": "net_remove_sfp_module_from_switch_cage",
+    "title": "Remove and stage an SFP module from a switch",
+    "domain": "networking",
+    "objective": "Unplug the DAC cable from the SFP module, release the module latch, pull the SFP module straight out of the switch cage, and place it in the parts tray.",
+    "environment_template": "electronics_bench",
+    "skills": [
+      "computer_hardware_manipulation",
+      "precision_positioning",
+      "tool_manipulation",
+      "reobservation_verification"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A switch on the mat has an SFP module installed with a DAC cable attached; the free end of the DAC rests on the mat; a tray organizer sits nearby.",
+    "success_criteria": [
+      "The DAC transceiver is disconnected from the module and laid aside without damage.",
+      "The SFP module is removed from the switch cage and rests inside the tray organizer.",
+      "The switch cage is empty and the switch remains on the mat."
+    ],
+    "verification": "Camera view confirms the switch cage is empty, module is in the tray, and DAC cable end is free and undamaged.",
+    "perception_prompts": [
+      "SFP module latch",
+      "DAC cable connector",
+      "switch SFP cage",
+      "parts tray"
+    ],
+    "variations": [
+      "Latch design and module position (upper/lower cage)",
+      "DAC cable attached or already loose",
+      "Tray placed left or right",
+      "Distractor fibre connector on mat"
+    ],
+    "safety_notes": "Pull the module only after latch release; do not yank the DAC cable by its fiber or wire."
+  },
+  "seed": 60470,
+  "base_seed": 59879,
+  "label": "Remove and stage an SFP module from a switch (variation 2)",
+  "focus": "Unplug the DAC cable from the SFP module, release the module latch, pull the SFP module straight out of the switch cage, and place it in the parts tray. [variation 2]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_net_remove_sfp_module_from_switch_cage__v02",
+    "style": "small_office",
+    "seed": 60571,
+    "dimensions_m": {
+      "width": 3.01,
+      "depth": 3.29,
+      "height": 2.67
+    },
+    "wall_material": "wall_plaster",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": 0.638,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": 0.216,
+      "width_m": 1.39,
+      "height_m": 1.17,
+      "sill_m": 0.85
+    },
+    "lighting": "office_daylight",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0209,
+      -0.1023,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.0209,
+    "y": -0.1023,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0209,
+        -0.5823,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_16port",
+      "role": "component",
+      "local_x": -0.5314,
+      "local_y": 0.0537,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.2112,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sfp_switch_module",
+      "role": "component",
+      "local_x": 0.0561,
+      "local_y": -0.1646,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.1635,
+        0.1381,
+        0.0271
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "dac_cable_sfp",
+      "role": "connector_or_cable",
+      "local_x": 0.0315,
+      "local_y": -0.3059,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.27,
+        0.016,
+        0.0202
+      ],
+      "mass_kg_estimate": 0.07,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "distractor",
+      "local_x": 0.2581,
+      "local_y": -0.0023,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.1054,
+      "local_y": 0.1221,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0027,
+        -0.1235,
+        1.8838
+      ],
+      "target": [
+        0.0209,
+        -0.1023,
+        0.77
+      ],
+      "fovy_deg": 57.94,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.1145,
+        -1.3191,
+        1.3512
+      ],
+      "target": [
+        0.0209,
+        -0.1023,
+        0.78
+      ],
+      "fovy_deg": 59.15,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.0411,
+        0.4163,
+        1.2811
+      ],
+      "target": [
+        0.0209,
+        -0.1023,
+        0.8
+      ],
+      "fovy_deg": 50.51,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.085,
+        -1.225,
+        1.7673
+      ],
+      "target": [
+        0.0209,
+        -0.1023,
+        0.675
+      ],
+      "fovy_deg": 66.56,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0209,
+        -1.1223,
+        1.1926
+      ],
+      "target": [
+        0.0209,
+        -0.1023,
+        0.79
+      ],
+      "fovy_deg": 60.05,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 17,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0149,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

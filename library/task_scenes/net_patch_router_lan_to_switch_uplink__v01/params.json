@@ -1,0 +1,294 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_patch_router_lan_to_switch_uplink__v01",
+  "task_id": "net_patch_router_lan_to_switch_uplink",
+  "variation_index": 0,
+  "variation_seed": 59990,
+  "task": {
+    "task_id": "net_patch_router_lan_to_switch_uplink",
+    "title": "Connect the router LAN port to the switch uplink",
+    "domain": "networking",
+    "objective": "Plug an Ethernet cable from LAN port 1 of the 4-port router into port 8 (uplink) of the 8-port network switch.",
+    "environment_template": "network_bench",
+    "skills": [
+      "localization",
+      "grasping",
+      "connector_insertion",
+      "cable_routing"
+    ],
+    "difficulty": 2,
+    "robot_count": 1,
+    "initial_state": "The router with two antennas stands at the left rear of the network bench and the 8-port switch at the right; a straight Ethernet cable lies between them with all ports empty.",
+    "success_criteria": [
+      "One plug is seated in router LAN port 1 and the other in switch port 8.",
+      "The cable is routed behind both devices rather than draped over the front panels.",
+      "Antennas remain upright and no other port is occupied."
+    ],
+    "verification": "A side view confirms the connector in switch port 8 is latched and the router LAN1 connector cannot be pulled free without pressing the latch.",
+    "perception_prompts": [
+      "router LAN port",
+      "network switch",
+      "ethernet cable",
+      "uplink port"
+    ],
+    "variations": [
+      "Router placed in front of or beside the switch",
+      "Cable routed behind vs to the side",
+      "Presence of unused red cable distractor",
+      "Desk light direction"
+    ],
+    "safety_notes": "Do not strain antenna joints or drag the router by its antennas."
+  },
+  "seed": 59990,
+  "base_seed": 59509,
+  "label": "Connect the router LAN port to the switch uplink (variation 1)",
+  "focus": "Plug an Ethernet cable from LAN port 1 of the 4-port router into port 8 (uplink) of the 8-port network switch. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_net_patch_router_lan_to_switch_uplink__v01",
+    "style": "lab_room",
+    "seed": 60091,
+    "dimensions_m": {
+      "width": 4.37,
+      "depth": 4.57,
+      "height": 2.89
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 1.102,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -0.646,
+      "width_m": 1.23,
+      "height_m": 1.16,
+      "sill_m": 0.85
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.1296,
+      -0.0058,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "proc_esd_electronics_bench",
+    "x": 0.1296,
+    "y": -0.0058,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.1296,
+        -0.4858,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "router_4port",
+      "role": "component",
+      "local_x": -0.1547,
+      "local_y": -0.043,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.282,
+        0.1512,
+        0.0395
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": 0.1125,
+      "local_y": -0.1121,
+      "yaw_local_deg": 220.48,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.3255,
+      "local_y": 0.0781,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0904,
+        0.0147,
+        1.9655
+      ],
+      "target": [
+        0.1296,
+        -0.0058,
+        0.77
+      ],
+      "fovy_deg": 56.54,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.0673,
+        -1.1045,
+        1.2887
+      ],
+      "target": [
+        0.1296,
+        -0.0058,
+        0.78
+      ],
+      "fovy_deg": 54.06,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        1.1627,
+        0.4865,
+        1.2531
+      ],
+      "target": [
+        0.1296,
+        -0.0058,
+        0.8
+      ],
+      "fovy_deg": 48.89,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.765,
+        -1.865,
+        1.9328
+      ],
+      "target": [
+        0.1296,
+        -0.0058,
+        0.675
+      ],
+      "fovy_deg": 64.19,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1296,
+        -1.0258,
+        1.1523
+      ],
+      "target": [
+        0.1296,
+        -0.0058,
+        0.79
+      ],
+      "fovy_deg": 56.25,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 3,
+    "placed": 3,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0126,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

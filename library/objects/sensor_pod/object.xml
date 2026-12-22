@@ -1,0 +1,20 @@
+<mujoco model="object_sensor_pod">
+  <compiler angle="radian" meshdir="../../" texturedir="../../" />
+  <asset>
+    <material name="mat_sensor_white" rgba="0.88 0.88 0.87 1" />
+    <material name="mat_gloss_black" rgba="0.015 0.015 0.018 1" reflectance="0.35" />
+    <material name="mat_sensor_lens" rgba="0.12 0.16 0.22 1" reflectance="0.45" />
+    <mesh name="sensor_pod__body" file="objects/sensor_pod/body.obj" />
+    <mesh name="sensor_pod__glass" file="objects/sensor_pod/glass.obj" />
+    <mesh name="sensor_pod__lenses" file="objects/sensor_pod/lenses.obj" />
+  </asset>
+  <worldbody>
+    <body name="sensor_pod" pos="0 0 0">
+      <inertial pos="0 0 0.00555" mass="0.018" diaginertia="2.3968868e-06 2.7349903e-06 3.072e-06" />
+      <geom name="vis_sensor_pod_body" type="mesh" mesh="sensor_pod__body" material="mat_sensor_white" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="vis_sensor_pod_glass" type="mesh" mesh="sensor_pod__glass" material="mat_gloss_black" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="vis_sensor_pod_lenses" type="mesh" mesh="sensor_pod__lenses" material="mat_sensor_lens" group="1" contype="0" conaffinity="0" density="0" />
+      <geom name="col_sensor_pod_0" group="3" contype="1" conaffinity="1" friction="0.5 0.01 0.001" solref="0.004 1" solimp="0.95 0.99 0.001" type="box" size="0.016 0.016 0.0055" pos="0 0 0.0055" mass="0.018" />
+    </body>
+  </worldbody>
+</mujoco>

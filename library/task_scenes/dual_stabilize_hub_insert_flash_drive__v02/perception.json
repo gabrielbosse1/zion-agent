@@ -1,0 +1,209 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "dual_stabilize_hub_insert_flash_drive__v02",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "USB hub",
+      "USB flash drive",
+      "dual-arm manipulation"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.07,
+      "intrinsics": {
+        "fx": 441.3818,
+        "fy": 441.3818,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.0013,
+        -0.0801,
+        1.9423
+      ],
+      "target": [
+        -0.025,
+        -0.0612,
+        0.77
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.34,
+      "intrinsics": {
+        "fx": 477.81,
+        "fy": 477.81,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.2343,
+        1.3598,
+        1.2918
+      ],
+      "target": [
+        -0.025,
+        -0.0612,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 46.88,
+      "intrinsics": {
+        "fx": 553.5467,
+        "fy": 553.5467,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.1156,
+        0.0318,
+        1.2639
+      ],
+      "target": [
+        -0.025,
+        -0.0612,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 72.41,
+      "intrinsics": {
+        "fx": 327.8584,
+        "fy": 327.8584,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.3,
+        1.32,
+        1.8228
+      ],
+      "target": [
+        -0.025,
+        -0.0612,
+        0.675
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.76,
+      "intrinsics": {
+        "fx": 435.1182,
+        "fy": 435.1182,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.025,
+        -1.4812,
+        1.1957
+      ],
+      "target": [
+        -0.025,
+        -0.0612,
+        0.79
+      ]
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 62.0,
+      "intrinsics": {
+        "fx": 399.4271,
+        "fy": 399.4271,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.4646,
+        -0.2412,
+        1.19
+      ],
+      "target": [
+        -0.157,
+        -0.0812,
+        0.78
+      ]
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 62.0,
+      "intrinsics": {
+        "fx": 399.4271,
+        "fy": 399.4271,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.4454,
+        0.2388,
+        1.19
+      ],
+      "target": [
+        0.107,
+        -0.0812,
+        0.78
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/dual_stabilize_hub_insert_flash_drive__v02/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

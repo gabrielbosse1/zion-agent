@@ -1,0 +1,59 @@
+{
+  "task_id": "mech_screw_size_selection_sort",
+  "title": "Select matching screw size for threaded hole",
+  "domain": "mechanical",
+  "objective": "Match each M3, M4 and M6 fastener to its threaded hole in the assembly jig, then install the correct pair.",
+  "environment_template": "mechanical_assembly",
+  "required_assets": [
+    "screw_m3",
+    "screw_m4",
+    "screw_m6_hex",
+    "mechanical_assembly_jig",
+    "parts_tray_small",
+    "screwdriver_phillips"
+  ],
+  "fixtures": [
+    "mechanical_assembly_jig",
+    "parts_tray_small"
+  ],
+  "initial_state": "A mixed pile of M3, M4 and M6 fasteners sits in a tray; the jig has one M3, one M4 and one M6 threaded hole marked by size.",
+  "success_criteria": [
+    "M3 screw is placed in the M3 hole, M4 in the M4 hole, and M6 bolt in the M6 hole.",
+    "Each fastener threads smoothly without forcing.",
+    "Tray no longer contains the selected fasteners."
+  ],
+  "variations": [
+    "Hole labeling subtle or rotated",
+    "Extra decoy fasteners of each size",
+    "Fastener heads mixed in tray",
+    "Only two of three holes need filling"
+  ],
+  "perception_prompts": [
+    "Identify each screw size in the tray.",
+    "Which threaded holes are present on the jig?",
+    "Locate the correct driver for each fastener."
+  ],
+  "verification": "Verify fastener-to-hole size match, smooth thread engagement, and remaining tray contents.",
+  "skills": [
+    "object_identification",
+    "sorting_organizing",
+    "precision_positioning",
+    "mechanical_assembly"
+  ],
+  "difficulty": 3,
+  "estimated_steps": 10,
+  "safety_notes": "Do not force a mismatched fastener into a hole; keep small screws away from edges where they can roll off.",
+  "tags": [
+    "fastener",
+    "selection",
+    "sorting"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "mechanical_tools.json",
+  "base_seed": 57252,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

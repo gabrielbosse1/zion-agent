@@ -1,0 +1,362 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_mount_motherboard_in_case__v01",
+  "task_id": "pc_mount_motherboard_in_case",
+  "variation_index": 0,
+  "variation_seed": 62241,
+  "task": {
+    "task_id": "pc_mount_motherboard_in_case",
+    "title": "Mount an ATX motherboard into a computer case with standoffs and screws",
+    "domain": "computer_hardware",
+    "objective": "Align the motherboard over the installed standoffs inside the open case, seat it against the rear I/O shield, and fasten it with M3 screws.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "object_identification",
+      "localization",
+      "multi_step_planning",
+      "mechanical_assembly",
+      "tool_manipulation"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "An open case has standoffs pre-installed; an ATX motherboard rests on the bench mat with M3 screws in a tray and a Phillips screwdriver.",
+    "success_criteria": [
+      "Motherboard sits flat on all standoffs and aligns with the rear I/O opening",
+      "At least four M3 screws are installed in matching standoff holes",
+      "No screw is threaded into a hole without a standoff",
+      "Board edges and components are not cracked or trapped"
+    ],
+    "verification": "Re-observe board edges, screw heads and I/O alignment; confirm board does not flex and no loose screws remain inside case.",
+    "perception_prompts": [
+      "ATX motherboard",
+      "case standoff",
+      "M3 motherboard screw",
+      "rear I/O opening"
+    ],
+    "variations": [
+      "Board installed with rear I/O shield present or absent",
+      "Standoff count 6 or 9",
+      "Case horizontal or upright",
+      "Some screws start in tray, some on mat"
+    ],
+    "safety_notes": "Support the board by edges and avoid flexing near CPU socket; never force a screw where no standoff exists."
+  },
+  "seed": 62241,
+  "base_seed": 61877,
+  "label": "Mount an ATX motherboard into a computer case with standoffs and screws (variation 1)",
+  "focus": "Align the motherboard over the installed standoffs inside the open case, seat it against the rear I/O shield, and fasten it with M3 screws. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_pc_mount_motherboard_in_case__v01",
+    "style": "small_office",
+    "seed": 62342,
+    "dimensions_m": {
+      "width": 2.9,
+      "depth": 2.65,
+      "height": 2.6
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "right",
+      "offset_m": -0.475,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.096,
+      "width_m": 1.36,
+      "height_m": 1.02,
+      "sill_m": 0.9
+    },
+    "lighting": "dramatic_side",
+    "whiteboard": true,
+    "_table_pos": [
+      0.158,
+      0.0154,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.158,
+    "y": 0.0154,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.158,
+        -0.4646,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "motherboard_atx",
+      "role": "component",
+      "local_x": -0.27,
+      "local_y": -0.1398,
+      "yaw_local_deg": 261.81,
+      "dims_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "standoff_hex",
+      "role": "component",
+      "local_x": 0.1622,
+      "local_y": -0.1494,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.012,
+        0.012,
+        0.014
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screw_m3",
+      "role": "component",
+      "local_x": 0.3869,
+      "local_y": -0.1118,
+      "yaw_local_deg": 187.74,
+      "dims_m": [
+        0.011,
+        0.011,
+        0.0155
+      ],
+      "mass_kg_estimate": 0.004,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_phillips",
+      "role": "tool",
+      "local_x": 0.3812,
+      "local_y": -0.3058,
+      "yaw_local_deg": 152.83,
+      "dims_m": [
+        0.225,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.105,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": 0.2177,
+      "local_y": 0.0998,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": -0.6364,
+      "local_y": 0.082,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1973,
+        0.0149,
+        1.9246
+      ],
+      "target": [
+        0.158,
+        0.0154,
+        0.87
+      ],
+      "fovy_deg": 55.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.1309,
+        -1.165,
+        1.4511
+      ],
+      "target": [
+        0.158,
+        0.0154,
+        0.88
+      ],
+      "fovy_deg": 50.69,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.2778,
+        -1.14,
+        1.3608
+      ],
+      "target": [
+        0.158,
+        0.0154,
+        0.9
+      ],
+      "fovy_deg": 45.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.03,
+        0.905,
+        1.8378
+      ],
+      "target": [
+        0.158,
+        0.0154,
+        0.75
+      ],
+      "fovy_deg": 71.31,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.158,
+        -1.0046,
+        1.2428
+      ],
+      "target": [
+        0.158,
+        0.0154,
+        0.89
+      ],
+      "fovy_deg": 55.29,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "dramatic_side",
+  "packing": {
+    "attempts": 28,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0154,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 4,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

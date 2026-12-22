@@ -1,0 +1,338 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "pc_disconnect_sata_cables_from_drives__v01",
+  "task_id": "pc_disconnect_sata_cables_from_drives",
+  "variation_index": 0,
+  "variation_seed": 61544,
+  "task": {
+    "task_id": "pc_disconnect_sata_cables_from_drives",
+    "title": "Disconnect SATA data and power cables from an installed drive",
+    "domain": "computer_hardware",
+    "objective": "Press the retaining latches on both SATA data and SATA power plugs on an installed 2.5-inch SSD and remove each cable without damaging the connectors.",
+    "environment_template": "computer_case_bench",
+    "skills": [
+      "cable_routing",
+      "electrical_manipulation",
+      "localization",
+      "inspection_diagnosis"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A mounted SSD in an open case has both a narrow SATA data cable and a wider SATA power cable connected with latches; cables are routed into the case.",
+    "success_criteria": [
+      "Both SATA data and power connectors are removed intact",
+      "Latches are depressed before pulling rather than tearing the ports",
+      "Cables are pulled free of the drive bay without snagging",
+      "Drive and cable connectors are inspected for bent pins"
+    ],
+    "verification": "Re-observe both ports and plugs for damage and confirm the cables are fully separated from the drive.",
+    "perception_prompts": [
+      "SATA data connector latch",
+      "SATA power connector latch",
+      "SSD SATA ports",
+      "cable routing"
+    ],
+    "variations": [
+      "Latches on top or outer sides",
+      "Cables zip-tied close to drive",
+      "SSD mounted facing inward or outward",
+      "Power daisy chain has another connector attached"
+    ],
+    "safety_notes": "Do not pull on cable wires; press each latch firmly and keep fingers clear of sharp case edges."
+  },
+  "seed": 61544,
+  "base_seed": 61063,
+  "label": "Disconnect SATA data and power cables from an installed drive (variation 1)",
+  "focus": "Press the retaining latches on both SATA data and SATA power plugs on an installed 2.5-inch SSD and remove each cable without damaging the connectors. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_pc_disconnect_sata_cables_from_drives__v01",
+    "style": "lab_room",
+    "seed": 61645,
+    "dimensions_m": {
+      "width": 5.31,
+      "depth": 4.44,
+      "height": 3.08
+    },
+    "wall_material": "wall_offwhite",
+    "floor_material": "floor_carpet",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": 0.577,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -1.044,
+      "width_m": 1.28,
+      "height_m": 1.06,
+      "sill_m": 0.85
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0839,
+      0.1104,
+      0.85
+    ]
+  },
+  "table": {
+    "asset_id": "proc_workshop_heavy_bench",
+    "x": 0.0839,
+    "y": 0.1104,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.48,
+      "pos": [
+        0.0839,
+        -0.3696,
+        0.75
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.75,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ssd_2_5",
+      "role": "component",
+      "local_x": -0.0281,
+      "local_y": -0.2569,
+      "yaw_local_deg": 168.13,
+      "dims_m": [
+        0.07,
+        0.111,
+        0.0098
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sata_cable_data",
+      "role": "connector_or_cable",
+      "local_x": -0.1716,
+      "local_y": -0.1866,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.33,
+        0.026,
+        0.013
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "sata_power_cable",
+      "role": "connector_or_cable",
+      "local_x": 0.2457,
+      "local_y": -0.2336,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.25,
+        0.111,
+        0.0105
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "electronics_bench_mat",
+      "role": "fixture",
+      "local_x": -0.559,
+      "local_y": 0.0852,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "computer_case_open",
+      "role": "fixture",
+      "local_x": 0.0912,
+      "local_y": 0.1122,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.473,
+        0.3225,
+        0.457
+      ],
+      "mass_kg_estimate": 4.5,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0926,
+        0.116,
+        1.9157
+      ],
+      "target": [
+        0.0839,
+        0.1104,
+        0.87
+      ],
+      "fovy_deg": 56.66,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2502,
+        1.6236,
+        1.3574
+      ],
+      "target": [
+        0.0839,
+        0.1104,
+        0.88
+      ],
+      "fovy_deg": 53.65,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.1498,
+        0.1654,
+        1.2251
+      ],
+      "target": [
+        0.0839,
+        0.1104,
+        0.9
+      ],
+      "fovy_deg": 49.39,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.235,
+        -1.8,
+        1.9471
+      ],
+      "target": [
+        0.0839,
+        0.1104,
+        0.75
+      ],
+      "fovy_deg": 72.53,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0839,
+        -0.9096,
+        1.2981
+      ],
+      "target": [
+        0.0839,
+        0.1104,
+        0.89
+      ],
+      "fovy_deg": 56.04,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 11,
+    "placed": 5,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 22.0,
+      "fragile_force_n": 32.0,
+      "max_torque_nm": 1.2,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0538,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 3,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

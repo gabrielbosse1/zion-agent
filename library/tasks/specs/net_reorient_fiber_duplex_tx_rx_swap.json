@@ -1,0 +1,58 @@
+{
+  "task_id": "net_reorient_fiber_duplex_tx_rx_swap",
+  "title": "Correct a TX/RX swap on an LC fiber connection",
+  "domain": "networking",
+  "objective": "A fiber link is connected with the duplex connectors reversed; unplug both LC connectors, swap their positions in the SFP transceivers, and reseat them.",
+  "environment_template": "lab_bench",
+  "required_assets": [
+    "network_switch_8port",
+    "network_switch_16port",
+    "sfp_switch_module",
+    "fiber_patch_cable_lc"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "Two switches with SFP modules are linked by a yellow LC duplex fiber; the cable's A strand is plugged into the TX side on both ends, creating a crossed Tx-Tx connection.",
+  "success_criteria": [
+    "Both LC connectors are removed, swapped, and reseated with A-to-B transmit/receive pairing.",
+    "Both duplex latches are fully engaged and the fiber has a gentle loop.",
+    "No other switch port or module is disturbed."
+  ],
+  "variations": [
+    "Which side's connector is swapped first",
+    "Fiber coil lies left or right",
+    "Switch spacing with one partly occluded",
+    "Presence of a DAC cable distractor"
+  ],
+  "perception_prompts": [
+    "LC duplex connector",
+    "SFP module TX port",
+    "SFP module RX port",
+    "yellow fiber patch cable"
+  ],
+  "verification": "Inspect connector labels and transceiver markings after reseating to confirm the strands cross from TX to RX at opposite ends.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "connector_insertion",
+    "precision_positioning"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Do not touch fiber end faces or bend the patch cable sharply during the swap.",
+  "tags": [
+    "fiber",
+    "tx-rx",
+    "swap",
+    "sfp"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 59916,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

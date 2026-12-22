@@ -1,0 +1,465 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "pc_organize_build_components_on_mat__v02",
+  "task_id": "pc_organize_build_components_on_mat",
+  "variation_index": 1,
+  "seed": 62503,
+  "room_id": "room_pc_organize_build_components_on_mat__v02",
+  "objective": "Arrange a motherboard, CPU, RAM stick, GPU and PSU in separate, non-overlapping zones on the bench mat in a logical assembly layout for inspection.",
+  "success_criteria": [
+    "All five components are placed separately within the mat boundaries",
+    "No component overlaps or rests on another",
+    "Motherboard is flat with CPU socket and RAM slots accessible",
+    "GPU and PSU are positioned with clearance and stable support"
+  ],
+  "verification": "Inspect the mat from above to confirm all items are present, separated, stable and accessible for the next build step.",
+  "skills": [
+    "object_identification",
+    "localization",
+    "sorting_organizing",
+    "collision_avoidance",
+    "multi_step_planning"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_esd_electronics_bench",
+    "pose": {
+      "x": 0.1053,
+      "y": 0.0329,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.6,
+      "width": 0.8,
+      "height": 0.75
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": 0.1053,
+        "y": -0.4471,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.48
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "motherboard_atx",
+      "label": "ATX motherboard",
+      "role": "component",
+      "pose": {
+        "x": -0.0631,
+        "y": -0.1554,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.1684,
+        "y": -0.1883,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.305,
+        0.2661,
+        0.043
+      ],
+      "mass_kg_estimate": 0.72,
+      "physical_properties_status": "estimated",
+      "color_family": "green",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "motherboard",
+        "electronics",
+        "flat",
+        "ports"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "cpu_processor",
+      "label": "CPU processor",
+      "role": "component",
+      "pose": {
+        "x": 0.54,
+        "y": -0.2677,
+        "z": 0.75,
+        "yaw_deg": 0.0
+      },
+      "table_local": {
+        "x": 0.4347,
+        "y": -0.3006,
+        "yaw_deg": 0.0
+      },
+      "dimensions_m": [
+        0.045,
+        0.045,
+        0.0085
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "cpu",
+        "small",
+        "electronics",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "ram_stick_ddr",
+      "label": "DDR RAM module",
+      "role": "component",
+      "pose": {
+        "x": 0.162,
+        "y": 0.062,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.0567,
+        "y": 0.0291,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.133,
+        0.0328,
+        0.0121
+      ],
+      "mass_kg_estimate": 0.02,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "ram",
+        "dimm",
+        "thin",
+        "electronics",
+        "precision"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "gpu_card",
+      "label": "PCIe graphics card",
+      "role": "component",
+      "pose": {
+        "x": -0.2993,
+        "y": -0.1428,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.4046,
+        "y": -0.1757,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.29,
+        0.122,
+        0.0781
+      ],
+      "mass_kg_estimate": 0.85,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "gpu",
+        "pcie",
+        "large",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "psu_atx",
+      "label": "ATX power supply unit",
+      "role": "component",
+      "pose": {
+        "x": 0.2538,
+        "y": -0.1499,
+        "z": 0.75,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.1485,
+        "y": -0.1828,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.1531,
+        0.253,
+        0.097
+      ],
+      "mass_kg_estimate": 1.6,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "computer_hardware",
+      "domain": "computer_hardware",
+      "tags": [
+        "psu",
+        "power",
+        "computer",
+        "large"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "electronics_bench_mat",
+      "label": "Anti-static bench mat",
+      "role": "fixture",
+      "pose": {
+        "x": 0.4898,
+        "y": 0.1646,
+        "z": 0.75,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": 0.3845,
+        "y": 0.1317,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.55,
+        0.38,
+        0.0123
+      ],
+      "tags": [
+        "mat",
+        "bench",
+        "fixture",
+        "esd"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0227,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0675,
+        0.0682,
+        1.8152
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.77
+      ],
+      "fovy_deg": 55.83,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.9274,
+        -1.1955,
+        1.2576
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.78
+      ],
+      "fovy_deg": 56.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.9813,
+        -0.7036,
+        1.2443
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.8
+      ],
+      "fovy_deg": 44.27,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -1.97,
+        -1.835,
+        1.8315
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.675
+      ],
+      "fovy_deg": 73.38,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1053,
+        -0.9871,
+        1.1146
+      ],
+      "target": [
+        0.1053,
+        0.0329,
+        0.79
+      ],
+      "fovy_deg": 59.09,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "variation_shifted_layout"
+  ]
+}

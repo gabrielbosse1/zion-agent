@@ -1,0 +1,58 @@
+{
+  "task_id": "elec_post_switch_reobservation_check",
+  "title": "Re-observe meter and panel after switching a toggle ON",
+  "domain": "electrical",
+  "objective": "After moving a toggle switch to ON, pause to verify its mechanical position, downstream meter indication and the untouched states of a rocker switch and push button before declaring success.",
+  "environment_template": "electronics_bench",
+  "required_assets": [
+    "toggle_switch",
+    "rocker_switch",
+    "push_button",
+    "multimeter_handheld",
+    "probe_lead_pair"
+  ],
+  "fixtures": [
+    "electronics_bench_mat"
+  ],
+  "initial_state": "A control plate holds a toggle, rocker and push button. The toggle was just changed from OFF to ON; the rocker was accidentally nudged toward ON and the meter probe has not yet been checked.",
+  "success_criteria": [
+    "A fresh observation confirms the toggle handle is at the ON stop and the meter shows its circuit closed.",
+    "The rocker is returned to or confirmed at OFF and the push button remains released.",
+    "The outcome is reported only after the post-switch observation, including meter reading and all three actuator states."
+  ],
+  "variations": [
+    "Probe had slipped off or stayed connected",
+    "Rocker was nudged ON or remains OFF",
+    "Toggle ON detent is up or away",
+    "Meter reads continuity or resistance"
+  ],
+  "perception_prompts": [
+    "toggle switch ON position",
+    "rocker switch OFF position",
+    "multimeter continuity display",
+    "probe tips on switch terminals"
+  ],
+  "verification": "Capture a post-action observation of all three actuator states and meter reading, compare against the commanded state, and correct the rocker if it was moved before final verification.",
+  "skills": [
+    "reobservation_verification",
+    "inspection_diagnosis",
+    "opening_closing",
+    "object_identification"
+  ],
+  "difficulty": 2,
+  "estimated_steps": 6,
+  "safety_notes": "Verify state from fresh observations rather than assuming a command succeeded. Isolate circuits for probe contact and never touch terminals while energized.",
+  "tags": [
+    "reobservation",
+    "switching",
+    "verification"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51480,
+  "variations_planned": 2,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

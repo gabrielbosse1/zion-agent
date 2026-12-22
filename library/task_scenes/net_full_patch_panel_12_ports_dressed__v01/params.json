@@ -1,0 +1,381 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_full_patch_panel_12_ports_dressed__v01",
+  "task_id": "net_full_patch_panel_12_ports_dressed",
+  "variation_index": 0,
+  "variation_seed": 59324,
+  "task": {
+    "task_id": "net_full_patch_panel_12_ports_dressed",
+    "title": "Populate and dress all 12 patch panel ports",
+    "domain": "networking",
+    "objective": "Connect all 12 ports of the patch panel to their assigned switch ports using the full set of Ethernet cables and dress each run neatly downward.",
+    "environment_template": "rack_workspace",
+    "skills": [
+      "multi_step_planning",
+      "cable_routing",
+      "connector_insertion",
+      "sorting_organizing"
+    ],
+    "difficulty": 5,
+    "robot_count": 1,
+    "initial_state": "The 16-port switch sits directly below a wall/rack-mounted 12-port patch panel; twelve port positions are open and a mixed bundle of straight and coiled cables lies on the lower tray.",
+    "success_criteria": [
+      "All 12 patch panel ports (1-12) are populated with a cable running to the matching switch port.",
+      "Every connector is flush and latched with no empty port remaining.",
+      "Cable runs are combed into a neat vertical bundle with no loops covering port labels."
+    ],
+    "verification": "Full-panel overhead inspection verifies 12 occupied panel ports, 12 occupied switch ports, and consistent cable-to-port correspondence.",
+    "perception_prompts": [
+      "patch panel ports",
+      "16-port switch",
+      "coiled ethernet cable",
+      "red patch cable"
+    ],
+    "variations": [
+      "Whether cables are pre-sorted by length",
+      "Some cables start coiled and need straightening",
+      "Switch located above or below the panel",
+      "Ambient lighting and label readability"
+    ],
+    "safety_notes": "Avoid overfilling a single cable manager run and keep cables from snagging on rack hardware."
+  },
+  "seed": 59324,
+  "base_seed": 58843,
+  "label": "Populate and dress all 12 patch panel ports (variation 1)",
+  "focus": "Connect all 12 ports of the patch panel to their assigned switch ports using the full set of Ethernet cables and dress each run neatly downward. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_net_full_patch_panel_12_ports_dressed__v01",
+    "style": "wide_open_room",
+    "seed": 59425,
+    "dimensions_m": {
+      "width": 5.29,
+      "depth": 3.47,
+      "height": 3.06
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "left",
+      "offset_m": 0.885,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_wood"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.471,
+      "width_m": 1.26,
+      "height_m": 1.2,
+      "sill_m": 0.93
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.0412,
+      -0.1388,
+      0.76
+    ]
+  },
+  "table": {
+    "asset_id": "proc_network_bench",
+    "x": 0.0412,
+    "y": -0.1388,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        0.0412,
+        -0.5938,
+        0.66
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "network_switch_16port",
+      "role": "component",
+      "local_x": -0.5357,
+      "local_y": 0.0037,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.502,
+        0.2112,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.2,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.4438,
+      "local_y": -0.0523,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_red_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.4882,
+      "local_y": -0.0443,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_yellow_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.4317,
+      "local_y": -0.2623,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "ethernet_cable_coiled",
+      "role": "connector_or_cable",
+      "local_x": 0.3298,
+      "local_y": -0.0392,
+      "yaw_local_deg": 254.76,
+      "dims_m": [
+        0.178,
+        0.0786,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": 0.173,
+      "local_y": 0.0107,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "server_rack_cabinet",
+      "role": "fixture",
+      "local_x": -0.1598,
+      "local_y": 0.0061,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "mass_kg_estimate": 14.0,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0062,
+        -0.1286,
+        1.8606
+      ],
+      "target": [
+        0.0412,
+        -0.1388,
+        0.78
+      ],
+      "fovy_deg": 51.89,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.9154,
+        -1.2176,
+        1.3475
+      ],
+      "target": [
+        0.0412,
+        -0.1388,
+        0.79
+      ],
+      "fovy_deg": 53.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.6098,
+        -1.0355,
+        1.1985
+      ],
+      "target": [
+        0.0412,
+        -0.1388,
+        0.81
+      ],
+      "fovy_deg": 48.67,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.225,
+        1.315,
+        1.8312
+      ],
+      "target": [
+        0.0412,
+        -0.1388,
+        0.684
+      ],
+      "fovy_deg": 73.89,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0412,
+        -1.1338,
+        1.2082
+      ],
+      "target": [
+        0.0412,
+        -0.1388,
+        0.8
+      ],
+      "fovy_deg": 55.06,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 156,
+    "placed": 7,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0257,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

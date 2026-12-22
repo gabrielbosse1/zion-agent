@@ -1,0 +1,316 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "net_route_cable_through_corner_fixture__v01",
+  "task_id": "net_route_cable_through_corner_fixture",
+  "variation_index": 0,
+  "variation_seed": 60595,
+  "task": {
+    "task_id": "net_route_cable_through_corner_fixture",
+    "title": "Route a cable around a channel corner",
+    "domain": "networking",
+    "objective": "Feed one Ethernet cable from a bench switch into the left slotted end of the cable channel, around the open retaining clip, and out the right end toward a patch panel without crossing the channel walls.",
+    "environment_template": "cable_routing",
+    "skills": [
+      "localization",
+      "cable_routing",
+      "precision_positioning",
+      "deformable_manipulation"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "The cable channel fixture is rotated diagonally on the bench with its slotted ends facing the switch and panel; the cable is straight and unconnected.",
+    "success_criteria": [
+      "The cable passes through both slotted ends of the channel and is held by a retaining clip.",
+      "Both connectors are seated in the specified switch and panel ports.",
+      "The cable does not jump over any channel wall or pinch at the slots."
+    ],
+    "verification": "Inspect the channel interior from above and the side to confirm the cable stays within the raceway for its full length.",
+    "perception_prompts": [
+      "cable management channel",
+      "slotted channel end",
+      "ethernet cable",
+      "patch panel port"
+    ],
+    "variations": [
+      "Channel rotated 0, 45, or 90 degrees",
+      "Entry/exit slot chosen",
+      "Cable colour and initial curl",
+      "Distractor cable nearby"
+    ],
+    "safety_notes": "Do not wedge the cable through sharp slot corners or force a bent connector through the channel."
+  },
+  "seed": 60595,
+  "base_seed": 60101,
+  "label": "Route a cable around a channel corner (variation 1)",
+  "focus": "Feed one Ethernet cable from a bench switch into the left slotted end of the cable channel, around the open retaining clip, and out the right end toward a patch panel without crossing the channel walls. [variation 1]",
+  "challenges": [],
+  "room": {
+    "room_id": "room_net_route_cable_through_corner_fixture__v01",
+    "style": "lab_room",
+    "seed": 60696,
+    "dimensions_m": {
+      "width": 5.47,
+      "depth": 3.94,
+      "height": 2.98
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_wood",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -1.388,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": 0.436,
+      "width_m": 1.42,
+      "height_m": 1.16,
+      "sill_m": 0.95
+    },
+    "lighting": "office_daylight",
+    "whiteboard": true,
+    "_table_pos": [
+      0.0936,
+      -0.0962,
+      0.75
+    ]
+  },
+  "table": {
+    "asset_id": "ref_oak_conference_table",
+    "x": 0.0936,
+    "y": -0.0962,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.58,
+      "pos": [
+        0.0936,
+        -0.6762,
+        0.65
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.65,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "ethernet_cable_1m",
+      "role": "connector_or_cable",
+      "local_x": 0.6086,
+      "local_y": -0.4561,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.342,
+        0.016,
+        0.0216
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "network_switch_8port",
+      "role": "component",
+      "local_x": -0.3143,
+      "local_y": -0.3139,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.322,
+        0.1712,
+        0.0485
+      ],
+      "mass_kg_estimate": 1.1,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "cable_channel_fixture",
+      "role": "fixture",
+      "local_x": -0.1788,
+      "local_y": 0.1787,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.44,
+        0.1,
+        0.055
+      ],
+      "mass_kg_estimate": 0.45,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "patch_panel_12port",
+      "role": "fixture",
+      "local_x": -0.0281,
+      "local_y": 0.1578,
+      "yaw_local_deg": 270.0,
+      "dims_m": [
+        0.502,
+        0.124,
+        0.0485
+      ],
+      "mass_kg_estimate": 0.9,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.0791,
+        -0.1198,
+        1.9172
+      ],
+      "target": [
+        0.0936,
+        -0.0962,
+        0.77
+      ],
+      "fovy_deg": 51.71,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -1.4784,
+        0.8792,
+        1.2729
+      ],
+      "target": [
+        0.0936,
+        -0.0962,
+        0.78
+      ],
+      "fovy_deg": 52.37,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.2727,
+        -0.8282,
+        1.1477
+      ],
+      "target": [
+        0.0936,
+        -0.0962,
+        0.8
+      ],
+      "fovy_deg": 45.0,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        2.315,
+        1.55,
+        1.8575
+      ],
+      "target": [
+        0.0936,
+        -0.0962,
+        0.675
+      ],
+      "fovy_deg": 73.32,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.0936,
+        -1.2162,
+        1.1492
+      ],
+      "target": [
+        0.0936,
+        -0.0962,
+        0.79
+      ],
+      "fovy_deg": 58.91,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "office_daylight",
+  "packing": {
+    "attempts": 35,
+    "placed": 4,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0387,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 2,
+    "checked_fixtures": 2,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

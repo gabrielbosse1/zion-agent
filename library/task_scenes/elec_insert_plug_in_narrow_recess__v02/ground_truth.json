@@ -1,0 +1,450 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_insert_plug_in_narrow_recess__v02",
+  "task_id": "elec_insert_plug_in_narrow_recess",
+  "variation_index": 1,
+  "seed": 51747,
+  "room_id": "room_elec_insert_plug_in_narrow_recess__v02",
+  "objective": "Reach through a narrow gap beside a partition and seat a US plug into a partially hidden duplex outlet using only fingertip access and a clear approach angle.",
+  "success_criteria": [
+    "The plug is fully seated in the visible socket with no gap.",
+    "The partition and outlet mounting are not moved or deformed.",
+    "The cable exits without a sharp kink and the other socket remains empty."
+  ],
+  "verification": "Use an angled view to confirm seating and inspect the outlet and partition for displacement; gently tug the cord virtually to confirm the plug is retained.",
+  "skills": [
+    "narrow_space_manipulation",
+    "connector_insertion",
+    "precision_positioning",
+    "collision_avoidance",
+    "occlusion_handling"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_small_side_desk",
+    "pose": {
+      "x": -0.1644,
+      "y": 0.0231,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 0.9,
+      "width": 0.55,
+      "height": 0.74
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.1644,
+        "y": -0.3319,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.64,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.355
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "wall_outlet_duplex",
+      "label": "Duplex wall outlet plate",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.3778,
+        "y": 0.0035,
+        "z": 0.74,
+        "yaw_deg": 263.35
+      },
+      "table_local": {
+        "x": -0.2134,
+        "y": -0.0196,
+        "yaw_deg": 263.35
+      },
+      "dimensions_m": [
+        0.092,
+        0.0193,
+        0.118
+      ],
+      "mass_kg_estimate": 0.12,
+      "physical_properties_status": "estimated",
+      "color_family": "white",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "outlet",
+        "wall",
+        "ac",
+        "connector"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "power_plug_us",
+      "label": "US/NEMA power plug",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.4489,
+        "y": -0.1241,
+        "z": 0.74,
+        "yaw_deg": 164.2
+      },
+      "table_local": {
+        "x": -0.2845,
+        "y": -0.1472,
+        "yaw_deg": 164.2
+      },
+      "dimensions_m": [
+        0.038,
+        0.1405,
+        0.032
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "plug",
+        "connector",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "power_cable_extension",
+      "label": "Extension cord",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.1383,
+        "y": 0.0286,
+        "z": 0.74,
+        "yaw_deg": 106.96
+      },
+      "table_local": {
+        "x": 0.3027,
+        "y": 0.0055,
+        "yaw_deg": 106.96
+      },
+      "dimensions_m": [
+        0.398,
+        0.026,
+        0.0294
+      ],
+      "mass_kg_estimate": 0.16,
+      "physical_properties_status": "estimated",
+      "color_family": "orange",
+      "category": "cables",
+      "domain": "electrical",
+      "tags": [
+        "power",
+        "extension",
+        "ac",
+        "cable",
+        "flexible",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "block_cube_blue",
+      "label": "Blue wooden cube",
+      "role": "distractor",
+      "pose": {
+        "x": -0.3734,
+        "y": 0.1661,
+        "z": 0.74,
+        "yaw_deg": 180.0
+      },
+      "table_local": {
+        "x": -0.209,
+        "y": 0.143,
+        "yaw_deg": 180.0
+      },
+      "dimensions_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "cube",
+        "block",
+        "sorting",
+        "blue"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "ball_plastic_blue",
+      "label": "Blue plastic ball",
+      "role": "distractor",
+      "pose": {
+        "x": -0.4432,
+        "y": 0.0959,
+        "z": 0.74,
+        "yaw_deg": 284.72
+      },
+      "table_local": {
+        "x": -0.2788,
+        "y": 0.0728,
+        "yaw_deg": 284.72
+      },
+      "dimensions_m": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "mass_kg_estimate": 0.025,
+      "physical_properties_status": "estimated",
+      "color_family": "blue",
+      "category": "general",
+      "domain": "general",
+      "tags": [
+        "ball",
+        "sphere",
+        "sorting",
+        "blue"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "narrow_passage_partition",
+      "label": "Narrow passage partition fixture",
+      "role": "fixture",
+      "pose": {
+        "x": -0.0829,
+        "y": 0.0548,
+        "z": 0.74,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.0815,
+        "y": 0.0317,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.42,
+        0.26,
+        0.181
+      ],
+      "tags": [
+        "obstacle",
+        "partition",
+        "fixture",
+        "narrow"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 80.0,
+        "fragile_force_n": 120.0,
+        "max_torque_nm": 8.0,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 80.0,
+      "fragile_force_n": 120.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0188,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.1321,
+        -0.0003,
+        1.8459
+      ],
+      "target": [
+        -0.1644,
+        0.0231,
+        0.76
+      ],
+      "fovy_deg": 52.62,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.2486,
+        1.5578,
+        1.3203
+      ],
+      "target": [
+        -0.1644,
+        0.0231,
+        0.77
+      ],
+      "fovy_deg": 51.24,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.7139,
+        0.3108,
+        1.2201
+      ],
+      "target": [
+        -0.1644,
+        0.0231,
+        0.79
+      ],
+      "fovy_deg": 44.49,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.1644,
+        -0.8719,
+        1.1734
+      ],
+      "target": [
+        -0.1644,
+        0.0231,
+        0.78
+      ],
+      "fovy_deg": 58.62,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout",
+    "high_difficulty"
+  ]
+}

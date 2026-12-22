@@ -1,0 +1,58 @@
+{
+  "task_id": "net_confirm_all_switch_ports_match_panel_links",
+  "title": "Confirm every switch-to-panel link matches its pair",
+  "domain": "networking",
+  "objective": "Inspect a completed eight-link patch and determine whether every switch port 1-8 maps to the same-numbered panel port 1-8.",
+  "environment_template": "rack_workspace",
+  "required_assets": [
+    "network_switch_8port",
+    "ethernet_cable_1m",
+    "ethernet_cable_red_1m",
+    "ethernet_cable_yellow_1m"
+  ],
+  "fixtures": [
+    "patch_panel_12port"
+  ],
+  "initial_state": "Eight Ethernet cables connect the switch and patch panel; most follow straight numbering but two adjacent cables are swapped at the panel.",
+  "success_criteria": [
+    "The inspection identifies the two swapped panel ports and their actual switch endpoints.",
+    "The inspection confirms the other six links are correct.",
+    "No cables are unplugged during the verification task."
+  ],
+  "variations": [
+    "Number and location of swapped pairs",
+    "Cable colours mixed to increase difficulty",
+    "Label style on panel (1-6 vs 1-12)",
+    "Occlusion from a cable channel above"
+  ],
+  "perception_prompts": [
+    "switch port labels",
+    "patch panel port labels",
+    "eight ethernet cables",
+    "cable channel"
+  ],
+  "verification": "Cross-check the captured endpoint map against straight-through numbering and confirm the robot left all plugs in place.",
+  "skills": [
+    "inspection_diagnosis",
+    "object_identification",
+    "occlusion_handling",
+    "reobservation_verification"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 10,
+  "safety_notes": "Inspect from a safe distance and avoid tugging densely packed cables.",
+  "tags": [
+    "verification",
+    "audit",
+    "patch-panel",
+    "port-mapping"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "networking.json",
+  "base_seed": 58251,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

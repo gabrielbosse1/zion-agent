@@ -1,0 +1,57 @@
+{
+  "task_id": "elec_recover_breaker_wrong_slot",
+  "title": "Move a breaker from the wrong slot to its labeled slot",
+  "domain": "electrical",
+  "objective": "Recognize that a 20 A breaker is installed under the wrong panel label, remove it while isolated, install it in the correct empty slot, and restore the original slot to blank.",
+  "environment_template": "breaker_panel_bench",
+  "required_assets": [
+    "circuit_breaker_20a",
+    "circuit_breaker_double",
+    "screwdriver_slotted"
+  ],
+  "fixtures": [
+    "breaker_panel_8way"
+  ],
+  "initial_state": "A 20 A single breaker sits in slot 2, but the label says OFFICE should be slot 6. Slot 6 is empty, slots 1-2 and 5-6 share a split bus, and a double breaker is in slots 7-8.",
+  "success_criteria": [
+    "The breaker is removed from slot 2 and installed in slot 6 under the OFFICE label.",
+    "The relocated breaker is flush, clipped and moves freely OFF to ON.",
+    "Slot 2 is empty/blanked, the double breaker is untouched and the panel stays de-energized."
+  ],
+  "variations": [
+    "Correct slot is 5, 6 or 8",
+    "Wrong slot is left or right of correct slot",
+    "Double breaker is adjacent to old or new slot",
+    "Labels are printed or handwritten"
+  ],
+  "perception_prompts": [
+    "OFFICE breaker label",
+    "empty slot below label",
+    "20 A breaker in wrong slot",
+    "double breaker at panel end"
+  ],
+  "verification": "Compare slot labels before and after, verify old slot empty and new slot flush, cycle handle in simulation and check the adjacent double breaker is unchanged.",
+  "skills": [
+    "inspection_diagnosis",
+    "failure_recovery",
+    "localization",
+    "mechanical_assembly",
+    "multi_step_planning"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 9,
+  "safety_notes": "Lock out the panel before removing or moving breakers. Never relocate a breaker to match a label without verifying circuit identification and rating.",
+  "tags": [
+    "failure-recovery",
+    "breaker-panel",
+    "relocation"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "electrical.json",
+  "base_seed": 51665,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

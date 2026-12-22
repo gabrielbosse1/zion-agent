@@ -1,0 +1,210 @@
+{
+  "schema": "zion_agent.perception_config.v1",
+  "scene_id": "dual_bimanual_handoff_nvme_orientation__v01",
+  "provider": "auto",
+  "provider_policy": "SAM 3.1 backends only (remote -> local_subprocess -> local_transformers); never falls back to colour segmenter",
+  "model_id": "sam3.1",
+  "segmentation": {
+    "prompts": [
+      "NVMe enclosure",
+      "USB hub",
+      "USB-C cable",
+      "two robot arms handing off"
+    ],
+    "return_masks": true,
+    "return_world_positions": true,
+    "mask_format": "rle",
+    "min_score": 0.35
+  },
+  "depth": {
+    "enabled": true,
+    "units": "metres",
+    "source": "MuJoCo camera depth buffer (sim) / RealSense (hardware)",
+    "range_m": [
+      0.05,
+      6.0
+    ]
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 53.35,
+      "intrinsics": {
+        "fx": 477.706,
+        "fy": 477.706,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1166,
+        -0.0378,
+        1.9084
+      ],
+      "target": [
+        -0.11,
+        -0.0479,
+        0.8
+      ]
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.63,
+      "intrinsics": {
+        "fx": 436.2878,
+        "fy": 436.2878,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        1.325,
+        -0.0153,
+        1.3856
+      ],
+      "target": [
+        -0.11,
+        -0.0479,
+        0.81
+      ]
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 50.39,
+      "intrinsics": {
+        "fx": 510.1415,
+        "fy": 510.1415,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.1363,
+        1.155,
+        1.2425
+      ],
+      "target": [
+        -0.11,
+        -0.0479,
+        0.83
+      ]
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 66.95,
+      "intrinsics": {
+        "fx": 362.9444,
+        "fy": 362.9444,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -1.065,
+        0.895,
+        1.9294
+      ],
+      "target": [
+        -0.11,
+        -0.0479,
+        0.702
+      ]
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 57.74,
+      "intrinsics": {
+        "fx": 435.2978,
+        "fy": 435.2978,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.11,
+        -1.0929,
+        1.2283
+      ],
+      "target": [
+        -0.11,
+        -0.0479,
+        0.82
+      ]
+    },
+    {
+      "name": "cam_robot_pov_left",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 62.0,
+      "intrinsics": {
+        "fx": 399.4271,
+        "fy": 399.4271,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        -0.3404,
+        -0.4929,
+        1.22
+      ],
+      "target": [
+        -0.242,
+        -0.0679,
+        0.81
+      ]
+    },
+    {
+      "name": "cam_robot_pov_right",
+      "role": "robot_pov",
+      "width": 640,
+      "height": 480,
+      "fovy_deg": 62.0,
+      "intrinsics": {
+        "fx": 399.4271,
+        "fy": 399.4271,
+        "cx": 320.0,
+        "cy": 240.0
+      },
+      "pos": [
+        0.1204,
+        -0.4929,
+        1.22
+      ],
+      "target": [
+        0.022,
+        -0.0679,
+        0.81
+      ]
+    }
+  ],
+  "robot_pov": {
+    "preferred_camera_order": [
+      "cam_robot_pov",
+      "cam_oblique",
+      "cam_overhead",
+      "wrist_rgb",
+      "cam_corner_close"
+    ],
+    "note": "Robot POV cameras prepared; camera extrinsics are stored in the scene XML and can be read from MuJoCo camera_info."
+  },
+  "ground_truth": {
+    "evaluation_only": true,
+    "path": "library/task_scenes/dual_bimanual_handoff_nvme_orientation__v01/ground_truth.json",
+    "never_pass_to_model": true
+  },
+  "execution": {
+    "executed_on_notebook": false,
+    "note": "Prepared only. Run SAM 3.1 on the dedicated PC with real rendered RGB-D frames."
+  }
+}

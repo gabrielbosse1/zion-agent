@@ -1,0 +1,60 @@
+{
+  "task_id": "mech_recover_dropped_m3_screw",
+  "title": "Recover dropped M3 screw and resume bracket fastening",
+  "domain": "mechanical",
+  "objective": "While fastening a bracket, an M3 screw drops onto the bench; locate it, recover it, and finish the missing fastening step.",
+  "environment_template": "workshop_bench",
+  "required_assets": [
+    "screw_m3",
+    "bracket_l_steel",
+    "mounting_plate_parts",
+    "precision_screwdriver",
+    "parts_tray_small",
+    "fiducial_marker"
+  ],
+  "fixtures": [
+    "mounting_plate_parts",
+    "parts_tray_small"
+  ],
+  "initial_state": "Bracket is mounted on the plate with two of three M3 screws installed; the mission reports a dropped screw near a fiducial marker.",
+  "success_criteria": [
+    "Dropped M3 screw is located and picked successfully.",
+    "Screw is delivered to the remaining bracket hole and tightened.",
+    "All three bracket screws are present and the bracket is secure."
+  ],
+  "variations": [
+    "Screw dropped left or right of plate",
+    "Screw near fiducial marker or tray edge",
+    "One or two screws already installed",
+    "Screwdriver selection with decoy"
+  ],
+  "perception_prompts": [
+    "Where did the M3 screw roll to?",
+    "Which bracket hole is still empty?",
+    "Identify the precision screwdriver and parts tray."
+  ],
+  "verification": "Count all installed screws, confirm the previously missing hole is filled, and bracket does not rock.",
+  "skills": [
+    "localization",
+    "failure_recovery",
+    "grasping",
+    "precision_positioning",
+    "mechanical_assembly"
+  ],
+  "difficulty": 4,
+  "estimated_steps": 11,
+  "safety_notes": "Watch for small screws rolling toward bench edges; keep the screwdriver tip away from fingers while reaching.",
+  "tags": [
+    "recovery",
+    "screw",
+    "resume"
+  ],
+  "robot_count": 1,
+  "schema": "zion_agent.task_spec.v1",
+  "generator_version": "1.0.0",
+  "source_file": "mechanical_tools.json",
+  "base_seed": 57141,
+  "variations_planned": 3,
+  "source": "agent_generated_domain_catalog",
+  "execution_status": "not_executed"
+}

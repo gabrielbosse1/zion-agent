@@ -1,0 +1,467 @@
+{
+  "schema": "zion_agent.task_scene_ground_truth.v1",
+  "evaluation_only": true,
+  "warning": "Evaluation/debugging only. Never pass to models, tools or agent context; observations come from rendered RGB-D/segmentation cameras.",
+  "scene_id": "elec_route_cable_clear_of_rack_door__v01",
+  "task_id": "elec_route_cable_clear_of_rack_door",
+  "variation_index": 0,
+  "seed": 52564,
+  "room_id": "room_elec_route_cable_clear_of_rack_door__v01",
+  "objective": "Identify a power cord draped across the swing path of a rack door, reroute it inside the rack rail with a service loop, and secure it without over-bending.",
+  "success_criteria": [
+    "The cord no longer crosses the door swing and the door closes virtually without touching it.",
+    "The cord is secured to a rail with a tie that does not crush it and retains a service loop at both ends.",
+    "Both C13 connectors stay fully seated during rerouting."
+  ],
+  "verification": "Swing the virtual door through its full arc, inspect the cord for pinch at the hinge and rail, check both connector latches and confirm the tie is not over-tightened.",
+  "skills": [
+    "cable_routing",
+    "collision_avoidance",
+    "narrow_space_manipulation",
+    "opening_closing",
+    "reobservation_verification"
+  ],
+  "table": {
+    "body_name": "table_main",
+    "asset_id": "proc_network_bench",
+    "pose": {
+      "x": -0.0766,
+      "y": 0.027,
+      "z": 0.0,
+      "yaw_deg": 0.0
+    },
+    "dimensions_m": {
+      "length": 1.5,
+      "width": 0.75,
+      "height": 0.76
+    }
+  },
+  "robot_count": 1,
+  "dual_robot": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "pedestal_body": "robot_pedestal_01",
+      "pose": {
+        "x": -0.0766,
+        "y": -0.428,
+        "z": 0.0,
+        "yaw_deg": 90.0
+      },
+      "base_elevation_m": 0.66,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_local": {
+        "x": 0.0,
+        "y": -0.455
+      }
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "body_name": "scene_object_01",
+      "instance_index": 1,
+      "asset_id": "power_cable_iec",
+      "label": "IEC power cable",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.2988,
+        "y": 0.1346,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.2222,
+        "y": 0.1076,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.367,
+        0.026,
+        0.0288
+      ],
+      "mass_kg_estimate": 0.12,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "electrical",
+      "tags": [
+        "power",
+        "iec",
+        "ac",
+        "cable",
+        "flexible",
+        "us"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_02",
+      "instance_index": 2,
+      "asset_id": "power_plug_iec_c13",
+      "label": "IEC C13 power connector",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": 0.3214,
+        "y": -0.1907,
+        "z": 0.76,
+        "yaw_deg": 167.84
+      },
+      "table_local": {
+        "x": 0.398,
+        "y": -0.2177,
+        "yaw_deg": 167.84
+      },
+      "dimensions_m": [
+        0.038,
+        0.1245,
+        0.0315
+      ],
+      "mass_kg_estimate": 0.055,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "small",
+        "server",
+        "plug",
+        "connector",
+        "iec"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_03",
+      "instance_index": 3,
+      "asset_id": "server_rack_1u",
+      "label": "1U rack server (4 RJ45 ports)",
+      "role": "component",
+      "pose": {
+        "x": -0.5299,
+        "y": 0.0173,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.4533,
+        "y": -0.0097,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.502,
+        0.3312,
+        0.0485
+      ],
+      "mass_kg_estimate": 4.5,
+      "physical_properties_status": "estimated",
+      "color_family": "grey",
+      "category": "electronics",
+      "domain": "networking",
+      "tags": [
+        "server",
+        "rack",
+        "ports",
+        "rj45",
+        "electronics"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 25.0,
+        "fragile_force_n": 36.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_04",
+      "instance_index": 4,
+      "asset_id": "pdu_1u_8outlet",
+      "label": "Rack PDU 8-outlet",
+      "role": "manipulable",
+      "pose": {
+        "x": 0.4018,
+        "y": 0.0373,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": 0.4784,
+        "y": 0.0103,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.5522,
+        0.0652,
+        0.0485
+      ],
+      "mass_kg_estimate": 2.4,
+      "physical_properties_status": "estimated",
+      "color_family": "other",
+      "category": "electrical",
+      "domain": "electrical",
+      "tags": [
+        "rack",
+        "pdu",
+        "large",
+        "power_strip",
+        "outlets",
+        "ac"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 45.0,
+        "fragile_force_n": 65.0,
+        "max_torque_nm": 4.0,
+        "source": "estimated_engineering_limit"
+      }
+    },
+    {
+      "body_name": "scene_object_05",
+      "instance_index": 5,
+      "asset_id": "cable_tie_pack",
+      "label": "Cable tie pack",
+      "role": "connector_or_cable",
+      "pose": {
+        "x": -0.2398,
+        "y": -0.1258,
+        "z": 0.76,
+        "yaw_deg": 270.0
+      },
+      "table_local": {
+        "x": -0.1632,
+        "y": -0.1528,
+        "yaw_deg": 270.0
+      },
+      "dimensions_m": [
+        0.16,
+        0.06,
+        0.016
+      ],
+      "mass_kg_estimate": 0.05,
+      "physical_properties_status": "estimated",
+      "color_family": "dark",
+      "category": "cables",
+      "domain": "cables",
+      "tags": [
+        "cable_tie",
+        "thin",
+        "pack",
+        "cable_management"
+      ],
+      "collision_mode": "compound_primitives",
+      "arm_id": "main",
+      "assigned_arm": null,
+      "force_limits": {
+        "max_force_n": 30.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 2.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "fixtures": [
+    {
+      "body_name": "fixture_01",
+      "asset_id": "server_rack_cabinet",
+      "label": "Open server rack cabinet",
+      "role": "fixture",
+      "pose": {
+        "x": 0.0416,
+        "y": 0.0317,
+        "z": 0.76,
+        "yaw_deg": 90.0
+      },
+      "table_local": {
+        "x": 0.1182,
+        "y": 0.0047,
+        "yaw_deg": 90.0
+      },
+      "dimensions_m": [
+        0.56,
+        0.46,
+        0.815
+      ],
+      "tags": [
+        "rack",
+        "cabinet",
+        "furniture",
+        "fixture"
+      ],
+      "arm_id": "main",
+      "force_limits": {
+        "max_force_n": 28.0,
+        "fragile_force_n": 42.0,
+        "max_torque_nm": 1.5,
+        "source": "estimated_engineering_limit"
+      }
+    }
+  ],
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 36.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 28.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 1.5,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.016,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  },
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.0993,
+        0.0563,
+        1.9624
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.78
+      ],
+      "fovy_deg": 55.21,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        0.9545,
+        -1.1685,
+        1.4488
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.79
+      ],
+      "fovy_deg": 55.59,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -0.6888,
+        -0.873,
+        1.1949
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.81
+      ],
+      "fovy_deg": 51.42,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        -2.125,
+        -1.645,
+        1.9943
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.684
+      ],
+      "fovy_deg": 66.17,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0766,
+        -0.968,
+        1.1218
+      ],
+      "target": [
+        -0.0766,
+        0.027,
+        0.8
+      ],
+      "fovy_deg": 58.49,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "overcast",
+  "challenges": []
+}

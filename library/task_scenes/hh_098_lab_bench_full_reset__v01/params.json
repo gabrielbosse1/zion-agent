@@ -1,0 +1,358 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "hh_098_lab_bench_full_reset__v01",
+  "task_id": "hh_098_lab_bench_full_reset",
+  "variation_index": 0,
+  "variation_seed": 55753,
+  "task": {
+    "task_id": "hh_098_lab_bench_full_reset",
+    "title": "Reset lab bench to organized layout",
+    "domain": "lab",
+    "objective": "Organize the bench: goggles back at the rear, pipette on the tray, vial in rack, and wipe/sweep loose items into the parts tray.",
+    "environment_template": "lab_bench",
+    "skills": [
+      "multi_step_planning",
+      "inspection_diagnosis",
+      "precision_positioning",
+      "sorting_organizing",
+      "reobservation_verification"
+    ],
+    "difficulty": 4,
+    "robot_count": 1,
+    "initial_state": "The bench is cluttered: vial out of rack, pipette crossing tray edge, goggles near the front, parts tray empty.",
+    "success_criteria": [
+      "Vial stands upright in rack",
+      "Pipette lies fully on tray organizer",
+      "Goggles placed face-up behind rack and parts tray used for small loose items"
+    ],
+    "verification": "Re-observe entire bench; confirm each item matches target location and orientation and nothing remains on the front edge.",
+    "perception_prompts": [
+      "What needs to be moved where?",
+      "Locate the rack and tray organizer.",
+      "Where are the goggles currently?"
+    ],
+    "variations": [
+      "Clutter arrangement varied",
+      "Rack placed left or right",
+      "Parts tray already contains a spare vial"
+    ],
+    "safety_notes": "Move glass items one at a time and keep loose parts from rolling off bench; avoid clutter collisions."
+  },
+  "seed": 55753,
+  "base_seed": 55402,
+  "label": "Reset lab bench to organized layout (variation 1)",
+  "focus": "Organize the bench: goggles back at the rear, pipette on the tray, vial in rack, and wipe/sweep loose items into the parts tray. [variation 1]",
+  "challenges": [
+    "high_difficulty"
+  ],
+  "room": {
+    "room_id": "room_hh_098_lab_bench_full_reset__v01",
+    "style": "lab_room",
+    "seed": 55854,
+    "dimensions_m": {
+      "width": 4.83,
+      "depth": 4.23,
+      "height": 3.19
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_granite",
+    "ceiling_material": "ceiling_white",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "back",
+      "offset_m": -0.374,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "right",
+      "offset_m": -1.185,
+      "width_m": 1.06,
+      "height_m": 1.01,
+      "sill_m": 0.84
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      -0.0244,
+      0.1167,
+      0.9
+    ]
+  },
+  "table": {
+    "asset_id": "var_grey_lab_bench",
+    "x": -0.0244,
+    "y": 0.1167,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.455,
+      "pos": [
+        -0.0244,
+        -0.3383,
+        0.8
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.8,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "safety_goggles",
+      "role": "tool",
+      "local_x": 0.0739,
+      "local_y": 0.0248,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.16,
+        0.14,
+        0.014
+      ],
+      "mass_kg_estimate": 0.06,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "lab_pipette",
+      "role": "manipulable",
+      "local_x": 0.4411,
+      "local_y": -0.0799,
+      "yaw_local_deg": 209.78,
+      "dims_m": [
+        0.028,
+        0.028,
+        0.195
+      ],
+      "mass_kg_estimate": 0.055,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "lab_sample_vial",
+      "role": "manipulable",
+      "local_x": 0.1944,
+      "local_y": 0.0655,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.036,
+        0.036,
+        0.078
+      ],
+      "mass_kg_estimate": 0.035,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "lab_rack_tubes",
+      "role": "manipulable",
+      "local_x": 0.214,
+      "local_y": -0.2712,
+      "yaw_local_deg": 3.37,
+      "dims_m": [
+        0.15,
+        0.06,
+        0.1
+      ],
+      "mass_kg_estimate": 0.18,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "manipulable",
+      "local_x": 0.2505,
+      "local_y": -0.0913,
+      "yaw_local_deg": 234.02,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "tray_organizer",
+      "role": "manipulable",
+      "local_x": -0.2284,
+      "local_y": -0.1689,
+      "yaw_local_deg": 117.04,
+      "dims_m": [
+        0.3,
+        0.2,
+        0.044
+      ],
+      "mass_kg_estimate": 0.25,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        -0.052,
+        0.1339,
+        2.1124
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.92
+      ],
+      "fovy_deg": 50.45,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        -0.1983,
+        1.641,
+        1.5865
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.93
+      ],
+      "fovy_deg": 50.02,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        -1.101,
+        0.2774,
+        1.281
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.95
+      ],
+      "fovy_deg": 49.58,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_room_wide",
+      "role": "room_wide",
+      "pos": [
+        1.995,
+        1.695,
+        1.9049
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.75
+      ],
+      "fovy_deg": 66.02,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        -0.0244,
+        -0.8783,
+        1.3556
+      ],
+      "target": [
+        -0.0244,
+        0.1167,
+        0.94
+      ],
+      "fovy_deg": 61.55,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 16,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 60.0,
+      "fragile_force_n": 90.0,
+      "max_torque_nm": 8.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 10.0,
+      "fragile_force_n": 15.0,
+      "max_torque_nm": 0.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_06": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.0243,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 6,
+    "checked_fixtures": 0,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}

@@ -1,0 +1,344 @@
+{
+  "schema": "zion_agent.task_scene_params.v1",
+  "generator_version": "1.0.0",
+  "scene_id": "elec_remove_double_breaker__v03",
+  "task_id": "elec_remove_double_breaker",
+  "variation_index": 2,
+  "variation_seed": 52271,
+  "task": {
+    "task_id": "elec_remove_double_breaker",
+    "title": "Remove a double-pole breaker and park it safely",
+    "domain": "electrical",
+    "objective": "Switch off a double-pole breaker, release its rail clip, remove it squarely from the panel, and place it handle-OFF in a parts tray without disturbing adjacent breakers.",
+    "environment_template": "breaker_panel_bench",
+    "skills": [
+      "mechanical_assembly",
+      "opening_closing",
+      "precision_positioning",
+      "collision_avoidance"
+    ],
+    "difficulty": 3,
+    "robot_count": 1,
+    "initial_state": "A double-pole breaker is clipped into slots 3-4 with its handle ON. A single breaker sits in slot 7, and a parts tray is at the right of the de-energized training panel.",
+    "success_criteria": [
+      "The double breaker is switched OFF before removal and lifted off both bus stabs without bending them.",
+      "The breaker rests handle-OFF inside the parts tray, not loose on the bench.",
+      "The single breaker in slot 7 and the panel rail are undamaged."
+    ],
+    "verification": "Verify the removed breaker is intact with handle OFF, the tray contains it, the single breaker is unchanged and the vacated panel slots have unbent stabs.",
+    "perception_prompts": [
+      "double-pole breaker in panel",
+      "breaker rail clip",
+      "parts tray",
+      "empty double breaker slot"
+    ],
+    "variations": [
+      "Double breaker in left, center or right pair of slots",
+      "Parts tray is left or right of panel",
+      "Single breaker is above or below removed breaker",
+      "Breaker clip releases from top or bottom"
+    ],
+    "safety_notes": "De-energize and lock out the panel first. Support the breaker while releasing the clip and never pry against the bus stabs."
+  },
+  "seed": 52271,
+  "base_seed": 51739,
+  "label": "Remove a double-pole breaker and park it safely (variation 3)",
+  "focus": "Switch off a double-pole breaker, release its rail clip, remove it squarely from the panel, and place it handle-OFF in a parts tray without disturbing adjacent breakers. [variation 3]",
+  "challenges": [
+    "distractors",
+    "variation_shifted_layout"
+  ],
+  "room": {
+    "room_id": "room_elec_remove_double_breaker__v03",
+    "style": "lab_room",
+    "seed": 52372,
+    "dimensions_m": {
+      "width": 5.11,
+      "depth": 3.61,
+      "height": 2.92
+    },
+    "wall_material": "wall_white",
+    "floor_material": "floor_tile",
+    "ceiling_material": "ceiling_grey",
+    "trim_material": "trim_white",
+    "door": {
+      "wall": "front",
+      "offset_m": 1.407,
+      "width_m": 0.9,
+      "height_m": 2.05,
+      "sill_m": 0.0,
+      "material": "door_white"
+    },
+    "window": {
+      "wall": "left",
+      "offset_m": -0.001,
+      "width_m": 1.05,
+      "height_m": 1.35,
+      "sill_m": 0.86
+    },
+    "lighting": "lab_bright",
+    "whiteboard": false,
+    "_table_pos": [
+      0.1374,
+      -0.1308,
+      0.78
+    ]
+  },
+  "table": {
+    "asset_id": "proc_electrical_bench",
+    "x": 0.1374,
+    "y": -0.1308,
+    "yaw_deg": 0.0
+  },
+  "robot_count": 1,
+  "dual": false,
+  "robots": [
+    {
+      "arm_id": "main",
+      "name": "main",
+      "local_x": 0.0,
+      "local_y": -0.44,
+      "pos": [
+        0.1374,
+        -0.5708,
+        0.68
+      ],
+      "yaw_deg": 90.0,
+      "elevation_m": 0.68,
+      "mount_radius_m": 0.075,
+      "reach_radius_m": 0.58,
+      "table_z_above_base_m": 0.1,
+      "pedestal_body": "robot_pedestal_01"
+    }
+  ],
+  "dual_roles": null,
+  "objects": [
+    {
+      "asset_id": "circuit_breaker_double",
+      "role": "target",
+      "local_x": 0.1566,
+      "local_y": -0.1872,
+      "yaw_local_deg": 0.0,
+      "dims_m": [
+        0.05,
+        0.046,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "circuit_breaker_20a",
+      "role": "manipulable",
+      "local_x": -0.1805,
+      "local_y": -0.2328,
+      "yaw_local_deg": 84.76,
+      "dims_m": [
+        0.035,
+        0.0341,
+        0.071
+      ],
+      "mass_kg_estimate": 0.05,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "parts_tray_small",
+      "role": "manipulable",
+      "local_x": -0.2169,
+      "local_y": 0.0174,
+      "yaw_local_deg": 150.89,
+      "dims_m": [
+        0.141,
+        0.101,
+        0.033
+      ],
+      "mass_kg_estimate": 0.08,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "screwdriver_slotted",
+      "role": "tool",
+      "local_x": 0.3985,
+      "local_y": -0.0435,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.2135,
+        0.028,
+        0.028
+      ],
+      "mass_kg_estimate": 0.1,
+      "placed": true,
+      "arm_id": "main"
+    },
+    {
+      "asset_id": "block_cube_yellow",
+      "role": "distractor",
+      "local_x": 0.2521,
+      "local_y": -0.1294,
+      "yaw_local_deg": 90.0,
+      "dims_m": [
+        0.04,
+        0.04,
+        0.04
+      ],
+      "mass_kg_estimate": 0.045,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "fixtures": [
+    {
+      "asset_id": "breaker_panel_8way",
+      "role": "fixture",
+      "local_x": 0.0973,
+      "local_y": 0.0703,
+      "yaw_local_deg": 180.0,
+      "dims_m": [
+        0.42,
+        0.3,
+        0.023
+      ],
+      "mass_kg_estimate": 1.2,
+      "placed": true,
+      "arm_id": "main"
+    }
+  ],
+  "chairs": [],
+  "floor_props": [],
+  "cameras": [
+    {
+      "name": "cam_overhead",
+      "role": "overhead_table",
+      "pos": [
+        0.1466,
+        -0.1661,
+        1.8617
+      ],
+      "target": [
+        0.1374,
+        -0.1308,
+        0.8
+      ],
+      "fovy_deg": 50.46,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_oblique",
+      "role": "table_oblique",
+      "pos": [
+        1.1334,
+        -1.0364,
+        1.4743
+      ],
+      "target": [
+        0.1374,
+        -0.1308,
+        0.81
+      ],
+      "fovy_deg": 54.63,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_corner_close",
+      "role": "table_closeup",
+      "pos": [
+        0.8351,
+        0.6366,
+        1.3249
+      ],
+      "target": [
+        0.1374,
+        -0.1308,
+        0.83
+      ],
+      "fovy_deg": 46.36,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "name": "cam_robot_pov",
+      "role": "robot_pov",
+      "pos": [
+        0.1374,
+        -1.1108,
+        1.1423
+      ],
+      "target": [
+        0.1374,
+        -0.1308,
+        0.82
+      ],
+      "fovy_deg": 59.53,
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "lighting": "lab_bright",
+  "packing": {
+    "attempts": 17,
+    "placed": 6,
+    "unplaced": []
+  },
+  "force_limits": {
+    "scene_object_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_02": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_03": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_04": {
+      "max_force_n": 30.0,
+      "fragile_force_n": 42.0,
+      "max_torque_nm": 2.5,
+      "source": "estimated_engineering_limit"
+    },
+    "scene_object_05": {
+      "max_force_n": 45.0,
+      "fragile_force_n": 65.0,
+      "max_torque_nm": 4.0,
+      "source": "estimated_engineering_limit"
+    },
+    "fixture_01": {
+      "max_force_n": 25.0,
+      "fragile_force_n": 38.0,
+      "max_torque_nm": 3.0,
+      "source": "estimated_engineering_limit"
+    }
+  },
+  "reachability": {
+    "ok": true,
+    "issues": [],
+    "robot_count": 1,
+    "dual": false,
+    "robot_arms": [
+      "main"
+    ],
+    "workspace_overlap": {
+      "dual": false,
+      "overlap_area_m2": 0.0,
+      "overlap_fraction": 0.0
+    },
+    "min_neighbor_gap_m": 0.018,
+    "applied_approach_clearance_m": 0.018,
+    "checked_objects": 5,
+    "checked_fixtures": 1,
+    "method": "analytic conservative ReBot B601-RS envelope (no physics/IK stepping)"
+  }
+}
