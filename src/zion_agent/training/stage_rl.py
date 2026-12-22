@@ -513,7 +513,7 @@ class GeneralRLTrainer:
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
         collator = Qwen35LossMaskedCollator(self.loaded.processor, tokenizer=self.loaded.tokenizer,
-                                            max_length=1024, include_images=False) if self.replay_samples else None
+                                            max_length=2048, include_images=False) if self.replay_samples else None
         envs = [self._make_env(c, seed=int(self.config.seed) + i * 101) for i, c in enumerate(train_configs)]
         env_cfg_for = train_configs
         env_idx = 0

@@ -331,6 +331,7 @@ def test_pipeline_prepare_data_and_orchestration_hooks(tmp_path):
 
     def fake_stage(name):
         def fn(stage_cfg, data_bundle):
+            assert "baseline_metrics" not in stage_cfg, "trainer-only metrics leaked into stage config"
             calls.append((name, stage_cfg["output_dir"], len(data_bundle["sft_samples"])))
             ckpt = tmp_path / f"{name}_ckpt"
             ckpt.mkdir(parents=True, exist_ok=True)

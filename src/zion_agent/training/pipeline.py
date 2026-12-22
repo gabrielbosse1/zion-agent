@@ -343,7 +343,6 @@ def run_pipeline(
         sft_cfg = dict(cfg["sft"])
         sft_cfg.update({"output_dir": str(run_dir / "stage1_sft"), "seed": int(cfg["seed"]),
                         "regression_thresholds": thresholds,
-                        "baseline_metrics": baseline_metrics,
                         "image_base_dir": sft_cfg.get("image_base_dir") or bundle.get("image_base_dir", "")})
         if hooks.get("sft"):
             sft_res = hooks["sft"](sft_cfg, bundle)
@@ -369,16 +368,16 @@ def run_pipeline(
 
     if cfg["stages"].get("grpo", False) and not result.get("stopped_after"):
         grpo_cfg = dict(cfg["grpo"])
+        grpo_baseline = baseline_metrics or result["stages"].get("sft", {})
         grpo_cfg.update({"output_dir": str(run_dir / "stage2_grpo"), "seed": int(cfg["seed"]),
-                         "regression_thresholds": thresholds,
-                         "baseline_metrics": baseline_metrics or result["stages"].get("sft", {})})
+                         "regression_thresholds": thresholds})
         if hooks.get("grpo"):
             grpo_res = hooks["grpo"](grpo_cfg, bundle)
         else:
             from .stage_grpo import GRPOTrainer
             trainer = GRPOTrainer(
                 grpo_cfg, model_loader=model_loader, eval_cases=eval_cases,
-                baseline_metrics=grpo_cfg.get("baseline_metrics") or {},
+                baseline_metrics=grpo_baseline or {},
             )
             grpo_model_id = stage_model_source or model_id
             grpo_res = trainer.fit(
@@ -399,9 +398,9 @@ def run_pipeline(
 
     if cfg["stages"].get("rl", False) and not result.get("stopped_after"):
         rl_cfg = dict(cfg["rl"])
+        rl_baseline = baseline_metrics or result["stages"].get("sft", {})
         rl_cfg.update({"output_dir": str(run_dir / "stage3_rl"), "seed": int(cfg["seed"]),
-                       "regression_thresholds": thresholds,
-                       "baseline_metrics": baseline_metrics or result["stages"].get("sft", {})})
+                       "regression_thresholds": thresholds})
         if hooks.get("rl"):
             rl_res = hooks["rl"](rl_cfg, bundle)
         else:
@@ -409,7 +408,7 @@ def run_pipeline(
             trainer = GeneralRLTrainer(
                 rl_cfg, model_loader=model_loader, replay_samples=bundle["sft_samples"],
                 eval_cases=eval_cases,
-                baseline_metrics=rl_cfg.get("baseline_metrics") or {},
+                baseline_metrics=rl_baseline or {},
             )
             rl_model_id = stage_model_source or model_id
             rl_res = trainer.fit(

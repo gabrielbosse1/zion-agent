@@ -62,8 +62,8 @@ class GRPOConfig:
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     max_turns: int = 8
     max_new_tokens: int = 192
-    max_prompt_tokens: int = 4096
-    max_tools: int = 16
+    max_prompt_tokens: int = 6144
+    max_tools: int = 20
     learning_rate: float = 2e-5
     weight_decay: float = 0.01
     grad_clip: float = 1.0
@@ -237,6 +237,52 @@ def _generate_text(loaded: LoadedQwen35, prompt_text: str, *, max_new_tokens: in
     return text, input_ids[0].tolist(), new_ids
 
 
+def _render_with_budget(
+    messages: list[dict[str, Any]], tok: Any, tools: list[dict[str, Any]], *,
+    max_prompt_tokens: int, enable_thinking: bool,
+) -> tuple[str, list[int], list[dict[str, Any]]]:
+    """Render a GRPO prompt, trimming oldest completed turns to fit the budget."""
+    def render(msgs: list[dict[str, Any]]) -> tuple[str, list[int]]:
+        text, _ = render_qwen35_chat(
+            msgs, tok, tools=tools, add_generation_prompt=True,
+            enable_thinking=bool(enable_thinking), include_images=False,
+        )
+        return text, tok(text, add_special_tokens=False)["input_ids"]
+
+    prompt_text, ids = render(messages)
+    if len(ids) <= int(max_prompt_tokens):
+        return prompt_text, ids, messages
+    if len(messages) <= 2:
+        raise GRPOTrainingError(
+            "prompt_too_long",
+            f"Base prompt length {len(ids)} exceeds max_prompt_tokens={max_prompt_tokens}; "
+            "reduce max_tools or raise max_prompt_tokens explicitly.",
+        )
+    head = messages[:2]
+    tail = messages[2:]
+    turns: list[list[dict[str, Any]]] = []
+    current: list[dict[str, Any]] = []
+    for m in tail:
+        if str(m.get("role")) == "assistant" and current:
+            turns.append(current)
+            current = [m]
+        else:
+            current.append(m)
+    if current:
+        turns.append(current)
+    while turns:
+        turns.pop(0)
+        trimmed = head + [m for turn in turns for m in turn]
+        prompt_text, ids = render(trimmed)
+        if len(ids) <= int(max_prompt_tokens):
+            return prompt_text, ids, trimmed
+    raise GRPOTrainingError(
+        "prompt_too_long",
+        f"Prompt still exceeds max_prompt_tokens={max_prompt_tokens} after trimming turns; "
+        "reduce max_tools or raise max_prompt_tokens explicitly.",
+    )
+
+
 def collect_grpo_rollout(
     env: ToolTaskEnvironment,
     loaded: LoadedQwen35,
@@ -272,17 +318,10 @@ def collect_grpo_rollout(
     total_calls = 0
     tok = loaded.tokenizer
     for turn in range(max(1, int(max_turns))):
-        prompt_text, _ = render_qwen35_chat(
-            messages, tok, tools=tools, add_generation_prompt=True,
-            enable_thinking=bool(enable_thinking), include_images=False,
+        prompt_text, prompt_ids, messages = _render_with_budget(
+            messages, tok, tools, max_prompt_tokens=max_prompt_tokens,
+            enable_thinking=bool(enable_thinking),
         )
-        prompt_ids = tok(prompt_text, add_special_tokens=False)["input_ids"]
-        if len(prompt_ids) > int(max_prompt_tokens):
-            raise GRPOTrainingError(
-                "prompt_too_long",
-                f"Prompt length {len(prompt_ids)} exceeds max_prompt_tokens={max_prompt_tokens}; "
-                "reduce max_tools/max_turns or raise the limit explicitly.",
-            )
         text, prompt_ids2, completion_ids = _generate_text(
             loaded, prompt_text, max_new_tokens=max_new_tokens,
             temperature=temperature, top_p=top_p, seed=int(seed) + turn * 7919,

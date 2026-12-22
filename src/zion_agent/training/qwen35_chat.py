@@ -138,12 +138,13 @@ def select_relevant_tools(tools: Iterable[dict[str, Any]], used_names: Iterable[
     act/verify tools, with compact descriptions.
     """
     core = [
-        "get_robot_capabilities", "get_robot_state", "get_joint_positions", "get_tcp_pose",
+        "get_robot_capabilities", "get_robot_state", "get_tcp_pose",
         "get_image", "get_depth_map", "get_camera_intrinsics", "localize_object", "inspect_multiview",
-        "solve_ik", "check_collision", "plan_trajectory", "move_to_pose", "move_linear",
-        "move_relative", "move_to_joints", "move_joint", "move_ready", "move_home",
-        "set_gripper", "open_gripper", "close_gripper", "grasp_object", "verify_grasp",
-        "get_effort", "get_force_telemetry", "assess_grip_stability", "stop_motion",
+        "solve_ik", "check_collision", "plan_trajectory",
+        "move_to_pose", "move_linear", "move_relative", "move_to_joints", "set_gripper",
+        "grasp_object", "verify_grasp", "get_force_telemetry", "get_effort",
+        "get_joint_positions", "move_joint", "move_ready", "move_home",
+        "open_gripper", "close_gripper", "assess_grip_stability", "stop_motion",
         "emergency_stop", "release_emergency_stop", "wait_until",
     ]
     by_name: dict[str, dict[str, Any]] = {}
