@@ -18,13 +18,16 @@ from typing import Any
 from ..perception.base import SegmentationProvider
 from .dataset_v2 import (
     MOTION_TOOLS,
+    AttemptResult,
     TaskRunner,
+    _body_pose,
     canonical_signature,
     evidence_ok,
     image_hashes,
     minimize_trajectory,
     replay_turns,
     seeds_for_task,
+    verify_attempt,
 )
 from .tasks_v2 import TASKS_V2
 from .trajectories import TRAJECTORY_SCHEMA, current_fingerprints
@@ -114,6 +117,21 @@ def check_incomplete_rejected(runner: TaskRunner, turns: list[dict[str, Any]], s
     return sorted(variants)
 
 
+def check_undone_rejected(runner: TaskRunner, attempt: AttemptResult, seeds: dict[str, Any]) -> list[str]:
+    """Undo the result of a successful attempt and require the verifier to reject it.
+
+    The transcript still shows a perfect run, so only a verifier that reads the final
+    physical state can tell. Tasks that end where they began (``ends_at_start``) are exempt.
+    """
+    if runner.task.get("ends_at_start"):
+        return []
+    runner.reset_and_seed(seeds)
+    init_pose = _body_pose(runner.app, str(runner.task.get("target_body") or ""))
+    if verify_attempt(runner.app, runner.task, attempt, init_pose)["outcome"] == "success":
+        raise RecordingError(f"{runner.task_id}: verifier accepted a scene where the result was undone")
+    return ["result_undone"]
+
+
 def record_trajectory(
     task_id: str, work_dir: str | Path, sam: SegmentationProvider, *, max_attempts: int = 6
 ) -> dict[str, Any]:
@@ -147,7 +165,8 @@ def record_trajectory(
             and image_hashes(final) == image_hashes(replay)
         ):
             raise RecordingError(f"{task_id}: replay was not identical to the recorded run")
-        rejected = check_incomplete_rejected(runner, turns, attempt.seeds)
+        rejected = check_undone_rejected(runner, replay, attempt.seeds)
+        rejected += check_incomplete_rejected(runner, turns, attempt.seeds)
         tools = runner.tool_definitions()
         used = {c["name"] for t in turns for c in t["calls"]}
         verification = replay.privileged["verification"]

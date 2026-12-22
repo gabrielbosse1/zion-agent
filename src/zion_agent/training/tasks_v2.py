@@ -18,6 +18,8 @@ camera image + metric depth grid):
 * ``cameras``: deterministic camera preference order tried per attempt.
 * ``target_prompt``: phrase that SAM 3.1 finds on the target. Phrases are measured with
   ``scripts/trajectories.py phrases``, not guessed: the obvious name often finds nothing.
+* ``ends_at_start``: the correct final state equals the start (press and release), so undoing it
+  cannot be used as a negative test.
 * ``phrase_cameras``: the cameras on which that phrase works, when not all of them do.
 * ``pitch_candidates`` / ``yaw_candidates``: deterministic orientation strategy
   candidates; each attempt uses one candidate and checks it with IK/collision.
@@ -149,6 +151,7 @@ TASKS_V2: dict[str, dict] = {
         "scene_seed": 1007,
     },
     "upgrade_hh_pour": {
+        "ends_at_start": True,
         "objective": (
             "Inspect the kitchen worktop, locate the tall blue bottle, plan a guarded contact "
             "press on its upper surface with bounded force, and verify contact from fresh images "
@@ -309,6 +312,7 @@ TASKS_V2: dict[str, dict] = {
         "scene_seed": 1015,
     },
     "table_button_press": {
+        "ends_at_start": True,
         "objective": (
             "Inspect the bench, locate the raised button with the green cap, approach clear of the "
             "guarded collar, press the cap through its full plunger travel within force limits, "

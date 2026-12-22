@@ -1,0 +1,79 @@
+"""Committed trajectories: structure, separate validity of each layer, and no leaked answers."""
+
+from __future__ import annotations
+
+import json
+import random
+
+import numpy as np
+import pytest
+
+from zion_agent import rng
+from zion_agent.training import trajectories as store
+from zion_agent.training.reconstruct import grounding
+from zion_agent.training.tasks_v2 import TASKS_V2
+
+RECORDS = store.load_all()
+
+
+@pytest.mark.parametrize("record", RECORDS, ids=lambda r: r["task_id"])
+def test_committed_trajectory(record):
+    task = TASKS_V2[record["task_id"]]
+    assert store.validate(record) == []
+    assert record["objective"] == task["objective"]
+    assert record["verification"]["outcome"] == "success"
+    assert {"observation_only", "stopped_half_way"} <= set(record["verification"]["rejected_variants"])
+    said = json.dumps([record["turns"], record["final_text"]])
+    assert task["target_body"] not in said or task["target_body"] in record["objective"]
+    assert "scene_object_" not in said and "/home/" not in said
+
+
+BASE = dict.fromkeys((*store.TRAJECTORY_KEYS, *store.OBSERVATION_KEYS, *store.SAMPLE_KEYS), "a")
+
+
+@pytest.mark.parametrize(
+    "keys, trajectory, observation, sample",
+    [
+        ((), True, True, True),
+        (store.SAMPLE_KEYS, True, True, False),
+        (store.OBSERVATION_KEYS, True, False, False),
+        (store.TRAJECTORY_KEYS, False, False, False),
+    ],
+)
+def test_a_change_only_invalidates_its_own_layer_and_those_above(keys, trajectory, observation, sample):
+    for key in keys or ("nothing",):
+        verdict = store.assess(BASE, {**BASE, **({key: "b"} if keys else {})})
+        assert (verdict.trajectory == store.VALID) is trajectory, key
+        assert (verdict.observation == store.VALID) is observation, key
+        assert (verdict.sample == store.VALID) is sample, key
+
+
+def test_prompt_and_rendering_changes_keep_trajectories():
+    for key in ("prompt", "tool_text", "rendering", "perception"):
+        assert key not in store.TRAJECTORY_KEYS
+
+
+def test_streams_are_independent_and_leave_global_state_alone():
+    random.seed(1)
+    np.random.seed(1)
+    before = random.getstate(), np.random.get_state()[1].tolist()
+    alone = rng.generator(7, "scene", "a").random(4)
+    other = rng.generator(7, "scene", "b")
+    other.random(100)
+    again = rng.generator(7, "scene", "a").random(4)
+    assert alone.tolist() == again.tolist()
+    assert other.random() not in alone
+    assert (random.getstate(), np.random.get_state()[1].tolist()) == before
+    with pytest.raises(ValueError):
+        rng.derive_seed(7)
+
+
+def test_grounding_needs_the_position_to_be_seen_first():
+    def call(x):
+        return {"role": "assistant", "tool_calls": [{"name": "solve_ik", "arguments": {"x": x, "y": 0.0, "z": 0.1}}]}
+
+    result = {"ok": True, "tool": "get_tcp_pose", "data": {"position_m": [0.4, 0.0, 0.1]}}
+    seen = {"role": "tool", "name": "get_tcp_pose", "content": json.dumps(result)}
+    assert grounding([seen, call(0.41)]) == {"cartesian_targets": 1, "near_shown_position": 1}
+    assert grounding([call(0.41), seen]) == {"cartesian_targets": 1, "near_shown_position": 0}
+    assert grounding([seen, call(0.7)]) == {"cartesian_targets": 1, "near_shown_position": 0}

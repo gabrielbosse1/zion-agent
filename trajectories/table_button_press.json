@@ -1,0 +1,215 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "press the green table button all the way down and let it pop back up",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "1977145aa2f0f3e353ce",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "a9493e9929df9988573b",
+   "sample_format": "1",
+   "task": "25c1322251492cfa576f",
+   "tool_schema": "af1154f4c685b3bea11e",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "1c02f83711ecf98ed90b"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "table_button_press",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 163648,
+  "numpy_seed": 1172983002,
+  "random_seed": 63645,
+  "scene_seed": 63645,
+  "task_variant_seed": 63645
+ },
+ "source": "scripted_expert",
+ "task_id": "table_button_press",
+ "trajectory_id": "table_button_press__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "green button"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 180.0,
+      "x": -0.5146,
+      "y": -0.2102,
+      "z": 1.0133
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the measured hover pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 113.833,
+       "shoulder_lift": 116.658,
+       "shoulder_pan": -70.542,
+       "wrist_flex": -43.647,
+       "wrist_roll": 13.975,
+       "wrist_yaw": 13.615
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify that the planned hover configuration is collision-free with clearance."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "positions": {
+       "elbow_flex": 113.833,
+       "shoulder_lift": 116.658,
+       "shoulder_pan": -70.542,
+       "wrist_flex": -43.647,
+       "wrist_roll": 13.975,
+       "wrist_yaw": 13.615
+      },
+      "timeout_s": 15.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move to the collision-checked hover configuration above the measured target surface."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "direction": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "max_distance_m": 0.082,
+      "max_force_n": 3.7,
+      "step_duration_s": 0.04,
+      "step_m": 0.003,
+      "target_force_n": 2.5,
+      "timeout_s": 12.0
+     },
+     "name": "servo_contact_move"
+    }
+   ],
+   "text": "Plan: Advance downward in guarded steps and stop/back off at the bounded contact force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dz": 0.04,
+      "timeout_s": 8.0
+     },
+     "name": "move_relative"
+    }
+   ],
+   "text": "Plan: Withdraw along the approach axis and clear the target."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_robot_pov"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "button_cap_depressed_and_released",
+   "button_contact_force_bounded",
+   "button_probe_aligned_with_observed_cap",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "final_depression_m": -0.0002,
+   "force_limit_n": null,
+   "overload": false,
+   "peak_depression_m": 0.00586,
+   "peak_force_n": 0.5789,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

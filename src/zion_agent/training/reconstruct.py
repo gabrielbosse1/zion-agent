@@ -32,7 +32,7 @@ from .dataset_v2 import (
     seeds_for_task,
 )
 from .exporter_v2 import export_dataset_v2
-from .recording import check_incomplete_rejected, task_runner
+from .recording import check_incomplete_rejected, check_undone_rejected, task_runner
 
 MAX_CACHED_ANSWERS = 256  # a long GRPO run never repeats most frames
 PART_SCHEMA = "zion_agent.dataset_part.v1"
@@ -264,7 +264,10 @@ def rebuild_task(
         perception = check_perception(
             attempt, (lambda p: distance_to_body(model, start, target, p)) if target else None
         )
-        rejected = check_incomplete_rejected(runner, record["turns"], record["seeds"]) if check_negatives else []
+        rejected = []
+        if check_negatives:
+            rejected += check_undone_rejected(runner, attempt, record["seeds"])
+            rejected += check_incomplete_rejected(runner, record["turns"], record["seeds"])
         verification = attempt.privileged["verification"]
         episode = {
             "sample_id": f"{task_id}__{record['label']}",

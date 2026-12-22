@@ -1,0 +1,470 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "use the precision screwdriver to tighten the screw on the green DIN terminal block",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "f474baf7170e25972784",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "87dfdb1828af140071e0",
+   "sample_format": "1",
+   "task": "974a2239fc5f4f290fa8",
+   "tool_schema": "f9036f7d0eeb3bd06e83",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "ee009e4b6117e48df498"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "din_terminal_screw",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 150775,
+  "numpy_seed": 1381222713,
+  "random_seed": 50772,
+  "scene_seed": 50772,
+  "task_variant_seed": 50772
+ },
+ "source": "scripted_expert",
+ "task_id": "din_terminal_screw",
+ "trajectory_id": "din_terminal_screw__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "green terminal block"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.707107,
+       -0.0,
+       -0.0,
+       0.707107
+      ],
+      "x": -0.1786,
+      "y": -0.04839,
+      "z": 0.89775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": 0.0,
+       "wrist_yaw": -0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.2418536159561747,
+       0.6644386992338287,
+       0.6644873486530402,
+       -0.24183590901566734
+      ],
+      "x": 0.1,
+      "y": -0.2026,
+      "z": 0.8679
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Preflight IK reachability for grasping the real screwdriver handle."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 130.0,
+      "approach_yaw_deg": 90.00419497593529,
+      "roll_deg": 180.0,
+      "x": 0.1,
+      "y": -0.2026,
+      "z": 0.8679
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "positions": {
+       "elbow_flex": 82.956,
+       "shoulder_lift": 94.925,
+       "shoulder_pan": 91.506,
+       "wrist_flex": -79.646,
+       "wrist_roll": -87.803,
+       "wrist_yaw": 49.993
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 130.0,
+      "approach_yaw_deg": 90.00419497593529,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "roll_deg": 180.0,
+      "timeout_s": 12.0,
+      "x": 0.1,
+      "y": -0.2026,
+      "z": 0.7979
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.02,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 14.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.45,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dz": 0.06,
+      "timeout_s": 10.0
+     },
+     "name": "move_relative"
+    }
+   ],
+   "text": "Plan: Lift slowly while preserving the commanded grip preload."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.7851541826146995,
+       -0.25684238155423506,
+       0.3714184738598175,
+       0.4238079964274343
+      ],
+      "x": 0.0178,
+      "y": -0.0633,
+      "z": 0.9487
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Preflight IK for the raised driver hover pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.7851541826146995,
+       -0.25684238155423506,
+       0.3714184738598175,
+       0.4238079964274343
+      ],
+      "x": 0.0178,
+      "y": -0.0633,
+      "z": 0.9487
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.4,
+      "positions": {
+       "elbow_flex": 92.339,
+       "shoulder_lift": 78.135,
+       "shoulder_pan": 32.59,
+       "wrist_flex": -67.632,
+       "wrist_roll": 4.419,
+       "wrist_yaw": -3.005
+      },
+      "timeout_s": 20.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
+      "keep_orientation": true,
+      "max_step_m": 0.0025,
+      "position_tolerance_m": 0.0008,
+      "rotation_tolerance_rad": 0.01,
+      "timeout_s": 12.0,
+      "x": 0.0178,
+      "y": -0.0633,
+      "z": 0.9182
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Lower the held screwdriver precisely along its shaft to seat the real tip on the screw slot."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.002,
+      "position_tolerance_m": 0.0008,
+      "rotation_tolerance_rad": 0.01,
+      "timeout_s": 10.0,
+      "x": 0.0182,
+      "y": -0.0633,
+      "z": 0.9182
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Fine-align the real steel tip over the real screw slot before turning."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.723119035733416,
+       -0.3031248984880626,
+       0.33471627926261505,
+       0.5226654460294535
+      ],
+      "rotation_tolerance_rad": 0.01,
+      "timeout_s": 8.0,
+      "x": 0.0193,
+      "y": -0.0663,
+      "z": 0.9182
+     },
+     "name": "move_to_pose"
+    }
+   ],
+   "text": "Plan: Turn the engaged real screwdriver tip around the real screw axis to tighten the hinged terminal screw."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.6487111216642607,
+       -0.34422086436666016,
+       0.2922869963263445,
+       0.6125799449396706
+      ],
+      "rotation_tolerance_rad": 0.01,
+      "timeout_s": 8.0,
+      "x": 0.0216,
+      "y": -0.0689,
+      "z": 0.9182
+     },
+     "name": "move_to_pose"
+    }
+   ],
+   "text": "Plan: Turn the engaged real screwdriver tip around the real screw axis to tighten the hinged terminal screw."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.6213733305084921,
+       -0.3566426220914911,
+       0.2769941006492973,
+       0.6402932862727653
+      ],
+      "rotation_tolerance_rad": 0.01,
+      "timeout_s": 8.0,
+      "x": 0.0225,
+      "y": -0.0696,
+      "z": 0.9182
+     },
+     "name": "move_to_pose"
+    }
+   ],
+   "text": "Plan: Turn the engaged real screwdriver tip around the real screw axis to tighten the hinged terminal screw."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.5928527199015491,
+       -0.36838549031492934,
+       0.2611739309583487,
+       0.6667877929435483
+      ],
+      "rotation_tolerance_rad": 0.01,
+      "timeout_s": 8.0,
+      "x": 0.0235,
+      "y": -0.0703,
+      "z": 0.9182
+     },
+     "name": "move_to_pose"
+    }
+   ],
+   "text": "Plan: Turn the engaged real screwdriver tip around the real screw axis to tighten the hinged terminal screw."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_robot_pov"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "terminal_screw_joint_rotated_tightened",
+   "real_screwdriver_tip_engaged_with_real_screw",
+   "real_driver_tip_contact_with_screw_body",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "driver_axis_down_dot": 0.988,
+   "driver_screw_contact_count": 1,
+   "force_limit_n": 30.0,
+   "overload": false,
+   "peak_force_n": 16.7127,
+   "screw_angle_deg": 82.95,
+   "slip_history": true,
+   "tip_to_screw_horizontal_m": 0.0049,
+   "tip_to_screw_vertical_m": 0.0024
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}
