@@ -619,7 +619,7 @@ TASKS_V2: dict[str, dict] = {
         "action": "contact_press",
         "arm": "main",
         "target_body": "oily_plug",
-        "target_prompt": "blue ethernet plug",
+        "target_prompt": "yellow plug",
         "cameras": ["wrist", "overhead"],
         "selector": {
             "color": "dark",
@@ -670,7 +670,7 @@ PROMPTS: dict[str, str] = {
     "usb_port_matrix_a": "plug the blue USB-A cable into the blue port and the green USB-C cable into the green port",
     "usb_port_matrix_b": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
     "rj45_latch_unplug": "press the latch down and unplug the blue ethernet cable from the port",
-    "cable_slip_oily": "grab the blue ethernet plug on the slippery cable and hold it up without dropping it",
+    "cable_slip_oily": "grab the yellow ethernet plug on the slippery cable and hold it up without dropping it",
 }
 
 for _task_id, _prompt in PROMPTS.items():
@@ -830,9 +830,9 @@ PROMPT_VARIATIONS: dict[str, list[str]] = {
         "press the clip on the blue ethernet plug and remove it from the port",
     ],
     "cable_slip_oily": [
-        "pick up the blue ethernet plug from the slippery cable and hold it up without dropping it",
-        "grasp the blue ethernet plug on the smooth cable and keep a firm hold as you lift it",
-        "hold up the blue ethernet plug on the slick cable without letting it slip",
+        "pick up the yellow ethernet plug from the slippery cable and hold it up without dropping it",
+        "grasp the yellow ethernet plug on the smooth cable and keep a firm hold as you lift it",
+        "hold up the yellow ethernet plug on the slick cable without letting it slip",
     ],
 }
 
@@ -988,9 +988,9 @@ PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
         "aperta o clipe do plugue azul e puxa ele para fora da porta",
     ],
     "cable_slip_oily": [
-        "pega o plugue de rede azul no cabo escorregadio e segura ele no alto sem deixar cair",
-        "segura o plugue azul do cabo liso e levanta ele sem escorregar",
-        "agarra o plugue de rede azul no cabo escorregadio e mantém ele levantado sem deixar cair",
+        "pega o plugue de rede amarelo no cabo escorregadio e segura ele no alto sem deixar cair",
+        "segura o plugue amarelo do cabo liso e levanta ele sem escorregar",
+        "agarra o plugue de rede amarelo no cabo escorregadio e mantém ele levantado sem deixar cair",
     ],
 }
 
