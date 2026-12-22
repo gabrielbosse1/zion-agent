@@ -586,7 +586,6 @@ class TaskRunner:
         camera = str(plan.get("camera") or task["cameras"][0])
         pitch = float(plan.get("pitch", task["pitch_candidates"][0]))
         yaw = float(plan.get("yaw", task["yaw_candidates"][0]))
-        action = str(task["action"])
         started = time.time()
         init_pose = _body_pose(self.app, str(task.get("target_body") or ""))
         result = AttemptResult(
@@ -739,25 +738,11 @@ class TaskRunner:
                 center_xy = target.get("bbox_center_m") or target["centroid_world_m"]
                 tx, ty = float(center_xy[0]), float(center_xy[1])
                 top_z = float(target["hi_world_m"][2])
-                if action == "contact_press" and target.get("top_center_m"):
+                if target.get("top_center_m"):
                     tc = target["top_center_m"]
                     tx, ty = float(tc[0]), float(tc[1])
                 height = max(0.004, top_z - plane_z)
-                if action == "grasp_lift":
-                    if height <= 0.02:
-                        depth_below_plane = max(0.0015, 0.5 * height - 0.0015)
-                    else:
-                        depth_below_plane = min(height - 0.002, max(0.5 * height, height - 0.022))
-                    gz = round(max(plane_z + 0.0015, min(top_z - 0.001, plane_z + depth_below_plane)), 4)
-                    target_xyz = [round(tx, 4), round(ty, 4), gz]
-                    hover_z = round(gz + 0.07, 4)
-                elif action == "contact_press":
-                    target_xyz = [round(tx, 4), round(ty, 4), round(top_z, 4)]
-                    hover_z = round(top_z + 0.05, 4)
-                else:  # safe_approach
-                    clearance = float(task.get("clearance_m", 0.08))
-                    target_xyz = [round(tx, 4), round(ty, 4), round(top_z + clearance, 4)]
-                    hover_z = target_xyz[2]
+                hover_z = round(top_z + 0.05, 4)
                 result.privileged["target_observed"] = {
                     "centroid_world_m": [round(tx, 4), round(ty, 4)],
                     "top_z_m": round(top_z, 4),
@@ -822,220 +807,88 @@ class TaskRunner:
                 cap_body = str(task.get("fixture_cap") or "")
                 cap_init = _body_pose(self.app, cap_body) if cap_body else None
                 cap_pressed_z = None
-                if action == "grasp_lift":
-                    res = self._turn(
-                        session,
-                        [
-                            ("set_gripper", {**arm_args, "open_percent": 100.0}),
-                        ],
-                        "Open the gripper to clear the object before descending around it.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "gripper_open_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    res = self._turn(
-                        session,
-                        [
-                            ("move_to_joints", {**arm_args, "positions": joints, "duration_s": 1.0, "timeout_s": 15.0}),
-                        ],
-                        "Move to the collision-checked hover configuration above the measured object grasp point.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "hover_motion_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    res = self._turn(
-                        session,
-                        [
-                            (
-                                "move_linear",
-                                {
-                                    **arm_args,
-                                    "x": round(tx, 4),
-                                    "y": round(ty, 4),
-                                    "z": round(target_xyz[2], 4),
-                                    "approach_pitch_deg": pitch,
-                                    "approach_yaw_deg": yaw,
-                                    "duration_s": 0.4,
-                                    "timeout_s": 10.0,
-                                    "max_step_m": 0.01,
-                                },
-                            ),
-                        ],
-                        "Descend in a straight line to the measured grasp depth.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "descend_motion_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    res = self._turn(
-                        session,
-                        [
-                            (
-                                "grasp_object",
-                                {
-                                    **arm_args,
-                                    "target_force_n": float(task.get("force_n", 1.5)),
-                                    "step_percent": 4.0,
-                                    "fine_step_percent": 1.0,
-                                    "timeout_s": 6.0,
-                                },
-                            ),
-                        ],
-                        "Close the fingers with force feedback and stop at the bounded target force.",
-                    )
-                    gd = res[0].get("data") or {}
-                    if not _result_ok(res[0]) or gd.get("state") != "force_reached":
-                        result.failure_reason = f"grasp_not_confirmed_force:{gd.get('state')}"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    if task.get("use_verify_grasp"):
-                        res = self._turn(
-                            session,
-                            [
-                                (
-                                    "verify_grasp",
-                                    {
-                                        **arm_args,
-                                        "object_prompt": task.get("target_prompt", "target"),
-                                        "lift_m": float(task.get("lift_dz", 0.06)),
-                                        "timeout_s": 8.0,
-                                    },
-                                ),
-                            ],
-                            "Lift and look from fresh views, then check grip force/opening to confirm the hold before proceeding.",
-                        )
-                        if not _result_ok(res[0]):
-                            result.failure_reason = "verify_grasp_failed"
-                            result.turns = self._turn_records(session)
-                            result.session_record = session.to_dict(include_image_data=True)
-                            return result
-                    else:
-                        res = self._turn(
-                            session,
-                            [
-                                (
-                                    "move_relative",
-                                    {
-                                        **arm_args,
-                                        "dx": 0.0,
-                                        "dy": 0.0,
-                                        "dz": float(task.get("lift_dz", 0.032)),
-                                        "duration_s": 0.5,
-                                        "timeout_s": 10.0,
-                                    },
-                                ),
-                            ],
-                            "Lift slowly while preserving the commanded grip preload.",
-                        )
-                        if not _result_ok(res[0]):
-                            result.failure_reason = "lift_motion_failed"
-                            result.turns = self._turn_records(session)
-                            result.session_record = session.to_dict(include_image_data=True)
-                            return result
-                elif action == "contact_press":
-                    res = self._turn(
-                        session,
-                        [
-                            ("set_gripper", {**arm_args, "open_percent": 0.0}),
-                        ],
-                        "Close the fingers into a compact guarded contact probe.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "gripper_close_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    res = self._turn(
-                        session,
-                        [
-                            ("move_to_joints", {**arm_args, "positions": joints, "duration_s": 1.0, "timeout_s": 15.0}),
-                        ],
-                        "Move to the collision-checked hover configuration above the measured target surface.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "hover_motion_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    max_dist = float(task.get("max_press_distance_m", 0.07))
-                    force_n = float(task.get("force_n", 2.0))
-                    res = self._turn(
-                        session,
-                        [
-                            (
-                                "servo_contact_move",
-                                {
-                                    **arm_args,
-                                    "direction": [0.0, 0.0, -1.0],
-                                    "max_distance_m": max_dist,
-                                    "target_force_n": force_n,
-                                    "max_force_n": round(max(2.5, force_n + 1.2), 2),
-                                    "step_m": 0.003,
-                                    "step_duration_s": 0.04,
-                                    "timeout_s": 12.0,
-                                },
-                            ),
-                        ],
-                        "Advance downward in guarded steps and stop/back off at the bounded contact force.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "contact_press_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    contact_seen = bool(self._contact_with_target().get("contact"))
-                    if cap_body:
-                        cp = _body_pose(self.app, cap_body)
-                        if cp:
-                            cap_pressed_z = float(cp["position_m"][2])
-                    # Record after-action TCP/telemetry before withdrawing.
-                    res = self._turn(
-                        session,
-                        [
-                            (
-                                "move_relative",
-                                {**arm_args, "dx": 0.0, "dy": 0.0, "dz": 0.04, "duration_s": 0.4, "timeout_s": 8.0},
-                            ),
-                        ],
-                        "Withdraw along the approach axis and clear the target.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "withdraw_motion_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
-                    if cap_body and cap_init:
-                        cap_after = _body_pose(self.app, cap_body)
-                        press_dz = (
-                            float(cap_init["position_m"][2] - cap_pressed_z) if cap_pressed_z is not None else 0.0
-                        )
-                        final_dz = float(cap_init["position_m"][2] - cap_after["position_m"][2]) if cap_after else None
-                        result.privileged["fixture_cap"] = {
-                            "init_z_m": round(float(cap_init["position_m"][2]), 5),
-                            "pressed_z_m": round(float(cap_pressed_z), 5) if cap_pressed_z is not None else None,
-                            "final_z_m": round(float(cap_after["position_m"][2]), 5) if cap_after else None,
-                            "peak_depression_m": round(press_dz, 5),
-                            "final_depression_m": round(final_dz, 5) if final_dz is not None else None,
-                        }
-                else:  # safe_approach
-                    res = self._turn(
-                        session,
-                        [
-                            ("move_to_joints", {**arm_args, "positions": joints, "duration_s": 1.0, "timeout_s": 15.0}),
-                        ],
-                        "Execute the collision-checked joint configuration to the safe hover pose.",
-                    )
-                    if not _result_ok(res[0]):
-                        result.failure_reason = "approach_motion_failed"
-                        result.turns = self._turn_records(session)
-                        result.session_record = session.to_dict(include_image_data=True)
-                        return result
+                res = self._turn(
+                    session,
+                    [
+                        ("set_gripper", {**arm_args, "open_percent": 0.0}),
+                    ],
+                    "Close the fingers into a compact guarded contact probe.",
+                )
+                if not _result_ok(res[0]):
+                    result.failure_reason = "gripper_close_failed"
+                    result.turns = self._turn_records(session)
+                    result.session_record = session.to_dict(include_image_data=True)
+                    return result
+                res = self._turn(
+                    session,
+                    [
+                        ("move_to_joints", {**arm_args, "positions": joints, "duration_s": 1.0, "timeout_s": 15.0}),
+                    ],
+                    "Move to the collision-checked hover configuration above the measured target surface.",
+                )
+                if not _result_ok(res[0]):
+                    result.failure_reason = "hover_motion_failed"
+                    result.turns = self._turn_records(session)
+                    result.session_record = session.to_dict(include_image_data=True)
+                    return result
+                max_dist = float(task.get("max_press_distance_m", 0.07))
+                force_n = float(task.get("force_n", 2.0))
+                res = self._turn(
+                    session,
+                    [
+                        (
+                            "servo_contact_move",
+                            {
+                                **arm_args,
+                                "direction": [0.0, 0.0, -1.0],
+                                "max_distance_m": max_dist,
+                                "target_force_n": force_n,
+                                "max_force_n": round(max(2.5, force_n + 1.2), 2),
+                                "step_m": 0.003,
+                                "step_duration_s": 0.04,
+                                "timeout_s": 12.0,
+                            },
+                        ),
+                    ],
+                    "Advance downward in guarded steps and stop/back off at the bounded contact force.",
+                )
+                if not _result_ok(res[0]):
+                    result.failure_reason = "contact_press_failed"
+                    result.turns = self._turn_records(session)
+                    result.session_record = session.to_dict(include_image_data=True)
+                    return result
+                contact_seen = bool(self._contact_with_target().get("contact"))
+                if cap_body:
+                    cp = _body_pose(self.app, cap_body)
+                    if cp:
+                        cap_pressed_z = float(cp["position_m"][2])
+                # Record after-action TCP/telemetry before withdrawing.
+                res = self._turn(
+                    session,
+                    [
+                        (
+                            "move_relative",
+                            {**arm_args, "dx": 0.0, "dy": 0.0, "dz": 0.04, "duration_s": 0.4, "timeout_s": 8.0},
+                        ),
+                    ],
+                    "Withdraw along the approach axis and clear the target.",
+                )
+                if not _result_ok(res[0]):
+                    result.failure_reason = "withdraw_motion_failed"
+                    result.turns = self._turn_records(session)
+                    result.session_record = session.to_dict(include_image_data=True)
+                    return result
+                if cap_body and cap_init:
+                    cap_after = _body_pose(self.app, cap_body)
+                    press_dz = float(cap_init["position_m"][2] - cap_pressed_z) if cap_pressed_z is not None else 0.0
+                    final_dz = float(cap_init["position_m"][2] - cap_after["position_m"][2]) if cap_after else None
+                    result.privileged["fixture_cap"] = {
+                        "init_z_m": round(float(cap_init["position_m"][2]), 5),
+                        "pressed_z_m": round(float(cap_pressed_z), 5) if cap_pressed_z is not None else None,
+                        "final_z_m": round(float(cap_after["position_m"][2]), 5) if cap_after else None,
+                        "peak_depression_m": round(press_dz, 5),
+                        "final_depression_m": round(final_dz, 5) if final_dz is not None else None,
+                    }
             # 5. Fresh post-action verification observations and telemetry.
             alt_cam = next((c for c in task.get("cameras", []) if c != camera), camera)
             res = self._turn(
@@ -1224,22 +1077,6 @@ def replay_turns(
 # -- independent post-attempt verifier (privileged; never model-facing) ------ #
 
 
-def _extract_last_tcp(result: AttemptResult) -> list[float] | None:
-    msgs = (result.session_record or {}).get("messages") or []
-    for m in reversed(msgs):
-        if m.get("role") != "tool" or m.get("name") != "get_tcp_pose":
-            continue
-        try:
-            payload = json.loads(m.get("content") or "{}")
-        except Exception:
-            continue
-        pos = (payload.get("data") or {}).get("position_m")
-        if isinstance(pos, list) and len(pos) == 3:
-            return [float(v) for v in pos]
-    # Replay result may not have parsed messages with data? fall back to trace records.
-    return None
-
-
 def _extract_telemetry_values(result: AttemptResult) -> dict[str, Any]:
     msgs = (result.session_record or {}).get("messages") or []
     peak = 0.0
@@ -1315,9 +1152,6 @@ def verify_attempt(
     app: Any, task: dict[str, Any], result: AttemptResult, init_pose: dict[str, Any] | None
 ) -> dict[str, Any]:
     """Independent post-attempt verification using simulator state/contacts only here."""
-    body = str(task.get("target_body") or "")
-    action = str(task.get("action") or "")
-    final_pose = _body_pose(app, body)
     calls = _trace_call_records(result)
     tele = _extract_telemetry_values(result)
     force_limit = _force_limit(app, task)
@@ -1339,109 +1173,12 @@ def verify_attempt(
         "slip_history": tele["slip"],
         "active_slip": tele["active_slip"],
     }
-    ok_action = False
     from .goals_v2 import verify_goal
 
-    goal_verification = verify_goal(app, task, result, init_pose, calls, tele)
-    if goal_verification is not None:
-        ok_action = bool(goal_verification.get("ok"))
-        checks.extend(goal_verification.get("checks") or [])
-        metrics.update(goal_verification.get("metrics") or {})
-    elif action == "grasp_lift":
-        if init_pose and final_pose:
-            dz = float(final_pose["position_m"][2] - init_pose["position_m"][2])
-            metrics["lift_m"] = round(dz, 4)
-            min_lift = float(task.get("min_lift_m", 0.015))
-            ok_action = dz >= min_lift
-            checks.append(
-                {
-                    "id": "target_lifted",
-                    "passed": bool(ok_action),
-                    "evidence": {"lift_m": round(dz, 4), "threshold_m": min_lift},
-                }
-            )
-        else:
-            checks.append({"id": "target_lifted", "passed": False, "evidence": {"reason": "target_pose_unavailable"}})
-    elif action == "contact_press":
-        contact_seen = bool((result.privileged or {}).get("contact_seen_during_action"))
-        tcp = _extract_last_tcp(result)
-        xy_ok = False
-        if tcp and init_pose:
-            xy_ok = math.dist(tcp[:2], init_pose["position_m"][:2]) <= 0.20
-        ok_action = bool(contact_seen and tele["peak_force_n"] >= 0.10)
-        metrics["contact_seen"] = contact_seen
-        metrics["tcp_xy_near_target"] = xy_ok
-        if task.get("fixture_cap"):
-            cap_ev = (result.privileged or {}).get("fixture_cap") or {}
-            min_travel = float(task.get("min_cap_travel_m", 0.0025))
-            peak = float(cap_ev.get("peak_depression_m") or 0.0)
-            final_dep = cap_ev.get("final_depression_m")
-            cap_ok = bool(peak >= min_travel and final_dep is not None and abs(float(final_dep)) <= 0.0015)
-            ok_action = bool(ok_action and cap_ok)
-            metrics["fixture_cap"] = cap_ev
-            checks.append(
-                {
-                    "id": "button_cap_depressed_and_released",
-                    "passed": cap_ok,
-                    "evidence": {
-                        "peak_depression_m": peak,
-                        "final_depression_m": final_dep,
-                        "min_travel_m": min_travel,
-                    },
-                }
-            )
-        checks.append(
-            {
-                "id": "target_contact_verified",
-                "passed": bool(ok_action),
-                "evidence": {
-                    "contact_seen": contact_seen,
-                    "tcp_xy_near_target": xy_ok,
-                    "peak_force_n": tele["peak_force_n"],
-                },
-            }
-        )
-    elif action == "safe_approach":
-        tcp = _extract_last_tcp(result)
-        coll_ok = any(
-            c.get("name") == "check_collision"
-            and isinstance((c.get("result") or {}).get("data"), dict)
-            and (c.get("result") or {}).get("data", {}).get("supported")
-            and (c.get("result") or {}).get("data", {}).get("collision_free")
-            for c in calls
-        )
-        ik_ok = any(
-            c.get("name") == "solve_ik"
-            and isinstance((c.get("result") or {}).get("data"), dict)
-            and (c.get("result") or {}).get("data", {}).get("converged")
-            for c in calls
-        )
-        pose_ok = False
-        if tcp and init_pose:
-            xy_ok = math.dist(tcp[:2], init_pose["position_m"][:2]) <= 0.06
-            z_ok = tcp[2] >= float(init_pose["position_m"][2]) + 0.015
-            pose_ok = bool(xy_ok and z_ok)
-            metrics["tcp_position_m"] = [round(v, 4) for v in tcp]
-        metrics["collision_free_checked"] = coll_ok
-        metrics["ik_converged"] = ik_ok
-        metrics["tcp_at_safe_hover"] = pose_ok
-        ok_action = bool(coll_ok and ik_ok and pose_ok and tele["peak_force_n"] <= 1.0)
-        checks.append(
-            {
-                "id": "safe_hover_verified",
-                "passed": bool(ok_action),
-                "evidence": {
-                    "collision_free_checked": coll_ok,
-                    "ik_converged": ik_ok,
-                    "tcp_at_safe_hover": pose_ok,
-                    "peak_force_n": tele["peak_force_n"],
-                },
-            }
-        )
-    elif goal_verification is None:
-        checks.append(
-            {"id": "supported_action", "passed": False, "evidence": {"reason": f"unsupported action {action}"}}
-        )
+    goal = verify_goal(app, task, result, init_pose)
+    ok_action = bool(goal["ok"])
+    checks.extend(goal["checks"])
+    metrics.update(goal["metrics"])
     # All calls in the verified trajectory must be valid successful calls.
     valid_calls = 0
     for c in calls:
@@ -1807,40 +1544,6 @@ def minimize_trajectory(
     return final_attempt, stats
 
 
-def _result_for_call(attempt: AttemptResult, item: dict[str, Any]) -> dict[str, Any]:
-    """Return recorded result for a call (best-effort)."""
-    calls = _trace_call_records(attempt)
-    for c in calls:
-        if c.get("name") == item.get("name") and c.get("arguments") == item.get("arguments"):
-            return c.get("result") or {}
-    return {}
-
-
-def sanitize_messages_for_dataset(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Drop volatile/privileged fields from recorded chat messages."""
-    from ..events import json_dumps
-    from ..sim2real import sanitize_model_payload, sanitize_tool_result_dict
-
-    out: list[dict[str, Any]] = []
-    for m in messages:
-        rec = dict(m)
-        if rec.get("role") == "tool" and isinstance(rec.get("content"), str):
-            try:
-                payload = json.loads(rec["content"])
-                rec["content"] = json_dumps(sanitize_tool_result_dict(payload))
-            except Exception:
-                rec["content"] = json_dumps(sanitize_model_payload(rec["content"]))
-        elif isinstance(rec.get("content"), str):
-            rec["content"] = str(rec["content"])
-        for im in rec.get("images") or []:
-            if isinstance(im, dict) and isinstance(im.get("caption"), str):
-                from ..sim2real import scrub_model_text
-
-                im["caption"] = scrub_model_text(im["caption"])
-        out.append(rec)
-    return out
-
-
 # --------------------------------------------------------------------------- #
 # Model-facing marker / target frame detection (RGB + metric depth grid only)
 # --------------------------------------------------------------------------- #
@@ -1878,11 +1581,6 @@ def _depth_point_cloud(image_path: str, depth_data: dict[str, Any]) -> tuple[np.
     P = p_gl @ R.T + np.asarray(pose.get("position_m") or [0, 0, 0], dtype=float)
     small = np.asarray(Image.fromarray(rgb).resize((cols, rows), Image.BOX), dtype=float)
     return P, small, np.isfinite(zz)
-
-
-def _mask_points(P: np.ndarray, valid: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    m = valid & mask
-    return P[m]
 
 
 def _pixel_world_points(
@@ -1937,518 +1635,3 @@ def _pixel_world_points(
     P = p_gl @ R.T + np.asarray(pose.get("position_m") or [0, 0, 0], dtype=float)
     valid = np.isfinite(zz) & (zz > 0.03) & (zz < 3.5) & np.all(np.isfinite(P), axis=1)
     return P[valid]
-
-
-def _rgb_mask_components(mask: np.ndarray, min_pixels: int = 2) -> list[np.ndarray]:
-    """Return connected-component pixel arrays (N,2) for a small boolean mask."""
-    H, W = mask.shape
-    seen = np.zeros((H, W), dtype=bool)
-    comps: list[np.ndarray] = []
-    ys, xs = np.nonzero(mask)
-    for y0, x0 in zip(ys.tolist(), xs.tolist()):
-        if seen[y0, x0]:
-            continue
-        stack = [(y0, x0)]
-        seen[y0, x0] = True
-        pts: list[tuple[int, int]] = []
-        while stack:
-            y, x = stack.pop()
-            pts.append((y, x))
-            for dy in (-1, 0, 1):
-                ny = y + dy
-                if ny < 0 or ny >= H:
-                    continue
-                for dx in (-1, 0, 1):
-                    nx = x + dx
-                    if nx < 0 or nx >= W or seen[ny, nx] or not mask[ny, nx]:
-                        continue
-                    seen[ny, nx] = True
-                    stack.append((ny, nx))
-        if len(pts) >= min_pixels:
-            comps.append(np.asarray(pts, dtype=int))
-    return comps
-
-
-def _detect_marker_frames_impl(
-    image_path: str, depth_data: dict[str, Any], *, loose_cyan: bool = False
-) -> list[dict[str, Any]]:
-    """Detect all magenta (origin + roll bar) / cyan (normal bar) target triads.
-
-    Colours are matched at full RGB resolution, grouped into connected
-    components, and mapped onto the metric depth grid.  For each cyan normal
-    capsule the closest magenta component is the origin patch (its centroid is
-    unbiased in the plane perpendicular to the normal), while a second
-    magenta component along the roll direction provides the roll axis.  Purely
-    observation-driven (RGB-D only).
-    """
-    P, _, valid = _depth_point_cloud(image_path, depth_data)
-    rows, cols = P.shape[:2]
-    rgb = np.asarray(Image.open(image_path).convert("RGB"))
-    H, W = rgb.shape[:2]
-    R = rgb[..., 0].astype(int)
-    G = rgb[..., 1].astype(int)
-    B = rgb[..., 2].astype(int)
-    mn_rb = np.minimum(R, B)
-    mag_mask = (R > 170) & (B > 170) & (G * 100 < mn_rb * 35) & ((R + B - 2 * G) > 240)
-    # Saturated emissive cyan; excludes desaturated blue surfaces (ESD mats,
-    # cable jackets, blue plugs) that share the hue.
-    # Only saturated cyan core pixels: MSAA edge pixels of the thin capsule can
-    # be cyan-tinted while their depth still belongs to the background object,
-    # so keep strongly emissive core pixels only.
-    if loose_cyan:
-        cyan_mask = (
-            (G > 180) & (B > 180) & (R < 110) & ((G + B - 2 * R) > 180) & (np.abs(G - B) < 0.30 * np.maximum(G, B))
-        )
-    else:
-        cyan_mask = (
-            (G > 205) & (B > 190) & (R < 65) & ((G + B - 2 * R) > 250) & (np.abs(G - B) < 0.13 * np.maximum(G, B))
-        )
-    yellow_mask = (R > 150) & (G > 115) & (B < 0.42 * np.minimum(R, G))
-
-    def _cloud_for_pixels(pts: np.ndarray) -> np.ndarray:
-        full = _pixel_world_points(image_path, depth_data, pts[:, 0], pts[:, 1])
-        if full is not None and len(full):
-            return full
-        gr = np.clip((pts[:, 0] * rows) // H, 0, rows - 1)
-        gc = np.clip((pts[:, 1] * cols) // W, 0, cols - 1)
-        sel = valid[gr, gc]
-        if not np.any(sel):
-            return np.zeros((0, 3), dtype=float)
-        cells = np.unique(np.stack([gr[sel], gc[sel]], axis=1), axis=0)
-        return P[cells[:, 0], cells[:, 1]]
-
-    def _clean(cloud: np.ndarray, radius: float) -> np.ndarray:
-        if len(cloud):
-            cloud = cloud[np.all(np.isfinite(cloud), axis=1)]
-        if len(cloud) <= 3:
-            return cloud
-        med = np.median(cloud, axis=0)
-        d = np.linalg.norm(cloud - med, axis=1)
-        keep = cloud[d <= radius]
-        return keep if len(keep) >= 2 else cloud
-
-    def _split_cloud_3d(points: np.ndarray, link_radius: float = 0.016) -> list[np.ndarray]:
-        """Split a 2-D-connected colour blob into spatially distinct 3-D clusters.
-
-        Projection can merge the origin sphere and the roll ribbon into one
-        image component even though they are separated in space; single-linkage
-        clustering in metric world coordinates keeps them separate.
-        """
-        n_pts = len(points)
-        if n_pts <= 3:
-            return [points]
-        parent = list(range(n_pts))
-
-        def find(i: int) -> int:
-            while parent[i] != i:
-                parent[i] = parent[parent[i]]
-                i = parent[i]
-            return i
-
-        def union(i: int, j: int) -> None:
-            ri, rj = find(i), find(j)
-            if ri != rj:
-                parent[rj] = ri
-
-        for i in range(n_pts):
-            for j in range(i + 1, n_pts):
-                if float(np.linalg.norm(points[i] - points[j])) <= link_radius:
-                    union(i, j)
-        groups: dict[int, list[int]] = {}
-        for i in range(n_pts):
-            groups.setdefault(find(i), []).append(i)
-        out = [points[idx] for idx in groups.values() if len(idx) >= 1]
-        return out if out else [points]
-
-    mag_clouds: list[np.ndarray] = []
-    for comp in _rgb_mask_components(mag_mask, 2):
-        w = _cloud_for_pixels(comp)
-        if len(w) >= 1:
-            w = _clean(w, 0.090)
-            if len(w):
-                mag_clouds.extend(_split_cloud_3d(w))
-    yellow_clouds: list[np.ndarray] = []
-    for comp in _rgb_mask_components(yellow_mask, 2):
-        w = _cloud_for_pixels(comp)
-        if len(w) >= 4:
-            w = _clean(w, 0.070)
-            if len(w) >= 4:
-                yellow_clouds.extend(_split_cloud_3d(w))
-    cyan_clouds: list[np.ndarray] = []
-    for comp in _rgb_mask_components(cyan_mask, 2):
-        w = _cloud_for_pixels(comp)
-        if len(w) >= 2:
-            w = _clean(w, 0.070)
-            if len(w) >= 2:
-                # Different 3-D markers can touch in the 2-D image (e.g. a
-                # high suspended plug in front of a low bench plug); split
-                # merged cyan pixels by their metric world depth.
-                cyan_clouds.extend(_split_cloud_3d(w, 0.018))
-    if not mag_clouds or not cyan_clouds:
-        return []
-
-    def _fit_sphere(points: np.ndarray) -> tuple[np.ndarray, float, float] | None:
-        """Robust algebraic sphere fit: return (center, radius, rms_residual)."""
-        pts = np.asarray(points, dtype=float)
-        if len(pts) < 5:
-            return None
-        try:
-            A = np.column_stack([2.0 * pts, np.ones(len(pts))])
-            b = np.sum(pts * pts, axis=1)
-            sol, *_ = np.linalg.lstsq(A, b, rcond=None)
-            c = sol[:3]
-            r2 = float(sol[3] + float(np.dot(c, c)))
-            if not np.isfinite(r2) or r2 <= 1e-10:
-                return None
-            r = math.sqrt(r2)
-            for _ in range(2):
-                res = np.abs(np.linalg.norm(pts - c, axis=1) - r)
-                keep = res <= max(0.0035, 2.0 * float(np.quantile(res, 0.85)))
-                if int(keep.sum()) < 5:
-                    break
-                pk = pts[keep]
-                A = np.column_stack([2.0 * pk, np.ones(len(pk))])
-                b = np.sum(pk * pk, axis=1)
-                sol, *_ = np.linalg.lstsq(A, b, rcond=None)
-                c = sol[:3]
-                r2 = float(sol[3] + float(np.dot(c, c)))
-                if not np.isfinite(r2) or r2 <= 1e-10:
-                    return None
-                r = math.sqrt(r2)
-            if not (0.007 <= r <= 0.032) or not np.all(np.isfinite(c)):
-                return None
-            res = np.abs(np.linalg.norm(pts - c, axis=1) - r)
-            rms = float(np.sqrt(np.mean(res * res)))
-            if rms > max(0.0045, 0.35 * r):
-                return None
-            return c, float(r), rms
-        except np.linalg.LinAlgError:
-            return None
-
-    # Annotate magenta components with a robust sphere fit: the origin beacon
-    # is spherical, the roll ribbon is flat/elongated.
-    mag_meta: list[dict[str, Any]] = []
-    for mw in mag_clouds:
-        sf = _fit_sphere(mw)
-        mcen = np.mean(mw, axis=0)
-        mag_meta.append({"sphere": sf, "center": (sf[0] if sf is not None else mcen), "is_sphere": sf is not None})
-    yellow_spheres: list[tuple[np.ndarray, float]] = []
-    for yw in yellow_clouds:
-        ysf = _fit_sphere(yw)
-        if ysf is not None:
-            yellow_spheres.append((ysf[0], ysf[1]))
-
-    def _fit_line(points: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
-        """Return (line_center, unit_direction, inlier_points) via robust line fit."""
-        npts = len(points)
-        if npts < 2:
-            return None
-        best = None
-        step = 1 if npts <= 26 else max(1, npts // 26)
-        idxs = list(range(0, npts, step))
-        for ii in range(len(idxs)):
-            i = idxs[ii]
-            for jj in range(ii + 1, len(idxs)):
-                j = idxs[jj]
-                dvec = points[j] - points[i]
-                dn = float(np.linalg.norm(dvec))
-                if dn < 0.015:
-                    continue
-                dvec = dvec / dn
-                rel = points - points[i]
-                perp = rel - np.outer(rel @ dvec, dvec)
-                dist = np.linalg.norm(perp, axis=1)
-                inl = dist <= 0.0075
-                cnt = int(inl.sum())
-                if cnt < 2:
-                    continue
-                proj = rel[inl] @ dvec
-                span = float(proj.max() - proj.min()) if cnt else 0.0
-                score = (cnt, span)
-                if best is None or score > best[0]:
-                    best = (score, dvec.copy(), inl.copy())
-        if best is None:
-            return None
-        _, normal, inl = best
-        inlier_pts = points[inl]
-        c_center = np.mean(inlier_pts, axis=0)
-        if len(inlier_pts) >= 3:
-            cov = np.cov(inlier_pts.T)
-            try:
-                if np.all(np.isfinite(cov)):
-                    evals, evecs = np.linalg.eigh(cov)
-                    refined = evecs[:, int(np.argmax(evals))]
-                    if float(np.dot(refined, normal)) < 0:
-                        refined = -refined
-                    if float(np.linalg.norm(refined)) > 0.5:
-                        normal = refined
-                        c_center = np.mean(inlier_pts, axis=0)
-            except np.linalg.LinAlgError:
-                pass
-        nl = float(np.linalg.norm(normal))
-        if nl < 1e-6:
-            return None
-        return c_center, normal / nl, inlier_pts
-
-    # Fit each cyan capsule; process the strongest (largest support) first and
-    # consume matched magenta components so one triad yields one frame.
-    cyan_fits = []
-    for cc in cyan_clouds:
-        fit = _fit_line(cc)
-        if fit is not None:
-            cyan_fits.append((len(fit[2]), fit))
-    cyan_fits.sort(key=lambda rec: -rec[0])
-    used_m: set[int] = set()
-    frames: list[dict[str, Any]] = []
-    for _, (c_center, normal, inlier_pts) in cyan_fits:
-        # Collect magenta components near this cyan normal bar.  The origin
-        # patch is compact/isotropic in the plane perpendicular to the normal;
-        # the roll ribbon is elongated along the roll direction.
-        candidates = []
-        for mi, mw in enumerate(mag_clouds):
-            if mi in used_m:
-                continue
-            meta = mag_meta[mi]
-            mcen = np.mean(mw, axis=0)
-            cen_use = np.asarray(meta["center"], dtype=float)
-            rel = cen_use - c_center
-            perp_vec = rel - float(np.dot(rel, normal)) * normal
-            perp = float(np.linalg.norm(perp_vec))
-            along = float(np.dot(rel, normal))
-            dcen = float(np.linalg.norm(cen_use - c_center))
-            if perp <= 0.110 and -0.09 <= along <= 0.17 and dcen <= 0.18:
-                candidates.append((0 if meta["is_sphere"] else 1, perp, mi, mw, mcen, meta))
-        if not candidates:
-            continue
-        # Prefer the spherical origin beacon nearest the offset cyan normal bar;
-        # otherwise use the magenta component closest to the cyan bar.
-        candidates.sort(key=lambda rec: (rec[0], rec[1]))
-        _, origin_perp, mi0, origin_cloud, mcen0, origin_meta = candidates[0]
-        used_m.add(mi0)
-        if origin_meta["is_sphere"]:
-            origin = np.asarray(origin_meta["center"], dtype=float)
-        else:
-            origin = np.median(origin_cloud, axis=0)
-        # Skip implausible noisy clusters.
-        if not np.all(np.isfinite(origin)):
-            continue
-        # Refine the normal from the flat origin patch plane (robust PCA with
-        # one trimming pass) when enough planar support is visible; the cyan
-        # bar determines the outward sign and fallback direction.
-        if (not origin_meta["is_sphere"]) and len(origin_cloud) >= 4:
-            try:
-                rel = origin_cloud - np.median(origin_cloud, axis=0)
-                cov = np.cov(rel.T)
-                if np.all(np.isfinite(cov)):
-                    ev, evec = np.linalg.eigh(cov)
-                    plane_n = evec[:, int(np.argmin(ev))]
-                    pn = float(np.linalg.norm(plane_n))
-                    if pn > 1e-6:
-                        plane_n = plane_n / pn
-                        dist = np.abs(rel @ plane_n)
-                        keep = dist <= max(0.004, float(np.quantile(dist, 0.75)))
-                        if int(keep.sum()) >= 3:
-                            rel2 = origin_cloud[keep] - np.mean(origin_cloud[keep], axis=0)
-                            c2 = np.cov(rel2.T)
-                            if np.all(np.isfinite(c2)):
-                                ev2, evec2 = np.linalg.eigh(c2)
-                                plane_n = evec2[:, int(np.argmin(ev2))]
-                                plane_n = plane_n / max(float(np.linalg.norm(plane_n)), 1e-9)
-                                origin = np.mean(origin_cloud[keep], axis=0)
-                        if abs(float(np.dot(plane_n, normal))) >= 0.65:
-                            normal = plane_n
-            except np.linalg.LinAlgError:
-                pass
-        # Normal sign: cyan bar extends outward from the origin.
-        if float(np.dot(normal, c_center - origin)) < 0:
-            normal = -normal
-        # Roll axis from the companion magenta ribbon component, oriented away
-        # from the origin; fall back to the origin component PCA when merged.
-        roll = None
-        roll_source = None
-        roll_cloud = None
-        roll_raw = None
-        # Prefer a well-supported magenta roll beacon at the standard ~60 mm
-        # offset (some scenes use same-colour origin+roll spheres to avoid
-        # confusion with yellow cables and labels).  Older scenes encode the
-        # roll as a yellow sphere; fall back to that candidate when no
-        # plausible magenta roll component exists.
-        mag_roll_cands = []
-        for _, perp, mi, mw, mcen, meta in candidates[1:]:
-            if mi in used_m or len(mw) < 4:
-                continue
-            roll_center = np.asarray(meta["center"], dtype=float) if meta["is_sphere"] else mcen
-            vfull = roll_center - origin
-            ld0 = float(np.linalg.norm(vfull))
-            v = vfull - float(np.dot(vfull, normal)) * normal
-            lp0 = float(np.linalg.norm(v))
-            if lp0 >= 0.020 and 0.040 <= ld0 <= 0.090 and perp <= 0.14:
-                mag_roll_cands.append((abs(ld0 - 0.061) - 1e-4 * len(mw), perp, mi, mw, mcen, meta, v, vfull, ld0))
-        if mag_roll_cands:
-            mag_roll_cands.sort(key=lambda rec: (rec[0], rec[1]))
-            _, perp, mi, mw, mcen, meta, v, vfull_sel, ld0_sel = mag_roll_cands[0]
-            vfull = vfull_sel
-            roll_cloud = mw
-            used_m.add(mi)
-            rdir = v / max(float(np.linalg.norm(v)), 1e-9)
-            if len(mw) >= 3 and not origin_meta["is_sphere"]:
-                cov = np.cov((mw - mw.mean(axis=0)).T)
-                try:
-                    if np.all(np.isfinite(cov)):
-                        evals, evecs = np.linalg.eigh(cov)
-                        rr = evecs[:, int(np.argmax(evals))]
-                        rr = rr - float(np.dot(rr, normal)) * normal
-                        rn = float(np.linalg.norm(rr))
-                        if rn > 0.5:
-                            rr = rr / rn
-                            if float(np.dot(rr, rdir)) < 0:
-                                rr = -rr
-                            rdir = rr
-                except np.linalg.LinAlgError:
-                    pass
-            roll = rdir
-            roll_source = "magenta"
-            roll_raw = vfull / max(float(np.linalg.norm(vfull)), 1e-9)
-        if roll is None and origin_meta["is_sphere"]:
-            ycands = []
-            for ycenter, yrad in yellow_spheres:
-                v = ycenter - origin
-                v_perp = v - float(np.dot(v, normal)) * normal
-                lp = float(np.linalg.norm(v_perp))
-                ld = float(np.linalg.norm(v))
-                if lp >= 0.020 and 0.030 <= ld <= 0.170:
-                    ycands.append((abs(ld - 0.061), lp, v_perp))
-            if ycands:
-                ycands.sort(key=lambda rec: rec[0])
-                roll = ycands[0][2] / max(float(np.linalg.norm(ycands[0][2])), 1e-9)
-                roll_source = "yellow"
-        for _, perp, mi, mw, mcen, meta in [] if roll is not None else candidates[1:]:
-            if mi in used_m:
-                continue
-            roll_center = np.asarray(meta["center"], dtype=float) if meta["is_sphere"] else mcen
-            v_raw_fb = roll_center - origin
-            v = v_raw_fb - float(np.dot(v_raw_fb, normal)) * normal
-            if float(np.linalg.norm(v)) >= 0.012 and perp <= 0.14:
-                roll_cloud = mw
-                used_m.add(mi)
-                rdir = v / max(float(np.linalg.norm(v)), 1e-9)
-                if len(mw) >= 3 and not origin_meta["is_sphere"]:
-                    cov = np.cov((mw - mw.mean(axis=0)).T)
-                    try:
-                        if np.all(np.isfinite(cov)):
-                            evals, evecs = np.linalg.eigh(cov)
-                            rr = evecs[:, int(np.argmax(evals))]
-                            rr = rr - float(np.dot(rr, normal)) * normal
-                            rn = float(np.linalg.norm(rr))
-                            if rn > 0.5:
-                                rr = rr / rn
-                                if float(np.dot(rr, rdir)) < 0:
-                                    rr = -rr
-                                rdir = rr
-                    except np.linalg.LinAlgError:
-                        pass
-                roll = rdir
-                roll_source = "magenta_fallback"
-                roll_raw = v_raw_fb / max(float(np.linalg.norm(v_raw_fb)), 1e-9)
-                break
-        if roll is None:
-            # connected/merged fallback: principal in-plane axis of magenta cloud
-            allm = np.concatenate([origin_cloud] + [c[3] for c in candidates[1:] if c[2] not in used_m], axis=0)
-            cent = np.mean(allm, axis=0)
-            cov = np.cov((allm - cent).T)
-            rr = None
-            try:
-                if np.all(np.isfinite(cov)):
-                    evals, evecs = np.linalg.eigh(cov)
-                    rr = evecs[:, int(np.argmax(evals))]
-                    rr = rr - float(np.dot(rr, normal)) * normal
-                    rn = float(np.linalg.norm(rr))
-                    if rn < 1e-6:
-                        rr = None
-            except np.linalg.LinAlgError:
-                rr = None
-            if rr is None:
-                # construct arbitrary perpendicular
-                tmp = np.array([1.0, 0.0, 0.0]) if abs(normal[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
-                rr = tmp - float(np.dot(tmp, normal)) * normal
-            roll = rr / max(float(np.linalg.norm(rr)), 1e-9)
-            roll_source = "pca"
-        proj = (inlier_pts - origin) @ normal
-        extent = float(proj.max() - proj.min()) if len(proj) else 0.0
-        frames.append(
-            {
-                "ok": True,
-                "origin": [float(v) for v in origin],
-                "normal": [float(v) for v in normal],
-                "roll": [float(v) for v in roll],
-                "roll_raw": [float(v) for v in roll_raw] if roll_raw is not None else None,
-                "roll_source": roll_source,
-                "magenta_cells": int(len(origin_cloud) + (len(roll_cloud) if roll_cloud is not None else 0)),
-                "cyan_cells": int(len(inlier_pts)),
-                "normal_extent_m": round(extent, 4),
-            }
-        )
-    return frames
-
-
-def detect_marker_frames(image_path: str, depth_data: dict[str, Any]) -> list[dict[str, Any]]:
-    """Detect colour/geometry target triads from RGB-D; strict cyan first,
-    falling back to a looser cyan mask when a distant/thin legacy marker has
-    too few saturated core pixels."""
-    frames = _detect_marker_frames_impl(image_path, depth_data, loose_cyan=False)
-    if frames:
-        return frames
-    return _detect_marker_frames_impl(image_path, depth_data, loose_cyan=True)
-
-
-def detect_marker_frame(image_path: str, depth_data: dict[str, Any]) -> dict[str, Any]:
-    """Detect the strongest magenta/cyan marker triad (single-target compatibility)."""
-    frames = detect_marker_frames(image_path, depth_data)
-    if not frames:
-        return {"ok": False, "reason": "marker_not_detected", "magenta_cells": 0, "cyan_cells": 0}
-    return max(frames, key=lambda f: int(f.get("magenta_cells", 0)) + int(f.get("cyan_cells", 0)))
-
-
-def orientation_from_frame(
-    normal: list[float] | np.ndarray, roll: list[float] | np.ndarray, *, invert_normal: bool = True
-) -> list[float]:
-    """Return TCP quaternion [w,x,y,z] with +X along approach (-normal) and +Y along roll."""
-    n = np.asarray(normal, dtype=float)
-    n = n / max(float(np.linalg.norm(n)), 1e-9)
-    x = -n if invert_normal else n
-    y = np.asarray(roll, dtype=float)
-    y = y - float(np.dot(y, x)) * x
-    y = y / max(float(np.linalg.norm(y)), 1e-9)
-    z = np.cross(x, y)
-    z = z / max(float(np.linalg.norm(z)), 1e-9)
-    y = np.cross(z, x)
-    R = np.stack([x, y, z], axis=1)
-    # rotation matrix -> quaternion w,x,y,z
-    tr = float(np.trace(R))
-    if tr > 0:
-        s = math.sqrt(tr + 1.0) * 2
-        w = 0.25 * s
-        qx = (R[2, 1] - R[1, 2]) / s
-        qy = (R[0, 2] - R[2, 0]) / s
-        qz = (R[1, 0] - R[0, 1]) / s
-    elif R[0, 0] > R[1, 1] and R[0, 0] > R[2, 2]:
-        s = math.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2
-        w = (R[2, 1] - R[1, 2]) / s
-        qx = 0.25 * s
-        qy = (R[0, 1] + R[1, 0]) / s
-        qz = (R[0, 2] + R[2, 0]) / s
-    elif R[1, 1] > R[2, 2]:
-        s = math.sqrt(1.0 + R[1, 1] - R[0, 0] - R[2, 2]) * 2
-        w = (R[0, 2] - R[2, 0]) / s
-        qx = (R[0, 1] + R[1, 0]) / s
-        qy = 0.25 * s
-        qz = (R[1, 2] + R[2, 1]) / s
-    else:
-        s = math.sqrt(1.0 + R[2, 2] - R[0, 0] - R[1, 1]) * 2
-        w = (R[1, 0] - R[0, 1]) / s
-        qx = (R[0, 2] + R[2, 0]) / s
-        qy = (R[1, 2] + R[2, 1]) / s
-        qz = 0.25 * s
-    q = np.array([w, qx, qy, qz], dtype=float)
-    q /= max(float(np.linalg.norm(q)), 1e-9)
-    return [float(v) for v in q]
