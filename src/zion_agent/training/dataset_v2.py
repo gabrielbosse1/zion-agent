@@ -1346,6 +1346,37 @@ def image_hashes(attempt: AttemptResult) -> list[str]:
     return out
 
 
+def grounding_calls(calls: list[dict[str, Any]], records: list[dict[str, Any]]) -> set[int]:
+    """Indices of read-only calls that later actions take their numbers from.
+
+    They do not change the physical outcome, but without them a training sample would
+    show joint angles or positions that appear from nowhere and teach the model to
+    invent coordinates. Kept: every ``solve_ik`` whose joints a later call reuses, and
+    the first ``localize_object`` for each distinct request.
+    """
+    keep: set[int] = set()
+    seen: set[str] = set()
+    for i, call in enumerate(calls):
+        if call["name"] == "localize_object":
+            key = json.dumps([call["arguments"].get("camera"), call["arguments"].get("prompts")], default=str)
+            if key not in seen:
+                seen.add(key)
+                keep.add(i)
+        elif call["name"] == "solve_ik" and i < len(records):
+            data = (records[i].get("result") or {}).get("data") or {}
+            solutions = [data, *(data.get("alternatives") or [])]
+            joints = [s.get("joint_positions_deg") for s in solutions if isinstance(s, dict)]
+            wanted = [c["arguments"].get("positions") or {} for c in calls[i + 1:] if c["name"] == "move_to_joints"]
+            if any(_same_joints(j, w) for j in joints if j for w in wanted):
+                keep.add(i)
+    return keep
+
+
+def _same_joints(a: dict[str, float], b: dict[str, float], tol_deg: float = 0.05) -> bool:
+    shared = set(a) & set(b) - {"gripper"}
+    return bool(shared) and all(abs(float(a[k]) - float(b[k])) <= tol_deg for k in shared)
+
+
 def minimize_trajectory(runner: TaskRunner, success: AttemptResult, seeds: dict[str, Any],
                         *, log: list[dict[str, Any]] | None = None) -> tuple[AttemptResult, dict[str, Any]]:
     """Greedy removal of every call that is not needed for safe verified success."""
@@ -1357,6 +1388,7 @@ def minimize_trajectory(runner: TaskRunner, success: AttemptResult, seeds: dict[
     for i, item in enumerate(flat):
         item["uid"] = i
     before_calls = len(flat)
+    protected = grounding_calls(flat, _trace_call_records(success))
     current = [dict(x) for x in flat]
     removals: list[dict[str, Any]] = []
     best_attempt = success
@@ -1382,7 +1414,10 @@ def minimize_trajectory(runner: TaskRunner, success: AttemptResult, seeds: dict[
         _drop_idx: set[int] = set()
         for i, c in enumerate(current):
             nm = c["name"]
-            if _fm <= i <= _lm and nm in _safe_mid:
+            if c["uid"] in protected:
+                if i < _fm:
+                    _seen_pre.add(nm)
+            elif _fm <= i <= _lm and nm in _safe_mid:
                 _drop_idx.add(i)
             elif i < _fm and nm in _safe_mid:
                 if nm in _pre_keep_once and nm not in _seen_pre:
@@ -1411,7 +1446,7 @@ def minimize_trajectory(runner: TaskRunner, success: AttemptResult, seeds: dict[
     idx = 0
     while idx < len(current):
         cand = current[:idx] + current[idx + 1:]
-        if not cand:
+        if not cand or current[idx]["uid"] in protected:
             idx += 1
             continue
         cand_plain = [{"name": c["name"], "arguments": c["arguments"],
