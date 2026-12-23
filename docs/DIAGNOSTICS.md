@@ -42,16 +42,16 @@ and the fastest checks to identify the cause. For normal usage see
 | Symptom | Where to look | Likely cause / action |
 |---|---|---|
 | `ik_unreachable`, `converged=false`, or `reached=false` | Tool result `error.code`, `message`, `orientation` and residual fields in Agent/Testing/Tools or execution trace | Pose outside workspace, orientation near wrist limits (e.g., exact top-down pitch 180° is often infeasible with ±90° `wrist_flex`), or a straight-line intermediate waypoint is unreachable. Preview IK first; try documented orientation candidates. IK-first tools do not move on a failed plan. |
-| `collision_free=false` / collision refusal | Result details + **Environment** view + `check_collision` | Path/configuration intersects scene/fixture; use a hover pose and linear approach, a different camera/observation, or a safer clearance. |
+| `collision_free=false` / collision refusal | Result details + `check_collision` | Path/configuration intersects scene/fixture; use a hover pose and linear approach, a different camera/observation, or a safer clearance. |
 | Motion refuses with `unsafe_motion` | Tool error `code` + safety config | Command exceeds workspace/joint/velocity/acceleration limits or would cross guarded bounds; inspect `config.safety` and current pose. Pre-motion refusals do not move the robot. |
 | Grasp closes with no force / drops object | `grasp_object` state/force/opening + `verify_grasp` + effort/contact telemetry | Object not between fingers, grasp point/offset wrong, too-slippery surface or torque from off-centre grasp, or force target below needed grip. Re-localize, use a correct height/axis, bounded adaptive force (`assess_grip_stability`), and confirm with `verify_grasp`. |
 | Force `damage`/`overload` flags, unexpected stop | `get_force_telemetry`/`get_effort`, peak force, per-body limits | Contact force exceeded object limit/spike; back off, re-observe, lower force target/step size, avoid pressing through rigid geometry. Hardware: press **Release E-stop** then re-check pose; check CAN/power/driver. |
 | Emergency stop state | Top bar/status, `get_robot_capabilities`/state, error code `estop_latched` | Release intentionally from UI after clearing workspace; on hardware the arm may fall when torque is disabled. |
-| Physical robot missing/not connected | Robot status in **Environment**/**Operate**, `docs/hardware_rebot_b601.md` | Check `motorbridge` in `.venv`, CAN interface/port in config, driver open, power; missing hardware is reported as warning/unavailable, never faked. |
+| Physical robot missing/not connected | Robot status in **Robots**, `docs/hardware_rebot_b601.md` | Check `motorbridge` in `.venv`, CAN interface/port in config, driver open, power; missing hardware is reported as warning/unavailable, never faked. |
 
 ## 4. Perception, VLA, LLM, voice issues
 
-- **Perception provider**: Open **Environment** and read the provider status pill/result
+- **Perception provider**: Use **Find objects** in **Cameras** and read which model answered
   note. Green = SAM 3.1 backend; amber = explicit fallback/non-SAM colour provider; red =
   unavailable. With no weights/server, SAM 3.1 is unavailable by design; the app does not
   download weights or silently substitute SAM. For local SAM see `docs/models.md`

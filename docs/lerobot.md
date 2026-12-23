@@ -14,7 +14,7 @@ Choose the extra for your motors: `feetech` (SO-100, SO-101), `dynamixel` (Koch,
 (OpenArm) or `yam`. Metal is not in the 0.7.1 package yet and needs LeRobot from its repository. For another location, set `lerobot.python`. The process starts with the first LeRobot robot
 and stops five minutes after the last one, so it takes no memory when unused.
 
-Add each arm to `hardware.usb_robots`:
+Add each arm on the **Robots** screen, or in the configuration:
 
 ```yaml
 hardware:
@@ -31,6 +31,8 @@ change. `options` holds LeRobot's own settings for that robot, such as `side: le
 Every physical robot must be calibrated before its first connection. Until then connecting returns
 `calibration_required` and no motor gets torque. When several robots are connected together, all are
 checked before any is powered.
+
+The **Robots** screen leads through it. In a terminal:
 
 ```bash
 python scripts/calibrate_robot.py --list
@@ -51,8 +53,9 @@ Calibration is not a tool, so a language model cannot start it.
 ## Cameras
 
 Every LeRobot camera type works: webcams and capture cards (`opencv`), network cameras (`zmq`),
-`intelrealsense` and installed plugins. **Search** in the source setup lists what is connected, under a
-name that survives replugging where the system offers one. A network camera is added in the configuration:
+`intelrealsense` and installed plugins. **Search for cameras** on the **Cameras** screen lists what is connected, under
+a name that survives replugging where the system offers one. A network camera is added there too, or in the
+configuration:
 
 ```yaml
 source_setup:

@@ -120,10 +120,9 @@ def test_config_source_setup_roundtrip(tmp_path):
     ]
 
 
-def test_apply_source_setup_usb_persists_cameras_and_enters_workspace(sim_app, qtbot):
+def test_apply_source_setup_usb_persists_cameras_and_enters_workspace(sim_app):
     from test_cameras import make_fake_rs
     from zion_agent.config import load_config
-    from zion_agent.ui.main_window import MainWindow
 
     app = sim_app
     app._rs_module = make_fake_rs()
@@ -156,75 +155,70 @@ def test_apply_source_setup_usb_persists_cameras_and_enters_workspace(sim_app, q
         save=False,
     )
     assert bad["ok"] is False and "Duplicate camera ID" in bad["error"]
-    win = MainWindow(app)
-    try:
-        assert win.robot_combo.count() >= 3
-    finally:
-        win.close()
 
 
-def test_source_setup_ui_binary_paths_reentry_and_save(make_config, qtbot):
-    from PyQt6.QtWidgets import QApplication
-
+def test_robots_and_cameras_are_set_up_in_the_window(make_config, qtbot, monkeypatch):
     from test_cameras import make_fake_rs
+    from test_rebot_adapter import FakeController, FakeMode
     from zion_agent.app import HarnessApp
-    from zion_agent.config import load_config
+    from zion_agent.config import RobotSlotConfig, load_config
+    from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
     from zion_agent.ui.main_window import MainWindow
-    from zion_agent.ui.theme import STYLESHEET
 
+    monkeypatch.setattr(ReBotB601RSAdapter, "_resolve_driver", lambda self: (FakeController, FakeMode))
     cfg = make_config()
     cfg.perception.provider = "mock"
     cfg.vla.backend = "none"
     app = HarnessApp(cfg)
     app.start()
     app._rs_module = make_fake_rs()
-    QApplication.instance().setStyleSheet(STYLESHEET)
+    FakeController.instances.clear()
     win = MainWindow(app, start_in_setup=True)
     win.show()
     try:
-        # Non-blocking integrated panel: workspace is always the active page
-        # and the setup panel sits alongside it (no modal/wizard gate).
-        assert win.shell.currentWidget() is win.workspace
-        assert win.setup_panel.isVisible() and win.setup_view.isVisible()
-        assert win.setup_view.choice_usb.isChecked() is False
-        assert win.setup_view.choice_simulation.isChecked() is True
-        engine_id = id(app.engine)
-        win.setup_view.open_simulation()
-        qtbot.waitUntil(
-            lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=8000
-        )
-        # Simulation path skipped camera/arm setup and stayed on the one engine.
-        assert id(app.engine) == engine_id and app.robot.engine is app.engine
-        assert win.shell.currentWidget() is win.workspace
-        assert win.setup_btn.isVisible()
-        # Collapse and re-open the panel; workspace remains current and usable.
-        win.setup_view.back_btn.click()
-        qtbot.wait(100)
-        assert not win.setup_panel.isVisible()
-        assert win.shell.currentWidget() is win.workspace
-        win.setup_btn.click()
-        qtbot.wait(100)
-        assert win.setup_panel.isVisible()
-        assert win.shell.currentWidget() is win.workspace
-        # The live workspace page can be switched while setup stays open.
-        win.select_page("Operate")
-        assert win.stack.currentWidget() is win.operate_view and win.setup_panel.isVisible()
-        # USB path: custom camera names/IDs, Save Setup persists without blocking UI.
-        win.show_setup(can_go_back=True)
-        win.setup_view.choice_usb.click()
-        assert win.setup_view.camera_table.rowCount() >= 1
-        win.setup_view.camera_table.item(0, 0).setText("front usb")
-        win.setup_view.camera_table.item(0, 1).setText("cam-front-id")
-        win.setup_view.camera_table.item(0, 2).setText("123456")
-        win.setup_view.save_btn.click()
-        qtbot.waitUntil(
-            lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=10000
-        )
+        robots, cameras = win.robots_view, win.cameras_view
+        assert win.stack.currentWidget() is robots
+        arms = [
+            RobotSlotConfig(arm_id=a, port=p, kind="rebot_b601_rs").to_dict()
+            for a, p in (("left", "can0"), ("right", "can1"))
+        ]
+        robots.use_real.setChecked(True)
+        robots._save(arms, "right")
+        qtbot.waitUntil(lambda: robots.arm == "right" and robots.real_arms.count() == 2, timeout=12000)
+        assert not FakeController.instances  # saving connects nothing
+        assert robots.tabs.tabText(robots.tabs.currentIndex()) == "Calibration"
+        for slot in app.config.hardware.usb_robots:
+            app.calibrations.store.save(slot, "zero_pose")
+        robots.refresh()
+        robots.connect_robots()
+        qtbot.waitUntil(lambda: win.connection_pill.text() == "2 robots connected", timeout=12000)
+
+        win.select_page("Cameras")
+        cameras.search()
+        qtbot.waitUntil(lambda: bool(cameras._found), timeout=20000)
+        left = next(iter(cameras._found.values()))
+        cameras.add(left)
+        cameras.name.setText("left overhead")
+        cameras.save()
+        qtbot.waitUntil(lambda: cameras.title.text() == "left overhead", timeout=12000)
+        cameras.add({"type": "realsense", "camera_id": "spare", "serial": "000"})
+        cameras.name.setText("right wrist")
+        cameras.robot.setCurrentIndex(1)
+        cameras.save()
+        qtbot.waitUntil(lambda: cameras.title.text() == "right wrist", timeout=12000)
+        assert len(app.robots) == 2 and all(r.is_connected for r in app.robots.values())  # still connected
         saved = load_config(Path(app.data_dir) / "config.yaml")
-        assert saved.source_setup.source == "usb" and saved.source_setup.configured
-        assert saved.source_setup.usb_cameras[0].name == "front usb"
-        assert saved.source_setup.usb_cameras[0].camera_id == "cam-front-id"
-        assert win.shell.currentWidget() is win.workspace
+        assert [(s.arm_id, s.port, s.camera_ids) for s in saved.hardware.usb_robots] == [
+            ("left", "can0", [left["camera_id"]]),
+            ("right", "can1", ["spare"]),
+        ]
+        assert [c.name for c in saved.source_setup.usb_cameras] == ["left overhead", "right wrist"]
+        # Without a simulation the main screen shows a camera of the robots in the middle.
+        win.select_page("Operate")
+        view = win.operate_view
+        qtbot.waitUntil(lambda: len(view.wall.tiles) == 2 and view.shown[0] == "camera", timeout=4000)
+        assert view.wall.arm_filter.count() == 3  # all robots, left, right
+        assert not view.agent.may_move.isChecked()
     finally:
         win.close()
 
@@ -358,79 +352,3 @@ def test_apply_source_setup_two_usb_robots_distinct_ids_ports_and_per_robot_came
         save=False,
     )
     assert bad_cam["ok"] is False and "unknown robot" in bad_cam["error"]
-
-
-def test_source_setup_ui_two_robots_and_main_tabs_states(make_config, qtbot, monkeypatch):
-    from PyQt6.QtWidgets import QApplication
-
-    from test_cameras import make_fake_rs
-    from test_rebot_adapter import FakeController, FakeMode
-    from zion_agent.app import HarnessApp
-    from zion_agent.config import RobotSlotConfig, load_config
-    from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
-    from zion_agent.ui.main_window import MainWindow
-    from zion_agent.ui.theme import STYLESHEET
-
-    monkeypatch.setattr(ReBotB601RSAdapter, "_resolve_driver", lambda self: (FakeController, FakeMode))
-    cfg = make_config()
-    cfg.perception.provider = "mock"
-    cfg.vla.backend = "none"
-    app = HarnessApp(cfg)
-    app.start()
-    app._rs_module = make_fake_rs()
-    FakeController.instances.clear()
-    for arm, port in (("left", "can0"), ("right", "can1")):
-        app.calibrations.store.save(RobotSlotConfig(arm_id=arm, port=port), "zero_pose")
-    QApplication.instance().setStyleSheet(STYLESHEET)
-    win = MainWindow(app, start_in_setup=True)
-    win.show()
-    try:
-        assert win.shell.currentWidget() is win.workspace and win.setup_panel.isVisible()
-        win.setup_view.choice_usb.click()
-        win.setup_view.set_robot_count(2)
-        robots = win.setup_view.robot_rows()
-        assert [r["arm_id"] for r in robots] == ["left", "right"]
-        assert [r["port"] for r in robots] == ["can0", "can1"]
-        # Edit robot IDs/ports and per-robot camera names/IDs.
-        win.setup_view.robot_table.item(0, 0).setText("left")
-        win.setup_view.robot_table.item(0, 2).setText("can0")
-        win.setup_view.robot_table.item(1, 0).setText("right")
-        win.setup_view.robot_table.item(1, 2).setText("can1")
-        # Default camera rows exist for both robots; update first camera of each.
-        cam_rows = win.setup_view.camera_rows()
-        by_arm = {r["arm_id"] for r in cam_rows}
-        assert by_arm == {"left", "right"}
-        win.setup_view.camera_table.item(0, 0).setText("left overhead")
-        win.setup_view.camera_table.item(0, 1).setText("cam_left_overhead")
-        # Save Setup persists 2 robots + per-robot cameras; workspace stays visible.
-        win.setup_view.save_btn.click()
-        qtbot.waitUntil(
-            lambda: not win.setup_view._busy and "Setup saved" in win.statusBar().currentMessage(), timeout=12000
-        )
-        saved = load_config(Path(app.data_dir) / "config.yaml")
-        assert win.shell.currentWidget() is win.workspace
-        assert [s.arm_id for s in saved.hardware.usb_robots] == ["left", "right"]
-        assert [s.port for s in saved.hardware.usb_robots] == ["can0", "can1"]
-        assert len(saved.hardware.usb_robots[0].camera_ids) >= 1
-        assert len(saved.hardware.usb_robots[1].camera_ids) >= 1
-        assert saved.source_setup.source == "usb"
-        assert saved.source_setup.usb_cameras[0].name == "left overhead"
-        assert "2 robots" in win.connection_pill.text() or "2 robots" in win.connection_pill.toolTip()
-        # Environment normal UI exposes both arms and per-robot cameras.
-        win.select_page("Environment")
-        qtbot.waitUntil(lambda: win.environment_view.arm_combo.count() == 2, timeout=4000)
-        assert win.environment_view.arm_combo.isVisible()
-        assert not win.environment_view.arm_combo_label.isHidden()
-        ev = win.environment_view
-        ev.arm_combo.setCurrentIndex(ev.arm_combo.findData("right"))
-        qtbot.waitUntil(lambda: "right" in ev.robot_title.text() or "right" in ev.robot_status.text(), timeout=3000)
-        cam_labels = [ev.camera_combo.itemText(i) for i in range(ev.camera_combo.count())]
-        assert any("left" in t.lower() for t in cam_labels) and any("right" in t.lower() for t in cam_labels)
-        # Without a simulation the main screen shows a camera of the robots in the middle.
-        win.select_page("Operate")
-        view = win.operate_view
-        qtbot.waitUntil(lambda: len(view.wall.tiles) >= 2 and view.shown[0] == "camera", timeout=4000)
-        assert view.wall.arm_filter.count() == 3  # all robots, left, right
-        assert not view.agent.may_move.isChecked()
-    finally:
-        win.close()

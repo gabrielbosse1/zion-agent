@@ -15,7 +15,6 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -23,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..config import AppConfig, save_config, setting_level
+from ..config import AppConfig, setting_level
 from . import theme
 from .widgets import TaskRunner, muted, section_title
 
@@ -155,9 +154,7 @@ class ConfigView(QWidget):
         self.b_reload.clicked.connect(self.load_from_config)
         top.addWidget(self.b_reload)
         outer.addLayout(top)
-        self.save_label = muted(
-            "Changes apply to new requests. Robot/simulation selection and camera provisioning live in Source setup."
-        )
+        self.save_label = muted("Changes apply to new requests. Robots, cameras and policies have their own screens.")
         outer.addWidget(self.save_label)
 
         scroll = QScrollArea()
@@ -278,110 +275,31 @@ class ConfigView(QWidget):
         f.addRow("Status", self.perception_status)
         lay.addWidget(box)
 
-        # --- SmolVLA ------------------------------------------------------ #
+        # --- Learned policies ---------------------------------------------- #
         box = QGroupBox("Learned policies")
         f = QFormLayout(box)
-        self._row(
-            f,
-            "Backend",
-            self._combo("vla.backend", ["none", "lerobot", "remote", "demonstration"]),
-            "none: off. lerobot: a learned policy on this computer. remote: a learned policy on another computer, "
-            "served by scripts/vla_server.py. demonstration: a scripted pick and place, not a learned policy.",
-        )
-        f.addRow(
-            "",
-            muted(
-                "Policies are listed under vla.policies in the configuration file. A policy that finished has not "
-                "necessarily done the task: the scene has to be checked."
-            ),
-        )
-        self._row(f, "Remote URL", self._line("vla.remote_url", "http://127.0.0.1:8766"))
-        self._row(f, "Selected policy", self._line("vla.policy", "name of a configured policy"))
+        f.addRow("", muted("The policies themselves are on the Policies screen. These limits hold for all of them."))
         self._row(f, "Max duration (s)", self._float("vla.max_duration_s", 1.0, 1800.0, 10.0, 0))
         self._row(f, "Max steps", self._int("vla.max_steps", 1, 10000, 5))
-        self._row(f, "Control FPS", self._float("vla.control_fps", 0.0, 60.0, 1.0, 1))
+        self._row(f, "Control FPS", self._float("vla.control_fps", 0.0, 60.0, 1.0, 1), "0 uses each policy's own rate.")
         self._row(f, "Required free RAM (MiB)", self._int("vla.required_free_ram_mb", 500, 64000, 250))
         self._row(f, "Allow low-memory load", self._bool("vla.allow_low_memory"))
-        row = QHBoxLayout()
-        for text, slot in (
-            ("Refresh status", self.refresh_status),
-            ("Load model", self.load_vla),
-            ("Unload model", self.unload_vla),
-        ):
-            b = QPushButton(text)
-            b.clicked.connect(slot)
-            row.addWidget(b)
-        row.addStretch(1)
-        f.addRow("", self._wrap(row))
-        self.wam_status = muted("")
-        f.addRow("Status", self.wam_status)
         lay.addWidget(box)
 
         # --- Cameras ------------------------------------------------------ #
         box = QGroupBox("Cameras")
-        cl = QVBoxLayout(box)
-        cl.addWidget(
-            muted(
-                "Simulation cameras are attached automatically for the selected scene. Use 'Discover RealSense' to scan for Intel RealSense devices "
-                "(USB 2.0 devices only advertise reduced depth/colour modes; prefer USB 3.0). Rename cameras and associate them with a robot here."
-            )
-        )
-        f = QFormLayout()
+        f = QFormLayout(box)
+        f.addRow("", muted("Each camera is set up on the Cameras screen."))
         self._row(f, "RealSense support", self._bool("cameras.realsense_enabled"))
-        cl.addLayout(f)
-        body = QHBoxLayout()
-        self.camera_list = QListWidget()
-        self.camera_list.setMaximumHeight(110)
-        self.camera_list.currentRowChanged.connect(self._on_camera_selected)
-        body.addWidget(self.camera_list, 1)
-        cform = QFormLayout()
-        self.cam_alias = QLineEdit()
-        self.cam_robot = QComboBox()
-        self.cam_enabled = QCheckBox()
-        self.cam_depth = QCheckBox()
-        self.cam_width = QSpinBox()
-        self.cam_width.setRange(0, 4096)
-        self.cam_width.setSpecialValueText("mode preset")
-        self.cam_height = QSpinBox()
-        self.cam_height.setRange(0, 4096)
-        self.cam_height.setSpecialValueText("mode preset")
-        self.cam_fps = QDoubleSpinBox()
-        self.cam_fps.setRange(0.0, 120.0)
-        self.cam_fps.setSpecialValueText("mode preset")
-        cform.addRow("Name / alias", self.cam_alias)
-        cform.addRow("Associated robot", self.cam_robot)
-        cform.addRow("Enabled", self.cam_enabled)
-        cform.addRow("Depth", self.cam_depth)
-        cform.addRow("Width (px)", self.cam_width)
-        cform.addRow("Height (px)", self.cam_height)
-        cform.addRow("FPS", self.cam_fps)
-        body.addLayout(cform, 1)
-        cl.addLayout(body)
-        row = QHBoxLayout()
-        for text, slot in (
-            ("Apply camera settings", self.apply_camera),
-            ("Refresh list", self.refresh_cameras_form),
-            ("Discover RealSense", self.discover_realsense),
-        ):
-            b = QPushButton(text)
-            b.clicked.connect(slot)
-            row.addWidget(b)
-        row.addStretch(1)
-        cl.addLayout(row)
-        self.camera_msg = muted("")
-        cl.addWidget(self.camera_msg)
         lay.addWidget(box)
 
         # --- Hardware ----------------------------------------------------- #
-        box = QGroupBox("ReBot Arm B601-RS hardware adapter (SocketCAN)")
+        box = QGroupBox("ReBot Arm B601-RS")
         f = QFormLayout(box)
         f.addRow(
             "",
-            muted(
-                "Physical arm: RobStride RS06 ×3 + RS00 ×4 on CAN 1 Mbps, MIT mode via motorbridge. Select 'ReBot Arm B601-RS — Physical (CAN)' in the top selector. Changing the port takes effect the next time the robot is selected."
-            ),
+            muted("Limits for every ReBot arm. The arms, their ports and their calibration are on the Robots screen."),
         )
-        self._row(f, "CAN interface", self._line("hardware.rebot_port", "can0"))
         self._row(f, "Command rate (Hz)", self._float("hardware.rebot_command_rate_hz", 10.0, 500.0, 10.0, 0))
         self._row(f, "Max joint velocity (deg/s)", self._float("hardware.rebot_max_velocity_deg_s", 1.0, 360.0, 5.0, 0))
         self._row(
@@ -517,11 +435,8 @@ class ConfigView(QWidget):
                     widget.setCurrentIndex(idx)
             elif kind == "list":
                 widget.setText(", ".join(str(v) for v in value))
-        self.refresh_cameras_form()
         self.refresh_status()
-        self.save_label.setText(
-            "Loaded current configuration. Changes apply to new requests; robot/simulation selection and camera provisioning live in Source setup."
-        )
+        self.save_label.setText("Loaded current configuration. Changes apply to new requests.")
 
     def build_config(self) -> Any:
         """Return a copy of the current config with all form values applied."""
@@ -565,7 +480,6 @@ class ConfigView(QWidget):
             else:
                 self.save_label.setText(f"Applied with problems: {result.get('errors')}")
             self.refresh_status()
-            self.refresh_cameras_form()
 
         def failed(msg: str) -> None:
             self.b_save.setEnabled(True)
@@ -590,17 +504,6 @@ class ConfigView(QWidget):
             )
         except Exception as exc:  # pragma: no cover
             self.perception_status.setText(f"status error: {exc}")
-        try:
-            vst = app.vla.status()
-            self.wam_status.setText(
-                f"{'AVAILABLE' if vst.get('available') else 'UNAVAILABLE'} · loaded: {vst.get('loaded')} · backend: {vst.get('backend')} · "
-                f"{'SmolVLA' if vst.get('is_smolvla') else 'NOT SmolVLA'} · {str(vst.get('reason', ''))[:400]}"
-            )
-            self.wam_status.setStyleSheet(
-                f"color: {theme.OK if vst.get('available') and vst.get('is_smolvla') else theme.WARN if vst.get('available') else theme.DANGER};"
-            )
-        except Exception as exc:  # pragma: no cover
-            self.wam_status.setText(f"status error: {exc}")
         try:
             vc = app.voice.status()
             self.voice_status.setText(
@@ -640,98 +543,4 @@ class ConfigView(QWidget):
     def unload_perception(self) -> None:
         self._run_model_action(
             "Unloading perception model", lambda: self.app.perception.unload(), self.perception_status
-        )
-
-    def load_vla(self) -> None:
-        self._run_model_action("Loading VLA model", lambda: self.app.vla.load(), self.wam_status)
-
-    def unload_vla(self) -> None:
-        self._run_model_action("Unloading VLA model", lambda: self.app.vla.unload(), self.wam_status)
-
-    # ------------------------------------------------------------------ #
-    # Cameras
-    # ------------------------------------------------------------------ #
-
-    def refresh_cameras_form(self) -> None:
-        cams = self.app.cameras.list_cameras()
-        self._cameras = cams
-        self.camera_list.blockSignals(True)
-        self.camera_list.clear()
-        for c in cams:
-            self.camera_list.addItem(
-                f"{c['camera_id']}  ({c.get('kind')}, {'connected' if c.get('connected') else 'not connected'})"
-            )
-        self.camera_list.blockSignals(False)
-        self._camera_ids = [c["camera_id"] for c in cams]
-        if cams:
-            self.camera_list.setCurrentRow(0)
-            self._on_camera_selected(0)
-        self.cam_robot.clear()
-        self.cam_robot.addItem("(not associated)", "")
-        seen_robot_ids: set[str] = set()
-        for a in self.app.list_arms() if hasattr(self.app, "list_arms") else []:
-            rid = str(a.get("robot_id") or "")
-            if not rid or rid in seen_robot_ids:
-                continue
-            seen_robot_ids.add(rid)
-            self.cam_robot.addItem(f"arm {a.get('arm_id', 'main')} · {rid}", rid)
-        for r in self.app.list_robots():
-            if r["robot_id"] in seen_robot_ids:
-                continue
-            self.cam_robot.addItem(r["label"], r["robot_id"])
-            seen_robot_ids.add(r["robot_id"])
-
-    def _on_camera_selected(self, row: int) -> None:
-        if row < 0 or row >= len(self._cameras):
-            return
-        c = self._cameras[row]
-        conf = c.get("configured", {})
-        self.cam_alias.setText(str(c.get("alias", "")))
-        idx = self.cam_robot.findData(str(c.get("robot_id", "")))
-        self.cam_robot.setCurrentIndex(idx if idx >= 0 else 0)
-        self.cam_enabled.setChecked(bool(conf.get("enabled", True)))
-        self.cam_depth.setChecked(bool(conf.get("depth", True)))
-        self.cam_width.setValue(int(conf.get("width", 0)))
-        self.cam_height.setValue(int(conf.get("height", 0)))
-        self.cam_fps.setValue(float(conf.get("fps", 0.0)))
-
-    def apply_camera(self) -> None:
-        row = self.camera_list.currentRow()
-        if row < 0 or row >= len(self._camera_ids):
-            self.camera_msg.setText("Select a camera first.")
-            return
-        cid = self._camera_ids[row]
-        fields = {
-            "alias": self.cam_alias.text().strip(),
-            "robot_id": self.cam_robot.currentData() or "",
-            "enabled": self.cam_enabled.isChecked(),
-            "depth": self.cam_depth.isChecked(),
-            "width": int(self.cam_width.value()),
-            "height": int(self.cam_height.value()),
-            "fps": float(self.cam_fps.value()),
-        }
-        try:
-            self.app.cameras.set_override(cid, **fields)
-            path = save_config(self.app.config)
-            self.camera_msg.setText(f"Saved camera {cid}: {fields} (config written to {path}).")
-            self.refresh_cameras_form()
-        except Exception as exc:
-            self.camera_msg.setText(f"Could not update camera: {exc}")
-
-    def discover_realsense(self) -> None:
-        self.camera_msg.setText("Scanning for Intel RealSense devices …")
-
-        def done(res: dict[str, Any]) -> None:
-            devs = res.get("devices", [])
-            if res.get("error"):
-                self.camera_msg.setText(f"RealSense: {res['error']} (added: {res.get('added')})")
-            else:
-                desc = "; ".join(f"{d.get('name')} sn {d.get('serial')} USB {d.get('usb_type')}" for d in devs)
-                self.camera_msg.setText(f"Found {len(devs)} RealSense device(s): {desc} · added: {res.get('added')}")
-            self.refresh_cameras_form()
-
-        self.runner.submit(
-            lambda: self.app.cameras.discover_realsense(add=True),
-            done,
-            lambda msg: self.camera_msg.setText(f"Discovery failed: {msg}"),
         )

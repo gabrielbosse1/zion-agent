@@ -1,7 +1,6 @@
 """Main window: the state of the robots and the emergency stop on top, one screen below.
 
-Every screen works on the same :class:`~zion_agent.app.HarnessApp`. Source setup opens beside the
-screen, so the robot stays in view while it is set up.
+Every screen works on the same :class:`~zion_agent.app.HarnessApp`.
 """
 
 from __future__ import annotations
@@ -18,9 +17,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QListWidget,
     QMainWindow,
-    QMessageBox,
     QPushButton,
-    QSplitter,
     QStackedWidget,
     QStatusBar,
     QVBoxLayout,
@@ -30,18 +27,19 @@ from PyQt6.QtWidgets import (
 from ..version_info import VERSION
 from . import theme
 from .agent_view import AgentView
+from .cameras_view import CamerasView
 from .config_view import ConfigView
 from .data_view import DataView
-from .environment_view import EnvironmentView
 from .icons import icon
 from .operate_view import OperateView
-from .source_setup import SourceSetupView
+from .policies_view import PoliciesView
+from .robots_view import RobotsView
 from .testing_view import TestingView
 from .usage_view import UsageView
 from .widgets import TaskRunner, elide, muted, pill, set_pill
 
 NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
-_PAGES = ["Operate", "Agent", "Environment", "Data", "Testing", "Usage", "Configuration"]
+_PAGES = ["Operate", "Robots", "Cameras", "Policies", "Agent", "Data", "Testing", "Usage", "Configuration"]
 
 
 class _EventBridge(QObject):
@@ -60,21 +58,11 @@ class MainWindow(QMainWindow):
         self._bridge = _EventBridge(self)
         self._bridge.event.connect(self._on_event, Qt.ConnectionType.QueuedConnection)
         self._unsub = app.events.subscribe(lambda ev: self._bridge.event.emit(ev))
-        self._robot_switch_in_progress = False
-        self._setting_robot_combo = False
         self._pending_events = 0
         self._notice_until = 0.0
         self.setWindowTitle("Zion Agent")
         self.resize(int(app.config.ui.window_width), int(app.config.ui.window_height))
         self.setMinimumSize(1180, 760)
-
-        self.root_splitter = QSplitter(Qt.Orientation.Horizontal)
-        self.root_splitter.setObjectName("mainSplitter")
-        self.root_splitter.setChildrenCollapsible(False)
-        self.setCentralWidget(self.root_splitter)
-
-        self.shell = QStackedWidget()
-        self.shell.setObjectName("root")
 
         self.workspace = QWidget()
         self.workspace.setObjectName("root")
@@ -97,36 +85,18 @@ class MainWindow(QMainWindow):
         body.addWidget(self.sidebar)
         self.stack = QStackedWidget()
         body.addWidget(self.stack, 1)
-        self.shell.addWidget(self.workspace)
-        self.root_splitter.addWidget(self.shell)
-
-        self.setup_panel = QFrame()
-        self.setup_panel.setObjectName("setupPanel")
-        spl = QVBoxLayout(self.setup_panel)
-        spl.setContentsMargins(0, 0, 0, 0)
-        spl.setSpacing(0)
-        self.setup_view = SourceSetupView(app, self.runner, self.setup_panel)
-        self.setup_view.setupApplied.connect(self._on_setup_applied)
-        self.setup_view.backRequested.connect(self.collapse_setup)
-        spl.addWidget(self.setup_view)
-        self.root_splitter.addWidget(self.setup_panel)
-        self.root_splitter.setStretchFactor(0, 1)
-        self.root_splitter.setStretchFactor(1, 0)
-        self.root_splitter.setSizes([900, 580])
-        self._setup_open = True
-
-        # Compatibility programmatic selector (not shown in the operating UI).
-        # The visible source choice lives exclusively in SourceSetupView; this
-        # object preserves the unified registry list for API/legacy callers.
-        self.robot_combo = QComboBox(self)
-        self.robot_combo.setVisible(False)
-        self.robot_combo.activated.connect(self._on_robot_combo_activated)
+        self.setCentralWidget(self.workspace)
 
         self.operate_view = OperateView(app, self.runner)
         self.operate_view.notice.connect(self._show_notice)
         self.operate_view.settingsRequested.connect(lambda: self.select_page("Configuration"))
         self.agent_view = AgentView(app, self.runner)
-        self.environment_view = EnvironmentView(app, self.runner)
+        self.robots_view = RobotsView(app, self.runner)
+        self.robots_view.notice.connect(self._show_notice)
+        self.robots_view.setupApplied.connect(self._on_setup_applied)
+        self.cameras_view = CamerasView(app, self.runner)
+        self.cameras_view.notice.connect(self._show_notice)
+        self.policies_view = PoliciesView(app, self.runner)
         self.usage_view = UsageView(app)
         self.config_view = ConfigView(app, self.runner)
         self.data_view = DataView(app, self.runner)
@@ -134,7 +104,9 @@ class MainWindow(QMainWindow):
         self.views = {
             "Operate": self.operate_view,
             "Agent": self.agent_view,
-            "Environment": self.environment_view,
+            "Robots": self.robots_view,
+            "Cameras": self.cameras_view,
+            "Policies": self.policies_view,
             "Usage": self.usage_view,
             "Configuration": self.config_view,
             "Data": self.data_view,
@@ -147,11 +119,11 @@ class MainWindow(QMainWindow):
         self._build_statusbar()
         self.statusBar().showMessage(self._status_text())
 
-        self._populate_robots()
         self._sync_mode_combo()
         self._refresh_memory_label()
         self._refresh_connection_pill()
-        self.set_setup_panel_open(start_in_setup)
+        if start_in_setup:
+            self.select_page("Robots")
         self._refresh_safety()
 
         self._mem_timer = QTimer(self)
@@ -165,66 +137,18 @@ class MainWindow(QMainWindow):
         self._safety_timer.start(250)
         app.events.publish(app.make_event("ui.ready", {"version": VERSION}, "ui"))
 
-    # ------------------------------------------------------------------ #
-    # Source setup / workspace switching
-    # ------------------------------------------------------------------ #
-
-    def set_setup_panel_open(self, open_panel: bool) -> None:
-        """Show/hide the embedded Setup panel without hiding the workspace."""
-        open_panel = bool(open_panel)
-        self._setup_open = open_panel
-        self.setup_panel.setVisible(open_panel)
-        if open_panel:
-            self.root_splitter.setSizes([max(700, self.width() - 580), 580])
-        if hasattr(self, "setup_btn"):
-            self.setup_btn.blockSignals(True)
-            self.setup_btn.setChecked(open_panel)
-            self.setup_btn.blockSignals(False)
-
-    def toggle_setup_panel(self) -> None:
-        """Toggle the embedded Source Setup panel (never blocks the workspace)."""
-        if not self._setup_open:
-            self.show_setup(can_go_back=True)
-        else:
-            self.collapse_setup()
-
-    def collapse_setup(self) -> None:
-        """Collapse the setup panel; the workspace stays visible and active."""
-        self.set_setup_panel_open(False)
-        self._refresh_connection_pill()
-        try:
-            self.environment_view.refresh_cameras()
-            self.environment_view.refresh_robot()
-            self.config_view.refresh_cameras_form()
-            self.operate_view.refresh()
-        except Exception:  # pragma: no cover - UI refresh best effort
-            pass
-
-    def show_setup(self, *, can_go_back: bool | None = None) -> None:
-        """Open/expand the embedded Source Setup panel alongside the workspace."""
-        self.setup_view.load_from_config()
-        self.setup_view.set_can_go_back(True if can_go_back is None else bool(can_go_back))
-        self.set_setup_panel_open(True)
-
-    def show_workspace(self) -> None:
-        """Compatibility alias: ensure the workspace is active (collapse panel)."""
-        self.collapse_setup()
-
     def _on_setup_applied(self, result: dict[str, Any]) -> None:
-        self._populate_robots()
-        self._sync_mode_combo()
-        self.environment_view.refresh_all()
-        self.config_view.refresh_cameras_form()
-        self.config_view.refresh_status()
-        self.agent_view.refresh()
-        self.operate_view.refresh()
+        """A simulation started, or the robots were saved or connected."""
+        self._refresh_connection_pill()
+        self.refresh_views()
         warnings = result.get("warnings") or []
         if warnings:
-            self._show_notice("Setup saved. " + " ".join(str(w) for w in warnings))
-            self.statusBar().setToolTip("; ".join(str(w) for w in warnings))
-        else:
-            self.statusBar().setToolTip("")
-            self._show_notice("Setup saved")
+            self._show_notice(" ".join(str(w) for w in warnings))
+
+    def refresh_views(self) -> None:
+        """Show the robots, cameras and models in use now on every screen that lists them."""
+        for view in (self.operate_view, self.robots_view, self.cameras_view, self.policies_view, self.agent_view):
+            view.refresh()
 
     # ------------------------------------------------------------------ #
     # Top bar
@@ -240,11 +164,6 @@ class MainWindow(QMainWindow):
         lay.addWidget(self.connection_icon)
         self.connection_pill = pill("Starting")
         lay.addWidget(self.connection_pill)
-        self.setup_btn = QPushButton("Source setup")
-        self.setup_btn.setCheckable(True)
-        self.setup_btn.setToolTip("Choose a simulation, robots and cameras")
-        self.setup_btn.clicked.connect(self.toggle_setup_panel)
-        lay.addWidget(self.setup_btn)
         lay.addStretch(1)
         self.recording_pill = pill("")
         lay.addWidget(self.recording_pill)
@@ -303,24 +222,6 @@ class MainWindow(QMainWindow):
         if latched != getattr(self, "_shown_latched", None):
             self._shown_latched = latched
             self._refresh_connection_pill()
-
-    def _populate_robots(self) -> None:
-        self._setting_robot_combo = True
-        self.robot_combo.clear()
-        robots = self.app.list_robots()
-        current = getattr(self.app.robot, "robot_id", None) or self.app.config.robot
-        selected = 0
-        for i, r in enumerate(robots):
-            label = r["label"]
-            if not r["available"]:
-                label += "  (unavailable)"
-            self.robot_combo.addItem(label, r["robot_id"])
-            self.robot_combo.setItemData(i, r.get("reason") or r.get("description", ""), Qt.ItemDataRole.ToolTipRole)
-            if r["robot_id"] == current:
-                selected = i
-        if self.robot_combo.count():
-            self.robot_combo.setCurrentIndex(selected)
-        self._setting_robot_combo = False
 
     def _sync_mode_combo(self) -> None:
         self.mode_combo.blockSignals(True)
@@ -403,62 +304,14 @@ class MainWindow(QMainWindow):
         name = _PAGES[row]
         self.stack.setCurrentIndex(row)
         view = self.views[name]
-        if name in ("Operate", "Agent"):
-            view.refresh()
-        elif name == "Environment":
-            view.refresh_all()
-        elif name == "Configuration":
+        if name == "Configuration":
             view.load_from_config()
-        elif name == "Data":
-            view.refresh()
-        elif name == "Testing":
+        elif name != "Usage":
             view.refresh()
 
     def select_page(self, name: str) -> None:
         if name in _PAGES:
             self.sidebar.setCurrentRow(_PAGES.index(name))
-
-    def _on_robot_combo_activated(self, index: int) -> None:
-        if self._setting_robot_combo or self._robot_switch_in_progress:
-            return
-        robot_id = self.robot_combo.itemData(index)
-        if not robot_id:
-            return
-        self._robot_switch_in_progress = True
-        self.robot_combo.setEnabled(False)
-        self.statusBar().showMessage(f"Connecting {robot_id}")
-
-        def done(result: dict[str, Any]) -> None:
-            self._robot_switch_in_progress = False
-            self.robot_combo.setEnabled(True)
-            self._populate_robots()
-            self._sync_mode_combo()
-            self._refresh_connection_pill()
-            self.statusBar().showMessage(self._status_text())
-            self.environment_view.refresh_all()
-            self.config_view.refresh_cameras_form()
-            self.config_view.refresh_status()
-            self.agent_view.refresh()
-            self.operate_view.refresh()
-            if not result.get("ok"):
-                err = result.get("error") or "unknown error"
-                self._show_notice(f"Robot {robot_id} could not be connected: {err}")
-                QMessageBox.warning(
-                    self,
-                    "Robot selection",
-                    f"Could not connect to {robot_id}:\n\n{err}\n\nThe harness stays usable; other tools and views still work. "
-                    "See Source setup / Configuration for hardware/camera settings.",
-                )
-
-        self.runner.submit(
-            lambda: self.app.select_robot(robot_id),
-            done,
-            lambda msg: (
-                setattr(self, "_robot_switch_in_progress", False),
-                self.robot_combo.setEnabled(True),
-                self._show_notice(f"Robot switch error: {msg}"),
-            ),
-        )
 
     def _on_mode_selected(self, index: int) -> None:
         mode = self.mode_combo.itemText(index)
@@ -474,7 +327,7 @@ class MainWindow(QMainWindow):
             except Exception:  # pragma: no cover
                 pass
             self._sync_mode_combo()
-            self.environment_view.refresh_all()
+            self.refresh_views()
             self.config_view.load_from_config()
             self._show_notice(self.app.config.preset.description)
 
@@ -514,12 +367,7 @@ class MainWindow(QMainWindow):
             "vla.started",
         ):
             try:
-                self.environment_view.refresh_wam_status()
-            except Exception:  # pragma: no cover
-                pass
-        elif kind in ("perception.provider_changed", "perception.result", "perception.error"):
-            try:
-                self.environment_view.refresh_perception_status()
+                self.policies_view.refresh()
             except Exception:  # pragma: no cover
                 pass
         elif kind in (
@@ -531,12 +379,9 @@ class MainWindow(QMainWindow):
             "app.source_setup_saved",
         ):
             self._show_status()
-            self._populate_robots()
             self._refresh_connection_pill()
-            try:
-                self.environment_view.refresh_cameras()
-            except Exception:  # pragma: no cover
-                pass
+            self.robots_view.refresh()
+            self.cameras_view.refresh()
         elif kind in ("recording.started", "recording.stopped"):
             self._refresh_memory_label()
             try:
@@ -563,24 +408,20 @@ class MainWindow(QMainWindow):
     def _periodic_refresh(self) -> None:
         self._show_status()
         self._refresh_connection_pill()
-        if self.stack.currentIndex() == _PAGES.index("Data"):
-            pass  # the Data view is refreshed manually / on recording events to avoid resetting selections
-        # Keep the environment robot status in sync with connection changes.
-        if self.stack.currentIndex() == _PAGES.index("Environment"):
-            self.environment_view.refresh_perception_status()
-            self.environment_view.refresh_wam_status()
 
     # ------------------------------------------------------------------ #
     # Shutdown
     # ------------------------------------------------------------------ #
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.runner.forget()
         try:
             self._mem_timer.stop()
             self._usage_timer.stop()
-            self.environment_view._preview_timer.stop()
-            self.environment_view._state_timer.stop()
-            self.environment_view._vla_timer.stop()
+            self.policies_view.timer.stop()
+            self.cameras_view.timer.stop()
+            self.robots_view.control.timer.stop()
+            self.robots_view.calibration.timer.stop()
             self.operate_view.close_view()
             self._safety_timer.stop()
             self.usage_view._timer.stop()

@@ -175,7 +175,7 @@ def test_real_robots_show_a_camera_and_keep_moving_off_until_a_person_allows_it(
 
 def test_without_any_source_the_screen_says_what_to_do(screen):
     view = screen(App(cameras=0, engine=False))
-    assert "Source setup" in view.still.message
+    assert "on the Robots screen" in view.still.message
 
 
 def test_ask_and_stop(screen, qtbot):

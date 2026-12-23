@@ -153,7 +153,7 @@ class CameraWall(QWidget):
         self.arm_filter.currentIndexChanged.connect(lambda _: self._arrange())
         head.addWidget(self.arm_filter)
         box.addLayout(head)
-        self.empty = muted("No cameras are connected. Add one in Source setup.")
+        self.empty = muted("No cameras are connected. Add one on the Cameras screen.")
         box.addWidget(self.empty)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
