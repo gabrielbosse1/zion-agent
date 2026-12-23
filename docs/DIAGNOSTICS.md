@@ -47,7 +47,7 @@ and the fastest checks to identify the cause. For normal usage see
 | Grasp closes with no force / drops object | `grasp_object` state/force/opening + `verify_grasp` + effort/contact telemetry | Object not between fingers, grasp point/offset wrong, too-slippery surface or torque from off-centre grasp, or force target below needed grip. Re-localize, use a correct height/axis, bounded adaptive force (`assess_grip_stability`), and confirm with `verify_grasp`. |
 | Force `damage`/`overload` flags, unexpected stop | `get_force_telemetry`/`get_effort`, peak force, per-body limits | Contact force exceeded object limit/spike; back off, re-observe, lower force target/step size, avoid pressing through rigid geometry. Hardware: press **Release E-stop** then re-check pose; check CAN/power/driver. |
 | Emergency stop state | Top bar/status, `get_robot_capabilities`/state, error code `estop_latched` | Release intentionally from UI after clearing workspace; on hardware the arm may fall when torque is disabled. |
-| Physical robot missing/not connected | Robot status in **Environment**/**Live Sim**, `docs/hardware_rebot_b601.md` | Check `motorbridge` in `.venv`, CAN interface/port in config, driver open, power; missing hardware is reported as warning/unavailable, never faked. |
+| Physical robot missing/not connected | Robot status in **Environment**/**Operate**, `docs/hardware_rebot_b601.md` | Check `motorbridge` in `.venv`, CAN interface/port in config, driver open, power; missing hardware is reported as warning/unavailable, never faked. |
 
 ## 4. Perception, VLA, LLM, voice issues
 
@@ -83,7 +83,7 @@ and the fastest checks to identify the cause. For normal usage see
   Testing → **LLM POV** to compare system prompt/messages/tools with what the model
   receives; **Observations / Multimodal** shows actual recorded assets/depth/overlay
   previews (missing data is reported, never fabricated).
-- **Per-attempt HUD bundle**: Live Sim/Testing **Record attempt** writes
+- **Per-attempt HUD bundle**: **Record video** (Operate) or Testing **Record attempt** writes
   `data/testing/attempts/<task_id>/attempt_NN/` containing metadata, trace/context,
   decoded observation assets, scripts/logs and post-attempt independent verification
   under `privileged/` or bundle JSON. Check the HUD MP4 + `verification`/`diagnosis`

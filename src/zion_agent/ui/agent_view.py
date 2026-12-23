@@ -35,15 +35,13 @@ from .widgets import (
     format_event_line,
     json_pretty,
     muted,
-    pill,
     section_title,
-    set_pill,
 )
 
 _STATUS_MARK = {"pending": "○", "in_progress": "◐", "completed": "●", "failed": "✕", "blocked": "⊘", "cancelled": "–"}
 _STATUS_COLOR = {
     "pending": theme.MUTED,
-    "in_progress": theme.ACCENT,
+    "in_progress": theme.TEXT,
     "completed": theme.OK,
     "failed": theme.DANGER,
     "blocked": theme.WARN,
@@ -154,36 +152,6 @@ class AgentView(QWidget):
         self.objective_label = muted("Current objective: (none set)")
         obj_lay.addWidget(self.objective_label)
         root.addWidget(obj_card)
-
-        # Optional reasoning-LLM loop (Stage 2 preview): enabled only when a provider is configured.
-        agent_card, al = card()
-        arow = QHBoxLayout()
-        self.llm_pill = pill("LLM: not configured — Stage 1 requires no LLM")
-        arow.addWidget(self.llm_pill)
-        arow.addStretch(1)
-        arow.addWidget(QLabel("Max iterations"))
-        self.agent_iterations = QDoubleSpinBox()
-        self.agent_iterations.setDecimals(0)
-        self.agent_iterations.setRange(1, 60)
-        self.agent_iterations.setValue(float(self.app.config.llm.max_agent_iterations))
-        arow.addWidget(self.agent_iterations)
-        self.agent_run_btn = QPushButton("Run agent loop on objective")
-        self.agent_run_btn.setObjectName("primary")
-        self.agent_run_btn.setEnabled(False)
-        self.agent_run_btn.setToolTip(
-            "Optional: configure a reasoning LLM provider in Configuration first. The agent loop then receives the same "
-            "tools as this UI (including solve_ik / move_to_pose / move_linear), updates this TODO list and must verify its own results."
-        )
-        self.agent_run_btn.clicked.connect(self.run_agent_loop)
-        arow.addWidget(self.agent_run_btn)
-        self.agent_status = muted("No LLM provider configured. The harness is fully usable without one.", wrap=True)
-        al.addLayout(arow)
-        al.addWidget(self.agent_status)
-        self.agent_output = code_view(min_height=70)
-        self.agent_output.setMaximumHeight(120)
-        self.agent_output.setVisible(False)
-        al.addWidget(self.agent_output)
-        root.addWidget(agent_card)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
         root.addWidget(splitter, 1)
@@ -364,73 +332,6 @@ class AgentView(QWidget):
         self.refresh_objective()
         self.refresh_todos()
         self.refresh_context()
-        self.refresh_llm_status()
-
-    def refresh_llm_status(self) -> None:
-        """Enable the optional 'Run agent loop' control only when an LLM provider is configured."""
-        try:
-            st = self.app.llm.status()
-            prov = st.get("provider", {})
-            if st.get("connected"):
-                set_pill(self.llm_pill, f"LLM connected: {prov.get('name')} · {prov.get('model')}", "okPill")
-                self.agent_run_btn.setEnabled(True)
-                self.agent_status.setText(
-                    "The agent loop calls the same tools as this UI (observation, solve_ik/move_to_pose/move_linear, VLA, TODO) "
-                    "and must verify outcomes itself. Reasoning text is shown only if the provider returns it."
-                )
-            else:
-                set_pill(self.llm_pill, "LLM: not configured — Stage 1 requires no LLM", "pill")
-                self.agent_run_btn.setEnabled(False)
-                self.agent_status.setText(
-                    f"{prov.get('reason', 'No LLM provider configured')} Configure one in Configuration → Reasoning LLM to enable the agent loop."
-                )
-        except Exception as exc:  # pragma: no cover
-            self.agent_status.setText(f"LLM status unavailable: {exc}")
-
-    def run_agent_loop(self) -> None:
-        objective = self.objective_edit.text().strip() or self.app.todo_manager.get_objective()
-        if not objective:
-            self.agent_status.setText("Enter an objective first.")
-            return
-        self.agent_run_btn.setEnabled(False)
-        self.agent_output.setVisible(True)
-        self.agent_output.setPlainText(
-            f"Running agent loop on: {objective}\n(provider: {self.app.config.llm.provider} / {self.app.config.llm.model}) …"
-        )
-        self.agent_status.setText("Agent loop running — watch the execution trace and TODO plan update live.")
-        iterations = int(self.agent_iterations.value())
-
-        def done(result: Any) -> None:
-            # Refresh panels first; the result status is written last so refresh_llm_status() cannot overwrite it.
-            self.refresh_objective()
-            self.refresh_todos()
-            self.refresh_context()
-            self.refresh_llm_status()
-            if self.app.llm.provider is not None:
-                self.agent_run_btn.setEnabled(True)
-            lines = []
-            if result.final_text:
-                lines.append("Final answer:\n" + result.final_text)
-            if result.tool_calls:
-                lines.append(
-                    "Tool calls:\n"
-                    + "\n".join(
-                        f"  [{i + 1}] iter {tc.get('iteration')} {tc.get('tool')}({json_pretty(tc.get('arguments', {}))[:160]}) -> {'ok' if tc.get('ok') else 'FAILED'}"
-                        for i, tc in enumerate(result.tool_calls[:30])
-                    )
-                )
-            self.agent_output.setPlainText("\n\n".join(lines) or "(no output)")
-            self.agent_status.setText(
-                f"Agent loop finished: ok={result.ok} · stop_reason={result.stop_reason} · iterations={result.iterations} · "
-                f"tool calls={len(result.tool_calls)} · {result.duration_s:.1f} s"
-                + (f" · error={result.error.get('message')}" if result.error else "")
-            )
-
-        def fail(msg: str) -> None:
-            self.agent_run_btn.setEnabled(self.app.llm.provider is not None)
-            self.agent_status.setText(f"Agent loop error: {msg}")
-
-        self.runner.submit(lambda: self.app.run_agent(objective, max_iterations=iterations), done, fail)
 
     def refresh_objective(self) -> None:
         obj = self.app.todo_manager.get_objective()

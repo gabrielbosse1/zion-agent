@@ -63,9 +63,18 @@ jobs:
           SHARD: ${{ matrix.shard }}
           GITHUB_TOKEN: ${{ github.token }}  # read-only; anonymous downloads of robot models are rate limited
           ZION_TEST_DOWNLOADS: "1"  # solve IK on the published URDF of every supported arm
+          ZION_SCREENSHOTS: ${{ runner.temp }}/screenshots
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_(training_stages|rl_environments)" | awk -v s="$SHARD" 'NR % 8 == s % 8')
           python -m pytest -q -rs --timeout 600 --durations 5 $files
+      - name: Keep the screenshots of the interface
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots-${{ matrix.shard }}
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+          retention-days: 14
 
   lerobot:
     name: LeRobot bridge

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -42,45 +45,40 @@ def test_robot_capabilities_notes_are_not_split_into_characters():
         assert not any(len(n) <= 2 for n in model.notes)
 
 
-def test_live_sim_view_shows_observer_robot_pov_and_interaction(make_config, qtbot):
+def test_main_screen_shows_the_simulation_cameras_and_recording(make_config, qtbot):
     from PyQt6.QtWidgets import QApplication
 
     from zion_agent.app import HarnessApp
+    from zion_agent.ui import theme
     from zion_agent.ui.main_window import MainWindow
-    from zion_agent.ui.theme import STYLESHEET
 
-    cfg = make_config(robot="sim://rebot_b601_rs/connector")
-    cfg.perception.provider = "mock"
-    app = HarnessApp(cfg)
+    app = HarnessApp(make_config(robot="sim://rebot_b601_rs/connector", **{"perception.provider": "mock"}))
     app.start()
-    QApplication.instance().setStyleSheet(STYLESHEET)
+    theme.apply(QApplication.instance(), "light")
     win = MainWindow(app)
     win.show()
     try:
-        win.select_page("Live Sim")
-        lv = win.live_view
-        assert win.stack.currentWidget() is lv
-        # External observer renders a live frame and updates with camera controls.
-        qtbot.waitUntil(lambda: lv.observer._image is not None, timeout=10000)
-        before = lv.observer._image.copy()
-        lv._cam_spins["azimuth"].setValue(float(lv._cam_spins["azimuth"].value()) + 60.0)
-        qtbot.waitUntil(lambda: lv.observer._image != before, timeout=10000)
-        # Robot POV (actual camera feed) is shown separately and labelled.
-        qtbot.waitUntil(lambda: lv.pov_label.pixmap() is not None and not lv.pov_label.pixmap().isNull(), timeout=10000)
-        # Start a POV session and issue a tool call; the live interaction panel shows it.
-        session = app.testing.create_session("Inspect the connector scene from the robot POV")
-        sid = session.session_id
-        app.testing.execute_tool(sid, "get_robot_state", {})
-        qtbot.waitUntil(lambda: sid in lv.interaction_pill.text(), timeout=6000)
-        qtbot.waitUntil(lambda: "TOOL CALLS & RESPONSES" in lv.interaction_view.toPlainText(), timeout=6000)
-        text = lv.interaction_view.toPlainText()
-        assert "get_robot_state" in text and "CURRENT OBJECTIVE" in text
-        # Pausing the visualizer is explicit and simulation state is unaffected.
-        lv.live_check.setChecked(False)
-        assert "PAUSED" in lv.state_pill.text()
-        # Reset via production tool works and updates state.
-        lv.reset_simulation()
-        qtbot.waitUntil(lambda: "RESET" in lv.state_pill.text(), timeout=6000)
+        view = win.operate_view
+        qtbot.waitUntil(lambda: view.scene.image is not None, timeout=10000)
+        assert view.scene.image.width() == app.config.ui.viewer_width  # larger than the cameras may be
+        before = view.scene.image.copy()
+        view.scene.turn(60, 0)
+        qtbot.waitUntil(lambda: view.scene.image != before, timeout=10000)
+        qtbot.waitUntil(lambda: all(t.picture.image is not None for t in view.wall.tiles.values()), timeout=10000)
+        assert len(view.wall.tiles) == 2
+        # A picture the agent takes appears below, and a reset removes it.
+        app.call_tool("get_image", {"camera": "overhead"}, origin="llm")
+        qtbot.waitUntil(lambda: view.agent.pictures.count() == 1, timeout=6000)
+        folder = os.environ.get("ZION_SCREENSHOTS")
+        if folder:
+            Path(folder).mkdir(parents=True, exist_ok=True)
+            win.grab().save(str(Path(folder) / "operate.png"))
+        view.reset()
+        qtbot.waitUntil(lambda: view.agent.pictures.count() == 0 and view.reset_button.isEnabled(), timeout=10000)
+        # Changing the scene shows the new one.
+        assert app.select_robot("sim://rebot_b601_rs/sorting")["ok"]
+        qtbot.waitUntil(lambda: "Sorting" in view.title.text(), timeout=6000)
+        qtbot.waitUntil(lambda: all(c.startswith("sim:sorting") for c in view.wall.tiles), timeout=6000)
     finally:
         win.close()
         app.shutdown()

@@ -5,11 +5,45 @@ Launch with `scripts/start.sh` (Linux) / `scripts/start.bat` (Windows) or
 browser stack, no background services). It starts in ~2 s and stays usable with the
 simulation, cameras and fallback segmentation running (~1.2 GiB RSS measured).
 
-## Embedded Source Setup panel (non-blocking)
+## The window
+
+* **Top**: which simulation or how many robots are connected, **Source setup**, and
+  **Emergency stop**. The stop is on every screen and works with Ctrl+Shift+Space. It stops every robot,
+  its policy and the agent. A real arm can fall when it is pressed, because the motors lose power.
+  **Release emergency stop** is a separate button, so pressing the stop twice does not undo it.
+* **Left**: the screens.
+* **Bottom**: the result of the last action, the memory in use and the performance mode.
+
+The interface follows the light or dark theme of the computer. Set `ui.theme` to `light` or `dark` to
+choose one.
+
+## Operate
+
+The main screen.
+
+* **Middle**: the simulation. Drag to turn it, drag with Shift or the right button to move it, scroll to
+  zoom. With the keyboard: arrow keys, Shift and arrow keys, plus and minus. No model ever sees this
+  picture. With real robots the middle shows a camera.
+* **Right**: every connected camera. Select one to see it large, with its depth when it has any. With
+  several robots the list can show the cameras of one of them. Only cameras on the screen are read, a few
+  at a time, and one that fails is tried less often, so many cameras do not slow the computer down. An
+  old picture is shown with its age.
+* **Bottom left**: the pictures the agent looked at, with the objects SAM 3.1 found marked on them. A reset
+  or a new scene removes them.
+* **Bottom right**: each step of the agent and how it went. Select a step to see its picture.
+* **Ask box**: write a question or a task and press Enter. **Let the agent move the robot** decides what the
+  agent may do. Off, it only gets cameras, perception and robot state, and answers. On, it gets every tool.
+  It is on for a simulation and off for a real robot until a person switches it on. **Policy** chooses the
+  learned policy that the agent can hand a movement to. **Stop agent** also stops the motion.
+* **Record video** saves a video of the attempt with what the agent did.
+
+Rates and sizes of the pictures are in the `ui` part of the configuration.
+
+## Source setup
 
 The main workspace is **always visible** — there is no blocking/modal setup gate or full-page
 wizard. **Source Setup** is a collapsible panel docked on the right side of the main window
-alongside the live workspace, so the live viewport/observer/robot feeds remain visible while
+alongside the live workspace, so the simulation and cameras remain visible while
 configuring. It offers exactly two paths:
 
 * **Simulation** – no camera/arm setup; **Open simulation** keeps the single shared MuJoCo
@@ -29,29 +63,11 @@ configuring. It offers exactly two paths:
   robot kinds are rejected. This screen adds up to two ReBot arms; more robots and LeRobot arms are
   set in the configuration file.
 
-The panel header has a **Collapse setup** button and the top-bar **Source setup** toggle
-shows/hides it; the workspace stack stays active either way. The top bar also keeps the
-compact source status pill.
-
-## Top bar (workspace)
-
-* **Objective pill** – current persisted objective (set in the Agent view).
-* **Source status pill** – `Simulation · <scene>` or `Connected Robot (USB)` with connection
-  state; tooltip shows robot, scene, simulation generation and cameras.
-* **Source setup** – toggles the embedded non-blocking setup panel open/collapsed.
-* **Mode** – `lightweight` / `normal` / `remote`; applies presets and saves the config.
-* **Memory pill** – process RSS (full detail in the Usage view).
-* **Recording pill** – `● REC <episode id>` while an episode is recording.
+The panel opens by itself only when a real robot is configured and no source was set up yet.
 
 ## Agent view
 
 * Objective input + **Set objective** (persisted via the TODO manager).
-* **Optional agent loop bar** – LLM status pill ("LLM: not configured — Stage 1 requires no
-  LLM" or "LLM connected: provider · model"), max-iterations spin box, **Run agent loop on
-  objective** (enabled only when a provider reports available), live status line and the
-  final answer + tool-call summary. The loop runs on a worker thread; the objective, TODO
-  plan, execution trace and context panels update live through the normal events. Nothing is
-  fabricated when no provider is configured.
 * **TODO plan** – tree of persistent tasks (status, verification, id, failures) with buttons
   Add (optionally as subtask of the selection), Start, Complete (asks whether the outcome was
   *verified with fresh evidence*; otherwise completes as *unverified*), Fail, Reopen, Verify,
@@ -151,26 +167,21 @@ context compaction settings, simulation solver/gravity options. **Save & apply**
 * `TaskRunner` (ui/widgets.py) executes every potentially slow call on a daemon thread and
   delivers results to UI-thread callbacks through queued Qt signals; harness events are
   marshalled the same way (`_EventBridge`).
-* * Visual style: dark OpenCode-inspired palette defined in `ui/theme.py` (readable contrast,
-  consistent 4/6/8/10/12 spacing rhythm, dedicated caption bands in the Observer canvas so
-  text never overlays image pixels, scrollable long forms/tables).
+* Colours and sizes are in `ui/theme.py`. Surfaces are neutral, because a tinted frame changes how a
+  camera picture looks. Colour only carries meaning and never stands alone.
 * **Single simulation source of truth:** `HarnessApp.simulation_snapshot()` exposes the one
   active engine/robot/scene/generation plus the active 1–2 arm system (`arms`, `robot_count`,
-  `dual`, per-arm ports/cameras). Robot tools, the agent loop, Observer tab (free camera),
-  Robot POV feeds, Environment preview, Live Sim gallery and the OpenCode viewer API all read
+  `dual`, per-arm ports/cameras). Robot tools, the agent loop, the simulation view,
+  camera pictures, Environment preview and the OpenCode viewer API all read
   that same instance/system. Robot/scene switches and `reset_simulation` bump the generation
   and invalidate cached perception overlays/frames; UI workers discard results from an older
   generation. `select_robots` / `RobotSystem` / `get_robot(selector)` / tool `robot=` selector
   use the same names and `hardware.usb_robots` schema as the simulation-realism branch.
 * **SAM 3.1 images:** the annotated overlay is composited on the original image and remains
   the only segmentation image shown/attached to the model. Standalone black-and-white mask
-  PNGs are not written into attempt bundles, not shown in the Live Sim gallery and filtered
+  PNGs are not written into attempt bundles, not shown on the main screen and filtered
   from multimodal `llm_images` attachments. Individual mask metadata/RLE stays in JSON for
   inspection; the inspector's `asset/mask` endpoint returns a composited preview, not a B&W
-  mask. Live Sim's gallery tab is **Images & overlays** and shows only current-generation RGB
-  and composited overlays.
-* Live Sim works for 1–2 physical USB robots even without a MuJoCo observer: it shows a
-  clear "no simulation observer (physical robots)" placeholder, disables sim-only controls,
-  and keeps Robot POV camera feeds (with per-robot camera labels) live.
-* UI tests (`tests/test_ui.py`, `tests/test_live_view.py`,
+  mask.
+* UI tests (`tests/test_ui.py`, `tests/test_operate_view.py`, `tests/test_live_view.py`,
   `tests/test_source_setup_and_sam_cleanup.py`) drive the window on the offscreen platform.

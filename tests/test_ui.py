@@ -39,7 +39,9 @@ def ui(make_config, qtbot):
 
 def test_window_views_and_unified_robot_selector(ui, qtbot):
     app, win = ui
-    assert "Zion Agent" in win.windowTitle() and "Stage 1" in win.windowTitle()
+    assert win.windowTitle() == "Zion Agent"
+    assert win.stack.currentWidget() is win.operate_view and not win.setup_panel.isVisible()
+    assert win.connection_pill.text() == "Simulation: Pick & Place"
     labels = [win.robot_combo.itemText(i) for i in range(win.robot_combo.count())]
     assert any("Simulation: Pick & Place" in l for l in labels)
     assert any("Simulation: Object Sorting" in l for l in labels)
@@ -49,7 +51,7 @@ def test_window_views_and_unified_robot_selector(ui, qtbot):
     assert any("REMOVED" in l and "Mock" in l for l in labels)
     assert any("so101_approx" in l and "REMOVED" in l for l in labels)
     # Same unified combo lists simulation and hardware entries; tools exist and the same pages switch.
-    for page in ("Agent", "Environment", "Usage", "Configuration", "Data"):
+    for page in ("Operate", "Agent", "Environment", "Usage", "Configuration", "Data"):
         win.select_page(page)
         qtbot.wait(60)
         assert win.stack.currentWidget() is win.views[page]
@@ -97,8 +99,6 @@ def test_objective_todo_and_context_panel(ui, qtbot):
     av.compact_context()
     qtbot.waitUntil(lambda: "Execution History Digest" in av.context_view.toPlainText(), timeout=3000)
     assert "Put the red cube into the green bin" in av.context_view.toPlainText()
-    # objective shows up in the top bar after the periodic refresh
-    qtbot.waitUntil(lambda: "red cube" in win.objective_pill.text(), timeout=5000)
 
 
 def test_environment_camera_segmentation_and_robot_controls(ui, qtbot):
@@ -340,11 +340,10 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
     ev.ori_custom.setText("1, 2, 3")
     ev.move_tcp_btn.click()
     qtbot.waitUntil(lambda: "Invalid orientation input" in ev.motion_status.text(), timeout=3000)
-    # Agent loop control: disabled without an LLM provider, enabled once one is configured.
-    win.select_page("Agent")
-    av = win.agent_view
-    av.refresh_llm_status()
-    assert not av.agent_run_btn.isEnabled() and "not configured" in av.llm_pill.text()
+    # The agent: off without a language model, on once one is configured.
+    win.select_page("Operate")
+    panel = win.operate_view.agent
+    assert not panel.send_button.isEnabled() and "No language model" in panel.status.text()
     from zion_agent.llm.providers import MockLLMProvider
 
     app.llm.set_provider(
@@ -370,14 +369,15 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
             ]
         )
     )
-    av.refresh_llm_status()
-    assert av.agent_run_btn.isEnabled() and "LLM connected" in av.llm_pill.text()
-    av.objective_edit.setText("Move the gripper to a 40-degree tilted pose")
-    av.agent_iterations.setValue(4)
-    av.agent_run_btn.click()
-    qtbot.waitUntil(lambda: "Agent loop finished" in av.agent_status.text(), timeout=15000)
-    assert "ok=True" in av.agent_status.text() and "tool calls=1" in av.agent_status.text()
-    assert "Moved the TCP; please verify." in av.agent_output.toPlainText()
+    panel.refresh()
+    panel.ask.setPlainText("Move the gripper to a 40-degree tilted pose")
+    assert panel.may_move.isChecked() and panel.send_button.isEnabled()
+    panel.send_button.click()
+    assert panel.running
+    qtbot.waitUntil(lambda: not panel.running, timeout=15000)
+    steps = [panel.steps.item(i).text() for i in range(panel.steps.count())]
+    assert "Move the gripper to a 40-degree tilted pose" in steps and "Moved the TCP; please verify." in steps
+    assert any(s.startswith("Move to pose: x 0.31") for s in steps)
     tcp3 = app.robot.get_state().tcp_pose
     assert abs(tcp3.position[2] - 0.26) < 0.015 and abs(tcp3.position[0] - 0.31) < 0.015
     pitch3, _ = approach_angles_from_direction(quat_rotate(tcp3.quaternion, [1.0, 0.0, 0.0]))
@@ -401,12 +401,28 @@ def test_window_close_shuts_down_harness(make_config, qtbot):
 
 def test_routine_refresh_does_not_replace_a_result_message(ui, monkeypatch):
     _, win = ui
+    monkeypatch.setattr(win.app, "robot_error", "The cable is unplugged.")
     win._show_notice("Setup saved")
     win._periodic_refresh()
     assert win.statusBar().currentMessage() == "Setup saved"
     monkeypatch.setattr(win, "_notice_until", 0.0)
     win._periodic_refresh()
-    assert win.statusBar().currentMessage() == win._status_text()
+    assert win.statusBar().currentMessage() == "The cable is unplugged."
+
+
+def test_emergency_stop_is_one_press_on_every_screen_and_release_is_another(ui, qtbot):
+    app, win = ui
+    for page in ("Operate", "Configuration"):
+        win.select_page(page)
+        assert win.stop_button.isVisible() and win.stop_button.isEnabled()
+    win.stop_button.click()
+    win.stop_button.click()  # pressing twice in a hurry does not undo it
+    qtbot.waitUntil(lambda: app.estop_latched, timeout=5000)
+    qtbot.waitUntil(lambda: win.release_button.isVisible(), timeout=5000)
+    assert "Emergency stop is on" in win.connection_pill.text()
+    win.release_button.click()
+    qtbot.waitUntil(lambda: not app.estop_latched and not win.release_button.isVisible(), timeout=5000)
+    assert win.connection_pill.text() == "Simulation: Pick & Place"
 
 
 def test_many_quick_background_tasks_all_report_on_the_ui_thread(qtbot):

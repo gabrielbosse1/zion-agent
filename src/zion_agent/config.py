@@ -577,11 +577,37 @@ class ContextConfig:
 
 @dataclass
 class UIConfig:
-    """Desktop UI preferences."""
+    """Desktop interface preferences.
+
+    Attributes:
+        theme: ``system`` (follow the computer), ``light`` or ``dark``.
+        viewer_fps / viewer_width: Most pictures per second and width in pixels of the simulation view.
+            It draws less often by itself when the computer is slow.
+        camera_fps / camera_width: The same for each camera picture beside it.
+        camera_parallel: Cameras read at the same time. More uses more USB bandwidth and memory.
+        picture_history / step_history: How many of the agent's pictures and steps stay on the screen.
+    """
 
     window_width: int = 1480
     window_height: int = 920
-    theme: str = "dark"
+    theme: str = "system"
+    viewer_fps: float = 10.0
+    viewer_width: int = 800
+    camera_fps: float = 4.0
+    camera_width: int = 320
+    camera_parallel: int = 2
+    picture_history: int = 60
+    step_history: int = 400
+
+    def __post_init__(self) -> None:
+        if self.theme not in ("system", "light", "dark"):
+            raise ValueError("ui.theme must be system, light or dark")
+        if not (0 < self.viewer_fps <= 60 and 0 < self.camera_fps <= 60):
+            raise ValueError("Pictures per second must be above 0 and at most 60")
+        if not (160 <= self.viewer_width <= 1920 and 80 <= self.camera_width <= 1920):
+            raise ValueError("Picture widths must be 160 (viewer) or 80 (cameras) to 1920 pixels")
+        if min(self.camera_parallel, self.picture_history, self.step_history) < 1:
+            raise ValueError("camera_parallel, picture_history and step_history must be at least 1")
 
 
 @dataclass

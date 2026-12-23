@@ -101,33 +101,6 @@ def test_attempt_recorder_writes_no_standalone_mask_images(make_config, tmp_path
         app.shutdown()
 
 
-def test_live_view_gallery_current_generation_only_and_no_masks(sim_app, qtbot):
-    from PyQt6.QtWidgets import QApplication
-
-    from zion_agent.ui.live_view import LiveSimView
-    from zion_agent.ui.widgets import TaskRunner
-
-    app = sim_app
-    QApplication.instance()
-    lv = LiveSimView(app, TaskRunner())
-    lv._last_generation = app.simulation_generation
-    lv._last_scene = app.engine.scene
-    sid = app.testing.create_session("gallery cleanup").session_id
-    app.testing.execute_tool(sid, "localize_object", {"camera": "overhead", "prompts": ["red cube"]})
-    sources = lv._gallery_sources()
-    assert sources and all(Path(p).is_file() for p, _ in sources)
-    assert all("mask" not in label.lower() for _, label in sources)
-    assert any("overlay" in label.lower() for _, label in sources)
-    assert not any("_mask" in p or "/perception/masks/" in p.replace("\\", "/") for p, _ in sources)
-    old_obs = app.testing.observations.list()
-    assert old_obs and all(o.get("sim_generation") == app.simulation_generation for o in old_obs)
-    # Switching simulation scene invalidates the gallery from the previous generation.
-    switched = app.select_robot("sim://rebot_b601_rs/sorting")
-    assert switched["ok"] and app.engine.scene == "sorting"
-    lv._on_simulation_changed()
-    assert lv._gallery_sources() == []
-
-
 def test_config_source_setup_roundtrip(tmp_path):
     from zion_agent.config import AppConfig, CameraSetupEntry, load_config, save_config
 
@@ -234,8 +207,8 @@ def test_source_setup_ui_binary_paths_reentry_and_save(make_config, qtbot):
         assert win.setup_panel.isVisible()
         assert win.shell.currentWidget() is win.workspace
         # The live workspace page can be switched while setup stays open.
-        win.select_page("Live Sim")
-        assert win.stack.currentWidget() is win.live_view and win.setup_panel.isVisible()
+        win.select_page("Operate")
+        assert win.stack.currentWidget() is win.operate_view and win.setup_panel.isVisible()
         # USB path: custom camera names/IDs, Save Setup persists without blocking UI.
         win.show_setup(can_go_back=True)
         win.setup_view.choice_usb.click()
@@ -453,11 +426,11 @@ def test_source_setup_ui_two_robots_and_main_tabs_states(make_config, qtbot, mon
         qtbot.waitUntil(lambda: "right" in ev.robot_title.text() or "right" in ev.robot_status.text(), timeout=3000)
         cam_labels = [ev.camera_combo.itemText(i) for i in range(ev.camera_combo.count())]
         assert any("left" in t.lower() for t in cam_labels) and any("right" in t.lower() for t in cam_labels)
-        # Live Sim state/feeds support two physical robots without an observer engine.
-        win.select_page("Live Sim")
-        qtbot.waitUntil(lambda: win.live_view.pov_camera_combo.count() >= 2, timeout=4000)
-        win.live_view._feed_tick()
-        qtbot.waitUntil(lambda: "robot" in win.live_view.sim_status_pill.text().lower(), timeout=3000)
-        assert "left" in win.live_view.scene_label.text() or "left" in win.live_view.sim_status_pill.text()
+        # Without a simulation the main screen shows a camera of the robots in the middle.
+        win.select_page("Operate")
+        view = win.operate_view
+        qtbot.waitUntil(lambda: len(view.wall.tiles) >= 2 and view.shown[0] == "camera", timeout=4000)
+        assert view.wall.arm_filter.count() == 3  # all robots, left, right
+        assert not view.agent.may_move.isChecked()
     finally:
         win.close()

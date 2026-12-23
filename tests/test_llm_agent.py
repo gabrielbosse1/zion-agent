@@ -558,6 +558,46 @@ def test_agent_loop_structured_output_retries_on_invalid_json(mock_app):
     )
 
 
+def test_a_question_cannot_move_the_robot_or_replace_the_task(mock_app):
+    mock_app.todo_manager.set_objective("Sort the cubes")
+    before = mock_app.robot.get_state().joint_positions_deg
+    calls = [
+        {"id": "a", "name": "get_robot_state", "arguments": {}},
+        {"id": "b", "name": "move_to_joints", "arguments": {"positions": {"shoulder_pan": 20}}},
+        {"id": "c", "name": "execute_python", "arguments": {"code": "move_home()"}},
+    ]
+    provider = MockLLMProvider([{"tool_calls": calls}, {"text": "The arm is at rest."}])
+    result = mock_app.run_agent("Where is the arm?", provider=provider, look_only=True)
+    assert result.ok and [c["ok"] for c in result.tool_calls] == [True, False, False]
+    assert result.tool_calls[1]["error"]["code"] == "not_allowed"
+    assert mock_app.robot.get_state().joint_positions_deg == before
+    assert mock_app.todo_manager.get_objective() == "Sort the cubes"
+
+
+def test_the_agent_can_be_stopped_and_runs_once_at_a_time(mock_app):
+    import threading
+
+    started, go = threading.Event(), threading.Event()
+
+    class Slow(MockLLMProvider):
+        def complete(self, *args, **kwargs):
+            started.set()
+            assert go.wait(10)
+            return super().complete(*args, **kwargs)
+
+    provider = Slow([{"tool_calls": [{"id": "a", "name": "get_robot_state", "arguments": {}}]}] * 5)
+    results = []
+    thread = threading.Thread(target=lambda: results.append(mock_app.run_agent("Work", provider=provider)))
+    thread.start()
+    assert started.wait(10)
+    assert mock_app.run_agent("Another").stop_reason == "busy"
+    mock_app.stop_agent()
+    go.set()
+    thread.join(10)
+    assert results[0].stop_reason == "stop_requested" and results[0].tool_calls == []
+    mock_app.stop_agent()  # nothing is running: nothing happens
+
+
 def test_agent_loop_limits_and_error_handling(mock_app):
     looping = MockLLMProvider([{"tool_calls": [{"id": "c", "name": "get_robot_state", "arguments": {}}]}] * 5)
     res = mock_app.run_agent("Loop forever", provider=looping, max_iterations=3)

@@ -30,12 +30,12 @@ def main(argv: list[str] | None = None) -> int:
         "--smoke-seconds", type=float, default=0.0, help="Quit automatically after N seconds (startup smoke test)"
     )
     parser.add_argument(
-        "--page", default="", help="Initial UI page (Agent, Live Sim, Environment, Usage, Configuration, Data, Testing)"
+        "--page", default="", help="Initial UI page (Operate, Agent, Environment, Data, Testing, Usage, Configuration)"
     )
     parser.add_argument(
         "--skip-setup",
         action="store_true",
-        help="Start with the embedded Source setup panel collapsed (workspace is always visible)",
+        help="Do not open Source setup, also when no source is set up yet",
     )
     parser.add_argument(
         "--testing-api-port",
@@ -59,8 +59,8 @@ def main(argv: list[str] | None = None) -> int:
 
     from ..app import HarnessApp
     from ..config import ConfigError, load_config
+    from . import theme
     from .main_window import MainWindow
-    from .theme import STYLESHEET
 
     config_path = args.config
     if config_path is None and Path("data/config.yaml").exists():
@@ -75,17 +75,14 @@ def main(argv: list[str] | None = None) -> int:
 
     qt_app = QApplication(sys.argv[:1])
     qt_app.setApplicationName("Zion Agent")
-    qt_app.setStyleSheet(STYLESHEET)
+    theme.apply(qt_app, cfg.ui.theme)
     harness = HarnessApp(cfg, connect=not args.no_connect)
     harness.start()
     if args.testing_api_port:
         status = harness.testing.start_api(host="127.0.0.1", port=int(args.testing_api_port))
         logging.getLogger(__name__).info("Testing/POV API listening: %s", status)
-    # No blocking setup gate: MainWindow always shows the live workspace and
-    # embeds Source Setup in a non-blocking collapsible panel.
-    window = MainWindow(harness)
-    if args.skip_setup:
-        window.collapse_setup()
+    first_time = not cfg.source_setup.configured and not str(cfg.robot).startswith("sim://")
+    window = MainWindow(harness, start_in_setup=first_time and not args.skip_setup)
     if args.page:
         window.select_page(args.page)
     window.show()
