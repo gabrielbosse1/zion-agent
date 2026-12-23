@@ -137,6 +137,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "confirmed",
         "message",
     ),
+    "grip_by_sight": ("held", "state", "stopped_by", "grip_force_n", "width_m", "attempts", "message"),
 }
 # Keys that only serve people or files; used for tools without an entry above.
 _DROP_KEYS = {

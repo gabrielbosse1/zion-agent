@@ -42,7 +42,7 @@ fields: the model invents any value it needs but cannot see. A sample longer tha
 
 The prompt and the tools must stay below half of `grpo.max_prompt_tokens`. `POLICY_TOOLS` in
 `training/qwen35_chat.py` lists the tools the model sees, and `POLICY_HIDDEN_ARGUMENTS` the optional
-arguments it is not shown.
+arguments it is not shown. `check_collision` and `plan_trajectory` are shown with joint angles only.
 
 Each target runs up to the end-of-turn mark, so the model learns to hand over after a call. The closing
 message after the last check is a target too, which teaches it to stop.

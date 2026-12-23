@@ -38,6 +38,7 @@ MOTION_TOOLS = {
     "servo_contact_move",
     *CONTACT_SKILLS,
     "grasp_object",
+    "grip_by_sight",
     "set_gripper",
     "open_gripper",
     "close_gripper",

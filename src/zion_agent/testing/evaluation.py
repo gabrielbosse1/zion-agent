@@ -152,6 +152,7 @@ def _recovery_detected(session_record: dict[str, Any] | None) -> bool:
             in (
                 "verify_grasp",
                 "grasp_object",
+                "grip_by_sight",
                 "move_to_pose",
                 "move_linear",
                 "move_relative",

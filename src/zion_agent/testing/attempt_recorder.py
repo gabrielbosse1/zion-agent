@@ -72,6 +72,7 @@ _MOTION_TOOLS = {
     "move_home",
     "move_ready",
     "grasp_object",
+    "grip_by_sight",
     "servo_contact_move",
     *CONTACT_SKILLS,
     "set_gripper",

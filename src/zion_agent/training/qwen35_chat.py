@@ -193,6 +193,7 @@ POLICY_TOOLS = (
     "slide_contact",
     "set_gripper",
     "grasp_object",
+    "grip_by_sight",
     "verify_grasp",
     "assess_grip_stability",
 )
@@ -203,6 +204,7 @@ POLICY_HIDDEN_ARGUMENTS = frozenset(
     {
         "all_arms",
         "approach_direction",
+        "attempts",
         "auto_relax_threshold",
         "box_threshold",
         "check_collisions",
@@ -231,6 +233,13 @@ POLICY_HIDDEN_ARGUMENTS = frozenset(
 )
 
 
+# These two take a pose or joint angles. solve_ik comes first and gives the angles, so the pose is not shown.
+POLICY_JOINTS_ONLY = ("check_collision", "plan_trajectory")
+POSE_ARGUMENTS = frozenset(
+    {"x", "y", "z", "quaternion", "approach_pitch_deg", "approach_yaw_deg", "roll_deg", "keep_orientation"}
+)
+
+
 def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return the compact schemas of :data:`POLICY_TOOLS`, in their fixed order.
 
@@ -245,7 +254,8 @@ def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         raise ValueError(f"the tool registry does not provide {missing}")
     for name in POLICY_TOOLS:
         schema = by_name[name]["function"]["parameters"]
-        hidden = POLICY_HIDDEN_ARGUMENTS - set(schema.get("required", ()))
+        hidden = POLICY_HIDDEN_ARGUMENTS | (POSE_ARGUMENTS if name in POLICY_JOINTS_ONLY else frozenset())
+        hidden -= set(schema.get("required", ()))
         schema["properties"] = {k: v for k, v in schema.get("properties", {}).items() if k not in hidden}
     return [by_name[n] for n in POLICY_TOOLS]
 

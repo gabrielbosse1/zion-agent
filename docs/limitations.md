@@ -93,6 +93,15 @@ If something is listed here, do not claim that it works.
   camera.
 - `check_collision` in simulation knows every fixed obstacle exactly. On a real robot there is no such model.
 - Force in simulation comes from contact sensors on both fingers. The real B601 only estimates it from motor torque.
+- `grip_by_sight` was tested in one simulated scene with three objects and perfect masks. SAM 3.1 and a real vision
+  model have not watched a grip through it, and no real camera or arm was used. In the last test all 49
+  grips held the object: a fixed camera, a wrist camera or both, with and without depth, each time in a new place or
+  mounted anew (5 objects lay on top of another one).
+  It cannot use a fixed camera that does not see the fingers, unless that camera measures depth and its place is
+  set. A fixed depth camera whose place is not set is used for its colour only. Without depth, the height of the table
+  must be known. Nothing else may move in the picture, and lens distortion is not corrected.
+- With a wrist camera alone, `grip_by_sight` asks SAM 3.1 about 9 to 15 times for the first object and about 5 times
+  for later ones. That is slow on a computer without a fast graphics card.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 - **Emergency stop was never tried on a real motor.** Stopping several arms at once, a motor that does not
   answer, a lost connection and a stop during connecting were tested with stand-ins. Software cannot stop a

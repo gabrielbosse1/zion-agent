@@ -227,6 +227,9 @@ def set_cameras(app: Any, variation: Variation | None) -> None:
     """Give every simulated camera its variation, or its usual behaviour with ``None``."""
     from ..cameras.depth_error import DepthError
     from ..cameras.sim import CameraVariation, SimCameraSource
+    from ..tools.visual_grasp import forget_cameras
+
+    forget_cameras(app.cameras)
 
     for camera in app.cameras.list_cameras():
         name = camera["camera_id"]

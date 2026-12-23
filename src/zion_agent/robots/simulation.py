@@ -392,6 +392,12 @@ class SimRobot(RobotInterface):
             duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
 
+    def stream_gripper(self, open_percent: float, duration_s: float) -> CommandResult:
+        self._begin_motion()
+        with self._use():
+            self.engine.stream_gripper(open_percent, duration_s, lambda: self.stop_requested)
+        return self._streamed()
+
     @property
     def supports_cartesian(self) -> bool:
         """Simulation supports full IK end-effector control for the selected model."""
