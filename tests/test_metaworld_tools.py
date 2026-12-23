@@ -55,6 +55,17 @@ def test_the_gripper_picks_up_the_puck(env):
     assert where(env)[2] > 0.08
 
 
+def test_only_the_goal_dot_that_the_task_names_is_shown(env):
+    package = env.reset(task_id="pick-place-v3", seed=benchmark_seed("", 0))
+    assert "blue ball" in package["objective"]
+    red, _, blue = np.moveaxis(env.episode.picture("corner2", 480, 480).astype(int), -1, 0)
+    assert (blue - red > 90).sum() > 40
+    package = env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))
+    assert "ball" not in package["objective"]
+    red, green, blue = np.moveaxis(env.episode.picture("corner2", 480, 480).astype(int), -1, 0)
+    assert ((green - red > 60) & (green - blue > 60)).sum() == 0
+
+
 @pytest.mark.parametrize("camera", ["overhead", "side"])
 def test_the_cameras_know_their_place(env, camera):
     env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))

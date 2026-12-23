@@ -230,7 +230,7 @@ estimates, marked `estimated: true`:
 | `method` | How | Height of the object |
 |---|---|---|
 | `one_view_on_surface` | The object stands on a level surface: the table (`perception.table_height_m`) or `surface_z_m` | Not known. The grasp point is low, at most 2 cm above the surface. |
-| `two_views` | `second_camera` sees the same object from another side, at least about 35 degrees apart | Measured to 2 cm or better, else the estimate from one view stays |
+| `two_views` | `second_camera` sees the same object from another side, at least about 35 degrees apart | Measured to 2 cm or better. A coarser measurement counts only when it shows that the object is not on that surface; otherwise the estimate from one view stays |
 
 The same estimates fill in for objects on which a depth map has a hole, such as shiny ones.
 

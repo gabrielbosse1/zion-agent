@@ -174,7 +174,9 @@ def combine_views(
         # counts more the closer together the two directions are.
         error = math.hypot(gap / 2, view_a["error_m"], view_b["error_m"], 0.15 * width) + pixel
         errors = error * (1 + np.abs(along) * max(0.0, 1 / math.tan(angle / 2) - 1))
-        if errors[2] > MAX_HEIGHT_ERROR_M:
+        # Something that stood on the surface would have to be more than twice as tall as it is wide.
+        raised = float(centre[2]) - surface_z - errors[2] > width
+        if errors[2] > MAX_HEIGHT_ERROR_M and not raised:
             continue  # a wrong height is worse than none: the fingers would close above the object
         half = np.asarray(old["extent_m"], float) * scale / 2
         half[2] = height / 2

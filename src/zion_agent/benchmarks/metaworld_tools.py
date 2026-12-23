@@ -13,6 +13,10 @@ One picture without depth says where things on the table are, but not how high a
 ``second_camera`` the tools can also use another camera of the scene and measure that. No policy gets it
 in LeRobot, so such a result must say so.
 
+The scene also draws coloured dots on handles, goals and fingertips. They show the answer and exist on no real
+robot, so the tools never see them. Only where a dot is the sole sign of the goal (``GOAL_DOTS``) it stays, and
+the task text says so. LeRobot shows a policy all of them.
+
 Frame: X forward, Y left, Z up, with the origin at the base of the arm. Meta-World's own is turned by 90 degrees.
 """
 
@@ -49,6 +53,12 @@ GRIPPER_STEPS = 30
 MAX_TILT_DEG = 15.0
 FIRST_SEED = 1000  # the default of LeRobot's evaluation
 FILM_WIDTH, FILM_FPS = 1280, 20
+GOAL_DOTS = {  # tasks whose goal is a bare point, and the colour of the ball that marks it
+    **dict.fromkeys(("reach-v3", "reach-wall-v3"), "red"),
+    **dict.fromkeys(("push-v3", "push-wall-v3", "push-back-v3"), "green"),
+    **dict.fromkeys(("pick-place-v3", "pick-place-wall-v3"), "blue"),
+}
+SHOWN_GROUP = 5  # the only group of markers that is drawn; the benchmark leaves it empty
 
 
 class MetaWorldEpisode:
@@ -64,6 +74,9 @@ class MetaWorldEpisode:
         self.task = task
         self._env: Any = Env(task, camera_name=CAMERA)
         self.instruction = str(self._env.task_description)
+        self._drawn: Any = None
+        if task in GOAL_DOTS:
+            self.instruction = f"{self.instruction.rstrip('.')}. The small {GOAL_DOTS[task]} ball marks the goal."
         self.steps, self.success = 0, False
         self._raw = np.zeros(39)
         self._renderer: Any = None
@@ -134,7 +147,11 @@ class MetaWorldEpisode:
             screen = getattr(env.model.vis, "global_")
             screen.offwidth, screen.offheight = max(screen.offwidth, width), max(screen.offheight, height)
             self._renderer = mujoco.Renderer(env.model, height=height, width=width)
-        self._renderer.update_scene(env.data, camera=camera)
+            self._drawn = mujoco.MjvOption()
+            self._drawn.sitegroup[:] = [group == SHOWN_GROUP for group in range(len(self._drawn.sitegroup))]
+            if self.task in GOAL_DOTS:
+                env.model.site("goal").group = SHOWN_GROUP
+        self._renderer.update_scene(env.data, camera=camera, scene_option=self._drawn)
         return self._renderer.render()[::-1, ::-1].copy()
 
     def _close_renderer(self) -> None:

@@ -97,7 +97,8 @@ come from the episode's seed, so a resumed run sees the same episodes. Tests use
   the 500-step limit and the success test are LeRobot's. The model gets the benchmark's camera, the position of the
   hand and the opening of the gripper, never the place of an object. One picture without depth does not show how
   high a button is. `--second-camera` adds a camera of the scene to measure that. LeRobot's policies do not
-  have it, so say so next to the score.
+  have it, so say so next to the score. The dots that Meta-World draws on handles and goals are hidden, except in
+  seven tasks whose goal is only such a dot. The task text then names its colour. Policies see all dots.
   This needs the `metaworld` extra and LeRobot, which asks for other library versions: install it with
   `pip install --no-deps lerobot==0.7.1` and add `draccus`.
 
