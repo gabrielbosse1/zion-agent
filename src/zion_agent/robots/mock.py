@@ -15,7 +15,9 @@ import time
 from typing import Any
 
 from .base import (
+    HOME_POSE_DEG,
     JOINT_NAMES,
+    READY_POSE_DEG,
     CommandResult,
     Pose,
     RobotError,
@@ -57,6 +59,8 @@ class MockReBot(RobotInterface):
             "model": "MockReBot (B601-RS joint layout, no physics)",
             "dof": 7,
             "joints": list(JOINT_NAMES),
+            "home_pose_deg": dict(HOME_POSE_DEG),
+            "ready_pose_deg": dict(READY_POSE_DEG),
             "transport": "in-memory",
             "supports_cartesian": False,
             "supports_simulation": False,

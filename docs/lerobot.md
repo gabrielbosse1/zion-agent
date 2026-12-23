@@ -66,8 +66,21 @@ source_setup:
   many can be configured without filling the USB bus.
 - Pictures are scaled down inside the LeRobot process. They are never enlarged or stretched.
 - Set `width`, `height` and `fps` only to modes the device offers: LeRobot refuses others.
-- These cameras report no lens calibration or position. SAM 3.1 finds objects in their pictures but
-  cannot give a 3D position. For that, use a RealSense with `type: realsense`, the built-in driver.
+- `intelrealsense` reads depth when `depth` is on, lined up with its colour picture, and reports its lens. Turned
+  pictures need their `width` and `height` as they look after turning.
+- The other cameras report no lens. Set [the place of the camera](ui.md#the-place-of-a-camera) to get positions.
+
+## Robots on the network
+
+`lekiwi_client` reaches a LeKiwi that runs LeRobot's host. It has an address instead of a port:
+
+```yaml
+hardware:
+  usb_robots:
+    - {arm_id: cart, kind: lerobot/lekiwi_client, port: "", options: {remote_ip: 192.0.2.20}}
+```
+
+The cameras of a LeKiwi are not opened with the robot. Add them as cameras.
 
 ## Motion and limits
 

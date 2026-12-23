@@ -140,6 +140,8 @@ def robot_types() -> dict[str, Any]:
 class OpenCamera:
     spec: str = ""
     camera: Any = None
+    lens: dict[str, float] | None = None  # of the picture as the camera returns it, when the camera knows
+    depth_unit_m: float = 0.001
     last_read: float = 0.0
     idle_close_s: float = 30.0
     lock: threading.Lock = dataclasses.field(default_factory=threading.Lock)
@@ -185,6 +187,58 @@ def _shrink(image: Any, width: int, height: int, exact: bool = False) -> Any:
     return np.asarray(Image.fromarray(image).resize(size, Image.Resampling.BOX))
 
 
+def _open_camera(held: OpenCamera, camera_type: str, options: dict[str, Any]) -> None:
+    config = _decode("cameras", camera_type, options, color_mode="rgb")
+    camera = importlib.import_module("lerobot.cameras.utils").make_cameras_from_configs({"camera": config})["camera"]
+    realsense = camera_type == "intelrealsense"
+    if realsense and config.use_depth and config.use_rgb:
+        # LeRobot returns depth as its sensor sees it, beside the colour picture and sometimes in another size.
+        rs = importlib.import_module("pyrealsense2")
+        align, read = rs.align(rs.stream.color), camera._read_from_hardware
+        camera._read_from_hardware = lambda: align.process(read())
+    try:
+        camera.connect()
+    except Exception as exc:
+        with contextlib.suppress(Exception):
+            camera.disconnect()
+        raise BridgeError("not_connected", f"The camera could not be opened: {exc}") from exc
+    held.camera, held.lens, held.depth_unit_m = camera, None, 0.001
+    if realsense and config.use_rgb:
+        try:
+            held.lens = _realsense_lens(camera)
+            if config.use_depth:
+                sensor = camera.rs_profile.get_device().first_depth_sensor()
+                held.depth_unit_m = float(sensor.get_depth_scale())  # not a millimetre on every model
+        except Exception as exc:
+            held.close()
+            raise BridgeError("not_connected", f"The camera did not describe its lens and depth: {exc}") from exc
+
+
+def _realsense_lens(camera: Any) -> dict[str, float]:
+    rs = importlib.import_module("pyrealsense2")
+    raw = camera.rs_profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+    w, h, fx, fy, cx, cy = raw.width, raw.height, raw.fx, raw.fy, raw.ppx, raw.ppy
+    degrees = int(getattr(camera.config.rotation, "value", 0)) % 360  # clockwise
+    if degrees == 90:
+        w, h, fx, fy, cx, cy = h, w, fy, fx, h - cy, cx
+    elif degrees == 180:
+        cx, cy = w - cx, h - cy
+    elif degrees == 270:
+        w, h, fx, fy, cx, cy = h, w, fy, fx, cy, w - cx
+    return {k: float(v) for k, v in zip(("width", "height", "fx", "fy", "cx", "cy"), (w, h, fx, fy, cx, cy))}
+
+
+def _read_pair(camera: Any, wait_ms: int) -> tuple[Any, Any]:
+    """The next picture and its depth. Two separate reads can come from different moments."""
+    image = camera.async_read(timeout_ms=wait_ms)
+    if hasattr(camera, "frame_lock") and hasattr(camera, "latest_depth_frame"):
+        with camera.frame_lock:
+            newest, depth = getattr(camera, "latest_color_frame", None), camera.latest_depth_frame
+        if newest is not None and depth is not None:
+            return newest, depth
+    return image, camera.async_read_depth(timeout_ms=wait_ms)
+
+
 @op
 def camera_types() -> dict[str, Any]:
     """Every camera type of this LeRobot, with its options and their defaults."""
@@ -212,31 +266,29 @@ def camera_read(
         if held.camera is not None and held.spec != spec:
             held.close()
         if held.camera is None:
-            config = _decode("cameras", camera_type, options, color_mode="rgb")
-            camera = importlib.import_module("lerobot.cameras.utils").make_cameras_from_configs({key: config})[key]
-            try:
-                camera.connect()
-            except Exception as exc:
-                with contextlib.suppress(Exception):
-                    camera.disconnect()
-                raise BridgeError("not_connected", f"The camera could not be opened: {exc}") from exc
-            held.camera, held.spec = camera, spec
+            _open_camera(held, camera_type, options)
+            held.spec = spec
         try:
-            image = held.camera.async_read(timeout_ms=wait_ms)
-            depth_mm = held.camera.async_read_depth(timeout_ms=wait_ms) if depth else None
+            if depth:
+                image, distance = _read_pair(held.camera, wait_ms)
+            else:
+                image, distance = held.camera.async_read(timeout_ms=wait_ms), None
         except Exception as exc:
             held.close()  # the next read opens it again, so a replugged camera comes back
             raise BridgeError("disconnected", f"The camera stopped sending images: {exc}") from exc
         taken = getattr(held.camera, "latest_timestamp", None)
         age = max(0.0, time.perf_counter() - taken) if taken else 0.0
         held.last_read = time.monotonic()
+        lens, unit = held.lens, held.depth_unit_m
     out = {
         "rgb": _shrink(image, width, height),
         "age_s": age,
         "device_size": [int(image.shape[1]), int(image.shape[0])],
+        "lens": lens,
     }
-    if depth_mm is not None:
-        out["depth_mm"] = _shrink(depth_mm.reshape(depth_mm.shape[:2]), width, height, exact=True)
+    if distance is not None:
+        out["depth"] = _shrink(distance.reshape(distance.shape[:2]), width, height, exact=True)
+        out["depth_unit_m"] = unit
     return out
 
 
@@ -386,7 +438,9 @@ _robots_lock = threading.Lock()
 
 
 def _make_robot(robot_type: str, robot_id: str, calibration_dir: str, options: dict[str, Any]) -> Any:
-    config = _decode("robots", robot_type, options, id=robot_id, calibration_dir=calibration_dir, use_degrees=True)
+    # The application reads the cameras itself. LeKiwi would otherwise open two webcams by default.
+    fixed = {"id": robot_id, "calibration_dir": calibration_dir, "use_degrees": True, "cameras": {}}
+    config = _decode("robots", robot_type, options, **fixed)
     return importlib.import_module("lerobot.robots.utils").make_robot_from_config(config)
 
 
@@ -432,6 +486,8 @@ def _limits(robot: Any, joints: list[str]) -> dict[str, list[float]]:
             half = (cal.range_max - cal.range_min) * 180.0 / resolution
             lo, hi = out.get(name, [-half, half])
             out[name] = [max(lo, -half), min(hi, half)]
+        elif "m100_100" in mode:
+            out.setdefault(name, [-100.0, 100.0])
         elif "0_100" in mode:
             out.setdefault(name, [0.0, 100.0])
     return out
@@ -491,6 +547,7 @@ def robot_connect(key: str, robot_type: str, robot_id: str, calibration_dir: str
         "joints": joints,
         "unmeasured": [j for j in joints if f"{j}.pos" not in measured],
         "limits": _limits(robot, joints),
+        "max_speed_deg_s": getattr(robot.config, "max_joint_speed_deg_s", None),
         "calibration": state,
     }
 

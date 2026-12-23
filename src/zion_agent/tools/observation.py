@@ -155,7 +155,7 @@ def _get_tcp_pose(ctx: ToolContext, **_: Any) -> dict[str, Any]:
 
 def _positions(meta: dict[str, Any]) -> str:
     """How well a camera tells where things are: ``measured``, ``estimated`` or ``none``."""
-    if not (meta.get("intrinsics") and meta.get("camera_pose")):
+    if not (meta.get("intrinsics") and (meta.get("camera_pose") or meta.get("mount") == "arm")):
         return "none"
     depth = meta.get("supports_depth") and (meta.get("configured") or {}).get("depth", True)
     return "measured" if depth else "estimated"
@@ -205,6 +205,7 @@ def _get_camera_intrinsics(ctx: ToolContext, camera: str = "overhead") -> dict[s
         "kind": meta.get("kind"),
         "intrinsics": meta.get("intrinsics"),
         "camera_pose": meta.get("camera_pose"),
+        "mounted_on": meta.get("mount") or None,
         "positions": _positions(meta),
         "depth_supported": meta.get("supports_depth", False),
         "depth_enabled": bool(

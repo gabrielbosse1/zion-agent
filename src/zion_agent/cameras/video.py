@@ -25,17 +25,24 @@ _TURNS = {90: 3, 180: 2, 270: 1}  # clockwise degrees to numpy's counterclockwis
 
 _ROTATION = {"name": "rotation", "type": "int", "required": False, "default": 0}
 _FORMAT = {"name": "pixel_format", "type": "str", "required": False, "default": ""}
+_VIEW = {"name": "view", "type": "str", "required": False, "default": ""}
 _LOGIN = {"name": "login_variable", "type": "str", "required": False, "default": ""}
 
 #: Camera types of this module and their options, in the form LeRobot describes its own.
 VIDEO_TYPES: dict[str, dict[str, Any]] = {
     "usb": {
-        "options": [{"name": "device", "type": "int | str", "required": True, "default": None}, _FORMAT, _ROTATION],
+        "options": [
+            {"name": "device", "type": "int | str", "required": True, "default": None},
+            _FORMAT,
+            _VIEW,
+            _ROTATION,
+        ],
         "help": "The device is a path such as /dev/video0, or a number. A pixel format such as MJPG lets a USB 2 "
-        "camera send larger pictures. Rotation is 0, 90, 180 or 270 degrees.",
+        "camera send larger pictures. For a stereo camera that sends two pictures side by side, such as a ZED, the "
+        "view is left or right. Rotation is 0, 90, 180 or 270 degrees.",
     },
     "stream": {
-        "options": [{"name": "address", "type": "str", "required": True, "default": None}, _LOGIN, _ROTATION],
+        "options": [{"name": "address", "type": "str", "required": True, "default": None}, _LOGIN, _VIEW, _ROTATION],
         "help": "The address starts with rtsp:// or http://. When the camera wants a login, put user:password in an "
         "environment variable and write the name of the variable here.",
     },
@@ -140,6 +147,8 @@ class VideoCameraSource(CameraSource):
         rotation = self.options.get("rotation") or 0
         if rotation not in (0, *_TURNS):
             raise CameraError("invalid_options", "Rotation must be 0, 90, 180 or 270.")
+        if self.options.get("view") not in (None, "", "left", "right"):
+            raise CameraError("invalid_options", "The view must be left, right or empty.")
         limits = [
             cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
             int(self._open_timeout_s * 1000),
@@ -182,14 +191,14 @@ class VideoCameraSource(CameraSource):
         """Read until the camera is not needed, is unplugged, or has to stop."""
         device = None
         error: CameraError | None = None
-        turns = _TURNS.get(self.options.get("rotation") or 0, 0)
+        turns, view = _TURNS.get(self.options.get("rotation") or 0, 0), self.options.get("view")
         try:
             device = self._open()
             while not stop.is_set() and time.monotonic() - self._last_read < self._idle_close_s:
                 ok, image = device.read()
                 if not ok or image is None:
                     raise CameraError("disconnected", "The camera stopped sending pictures.")
-                rgb = np.ascontiguousarray(np.rot90(image[..., ::-1], turns))
+                rgb = np.ascontiguousarray(np.rot90(_as_rgb(image, view), turns))
                 with self._news:
                     self._image, self._taken = rgb, time.monotonic()
                     self._frame_id += 1
@@ -294,6 +303,16 @@ class VideoCameraSource(CameraSource):
             source_kind=self.kind,
             extra={"type": self.camera_type, "device_size": size},
         )
+
+
+def _as_rgb(image: np.ndarray, view: str | None = None) -> np.ndarray:
+    """OpenCV's blue-green-red, grey or transparent picture as red-green-blue, or one half of a stereo picture."""
+    if view:
+        half = image.shape[1] // 2
+        image = image[:, :half] if view == "left" else image[:, half : 2 * half]
+    if image.ndim == 2 or image.shape[2] == 1:
+        return np.repeat(image.reshape(*image.shape[:2], 1), 3, axis=2)
+    return image[..., 2::-1]
 
 
 def _shrink(image: np.ndarray, width: int, height: int) -> np.ndarray:

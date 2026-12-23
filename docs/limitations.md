@@ -66,13 +66,20 @@ If something is listed here, do not claim that it works.
   real package only for robot types, joint names and refusing an uncalibrated arm. Calibration, motion
   and emergency stop with real motors are untested. So is the zero-pose calibration of the reBot.
 - LeRobot cameras were tested with files, not with a webcam or a network camera.
+- Both ways to read a RealSense were tested with the software device of Intel's library. Its pipeline, which finds
+  and starts a camera on the cable, was replaced by a stand-in.
+- Depth comes only from RealSense cameras and from LeRobot camera plugins that offer `use_depth`. An Orbbec, ZED or
+  OAK-D without such a plugin gives its colour picture at most.
 - The built-in reader for webcams was tested with a stand-in device, and the one for network cameras with an
   HTTP stream on the same computer. No real webcam, capture card or RTSP camera was used.
 - LeRobot robots without arm joints (Unitree G1, Asimov, Earth Rover) are not supported, and LeKiwi's
-  wheels do not move. Two-arm types are set up as two robots.
+  wheels do not move. LeKiwi over the network has no way to switch its motors off from here: cut its power. Two-arm types are set up as two robots.
 - Arms that are not in one simulation are not checked for collisions with each other.
-- A real camera gives positions only after a person set its place, and a camera on the arm of a real robot
-  cannot have one. Setting the place was tested with calculated points, never with a real camera and arm.
+- A real camera gives positions only after a person set its place. Setting it, for a fixed camera and for one on
+  the arm, was tested with calculated points, never with a real camera and arm.
+- The place of a camera on the arm follows the arm. A network camera that sends its pictures late can show where the
+  arm was before it stopped, so let the arm rest before a picture counts. Set the place again after the tool offset
+  or the model of the robot changed.
 - Without depth, one picture does not show how tall an object is. Positions are estimates for upright objects on
   a level surface, checked in one simulated scene with perfect masks. Lens distortion is not corrected.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.

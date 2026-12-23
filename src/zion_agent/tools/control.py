@@ -52,8 +52,6 @@ from ..mathutil import (
 from ..robots.base import (
     ARM_JOINT_NAMES,
     GRIPPER_RAW_DEG_MAX,
-    HOME_POSE_DEG,
-    READY_POSE_DEG,
     CommandResult,
     RobotError,
     normalize_joint_name,
@@ -1441,29 +1439,25 @@ def _move_pose_preset(
     )
 
 
-def _pose_from_robot(robot: Any, key: str, fallback: dict[str, float]) -> dict[str, float]:
-    try:
-        info = robot.get_info()
-        pose = info.get(key)
-        if isinstance(pose, dict) and pose:
-            return {str(k): float(v) for k, v in pose.items()}
-    except Exception:
-        pass
-    return dict(fallback)
+def _pose_from_robot(robot: Any, key: str) -> dict[str, float]:
+    """A pose the robot itself defines. The angles of one arm mean another pose on every other arm."""
+    pose = robot.get_info().get(key)
+    if not pose:
+        raise ToolError(
+            "unsupported",
+            f"{robot.name} has no {key.split('_')[0]} pose. Move its joints with move_to_joints instead.",
+        )
+    return {str(k): float(v) for k, v in pose.items()}
 
 
 def _move_home(ctx: ToolContext, duration_s: float = 1.8, timeout_s: float | None = None) -> dict[str, Any]:
     robot = ctx.require_robot()
-    return _move_pose_preset(
-        ctx, "move_home", _pose_from_robot(robot, "home_pose_deg", HOME_POSE_DEG), duration_s, timeout_s
-    )
+    return _move_pose_preset(ctx, "move_home", _pose_from_robot(robot, "home_pose_deg"), duration_s, timeout_s)
 
 
 def _move_ready(ctx: ToolContext, duration_s: float = 1.5, timeout_s: float | None = None) -> dict[str, Any]:
     robot = ctx.require_robot()
-    return _move_pose_preset(
-        ctx, "move_ready", _pose_from_robot(robot, "ready_pose_deg", READY_POSE_DEG), duration_s, timeout_s
-    )
+    return _move_pose_preset(ctx, "move_ready", _pose_from_robot(robot, "ready_pose_deg"), duration_s, timeout_s)
 
 
 def _system_or_robot(ctx: ToolContext, *, every: bool = False) -> list[tuple[str, Any]]:

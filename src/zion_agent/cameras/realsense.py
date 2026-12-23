@@ -13,9 +13,13 @@ Design notes for the 8 GB CPU-only target:
     * Frames arrive in a background daemon thread and are placed in a bounded
       :class:`FrameBuffer`; old frames are dropped when the consumer lags.
       Depth is converted to metres (float32) immediately.
+    * The depth sensor sits beside the colour sensor and sees another part of the
+      scene. Depth is aligned to the colour picture, so one pixel is one point in both.
+    * A device that is unplugged is opened again by the next capture.
 
-Status: unit-tested with a fake ``pyrealsense2`` module; **not tested on a
-physical RealSense device** (none attached to the development machine).
+Status: unit-tested with a fake ``pyrealsense2`` module and with the software
+device of the real library; **not tested on a physical RealSense device** (none
+attached to the development machine).
 """
 
 from __future__ import annotations
@@ -185,7 +189,6 @@ class RealSenseCameraSource(CameraSource):
     """
 
     kind = "realsense"
-    supports_depth = True
 
     def __init__(
         self,
@@ -208,6 +211,7 @@ class RealSenseCameraSource(CameraSource):
         self.height = int(height)
         self.fps = float(fps)
         self.want_depth = bool(depth)
+        self.supports_depth = self.want_depth
         self.depth_width = int(depth_width or width)
         self.depth_height = int(depth_height or height)
         self.depth_fps = float(depth_fps or fps)
@@ -218,7 +222,8 @@ class RealSenseCameraSource(CameraSource):
         self._thread: threading.Thread | None = None
         self._stop_evt = threading.Event()
         self._connected = False
-        self._lock = threading.Lock()
+        self._life = threading.RLock()  # held while the device opens or closes
+        self._wanted = False  # between connect() and disconnect(), also while the device is unplugged
         self._frame_id = 0
         self._last_error = ""
         self._consecutive_errors = 0
@@ -237,6 +242,12 @@ class RealSenseCameraSource(CameraSource):
 
     def connect(self) -> None:
         """Open the device with the best advertised profiles and start streaming."""
+        with self._life:
+            self._close()
+            self._open()
+            self._wanted = True
+
+    def _open(self) -> None:
         rs = _import_rs(self._rs_module)
         self._rs = rs
         try:
@@ -278,8 +289,9 @@ class RealSenseCameraSource(CameraSource):
             )
         if chosen_color is None:
             raise CameraError("unsupported", "RealSense device advertises no usable colour stream profile.")
+        self._color_intrinsics = self._depth_intrinsics = None
         try:
-            config.enable_stream(chosen_color["profile"])
+            self._enable(config, chosen_color["profile"])
             self._color_format = chosen_color["format"]
             self._negotiated["color"] = {
                 "width": chosen_color["width"],
@@ -288,7 +300,7 @@ class RealSenseCameraSource(CameraSource):
                 "format": self._color_format,
             }
             if chosen_depth is not None:
-                config.enable_stream(chosen_depth["profile"])
+                self._enable(config, chosen_depth["profile"])
                 self._negotiated["depth"] = {
                     "width": chosen_depth["width"],
                     "height": chosen_depth["height"],
@@ -298,17 +310,33 @@ class RealSenseCameraSource(CameraSource):
             self._pipeline = rs.pipeline(ctx)
             profile = self._pipeline.start(config)
             self._extract_active_profile(profile)
-        except CameraError:
-            self._pipeline = None
-            raise
         except Exception as exc:
             self._pipeline = None
             raise CameraError("not_connected", f"Failed to start RealSense pipeline: {exc}") from exc
-        self._stop_evt.clear()
+        self.supports_depth = chosen_depth is not None
+        self._stop_evt = threading.Event()
         self._connected = True
         self._consecutive_errors = 0
-        self._thread = threading.Thread(target=self._capture_loop, name=f"realsense-{self.serial}", daemon=True)
+        self._last_error = ""
+        self._thread = threading.Thread(
+            target=self._capture_loop,
+            args=(self._pipeline, self._stop_evt, rs.align(rs.stream.color) if chosen_depth else None),
+            name=f"realsense-{self.serial}",
+            daemon=True,
+        )
         self._thread.start()
+
+    @staticmethod
+    def _enable(config: Any, profile: Any) -> None:
+        video = profile.as_video_stream_profile()
+        config.enable_stream(
+            profile.stream_type(),
+            profile.stream_index(),
+            int(video.width()),
+            int(video.height()),
+            profile.format(),
+            int(profile.fps()),
+        )
 
     def _choose_stream(
         self, rs: Any, device: Any, stream: str, width: int, height: int, fps: float, formats: tuple[str, ...]
@@ -332,7 +360,6 @@ class RealSenseCameraSource(CameraSource):
 
     def _extract_active_profile(self, profile: Any) -> None:
         """Read negotiated intrinsics and depth scale from the active pipeline profile."""
-        rs = self._rs
         try:
             depth_sensor = profile.get_device().first_depth_sensor()
             self._depth_scale = float(depth_sensor.get_depth_scale())
@@ -356,27 +383,13 @@ class RealSenseCameraSource(CameraSource):
                     self._depth_intrinsics = d
         except Exception:
             pass
-        # Fallback intrinsics estimate if the profile could not be inspected.
-        if self._color_intrinsics is None and "color" in self._negotiated:
-            c = self._negotiated["color"]
-            f = 0.5 * c["width"] / 0.5  # ~90 deg horizontal FOV placeholder
-            self._color_intrinsics = {
-                "width": c["width"],
-                "height": c["height"],
-                "fx": f,
-                "fy": f,
-                "cx": c["width"] / 2.0,
-                "cy": c["height"] / 2.0,
-            }
-        if rs is None:  # pragma: no cover
-            return
 
-    def _capture_loop(self) -> None:
+    def _capture_loop(self, pipeline: Any, stop: threading.Event, align: Any) -> None:
         rs = self._rs
         try:
             color_sensor = (
-                self._pipeline.get_active_profile().get_device().first_color_sensor()
-                if hasattr(self._pipeline, "get_active_profile")
+                pipeline.get_active_profile().get_device().first_color_sensor()
+                if hasattr(pipeline, "get_active_profile")
                 else None
             )
             if color_sensor is not None and hasattr(color_sensor, "set_option") and hasattr(rs, "option"):
@@ -386,13 +399,17 @@ class RealSenseCameraSource(CameraSource):
                     pass
         except Exception:
             pass
-        while not self._stop_evt.is_set():
+        while not stop.is_set():
             try:
-                frames = self._pipeline.wait_for_frames(1000)
+                frames = pipeline.wait_for_frames(1000)
                 if frames is None:
                     continue
+                if align is not None and frames.get_color_frame() and frames.get_depth_frame():
+                    frames = align.process(frames)
+                    depth_frame = frames.get_depth_frame()
+                else:
+                    depth_frame = None  # without its colour picture, depth cannot be lined up
                 color_frame = frames.get_color_frame()
-                depth_frame = frames.get_depth_frame() if self.want_depth else None
                 rgb = None
                 if color_frame:
                     data = np.asanyarray(color_frame.get_data())
@@ -405,13 +422,11 @@ class RealSenseCameraSource(CameraSource):
                     depth = (raw.astype(np.float32) * np.float32(self._depth_scale)).copy()
                 if rgb is None and depth is None:
                     continue
-                with self._lock:
-                    self._frame_id += 1
-                    fid = self._frame_id
+                self._frame_id += 1
                 frame = CameraFrame(
                     camera=self.camera_id,
                     ts=time.time(),
-                    frame_id=fid,
+                    frame_id=self._frame_id,
                     rgb=rgb,
                     depth=depth,
                     width=int(rgb.shape[1]) if rgb is not None else int(depth.shape[1]),
@@ -424,11 +439,11 @@ class RealSenseCameraSource(CameraSource):
                 self._buffer.push(frame)
                 self._consecutive_errors = 0
             except Exception as exc:
-                if self._stop_evt.is_set():
+                if stop.is_set():
                     break
                 self._consecutive_errors += 1
                 self._last_error = str(exc)
-                if self._consecutive_errors >= 5:
+                if self._consecutive_errors >= 3:
                     logger.error("RealSense stream failed repeatedly (%s); marking disconnected.", exc)
                     self._connected = False
                     break
@@ -436,6 +451,11 @@ class RealSenseCameraSource(CameraSource):
 
     def disconnect(self) -> None:
         """Stop streaming, close the pipeline and release buffered frames."""
+        with self._life:
+            self._wanted = False
+            self._close()
+
+    def _close(self) -> None:
         self._connected = False
         self._stop_evt.set()
         if self._thread is not None:
@@ -452,11 +472,8 @@ class RealSenseCameraSource(CameraSource):
     # -- metadata & capture ------------------------------------------------- #
 
     def info(self, width: int | None = None, height: int | None = None) -> dict[str, Any]:
+        # The lens is known once the device is open. Until then it is better to say nothing than to guess.
         intr = dict(self._color_intrinsics) if self._color_intrinsics else None
-        if intr is None:
-            w = int(width or self.width)
-            h = int(height or self.height)
-            intr = {"width": w, "height": h, "fx": 0.0, "fy": 0.0, "cx": w / 2.0, "cy": h / 2.0}
         usb = self._device_info.get("usb_type", "")
         usb_key = (
             usb
@@ -471,7 +488,7 @@ class RealSenseCameraSource(CameraSource):
             "kind": self.kind,
             "robot_id": "",
             "connected": self._connected,
-            "supports_depth": True,
+            "supports_depth": self.supports_depth,
             "width": self._negotiated.get("color", {}).get("width", self.width),
             "height": self._negotiated.get("color", {}).get("height", self.height),
             "fps": self._negotiated.get("color", {}).get("fps", self.fps),
@@ -496,19 +513,32 @@ class RealSenseCameraSource(CameraSource):
         depth: bool = False,
         timeout_s: float = 2.0,
     ) -> CameraFrame:
+        """Return a picture that arrived after this call. Opens the device again after it was unplugged."""
         if not self._connected:
-            raise CameraError("disconnected", f"{self.camera_id} is not streaming. {self._last_error}".strip())
-        need_depth = bool(depth and self.want_depth)
+            with self._life:
+                if not self._wanted:
+                    raise CameraError("disconnected", f"{self.camera_id} is not streaming. {self._last_error}".strip())
+                if not self._connected:  # another capture may have opened it meanwhile
+                    self._close()
+                    self._open()
+                    timeout_s = max(timeout_s, 5.0)  # the first picture takes a second or more
+        need_depth = bool(depth and self.supports_depth)
         deadline = time.monotonic() + max(0.05, timeout_s)
-        latest = self._buffer.latest()
-        if latest is None or (rgb and latest.rgb is None) or (need_depth and latest.depth is None):
-            latest = self._buffer.wait_for_frame(
-                latest.frame_id if latest else -1, max(0.01, deadline - time.monotonic())
-            )
-        if latest is None:
-            raise CameraError("timeout", f"No frame from {self.camera_id} within {timeout_s:g} s.")
-        if not self._connected:
-            raise CameraError("disconnected", f"{self.camera_id} disconnected. {self._last_error}".strip())
+        seen = self._frame_id
+        while True:
+            latest = self._buffer.wait_for_frame(seen, max(0.01, deadline - time.monotonic()))
+            if latest is None and not self._connected:
+                raise CameraError("disconnected", f"{self.camera_id} disconnected. {self._last_error}".strip())
+            if latest is None:
+                what = "frame with depth" if need_depth and self._frame_id > seen else "frame"
+                raise CameraError("timeout", f"No {what} from {self.camera_id} within {timeout_s:g} s.")
+            out = self._copy(latest, rgb, need_depth)
+            # Incomplete when the depth is missing, or when newer frames pushed this one out of the buffer.
+            if (out.has_rgb or not rgb) and (out.has_depth or not need_depth):
+                return out
+            seen = latest.frame_id
+
+    def _copy(self, latest: CameraFrame, rgb: bool, need_depth: bool) -> CameraFrame:
         # Return a shallow copy with the requested pixel views so callers can
         # release their frame without affecting the buffer's reference.
         return CameraFrame(

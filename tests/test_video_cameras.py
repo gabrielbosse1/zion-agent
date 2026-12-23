@@ -248,3 +248,20 @@ def test_a_network_camera_is_read_with_opencv(manager, monkeypatch):
         manager.configure_usb_cameras([])
         server.shutdown()
         server.server_close()
+
+
+def test_one_picture_of_a_stereo_camera_is_used(manager):
+    manager.configure_usb_cameras(
+        [webcam("left", options={"view": "left"}), webcam("right", options={"view": "right"})]
+    )
+    left, right = (manager.capture(c, width=640, height=480).rgb for c in ("left", "right"))
+    assert left.shape == right.shape == (480, 320, 3)
+    assert left[0, 0].tolist() == [255, 255, 255] and right[0, 0].tolist() == [10, 100, 200]  # the marked corner
+    assert "left, right" in manager.configure_usb_cameras([webcam(options={"view": "top"})])["errors"][0]
+
+
+def test_grey_and_transparent_pictures_become_colour():
+    grey = np.full((2, 4), 7, np.uint8)
+    for picture in (grey, grey[..., None]):
+        assert video._as_rgb(picture).shape == (2, 4, 3) and (video._as_rgb(picture) == 7).all()
+    assert video._as_rgb(np.full((2, 4, 4), (1, 2, 3, 255), np.uint8))[0, 0].tolist() == [3, 2, 1]

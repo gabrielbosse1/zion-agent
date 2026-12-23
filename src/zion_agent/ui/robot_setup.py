@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ..robots.calibration import B601_KIND, LEROBOT_KIND, lerobot_type
+from ..robots.lerobot_adapter import LEROBOT_ROBOTS, needs_port
 from ..robots.registry import discover_usb_devices
 from ..robots.urdf_catalog import ARM_MODELS
 from .option_form import OptionForm
@@ -61,7 +62,8 @@ def parse_pose(text: str) -> dict[str, float]:
 def kind_name(kind: str) -> str:
     """What a person calls a robot kind."""
     kind = f"{LEROBOT_KIND}{lerobot_type(kind)}" if lerobot_type(kind) else kind
-    return KNOWN_NAMES.get(kind) or kind.removeprefix(LEROBOT_KIND).replace("_", " ")
+    spec = LEROBOT_ROBOTS.get(lerobot_type(kind))
+    return KNOWN_NAMES.get(kind) or (spec.label if spec else "") or kind.removeprefix(LEROBOT_KIND).replace("_", " ")
 
 
 class RobotSetup(QWidget):
@@ -91,7 +93,7 @@ class RobotSetup(QWidget):
         inner = QVBoxLayout(self.fields)
         inner.setContentsMargins(0, 0, 0, 0)
         inner.setSpacing(8)
-        form = form_layout()
+        self.form = form = form_layout()
         inner.addLayout(form)
         self.arm_edit = QLineEdit()
         self.arm_edit.setPlaceholderText("left")
@@ -104,7 +106,7 @@ class RobotSetup(QWidget):
         self.kind = QComboBox()
         self.kind.currentIndexChanged.connect(self._kind_changed)
         form.addRow("Type", self.kind)
-        row = QHBoxLayout()
+        self.port_row = row = QHBoxLayout()
         self.port = QComboBox()
         self.port.setAccessibleName("Port")
         self.port.setEditable(True)
@@ -280,8 +282,9 @@ class RobotSetup(QWidget):
         chosen = f"{LEROBOT_KIND}{name}" if name else chosen
         kinds = dict(KNOWN_NAMES)
         for other in self._types:
-            if not other.startswith(TWO_ARMS):
-                kinds.setdefault(f"{LEROBOT_KIND}{other}", other.replace("_", " "))
+            spec = LEROBOT_ROBOTS.get(other)
+            if not other.startswith(TWO_ARMS) and (spec is None or spec.supported):
+                kinds.setdefault(f"{LEROBOT_KIND}{other}", spec.label if spec else other.replace("_", " "))
         kinds.setdefault(chosen, kind_name(chosen))
         self.kind.blockSignals(True)
         self.kind.clear()
@@ -299,6 +302,9 @@ class RobotSetup(QWidget):
         model = ARM_MODELS.get(name) or ARM_MODELS.get(f"{name}/left")
         own_file = bool(self.urdf.text().strip())
         built_in = not name or name == "rebot_b601_follower"
+        on_port = self._on_port(name)
+        self.form.setRowVisible(self.port_row, on_port)
+        self.form.setRowVisible(self.port_hint, on_port)
         if own_file:
             text = "Compare your URDF with the arm before the robot may move to positions."
         elif built_in or (model is not None and model.confirmed):
@@ -314,9 +320,17 @@ class RobotSetup(QWidget):
         if name:
             self._show_options(name)
 
+    def _on_port(self, name: str) -> bool:
+        """Whether this type has a port at all. Robots on the network have an address among their options."""
+        if name in self._types:
+            return any(o["name"] == "port" for o in self._types[name]["options"])
+        return not name or name not in LEROBOT_ROBOTS or needs_port(name)
+
     def _show_options(self, name: str) -> None:
         if name in self._types:
-            self.options_hint.setText("Empty fields use LeRobot's own values.")
+            spec = LEROBOT_ROBOTS.get(name)
+            note = f"{spec.note} " if spec and spec.note else ""
+            self.options_hint.setText(f"{note}Empty fields use LeRobot's own values.")
             self.options.set_options(self._types[name]["options"], self._options, skip=("port",))
             return
         if self._types:
@@ -364,9 +378,11 @@ class RobotSetup(QWidget):
         if index >= 0:
             one = self.port.itemData(index)
             port, device = one.path, one.device_id if one.kind == "serial" else ""
-        if not port:
-            raise ValueError("Choose the port the robot is connected to.")
         kind = self.kind.currentData()
+        if not self._on_port(lerobot_type(kind)):
+            port, device = "", ""
+        elif not port:
+            raise ValueError("Choose the port the robot is connected to.")
         before = next((s for s in self.app.config.hardware.usb_robots if s.arm_id == arm), None)
         if before is not None and lerobot_type(before.kind) == lerobot_type(kind) != "":
             kind = before.kind  # a short name such as lerobot/so101 is the same robot

@@ -258,7 +258,7 @@ class RobotsView(QWidget):
             words, shape, colour = self._arm_state(slot, self._status[slot.arm_id], on)
             item = QListWidgetItem(icon(shape, colour), f"{slot.name or slot.arm_id}\n{words}")
             item.setData(Qt.ItemDataRole.UserRole, slot.arm_id)
-            item.setToolTip(f"{kind_name(slot.kind)} on {slot.port}")
+            item.setToolTip(f"{kind_name(slot.kind)} on {slot.port or 'the network'}")
             self.real_arms.addItem(item)
         for one in (self.sim_arms, self.real_arms):
             one.setCurrentRow(0)
@@ -314,7 +314,7 @@ class RobotsView(QWidget):
         on = not simulated and self._connected().get(arm, False)
         self.title.setText(slot.name or arm)
         self.subtitle.setText(
-            f"{kind_name(slot.kind)} on {slot.port}. {self._arm_state(slot, self._status[arm], on)[0]}."
+            f"{kind_name(slot.kind)} on {slot.port or 'the network'}. {self._arm_state(slot, self._status[arm], on)[0]}."
         )
         self.control.show_robot(arm if on else "")
         self.calibration.show_robot(

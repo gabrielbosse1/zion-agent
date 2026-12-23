@@ -93,7 +93,7 @@ class LeRobotWorker:
         self._key = b""
         self._idle: list[Any] = []
         self._lock = threading.RLock()
-        self._users: set[str] = set()
+        self._users: dict[str, Any] = {}  # with the process that each one relies on, None before it started
         self._active = 0
         self._last_used = time.monotonic()
         atexit.register(self.close)
@@ -109,11 +109,11 @@ class LeRobotWorker:
     def retain(self, user: str) -> None:
         """Keep the process alive while ``user`` (a robot or a calibration) needs it."""
         with self._lock:
-            self._users.add(user)
+            self._users[user] = self._process if self.running else None
 
     def release(self, user: str) -> None:
         with self._lock:
-            self._users.discard(user)
+            self._users.pop(user, None)
             self._last_used = time.monotonic()
 
     def problem(self) -> str:
@@ -168,6 +168,7 @@ class LeRobotWorker:
         except (IndexError, ValueError, KeyError) as exc:
             self._kill()
             raise WorkerError("worker_failed", f"LeRobot did not start. See {self.log_path}.") from exc
+        self._users = dict.fromkeys(self._users, process)
         if self.idle_stop_s > 0:
             threading.Thread(target=self._stop_when_idle, args=(process,), daemon=True).start()
 
@@ -227,8 +228,10 @@ class LeRobotWorker:
         """
         with self._lock:
             if not self.running:
-                if self._users:
-                    self._users.clear()
+                left_alone = [user for user, process in self._users.items() if process is not None]
+                if left_alone:
+                    for user in left_alone:
+                        del self._users[user]
                     self._drop_connections()
                     raise WorkerError("worker_lost", f"LeRobot stopped unexpectedly. See {self.log_path}.")
                 if not start:
