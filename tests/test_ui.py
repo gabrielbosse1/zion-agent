@@ -374,7 +374,7 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
     assert panel.may_move.isChecked() and panel.send_button.isEnabled()
     panel.send_button.click()
     assert panel.running
-    qtbot.waitUntil(lambda: not panel.running, timeout=15000)
+    qtbot.waitUntil(lambda: not panel.running, timeout=30000)  # one move may take 20 s here
     steps = [panel.steps.item(i).text() for i in range(panel.steps.count())]
     assert "Move the gripper to a 40-degree tilted pose" in steps and "Moved the TCP; please verify." in steps
     assert any(s.startswith("Move to pose: x 0.31") for s in steps)

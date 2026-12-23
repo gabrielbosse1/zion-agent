@@ -227,8 +227,8 @@ class OperateView(QWidget):
                 return
             ended = time.monotonic()
             self._reading = False
-            # Leave at least half of the time to the robot and the cameras when drawing is slow.
-            self._next_read = max(now + 1.0 / fps, ended + (ended - now))
+            # Leave at least two thirds of the time to the robot and the cameras when drawing is slow.
+            self._next_read = max(now + 1.0 / fps, ended + 2 * (ended - now))
             (self.scene if kind == "scene" else self.still).show_image(image)
             self.problem.hide()
 
