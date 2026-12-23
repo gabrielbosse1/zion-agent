@@ -660,7 +660,7 @@ TASKS_V2: dict[str, dict] = {
         "action": "contact_press",
         "arm": "main",
         "target_body": "knob",
-        "target_prompt": "purple knob",
+        "target_prompt": "purple bar",
         "cameras": ["overhead"],
         "selector": {"color": "purple", "min_cells": 2},
         "pitch_candidates": [135, 150, 120],
