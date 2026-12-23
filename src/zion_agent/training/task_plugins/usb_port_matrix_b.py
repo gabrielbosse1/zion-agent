@@ -721,6 +721,8 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
     metrics = {
         "routed_plugs": len(report.get("plugs") or []),
         "all_plugs_ok": seated,
+        "plug_distances_m": [p.get("distance_to_assigned_port_m") for p in report.get("plugs") or []],
+        "plug_axis_dots": [p.get("nose_axis_dot_x") for p in report.get("plugs") or []],
         "valid_calls": valid,
         "total_calls": len(calls),
         "peak_force_n": round(peak, 4),
