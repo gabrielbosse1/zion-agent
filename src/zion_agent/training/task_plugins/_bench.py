@@ -71,11 +71,11 @@ def grasp(d: Any, width_m: float, force_n: float) -> bool:
     return d.ok(result)
 
 
-def leave(d: Any, *, back_m: float = 0.0) -> bool:
+def leave(d: Any, *, up_m: float = 0.07) -> bool:
     """Open the fingers and go straight up."""
     if not d.set_gripper(d.arm, 40.0):
         return False
-    return d.move_relative(d.arm, dx=-back_m, dz=0.07, duration_s=0.8)
+    return d.move_relative(d.arm, dz=up_m, duration_s=0.8)
 
 
 def joint_value(app: Any, fixture: str) -> float:
@@ -144,7 +144,8 @@ def policy_knob(d: Any) -> tuple[bool, str]:
     )
     if not d.ok(turned):
         return False, "turn_failed"
-    return leave(d), "retreat_failed"
+    # The turned wrist is near its limits, so the arm cannot go up as far as usual.
+    return leave(d, up_m=0.04), "retreat_failed"
 
 
 def policy_drawer(d: Any) -> tuple[bool, str]:
@@ -192,7 +193,7 @@ def policy_plug(d: Any) -> tuple[bool, str]:
         return False, "plug_not_seen"
     if not approach(d, seen["middle"] - [0, 0, 0.012], open_percent=30.0):
         return False, "approach_failed"
-    if not grasp(d, seen["size"][1], 14.0):
+    if not grasp(d, seen["size"][1], 16.0):
         return False, "grasp_failed"
     seated = d.call(
         "plug_in",

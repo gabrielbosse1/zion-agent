@@ -21,11 +21,15 @@ camera image + metric depth grid):
 * ``ends_at_start``: the correct final state equals the start (press and release), so undoing it
   cannot be used as a negative test.
 * ``phrase_cameras``: the cameras on which that phrase works, when not all of them do.
+* ``variant_of``: the task whose policy, verifier and wording this one uses in another layout.
+* ``held_out``: only for evaluation. No trajectory of this task may be recorded or trained on.
 * ``pitch_candidates`` / ``yaw_candidates``: deterministic orientation strategy
   candidates; each attempt uses one candidate and checks it with IK/collision.
 """
 
 from __future__ import annotations
+
+from ..sim.bench_layouts import HELD_OUT_LAYOUTS, LAYOUTS
 
 TASKS_V2: dict[str, dict] = {
     "pick_place": {
@@ -1128,3 +1132,38 @@ PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
 for _task_id in PROMPTS:
     TASKS_V2[_task_id]["prompt_variations"] = list(PROMPT_VARIATIONS[_task_id])
     TASKS_V2[_task_id]["prompt_variations_pt_br"] = list(PROMPT_VARIATIONS_PT_BR[_task_id])
+
+# What a rearranged bench task asks for. The number is also in its wording, so it has to be read there.
+_BENCH_AMOUNTS: dict[str, tuple[int, ...]] = {
+    "bench_knob": (30, 45, 25, 35, 45, 30),
+    "bench_drawer": (3, 4, 6, 5, 6, 4),
+    "bench_cover": (2, 4, 3, 2, 4, 3),
+}
+
+
+def _bench_task(task_id: str, layout: int) -> dict:
+    """Return a bench task in another layout, with its own amount to turn, pull or slide."""
+    task = {**TASKS_V2[task_id], "variant_of": task_id, "scene_seed": TASKS_V2[task_id]["scene_seed"] + 100 * layout}
+    if layout in HELD_OUT_LAYOUTS:
+        task["held_out"] = True
+    old = new = ""
+    if task_id in _BENCH_AMOUNTS:
+        amount = _BENCH_AMOUNTS[task_id][layout - LAYOUTS[0]]
+        if task_id == "bench_knob":
+            old, new = "40", str(amount)
+            task |= {"turn_deg": float(amount), "min_turn_deg": amount - 7.0}
+        elif task_id == "bench_drawer":
+            old, new = "5 cm", f"{amount} cm"
+            task |= {"open_m": amount / 100, "min_open_m": round(amount / 100 - 0.008, 4)}
+        else:
+            old, new = "3 cm", f"{amount} cm"
+            task |= {"slide_m": amount / 100, "min_slide_m": round(amount / 100 - 0.01, 4)}
+    for key in ("prompt_variations", "prompt_variations_pt_br"):
+        task[key] = [text.replace(old, new) if old else text for text in task[key]]
+    task["objective"] = task["objective"].replace(old, new) if old else task["objective"]
+    return task
+
+
+TASKS_V2.update(
+    {f"{t}_{n}": _bench_task(t, n) for t in [t for t in PROMPTS if t.startswith("bench_")] for n in LAYOUTS}
+)

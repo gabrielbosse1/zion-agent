@@ -48,8 +48,9 @@ If something is listed here, do not claim that it works.
 - The USB ports of the simulation do not hold a plug, so `pull_test` finds it loose there.
 - The contact bench (`bench_*` tasks) practises the other force skills on five simple fixtures: a button, a knob,
   a drawer, a sliding cover and a plug. Each is a body on one joint with a guessed friction, and friction is all that
-  holds it. There is no click, spring, thread or lock, and the plug cannot tilt in its socket. The arm always starts
-  from the same scene, so these tasks show how to call a skill, not how to cope with new positions.
+  holds it. There is no click, spring, thread or lock, and the plug cannot tilt in its socket.
+- The rearranged benches (`bench_*_2` and up) change the order, the distances and the amount to turn, pull or slide.
+  They never rotate a fixture, because no tool reports the direction of a part. Layouts 6 and 7 are for evaluation only.
 - No model has been trained on the force skills yet.
 
 ## Hardware

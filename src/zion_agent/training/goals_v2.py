@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image
 
 from ..mathutil import quat_rotate
+from .tasks_v2 import TASKS_V2
 
 log = logging.getLogger(__name__)
 
@@ -2017,6 +2018,10 @@ def _load_task_plugins() -> None:
         spec.loader.exec_module(module)
         TASK_POLICIES[path.stem] = module.POLICY
         TASK_VERIFIERS[path.stem] = module.VERIFIER
+    for task_id, task in TASKS_V2.items():
+        if "variant_of" in task:
+            TASK_POLICIES[task_id] = TASK_POLICIES[task["variant_of"]]
+            TASK_VERIFIERS[task_id] = TASK_VERIFIERS[task["variant_of"]]
 
 
 def has_goal_policy(task_id: str) -> bool:
