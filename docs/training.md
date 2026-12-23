@@ -7,7 +7,7 @@ from the adapter of the previous one.
 |---|---|---|
 | SFT | The next tool call, from verified trajectories | `training/stage_sft.py` |
 | GRPO | Whole tasks in MuJoCo, rewarded by the independent verifier | `training/stage_grpo.py` |
-| RL (PPO) | General control in the environments of `zion_agent.rl` | `training/stage_rl.py` |
+| RL (PPO) | Short control tasks, among them Meta-World, with separate action heads | `training/stage_rl.py` |
 
 All three share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
 
@@ -65,6 +65,34 @@ is the same whether it failed early or late.
 
 The weights are estimates; no long training run has tuned them. `grpo.speed_time_scale_s` sets the
 robot time at which the time half of the speed score has dropped to 0.5.
+
+## The RL stage
+
+The model reads the state as text and small heads on top of it choose one of five levels per action. These
+heads are not the tool calls of the first two stages: they show whether the backbone can learn control, and
+their weights are stored in `extra.pt`.
+
+- `rl.num_envs` simulations run side by side, each in its own process, and the model answers all of them in
+  one batch. `rl.rollout_steps` counts the steps of all together.
+- The default tasks are reaching with the reBot and four Meta-World tasks. Meta-World gives the policy the
+  positions of hand, object and goal, so a score says nothing about seeing. Practice and test use different
+  start states (`goal_set`).
+- `rl.action_mode: tcp_delta` moves the tool point. `joint_delta` moves joints and needs far more practice.
+- Every `rl.eval_every` steps, and once before training, each task is played `rl.eval_episodes` times with
+  the same start states. Those scores are the learning curve, in `stage3_metrics.json`.
+- `python scripts/record_rl_progress.py --steps 0 16384 65536` films these checkpoints on the same episodes.
+  Raise `checkpoint.keep_last` first, or older checkpoints are deleted.
+
+## Data from GitHub
+
+Each run of the checks on GitHub rebuilds every trajectory with SAM 3.1 and keeps the result for 14 days as
+`dataset-<task>`. To train on it without rebuilding, unpack them into one folder and join them:
+
+```bash
+gh run download <run id> --pattern 'dataset-*' --dir runtime/parts
+mkdir -p runtime/dataset && cp -r runtime/parts/*/. runtime/dataset/
+python scripts/trajectories.py merge --out runtime/dataset
+```
 
 ## Checkpoints
 

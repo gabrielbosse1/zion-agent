@@ -8,6 +8,8 @@ If something is listed here, do not claim that it works.
   model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
   removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
   and PPO have not run with the real model.
+- The RL stage trains separate action heads on the state of the simulation. What they learn does not move the
+  robot through tools, and the policy sees no pictures there.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - SFT does not teach the model when to stop; see [training.md](training.md).

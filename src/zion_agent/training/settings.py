@@ -203,45 +203,62 @@ class GRPOConfig(_Settings):
         _require(self.speed_time_scale_s > 0, "grpo.speed_time_scale_s must be above 0")
 
 
-def _default_rl_envs() -> list[dict[str, Any]]:
+def _default_rl_envs(goal_set: int = 0) -> list[dict[str, Any]]:
+    suite = ("reach-v3", "drawer-close-v3", "window-open-v3", "button-press-topdown-v3")
     return [
         {"task": "reach", "robot_model": "rebot_b601_rs"},
-        {"task": "reach_sorting", "robot_model": "rebot_b601_rs"},
+        *({"task": f"metaworld/{name}", "goal_set": goal_set} for name in suite),
     ]
+
+
+def _default_rl_eval_envs() -> list[dict[str, Any]]:
+    """The same tasks with other start states and goals than in practice."""
+    return _default_rl_envs(goal_set=1)
 
 
 @dataclass
 class GeneralRLConfig(_Settings):
     """Stage 3: PPO with discrete action bins in the RL environments."""
 
-    total_steps: int = 128
-    rollout_steps: int = 32
+    total_steps: int = 65536
+    # Transitions per update, over all environments together.
+    rollout_steps: int = 512
+    num_envs: int = 16
     epochs: int = 3
-    minibatch_size: int = 16
+    minibatch_size: int = 32
     learning_rate: float = 1e-4
+    head_learning_rate: float = 1e-3
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     max_episode_steps: int = 40
     train_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
-    eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
-    save_every: int = 32
-    eval_every: int = 32
-    log_every: int = 8
+    eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_eval_envs)
+    save_every: int = 8192
+    eval_every: int = 8192
+    # Per task, always the same ones.
+    eval_episodes: int = 20
+    log_every: int = 512
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
     stop_after_bad_checks: int = 20
-    gamma: float = developer(0.99)
+    gamma: float = developer(0.97)
     gae_lambda: float = developer(0.95)
     clip_eps: float = developer(0.2)
     entropy_coef: float = developer(0.01)
     value_coef: float = developer(0.5)
-    kl_coef: float = developer(0.02)
+    # Pull towards the untrained action heads; 0 saves a pass through the model per update.
+    kl_coef: float = developer(0.0)
     replay_weight: float = developer(0.05)
     replay_every: int = developer(2)
     replay_max_length: int = developer(8192)
     n_bins: int = developer(5)
-    action_mode: str = developer("joint_delta")
-    control_dt: float = developer(0.02)
+    # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
+    action_mode: str = developer("tcp_delta")
+    action_scale_m: float = developer(0.05)
+    # At 0.02 s and 40 steps even a near-ideal controller reached only 7 of 20 targets in time.
+    control_dt: float = developer(0.1)
+    action_scale_deg: float = developer(8.0)
+    env_processes: bool = developer(True)
     max_prompt_tokens: int = developer(1024)
     max_kl_spike: float = developer(0.5)
     output_dir: str = internal("outputs/training/rl")
@@ -261,6 +278,10 @@ class GeneralRLConfig(_Settings):
                 getattr(self, name) % self.rollout_steps == 0,
                 f"rl.{name} must be a multiple of rl.rollout_steps, or it never triggers",
             )
+        _require(
+            self.num_envs >= 1 and self.rollout_steps % self.num_envs == 0,
+            "rl.rollout_steps must be a multiple of rl.num_envs",
+        )
 
 
 @dataclass

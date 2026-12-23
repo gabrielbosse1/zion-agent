@@ -24,6 +24,8 @@ from ..mathutil import quat_mul
 from .dm_control_env import PREFIX as DM_CONTROL
 from .dm_control_env import SUITE_TASKS, DMControlEnv
 from .dm_control_env import is_available as dm_control_available
+from .metaworld_env import PREFIX as METAWORLD
+from .metaworld_env import MetaWorldEnv
 from .spaces import Box, DictSpace, Space
 from .tasks import (
     TaskSpec,
@@ -55,8 +57,10 @@ class RobotAgnosticRLEnv:
             to observations for research/benchmark use.  Off by default; such
             observations are privileged simulator state and must not be used by
             the harness model-facing tools.
-        action_mode: ``joint_delta`` (default) or ``joint_target``.
-        action_scale_deg: Maximum arm joint delta per step for ``joint_delta``.
+        action_mode: ``joint_delta`` (default), ``joint_target`` or ``tcp_delta``, which moves the
+            tool point in the arm's base frame and leaves the joints to its Jacobian.
+        action_scale_deg: Maximum arm joint delta per step for ``joint_delta`` and ``tcp_delta``.
+        action_scale_m: Maximum tool point movement per axis and step for ``tcp_delta``.
         control_dt: Simulated seconds advanced per environment step.
         frame_skip: Optional explicit physics substeps per step (overrides
             ``control_dt``).
@@ -81,6 +85,7 @@ class RobotAgnosticRLEnv:
         include_privileged_state: bool = False,
         action_mode: str = "joint_delta",
         action_scale_deg: float = 4.0,
+        action_scale_m: float = 0.04,
         control_dt: float = 0.02,
         frame_skip: int | None = None,
         max_episode_steps: int | None = None,
@@ -88,8 +93,8 @@ class RobotAgnosticRLEnv:
         seed: int | None = None,
         fail_on_out_of_bounds: bool = True,
     ):
-        if action_mode not in ("joint_delta", "joint_target"):
-            raise ValueError("action_mode must be 'joint_delta' or 'joint_target'")
+        if action_mode not in ("joint_delta", "joint_target", "tcp_delta"):
+            raise ValueError("action_mode must be 'joint_delta', 'joint_target' or 'tcp_delta'")
         self.task_spec: TaskSpec = get_task(task)
         self.task = self.task_spec.id
         self.scene = str(scene or self.task_spec.scene)
@@ -98,6 +103,7 @@ class RobotAgnosticRLEnv:
         self.include_privileged_state = bool(include_privileged_state)
         self.action_mode = action_mode
         self.action_scale_deg = float(action_scale_deg)
+        self.action_scale_m = float(action_scale_m)
         self.control_dt = float(control_dt)
         self.randomize = bool(randomize)
         self.fail_on_out_of_bounds = bool(fail_on_out_of_bounds)
@@ -154,7 +160,7 @@ class RobotAgnosticRLEnv:
                         "has_gripper": has_gripper,
                         "gripper_name": gname,
                         "limits": {j: (float(lo), float(hi)) for j, (lo, hi) in limits.items()},
-                        "action_dim": len(arm_joints) + (1 if has_gripper else 0),
+                        "action_dim": (3 if action_mode == "tcp_delta" else len(arm_joints)) + int(has_gripper),
                         "obs_dim": len(arm_joints) + (1 if has_gripper else 0),
                     }
                 )
@@ -451,7 +457,7 @@ class RobotAgnosticRLEnv:
         parsed = []
         idx = 0
         for spec in self._arm_specs:
-            n_arm = len(spec["arm_joints"])
+            n_arm = spec["action_dim"] - int(spec["has_gripper"])
             a_arm = arr[idx : idx + n_arm]
             idx += n_arm
             a_grip = float(arr[idx]) if spec["has_gripper"] else None
@@ -472,10 +478,15 @@ class RobotAgnosticRLEnv:
             with self.engine.arm_context(arm):
                 cur = self.engine.get_joint_positions_deg()
                 targets: dict[str, float] = {}
+                moves = item["arm"]
+                if self.action_mode == "tcp_delta":
+                    change = np.degrees(self.engine.joint_change_for(moves * self.action_scale_m))
+                    # Shortened as a whole, so the tool keeps its direction.
+                    moves = change / max(self.action_scale_deg, float(np.abs(change).max()))
                 for i, j in enumerate(spec["arm_joints"]):
                     lo, hi = spec["limits"][j]
-                    a = float(item["arm"][i])
-                    if self.action_mode == "joint_delta":
+                    a = float(moves[i])
+                    if self.action_mode != "joint_target":
                         val = float(cur.get(j, 0.0)) + a * self.action_scale_deg
                     else:
                         val = lo + (a + 1.0) * 0.5 * (hi - lo)
@@ -619,11 +630,14 @@ def make_env(
     scene: str | None = None,
     **kwargs: Any,
 ) -> Any:
-    """Create an environment for a task and robot, or ``dm_control/<domain>-<task>``."""
+    """Create an environment for a task and robot, ``dm_control/<domain>-<task>`` or ``metaworld/<task>``."""
     if task.startswith(DM_CONTROL):
         # The suite fixes robot, scene and control mode; only these options carry over.
         options = {k: kwargs[k] for k in ("seed", "action_repeat", "max_episode_steps") if kwargs.get(k) is not None}
         return DMControlEnv(task, **options)
+    if task.startswith(METAWORLD):
+        names = ("seed", "action_repeat", "max_episode_steps", "goal_set")
+        return MetaWorldEnv(task, **{k: kwargs[k] for k in names if kwargs.get(k) is not None})
     return RobotAgnosticRLEnv(scene=scene, task=task, robot_model=robot_model, **kwargs)
 
 

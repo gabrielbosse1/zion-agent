@@ -157,6 +157,7 @@ def config(tmp_path, **changes):
     cfg.grpo.save_every, cfg.grpo.eval_every, cfg.grpo.max_turns, cfg.grpo.max_new_tokens = 1, 100, 1, 6
     cfg.rl.total_steps, cfg.rl.rollout_steps, cfg.rl.minibatch_size, cfg.rl.epochs = 12, 6, 3, 2
     cfg.rl.save_every, cfg.rl.eval_every = 6, 12
+    cfg.rl.num_envs, cfg.rl.eval_episodes = 2, 2
     cfg.rl.train_envs = cfg.rl.eval_envs = [{"task": "reach", "robot_model": "rebot_b601_rs"}]
     for path, value in changes.items():
         section, name = path.split("__")

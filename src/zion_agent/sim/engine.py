@@ -1390,6 +1390,19 @@ class MuJoCoEngine:
                 frac = min(1.0, max(0.0, float(gripper_percent) / 100.0))
                 rt.target_grip_m = frac * float(self.robot_model.gripper_travel_m)
 
+    def joint_change_for(self, tcp_change_m: Any, *, damping: float = 0.05) -> np.ndarray:
+        """Joint changes (radians) that move the tool point by a small step in the arm's base frame.
+
+        One damped least-squares step; the orientation is free. Large steps need :meth:`solve_ik`.
+        """
+        with self.lock:
+            self._ensure_open()
+            step = np.asarray(self.base_to_world(tcp_change_m)) - np.asarray(self.base_to_world([0.0, 0.0, 0.0]))
+            jacobian = np.zeros((3, self.model.nv))
+            mujoco.mj_jacSite(self.model, self.data, jacobian, None, self._tcp_site)
+            j = jacobian[:, self._arm_dof]
+            return j.T @ np.linalg.solve(j @ j.T + damping**2 * np.eye(3), step)
+
     def set_joint_state(
         self,
         positions_deg: dict[str, float] | None = None,
@@ -2381,6 +2394,7 @@ class MuJoCoEngine:
         elevation: float = -25.0,
         depth: bool = False,
         show_contacts: bool = True,
+        markers: list[tuple[Any, float, tuple[float, float, float, float]]] | None = None,
     ) -> tuple[np.ndarray, np.ndarray | None]:
         """Render the scene from a movable free observer camera (human/debug view).
 
@@ -2395,6 +2409,7 @@ class MuJoCoEngine:
             azimuth / elevation: MuJoCo free-camera angles in degrees.
             depth: Also return a metric depth map.
             show_contacts: Overlay MuJoCo contact points (debugging aid).
+            markers: Spheres to draw into this picture only, as (position, radius, RGBA).
 
         Returns:
             ``(rgb, depth)`` where ``depth`` is ``None`` unless requested.
@@ -2410,6 +2425,7 @@ class MuJoCoEngine:
                 elevation=elevation,
                 depth=depth,
                 show_contacts=show_contacts,
+                markers=markers or [],
             )
         )
 
@@ -2424,6 +2440,7 @@ class MuJoCoEngine:
         elevation: float,
         depth: bool,
         show_contacts: bool,
+        markers: list[tuple[Any, float, tuple[float, float, float, float]]],
     ) -> tuple[np.ndarray, np.ndarray | None]:
         w, h = int(width), int(height)
         if w <= 0 or h <= 0 or w > 2048 or h > 2048:
@@ -2444,6 +2461,19 @@ class MuJoCoEngine:
             except Exception:  # pragma: no cover - MuJoCo enum differences
                 pass
             renderer.update_scene(self.data, camera=cam, scene_option=opt)
+            for position, radius, rgba in markers:
+                scene = renderer.scene
+                if scene.ngeom >= scene.maxgeom:
+                    break
+                mujoco.mjv_initGeom(
+                    scene.geoms[scene.ngeom],
+                    mujoco.mjtGeom.mjGEOM_SPHERE,
+                    np.full(3, float(radius)),
+                    np.asarray(position, dtype=float),
+                    np.eye(3).ravel(),
+                    np.asarray(rgba, dtype=np.float32),
+                )
+                scene.ngeom += 1
             rgb = np.ascontiguousarray(renderer.render(), dtype=np.uint8).copy()
             depth_map = None
             if depth:
