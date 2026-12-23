@@ -664,14 +664,8 @@ def POLICY(d: Any) -> tuple[bool, str]:
     for color in order:
         # Fresh overhead observation before each actual grasp.
         obs = d.observe("overhead", depth_grid=(160, 120))
-        plug = _detect_plug_in_overhead(obs, color)
-        if plug is None:
-            d.result.privileged["goal_evidence"] = {
-                "initial_plugs": sorted(plugs.keys()),
-                "routed": routed,
-                "obs_path": obs.get("image_path"),
-            }
-            return False, f"usb_plug_not_detected:{color}"
+        # The arm can hide a plug it has not touched; its first measurement is still valid.
+        plug = _detect_plug_in_overhead(obs, color) or plugs[color]
         ok, reason, info = _grasp_and_insert(d, color, plug, panel_normal, ports.get(color), arm=d.arm)
         if not ok:
             return False, reason
