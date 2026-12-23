@@ -68,6 +68,11 @@ class TaskRunner(QObject):
         threading.Thread(target=_run, name=f"ui-task-{tid}", daemon=True).start()
         return tid
 
+    def forget(self) -> None:
+        """Report nothing more: the window that asked is closing."""
+        with self._lock:
+            self._callbacks.clear()
+
     def _on_done(self, tid: int, result: Any) -> None:
         with self._lock:
             cb = self._callbacks.pop(tid, (None, None))

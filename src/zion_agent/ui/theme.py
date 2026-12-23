@@ -108,6 +108,7 @@ QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus, QSpinBo
 QTreeWidget:focus, QTableWidget:focus, QListWidget:focus {{ border-color: {c["FOCUS"]}; }}
 QPlainTextEdit, QTextEdit {{ font-family: {FONT_MONO}; font-size: 12px; }}
 QPlainTextEdit#ask {{ font-family: sans-serif; font-size: 14px; }}
+QListWidget, QTreeWidget, QTableWidget {{ outline: none; }}
 QListWidget#steps, QListWidget#pictures {{ background: transparent; border: 1px solid transparent; padding: 0; }}
 QListWidget#steps::item {{ padding: 4px 4px; }}
 QListWidget#steps:focus, QListWidget#pictures:focus {{ border-color: {c["FOCUS"]}; }}
@@ -116,7 +117,7 @@ QListWidget::item:selected, QTreeWidget::item:selected, QTableWidget::item:selec
 QComboBox QAbstractItemView {{ background: {c["PANEL"]}; border: 1px solid {c["BORDER"]}; outline: none;
     selection-background-color: {c["PANEL_ALT"]}; selection-color: {c["TEXT"]}; }}
 QHeaderView::section {{ background: {c["PANEL"]}; color: {c["MUTED"]}; border: none;
-    border-bottom: 1px solid {c["BORDER"]}; padding: 5px 8px; font-weight: 600; }}
+    border-bottom: 1px solid {c["BORDER"]}; padding: 5px 8px; font-weight: 600; text-align: left; }}
 QTableWidget, QTreeWidget {{ gridline-color: {c["BORDER"]}; }}
 QTableWidget::item, QTreeWidget::item, QListWidget::item {{ padding: 3px 4px; }}
 QTabWidget::pane {{ border: none; border-top: 1px solid {c["BORDER"]}; top: -1px; }}
@@ -146,6 +147,14 @@ QCheckBox::indicator:checked {{ background: {c["TEXT"]}; border-color: {c["TEXT"
 QCheckBox::indicator:disabled {{ border-color: {c["BORDER"]}; }}
 QComboBox::drop-down {{ border: none; width: 20px; }}
 QComboBox::down-arrow {{ image: url({marks}/down.svg); width: 12px; height: 12px; }}
+QRadioButton {{ spacing: 6px; }}
+QRadioButton::indicator {{ width: 13px; height: 13px; border: 1px solid {c["MUTED"]}; border-radius: 7px;
+    background: {c["PANEL"]}; }}
+QRadioButton::indicator:checked {{ border: 4px solid {c["TEXT"]}; width: 7px; height: 7px; }}
+QRadioButton:focus {{ color: {c["FOCUS"]}; }}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ border: none; background: transparent; width: 18px; }}
+QAbstractSpinBox::up-arrow {{ image: url({marks}/up.svg); width: 10px; height: 10px; }}
+QAbstractSpinBox::down-arrow {{ image: url({marks}/down.svg); width: 10px; height: 10px; }}
 QCheckBox:focus {{ color: {c["FOCUS"]}; }}
 QToolTip {{ background: {c["PANEL"]}; color: {c["TEXT"]}; border: 1px solid {c["BORDER"]}; padding: 4px; }}
 QStatusBar {{ background: {c["PANEL"]}; border-top: 1px solid {c["BORDER"]}; color: {c["MUTED"]}; }}
@@ -157,10 +166,14 @@ QMenu::item:selected {{ background: {c["PANEL_ALT"]}; }}
 
 
 def _draw_marks(c: dict[str, str]) -> str:
-    """Write the check mark and the arrow of a list, which a stylesheet can only take from files."""
+    """Write the check mark and the arrows, which a stylesheet can only take from files."""
     global _marks
     _marks = tempfile.TemporaryDirectory(prefix="zion-ui-")
-    for name, line, colour in (("check", "M3.5 8.5l3 3 6-7", c["PANEL"]), ("down", "M4 6.5l4 4 4-4", c["MUTED"])):
+    for name, line, colour in (
+        ("check", "M3.5 8.5l3 3 6-7", c["PANEL"]),
+        ("down", "M4 6.5l4 4 4-4", c["MUTED"]),
+        ("up", "M4 9.5l4-4 4 4", c["MUTED"]),
+    ):
         (Path(_marks.name) / f"{name}.svg").write_text(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
             f'<path d="{line}" fill="none" stroke="{colour}" stroke-width="2" stroke-linecap="round"/></svg>'
@@ -177,7 +190,13 @@ def apply(application: Any, name: str = "system") -> None:
     colours = DARK if name == "dark" else LIGHT
     _use(colours)
     # Parts the stylesheet leaves alone, such as the box of a check box, take their colours from here.
+    from PyQt6.QtCore import QLocale
     from PyQt6.QtGui import QColor, QPalette
+
+    # Numbers look the same in fields, results, YAML and Python, whatever the language of the computer.
+    numbers = QLocale.c()
+    numbers.setNumberOptions(QLocale.NumberOption.OmitGroupSeparator)
+    QLocale.setDefault(numbers)
 
     palette, role = QPalette(), QPalette.ColorRole
     for roles, key in (

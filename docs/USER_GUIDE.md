@@ -70,25 +70,25 @@ UI still starts headlessly for smoke tests. The direct Python equivalent is
 
 ### GUI layout
 
-The top of the window shows the state of the robots, **Source setup** and the **Emergency stop**. The
-setup panel opens beside the screen, so the robot stays in view. See [ui.md](ui.md).
+The top of the window shows the state of the robots and the **Emergency stop**. See [ui.md](ui.md).
 
 | Page | What you do there |
 |---|---|
 | **Agent** | Set the persisted objective; manage the TODO plan (add/start/complete/verify/fail/reopen/delete); watch the live execution trace; run single tools from the **Tools** tab; run sandboxed Python from **Python**; inspect/compact context in **Context**. |
 | **Operate** | Watch the simulation and all cameras, ask the agent a question or give it a task, and follow what it sees and does. Record a video of an attempt. |
-| **Environment** | Pick cameras and view **RGB / Depth / Segmentation overlay**; run SAM 3.1 **Segment**; use **Robot control** for the active arm (joint sliders, Home/Ready/Open/Close/Reset, E-stop + release) or dual-arm selection; use **End-effector control** for IK preview, Move TCP, straight-line Move linear, orientation presets/custom quaternion/RPY; delegate to a VLA backend and see the **NOT VERIFIED YET** notice. |
+| **Robots** | Start a simulation, or add, calibrate and connect real robots. Move joints, the gripper and the tool point. |
+| **Cameras** | Search for cameras and set them up, see their pictures and depth, and find objects with SAM 3.1. |
+| **Policies** | Add learned policies from the Hub or a folder, say what each does, and run one. |
 | **Usage** | Monitor process/system CPU and memory against budgets; inspect model status (SAM 3.1 vs fallback, VLA, voice); see reasoning-LLM tokens/context only when reported (otherwise *Unavailable*). |
-| **Configuration** | Edit operating mode, reasoning LLM, SAM 3.1 provider/model/RAM admission, SmolVLA backend, cameras/RealSense discovery, USB robot/CAN safety, voice, execution limits, recording/context and simulation options. **Save & apply** writes `<data_dir>/config.yaml` and applies live. |
+| **Configuration** | Edit operating mode, reasoning LLM, SAM 3.1 provider/model/RAM admission, limits of policies and ReBot arms, voice, execution limits, recording/context and simulation options. **Save & apply** writes `<data_dir>/config.yaml` and applies live. |
 | **Data** | Record dataset episodes, browse/query the SQLite event log, export LeRobot-style and derived datasets. |
 | **Testing** | **LLM POV** (system prompt, model-facing messages, tools/schemas, request/usage, inspection-only context); **Manual Tool Calls**; **Observations / Multimodal**; **Code as Policy**; **Evaluation & Dataset**; start the localhost **OpenCode API**. |
 
 ### Typical GUI workflow (simulation)
 
-1. Open the **Source Setup** panel → **Simulation** → pick a scene → **Open simulation**.
-2. In **Environment**, choose a camera and view RGB/depth/overlay; run **Segment** if you
-   want object localization. Use **Robot control** for simple joint moves or
-   **End-effector control** with **Preview IK (no motion)** before moving.
+1. In **Robots**, choose **Simulation**, a robot and a scene, then **Start simulation**.
+2. In **Cameras**, look at the pictures and use **Find objects** to locate something. In **Robots**, move
+   the joints or the tool point; **Check without moving** says whether a pose can be reached.
 3. Use **Agent → Tools** or **Python** to call the same tools programmatically; watch the
    execution trace and telemetry. For force tasks, use `grasp_object` then `verify_grasp`
    (never assume a finished move is a successful task).
@@ -99,11 +99,8 @@ setup panel opens beside the screen, so the robot stays in view. See [ui.md](ui.
 
 ### Typical GUI workflow (connected USB robot)
 
-1. In **Source Setup**, choose **Connected Robot (USB)**, set **Count** to 1 or 2 robots,
-   fill each robot's ID/port/CAN interface and camera assignments, then **Save Setup**.
-   For more robots or LeRobot arms, edit `hardware.usb_robots` in the configuration. Calibrate each
-   new robot first with `scripts/calibrate_robot.py`.
-   Missing drivers/hardware show a warning and never block the workspace.
+1. In **Robots**, choose **Real robots** and add each arm. Calibrate it when the screen asks, then use
+   **Connect robots**. Add the cameras in **Cameras**.
 2. Confirm source status/health pills, keep the physical workspace clear, and use the
    **E-stop** if anything is unexpected. The B601-RS arm falls when motors are disabled or
    power is lost — hardware tests need a human spotter.

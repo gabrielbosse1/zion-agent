@@ -62,6 +62,8 @@ If something is listed here, do not claim that it works.
   physical robot through this application, and the other policy types were not loaded.
 - LeRobot benchmarks were run with PushT only. The language model cannot act inside LeRobot's simulations.
   Replay was tested with doubles, not on a physical robot.
+- The Robots, Cameras and Policies screens were tested with stand-in robots, cameras and models. Guided
+  calibration and moving by hand have not been used with a real arm.
 - Voice control and commercial language model providers were tested with doubles only.
 - Exports in LeRobot format were not loaded with LeRobot.
 - The Python sandbox limits accidents. It is not a security boundary against hostile code.

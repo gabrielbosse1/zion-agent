@@ -19,6 +19,7 @@ import logging
 import threading
 import time
 import uuid
+from dataclasses import asdict, replace
 from dataclasses import fields as dc_fields
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,7 @@ from .context import ContextManager
 from .dataset import DatasetRecorder
 from .events import Event, EventBus, EventLogPipeline, EventStore
 from .lerobot_bridge.benchmarks import BenchmarkRunner
-from .lerobot_bridge.client import close_shared_workers
+from .lerobot_bridge.client import close_shared_workers, shared_worker
 from .lerobot_bridge.datasets import DatasetBrowser
 from .llm.base import LLMError
 from .llm.manager import LLMManager
@@ -458,7 +459,7 @@ class HarnessApp:
     def simulation_snapshot(self) -> dict[str, Any]:
         """Single source of truth describing the active backend/simulation state.
 
-        Used by the Observer tab, live feeds, the Environment view, the agent
+        Used by the Observer tab, live feeds, the Cameras screen, the agent
         context and the OpenCode API.  Contains no simulator ground-truth objects
         or privileged coordinates.
         """
@@ -554,8 +555,9 @@ class HarnessApp:
         usb_robots: list[Any] | None = None,
         usb_cameras: list[Any] | None = None,
         save: bool = True,
+        connect: bool = True,
     ) -> dict[str, Any]:
-        """Apply the embedded Source Setup panel choice (Simulation or Connected Robot USB).
+        """Apply the choice between a simulation and physical robots.
 
         Args:
             source: ``"simulation"`` or ``"usb"``.
@@ -568,6 +570,7 @@ class HarnessApp:
             usb_cameras: Camera rows with ``name``, ``camera_id``, optional
                 ``serial``, ``depth``, ``robot_id`` (arm id or canonical robot id).
             save: Persist the updated configuration to ``<data_dir>/config.yaml``.
+            connect: Connect the physical robots too, which powers their motors.
 
         Returns:
             Structured result with ``ok``, ``source``, ``robot``, ``robots``,
@@ -575,7 +578,7 @@ class HarnessApp:
             is reported as warnings and still persisted so the normal UI stays
             usable.
         """
-        from .config import CameraSetupEntry, RobotSlotConfig, save_config
+        from .config import RobotSlotConfig, save_config
 
         src = str(source or "").strip().lower()
         if src not in ("simulation", "usb"):
@@ -667,7 +670,7 @@ class HarnessApp:
                     return {"ok": False, "source": src, "error": f"Unknown robot kind {slot_kind!r}."}
                 # Fields the caller leaves out keep their configured value.
                 known = {f.name for f in dc_fields(RobotSlotConfig)}
-                merged = {**(prev.to_dict() if prev else {}), **{k: v for k, v in data.items() if k in known and v}}
+                merged = {**(prev.to_dict() if prev else {}), **{k: v for k, v in data.items() if k in known}}
                 merged.update(
                     arm_id=arm_id, kind=slot_kind, port=port, camera_ids=[], name=str(merged.get("name") or arm_id)
                 )
@@ -677,64 +680,13 @@ class HarnessApp:
                         if not data.get(name):
                             merged.pop(name, None)
                 slots.append(RobotSlotConfig(**merged))
-            canonical_by_slot = {sl.arm_id: RobotRegistry._slot_robot_id(sl, multi=len(slots) > 1) for sl in slots}
-
-            def _resolve_slot(token: Any) -> RobotSlotConfig | None:
-                key = str(token or "").strip()
-                if not key:
-                    return slots[0]
-                for sl in slots:
-                    if key.lower() in (sl.arm_id.lower(), canonical_by_slot[sl.arm_id].lower(), str(sl.name).lower()):
-                        return sl
-                return None
-
-            entries: list[CameraSetupEntry] = []
-            seen_ids: set[str] = set()
-            seen_names: set[str] = set()
-            raw_cams = usb_cameras if usb_cameras is not None else [e.to_dict() for e in setup.usb_cameras]
-            for i, raw in enumerate(raw_cams):
-                if isinstance(raw, CameraSetupEntry):
-                    data = raw.to_dict()
-                elif isinstance(raw, dict):
-                    data = dict(raw)
-                else:
-                    continue
-                camera_id = str(data.get("camera_id") or data.get("id") or "").strip()
-                name = str(data.get("name") or camera_id).strip()
-                if not camera_id:
-                    return {"ok": False, "source": src, "error": f"Camera row {i + 1} is missing an ID."}
-                if not name:
-                    return {"ok": False, "source": src, "error": f"Camera row {i + 1} is missing a name."}
-                if camera_id in seen_ids:
-                    return {"ok": False, "source": src, "error": f"Duplicate camera ID {camera_id!r}."}
-                if name.lower() in seen_names:
-                    return {"ok": False, "source": src, "error": f"Duplicate camera name {name!r}."}
-                slot = _resolve_slot(data.get("assigned_arm_id") or data.get("arm_id") or data.get("robot_id"))
-                if slot is None:
-                    return {
-                        "ok": False,
-                        "source": src,
-                        "error": f"Camera {name!r} is assigned to unknown robot {data.get('robot_id')!r}.",
-                    }
-                seen_ids.add(camera_id)
-                seen_names.add(name.lower())
-                canonical = canonical_by_slot[slot.arm_id]
-                entries.append(
-                    CameraSetupEntry(
-                        name=name,
-                        camera_id=camera_id,
-                        serial=str(data.get("serial") or "").strip(),
-                        robot_id=canonical,
-                        type=str(data.get("type") or "realsense"),
-                        options=dict(data.get("options") or {}),
-                        enabled=bool(data.get("enabled", True)),
-                        depth=bool(data.get("depth", True)),
-                        width=int(data.get("width") or 0),
-                        height=int(data.get("height") or 0),
-                        fps=float(data.get("fps") or 0.0),
-                    )
-                )
-                slot.camera_ids.append(camera_id)
+            raw_cams = usb_cameras
+            if raw_cams is None:
+                raw_cams = [{**asdict(e), "robot_id": self._camera_arm(e, seen_arms)} for e in setup.usb_cameras]
+            try:
+                entries = self._camera_entries(raw_cams, slots)
+            except ValueError as exc:
+                return {"ok": False, "source": src, "error": str(exc)}
             setup.source = src
             setup.usb_robot_id = base_rid
             setup.usb_cameras = entries
@@ -746,8 +698,8 @@ class HarnessApp:
             else:
                 self.config.hardware.main_camera_ids = []
             self.config.robot = base_rid
-            robot_res = self.select_robots(base_rid)
-            if not robot_res.get("ok"):
+            robot_res = self.select_robots(base_rid, connect=connect)
+            if connect and not robot_res.get("ok"):
                 msg = str(robot_res.get("error") or "robot system not connected")
                 warnings.append(f"{base_rid}: {msg}")
             cam_res = self.cameras.configure_usb_cameras(entries, rs_module=self._rs_module)
@@ -791,6 +743,144 @@ class HarnessApp:
             "saved_to": saved_to,
             "simulation": self.simulation_snapshot(),
         }
+
+    @staticmethod
+    def _camera_entries(rows: list[Any], slots: list[Any]) -> list[Any]:
+        """Check camera rows and note each camera in the robot it belongs to.
+
+        Raises:
+            ValueError: A row is incomplete, doubled or names an unknown robot.
+        """
+        from .config import CameraSetupEntry
+
+        by_name: dict[str, Any] = {}
+        for slot in slots:
+            robot_id = RobotRegistry._slot_robot_id(slot, multi=len(slots) > 1)
+            slot.camera_ids = []
+            for key in (str(slot.name), robot_id, slot.arm_id):
+                by_name[key.lower()] = (slot, robot_id)
+        entries: list[Any] = []
+        ids: set[str] = set()
+        names: set[str] = set()
+        for i, raw in enumerate(rows):
+            data = asdict(raw) if isinstance(raw, CameraSetupEntry) else dict(raw)
+            camera_id = str(data.get("camera_id") or data.get("id") or "").strip()
+            name = str(data.get("name") or camera_id).strip()
+            if not camera_id:
+                raise ValueError(f"Camera row {i + 1} is missing an ID.")
+            if camera_id in ids:
+                raise ValueError(f"Duplicate camera ID {camera_id!r}.")
+            if name.lower() in names:
+                raise ValueError(f"Duplicate camera name {name!r}.")
+            ids.add(camera_id)
+            names.add(name.lower())
+            arm = str(data.get("assigned_arm_id") or data.get("arm_id") or data.get("robot_id") or "").strip()
+            slot, robot_id = (
+                by_name.get(arm.lower(), (None, "")) if arm or not slots else by_name[slots[0].arm_id.lower()]
+            )
+            if slot is None and arm:
+                raise ValueError(f"Camera {name!r} is assigned to unknown robot {arm!r}.")
+            if slot is not None:
+                slot.camera_ids.append(camera_id)
+            entries.append(
+                CameraSetupEntry(
+                    name=name,
+                    camera_id=camera_id,
+                    serial=str(data.get("serial") or "").strip(),
+                    robot_id=robot_id,
+                    type=str(data.get("type") or "realsense"),
+                    options=dict(data.get("options") or {}),
+                    enabled=bool(data.get("enabled", True)),
+                    depth=bool(data.get("depth", True)),
+                    width=int(data.get("width") or 0),
+                    height=int(data.get("height") or 0),
+                    fps=float(data.get("fps") or 0.0),
+                )
+            )
+        return entries
+
+    def save_cameras(self, rows: list[Any]) -> dict[str, Any]:
+        """Replace the physical cameras and open each once. Robots keep running.
+
+        Returns:
+            ``ok``, ``error`` when the rows were refused, and ``warnings`` for cameras that did not open.
+        """
+        from .config import save_config
+
+        slots = copy.deepcopy(self.config.hardware.usb_robots)
+        try:
+            entries = self._camera_entries(rows, slots)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc), "warnings": []}
+        for slot, checked in zip(self.config.hardware.usb_robots, slots):
+            slot.camera_ids = checked.camera_ids
+        self.config.hardware.main_camera_ids = list(slots[0].camera_ids) if len(slots) == 1 else []
+        self.config.source_setup.usb_cameras = entries
+        result = self.cameras.configure_usb_cameras(entries, rs_module=self._rs_module)
+        save_config(self.config)
+        self.events.publish(
+            self.make_event(
+                "app.source_setup_saved", {"camera_count": len(entries), "warnings": result["errors"]}, "app"
+            )
+        )
+        return {"ok": True, "error": "", "warnings": list(result["errors"])}
+
+    def lerobot_camera_types(self) -> dict[str, Any]:
+        """Every camera type of the installed LeRobot, with its options. Starts LeRobot when needed."""
+        return shared_worker(self.config).call("camera_types", timeout_s=60.0)["types"]
+
+    def save_policies(self, policies: list[dict[str, Any]], *, selected: str, backend: str, remote_url: str) -> None:
+        """Replace the learned policies and where they run. A policy loads when it is used.
+
+        Raises:
+            ValueError: A policy is not complete, two share a name, or one is running.
+        """
+        from .config import PolicyProfile, save_config
+
+        changes: dict[str, Any] = {"backend": backend, "policy": selected, "remote_url": remote_url}
+        if self.vla.status()["running_execution_id"]:
+            raise ValueError("A policy is running. Stop it first.")
+        for row in policies:
+            if not row.get("name") or not row.get("path"):
+                raise ValueError("Every policy needs a name and a path.")
+        checked = replace(self.config.vla, policies=[PolicyProfile(**row) for row in policies], **changes)
+        for name in ("policies", *changes):
+            setattr(self.config.vla, name, getattr(checked, name))
+        self.vla.apply_config()
+        save_config(self.config)
+        self.events.publish(self.make_event("app.config_changed", {"section": "vla"}, "app"))
+
+    def search_policies(self, text: str) -> list[dict[str, Any]]:
+        """LeRobot policies on the Hub that match a text, most downloaded first."""
+        return shared_worker(self.config, role="data").call("policy_search", timeout_s=60.0, query=text)
+
+    def _camera_arm(self, entry: Any, arms: set[str]) -> str:
+        """The robot a saved camera belongs to, or an empty text when that robot was removed.
+
+        Robot ids contain the port and change with the number of robots, so the id saved with the
+        camera is looked up in the robots of the previous setup.
+        """
+        for slot in self.config.hardware.usb_robots:
+            ids = {slot.arm_id, *(RobotRegistry._slot_robot_id(slot, multi=multi) for multi in (True, False))}
+            if entry.camera_id in slot.camera_ids or entry.robot_id in ids:
+                return slot.arm_id if slot.arm_id in arms else ""
+        return ""
+
+    def connect_robots(self) -> dict[str, Any]:
+        """Connect the physical robots of the setup. Refused while one of them is not calibrated."""
+        return self.select_robots(self.config.robot)
+
+    def disconnect_robots(self) -> None:
+        """Disconnect every robot. A physical arm loses power and can fall."""
+        with self._lock:
+            if self.robot_system is not None:
+                self.robot_system.disconnect_all()
+            self.robot_error = ""
+        self.events.publish(self.make_event("robot.disconnected", {"robot_id": self.config.robot}, "app"))
+
+    def lerobot_robot_types(self) -> dict[str, Any]:
+        """Every robot type of the installed LeRobot, with its options. Starts LeRobot when needed."""
+        return shared_worker(self.config).call("robot_types", timeout_s=60.0)["types"]
 
     def list_robots(self) -> list[dict[str, Any]]:
         """Selectable robots and simulations (unified selector data)."""
@@ -872,8 +962,8 @@ class HarnessApp:
             return [p.strip() for p in s.split(",") if p.strip()]
         return [s]
 
-    def select_robots(self, robot_ids: str | list[str]) -> dict[str, Any]:
-        """Build and connect one or more robots.
+    def select_robots(self, robot_ids: str | list[str], *, connect: bool = True) -> dict[str, Any]:
+        """Build one or more robots and connect them unless ``connect`` is off.
 
         Args:
             robot_ids: A single URI (``sim://rebot_b601_rs/...``,
@@ -979,7 +1069,7 @@ class HarnessApp:
                 self.cameras.attach_robot(self.robot, None)
             connected = False
             try:
-                if self.config.robot != "none":
+                if connect and self.config.robot != "none":
                     system.connect_all()
                     connected = bool(system.is_connected)
             except RobotError as exc:

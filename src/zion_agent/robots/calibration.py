@@ -162,6 +162,7 @@ class LeRobotCalibration:
         self._worker, self._slot, self._store = worker, slot, store
         self._key = f"calibrate:{slot.arm_id}"
         self._recorded = False
+        self._last: dict[str, Any] = {}
         worker.retain(self._key)
         try:
             self._start(restore)
@@ -188,10 +189,13 @@ class LeRobotCalibration:
             self._recorded = True
             if state["status"] == "done":
                 self._store.save(self._slot, state["procedure"])
+            self._last = state
             self._worker.release(self._key)
         return state
 
     def state(self) -> dict[str, Any]:
+        if self._recorded:
+            return self._last  # asking again would start LeRobot after it stopped
         return self._finish(self._worker.call("calibration_state", key=self._slot.arm_id))
 
     def answer(self, prompt_id: int, text: str = "") -> dict[str, Any]:

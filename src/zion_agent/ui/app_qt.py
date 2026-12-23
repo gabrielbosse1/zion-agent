@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--skip-setup",
         action="store_true",
-        help="Do not open Source setup, also when no source is set up yet",
+        help="Open the main screen, also when no robot is set up yet",
     )
     parser.add_argument(
         "--testing-api-port",

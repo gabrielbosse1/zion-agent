@@ -7,8 +7,7 @@ simulation, cameras and fallback segmentation running (~1.2 GiB RSS measured).
 
 ## The window
 
-* **Top**: which simulation or how many robots are connected, **Source setup**, and
-  **Emergency stop**. The stop is on every screen and works with Ctrl+Shift+Space. It stops every robot,
+* **Top**: which simulation or how many robots are connected, and **Emergency stop**. The stop is on every screen and works with Ctrl+Shift+Space. It stops every robot,
   its policy and the agent. A real arm can fall when it is pressed, because the motors lose power.
   **Release emergency stop** is a separate button, so pressing the stop twice does not undo it.
 * **Left**: the screens.
@@ -39,31 +38,34 @@ The main screen.
 
 Rates and sizes of the pictures are in the `ui` part of the configuration.
 
-## Source setup
+## Robots
 
-The main workspace is **always visible** — there is no blocking/modal setup gate or full-page
-wizard. **Source Setup** is a collapsible panel docked on the right side of the main window
-alongside the live workspace, so the simulation and cameras remain visible while
-configuring. It offers exactly two paths:
+Choose **Simulation** or **Real robots**.
 
-* **Simulation** – no camera/arm setup; **Open simulation** keeps the single shared MuJoCo
-  simulation instance (re-using the running engine if the same scene is already active). A
-  compact scene selector lists only supported available simulation scenes (real vendored ReBot
-  Arm B601-RS model).
-* **Connected Robot (USB)** – configure **1 or 2 real ReBot B601-RS robots** with a **Count**
-  selector (`1 robot` / `2 robots`). The Robots table holds each robot's distinct **Robot ID
-  (arm)**, display name, **port / CAN interface** (e.g. `can0`, `can1`,
-  `/dev/serial/by-id/...`) and optional device ID. The Cameras table assigns every camera row
-  (custom **Name**, **Camera ID**, optional serial, depth) to one robot via its **Robot**
-  column. **Save Setup** validates unique robot IDs/ports, unique camera names/IDs and valid
-  robot assignments, persists the roster in the shared `hardware.usb_robots`
-  (`RobotSlotConfig`) schema plus `source_setup.usb_cameras` and `cameras.overrides` (with
-  per-camera `robot_id`), and applies cameras through the camera manager. Missing
-  hardware/driver/CAN is reported as a warning and never blocks the workspace. Unknown
-  robot kinds are rejected. This screen adds up to two ReBot arms; more robots and LeRobot arms are
-  set in the configuration file.
+* **Simulation**: choose the robot and the scene, then **Start simulation**.
+* **Real robots**: the list says for each arm whether it is connected, ready or not calibrated. **Add robot**
+  asks for its type, port and limits, and for its model when the built-in one does not fit. Saving a robot
+  connects nothing. A new robot opens on **Calibration**, which leads through the steps. **Connect robots**
+  turns the motors on, and stops at the first arm that is not calibrated.
+* **Move** sets joints, the gripper and the tool point of the chosen arm. The targets start where the arm is.
+  **Check without moving** says whether a pose can be reached. Tilt is 0 upwards, 90 horizontal and 180
+  downwards. Turn is 0 forwards and 90 to the left.
 
-The panel opens by itself only when a real robot is configured and no source was set up yet.
+Adding, removing or changing a robot disconnects the others, and the window asks first, because an arm
+without power falls. The name of a robot cannot change later: its calibration belongs to that name.
+
+## Cameras
+
+**Search for cameras** lists what is connected and not added yet. Choose one, give it a name that says what
+it sees, and save it. A simulation brings its own cameras. **Picture** shows the camera live, or its depth,
+and **Find objects** marks what SAM 3.1 finds, with distance and position when the camera has depth. Saving a
+camera does not disconnect the robots.
+
+## Policies
+
+Choose where policies run, then **Add policy** from the Hugging Face Hub or a folder. **What it does** is what
+the language model reads to choose one. **Run** starts the policy by hand and shows its steps and warnings.
+A finished policy has not necessarily done its task. See [policies.md](policies.md).
 
 ## Agent view
 
@@ -86,44 +88,6 @@ The panel opens by itself only when a real robot is configured and no source was
   current/completed/remaining tasks, observations, environment, tool outputs, failures,
   decisions, history digest, recent events).
 
-## Environment view
-
-* **Camera** – camera selector (alias · kind · resolution), view mode (RGB / Depth /
-  Segmentation overlay), live preview (workers capture at the UI preview width/fps; bounded
-  one in-flight request; results from an older simulation generation or camera are discarded
-  and the frame clears on scene switch/reset), Capture, **Capture to dataset** (stores the
-  frame in the active episode), camera id/render-time info. The "Segmentation overlay" view
-  only uses a composited overlay from the current simulation/camera; otherwise it shows live
-  RGB with a prompt to run Segment.
-* **SAM 3.1 segmentation** – provider status pill (green only for a SAM 3.1 backend; amber
-  with "Fallback / non-SAM provider active" for the colour fallback; red when unavailable),
-  comma-separated prompts, box/mask thresholds, max masks, **Segment** (async), result status
-  (provider, model id, count, latency, note), results table (label, score, bbox, median depth,
-  centroid in camera frame and world frame, id) and the saved overlay shown in the preview
-  when "Segmentation overlay" is selected.
-* **Robot control** (scrollable) – **Robot arm** selector when 2 robots are active (each
-  arm's state/controls target that arm via the production tool `robot` selector; emergency
-  stop/release apply to all arms), robot name/system/port/connection/health/transport info,
-  e-stop warning on hardware, live TCP position and gripper opening, joint sliders
-  (per-joint limits from the active robot, current values synced with **Sync sliders**),
-  gripper slider, duration, **Apply joint targets**, preset buttons (Home, Ready, Open
-  gripper, Close gripper, Reset sim), large **EMERGENCY STOP** + **Release e-stop**, status
-  line with the last motion result.
-* **End-effector control** (same panel) – TCP x/y/z and duration; orientation selector:
-  *Grasp pitch* (pitch 0–180° measured from straight up: 0° up · 90° horizontal · 135° = 45°
-  below horizontal · 180° straight down, yaw −180…180° with 0° = +X forward, 90° = +Y left,
-  −90° = −Y right, roll about the approach axis, with an on-screen legend), *Keep current
-  orientation*, *Free (position only)*, *Custom quaternion [w,x,y,z]*, *Custom Euler RPY*;
-  buttons **Preview IK (no motion)** (shows converged/not converged, residuals, iteration
-  count, resolved approach direction and joint solution), **Move TCP (IK)** and **Move
-  linear** (straight-line path, orientation slerp). The last result line shows whether the
-  motion reached the target, TCP error, waypoint count and grasp pitch/yaw/direction.
-* **VLA delegation** – backend status pill ("SmolVLA" vs "demonstration (NOT SmolVLA)" vs
-  unavailable), task instruction (default "pick up the red cube and place it in the green
-  bin"), timeout, **Execute**, **Cancel**, live state/progress pill, execution record. When
-  an execution finishes with `needs_verification`, the notice reads *"NOT VERIFIED YET — …
-  verify the objective before completing the task."*
-
 ## Usage view
 
 * Live process RSS / peak / baseline, system RAM available/total and used %, process/system
@@ -144,11 +108,8 @@ anthropic / mock, model, base URL, API key *environment variable* name, context 
 temperature, max tokens, timeout); SAM 3.1 provider (auto / remote / local_subprocess /
 local_transformers / fallback / none), remote URL, timeout, local model dir, dtype,
 required free RAM, allow low-memory override, thresholds, max masks, status + Load/Unload;
-Learned policies (lerobot / remote / demonstration / none), URL, selected policy, duration,
-steps, FPS, RAM check, Load/Unload; cameras (RealSense enable, camera list, alias,
-associated robot, enabled, depth, width/height/FPS overrides, Apply, Discover RealSense);
-hardware (CAN interface, command rate, velocities, fault temperature, disable torque on
-disconnect, safety warning); voice (enable, wake word, variants, sensitivity, engines, model
+learned policies (duration, steps, FPS, RAM check); RealSense support; ReBot arms (command rate,
+velocities, fault temperature, disable torque on disconnect); voice (enable, wake word, variants, sensitivity, engines, model
 paths, STT model, language, input device); execution limits, memory budgets, recording and
 context compaction settings, simulation solver/gravity options. **Save & apply** writes
 `<data_dir>/config.yaml` and applies changes live (rebuilds providers as needed).
@@ -172,7 +133,7 @@ context compaction settings, simulation solver/gravity options. **Save & apply**
 * **Single simulation source of truth:** `HarnessApp.simulation_snapshot()` exposes the one
   active engine/robot/scene/generation plus the active 1–2 arm system (`arms`, `robot_count`,
   `dual`, per-arm ports/cameras). Robot tools, the agent loop, the simulation view,
-  camera pictures, Environment preview and the OpenCode viewer API all read
+  camera pictures and the OpenCode viewer API all read
   that same instance/system. Robot/scene switches and `reset_simulation` bump the generation
   and invalidate cached perception overlays/frames; UI workers discard results from an older
   generation. `select_robots` / `RobotSystem` / `get_robot(selector)` / tool `robot=` selector
@@ -184,4 +145,5 @@ context compaction settings, simulation solver/gravity options. **Save & apply**
   inspection; the inspector's `asset/mask` endpoint returns a composited preview, not a B&W
   mask.
 * UI tests (`tests/test_ui.py`, `tests/test_operate_view.py`, `tests/test_live_view.py`,
+  `tests/test_robots_view.py`, `tests/test_cameras_view.py`, `tests/test_policies_view.py`,
   `tests/test_source_setup_and_sam_cleanup.py`) drive the window on the offscreen platform.

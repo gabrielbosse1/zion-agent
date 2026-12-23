@@ -37,25 +37,15 @@ def ui(make_config, qtbot):
         app.shutdown()
 
 
-def test_window_views_and_unified_robot_selector(ui, qtbot):
+def test_every_screen_opens(ui, qtbot):
     app, win = ui
     assert win.windowTitle() == "Zion Agent"
-    assert win.stack.currentWidget() is win.operate_view and not win.setup_panel.isVisible()
+    assert win.stack.currentWidget() is win.operate_view
     assert win.connection_pill.text() == "Simulation: Pick & Place"
-    labels = [win.robot_combo.itemText(i) for i in range(win.robot_combo.count())]
-    assert any("Simulation: Pick & Place" in l for l in labels)
-    assert any("Simulation: Object Sorting" in l for l in labels)
-    assert any("Simulation: Connector Manipulation" in l for l in labels)
-    assert any("Physical (CAN)" in l for l in labels)
-    # Removed placeholders and the mock are marked unsupported/removed.
-    assert any("REMOVED" in l and "Mock" in l for l in labels)
-    assert any("so101_approx" in l and "REMOVED" in l for l in labels)
-    # Same unified combo lists simulation and hardware entries; tools exist and the same pages switch.
-    for page in ("Operate", "Agent", "Environment", "Usage", "Configuration", "Data"):
+    for page in win.views:
         win.select_page(page)
         qtbot.wait(60)
         assert win.stack.currentWidget() is win.views[page]
-    assert win.robot_combo.currentText().startswith("ReBot Arm B601-RS — Simulation: Pick & Place")
     assert win.mode_combo.currentText() == "lightweight"
 
 
@@ -101,74 +91,49 @@ def test_objective_todo_and_context_panel(ui, qtbot):
     assert "Put the red cube into the green bin" in av.context_view.toPlainText()
 
 
-def test_environment_camera_segmentation_and_robot_controls(ui, qtbot):
+def test_a_simulated_camera_shows_its_picture_and_finds_objects(ui, qtbot):
     app, win = ui
-    win.select_page("Environment")
-    ev = win.environment_view
-    qtbot.waitUntil(lambda: ev.camera_combo.count() == 2, timeout=3000)
-    assert ev.camera_combo.currentText().startswith("overhead")
-    # Live preview renders into the label
-    qtbot.waitUntil(
-        lambda: ev.preview_label.pixmap() is not None and not ev.preview_label.pixmap().isNull(), timeout=6000
-    )
-    ev.live_check.setChecked(False)
-    # Segmentation via UI (mock provider => deterministic 2 instances)
-    assert ev.seg_table.rowCount() == 0
-    ev.prompt_edit.setText("red cube, green bin")
-    ev.segment_btn.click()
-    qtbot.waitUntil(lambda: ev.seg_table.rowCount() == 2, timeout=12000)
-    assert "mock-segmenter" in ev.seg_status.text() and "NOT SAM 3.1" in ev.seg_status.text()
-    assert ev.seg_table.item(0, 0).text() == "red cube"
-    assert ev.seg_table.item(0, 3).text() not in ("-", "")  # depth present from sim camera
-    assert "Fallback / non-SAM" in ev.perception_status.text()
-    # Robot control: joint sliders + apply
-    ev.move_duration.setValue(0.3)
+    win.select_page("Cameras")
+    view = win.cameras_view
+    assert view.list.count() == 2 and view.camera == "sim:pick_place:overhead_rgb"
+    qtbot.waitUntil(lambda: view.picture.image is not None, timeout=6000)
+    view.phrases.setText("red cube, green bin")
+    view.find_button.click()
+    qtbot.waitUntil(lambda: view.table.rowCount() == 2, timeout=12000)
+    assert "mock" in view.find_text.text()  # says which model looked
+    assert view.table.item(0, 0).text() == "red cube"
+    assert view.table.item(0, 2).text() and view.table.item(0, 3).text()  # this camera has depth and a place
+    assert not view.live_button.isHidden()
+
+
+def test_joints_and_presets_from_the_robots_screen(ui, qtbot):
+    app, win = ui
+    win.select_page("Robots")
+    control = win.robots_view.control
+    qtbot.waitUntil(control.move_joints_button.isEnabled, timeout=5000)
     # 10 degrees keeps the gripper safely above the table (30 deg would collide with it and is refused).
-    slider = ev._sliders["shoulder_lift"]
-    slider.setValue(100)  # 10.0 degrees
-    assert ev._slider_labels["shoulder_lift"].text() == "10.0°"
-    ev.apply_joints_btn.click()
-    qtbot.waitUntil(lambda: abs(app.robot.get_state().joint_positions_deg["shoulder_lift"] - 10.0) < 2.0, timeout=8000)
-    qtbot.waitUntil(lambda: "Joint move" in ev.motion_status.text(), timeout=8000)
-    assert "reached" in ev.motion_status.text() or "partial" in ev.motion_status.text()
-    # Preset button
-    ev._run_control_tool("move_home", {})
-    qtbot.waitUntil(lambda: abs(app.robot.get_state().joint_positions_deg["shoulder_lift"]) < 2.0, timeout=8000)
-    # The arm is within 2 degrees before the move ends; its late result would replace the next one.
-    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("move_home:"), timeout=8000)
-    # Cartesian move
-    ev.pose_spins["x"].setValue(0.32)
-    ev.pose_spins["y"].setValue(0.02)
-    ev.pose_spins["z"].setValue(0.30)
-    ev.move_duration.setValue(0.5)
-    ev.move_tcp()
-    # Software rendering on a CI runner makes this take 6 to 12 s; the tool itself allows 20 s.
-    qtbot.waitUntil(lambda: "TCP move" in ev.motion_status.text() and "…" not in ev.motion_status.text(), timeout=22000)
-    assert "reached" in ev.motion_status.text()
-    # Emergency stop latches, release clears
-    ev._run_control_tool("emergency_stop", {})
-    qtbot.waitUntil(lambda: app.robot.estop_latched, timeout=5000)
-    qtbot.waitUntil(lambda: "E-STOP" in ev.robot_status.text(), timeout=4000)
-    ev._run_control_tool("release_emergency_stop", {})
-    qtbot.waitUntil(lambda: not app.robot.estop_latched, timeout=5000)
+    control.sliders["shoulder_lift"].setValue(100)
+    control.joint_time.setValue(0.3)
+    control.move_joints_button.click()
+    qtbot.waitUntil(lambda: abs(app.robot.get_state().joint_positions_deg["shoulder_lift"] - 10.0) < 2.0, timeout=12000)
+    qtbot.waitUntil(lambda: not control._busy, timeout=12000)
+    control.preset_buttons[0].click()
+    qtbot.waitUntil(lambda: abs(app.robot.get_state().joint_positions_deg["shoulder_lift"]) < 2.0, timeout=12000)
 
 
-def test_vla_delegation_panel_reports_verification_needed(ui, qtbot):
+def test_a_policy_run_from_its_screen_moves_the_robot_and_asks_for_a_check(ui, qtbot):
     app, win = ui
     # Use the ideal test double so the demonstration backend localises real objects.
     app.perception._provider = GroundTruthSegmentationProvider(app.engine, "overhead_rgb")
     app.call_tool("move_ready", {})
-    win.select_page("Environment")
-    ev = win.environment_view
-    ev.refresh_wam_status()
-    qtbot.waitUntil(lambda: ev.wam_act_btn.isEnabled(), timeout=4000)
-    assert "NOT SmolVLA" in ev.wam_status.text()
-    ev.vla_task.setText("pick up the red cube and place it in the green bin")
-    ev.vla_timeout.setValue(60.0)
-    ev.wam_act_btn.click()
-    qtbot.waitUntil(lambda: "succeeded" in ev.vla_state_label.text(), timeout=30000)
-    assert "NOT VERIFIED YET" in ev.vla_notice.text()
-    assert '"needs_verification": true' in ev.vla_output.toPlainText()
+    win.select_page("Policies")
+    view = win.policies_view
+    assert app.config.vla.backend == "demonstration" and view.title.text() == "Scripted demonstration"
+    view.task.setText("pick up the red cube and place it in the green bin")
+    view.seconds.setValue(60.0)
+    view.run_button.click()
+    qtbot.waitUntil(lambda: view.state.text().startswith("Finished"), timeout=30000)
+    assert "Check the scene" in view.state.text()
     cube = next(o for o in app.engine.ground_truth_objects() if o["name"] == "red_cube")
     x, y, z = cube["position_m"]
     assert 0.405 <= x <= 0.535 and 0.135 <= y <= 0.305  # really moved into the bin by the UI-triggered run
@@ -199,12 +164,6 @@ def test_config_save_and_apply_writes_data_dir_config(ui, qtbot):
     )
     # Config file lives in the data dir (not in the working directory).
     assert str(cfg_file).startswith(str(app.data_dir))
-    # Camera form lists the simulation cameras and can apply an alias.
-    assert cv.camera_list.count() == 2
-    cv.cam_alias.setText("top")
-    cv.apply_camera()
-    qtbot.waitUntil(lambda: "Saved camera" in cv.camera_msg.text(), timeout=4000)
-    assert app.cameras.resolve("top").endswith("overhead_rgb")
 
 
 def test_training_settings_have_one_source_of_truth(ui, qtbot):
@@ -225,27 +184,23 @@ def test_training_settings_have_one_source_of_truth(ui, qtbot):
     assert "Invalid configuration" in cv.save_label.text()
 
 
-def test_mode_switch_and_robot_switch_from_topbar(ui, qtbot):
+def test_mode_and_simulation_can_be_changed(ui, qtbot):
     app, win = ui
     # Mode switch through the combo (index 1 = normal)
     win.mode_combo.setCurrentIndex(1)
     win.mode_combo.activated.emit(1)
     qtbot.waitUntil(lambda: app.config.mode == "normal", timeout=5000)
     assert app.cameras.get_meta("overhead")["configured"]["width"] == 640
-    # Switch to the sorting scene via the unified top-bar selector
-    idx = win.robot_combo.findData("sim://rebot_b601_rs/sorting")
-    assert idx >= 0
-    win.robot_combo.setCurrentIndex(idx)
-    win.robot_combo.activated.emit(idx)
-    qtbot.waitUntil(
-        lambda: app.engine is not None and app.engine.scene == "sorting" and win.robot_combo.isEnabled(), timeout=12000
-    )
-    assert sorted(c["camera_id"] for c in app.cameras.list_cameras()) == [
-        "sim:sorting:overhead_rgb",
-        "sim:sorting:wrist_rgb",
-    ]
-    qtbot.waitUntil(lambda: win.environment_view.camera_combo.count() == 2, timeout=4000)
-    assert win.environment_view.camera_combo.itemData(0) == "sim:sorting:overhead_rgb"
+    win.select_page("Robots")
+    robots = win.robots_view
+    row = robots.scene.findData("sim://rebot_b601_rs/sorting")
+    assert row >= 0
+    robots.scene.setCurrentIndex(row)
+    robots.start_simulation()
+    qtbot.waitUntil(lambda: app.engine is not None and app.engine.scene == "sorting", timeout=12000)
+    cameras = ["sim:sorting:overhead_rgb", "sim:sorting:wrist_rgb"]
+    qtbot.waitUntil(lambda: sorted(win.cameras_view._cameras) == cameras, timeout=4000)
+    qtbot.waitUntil(lambda: "Sorting" in win.connection_pill.text(), timeout=4000)
     assert app.robot.kind == "simulation" and app.robot.is_connected
 
 
@@ -289,57 +244,48 @@ def test_usage_and_data_views(ui, qtbot):
     )
     assert "not been validated" in dv.export_label.text()
     uv.refresh()
-    assert "NOT SmolVLA" in uv.wam_status.text() or "SmolVLA" in uv.wam_status.text()
+    assert uv.wam_status.text()
 
 
-def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(ui, qtbot):
+def test_tool_point_moves_and_the_agent_runs(ui, qtbot):
+    from zion_agent.mathutil import approach_angles_from_direction, quat_angle_between, quat_rotate
+
     app, win = ui
-    win.select_page("Environment")
-    ev = win.environment_view
     app.call_tool("move_ready", {})
-    ev.refresh_all()
-    qtbot.waitUntil(lambda: ev.move_tcp_btn.isEnabled(), timeout=4000)
-    # Default orientation mode is the grasp-pitch convention: 0=up, 90=horizontal, 135=45 deg below horizontal, 180=down.
-    assert ev.ori_combo.currentIndex() == 0 and ev.pitch_spin.value() == 135.0
-    assert "135" in ev.ori_hint.text() and "45° below horizontal" in ev.ori_hint.text()
-    ev.pose_spins["x"].setValue(0.30)
-    ev.pose_spins["y"].setValue(-0.08)
-    ev.pose_spins["z"].setValue(0.22)
-    ev.yaw_spin.setValue(0.0)
-    ev.ee_duration.setValue(0.5)
-    # Preview IK must not move the robot.
-    pos0 = list(app.robot.get_state().tcp_pose.position)
-    ev.ik_preview_btn.click()
-    qtbot.waitUntil(lambda: "IK preview (robot NOT moved): CONVERGED" in ev.ik_label.text(), timeout=6000)
-    assert "approach dir" in ev.ik_label.text() and "pitch 135.0°" in ev.ik_label.text()
-    assert max(abs(a - b) for a, b in zip(pos0, app.robot.get_state().tcp_pose.position)) < 1e-6
-    # Move TCP with the tilted grasp orientation (pitch 135, yaw 0).
-    ev.move_tcp_btn.click()
-    # Software rendering on a CI runner makes a move take 6 to 12 s; the tool itself allows 20 s.
-    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("TCP move: reached"), timeout=22000)
-    assert "approach" not in ev.motion_status.text() or "grasp pitch 135.0°" in ev.motion_status.text()
-    from zion_agent.mathutil import approach_angles_from_direction, quat_rotate
+    win.select_page("Robots")
+    control = win.robots_view.control
+    qtbot.waitUntil(control.move_tool_button.isEnabled, timeout=5000)
 
+    def finish(button):
+        control.result.setText("")
+        button.click()
+        # Software rendering on a CI runner makes a move take 6 to 12 s; the tool itself allows 20 s.
+        qtbot.waitUntil(lambda: control.result.text() != "" and not control._busy, timeout=25000)
+        return control.result.text()
+
+    # Tilt: 0 up, 90 horizontal, 135 half way down, 180 down.
+    assert control.orientation.currentData() == "angles" and control.tilt.value() == 135.0
+    for axis, value in (("x", 0.30), ("y", -0.08), ("z", 0.22)):
+        control.position[axis].setValue(value)
+    control.tool_time.setValue(0.5)
+    before = list(app.robot.get_state().tcp_pose.position)
+    assert "can reach this" in finish(control.check_button)
+    assert max(abs(a - b) for a, b in zip(before, app.robot.get_state().tcp_pose.position)) < 1e-6
+    finish(control.move_tool_button)
     tcp = app.robot.get_state().tcp_pose
+    assert max(abs(a - b) for a, b in zip((0.30, -0.08, 0.22), tcp.position)) < 0.012, control.result.text()
     pitch, yaw = approach_angles_from_direction(quat_rotate(tcp.quaternion, [1.0, 0.0, 0.0]))
     assert abs(pitch - 135.0) < 1.5 and abs(yaw) < 1.5
-    # Linear move keeping the current orientation (mode index 1) to a lower pose.
-    ev.ori_combo.setCurrentIndex(1)
-    ev.pose_spins["z"].setValue(0.19)
-    ev.ee_duration.setValue(0.5)
-    ev.move_linear_btn.click()
-    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("Linear move: reached"), timeout=22000)
-    assert "waypoints" in ev.motion_status.text()
-    tcp2 = app.robot.get_state().tcp_pose
-    assert abs(tcp2.position[2] - 0.19) < 0.012
-    from zion_agent.mathutil import quat_angle_between
-
-    assert quat_angle_between(tcp2.quaternion, tcp.quaternion) < 0.08
-    # Custom orientation input validation is surfaced in the UI.
-    ev.ori_combo.setCurrentIndex(3)
-    ev.ori_custom.setText("1, 2, 3")
-    ev.move_tcp_btn.click()
-    qtbot.waitUntil(lambda: "Invalid orientation input" in ev.motion_status.text(), timeout=3000)
+    # A straight line that keeps the direction.
+    control.orientation.setCurrentIndex(control.orientation.findData("keep"))
+    control.position["z"].setValue(0.19)
+    finish(control.line_button)
+    lower = app.robot.get_state().tcp_pose
+    assert abs(lower.position[2] - 0.19) < 0.012 and quat_angle_between(lower.quaternion, tcp.quaternion) < 0.08
+    control.orientation.setCurrentIndex(control.orientation.findData("quaternion"))
+    control.numbers.setText("1, 2, 3")
+    control.move_tool_button.click()
+    assert "Enter 4 numbers" in control.result.text()
     # The agent: off without a language model, on once one is configured.
     win.select_page("Operate")
     panel = win.operate_view.agent

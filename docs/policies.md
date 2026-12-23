@@ -2,7 +2,7 @@
 
 A learned policy looks at the cameras and joints and moves the robot by itself. Every LeRobot policy type
 can be used: ACT, diffusion, SmolVLA, pi0, GR00T and the others that your LeRobot offers. The language model
-starts one with `wam_act`, and a person does it in the Environment screen.
+starts one with `wam_act`, and a person does it on the **Policies** screen, which also searches the Hub and edits the list below.
 
 ## Set up
 

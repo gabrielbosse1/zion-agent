@@ -168,8 +168,8 @@ class OperateView(QWidget):
         elif kind == "none":
             self.title.setText("No picture")
             self.still.show_message(
-                "No simulation is open and no camera is connected.\nOpen Source setup to choose a simulation, "
-                "a robot or a camera."
+                "No simulation is open and no camera is connected.\nStart a simulation or connect a robot "
+                "on the Robots screen."
             )
         has_depth = False
         if kind == "camera":
