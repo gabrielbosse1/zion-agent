@@ -422,17 +422,14 @@ def POLICY(d: Any) -> tuple[bool, str]:
 
     # 5) Right reorients label-up with the real USB-C port aimed at the observed hub
     # and places the enclosure on the bench.
-    hub_xy = np.asarray(hub0["center_xy"], dtype=float)
     target_xy = np.asarray(center0, dtype=float) + np.array([0.220, -0.110], dtype=float)
-    v_to_hub = hub_xy - target_xy
-    theta_exact = math.atan2(-float(v_to_hub[1]), -float(v_to_hub[0]))
     placed = False
     p_tcp_target = None
     q_tcp_des = None
     obj_target = np.array([float(target_xy[0]), float(target_xy[1]), round(plane + 0.003, 4)], dtype=float)
     # Inserting the cable turns the enclosure by up to 20 degrees, so lean towards the hub first.
     # Aiming straight at it leaves the cable out of reach.
-    for theta in (-math.radians(75.0), -math.pi / 2.0, -math.radians(75.0), -math.radians(105.0)):
+    for theta in (-math.radians(75.0), -math.pi / 2.0, -math.radians(105.0)):
         ct, st = math.cos(theta), math.sin(theta)
         R_obj_des = np.array([[ct, -st, 0.0], [st, ct, 0.0], [0.0, 0.0, 1.0]], dtype=float)
         R_tcp_des = R_obj_des @ R_rel_obj.T
