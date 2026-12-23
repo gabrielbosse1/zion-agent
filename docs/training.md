@@ -65,7 +65,8 @@ is the same whether it failed early or late.
 - PPO discounts later rewards (`rl.gamma`), so a late failure weighs a little less than an early one.
 - DeepMind Control Suite tasks keep their own rewards, which already pay more for staying at the goal longer.
 
-The weights are estimates; no long training run has tuned them. `grpo.speed_time_scale_s` sets the
+The weights are estimates; no long training run has tuned them. Only the weight for getting closer in `reach`
+was compared: at 5 a small stand-in network reached 82% of the targets after 30,000 steps, at 1 it reached 2%. `grpo.speed_time_scale_s` sets the
 robot time at which the time half of the speed score has dropped to 0.5.
 
 ## The RL stage
