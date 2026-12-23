@@ -27,6 +27,8 @@ If something is listed here, do not claim that it works.
 
 ## Perception
 
+- SAM 3.1 goes by the shape in the picture. In the pick-and-place scene seen from above it scored "yellow cylinder" 0.21, under
+  the limit of 0.35, and "yellow circle" 0.93. `localize_object` says so; whether a model then picks the better words is untested.
 - SAM 3.1 needs about 4 GB of memory and one to two minutes per phrase on a laptop CPU. Use a GPU
   or `scripts/sam_server.py`.
 - It does not know many technical parts by name. Phrases are measured per task, some match

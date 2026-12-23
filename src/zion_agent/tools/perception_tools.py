@@ -166,10 +166,12 @@ def _localize_object(
                         "status": "lost" if lost else "empty",
                         "lost_tracks": lost[:8],
                         "recovery_hint": (
-                            "No instance at this threshold; a previously tracked object exists. Lower box_threshold, "
+                            "No instance at this threshold; a previously tracked object exists. Lower box_threshold, name the "
+                            "shape as this camera sees it (from above, a cylinder is a circle), "
                             "try another camera/pose, or call get_tracked_objects to inspect the last known position."
                             if lost
-                            else "No instances returned. Try a lower box_threshold, a closer camera view, or another prompt."
+                            else "No instances returned. Name the shape as this camera sees it (from above, a cylinder is a "
+                            "circle), or try a closer camera view or a lower box_threshold."
                         ),
                     }
                 )
@@ -376,7 +378,8 @@ def perception_tools() -> list[Tool]:
             description=(
                 "Find objects in a camera picture from words such as 'red cube' or 'black plug'. Works with every camera. Each "
                 "instance has label, score, box, centre in pixels, mask, and where possible its position, size and yaw in the base "
-                "frame, and a grasp_suggestion (grasp point, expected_width_m, approach angles). With depth positions are measured. "
+                "frame, and a grasp_suggestion (grasp point, expected_width_m, approach angles). With depth positions are measured, "
+                "and centroid_world_m is on the side that the camera sees: from above it is the top of the object, not its middle. "
                 "Without depth, or where the depth map has a hole on the object, spatial.estimated is true: method says how the "
                 "position was worked out and position_error_m how far off it can be. If the place of the camera is unknown there "
                 "are only pixels. spatial_note says which of these applies. The picture with masks and labels is attached. With no "
@@ -387,7 +390,8 @@ def perception_tools() -> list[Tool]:
                     "camera": CAMERA,
                     "prompts": {
                         "type": ["string", "array"],
-                        "description": "A text prompt or list of prompts, e.g. 'red cube' or ['red cube', 'green bin'].",
+                        "description": "A text prompt or list of prompts, e.g. 'red cube' or ['red cube', 'green bin']. Name the colour and the "
+                        "shape as this camera sees it: from above, a yellow cylinder is a 'yellow circle'.",
                         "items": {"type": "string", "minLength": 1},
                         "minItems": 1,
                         "maxItems": 8,
