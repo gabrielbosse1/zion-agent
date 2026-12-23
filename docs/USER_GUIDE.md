@@ -60,7 +60,7 @@ scripts/setup_ai_env.sh [--with-lerobot]   # optional .venv-ai for local SAM 3.1
 ```bash
 scripts/start.sh                                  # Linux/macOS desktop UI
 scripts/start.sh --smoke-seconds 5                # headless startup smoke test
-scripts/start.sh --page "Live Sim"                # open on a specific page
+scripts/start.sh --page "Operate"                 # open on a specific page
 scripts/start.sh --config PATH --data-dir DIR     # custom config/data directory
 ```
 
@@ -70,14 +70,13 @@ UI still starts headlessly for smoke tests. The direct Python equivalent is
 
 ### GUI layout
 
-The main window has a top bar with the objective pill, source status pill, **Source
-setup** toggle, mode selector, memory pill and recording pill. The **Source Setup** panel
-is a collapsible, non-blocking panel; the workspace stays live while you configure it.
+The top of the window shows the state of the robots, **Source setup** and the **Emergency stop**. The
+setup panel opens beside the screen, so the robot stays in view. See [ui.md](ui.md).
 
 | Page | What you do there |
 |---|---|
-| **Agent** | Set the persisted objective; manage the TODO plan (add/start/complete/verify/fail/reopen/delete); watch the live execution trace; run single tools from the **Tools** tab; run sandboxed Python from **Python**; inspect/compact context in **Context**. If an LLM provider is configured, **Run agent loop on objective** drives the same tools on a worker thread. |
-| **Live Sim** | View the external observer and model-facing robot POV tiles, inspect the current **Images & overlays** gallery, start/stop **Record attempt** bundles/HUD videos, and interact with the OpenCode/POV live session. For physical robots without a simulation observer, a clear placeholder replaces the observer while robot POV feeds continue live. |
+| **Agent** | Set the persisted objective; manage the TODO plan (add/start/complete/verify/fail/reopen/delete); watch the live execution trace; run single tools from the **Tools** tab; run sandboxed Python from **Python**; inspect/compact context in **Context**. |
+| **Operate** | Watch the simulation and all cameras, ask the agent a question or give it a task, and follow what it sees and does. Record a video of an attempt. |
 | **Environment** | Pick cameras and view **RGB / Depth / Segmentation overlay**; run SAM 3.1 **Segment**; use **Robot control** for the active arm (joint sliders, Home/Ready/Open/Close/Reset, E-stop + release) or dual-arm selection; use **End-effector control** for IK preview, Move TCP, straight-line Move linear, orientation presets/custom quaternion/RPY; delegate to a VLA backend and see the **NOT VERIFIED YET** notice. |
 | **Usage** | Monitor process/system CPU and memory against budgets; inspect model status (SAM 3.1 vs fallback, VLA, voice); see reasoning-LLM tokens/context only when reported (otherwise *Unavailable*). |
 | **Configuration** | Edit operating mode, reasoning LLM, SAM 3.1 provider/model/RAM admission, SmolVLA backend, cameras/RealSense discovery, USB robot/CAN safety, voice, execution limits, recording/context and simulation options. **Save & apply** writes `<data_dir>/config.yaml` and applies live. |
@@ -93,7 +92,7 @@ is a collapsible, non-blocking panel; the workspace stays live while you configu
 3. Use **Agent → Tools** or **Python** to call the same tools programmatically; watch the
    execution trace and telemetry. For force tasks, use `grasp_object` then `verify_grasp`
    (never assume a finished move is a successful task).
-4. Record evidence in **Data → Start recording** (or **Live Sim → Record attempt** for a
+4. Record evidence in **Data → Start recording** (or **Operate → Record video** for a
    HUD bundle), then stop recording and inspect/export from **Data**.
 5. For model-in-the-loop testing, open **Testing → LLM POV**, submit tool calls, review
    observations, and optionally start the OpenCode API for external automation.

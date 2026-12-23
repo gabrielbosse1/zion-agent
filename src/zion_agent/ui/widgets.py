@@ -188,7 +188,7 @@ def event_color(kind: str) -> str:
     ):
         return theme.DANGER
     if kind in ("tool.call", "agent.llm_response", "python.executed"):
-        return theme.ACCENT
+        return theme.TEXT
     if kind.startswith("vla."):
         return theme.WARN
     if kind.startswith("todo."):

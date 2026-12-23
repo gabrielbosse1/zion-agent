@@ -110,9 +110,7 @@ class EnvironmentView(QWidget):
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setMinimumSize(420, 280)
         self.preview_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.preview_label.setStyleSheet(
-            f"background:#07090c; border:1px solid {theme.BORDER}; border-radius:8px; color:{theme.MUTED};"
-        )
+        self.preview_label.setObjectName("picture")
         cl.addWidget(self.preview_label)
         self.camera_hint = muted("", wrap=True)
         cl.addWidget(self.camera_hint)

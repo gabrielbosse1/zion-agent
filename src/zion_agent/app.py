@@ -137,6 +137,8 @@ class HarnessApp:
         self.robots: dict[str, Any] = {}  # arm_id -> RobotInterface
         self.engine: Any = None
         self.robot_error: str = ""
+        self._agent_session: AgentSession | None = None
+        self._agent_lock = threading.Lock()  # held while an agent runs: two would fight over the robot
         self.cameras = CameraManager(self.config, self.events, self.session_id)
         self.services.cameras = self.cameras
 
@@ -1409,17 +1411,42 @@ class HarnessApp:
         provider: Any = None,
         response_schema: dict[str, Any] | None = None,
         max_iterations: int | None = None,
+        look_only: bool = False,
     ) -> AgentRunResult:
-        """Run the tool-calling agent loop with the configured (or injected) LLM provider."""
+        """Run the tool-calling agent loop with the configured (or injected) LLM provider.
+
+        ``look_only`` gives the model cameras, perception and robot state, and nothing that moves the robot.
+        """
+        if not self._agent_lock.acquire(blocking=False):
+            message = "The agent is already working. Stop it or wait until it is done."
+            error = {"code": "busy", "message": message}
+            return AgentRunResult(ok=False, objective=objective, stop_reason="busy", error=error)
         old = self.llm.provider
         if provider is not None:
             self.llm.set_provider(provider)
         try:
-            session = AgentSession(self, session_id=self.session_id, max_iterations=max_iterations)
+            session = AgentSession(self, session_id=self.session_id, max_iterations=max_iterations, look_only=look_only)
+            self._agent_session = session
             return session.run(objective, response_schema=response_schema)
         finally:
+            self._agent_session = None
+            self._agent_lock.release()
             if provider is not None:
                 self.llm.set_provider(old)
+
+    def stop_agent(self) -> None:
+        """Stop the running agent, its policy and the motion in progress. The robot holds its pose."""
+        session = self._agent_session
+        if session is None:
+            return
+        session.request_stop()
+        if not session.look_only:
+            self.call_tool("stop_motion")
+
+    @property
+    def estop_latched(self) -> bool:
+        """True while the emergency stop of any robot is latched."""
+        return bool(getattr(self.robot_system or self.robot, "estop_latched", False))
 
     def _on_voice_command(self, command: str, meta: dict[str, Any]) -> None:
         """Voice command callback: records the request as an event for the operator/LLM."""

@@ -1,13 +1,7 @@
-"""Main application window: operating workspace with an embedded Source Setup panel.
+"""Main window: the state of the robots and the emergency stop on top, one screen below.
 
-The workspace is **always visible** — there is no blocking/modal setup gate.
-Source/robot/camera provisioning lives in a non-blocking collapsible panel
-(:class:`SourceSetupView`) docked alongside the workspace, so users can keep
-watching the live viewport while switching between Simulation and Connected
-Robot (USB, 1 or 2 arms), mapping camera names/IDs and saving.  The sidebar
-navigation and analysis views (Agent, Live Sim, Environment, Usage,
-Configuration, Data, Testing) all operate on the same
-:class:`~zion_agent.app.HarnessApp` and its single simulation instance.
+Every screen works on the same :class:`~zion_agent.app.HarnessApp`. Source setup opens beside the
+screen, so the robot stays in view while it is set up.
 """
 
 from __future__ import annotations
@@ -33,19 +27,21 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..version_info import STAGE, VERSION
+from ..version_info import VERSION
+from . import theme
 from .agent_view import AgentView
 from .config_view import ConfigView
 from .data_view import DataView
 from .environment_view import EnvironmentView
-from .live_view import LiveSimView
+from .icons import icon
+from .operate_view import OperateView
 from .source_setup import SourceSetupView
 from .testing_view import TestingView
 from .usage_view import UsageView
-from .widgets import TaskRunner, elide, pill, set_pill
+from .widgets import TaskRunner, elide, muted, pill, set_pill
 
 NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
-_PAGES = ["Agent", "Live Sim", "Environment", "Usage", "Configuration", "Data", "Testing"]
+_PAGES = ["Operate", "Agent", "Environment", "Data", "Testing", "Usage", "Configuration"]
 
 
 class _EventBridge(QObject):
@@ -68,19 +64,15 @@ class MainWindow(QMainWindow):
         self._setting_robot_combo = False
         self._pending_events = 0
         self._notice_until = 0.0
-        self.setWindowTitle(f"Zion Agent — Agentic Robotics Harness  v{VERSION}  ({STAGE})")
+        self.setWindowTitle("Zion Agent")
         self.resize(int(app.config.ui.window_width), int(app.config.ui.window_height))
         self.setMinimumSize(1180, 760)
 
-        # Root splitter: always-visible workspace on the left, non-blocking
-        # Setup panel on the right (collapsible, never replaces the workspace).
         self.root_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.root_splitter.setObjectName("mainSplitter")
         self.root_splitter.setChildrenCollapsible(False)
         self.setCentralWidget(self.root_splitter)
 
-        # Legacy shell now contains ONLY the workspace (never the setup page),
-        # so shell.currentWidget() is always the operating workspace.
         self.shell = QStackedWidget()
         self.shell.setObjectName("root")
 
@@ -98,7 +90,8 @@ class MainWindow(QMainWindow):
         self.sidebar = QListWidget()
         self.sidebar.setObjectName("sidebar")
         self.sidebar.addItems(_PAGES)
-        self.sidebar.setFixedWidth(168)
+        self.sidebar.setFixedWidth(136)
+        self.sidebar.setAccessibleName("Screens")
         self.sidebar.setCurrentRow(0)
         self.sidebar.currentRowChanged.connect(self._on_page_changed)
         body.addWidget(self.sidebar)
@@ -107,7 +100,6 @@ class MainWindow(QMainWindow):
         self.shell.addWidget(self.workspace)
         self.root_splitter.addWidget(self.shell)
 
-        # Embedded non-blocking setup panel alongside the workspace.
         self.setup_panel = QFrame()
         self.setup_panel.setObjectName("setupPanel")
         spl = QVBoxLayout(self.setup_panel)
@@ -130,16 +122,18 @@ class MainWindow(QMainWindow):
         self.robot_combo.setVisible(False)
         self.robot_combo.activated.connect(self._on_robot_combo_activated)
 
+        self.operate_view = OperateView(app, self.runner)
+        self.operate_view.notice.connect(self._show_notice)
+        self.operate_view.settingsRequested.connect(lambda: self.select_page("Configuration"))
         self.agent_view = AgentView(app, self.runner)
-        self.live_view = LiveSimView(app, self.runner)
         self.environment_view = EnvironmentView(app, self.runner)
         self.usage_view = UsageView(app)
         self.config_view = ConfigView(app, self.runner)
         self.data_view = DataView(app, self.runner)
         self.testing_view = TestingView(app, self.runner)
         self.views = {
+            "Operate": self.operate_view,
             "Agent": self.agent_view,
-            "Live Sim": self.live_view,
             "Environment": self.environment_view,
             "Usage": self.usage_view,
             "Configuration": self.config_view,
@@ -150,15 +144,15 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(self.views[name])
 
         self.setStatusBar(QStatusBar())
+        self._build_statusbar()
         self.statusBar().showMessage(self._status_text())
 
         self._populate_robots()
         self._sync_mode_combo()
         self._refresh_memory_label()
         self._refresh_connection_pill()
-        # The panel is open by default so setup is immediately discoverable;
-        # the workspace remains live and interactive alongside it.
-        self.set_setup_panel_open(True)
+        self.set_setup_panel_open(start_in_setup)
+        self._refresh_safety()
 
         self._mem_timer = QTimer(self)
         self._mem_timer.timeout.connect(self._refresh_memory_label)
@@ -166,6 +160,9 @@ class MainWindow(QMainWindow):
         self._usage_timer = QTimer(self)
         self._usage_timer.timeout.connect(self._periodic_refresh)
         self._usage_timer.start(2500)
+        self._safety_timer = QTimer(self)
+        self._safety_timer.timeout.connect(self._refresh_safety)
+        self._safety_timer.start(250)
         app.events.publish(app.make_event("ui.ready", {"version": VERSION}, "ui"))
 
     # ------------------------------------------------------------------ #
@@ -182,12 +179,6 @@ class MainWindow(QMainWindow):
         if hasattr(self, "setup_btn"):
             self.setup_btn.blockSignals(True)
             self.setup_btn.setChecked(open_panel)
-            self.setup_btn.setText("Source setup")
-            self.setup_btn.setToolTip(
-                ("Hide" if open_panel else "Show")
-                + " the non-blocking Source Setup panel (Simulation or Connected Robot USB). "
-                "The workspace stays visible and live either way."
-            )
             self.setup_btn.blockSignals(False)
 
     def toggle_setup_panel(self) -> None:
@@ -205,7 +196,7 @@ class MainWindow(QMainWindow):
             self.environment_view.refresh_cameras()
             self.environment_view.refresh_robot()
             self.config_view.refresh_cameras_form()
-            self.live_view.refresh_all()
+            self.operate_view.refresh()
         except Exception:  # pragma: no cover - UI refresh best effort
             pass
 
@@ -226,15 +217,14 @@ class MainWindow(QMainWindow):
         self.config_view.refresh_cameras_form()
         self.config_view.refresh_status()
         self.agent_view.refresh()
-        self.live_view.refresh_all()
+        self.operate_view.refresh()
         warnings = result.get("warnings") or []
         if warnings:
-            msg = f"Setup saved ({result.get('source')}) with {len(warnings)} notice(s)"
-            self._show_notice(msg)
+            self._show_notice("Setup saved. " + " ".join(str(w) for w in warnings))
             self.statusBar().setToolTip("; ".join(str(w) for w in warnings))
         else:
             self.statusBar().setToolTip("")
-            self._show_notice(f"Setup saved ({result.get('source')}) · " + self._status_text())
+            self._show_notice("Setup saved")
 
     # ------------------------------------------------------------------ #
     # Top bar
@@ -246,37 +236,73 @@ class MainWindow(QMainWindow):
         lay = QHBoxLayout(bar)
         lay.setContentsMargins(14, 8, 14, 8)
         lay.setSpacing(8)
-        title = QLabel("◈ Zion Agent")
-        title.setObjectName("appTitle")
-        lay.addWidget(title)
-        self.objective_pill = pill("No objective set")
-        self.objective_pill.setMaximumWidth(260)
-        lay.addWidget(self.objective_pill)
-        lay.addStretch(1)
-        self.connection_pill = pill("Source: starting…")
-        self.connection_pill.setMaximumWidth(280)
+        self.connection_icon = QLabel()
+        lay.addWidget(self.connection_icon)
+        self.connection_pill = pill("Starting")
         lay.addWidget(self.connection_pill)
         self.setup_btn = QPushButton("Source setup")
         self.setup_btn.setCheckable(True)
-        self.setup_btn.setChecked(True)
-        self.setup_btn.setToolTip(
-            "Toggle the non-blocking Source Setup panel (Simulation or Connected Robot USB). "
-            "The workspace stays visible and live."
-        )
+        self.setup_btn.setToolTip("Choose a simulation, robots and cameras")
         self.setup_btn.clicked.connect(self.toggle_setup_panel)
         lay.addWidget(self.setup_btn)
-        lay.addWidget(QLabel("Mode"))
-        self.mode_combo = QComboBox()
-        self.mode_combo.addItems(["lightweight", "normal", "remote"])
-        self.mode_combo.setToolTip("Operating mode: presets for camera resolution/FPS/queues and default AI backends.")
-        self.mode_combo.activated.connect(self._on_mode_selected)
-        lay.addWidget(self.mode_combo)
-        self.memory_label = pill("RAM –")
-        self.memory_label.setToolTip("Process RSS / peak and system memory; full details in the Usage view.")
-        lay.addWidget(self.memory_label)
-        self.recording_pill = pill("not recording")
+        lay.addStretch(1)
+        self.recording_pill = pill("")
         lay.addWidget(self.recording_pill)
+        # Releasing is a second button: pressing the stop twice in a hurry must not undo it.
+        self.release_button = QPushButton("Release emergency stop")
+        self.release_button.setToolTip("Lets the robots move again. Check that nobody is near them first.")
+        self.release_button.clicked.connect(lambda: self._safety_action("release_emergency_stop"))
+        self.release_button.hide()
+        lay.addWidget(self.release_button)
+        self.stop_button = QPushButton("Emergency stop")
+        self.stop_button.setObjectName("danger")
+        self.stop_button.setMinimumHeight(34)
+        self.stop_button.setShortcut("Ctrl+Shift+Space")
+        self.stop_button.setToolTip(
+            "Stops every robot at once (Ctrl+Shift+Space).\nThe motors lose power, so a real arm can fall."
+        )
+        self.stop_button.clicked.connect(self.emergency_stop)
+        lay.addWidget(self.stop_button)
         return bar
+
+    def _build_statusbar(self) -> None:
+        self.memory_label = muted("", wrap=False)
+        self.statusBar().addPermanentWidget(self.memory_label)
+        self.mode_combo = QComboBox()
+        self.mode_combo.setAccessibleName("Performance mode")
+        self.mode_combo.addItems(["lightweight", "normal", "remote"])
+        self.mode_combo.setToolTip("Performance mode: camera sizes and rates, and where the models run")
+        self.mode_combo.activated.connect(self._on_mode_selected)
+        self.statusBar().addPermanentWidget(self.mode_combo)
+
+    # ------------------------------------------------------------------ #
+    # Emergency stop
+    # ------------------------------------------------------------------ #
+
+    def emergency_stop(self) -> None:
+        """Stop the robots first, then tell the agent to end."""
+        self._safety_action("emergency_stop")
+        self.runner.submit(self.app.stop_agent)
+
+    def _safety_action(self, tool: str) -> None:
+        what = "Emergency stop" if tool == "emergency_stop" else "Release"
+
+        def done(result: Any) -> None:
+            self._refresh_safety()
+            if not result.ok:
+                self._show_notice(f"{what} failed. {(result.error or {}).get('message', '')}")
+
+        self.runner.submit(
+            lambda: self.app.call_tool(tool), done, lambda msg: self._show_notice(f"{what} failed. {msg}")
+        )
+
+    def _refresh_safety(self) -> None:
+        latched = self.app.estop_latched
+        self.release_button.setVisible(latched)
+        self.stop_button.setEnabled(self.app.robot is not None)
+        if latched != getattr(self, "_shown_latched", None):
+            self._shown_latched = latched
+            self._refresh_connection_pill()
 
     def _populate_robots(self) -> None:
         self._setting_robot_combo = True
@@ -309,28 +335,22 @@ class MainWindow(QMainWindow):
             kind = snap.get("kind", "")
             connected = bool(snap.get("connected"))
             arms = snap.get("arms") or []
-            count = len(arms)
-            online = sum(1 for a in arms if a.get("connected"))
-            if kind.startswith("multi_"):
-                base_kind = kind[len("multi_") :]
-                if base_kind == "hardware":
-                    if connected:
-                        label = f"Connected Robot (USB) · {count} robots"
-                    else:
-                        label = f"Connected Robot (USB) · {online}/{count} online"
-                else:
-                    label = f"{count} robots · {online}/{count} online"
-                kind_css = "okPill" if connected else ("warnPill" if online else "dangerPill")
+            count, online = len(arms), sum(1 for a in arms if a.get("connected"))
+            if self.app.estop_latched:
+                label, css = "Emergency stop is on. The robots cannot move.", "dangerPill"
             elif kind == "simulation":
-                label = f"Simulation · {snap.get('scene_label') or snap.get('scene') or 'scene'}"
-                kind_css = "okPill" if connected else "warnPill"
-            elif kind == "hardware":
-                label = "Connected Robot (USB)" + ("" if connected else " · offline")
-                kind_css = "okPill" if connected else "dangerPill"
+                label = f"Simulation: {snap.get('scene_label') or snap.get('scene')}"
+                css = "okPill" if connected else "dangerPill"
+            elif not count:
+                label, css = "No robot", "warnPill"
             else:
-                label = f"Source: {snap.get('robot_id') or 'none'}"
-                kind_css = "warnPill" if not connected else "pill"
-            set_pill(self.connection_pill, elide(label, 38), kind_css)
+                robots = "robot" if count == 1 else "robots"
+                label = f"{count} {robots} connected" if online == count else f"{online} of {count} {robots} connected"
+                css = "okPill" if online == count else ("warnPill" if online else "dangerPill")
+            names = {"okPill": ("done", theme.OK), "warnPill": ("warning", theme.WARN)}
+            shape, colour = names.get(css, ("warning", theme.DANGER))
+            self.connection_icon.setPixmap(icon(shape, colour).pixmap(16, 16))
+            set_pill(self.connection_pill, elide(label, 60), css)
             arm_lines = []
             for a in arms:
                 extra = f" port={a.get('port')}" if a.get("port") else ""
@@ -353,7 +373,7 @@ class MainWindow(QMainWindow):
     def _refresh_memory_label(self) -> None:
         try:
             snap = self.app.monitor.latest()
-            self.memory_label.setText(f"RAM {snap.process_rss_mb:.0f} MB")
+            self.memory_label.setText(f"Memory {snap.process_rss_mb:.0f} MB")
             self.memory_label.setToolTip(
                 f"Process RSS {snap.process_rss_mb:.1f} MiB, peak {self.app.monitor.peak_rss_mb:.1f} MiB, "
                 f"baseline {self.app.monitor.baseline_rss_mb:.1f} MiB\n"
@@ -362,29 +382,16 @@ class MainWindow(QMainWindow):
                 f"CPU: process {snap.process_cpu_percent:.1f}% · system {snap.system_cpu_percent:.1f}%"
             )
             if self.app.recorder.is_recording:
-                set_pill(self.recording_pill, f"● REC {self.app.recorder.active_episode_id}", "dangerPill")
+                set_pill(self.recording_pill, "Recording an episode", "dangerPill")
             else:
-                set_pill(self.recording_pill, "not recording", "pill")
+                set_pill(self.recording_pill, "", "pill")
+            self.operate_view.update_recording()
         except Exception:  # pragma: no cover
             pass
 
     def _status_text(self) -> str:
-        robot = self.app.robot
-        arms = self.app.list_arms() if hasattr(self.app, "list_arms") else []
-        if len(arms) > 1:
-            rname = f"{len(arms)}-robot system " + ", ".join(
-                f"{a.get('arm_id')}:{'connected' if a.get('connected') else 'offline'}" for a in arms
-            )
-        else:
-            rname = (
-                f"{robot.name} ({'connected' if robot.is_connected else 'disconnected'})"
-                if robot is not None
-                else "no robot"
-            )
-        return (
-            f"Session {self.app.session_id} · {rname} · mode {self.app.config.mode} · "
-            f"events {self.app.events.published_count} · no LLM required (Stage 1)"
-        )
+        """What the status bar shows while there is nothing to report."""
+        return self.app.robot_error
 
     # ------------------------------------------------------------------ #
     # Actions
@@ -396,10 +403,8 @@ class MainWindow(QMainWindow):
         name = _PAGES[row]
         self.stack.setCurrentIndex(row)
         view = self.views[name]
-        if name == "Agent":
+        if name in ("Operate", "Agent"):
             view.refresh()
-        elif name == "Live Sim":
-            view.refresh_all()
         elif name == "Environment":
             view.refresh_all()
         elif name == "Configuration":
@@ -421,7 +426,7 @@ class MainWindow(QMainWindow):
             return
         self._robot_switch_in_progress = True
         self.robot_combo.setEnabled(False)
-        self.statusBar().showMessage(f"Connecting {robot_id} …")
+        self.statusBar().showMessage(f"Connecting {robot_id}")
 
         def done(result: dict[str, Any]) -> None:
             self._robot_switch_in_progress = False
@@ -434,7 +439,7 @@ class MainWindow(QMainWindow):
             self.config_view.refresh_cameras_form()
             self.config_view.refresh_status()
             self.agent_view.refresh()
-            self.live_view.refresh_all()
+            self.operate_view.refresh()
             if not result.get("ok"):
                 err = result.get("error") or "unknown error"
                 self._show_notice(f"Robot {robot_id} could not be connected: {err}")
@@ -459,7 +464,7 @@ class MainWindow(QMainWindow):
         mode = self.mode_combo.itemText(index)
         if mode == self.app.config.mode:
             return
-        self.statusBar().showMessage(f"Switching operating mode to {mode} …")
+        self.statusBar().showMessage(f"Switching operating mode to {mode}")
 
         def done(res: dict[str, Any]) -> None:
             from ..config import save_config
@@ -471,7 +476,7 @@ class MainWindow(QMainWindow):
             self._sync_mode_combo()
             self.environment_view.refresh_all()
             self.config_view.load_from_config()
-            self._show_notice(self._status_text() + f" · preset: {self.app.config.preset.description[:80]}")
+            self._show_notice(self.app.config.preset.description)
 
         self.runner.submit(
             lambda: self.app.set_mode(mode),
@@ -491,7 +496,7 @@ class MainWindow(QMainWindow):
             pass
         kind = event.kind
         try:
-            self.live_view.on_event(event)
+            self.operate_view.on_event(event)
         except Exception:  # pragma: no cover
             pass
         if kind.startswith("todo.") or kind == "agent.finish":
@@ -530,7 +535,6 @@ class MainWindow(QMainWindow):
             self._refresh_connection_pill()
             try:
                 self.environment_view.refresh_cameras()
-                self.live_view.refresh_cameras()
             except Exception:  # pragma: no cover
                 pass
         elif kind in ("recording.started", "recording.stopped"):
@@ -557,10 +561,6 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(self._status_text())
 
     def _periodic_refresh(self) -> None:
-        obj = self.app.todo_manager.get_objective()
-
-        self.objective_pill.setText(elide(f"◎ {obj}", 36) if obj else "No objective set")
-        self.objective_pill.setToolTip(obj or "Set an objective in the Agent view")
         self._show_status()
         self._refresh_connection_pill()
         if self.stack.currentIndex() == _PAGES.index("Data"):
@@ -581,8 +581,8 @@ class MainWindow(QMainWindow):
             self.environment_view._preview_timer.stop()
             self.environment_view._state_timer.stop()
             self.environment_view._vla_timer.stop()
-            self.live_view._feed_timer.stop()
-            self.live_view._details_timer.stop()
+            self.operate_view.close_view()
+            self._safety_timer.stop()
             self.usage_view._timer.stop()
             if self._unsub is not None:
                 self._unsub()

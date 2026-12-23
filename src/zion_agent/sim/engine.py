@@ -2331,7 +2331,14 @@ class MuJoCoEngine:
         if key in self._render_failures:
             raise SimError("render_unavailable", self._render_failures[key])
         try:
-            renderer = mujoco.Renderer(self.model, height=int(height), width=int(width))
+            # A context takes its largest size from the model when it is made. Only this one needs more.
+            screen = self.model.vis.global_
+            largest = (int(screen.offwidth), int(screen.offheight))
+            screen.offwidth, screen.offheight = max(largest[0], int(width)), max(largest[1], int(height))
+            try:
+                renderer = mujoco.Renderer(self.model, height=int(height), width=int(width))
+            finally:
+                screen.offwidth, screen.offheight = largest
             opt = mujoco.MjvOption()
             opt.geomgroup[:] = [1, 1, 0, 0, 0, 0]
             self._observer_renderers[key] = (renderer, opt)

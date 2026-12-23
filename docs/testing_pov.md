@@ -458,8 +458,8 @@ compatibility of exports.
 ## Per-attempt HUD MP4 recording & diagnostic bundles
 
 `HarnessApp.testing.start_attempt_recording(task_id, attempt=None, session_id=None,
-objective=None, fps=5.0, mode="Idle", mode_lock=False)` (or the Live Sim
-**Record attempt** button) starts `testing/attempt_recorder.py`.  It captures
+objective=None, fps=5.0, mode="Idle", mode_lock=False)` (or **Record video** on
+the Operate screen) starts `testing/attempt_recorder.py`.  It captures
 the real observer camera plus robot POV tiles on a worker thread, composites a
 translucent top-left OpenCode-style HUD (compact thoughts, recent tool calls
 with arguments/status, active mode pill `SAM 3.1` / `Code as Policy` / `SmolVLA`
@@ -471,7 +471,4 @@ observations/assets, `perception/calls.json` metadata (masks stay compact RLE; n
 execution records, logs, `verification.json`, `diagnosis.json` and
 `privileged_post_attempt.json` (post-attempt only; never sent to the model).
 OpenCode HTTP API adds `GET /attempts`, `POST /attempts/start`,
-`POST /attempts/stop`.  The Live Sim right panel has tabs **Live / selected POV**
-and **Images & overlays** (current-simulation RGB observations and composited
-SAM 3.1 overlays only; stale attempt bundles, previous-generation frames and
-standalone B&W masks are excluded; click to enlarge).
+`POST /attempts/stop`.

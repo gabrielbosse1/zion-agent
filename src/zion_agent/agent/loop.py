@@ -35,6 +35,11 @@ from .prompts import build_observation_message, build_system_prompt
 
 _MAX_IMAGES_PER_TURN = 4
 _MAX_IMAGE_BYTES = 6 * 1024 * 1024
+_LOOK_CATEGORIES = ("observation", "perception")  # tools that cannot move a robot
+_LOOK_NOTE = (
+    "\n\nThis is a question from the operator. Look with the tools you have and answer in plain sentences. "
+    "You cannot move the robot now. Say so when the answer would need a movement."
+)
 
 
 def _collect_tool_images(data: Any) -> list[tuple[dict[str, str], str]]:
@@ -96,8 +101,11 @@ class AgentSession:
         max_iterations: Upper bound on LLM turns (default from config).
     """
 
-    def __init__(self, harness: Any, session_id: str = "", max_iterations: int | None = None):
+    def __init__(
+        self, harness: Any, session_id: str = "", max_iterations: int | None = None, *, look_only: bool = False
+    ):
         self.harness = harness
+        self.look_only = look_only
         self.session_id = session_id or f"ses_{uuid.uuid4().hex[:10]}"
         self.max_iterations = int(max_iterations or getattr(harness.config.llm, "max_agent_iterations", 25))
         self._stop = threading.Event()
@@ -132,9 +140,18 @@ class AgentSession:
                 stop_reason="invalid_objective",
                 error={"code": "invalid_arguments", "message": "Objective must not be empty."},
             )
-        h.todo_manager.set_objective(objective)
-        h.context_manager.ingest(h.make_event("todo.objective_set", {"objective": objective}, "agent"))
-        h.events.publish(h.make_event("agent.start", {"objective": objective, "session_id": self.session_id}, "agent"))
+        if not self.look_only:  # a question does not replace the task
+            h.todo_manager.set_objective(objective)
+            h.context_manager.ingest(h.make_event("todo.objective_set", {"objective": objective}, "agent"))
+        h.events.publish(
+            h.make_event(
+                "agent.start",
+                {"objective": objective, "session_id": self.session_id, "look_only": self.look_only},
+                "agent",
+            )
+        )
+        tools = [t for t in h.tool_registry.list() if not self.look_only or t.category in _LOOK_CATEGORIES]
+        allowed = {t.name for t in tools}
         result = AgentRunResult(ok=False, objective=objective)
         tool_ctx = ToolContext(h.services, session_id=self.session_id, origin="llm")
         messages: list[LLMMessage] = []
@@ -142,8 +159,7 @@ class AgentSession:
         from ..sim2real import sanitize_model_payload
 
         safe_env = sanitize_model_payload(env) if env is not None else None
-        user_msg = build_observation_message(objective, env)
-        self._stop.clear()
+        user_msg = build_observation_message(objective, env) + (_LOOK_NOTE if self.look_only else "")
 
         for iteration in range(1, self.max_iterations + 1):
             if self._stop.is_set():
@@ -170,7 +186,7 @@ class AgentSession:
             try:
                 resp: LLMResponse = h.llm_manager.complete(
                     messages_now,
-                    h.tool_registry,
+                    tools,
                     response_format=response_format,
                     context_tokens_estimate=h.context_manager.estimated_tokens(),
                 )
@@ -200,13 +216,13 @@ class AgentSession:
                 for call in resp.tool_calls:
                     if self._stop.is_set():
                         break
+                    refusal = None
                     if call.parse_error:
-                        tr = {
-                            "ok": False,
-                            "tool": call.name,
-                            "data": {},
-                            "error": {"code": "invalid_arguments", "message": call.parse_error},
-                        }
+                        refusal = {"code": "invalid_arguments", "message": call.parse_error}
+                    elif self.look_only and call.name not in allowed:
+                        refusal = {"code": "not_allowed", "message": f"{call.name} is not available for a question."}
+                    if refusal is not None:
+                        tr = {"ok": False, "tool": call.name, "data": {}, "error": refusal}
                         result.tool_calls.append(
                             {
                                 "iteration": iteration,

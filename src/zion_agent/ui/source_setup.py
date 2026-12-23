@@ -42,7 +42,6 @@ from PyQt6.QtWidgets import (
 )
 
 from ..config import RobotSlotConfig
-from . import theme
 from .widgets import TaskRunner, muted, section_title
 
 _ROBOT_KIND = "rebot_b601_rs"
@@ -189,14 +188,11 @@ class SourceSetupView(QWidget):
             )
         )
         warn = QLabel(
-            "⚠ Physical arms: the B601-RS falls when motors are disabled or power is lost. "
+            "Physical arms: the B601-RS falls when motors are disabled or power is lost. "
             "Emergency stop removes torque on every configured robot. Keep the workspace clear."
         )
         warn.setWordWrap(True)
-        warn.setStyleSheet(
-            f"color: {theme.WARN}; padding: 5px 8px; border: 1px solid #6f5223; "
-            "border-radius: 7px; background: #231d12;"
-        )
+        warn.setObjectName("warnPill")
         lay.addWidget(warn)
 
         rhead = QHBoxLayout()
