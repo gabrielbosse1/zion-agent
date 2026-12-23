@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -211,6 +212,15 @@ def test_a_result_says_how_uncertain_it_is():
     run = {"episodes": 10, "success_percent": 60.0, "success_interval": [31.0, 83.0]}
     assert result_text(run) == "60 % of 10 episodes succeeded (the true rate is probably between 31 and 83 %)."
     assert result_text({"episodes": 10, "message": "Out of memory"}) == "Out of memory"
+
+
+def test_a_computer_without_the_video_libraries_says_so(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "PyQt6.QtMultimedia", None)
+    (tmp_path / "v.mp4").write_bytes(b"")
+    player = show(qtbot, VideoPlayer())
+    player.open(str(tmp_path / "v.mp4"))
+    assert "cannot be played on this computer" in player.picture.message and not player.transport.isEnabled()
+    player.close_video()
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg to make a video")
