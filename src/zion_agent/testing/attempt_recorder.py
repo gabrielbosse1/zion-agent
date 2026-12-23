@@ -4,15 +4,12 @@ Every task attempt can be recorded without the desktop UI (headless) using this
 module.  The recorder captures the **real** MuJoCo engine state on a dedicated
 worker thread:
 
-* left panel  – external observer free camera (operator / post-attempt debug only),
-* right top   – robot POV RGB camera from the actual model-facing camera,
-* right bottom– second robot POV camera (e.g. wrist) or a depth-derived preview.
+* the scene from a free camera, which the model never sees,
+* the robot's own cameras,
+* below them the task, the last steps, the agent's words and the checked result
+  (see :mod:`zion_agent.testing.hud`).
 
-A translucent top-left HUD (OpenCode-inspired) is composited into every frame
-with compact thinking snippets, recent tool calls/arguments/status, the active
-mode (``SAM 3.1`` / ``Code as Policy`` / ``SmolVLA`` / ``Verification``) and the
-verification verdict.  Frames are piped to ``ffmpeg`` (H.264 MP4, yuv420p,
-faststart).
+Frames are piped to ``ffmpeg`` (H.264 MP4, yuv420p, faststart).
 
 On :meth:`AttemptRecorder.stop` the recorder writes a self-contained diagnostic
 bundle under ``data/testing/attempts/<task_id>/attempt_<NN>/`` with: meta,
@@ -38,36 +35,14 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
+
+from ..wording import tool_title
+from .hud import HudState, HudStep, camera_title, draw_frame, layout
 
 logger = logging.getLogger(__name__)
 
 BUNDLE_FORMAT = "zion_agent.attempt_bundle.v1"
-# Headless composed video dimensions (observer + two robot POV tiles).
-VIDEO_WIDTH = 960
-VIDEO_HEIGHT = 480
-OBSERVER_WIDTH = 640
-OBSERVER_HEIGHT = 480
-POV_WIDTH = 320
-POV_HEIGHT = 240
-
-_MODE_COLORS = {
-    "SAM 3.1": (46, 196, 235),
-    "Code as Policy": (104, 220, 120),
-    "SmolVLA": (255, 176, 72),
-    "VLA (NOT SmolVLA)": (255, 176, 72),
-    "Verification": (196, 143, 255),
-    "Tool Control": (130, 190, 255),
-    "Idle": (160, 167, 180),
-}
-_VERDICT_COLORS = {
-    "success": (88, 214, 120),
-    "successful_with_recovery": (88, 214, 120),
-    "partial_success": (255, 196, 84),
-    "failure": (255, 104, 104),
-    "inconclusive": (190, 196, 206),
-    "pending": (190, 196, 206),
-}
 
 _TOOL_MODE_MAP = {
     "localize_object": "SAM 3.1",
@@ -85,7 +60,7 @@ _TOOL_MODE_MAP = {
     "plan_trajectory": "Verification",
     "solve_ik": "Verification",
 }
-_SMOLVLA_TOOLS = {"wam_act", "stop_wam", "wam_wait", "wam_status", "wam_list_executions"}
+_POLICY_TOOLS = {"wam_act", "stop_wam", "wam_wait", "wam_status", "wam_list_executions"}
 _MOTION_TOOLS = {
     "move_to_pose",
     "move_linear",
@@ -108,89 +83,6 @@ def _json_default(value: Any) -> Any:
     if isinstance(value, Path):
         return str(value)
     return str(value)
-
-
-def _load_font(size: int, bold: bool = False, mono: bool = False) -> Any:
-    """Load a readable system font, falling back to Pillow's bitmap default."""
-    candidates: list[str] = []
-    if mono:
-        candidates += [
-            "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-        ]
-        if bold:
-            candidates.insert(0, "/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf")
-    else:
-        candidates += [
-            "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/TTF/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-            if bold
-            else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        ]
-    for path in candidates:
-        try:
-            if Path(path).exists():
-                return ImageFont.truetype(path, size)
-        except Exception:
-            continue
-    try:
-        return ImageFont.load_default()
-    except Exception:  # pragma: no cover
-        return None
-
-
-def _fit_text(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int) -> str:
-    """Truncate ``text`` with an ellipsis so it fits ``max_width`` pixels."""
-    text = " ".join(str(text).split())
-    if not text:
-        return ""
-    try:
-        if draw.textlength(text, font=font) <= max_width:
-            return text
-    except Exception:
-        if len(text) * 7 <= max_width:
-            return text
-    lo, hi = 0, len(text)
-    while lo < hi:
-        mid = (lo + hi + 1) // 2
-        try:
-            w = draw.textlength(text[:mid] + "…", font=font)
-        except Exception:
-            w = (mid + 1) * 7
-        if w <= max_width:
-            lo = mid
-        else:
-            hi = mid - 1
-    return (text[:lo].rstrip() + "…") if lo < len(text) else text
-
-
-def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: Any, max_width: int, max_lines: int = 2) -> list[str]:
-    """Word-wrap compact text into at most ``max_lines`` fitted lines."""
-    words = " ".join(str(text).split()).split(" ")
-    lines: list[str] = []
-    cur = ""
-    for word in words:
-        probe = (cur + " " + word).strip()
-        try:
-            w = draw.textlength(probe, font=font)
-        except Exception:
-            w = len(probe) * 7
-        if w <= max_width or not cur:
-            cur = probe
-        else:
-            lines.append(cur)
-            cur = word
-            if len(lines) >= max_lines:
-                break
-    if cur and len(lines) < max_lines:
-        lines.append(cur)
-    if not lines:
-        return []
-    if len(lines) == max_lines:
-        consumed = " ".join(lines)
-        if len(consumed.split()) < len(words):
-            lines[-1] = _fit_text(draw, lines[-1] + " …", font, max_width)
-    return [_fit_text(draw, ln, font, max_width) for ln in lines]
 
 
 def _mask_from_rle(rle: dict[str, Any]) -> np.ndarray | None:
@@ -275,8 +167,8 @@ class AttemptRecorder:
         session: Optional :class:`~zion_agent.testing.interaction.POVSession` whose
             assistant messages provide thinking snippets and whose trace is saved.
         output_root: Override root directory (default ``<data_dir>/testing/attempts``).
-        fps: Capture/encode frames per second (default 5).
-        mode_lock: Initial mode and whether to lock it (for the SmolVLA clip).
+        fps: Pictures per second (default ``recording.video_fps``).
+        mode_lock: Initial mode and whether to lock it (for a clip of one mode).
         auto_start: Start the capture thread/ffmpeg immediately.
     """
 
@@ -288,7 +180,7 @@ class AttemptRecorder:
         *,
         session: Any = None,
         output_root: str | Path | None = None,
-        fps: float = 5.0,
+        fps: float | None = None,
         mode: str = "Idle",
         mode_lock: bool = False,
         auto_start: bool = True,
@@ -314,7 +206,9 @@ class AttemptRecorder:
         for sub in ("frames", "observations", "perception", "scripts", "logs"):
             (self.bundle_dir / sub).mkdir(parents=True, exist_ok=True)
         self.session = session
-        self.fps = max(1.0, float(fps))
+        settings = app.config.recording
+        self.fps = max(1.0, float(fps or settings.video_fps))
+        self.width, self.most_cameras = settings.video_width, settings.video_cameras
         self._observer_cam = dict(
             observer_camera
             or {
@@ -331,8 +225,8 @@ class AttemptRecorder:
         self._thoughts: deque[str] = deque(maxlen=4)
         self._last_session_message_count = 0
         self._tool_calls: deque[dict[str, Any]] = deque(maxlen=6)
+        self._tool_count = 0
         self._pending_tools: dict[str, deque[dict[str, Any]]] = {}
-        self._script_status = ""
         self._hud_note = ""
         self._verification: dict[str, Any] = {"outcome": "pending", "verified": None, "note": ""}
         self._status = "running"
@@ -398,7 +292,7 @@ class AttemptRecorder:
             "-pix_fmt",
             "rgb24",
             "-s",
-            f"{VIDEO_WIDTH}x{VIDEO_HEIGHT}",
+            f"{self.width}x{self.width * 9 // 16}",
             "-r",
             str(self.fps),
             "-i",
@@ -447,6 +341,8 @@ class AttemptRecorder:
             thread = self._thread
         if thread is not None:
             thread.join(timeout=max(10.0, 4.0 / self.fps + 6.0))
+            if not thread.is_alive():
+                self._write_ending()
         with self._lock:
             self._close_ffmpeg()
             self._stopped_at = time.time()
@@ -511,7 +407,7 @@ class AttemptRecorder:
                 "keyframes": list(self._keyframes),
                 "duration_s": round((self._stopped_at or time.time()) - self._started_at, 3),
                 "mode": self._current_mode,
-                "tool_calls": len(self._tool_calls),
+                "tool_calls": self._tool_count,
                 "verification": dict(self._verification),
             }
 
@@ -544,11 +440,6 @@ class AttemptRecorder:
             if self._thoughts and self._thoughts[-1] == text:
                 return
             self._thoughts.append(text[:400])
-
-    def set_script_status(self, text: str) -> None:
-        """Set the Code-as-Policy status line shown in the HUD."""
-        with self._lock:
-            self._script_status = " ".join(str(text or "").split())[:240]
 
     def set_hud_note(self, text: str) -> None:
         """Set an optional short context/label line shown in the HUD."""
@@ -583,30 +474,23 @@ class AttemptRecorder:
         entry = {
             "ts": time.time(),
             "name": name,
+            "title": tool_title(name, arguments if isinstance(arguments, dict) else None),
             "args": args_text[:220],
             "ok": ok,
             "duration_ms": duration_ms,
         }
         self._tool_calls.append(entry)
+        self._tool_count += 1
         nested_in_script = origin == "python" and self._current_mode == "Code as Policy"
         if not self._mode_locked and not nested_in_script:
-            if name in _SMOLVLA_TOOLS:
-                mode = self._smolvla_mode_label()
+            if name in _POLICY_TOOLS:
+                mode = "Action policy"
             else:
                 mode = _TOOL_MODE_MAP.get(name)
                 if mode is None and name in _MOTION_TOOLS:
                     mode = "Code as Policy" if self._current_mode == "Code as Policy" else "Tool Control"
             if mode:
                 self._set_mode(mode, reason=f"tool:{name}")
-
-    def _smolvla_mode_label(self) -> str:
-        try:
-            st = self.app.vla.status()
-            if st.get("is_smolvla"):
-                return "SmolVLA"
-            return "VLA (NOT SmolVLA)"
-        except Exception:
-            return "SmolVLA"
 
     def _on_event(self, event: Any) -> None:
         try:
@@ -636,25 +520,16 @@ class AttemptRecorder:
                             ]
             elif kind in ("python.executed", "python.executing"):
                 with self._lock:
-                    ok = data.get("ok")
-                    detail = data.get("status") or data.get("duration_ms")
-                    self._script_status = f"{kind.split('.')[-1]} ok={ok} {detail or ''}".strip()
                     if not self._mode_locked:
                         self._set_mode("Code as Policy", reason=kind)
             elif kind == "perception.result":
                 with self._lock:
                     if not self._mode_locked:
                         self._set_mode("SAM 3.1", reason="perception.result")
-                    n = data.get("instance_count")
-                    self._script_status = (
-                        f"SAM 3.1 {data.get('provider', '')}: {n} instance(s) {data.get('latency_ms', '?')} ms"
-                    )
             elif kind in ("vla.started", "vla.finished"):
                 with self._lock:
                     if not self._mode_locked:
-                        self._set_mode(
-                            self._smolvla_mode_label() if data.get("is_smolvla") else "VLA (NOT SmolVLA)", reason=kind
-                        )
+                        self._set_mode("Action policy", reason=kind)
         except Exception:  # pragma: no cover - recorder must never break tool execution
             logger.exception("AttemptRecorder event handling failed")
 
@@ -666,6 +541,7 @@ class AttemptRecorder:
         period = 1.0 / self.fps
         next_ts = time.monotonic()
         while not self._stop_event.is_set():
+            began = time.monotonic()
             try:
                 self._sync_session_thoughts()
                 frame = self._capture_frame()
@@ -674,12 +550,18 @@ class AttemptRecorder:
                 with self._lock:
                     if len(self._capture_errors) < 20:
                         self._capture_errors.append(f"{type(exc).__name__}: {exc}")
-            next_ts += period
-            wait = next_ts - time.monotonic()
-            if wait > 0:
-                self._stop_event.wait(wait)
-            else:
-                next_ts = time.monotonic()
+            # Leave the robot at least as much time as drawing takes. The file repeats pictures to keep its pace.
+            ended = time.monotonic()
+            next_ts = max(next_ts + period, ended + (ended - began))
+            wait = next_ts - ended
+            self._stop_event.wait(wait)
+
+    def _write_ending(self) -> None:
+        """Hold the last picture for two seconds, now with the result."""
+        try:
+            self._write_frame(self._capture_frame(), hold_s=2.0)
+        except Exception as exc:
+            self._add_capture_error(f"ending: {type(exc).__name__}: {exc}")
 
     def _sync_session_thoughts(self) -> None:
         session = self.session
@@ -720,218 +602,87 @@ class AttemptRecorder:
             pass
 
     def _capture_frame(self) -> np.ndarray:
-        canvas = np.full((VIDEO_HEIGHT, VIDEO_WIDTH, 3), 14, dtype=np.uint8)
-        engine = getattr(self.app, "engine", None)
-        robot = getattr(self.app, "robot", None)
-        observer_tile: np.ndarray | None = None
-        if engine is not None and robot is not None and getattr(robot, "is_connected", False):
-            try:
-                cam = self._observer_cam
-                rgb, _ = engine.render_observer(
-                    width=OBSERVER_WIDTH,
-                    height=OBSERVER_HEIGHT,
-                    lookat=cam.get("lookat", [0.36, 0.0, 0.18]),
-                    distance=float(cam.get("distance", 0.78)),
-                    azimuth=float(cam.get("azimuth", 140.0)),
-                    elevation=float(cam.get("elevation", -24.0)),
-                    show_contacts=False,
-                )
-                observer_tile = np.asarray(rgb, dtype=np.uint8)
-            except Exception as exc:
-                self._add_capture_error(f"observer: {type(exc).__name__}: {exc}")
-        if observer_tile is None:
-            observer_tile = self._placeholder(OBSERVER_WIDTH, OBSERVER_HEIGHT, "External observer unavailable")
-        canvas[:, :OBSERVER_WIDTH] = self._resize_tile(observer_tile, OBSERVER_WIDTH, OBSERVER_HEIGHT)
-
-        pov_tiles: list[tuple[str, np.ndarray]] = []
-        if engine is not None:
-            try:
-                names = list(engine.camera_names())
-            except Exception:
-                names = []
-            ordered = sorted(
-                names,
-                key=lambda n: (0 if "overhead" in n else 1 if "wrist" in n else 2, n),
-            )[:2]
-            for name in ordered:
+        engine, robot = getattr(self.app, "engine", None), getattr(self.app, "robot", None)
+        names = self._cameras(engine)
+        if engine is None:
+            # Without a simulation the first camera is the main picture.
+            main_name, names = names[0] if names else "", names[1 : self.most_cameras + 1]
+            main_size, sizes = layout(self.width, len(names))
+            caption = camera_title(main_name) if main_name else "No camera"
+            main = (caption, self._read_camera(None, main_name, main_size) if main_name else None)
+        else:
+            names = names[: self.most_cameras]
+            main_size, sizes = layout(self.width, len(names))
+            scene = None
+            if robot is not None and getattr(robot, "is_connected", False):
+                view = self._observer_cam
                 try:
-                    rgb, _ = engine.render(name, width=POV_WIDTH, height=POV_HEIGHT)
-                    pov_tiles.append((name, np.asarray(rgb, dtype=np.uint8)))
+                    scene, _ = engine.render_observer(
+                        width=main_size[0],
+                        height=main_size[1],
+                        lookat=view.get("lookat", [0.36, 0.0, 0.18]),
+                        distance=float(view.get("distance", 0.78)),
+                        azimuth=float(view.get("azimuth", 140.0)),
+                        elevation=float(view.get("elevation", -24.0)),
+                        show_contacts=False,
+                    )
                 except Exception as exc:
-                    self._add_capture_error(f"pov {name}: {type(exc).__name__}: {exc}")
-        elif self.app is not None:
-            try:
-                cams = [m["camera_id"] for m in self.app.cameras.list_cameras() if m.get("enabled", True)][:2]
-                for name in cams:
-                    frame = self.app.cameras.capture(name, width=POV_WIDTH, height=POV_HEIGHT, emit_event=False)
-                    try:
-                        if frame.rgb is not None:
-                            pov_tiles.append((name, np.asarray(frame.rgb, dtype=np.uint8)))
-                    finally:
-                        frame.release()
-            except Exception as exc:
-                self._add_capture_error(f"camera: {type(exc).__name__}: {exc}")
+                    self._add_capture_error(f"observer: {type(exc).__name__}: {exc}")
+            main = ("The scene from outside. The agent does not see this picture.", scene)
+        cameras = [
+            (camera_title(name), self._read_camera(engine, name, size)) for name, size in zip(names, sizes, strict=True)
+        ]
+        return draw_frame(self._hud(), main, cameras, self.width)
 
-        for idx in range(2):
-            x0 = OBSERVER_WIDTH
-            y0 = idx * POV_HEIGHT
-            if idx < len(pov_tiles):
-                name, rgb = pov_tiles[idx]
-                canvas[y0 : y0 + POV_HEIGHT, x0 : x0 + POV_WIDTH] = self._resize_tile(rgb, POV_WIDTH, POV_HEIGHT)
-                self._label_tile(canvas, x0, y0, f"ROBOT POV · {name} (model-facing)")
-            else:
-                tile = self._placeholder(POV_WIDTH, POV_HEIGHT, "No second robot camera")
-                canvas[y0 : y0 + POV_HEIGHT, x0 : x0 + POV_WIDTH] = tile
-        self._label_tile(
-            canvas, 0, OBSERVER_HEIGHT - 22, "EXTERNAL OBSERVER (operator/post-attempt only — never sent to model)"
-        )
-        return self._composite_hud(canvas)
+    def _cameras(self, engine: Any) -> list[str]:
+        """The cameras to show, the one above the table first and the one on the wrist second."""
+        try:
+            if engine is None:
+                return [m["camera_id"] for m in self.app.cameras.list_cameras() if m.get("enabled", True)]
+            return sorted(engine.camera_names(), key=lambda n: (0 if "overhead" in n else 1 if "wrist" in n else 2, n))
+        except Exception as exc:
+            self._add_capture_error(f"cameras: {type(exc).__name__}: {exc}")
+            return []
+
+    def _read_camera(self, engine: Any, name: str, size: tuple[int, int]) -> np.ndarray | None:
+        try:
+            if engine is not None:
+                return np.asarray(engine.render(name, width=size[0], height=size[1])[0], dtype=np.uint8)
+            frame = self.app.cameras.capture(name, width=size[0], height=size[1], emit_event=False)
+            try:
+                return None if frame.rgb is None else np.array(frame.rgb, dtype=np.uint8)
+            finally:
+                frame.release()
+        except Exception as exc:
+            self._add_capture_error(f"camera {name}: {type(exc).__name__}: {exc}")
+            return None
+
+    def _hud(self) -> HudState:
+        with self._lock:
+            return HudState(
+                task=str(getattr(self.session, "objective", "") or "") or self.task_id.replace("_", " ").capitalize(),
+                mode=self._current_mode,
+                seconds=(self._stopped_at or time.time()) - self._started_at,
+                steps=[
+                    HudStep(
+                        str(call["title"]),
+                        call["ok"],
+                        None if call["duration_ms"] is None else float(call["duration_ms"]) / 1000,
+                    )
+                    for call in self._tool_calls
+                ],
+                said=self._thoughts[-1] if self._thoughts else "",
+                note=self._hud_note,
+                outcome=str(self._verification.get("outcome") or "pending"),
+                reason=str(self._verification.get("note") or ""),
+            )
 
     def _add_capture_error(self, msg: str) -> None:
         with self._lock:
             if len(self._capture_errors) < 20 and msg not in self._capture_errors:
                 self._capture_errors.append(msg)
 
-    @staticmethod
-    def _resize_tile(rgb: np.ndarray, width: int, height: int) -> np.ndarray:
-        if rgb.shape[1] == width and rgb.shape[0] == height:
-            return rgb
-        img = Image.fromarray(np.ascontiguousarray(rgb, dtype=np.uint8), mode="RGB")
-        img = img.resize((width, height), Image.Resampling.BILINEAR)
-        return np.asarray(img, dtype=np.uint8)
-
-    @staticmethod
-    def _placeholder(width: int, height: int, text: str) -> np.ndarray:
-        img = Image.new("RGB", (width, height), (12, 16, 22))
-        draw = ImageDraw.Draw(img)
-        font = _load_font(16, mono=True)
-        draw.text((12, height // 2 - 8), text, fill=(120, 132, 150), font=font)
-        return np.asarray(img, dtype=np.uint8)
-
-    @staticmethod
-    def _label_tile(canvas: np.ndarray, x: int, y: int, text: str) -> None:
-        img = Image.fromarray(canvas, mode="RGB")
-        draw = ImageDraw.Draw(img, "RGBA")
-        font = _load_font(12, mono=True)
-        try:
-            w = int(draw.textlength(text, font=font)) + 12
-        except Exception:
-            w = len(text) * 7 + 12
-        draw.rectangle([x + 6, y + 4, x + 6 + w, y + 22], fill=(8, 10, 14, 175))
-        draw.text((x + 12, y + 7), text, fill=(205, 216, 230, 235), font=font)
-        canvas[:] = np.asarray(img, dtype=np.uint8)
-
-    def _composite_hud(self, canvas: np.ndarray) -> np.ndarray:
-        base = Image.fromarray(canvas, mode="RGB").convert("RGBA")
-        overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
-        draw = ImageDraw.Draw(overlay)
-        with self._lock:
-            mode = self._current_mode
-            thoughts = list(self._thoughts)
-            tools = list(self._tool_calls)
-            verification = dict(self._verification)
-            script_status = self._script_status
-            hud_note = self._hud_note
-            status = self._status
-            elapsed = (self._stopped_at or time.time()) - self._started_at
-            frame_no = self._frame_count
-        font_title = _load_font(15, bold=True, mono=True)
-        font_body = _load_font(12, mono=True)
-        font_small = _load_font(10, mono=True)
-
-        x0, y0 = 10, 10
-        width = 604
-        pad = 10
-        inner_w = width - 2 * pad
-        lines: list[tuple[str, Any, tuple[int, int, int, int]]] = []
-        # Header
-        mode_color = _MODE_COLORS.get(mode, (160, 167, 180))
-        header_left = f"OpenCode · {self._task_slug} · attempt {self.attempt:02d}"
-        lines.append(("header", header_left, (235, 240, 247, 245)))
-        # Persistent task objective (exact instruction for the recorded interaction).
-        objective = ""
-        if self.session is not None:
-            try:
-                objective = " ".join(str(getattr(self.session, "objective", "") or "").split())
-            except Exception:
-                objective = ""
-        if objective:
-            for wr in _wrap_text(draw, "GOAL: " + objective, font_body, inner_w, max_lines=2):
-                lines.append(("goal", wr, (210, 224, 242, 240)))
-        if hud_note:
-            note_color = (
-                (255, 196, 94, 245)
-                if any(k in hud_note.lower() for k in ("recovery", "masked"))
-                else (126, 224, 160, 245)
-            )
-            lines.append(("note", _fit_text(draw, "● " + hud_note, font_body, inner_w), note_color))
-        # Thinking snippets (latest 2)
-        for thought in thoughts[-2:]:
-            wrapped = _wrap_text(draw, thought, font_body, inner_w - 18, max_lines=1)
-            for wr in wrapped:
-                lines.append(("think", "› " + wr, (176, 196, 220, 240)))
-        # Tool calls (latest 4)
-        for entry in list(tools)[-4:]:
-            ok = entry.get("ok")
-            mark = "✓" if ok is True else "✗" if ok is False else "…"
-            dur = entry.get("duration_ms")
-            dur_txt = f" {float(dur):.0f}ms" if isinstance(dur, (int, float)) else ""
-            call = f"{mark} {entry.get('name')}({entry.get('args', '')[:120]}){dur_txt}"
-            call = _fit_text(draw, call, font_body, inner_w)
-            color = (
-                (120, 224, 142, 240) if ok is True else (255, 126, 126, 240) if ok is False else (230, 220, 150, 240)
-            )
-            lines.append(("tool", call, color))
-        if script_status:
-            lines.append(
-                ("script", _fit_text(draw, "CODE: " + script_status, font_body, inner_w), (150, 224, 160, 235))
-            )
-        outcome = str(verification.get("outcome") or "pending")
-        verified = verification.get("verified")
-        verdict_color = _VERDICT_COLORS.get(outcome, (200, 206, 216, 240))
-        vline = f"VERIFY: {outcome.upper()}"
-        if verified is not None:
-            vline += f" (verified={bool(verified)})"
-        if verification.get("note"):
-            vline += " · " + str(verification["note"])
-        vline = _fit_text(draw, vline, font_body, inner_w)
-        lines.append(("verify", vline, verdict_color))
-
-        line_h = 17
-        height = pad * 2 + 24 + len(lines) * line_h + 14
-        # Translucent rounded panel
-        draw.rounded_rectangle(
-            [x0, y0, x0 + width, y0 + height], radius=10, fill=(9, 12, 17, 198), outline=(70, 84, 104, 220), width=1
-        )
-        draw.rectangle([x0, y0 + 8, x0 + 4, y0 + height - 8], fill=(*mode_color, 245))
-        y = y0 + pad
-        # Header row with mode pill on the right
-        mode_font = _load_font(12, bold=True, mono=True)
-        try:
-            pill_w = int(draw.textlength(mode, font=mode_font)) + 16
-        except Exception:
-            pill_w = len(mode) * 7 + 16
-        draw.text(
-            (x0 + pad + 4, y),
-            _fit_text(draw, lines[0][1], font_title, inner_w - pill_w - 14),
-            fill=lines[0][2],
-            font=font_title,
-        )
-        pill_x1 = x0 + width - pad
-        pill_x0 = pill_x1 - pill_w
-        draw.rounded_rectangle([pill_x0, y - 1, pill_x1, y + 18], radius=7, fill=(*mode_color, 235))
-        draw.text((pill_x0 + 8, y + 2), mode, fill=(8, 12, 18, 255), font=mode_font)
-        y += 24
-        for kind, text, color in lines[1:]:
-            draw.text((x0 + pad + 4, y), text, fill=color, font=font_body)
-            y += line_h
-        # Footer small status line
-        foot = f"{status} · {elapsed:5.1f}s · frame {frame_no} · fps {self.fps:g}"
-        draw.text((x0 + pad + 4, y0 + height - 15), foot, fill=(150, 162, 180, 220), font=font_small)
-        composed = Image.alpha_composite(base, overlay).convert("RGB")
-        return np.asarray(composed, dtype=np.uint8)
-
-    def _write_frame(self, frame: np.ndarray) -> None:
+    def _write_frame(self, frame: np.ndarray, hold_s: float = 0.0) -> None:
         t = time.time()
         with self._lock:
             self._frame_count += 1
@@ -943,8 +694,11 @@ class AttemptRecorder:
             if self._last_frame_wall is not None:
                 gap = max(0.0, t - self._last_frame_wall)
                 dup = max(1, min(25, int(round(gap * self.fps))))
+            dup += round(hold_s * self.fps)
             self._last_frame_wall = t
-            should_keyframe = frame_no == 1 or (t - self._last_keyframe_ts >= 2.0 and len(self._keyframes) < 30)
+            should_keyframe = (
+                frame_no == 1 or hold_s > 0 or (t - self._last_keyframe_ts >= 2.0 and len(self._keyframes) < 30)
+            )
             if should_keyframe:
                 self._last_keyframe_ts = t
                 kf_path = self.bundle_dir / "frames" / f"keyframe_{frame_no:05d}.png"

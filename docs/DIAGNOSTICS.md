@@ -76,17 +76,17 @@ and the fastest checks to identify the cause. For normal usage see
   reserve) and `allow_low_memory` is an explicit override. Never run parallel model loads
   or inference on a small computer; use the separate `.venv-ai` or remote host.
 
-## 5. Testing/POV, attempts and HUD bundles
+## 5. Testing/POV, attempts and videos
 
 - **Live/Testing POV**: Each session stores histories and observations under
   `data/testing/sessions/`, `data/testing/observations/` and related folders. Use
   Testing → **LLM POV** to compare system prompt/messages/tools with what the model
   receives; **Observations / Multimodal** shows actual recorded assets/depth/overlay
   previews (missing data is reported, never fabricated).
-- **Per-attempt HUD bundle**: **Record video** (Operate) or Testing **Record attempt** writes
+- **Per-attempt video**: **Record video** (Operate) or Testing **Record attempt** writes
   `data/testing/attempts/<task_id>/attempt_NN/` containing metadata, trace/context,
   decoded observation assets, scripts/logs and post-attempt independent verification
-  under `privileged/` or bundle JSON. Check the HUD MP4 + `verification`/`diagnosis`
+  under `privileged/` or bundle JSON. Check the video + `verification`/`diagnosis`
   fields. `scripts/tasks/pov_attempt.py` / `scripts/tasks/ethernet_insertion_attempt.py`
   are CLI examples.
 - **OpenCode localhost API**: Start with `scripts/testing_api.sh` (binds `127.0.0.1` by
@@ -131,4 +131,4 @@ scripts/cable_stress_suite.py                             # cable/latch/slip phy
 
 When reporting a bug, include: the command/page used, task or scene id, seeds/plan from
 `failed_attempts.json` or attempt bundle, the tool error code/message, and the relevant
-fresh observation/telemetry or HUD bundle path.
+fresh observation/telemetry or video path.

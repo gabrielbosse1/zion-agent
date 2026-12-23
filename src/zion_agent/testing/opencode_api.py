@@ -549,7 +549,7 @@ class _APIHandler(BaseHTTPRequestHandler):
                 attempt=body.get("attempt"),
                 session_id=body.get("session_id"),
                 objective=body.get("objective"),
-                fps=float(body.get("fps", 5.0)),
+                fps=float(body["fps"]) if body.get("fps") else None,
                 mode=str(body.get("mode", "Idle")),
                 mode_lock=bool(body.get("mode_lock", False)),
             )

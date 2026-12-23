@@ -300,7 +300,7 @@ def test_attempt_recorder_writes_hud_video_and_bundle(make_config, tmp_path):
         from PIL import Image
 
         with Image.open(kfs[0]) as im:
-            assert im.size == (960, 480)
+            assert im.size == (1280, 720)
         if shutil.which("ffmpeg"):
             assert summary["video_path"] and Path(summary["video_path"]).stat().st_size > 1000
             assert not summary["video_error"]

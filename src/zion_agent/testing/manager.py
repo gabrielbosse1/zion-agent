@@ -72,7 +72,7 @@ class TestingManager:
         session_id: str | None = None,
         session: POVSession | None = None,
         objective: str | None = None,
-        fps: float = 5.0,
+        fps: float | None = None,
         mode: str = "Idle",
         mode_lock: bool = False,
         output_root: str | Path | None = None,

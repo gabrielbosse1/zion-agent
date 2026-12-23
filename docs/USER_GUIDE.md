@@ -95,7 +95,7 @@ The top of the window shows the state of the robots and the **Emergency stop**. 
    execution trace and telemetry. For force tasks, use `grasp_object` then `verify_grasp`
    (never assume a finished move is a successful task).
 4. Record evidence in **Data → Start recording** (or **Operate → Record video** for a
-   HUD bundle), then stop recording and inspect/export from **Data**.
+   video), then stop recording and inspect/export from **Data**.
 5. For model-in-the-loop testing, open **Testing → LLM POV**, submit tool calls, review
    observations, and optionally start the OpenCode API for external automation.
 
