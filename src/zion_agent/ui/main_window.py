@@ -8,13 +8,14 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCloseEvent
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QPushButton,
     QStackedWidget,
@@ -41,20 +42,14 @@ from .testing_view import TestingView
 from .widgets import TaskRunner, elide, muted, pill, set_pill
 
 NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
-_PAGES = [
-    "Operate",
-    "Robots",
-    "Cameras",
-    "Policies",
-    "Datasets",
-    "Recordings",
-    "Benchmarks",
-    "Activity",
-    "Testing",
-    "Console",
-    "System",
-    "Settings",
-]
+# The screens in the order of the list, in groups: the work, its parts, what it produced, and the inside.
+_GROUPS = (
+    ("Operate",),
+    ("Robots", "Cameras", "Policies"),
+    ("Datasets", "Recordings", "Benchmarks"),
+    ("Activity", "Testing", "Console", "System", "Settings"),
+)
+_PAGES = [name for group in _GROUPS for name in group]
 
 
 class _EventBridge(QObject):
@@ -92,7 +87,13 @@ class MainWindow(QMainWindow):
         rl.addLayout(body, 1)
         self.sidebar = QListWidget()
         self.sidebar.setObjectName("sidebar")
-        self.sidebar.addItems(_PAGES)
+        for group in _GROUPS:
+            if self.sidebar.count():
+                gap = QListWidgetItem()
+                gap.setFlags(Qt.ItemFlag.NoItemFlags)  # the arrow keys pass over it
+                gap.setSizeHint(QSize(0, 12))
+                self.sidebar.addItem(gap)
+            self.sidebar.addItems(group)
         self.sidebar.setFixedWidth(136)
         self.sidebar.setAccessibleName("Screens")
         self.sidebar.setCurrentRow(0)
@@ -306,8 +307,10 @@ class MainWindow(QMainWindow):
     def _on_page_changed(self, row: int) -> None:
         if row < 0:
             return
-        name = _PAGES[row]
-        self.stack.setCurrentIndex(row)
+        name = self.sidebar.item(row).text()
+        if name not in self.views:
+            return
+        self.stack.setCurrentIndex(_PAGES.index(name))
         view = self.views[name]
         if name != "Console":
             view.refresh()
@@ -318,7 +321,7 @@ class MainWindow(QMainWindow):
 
     def select_page(self, name: str) -> None:
         if name in _PAGES:
-            self.sidebar.setCurrentRow(_PAGES.index(name))
+            self.sidebar.setCurrentItem(self.sidebar.findItems(name, Qt.MatchFlag.MatchExactly)[0])
 
     # ------------------------------------------------------------------ #
     # Event handling (UI thread)

@@ -92,6 +92,18 @@ def test_a_benchmark_cannot_start_before_lerobot_answers(window):
     assert view.start_button.isEnabled()
 
 
+def test_the_arrow_keys_reach_every_screen(window, qtbot):
+    from PyQt6.QtCore import Qt
+
+    win, seen = window[1], []
+    win.select_page("Operate")
+    for _ in win.views:
+        seen.append(win.sidebar.currentItem().text())
+        assert win.stack.currentWidget() is win.views[seen[-1]]
+        qtbot.keyClick(win.sidebar, Qt.Key.Key_Down)
+    assert sorted(seen) == sorted(win.views)
+
+
 def test_the_log_tells_what_happened(window, qtbot):
     app, win = window
     view = win.activity_view

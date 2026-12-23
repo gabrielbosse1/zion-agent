@@ -88,7 +88,9 @@ QPushButton:pressed, QToolButton:pressed {{ background: {c["BORDER"]}; }}
 QPushButton:checked, QToolButton:checked {{ background: {c["PANEL_ALT"]}; border-color: {c["MUTED"]}; }}
 QPushButton:focus, QToolButton:focus {{ border-color: {c["FOCUS"]}; }}
 QPushButton:disabled, QToolButton:disabled {{ color: {c["MUTED"]}; background: transparent; border-style: dashed; }}
-QToolButton::menu-indicator {{ width: 0; }}
+QToolButton[popupMode="2"] {{ padding-right: 26px; }}
+QToolButton::menu-indicator {{ image: url({marks}/down.svg); subcontrol-origin: padding; right: 8px;
+    subcontrol-position: center right; width: 12px; height: 12px; }}
 QPushButton#primary {{ background: {c["TEXT"]}; border-color: {c["TEXT"]}; color: {c["PANEL"]}; font-weight: 600; }}
 QPushButton#primary:hover {{ background: {c["MUTED"]}; border-color: {c["MUTED"]}; }}
 QPushButton#primary:focus {{ border: 2px solid {c["FOCUS"]}; padding: 4px 11px; }}
