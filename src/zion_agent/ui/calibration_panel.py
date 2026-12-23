@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .widgets import TaskRunner, muted, section_title
+from .widgets import TaskRunner, left_headers, muted, section_title
 
 HOLD_THE_ARM = "Hold the arm before you start. Calibration turns its motors off, and an arm that is not held falls."
 
@@ -66,6 +66,7 @@ class CalibrationPanel(QWidget):
         self.table.setAccessibleName("Positions of the joints")
         self.table.setHorizontalHeaderLabels(["Joint", "Lowest", "Now", "Highest"])
         self.table.verticalHeader().setVisible(False)
+        left_headers(self.table)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setMaximumWidth(640)

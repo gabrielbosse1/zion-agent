@@ -63,6 +63,35 @@ def test_a_screen_reader_can_name_every_field(window):
     assert nameless == []
 
 
+def test_the_space_bar_does_not_stop_the_robots_at_the_start(window):
+    win = window[1]
+    assert win.focusWidget() is win.operate_view.agent.ask
+
+
+def test_the_main_screen_opens_the_settings_of_the_language_model(window):
+    win = window[1]
+    win.operate_view.agent.settings_button.click()
+    assert win.sidebar.currentItem().text() == "Settings"
+    assert win.settings_view.pages.currentItem().text() == "Language model"
+
+
+def test_without_a_robot_the_main_screen_leads_to_the_robots(window):
+    win = window[1]
+    assert not win.operate_view.robots_button.isHidden()
+    win.operate_view.robots_button.click()
+    assert win.sidebar.currentItem().text() == "Robots"
+
+
+def test_a_benchmark_cannot_start_before_lerobot_answers(window):
+    view = window[1].benchmarks_view
+    view._types = {}
+    view._show_list([])
+    assert not view.start_button.isEnabled() and "LeRobot" in view.start_button.toolTip()
+    view._types = {"pusht": {"options": []}}
+    view._show_list([])
+    assert view.start_button.isEnabled()
+
+
 def test_the_log_tells_what_happened(window, qtbot):
     app, win = window
     view = win.activity_view
@@ -270,4 +299,4 @@ def test_events_become_sentences():
     failed = {"kind": "tool.result", "data": {"tool": "move_joint", "ok": False, "error": {"message": "No robot"}}}
     assert event_text(failed).endswith("failed. No robot")
     assert event_text({"kind": "policy.saved", "data": {"message": "x"}}) == "Policy saved: x"
-    assert event_text(Event(kind="ui.ready", data={}).__dict__) == "Ui ready"
+    assert event_text(Event(kind="ui.ready", data={}).__dict__) == "The window opened"

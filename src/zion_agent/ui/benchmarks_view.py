@@ -10,7 +10,6 @@ from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QComboBox,
-    QFormLayout,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -28,7 +27,7 @@ from . import theme
 from .icons import icon
 from .option_form import OptionForm
 from .player import VideoPlayer
-from .widgets import TaskRunner, muted, pill, section_title
+from .widgets import TaskRunner, form_layout, muted, pill, section_title
 
 LOOKS = {
     "running": ("Running", "note", "MUTED"),
@@ -57,6 +56,7 @@ class BenchmarksView(QWidget):
         super().__init__(parent)
         self.app, self.runner = app, runner
         self._types: dict[str, Any] = {}
+        self._running = False
         self._asked = False
         self._reading = False
         self._runs: dict[str, dict[str, Any]] = {}
@@ -110,7 +110,7 @@ class BenchmarksView(QWidget):
         fields = QWidget()
         fields.setMaximumWidth(640)
         box.addWidget(fields)
-        form = QFormLayout(fields)
+        form = form_layout(fields)
         form.setContentsMargins(0, 8, 0, 0)
         self.policy = QComboBox()
         self.policy.setEditable(True)
@@ -136,6 +136,7 @@ class BenchmarksView(QWidget):
             self.device.addItem(text, key)
         form.addRow("Runs on", self.device)
         self.options_title = section_title("Options of the simulation")
+        self.options_title.hide()
         box.addWidget(self.options_title)
         self.options = OptionForm()
         self.options.setMaximumWidth(640)
@@ -245,8 +246,8 @@ class BenchmarksView(QWidget):
         self.list.setVisible(bool(runs))
         self.list.blockSignals(False)
         running = any(r["state"] == "running" for r in runs)
-        self.start_button.setEnabled(not running)
-        self.start_button.setToolTip("Another benchmark is running" if running else "")
+        self._running = running
+        self._update_start()
         if running and self.isVisible():
             self.timer.start()
         else:
@@ -312,6 +313,7 @@ class BenchmarksView(QWidget):
             for name in sorted(self._types):
                 self.environment.addItem(name, name)
             self.environment.setCurrentIndex(max(0, self.environment.findData("pusht")))
+            self._update_start()
 
         def failed(message: str) -> None:
             self._asked = False  # the next visit asks again
@@ -319,6 +321,13 @@ class BenchmarksView(QWidget):
             self._show_problem(message.split(": ", 1)[-1])
 
         self.runner.submit(self.app.lerobot_benchmarks.environments, done, failed)
+
+    def _update_start(self) -> None:
+        """Allow a start only when it can work, and say why not."""
+        why = "Another benchmark is running" if self._running else ""
+        why = why or ("" if self._types else "LeRobot has not listed its simulations")
+        self.start_button.setEnabled(not why)
+        self.start_button.setToolTip(why)
 
     def _show_options(self, *_args: Any) -> None:
         options = self._types.get(self.environment.currentData() or "", {}).get("options", [])
@@ -356,7 +365,7 @@ class BenchmarksView(QWidget):
             self.refresh()
 
         def failed(message: str) -> None:
-            self.start_button.setEnabled(True)
+            self._update_start()
             self._show_problem(message.split(": ", 1)[-1])
 
         self.runner.submit(lambda: self.app.lerobot_benchmarks.start(policy, environment, **settings), done, failed)

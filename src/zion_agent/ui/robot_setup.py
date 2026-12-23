@@ -10,7 +10,6 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
-    QFormLayout,
     QHBoxLayout,
     QLineEdit,
     QPushButton,
@@ -22,7 +21,7 @@ from ..robots.calibration import B601_KIND, LEROBOT_KIND, lerobot_type
 from ..robots.registry import discover_usb_devices
 from ..robots.urdf_catalog import ARM_MODELS
 from .option_form import OptionForm
-from .widgets import TaskRunner, muted, pill, section_title
+from .widgets import TaskRunner, form_layout, muted, pill, section_title
 
 KNOWN_NAMES = {
     B601_KIND: "reBot B601 (CAN)",
@@ -71,7 +70,7 @@ class RobotSetup(QWidget):
         inner = QVBoxLayout(self.fields)
         inner.setContentsMargins(0, 0, 0, 0)
         inner.setSpacing(8)
-        form = QFormLayout()
+        form = form_layout()
         inner.addLayout(form)
         self.arm_edit = QLineEdit()
         self.arm_edit.setPlaceholderText("left")
@@ -101,7 +100,7 @@ class RobotSetup(QWidget):
         form.addRow("", self.port_hint)
 
         inner.addWidget(section_title("Limits"))
-        form = QFormLayout()
+        form = form_layout()
         inner.addLayout(form)
         self.speed = QDoubleSpinBox()
         self.speed.setRange(0.0, 360.0)
@@ -120,7 +119,7 @@ class RobotSetup(QWidget):
         inner.addWidget(section_title("Model"))
         self.model_hint = muted("")
         inner.addWidget(self.model_hint)
-        form = QFormLayout()
+        form = form_layout()
         inner.addLayout(form)
         row = QHBoxLayout()
         self.urdf = QLineEdit()

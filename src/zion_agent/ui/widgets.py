@@ -14,13 +14,13 @@ import time
 from typing import Any, Callable
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QImage, QPixmap
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
-    QFrame,
+    QFormLayout,
     QGridLayout,
     QLabel,
     QPlainTextEdit,
-    QVBoxLayout,
+    QTableWidget,
     QWidget,
 )
 
@@ -93,16 +93,6 @@ class TaskRunner(QObject):
                 logging.getLogger(__name__).exception("UI error callback failed")
 
 
-def card(parent: QWidget | None = None) -> tuple[QFrame, QVBoxLayout]:
-    """Create a styled card frame with a vertical layout."""
-    frame = QFrame(parent)
-    frame.setObjectName("card")
-    layout = QVBoxLayout(frame)
-    layout.setContentsMargins(12, 10, 12, 10)
-    layout.setSpacing(6)
-    return frame, layout
-
-
 def section_title(text: str, parent: QWidget | None = None) -> QLabel:
     lbl = QLabel(text, parent)
     lbl.setObjectName("sectionTitle")
@@ -167,17 +157,27 @@ def fmt_duration(seconds: float) -> str:
     return f"{h}h {m:02d}m"
 
 
-def frame_to_pixmap(rgb: Any, max_width: int | None = None) -> QPixmap:
-    """Convert an RGB uint8 numpy array to QPixmap (copies; caller can release the array)."""
-    import numpy as np
+def form_layout(parent: QWidget | None = None) -> QFormLayout:
+    """A form whose fields start at the same place as in every other form."""
+    form = _Form(parent) if parent is not None else _Form()
+    form.setContentsMargins(0, 0, 0, 0)
+    return form
 
-    arr = np.ascontiguousarray(rgb, dtype=np.uint8)
-    h, w, ch = arr.shape
-    image = QImage(arr.data, w, h, ch * w, QImage.Format.Format_RGB888).copy()
-    pix = QPixmap.fromImage(image)
-    if max_width and pix.width() > max_width:
-        pix = pix.scaledToWidth(max_width, Qt.TransformationMode.SmoothTransformation)
-    return pix
+
+class _Form(QFormLayout):
+    def addRow(self, *args: Any) -> None:
+        super().addRow(*args)
+        item = self.itemAt(self.rowCount() - 1, QFormLayout.ItemRole.LabelRole)
+        label = item.widget() if item is not None else None
+        if label is not None:
+            label.setMinimumWidth(140)
+
+
+def left_headers(table: QTableWidget) -> None:
+    """Put the column titles above the start of the values."""
+    header = table.horizontalHeader()
+    assert header is not None
+    header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
 
 def elide(text: str, n: int) -> str:

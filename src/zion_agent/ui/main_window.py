@@ -104,7 +104,8 @@ class MainWindow(QMainWindow):
 
         self.operate_view = OperateView(app, self.runner)
         self.operate_view.notice.connect(self._show_notice)
-        self.operate_view.settingsRequested.connect(lambda: self.select_page("Settings"))
+        self.operate_view.settingsRequested.connect(self._open_model_settings)
+        self.operate_view.robotsRequested.connect(lambda: self.select_page("Robots"))
         self.activity_view = ActivityView(app, self.runner)
         self.robots_view = RobotsView(app, self.runner)
         self.robots_view.notice.connect(self._show_notice)
@@ -155,6 +156,8 @@ class MainWindow(QMainWindow):
         self._safety_timer = QTimer(self)
         self._safety_timer.timeout.connect(self._refresh_safety)
         self._safety_timer.start(250)
+        # The emergency stop comes first in the window, and the space bar must not press it at the start.
+        (self.sidebar if start_in_setup else self.operate_view.agent.ask).setFocus()
         app.events.publish(app.make_event("ui.ready", {"version": VERSION}, "ui"))
 
     def _on_setup_applied(self, result: dict[str, Any]) -> None:
@@ -308,6 +311,10 @@ class MainWindow(QMainWindow):
         view = self.views[name]
         if name != "Console":
             view.refresh()
+
+    def _open_model_settings(self) -> None:
+        self.select_page("Settings")
+        self.settings_view.open_page("Language model")
 
     def select_page(self, name: str) -> None:
         if name in _PAGES:

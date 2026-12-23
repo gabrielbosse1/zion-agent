@@ -135,7 +135,7 @@ def test_an_episode_plays_to_its_end_in_bounded_memory(qtbot):
     assert list(player.pictures) == CAMERAS[:2]  # the third waits for a person
     top = player.pictures[CAMERAS[0]]
     qtbot.waitUntil(lambda: shade(top) == 0, timeout=3000)
-    assert [player.joint.itemText(i) for i in range(2)] == ["shoulder_pan.pos", "gripper.pos"]
+    assert [player.joint.itemText(i) for i in range(2)] == ["Shoulder pan", "Gripper"]
     assert set(player.curves.lines) == {"Position", "Target"}
 
     player.go_to(130)

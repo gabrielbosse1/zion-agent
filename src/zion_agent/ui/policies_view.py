@@ -9,7 +9,6 @@ from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
-    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -26,7 +25,7 @@ from PyQt6.QtWidgets import (
 from ..config import PolicyProfile
 from . import theme
 from .icons import icon
-from .widgets import TaskRunner, muted, pill, section_title, set_pill
+from .widgets import TaskRunner, form_layout, muted, pill, section_title, set_pill
 
 PLACES = {
     "none": "Off",
@@ -134,7 +133,7 @@ class PoliciesView(QWidget):
         box = QVBoxLayout(page)
         box.setContentsMargins(0, 12, 0, 0)
         box.setSpacing(12)
-        form = QFormLayout()
+        form = form_layout()
         box.addLayout(form)
         self.task = QLineEdit()
         self.task.setPlaceholderText("Pick up the red cube")
@@ -218,7 +217,7 @@ class PoliciesView(QWidget):
         self.fields = QWidget()
         self.fields.setMaximumWidth(640)
         box.addWidget(self.fields)
-        form = QFormLayout(self.fields)
+        form = form_layout(self.fields)
         form.setContentsMargins(0, 0, 0, 0)
         self.name = QLineEdit()
         form.addRow("Name", self.name)
