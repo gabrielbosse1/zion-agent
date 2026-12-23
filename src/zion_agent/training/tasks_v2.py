@@ -240,7 +240,8 @@ TASKS_V2: dict[str, dict] = {
         "action": "safe_approach",
         "arm": "main",
         "target_body": "scene_object_01",
-        "target_prompt": "headphone plug",
+        "target_prompt": "black connector",
+        "phrase_cameras": ["wrist"],
         "cameras": ["wrist", "cam_robot_pov", "cam_corner_close", "cam_overhead"],
         "selector": {
             "color": "dark",
