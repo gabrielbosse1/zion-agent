@@ -68,6 +68,7 @@ QFrame#askbar {{ background: {c["PANEL"]}; border-top: 1px solid {c["BORDER"]}; 
 QLabel#heroTitle, QLabel#panelTitle {{ font-size: 18px; font-weight: 600; }}
 QLabel#sectionTitle {{ font-size: 15px; font-weight: 600; }}
 QLabel#muted {{ color: {c["MUTED"]}; }}
+QLabel#bad {{ color: {c["DANGER"]}; }}
 QLabel#mono {{ font-family: {FONT_MONO}; }}
 QLabel#picture {{ background: {c["WELL"]}; color: {c["MUTED"]}; border-radius: 4px; }}
 QLabel#pill {{ color: {c["MUTED"]}; }}

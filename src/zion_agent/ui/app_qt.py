@@ -29,9 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--smoke-seconds", type=float, default=0.0, help="Quit automatically after N seconds (startup smoke test)"
     )
-    parser.add_argument(
-        "--page", default="", help="Initial UI page (Operate, Agent, Environment, Data, Testing, Usage, Configuration)"
-    )
+    parser.add_argument("--page", default="", help="Screen to open, such as Operate, Robots or Settings")
     parser.add_argument(
         "--skip-setup",
         action="store_true",

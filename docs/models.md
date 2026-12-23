@@ -104,7 +104,7 @@ If local inference is not desired, run on a GPU host:
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install "transformers>=5.0" safetensors huggingface_hub pillow numpy
 python scripts/sam_server.py --model-dir /path/to/sam3.1 --host 0.0.0.0 --port 8765 --preload --token SECRET
-# in Zion Agent Configuration: provider = remote, Remote URL = http://gpu-host:8765
+# in Settings, Finding objects: SAM 3.1 runs on a server, Server address = http://gpu-host:8765
 ```
 
 ### Overlays attached to the reasoning model

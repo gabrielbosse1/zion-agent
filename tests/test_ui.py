@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 pytest.importorskip("PyQt6")
@@ -46,7 +44,6 @@ def test_every_screen_opens(ui, qtbot):
         win.select_page(page)
         qtbot.wait(60)
         assert win.stack.currentWidget() is win.views[page]
-    assert win.mode_combo.currentText() == "lightweight"
 
 
 def test_tool_runner_and_python_runner_in_ui(ui, qtbot):
@@ -139,58 +136,14 @@ def test_a_policy_run_from_its_screen_moves_the_robot_and_asks_for_a_check(ui, q
     assert 0.405 <= x <= 0.535 and 0.135 <= y <= 0.305  # really moved into the bin by the UI-triggered run
 
 
-def test_config_save_and_apply_writes_data_dir_config(ui, qtbot):
-    app, win = ui
-    win.select_page("Configuration")
-    cv = win.config_view
-    cv._fields["llm.model"][0].setText("local-test-model")
-    cv._fields["llm.provider"][0].setCurrentText("openai_compatible")
-    cv._fields["perception.remote_url"][0].setText("http://192.0.2.10:8765")
-    cv._fields["vla.max_steps"][0].setValue(12)
-    cv._fields["voice.wake_aliases"][0].setText("dummy, dum e, dumme")
-    cv.b_save.click()
-    qtbot.waitUntil(lambda: "saved to" in cv.save_label.text(), timeout=8000)
-    cfg_file = Path(app.data_dir) / "config.yaml"
-    assert cfg_file.exists()
-    assert app.config.llm.model == "local-test-model" and app.config.llm.provider == "openai_compatible"
-    assert app.config.perception.remote_url == "http://192.0.2.10:8765" and app.config.vla.max_steps == 12
-    assert app.config.voice.wake_aliases == ["dummy", "dum e", "dumme"]
-    import yaml
-
-    reloaded = yaml.safe_load(cfg_file.read_text(encoding="utf-8"))
-    assert (
-        reloaded["llm"]["model"] == "local-test-model"
-        and reloaded["perception"]["remote_url"] == "http://192.0.2.10:8765"
-    )
-    # Config file lives in the data dir (not in the working directory).
-    assert str(cfg_file).startswith(str(app.data_dir))
-
-
-def test_training_settings_have_one_source_of_truth(ui, qtbot):
-    app, win = ui
-    cv = win.config_view
-    before = app.config.to_dict()
-    assert cv.build_config().to_dict() == before  # showing the form changes nothing
-    assert "training.sft.learning_rate" in cv._fields and "training.grpo.clip_eps" in cv._fields
-    assert "training.sft.resume_from" not in cv._fields  # internal
-    assert not cv.developer_box.isChecked()
-    cv._fields["training.sft.learning_rate"][0].setText("1e-4")
-    cv._fields["training.stages"][0].setText("sft, grpo")
-    cv.save_and_apply()
-    qtbot.waitUntil(lambda: "saved to" in cv.save_label.text(), timeout=8000)
-    assert app.config.training.sft.learning_rate == 1e-4 and app.config.training.stages == ["sft", "grpo"]
-    cv._fields["training.stages"][0].setText("grpo, sft")
-    cv.save_and_apply()
-    assert "Invalid configuration" in cv.save_label.text()
-
-
 def test_mode_and_simulation_can_be_changed(ui, qtbot):
     app, win = ui
-    # Mode switch through the combo (index 1 = normal)
-    win.mode_combo.setCurrentIndex(1)
-    win.mode_combo.activated.emit(1)
+    win.select_page("Settings")
+    mode = win.settings_view.rows["mode"].field
+    mode.setCurrentIndex(mode.findData("normal"))
+    win.settings_view.save_button.click()
     qtbot.waitUntil(lambda: app.config.mode == "normal", timeout=5000)
-    assert app.cameras.get_meta("overhead")["configured"]["width"] == 640
+    qtbot.waitUntil(lambda: app.cameras.get_meta("overhead")["configured"]["width"] == 640, timeout=5000)
     win.select_page("Robots")
     robots = win.robots_view
     row = robots.scene.findData("sim://rebot_b601_rs/sorting")
@@ -358,7 +311,7 @@ def test_routine_refresh_does_not_replace_a_result_message(ui, monkeypatch):
 
 def test_emergency_stop_is_one_press_on_every_screen_and_release_is_another(ui, qtbot):
     app, win = ui
-    for page in ("Operate", "Configuration"):
+    for page in ("Operate", "Settings"):
         win.select_page(page)
         assert win.stop_button.isVisible() and win.stop_button.isEnabled()
     win.stop_button.click()

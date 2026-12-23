@@ -389,7 +389,7 @@ class VoiceController:
         has_audio = _pkg("sounddevice")
         reasons = []
         if not self.config.enabled:
-            reasons.append("voice input disabled (enable it in Configuration)")
+            reasons.append("voice input disabled (turn it on in Settings)")
         if not self._wake.available:
             reasons.append(self._wake.reason or "wake-word engine unavailable")
         if not self._stt.available:

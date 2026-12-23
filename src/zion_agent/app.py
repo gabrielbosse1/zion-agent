@@ -155,7 +155,9 @@ class HarnessApp:
             data_dir=self.data_dir,
         )
         self.services.vla = self.vla
-        self.object_tracker = ObjectTracker()
+        self.object_tracker = ObjectTracker(
+            self.config.perception.track_distance_m, self.config.perception.track_memory_s
+        )
         self.services.tracker = self.object_tracker
         self.script_library = ScriptLibrary(self.data_dir)
         self.services.scripts = self.script_library
@@ -1336,8 +1338,11 @@ class HarnessApp:
         Rebuilds providers whose selection changed (perception, VLA, LLM),
         updates camera settings, saves the config file when ``save`` is True.
         """
+        mode_before = self.config.mode
         for f in dc_fields(AppConfig):
             setattr(self.config, f.name, copy.deepcopy(getattr(new_cfg, f.name)))
+        if self.config.mode != mode_before:
+            self.config.apply_mode_defaults()
         self.services.config = self.config
         self.cameras.config = self.config
         self.cameras.apply_config_settings()
@@ -1345,6 +1350,8 @@ class HarnessApp:
         try:
             self.perception.config = self.config
             self.perception.cfg = self.config.perception
+            self.object_tracker.gate_m = self.config.perception.track_distance_m
+            self.object_tracker.max_age_s = self.config.perception.track_memory_s
             self.perception.set_provider(self.config.perception.provider)
         except Exception as exc:
             errors.append(f"perception: {exc}")

@@ -20,7 +20,6 @@ import threading
 import time
 from typing import Any
 
-DEFAULT_GATE_M = 0.18
 MAX_TRACKS = 128
 MAX_HISTORY = 32
 
@@ -34,7 +33,7 @@ class ObjectTracker:
         max_age_s: Tracks not seen for longer than this are dropped.
     """
 
-    def __init__(self, gate_m: float = DEFAULT_GATE_M, max_age_s: float = 600.0):
+    def __init__(self, gate_m: float = 0.18, max_age_s: float = 600.0):
         self.gate_m = float(gate_m)
         self.max_age_s = float(max_age_s)
         self._lock = threading.RLock()

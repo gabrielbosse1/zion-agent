@@ -70,7 +70,7 @@ and the fastest checks to identify the cause. For normal usage see
   provider only if needed; check provider/base URL/API key environment variable name and
   model availability. Prompt/tool schemas are in `docs/tools.md` and Testing → LLM POV.
   Token/context numbers show **Unavailable** unless the provider reports them.
-- **Voice/wake-word/STT**: Optional; enable in Configuration and check model paths/input
+- **Voice/wake-word/STT**: Optional; turn it on in Settings and check model paths/input
   device; missing engines report unavailable without breaking the workspace.
 - **Memory pressure / slow model loading**: Check **Usage** budgets; local AI loading requires resource admission (free RAM +
   reserve) and `allow_low_memory` is an explicit override. Never run parallel model loads

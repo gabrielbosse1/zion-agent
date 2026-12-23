@@ -82,7 +82,7 @@ The top of the window shows the state of the robots and the **Emergency stop**. 
 | **Datasets** | Find LeRobot datasets, play their episodes, and repeat one on the robot. |
 | **Benchmarks** | Test a policy in one of LeRobot's simulations and watch its videos. |
 | **Usage** | Monitor process/system CPU and memory against budgets; inspect model status (SAM 3.1 vs fallback, VLA, voice); see reasoning-LLM tokens/context only when reported (otherwise *Unavailable*). |
-| **Configuration** | Edit operating mode, reasoning LLM, SAM 3.1 provider/model/RAM admission, limits of policies and ReBot arms, voice, execution limits, recording/context and simulation options. **Save & apply** writes `<data_dir>/config.yaml` and applies live. |
+| **Settings** | Every setting with its explanation, and a search over all of them. |
 | **Data** | Record dataset episodes, browse/query the SQLite event log, export LeRobot-style and derived datasets. |
 | **Testing** | **LLM POV** (system prompt, model-facing messages, tools/schemas, request/usage, inspection-only context); **Manual Tool Calls**; **Observations / Multimodal**; **Code as Policy**; **Evaluation & Dataset**; start the localhost **OpenCode API**. |
 

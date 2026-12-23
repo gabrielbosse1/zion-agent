@@ -665,7 +665,7 @@ class TestingView(QWidget):
             pass
         try:
             provider = self.app.llm.provider
-            self.provider_label.setText(provider.name if provider is not None else "none (configure in Configuration)")
+            self.provider_label.setText(provider.name if provider is not None else "none (choose one in Settings)")
         except Exception:
             self.provider_label.setText("unknown")
 

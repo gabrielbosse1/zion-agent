@@ -24,15 +24,20 @@ training changes, and `configs/training_smoke.yaml` is a run of a few steps.
 
 ## Levels
 
-Training settings have a level, set where they are defined:
+A setting has a level, set where it is defined:
 
 - **user**: safe to change, shown first in the application;
 - **developer**: changes the algorithm, shown under *Developer settings*;
 - **internal**: filled in by the program, never shown or saved.
 
-The Configuration page of the application builds its training form from the same definitions, so
-there is nothing to keep in step by hand. Saving there also writes values that came from
-environment variables into the file.
+Every setting is described where it is defined, with `setting()` from `zion_agent/setting.py`: its
+name, one sentence of help, its unit, the values it accepts and its level. The Settings screen, the
+check of a file and the check of environment variables all read that description, so a new setting
+appears on the screen without further work. `PAGES` in `ui/settings_view.py` puts whole sections on a
+page. Saving writes only the fields a person changed, together with values that came from environment
+variables.
+
+Settings with a screen of their own (robots, cameras, policies) are `internal` here.
 
 ## Prompts
 

@@ -129,6 +129,7 @@ class CameraManager:
                     options={**{k: v for k, v in size.items() if v}, **row.options},
                     worker=self._lerobot(),
                     idle_close_s=self.config.cameras.idle_close_s,
+                    open_timeout_s=self.config.cameras.open_timeout_s,
                 )
             source.alias, source.robot_id = name, robot_id
             self._sources[cid] = source
@@ -425,7 +426,7 @@ class CameraManager:
         height: int | None = None,
         rgb: bool = True,
         depth: bool = False,
-        timeout_s: float = 2.0,
+        timeout_s: float | None = None,
         use_configured: bool = True,
         emit_event: bool = True,
         include_pose: bool = True,
@@ -446,8 +447,9 @@ class CameraManager:
         if not settings["enabled"]:
             raise CameraError("disabled", f"Camera {cid} is disabled in configuration.")
         want_depth = bool(depth and src.supports_depth and settings["depth"])
+        wait_s = self.config.cameras.capture_timeout_s if timeout_s is None else timeout_s
         try:
-            frame = src.capture(width=w, height=h, rgb=rgb, depth=want_depth, timeout_s=timeout_s)
+            frame = src.capture(width=w, height=h, rgb=rgb, depth=want_depth, timeout_s=wait_s)
         except CameraError:
             raise
         except Exception as exc:

@@ -28,4 +28,4 @@ This is a tool for someone operating a robot. Clear, steady and predictable come
 ## Test
 
 `tests/test_ui.py` runs without a display. Test what the user sees: the text, the enabled state and
-the saved value. Then open the page yourself with `scripts/start.sh --page "Configuration"`.
+the saved value. Then open the page yourself with `scripts/start.sh --page "Settings"`.

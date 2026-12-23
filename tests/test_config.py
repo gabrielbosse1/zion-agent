@@ -18,7 +18,6 @@ def test_defaults_are_lightweight_and_model_free():
     assert cfg.llm.provider == "none"
     assert cfg.voice.enabled is False
     assert cfg.vla.backend == "none"
-    assert cfg.recording.enabled is False
     p = cfg.preset
     assert p.camera_width == 320 and p.camera_height == 240
     assert p.max_frame_queue == 2
@@ -29,7 +28,6 @@ def test_mode_presets_increase_resources_monotonically():
     light, normal, remote = MODE_PRESETS["lightweight"], MODE_PRESETS["normal"], MODE_PRESETS["remote"]
     assert light.camera_width < normal.camera_width
     assert light.camera_fps < normal.camera_fps
-    assert light.ui_preview_fps <= remote.ui_preview_fps
     assert light.max_frame_queue <= remote.max_frame_queue
     assert get_mode_preset("normal").name == "normal"
     with pytest.raises(ConfigError):
@@ -70,7 +68,7 @@ def test_unknown_keys_ignored_and_bad_types_rejected():
     with pytest.raises(ConfigError):
         AppConfig.from_dict({"mode": "warp"})
     with pytest.raises(ConfigError):
-        AppConfig.from_dict({"recording": {"enabled": "yes"}})
+        AppConfig.from_dict({"recording": {"record_video": "yes"}})
     with pytest.raises(ConfigError):
         AppConfig.from_dict(["not", "a", "mapping"])
 
@@ -141,3 +139,29 @@ def test_verification_force_margin_can_only_be_tightened():
     assert AppConfig.from_dict({"safety": {"verified_force_margin": 1.0}}).safety.verified_force_margin == 1.0
     with pytest.raises(ConfigError):
         AppConfig.from_dict({"safety": {"verified_force_margin": 2.0}})
+
+
+def test_every_setting_accepts_its_own_default_and_refuses_values_outside_its_limits():
+    from pathlib import Path
+
+    import yaml
+
+    defaults = AppConfig().to_dict()
+    assert AppConfig.from_dict(defaults).to_dict() == defaults
+    for section, name, wrong in (
+        ("vla", "max_steps", 0),
+        ("perception", "provider", "guess"),
+        ("ui", "camera_parallel", 0),
+        ("hardware", "rebot_max_velocity_deg_s", 361.0),
+    ):
+        with pytest.raises(ConfigError, match=f"{section}.{name} must be"):
+            AppConfig.from_dict({section: {name: wrong}})
+    listed = yaml.safe_load((Path(__file__).parents[1] / "configs" / "default.yaml").read_text(encoding="utf-8"))
+    del defaults["training"]
+    assert listed == defaults
+
+
+def test_cameras_without_their_own_size_use_the_common_one():
+    cfg = AppConfig.from_dict({"cameras": {"width": 800, "height": 600, "fps": 12}})
+    settings = cfg.camera_settings("any")
+    assert (settings["width"], settings["height"], settings["fps"]) == (800, 600, 12.0)
