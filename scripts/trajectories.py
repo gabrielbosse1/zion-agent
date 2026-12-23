@@ -23,10 +23,13 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def load_sam(args: argparse.Namespace) -> Any:
-    """Load the pinned SAM 3.1 weights once for the whole command."""
+    """The pinned SAM 3.1, loaded once for the whole command or answering from a server."""
     from zion_agent.perception.sam31 import ensure_weights
     from zion_agent.training.reconstruct import SharedSam
+    from zion_agent.training.served import ServedSam
 
+    if args.server:
+        return ServedSam(args.server)
     return SharedSam(ensure_weights(args.sam_dir))
 
 
@@ -89,6 +92,7 @@ def main() -> int:
     rebuild.add_argument("--check-negatives", action="store_true", help="also prove incomplete runs are rejected")
     for command in (record, phrases, rebuild):
         command.add_argument("--sam-dir", default="models/sam3.1")
+        command.add_argument("--server", default="", help="address of scripts/model_server.py, whose SAM 3.1 answers")
     args = parser.parse_args()
 
     from zion_agent.training.tasks_v2 import TASKS_V2

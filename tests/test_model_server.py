@@ -86,3 +86,19 @@ def test_attention_in_blocks_equals_the_normal_one(monkeypatch, masked):
         results.append([out, *torch.autograd.grad((out[:, 10:] ** 2).sum(), inputs)])
     for expected, got in zip(*results, strict=True):
         assert torch.allclose(expected, got, atol=1e-5, rtol=1e-4)
+
+
+def test_the_gated_delta_rule_in_segments_equals_the_whole(monkeypatch):
+    torch = pytest.importorskip("torch")
+    from zion_agent.training import gated_delta
+
+    monkeypatch.setattr(gated_delta, "SEGMENT", 128)
+    torch.manual_seed(0)
+    query, key, value = (torch.randn(1, 300, 2, 8, requires_grad=True) for _ in range(3))
+    g, beta = (-torch.rand(1, 300, 2)).requires_grad_(), torch.rand(1, 300, 2).requires_grad_()
+    inputs, results = (query, key, value, g, beta), []
+    for rule in (gated_delta.chunk_gated_delta_rule, gated_delta.in_segments):
+        out, state = rule(*inputs, use_qk_l2norm_in_kernel=True, output_final_state=True)
+        results.append([out, state, *torch.autograd.grad((out**2).sum() + state.sum(), inputs)])
+    for expected, got in zip(*results, strict=True):
+        assert torch.allclose(expected, got, atol=1e-5, rtol=1e-4)
