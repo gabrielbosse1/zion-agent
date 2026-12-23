@@ -1,0 +1,715 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "hand the grey NVMe enclosure from the left arm to the right arm, place it label-up with the port facing the hub, then plug the USB-C cable into the enclosure",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "bbf9baf9f8c0af125517",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "fd06ecd9e3372e948693",
+   "sample_format": "1",
+   "task": "2b10323bdefb85ac7d10",
+   "tool_schema": "8a85cc1f84b793297a61",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "a16f55a13940c69359ee"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "dual_handoff_nvme",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 150682,
+  "numpy_seed": 1479316345,
+  "random_seed": 50679,
+  "scene_seed": 50679,
+  "task_variant_seed": 50679
+ },
+ "source": "scripted_expert",
+ "task_id": "dual_handoff_nvme",
+ "trajectory_id": "dual_handoff_nvme__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_oblique",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_oblique",
+      "max_masks": 8,
+      "prompts": [
+       "ssd"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.707107,
+       0.0,
+       0.0,
+       0.707107
+      ],
+      "robot": "left",
+      "x": -0.35,
+      "y": -0.25119,
+      "z": 0.89775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      },
+      "robot": "left"
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 29.98,
+      "robot": "left",
+      "x": -0.2464,
+      "y": -0.247,
+      "z": 0.8585
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "left"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 29.98,
+      "duration_s": 0.45,
+      "max_step_m": 0.003,
+      "robot": "left",
+      "timeout_s": 12.0,
+      "x": -0.2464,
+      "y": -0.247,
+      "z": 0.7885
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.04,
+      "fine_step_percent": 1.0,
+      "robot": "left",
+      "step_percent": 4.0,
+      "target_force_n": 7.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 0.0,
+      "robot": "left",
+      "x": -0.16,
+      "y": -0.2862,
+      "z": 0.89
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.8,
+      "positions": {
+       "elbow_flex": 85.476,
+       "shoulder_lift": 89.863,
+       "shoulder_pan": 10.292,
+       "wrist_flex": -75.256,
+       "wrist_roll": -75.447,
+       "wrist_yaw": -44.159
+      },
+      "robot": "left",
+      "timeout_s": 24.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 180.0,
+      "robot": "right",
+      "x": -0.115,
+      "y": -0.2862,
+      "z": 0.95
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "right"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 180.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.003,
+      "robot": "right",
+      "timeout_s": 12.0,
+      "x": -0.115,
+      "y": -0.2862,
+      "z": 0.89
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.04,
+      "fine_step_percent": 1.0,
+      "robot": "right",
+      "step_percent": 4.0,
+      "target_force_n": 11.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.5,
+      "open_percent": 100.0,
+      "robot": "left"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "robot": "left",
+      "timeout_s": 10.0
+     },
+     "name": "move_ready"
+    }
+   ],
+   "text": "Plan: Retreat the left arm clear after the right arm has taken the NVMe enclosure."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "robot": "right",
+      "timeout_s": 12.0,
+      "x": -0.1151,
+      "y": -0.2885,
+      "z": 0.9198
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "lift_m": 0.0,
+      "robot": "right",
+      "timeout_s": 12.0
+     },
+     "name": "verify_grasp"
+    }
+   ],
+   "text": "Plan: Verify from force/opening telemetry that the right gripper now holds the real NVMe enclosure after the left release."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.56042900744175,
+       -0.30123525488234326,
+       0.2374016649436837,
+       0.7340416189261966
+      ],
+      "robot": "right",
+      "x": -0.0049,
+      "y": -0.3717,
+      "z": 0.8513
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.8,
+      "positions": {
+       "elbow_flex": 44.419,
+       "shoulder_lift": 39.312,
+       "shoulder_pan": -64.202,
+       "wrist_flex": -61.642,
+       "wrist_roll": -39.566,
+       "wrist_yaw": -31.887
+      },
+      "robot": "right",
+      "timeout_s": 24.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
+      "keep_orientation": true,
+      "max_step_m": 0.002,
+      "robot": "right",
+      "timeout_s": 12.0,
+      "x": -0.0049,
+      "y": -0.3717,
+      "z": 0.7913
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.5,
+      "open_percent": 100.0,
+      "robot": "right"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.005,
+      "robot": "right",
+      "timeout_s": 12.0,
+      "x": -0.0049,
+      "y": -0.3717,
+      "z": 0.8513
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 175.0,
+      "approach_yaw_deg": -179.77,
+      "robot": "right",
+      "roll_deg": 180.0,
+      "x": 0.1137,
+      "y": -0.3472,
+      "z": 0.794
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 175.0,
+      "approach_yaw_deg": -179.77,
+      "duration_s": 0.45,
+      "max_step_m": 0.002,
+      "robot": "right",
+      "roll_deg": 180.0,
+      "timeout_s": 12.0,
+      "x": 0.1137,
+      "y": -0.3472,
+      "z": 0.784
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.01,
+      "fine_step_percent": 1.0,
+      "robot": "right",
+      "step_percent": 4.0,
+      "target_force_n": 8.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.6,
+      "keep_orientation": true,
+      "max_step_m": 0.002,
+      "robot": "right",
+      "timeout_s": 12.0,
+      "x": 0.1138,
+      "y": -0.3477,
+      "z": 0.7942
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "angle_deg": 45.0,
+      "axis": "world_x",
+      "duration_s": 1.4,
+      "robot": "right",
+      "timeout_s": 20.0
+     },
+     "name": "rotate_tcp"
+    }
+   ],
+   "text": "Plan: Roll the held real USB-C plug about the cable axis into the reachable carry branch."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "robot": "right",
+      "timeout_s": 12.0,
+      "x": 0.1111,
+      "y": -0.3462,
+      "z": 0.885
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.35022308521289147,
+       -0.3555451673760233,
+       0.640933421265535,
+       0.5832116031462129
+      ],
+      "robot": "right",
+      "x": -0.0053,
+      "y": -0.2288,
+      "z": 0.8281
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.8,
+      "positions": {
+       "elbow_flex": 99.934,
+       "shoulder_lift": 108.396,
+       "shoulder_pan": -5.897,
+       "wrist_flex": -80.0,
+       "wrist_roll": -9.234,
+       "wrist_yaw": 30.315
+      },
+      "robot": "right",
+      "timeout_s": 24.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "max_step_m": 0.0025,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.35022308521289147,
+       -0.3555451673760233,
+       0.640933421265535,
+       0.5832116031462129
+      ],
+      "robot": "right",
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": -0.0053,
+      "y": -0.2288,
+      "z": 0.7881
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Descend precisely to the observed port entrance while preserving plug alignment."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.1,
+      "max_step_m": 0.0012,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.35022308521289147,
+       -0.3555451673760233,
+       0.640933421265535,
+       0.5832116031462129
+      ],
+      "robot": "right",
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": -0.0097,
+      "y": -0.2836,
+      "z": 0.7881
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the held real USB-C plug straight into the observed NVMe USB-C port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_oblique",
+       "cam_overhead"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "left",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "dual_nvme_left_to_right_handoff_sequence",
+   "dual_nvme_reoriented_label_up_port_toward_hub",
+   "dual_nvme_usb_c_plug_seated_in_nvme_port",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "cable_insertion_depth_m": 0.0042,
+   "cable_lateral_error_m": 0.0038,
+   "cable_nose_axis_dot_insert_dir": 0.985,
+   "cable_nvme_contacts": 0,
+   "cable_usb_c_shell_m": [
+    -0.0095,
+    -0.2925,
+    0.7892
+   ],
+   "damage": false,
+   "force_limit_n": 22.0,
+   "hub_position_m": [
+    -0.13,
+    -0.1079,
+    0.779
+   ],
+   "label_up_z": 1.0,
+   "moved_xy_m": 0.2458,
+   "nvme_port_origin_m": [
+    -0.0136,
+    -0.2887,
+    0.789
+   ],
+   "nvme_port_outward_normal": [
+    -0.088,
+    0.996,
+    -0.0
+   ],
+   "nvme_position_m": [
+    -0.0087,
+    -0.3447,
+    0.78
+   ],
+   "overload": false,
+   "peak_force_n": 11.5493,
+   "port_aim_toward_hub_dot": 0.927,
+   "rotated_from_initial_deg": 114.94,
+   "slip_history": true,
+   "table_support_contacts": 12
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

@@ -142,7 +142,8 @@ def test_environment_camera_segmentation_and_robot_controls(ui, qtbot):
     ev.pose_spins["z"].setValue(0.30)
     ev.move_duration.setValue(0.5)
     ev.move_tcp()
-    qtbot.waitUntil(lambda: "TCP move" in ev.motion_status.text() and "…" not in ev.motion_status.text(), timeout=8000)
+    # Software rendering on a CI runner makes this take 6 to 12 s; the tool itself allows 20 s.
+    qtbot.waitUntil(lambda: "TCP move" in ev.motion_status.text() and "…" not in ev.motion_status.text(), timeout=22000)
     assert "reached" in ev.motion_status.text()
     # Emergency stop latches, release clears
     ev._run_control_tool("emergency_stop", {})

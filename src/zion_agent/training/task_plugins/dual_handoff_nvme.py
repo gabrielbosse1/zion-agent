@@ -430,8 +430,9 @@ def POLICY(d: Any) -> tuple[bool, str]:
     p_tcp_target = None
     q_tcp_des = None
     obj_target = np.array([float(target_xy[0]), float(target_xy[1]), round(plane + 0.003, 4)], dtype=float)
-    # Aim straight at the hub first: inserting the cable still turns the enclosure a little.
-    for theta in (theta_exact, -math.pi / 2.0, -math.radians(75.0), -math.radians(105.0)):
+    # Inserting the cable turns the enclosure by up to 20 degrees, so lean towards the hub first.
+    # Aiming straight at it leaves the cable out of reach.
+    for theta in (-math.radians(75.0), -math.pi / 2.0, -math.radians(75.0), -math.radians(105.0)):
         ct, st = math.cos(theta), math.sin(theta)
         R_obj_des = np.array([[ct, -st, 0.0], [st, ct, 0.0], [0.0, 0.0, 1.0]], dtype=float)
         R_tcp_des = R_obj_des @ R_rel_obj.T
