@@ -40,8 +40,8 @@ depends on it.
 | Validity | Depends on | When it changes |
 |---|---|---|
 | Trajectory | physics, task, tool schemas, control code, verifier | Replay it. Keep it if the verifier accepts. |
-| Observation | rendering, cameras, SAM 3.1 revision | Rebuild images and masks. Keep the calls. |
-| Sample | prompt, tool descriptions, row format | Format again. Keep the calls. |
+| Observation | rendering, cameras, SAM 3.1 revision, camera and perception code | Rebuild images and masks. Keep the calls. |
+| Sample | prompt, tool descriptions, row format and exporter code | Format again. Keep the calls. |
 
 So a new texture never costs you a trajectory. The code is `training/trajectories.py`.
 
@@ -63,3 +63,17 @@ The same machine type gives the same result every time; CI replays every traject
 change. Another CPU or graphics driver can change the last digits of contact forces and rendered
 pixels. Tasks with tight contacts, such as plugs, can then end differently. The verifier
 decides, never the recorded numbers.
+
+## Episodes you record yourself
+
+**Export all episodes** on the Recordings screen writes what the recorder saved. `lerobot/` uses the
+layout of LeRobot v2, but with one row per camera picture and pictures as files, so LeRobot cannot load
+it yet. Each row names where its action comes from in `action_source`:
+
+| Value | Action |
+|---|---|
+| `next_command` | the joint target of the one command sent before the next observation |
+| `next_state` | the next joint state recorded, for moves that report no joint target |
+| `state_hold` | the current state, because nothing was recorded afterwards |
+
+Joint values are degrees in the order given by `joint_names`; the gripper is its raw joint, not percent.

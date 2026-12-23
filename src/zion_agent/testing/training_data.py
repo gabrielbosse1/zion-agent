@@ -469,6 +469,7 @@ class TrainingDataset:
                         "created_at": r["created_at"],
                         "session_id": r["session_id"],
                         "run_id": r["run_id"],
+                        "episode_id": payload.get("episode_id"),
                         "objective": r["objective"],
                         "confirmation_status": r["confirmation_status"],
                         "review_status": r["review_status"],
@@ -815,7 +816,12 @@ class TrainingDataset:
     def _qwen_row(self, sample: dict[str, Any]) -> dict[str, Any]:
         messages: list[dict[str, Any]] = []
         images: list[dict[str, Any]] = []
-        for i, m in enumerate(sample.get("messages") or []):
+        recorded = list(sample.get("messages") or [])
+        prompts = sample.get("system_prompts") or []
+        if prompts and not any(m.get("role") == "system" for m in recorded):
+            # A session keeps its system prompt beside the conversation.
+            recorded.insert(0, {"role": "system", "content": str(prompts[0])})
+        for i, m in enumerate(recorded):
             role = m.get("role")
             msg: dict[str, Any] = {"role": role, "content": m.get("content", "")}
             if m.get("tool_calls"):

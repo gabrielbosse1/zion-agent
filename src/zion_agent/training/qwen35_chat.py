@@ -714,6 +714,24 @@ def _find_subsequence(haystack: list[int], needle: list[int], start: int = 0) ->
     return -1
 
 
+def _positions_without_insertions(text_ids: list[int], ids: list[int]) -> list[int] | None:
+    """Where each token of the plain text is in ``ids``, which also hold image tokens and padding.
+
+    A target cannot be searched by its own tokens: "Look." and the blank line after it share one.
+    Returns None when ``ids`` are not the text with insertions.
+    """
+    positions = []
+    at = 0
+    for token in text_ids:
+        while at < len(ids) and ids[at] != token:
+            at += 1
+        if at == len(ids):
+            return None
+        positions.append(at)
+        at += 1
+    return positions
+
+
 def _mask_via_snippets(
     input_ids: list[int], spans: list[Qwen35TargetSpan], tokenizer: Any
 ) -> tuple[list[int], list[str]]:
@@ -854,8 +872,15 @@ def build_qwen35_labels_for_processor_ids(
         ),
     )
     ids = [int(x) for x in input_ids]
-    loss_mask, extra = _mask_via_snippets(ids, spans, tokenizer)
-    unlocated.extend(extra)
+    text_ids, offsets = _tokenize_with_offsets(tokenizer, rendered)
+    positions = _positions_without_insertions(text_ids, ids) if offsets else None
+    if positions is not None:
+        loss_mask = [0] * len(ids)
+        for position, trained in zip(positions, _char_spans_to_token_mask(offsets, spans, len(text_ids)), strict=True):
+            loss_mask[position] = trained
+    else:
+        loss_mask, extra = _mask_via_snippets(ids, spans, tokenizer)
+        unlocated.extend(extra)
     if max_length is not None and len(ids) > int(max_length):
         ids = ids[: int(max_length)]
         loss_mask = loss_mask[: int(max_length)]

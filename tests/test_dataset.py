@@ -234,3 +234,67 @@ def test_context_manager_closes_active_episode(tmp_path):
     eps = r2.list_episodes()
     assert eps[0]["status"] == "truncated"
     r2.close()
+
+
+def _exported_rows(r, out):
+    r.export_all(out)
+    lerobot = out / "lerobot"
+    rows = [json.loads(l) for l in (lerobot / "data" / "chunk-000" / "episode_000000.jsonl").read_text().splitlines()]
+    return rows, json.loads((lerobot / "meta" / "info.json").read_text())
+
+
+def test_actions_follow_the_motion_after_each_observation(rec):
+    """Only joint moves report joint targets; the others must not borrow the target of a later move."""
+    r, bus, root = rec
+    r.start_episode("Move", robot_id="sim://arm/scene")
+
+    def look(ts, pan, grip):
+        state = {"ts": ts, "joint_positions_deg": {"gripper": grip, "shoulder_pan": pan}}
+        for camera in ("overhead", "wrist"):
+            r.record_frame(camera, rgb=rgb_frame(), ts=ts, robot_state=state)
+
+    def command(ts, robot_id="sim://arm/scene", **targets):
+        data = {"tool": "t", "robot_id": robot_id, **({"targets_deg": targets} if targets else {})}
+        bus.publish(Event(kind="robot.command", ts=ts, data=data))
+
+    look(100.0, 0.0, 0.0)
+    command(100.2)  # a gripper move, without joint targets
+    look(100.3, 0.0, 50.0)
+    command(100.4, robot_id="sim://arm/scene#left", shoulder_pan=-90.0)  # another arm
+    command(100.5, shoulder_pan=30.0)
+    look(100.6, 29.9, 50.0)  # nothing follows
+    r.record_frame("overhead", rgb=rgb_frame(), ts=100.7)  # no joint state
+    r.end_episode()
+
+    rows, info = _exported_rows(r, root / "out")
+    assert info["features"]["action"] == {"dtype": "float32", "shape": [2], "names": ["shoulder_pan", "gripper"]}
+    assert info["robot_type"] == "arm"
+    assert [(x["action_source"], x["action"]) for x in rows[::2]] == [
+        ("next_state", [0.0, 50.0]),
+        ("next_command", [30.0, 50.0]),
+        ("state_hold", [29.9, 50.0]),
+    ]
+    assert [x["action"] for x in rows[1::2]] == [x["action"] for x in rows[::2]]
+    assert [x["frame_index"] for x in rows] == list(range(6)) == [x["index"] for x in rows]
+    assert [x["done"] for x in rows] == [False] * 5 + [True]
+
+
+def test_tool_results_belong_to_their_own_call(rec):
+    r, bus, root = rec
+    r.start_episode("Nested")
+    for kind, tool in (
+        ("call", "execute_python"),
+        ("call", "get_image"),
+        ("result", "get_image"),
+        ("result", "no_such_tool"),
+        ("result", "execute_python"),
+    ):
+        bus.publish(Event(kind=f"tool.{kind}", data={"tool": tool, "ok": tool != "no_such_tool", "data_summary": tool}))
+    r.end_episode()
+    r.export_tool_use(root / "out")
+    rows = [json.loads(l) for l in (root / "out" / "tool_use.jsonl").read_text().splitlines()]
+    assert [(x["tool"], x["result"], x["ok"]) for x in rows] == [
+        ("execute_python", "execute_python", True),
+        ("get_image", "get_image", True),
+        ("no_such_tool", "no_such_tool", False),
+    ]

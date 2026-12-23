@@ -481,65 +481,35 @@ class DatasetRecorder:
             pa = None
             pq = None
             has_pa = False
-        for ep_index, ep_id in enumerate(ids):
-            ep = self.get_episode(ep_id)
-            if ep is None:
-                continue
+        joint_names: list[list[str]] = []
+        robots: set[str] = set()
+        for ep in filter(None, map(self.get_episode, ids)):
+            ep_index, ep_id = len(episodes_meta), ep["id"]
             objective = ep.get("objective", "")
             if objective not in tasks:
                 tasks.append(objective)
             task_index = tasks.index(objective)
-            frames = self.get_frames(ep_id)
-            events = self.get_events(ep_id)
-            commands = [e for e in events if e["kind"] == "robot.command" and e["data"].get("targets_deg")]
-            rows: list[dict[str, Any]] = []
-            start_ts = ep["started_at"]
-            for k, fr in enumerate(frames):
-                state = fr["robot_state"] or {}
-                joints = state.get("joint_positions_deg") or {}
-                if not joints:
-                    continue
-                names = sorted(joints.keys())
-                state_vec = [float(joints[n]) for n in names]
-                action_vec = state_vec
-                for cmd in commands:
-                    if cmd["ts"] >= fr["ts"] - 0.25:
-                        targets = cmd["data"]["targets_deg"]
-                        action_vec = [float(targets.get(n, joints[n])) for n in names]
-                        break
-                rows.append(
-                    {
-                        "observation.state": state_vec,
-                        "action": action_vec,
-                        "timestamp": round(float(fr["ts"] - start_ts), 4),
-                        "frame_index": k,
-                        "episode_index": ep_index,
-                        "index": total_frames + k,
-                        "task_index": task_index,
-                        "camera": fr["camera"],
-                        "rgb_path": fr["rgb_path"],
-                        "depth_path": fr["depth_path"],
-                        "done": k == len(frames) - 1,
-                    }
-                )
-            if frames and not rows:
-                # Frames recorded without joint state: still export image rows.
-                for k, fr in enumerate(frames):
-                    rows.append(
-                        {
-                            "observation.state": [],
-                            "action": [],
-                            "timestamp": round(float(fr["ts"] - start_ts), 4),
-                            "frame_index": k,
-                            "episode_index": ep_index,
-                            "index": total_frames + k,
-                            "task_index": task_index,
-                            "camera": fr["camera"],
-                            "rgb_path": fr["rgb_path"],
-                            "depth_path": fr["depth_path"],
-                            "done": k == len(frames) - 1,
-                        }
-                    )
+            names, steps = _frame_steps(ep, self.get_frames(ep_id), self.get_events(ep_id))
+            joint_names.append(names)
+            # "sim://rebot_b601_rs/pick_place" is a rebot_b601_rs.
+            robots.add(str(ep.get("robot_id") or "unknown").split("://")[-1].split("/")[0])
+            rows = [
+                {
+                    "observation.state": step["state"],
+                    "action": step["action"],
+                    "action_source": step["action_source"],
+                    "timestamp": round(float(step["frame"]["ts"] - ep["started_at"]), 4),
+                    "frame_index": k,
+                    "episode_index": ep_index,
+                    "index": total_frames + k,
+                    "task_index": task_index,
+                    "camera": step["frame"]["camera"],
+                    "rgb_path": step["frame"]["rgb_path"],
+                    "depth_path": step["frame"]["depth_path"],
+                    "done": k == len(steps) - 1,
+                }
+                for k, step in enumerate(steps)
+            ]
             jsonl_path = out / "data" / "chunk-000" / f"episode_{ep_index:06d}.jsonl"
             with jsonl_path.open("w", encoding="utf-8") as fh:
                 for row in rows:
@@ -555,6 +525,7 @@ class DatasetRecorder:
                     "episode_id": ep_id,
                     "tasks": [objective],
                     "length": len(rows),
+                    "joint_names": names,
                     "status": ep.get("status", ""),
                     "verification": ep.get("verification", {}),
                 }
@@ -566,9 +537,13 @@ class DatasetRecorder:
         with (out / "meta" / "episodes.jsonl").open("w", encoding="utf-8") as fh:
             for e in episodes_meta:
                 fh.write(json_dumps(e) + "\n")
+        # Episodes of different robots have different joints; episodes.jsonl then says which.
+        recorded = [n for n in joint_names if n]
+        same = recorded[0] if recorded and all(n == recorded[0] for n in recorded) else None
+        joints = {"dtype": "float32", "shape": [len(same)] if same else None, "names": same}
         info = {
             "codebase_version": "v2.1-style-export",
-            "robot_type": "rebot_b601_rs",
+            "robot_type": robots.pop() if len(robots) == 1 else "mixed",
             "total_episodes": len(episodes_meta),
             "total_frames": total_frames,
             "total_tasks": len(tasks),
@@ -576,20 +551,9 @@ class DatasetRecorder:
             "format": "parquet+jsonl" if has_pa else "jsonl",
             "validated_with_lerobot_loader": False,
             "features": {
-                "observation.state": {
-                    "dtype": "float32",
-                    "shape": [7],
-                    "names": [
-                        "shoulder_pan",
-                        "shoulder_lift",
-                        "elbow_flex",
-                        "wrist_flex",
-                        "wrist_yaw",
-                        "wrist_roll",
-                        "gripper",
-                    ],
-                },
-                "action": {"dtype": "float32", "shape": [7]},
+                "observation.state": joints,
+                "action": joints,
+                "action_source": {"dtype": "string", "shape": [1]},
                 "timestamp": {"dtype": "float32", "shape": [1]},
                 "frame_index": {"dtype": "int64", "shape": [1]},
                 "episode_index": {"dtype": "int64", "shape": [1]},
@@ -633,29 +597,20 @@ class DatasetRecorder:
                 ep = self.get_episode(ep_id)
                 if ep is None:
                     continue
-                frames = self.get_frames(ep_id)
-                commands = [
-                    e for e in self.get_events(ep_id) if e["kind"] == "robot.command" and e["data"].get("targets_deg")
-                ]
-                for k, fr in enumerate(frames):
-                    state = fr["robot_state"] or {}
-                    joints = state.get("joint_positions_deg") or {}
-                    if not joints:
-                        continue
-                    names = sorted(joints.keys())
-                    action = None
-                    for cmd in commands:
-                        if cmd["ts"] >= fr["ts"] - 0.25:
-                            action = [float(cmd["data"]["targets_deg"].get(nm, joints[nm])) for nm in names]
-                            break
+                names, steps = _frame_steps(ep, self.get_frames(ep_id), self.get_events(ep_id))
+                if not names:
+                    continue
+                for k, step in enumerate(steps):
+                    fr = step["frame"]
                     row = {
                         "episode_id": ep_id,
                         "objective": ep.get("objective", ""),
                         "step": k,
                         "timestamp": round(fr["ts"] - ep["started_at"], 4),
-                        "observation.state": [float(joints[nm]) for nm in names],
-                        "action": action if action is not None else [float(joints[nm]) for nm in names],
-                        "action_source": "next_command" if action is not None else "state_hold",
+                        "joint_names": names,
+                        "observation.state": step["state"],
+                        "action": step["action"],
+                        "action_source": step["action_source"],
                         "camera": fr["camera"],
                         "rgb_path": fr["rgb_path"],
                         "depth_path": fr["depth_path"],
@@ -688,20 +643,19 @@ class DatasetRecorder:
         """Export tool-call/result pairs (including failures) for tool-use training."""
 
         def build(ep: dict[str, Any], events: list[dict[str, Any]]):
-            calls = [e for e in events if e["kind"] == "tool.call"]
-            results = [e for e in events if e["kind"] == "tool.result"]
-            for i, call in enumerate(calls):
-                res_data = (results[i]["data"] if i < len(results) else {}) or {}
+            for call, result in _pair_tool_events(events):
+                asked = call["data"] if call else {}
+                got = (result["data"] if result else {}) or {}
                 yield {
                     "episode_id": ep["id"],
                     "objective": ep.get("objective", ""),
-                    "ts": call["ts"],
-                    "tool": call["data"].get("tool"),
-                    "arguments": call["data"].get("arguments"),
-                    "origin": call["data"].get("origin"),
-                    "result": res_data.get("data_summary"),
-                    "ok": res_data.get("ok"),
-                    "error": res_data.get("error"),
+                    "ts": (call or result or {})["ts"],
+                    "tool": asked.get("tool") or got.get("tool"),
+                    "arguments": asked.get("arguments"),
+                    "origin": asked.get("origin"),
+                    "result": got.get("data_summary"),
+                    "ok": got.get("ok"),
+                    "error": got.get("error"),
                 }
 
         return self._export_event_join(out_dir, "tool_use", build, episode_ids)
@@ -777,6 +731,84 @@ class DatasetRecorder:
         }
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
         return manifest
+
+
+def _pair_tool_events(events: list[dict[str, Any]]) -> list[tuple[dict[str, Any] | None, dict[str, Any] | None]]:
+    """Match every ``tool.call`` with its ``tool.result``, in the order the calls were made.
+
+    Tools call other tools, so results arrive innermost first, and a call of an unknown tool
+    publishes a result only.
+    """
+    pairs: list[list[dict[str, Any] | None]] = []
+    waiting: list[list[dict[str, Any] | None]] = []
+    for event in events:
+        if event["kind"] == "tool.call":
+            pairs.append([event, None])
+            waiting.append(pairs[-1])
+        elif event["kind"] == "tool.result":
+            name = event["data"].get("tool")
+            call = next((p for p in reversed(waiting) if p[0] and p[0]["data"].get("tool") == name), None)
+            if call is None:
+                pairs.append([None, event])
+            else:
+                call[1] = event
+                waiting = [p for p in waiting if p is not call]
+    return [(call, result) for call, result in pairs]
+
+
+def _next_observations(frames: list[dict[str, Any]]) -> list[dict[str, Any] | None]:
+    """For each frame the first one of the next observation; the cameras of one share a robot state."""
+    out: list[dict[str, Any] | None] = [None] * len(frames)
+    for i in range(len(frames) - 2, -1, -1):
+        after = frames[i + 1]
+        together = after["robot_state"] == frames[i]["robot_state"] and after["camera"] != frames[i]["camera"]
+        out[i] = out[i + 1] if together else after
+    return out
+
+
+def _frame_steps(
+    ep: dict[str, Any], frames: list[dict[str, Any]], events: list[dict[str, Any]]
+) -> tuple[list[str], list[dict[str, Any]]]:
+    """Joint names of an episode, and its frames with the joint state and the action taken from it.
+
+    The action is where the robot goes before it is observed again: the joint target when one command
+    with joint targets was sent, and otherwise the next state recorded. Straight lines, gripper moves
+    and contact skills report no joint targets, and some tools move without a ``robot.command`` event.
+    Frames without a joint state are left out, unless the episode has none at all.
+    """
+    from .robots.base import JOINT_NAMES
+
+    with_state = [f for f in frames if (f["robot_state"] or {}).get("joint_positions_deg")]
+    if not with_state:
+        return [], [{"frame": f, "state": [], "action": [], "action_source": "none"} for f in frames]
+    recorded = {str(n) for f in with_state for n in f["robot_state"]["joint_positions_deg"]}
+    names = [n for n in JOINT_NAMES if n in recorded] + sorted(recorded - set(JOINT_NAMES))
+    robot = str(ep.get("robot_id") or "")
+    commands = [
+        e
+        for e in events
+        if e["kind"] == "robot.command" and (not robot or str(e["data"].get("robot_id") or robot) == robot)
+    ]
+    steps = []
+    for frame, following in zip(with_state, _next_observations(with_state), strict=True):
+        joints = frame["robot_state"]["joint_positions_deg"]
+        until = following["ts"] if following else float("inf")
+        sent = [c["data"].get("targets_deg") for c in commands if frame["ts"] <= c["ts"] < until]
+        if sent and sent[0] and (len(sent) == 1 or following is None):
+            targets, source = sent[0], "next_command"
+        elif following is not None:
+            targets, source = following["robot_state"]["joint_positions_deg"], "next_state"
+        else:
+            targets, source = joints, "state_hold"
+        steps.append(
+            {
+                "frame": frame,
+                "state": [float(joints.get(n, 0.0)) for n in names],
+                "action": [float(targets.get(n, joints.get(n, 0.0))) for n in names],
+                "action_source": source,
+            }
+        )
+    return names, steps
 
 
 def _loads(text: Any, default: Any) -> Any:
