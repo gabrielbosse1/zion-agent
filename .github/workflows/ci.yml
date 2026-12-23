@@ -7,7 +7,7 @@ on:
       scope:
         description: What to run. The simulations replay every recording with SAM 3.1 and take longest.
         type: choice
-        options: [all, tests, simulations]
+        options: [all, tests, simulations, lerobot]
         default: all
 permissions:
   contents: read
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   tests:
     name: Tests (${{ matrix.shard }}/8)
-    if: inputs.scope != 'simulations'
+    if: contains(fromJSON('["all", "tests"]'), inputs.scope)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -60,7 +60,8 @@ jobs:
       - name: Install LeRobot in its own environment
         run: |
           uv venv --python 3.12 "$RUNNER_TEMP/lerobot"
-          uv pip install --python "$RUNNER_TEMP/lerobot" --torch-backend cpu \
+          # --no-config: LeRobot's Meta-World breaks with the MuJoCo version that pyproject.toml forces on this project.
+          uv pip install --no-config --python "$RUNNER_TEMP/lerobot" --torch-backend cpu \
             "lerobot[feetech,dynamixel,damiao,yam,diffusion,pusht,aloha,metaworld,evaluation]==0.7.1" "mujoco<3.17"
       - run: python -m pytest -q -rs --timeout 300 tests/test_lerobot_real.py
         env:
@@ -68,7 +69,7 @@ jobs:
 
   training:
     name: Training stages and resume
-    if: inputs.scope != 'simulations'
+    if: contains(fromJSON('["all", "tests"]'), inputs.scope)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -83,7 +84,7 @@ jobs:
 
   rl:
     name: RL environments
-    if: inputs.scope != 'simulations'
+    if: contains(fromJSON('["all", "tests"]'), inputs.scope)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -99,7 +100,7 @@ jobs:
 
   plan:
     name: List simulations
-    if: inputs.scope != 'tests'
+    if: contains(fromJSON('["all", "simulations"]'), inputs.scope)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:

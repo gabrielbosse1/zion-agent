@@ -7,7 +7,7 @@ versions that this application cannot use, so it runs in its own environment and
 
 ```bash
 uv venv --python 3.12 .venv-lerobot
-uv pip install --python .venv-lerobot "lerobot[feetech]==0.7.1"
+uv pip install --no-config --python .venv-lerobot "lerobot[feetech]==0.7.1"
 ```
 
 Choose the extra for your motors: `feetech` (SO-100, SO-101), `dynamixel` (Koch, OMX), `damiao`

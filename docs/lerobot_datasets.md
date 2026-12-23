@@ -69,7 +69,7 @@ A simulation server keeps packages that LeRobot's environment cannot have. Start
 repository, then enter its address under **Simulation server**:
 
 ```bash
-uv pip install --python .venv-lerobot "lerobot[remote]==0.7.1"  # the connection to the server
+uv pip install --no-config --python .venv-lerobot "lerobot[remote]==0.7.1"  # the connection to the server
 lerobot-env-server --config_path=docker/sim/configs/robocasa.yaml --docker=true
 python scripts/check_lerobot_benchmarks.py robocasa --server robocasa=tcp/127.0.0.1:7448
 ```

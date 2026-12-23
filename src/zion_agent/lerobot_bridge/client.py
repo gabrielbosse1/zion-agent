@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 WORKER = Path(__file__).with_name("worker") / "zion_worker.py"
 SETUP_HINT = (
     "Create an environment for it with 'uv venv --python 3.12 .venv-lerobot' and "
-    "'uv pip install --python .venv-lerobot lerobot', then set its Python under Settings, LeRobot."
+    "'uv pip install --no-config --python .venv-lerobot lerobot', then set its Python under Settings, LeRobot."
 )
 
 

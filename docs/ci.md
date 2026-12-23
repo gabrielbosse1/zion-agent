@@ -19,6 +19,7 @@ Two workflows check the code. Only the quick one starts by itself.
 ```bash
 gh workflow run ci.yml --ref <branch>                  # everything
 gh workflow run ci.yml --ref <branch> -f scope=tests   # without the simulations that need SAM 3.1
+gh workflow run ci.yml --ref <branch> -f scope=lerobot # only the LeRobot bridge
 gh run rerun <run id> --failed                         # after a failure: only the failed jobs, on the same commit
 ```
 
