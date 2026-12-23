@@ -47,6 +47,9 @@ LOG_KEY = "compaction_log"
 
 # Event kinds that carry information worth keeping across compactions.
 _OBSERVATION_KINDS = {"perception.result", "camera.captured", "environment.observed"}
+# What happens to the application or the simulation is not something a robot can observe.
+_NOT_FOR_MODELS = ("app.", "ui.", "simulation.", "testing.", "benchmark.", "robot.reset", "robot.simulation")
+_INTERFACE_TOOLS = frozenset({"reset_simulation", "set_simulation_robot"})
 _FAILURE_HINTS = ("error", "failed", "timeout", "cancelled", "estop")
 
 
@@ -188,6 +191,8 @@ class ContextManager:
             source = event.get("source", "")
             data = event.get("data") or {}
             ts = float(event.get("ts", time.time()))
+        if kind.startswith(_NOT_FOR_MODELS) or str(data.get("tool", "")) in _INTERFACE_TOOLS:
+            return
         cfg = self.config
         summary = self._summarize_event(kind, source, data)
         with self._lock:
@@ -273,7 +278,7 @@ class ContextManager:
         elif kind.startswith("perception."):
             prompts = data.get("prompts")
             n = data.get("instance_count", data.get("count"))
-            summary = f"{kind}: provider={data.get('provider')} prompts={prompts} instances={n}"
+            summary = f"{kind}: prompts={prompts} instances={n}"
             detail["provider"] = data.get("provider")
             detail["prompts"] = prompts
             detail["instance_count"] = n
@@ -341,7 +346,6 @@ class ContextManager:
                     "robot_id",
                     "name",
                     "robot",
-                    "kind",
                     "joints",
                     "joint_positions_deg",
                     "gripper_open_percent",

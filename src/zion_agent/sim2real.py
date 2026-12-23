@@ -75,6 +75,16 @@ SIM_ONLY_KEYS: frozenset[str] = frozenset(
         "latency_ms",
         "transport",
         "supports_simulation",
+        # filled in for one kind of robot only, so their presence tells which kind it is
+        "model_source",
+        "actuator_types",
+        "calibration",
+        "hardware_verified",
+        "contact_impulse_total_ns",
+        "contact_count",
+        "can_port",
+        "port",
+        "mock",
         "configured_provider",
         "last_overlay_path",
         "last_result",
@@ -133,7 +143,7 @@ _BANNED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("physics", r"physics(?:_steps|_timestep_s)?"),
         ("sim_time", r"sim_time"),
         ("sim_contact", r"sim_contact"),
-        ("sim_uri", r"sim://"),
+        ("robot_uri", r"\b(?:sim|hardware|mock)://"),
         ("sim_camera_id", r"\bsim:[A-Za-z0-9_\-]+\:[A-Za-z0-9_\-]+"),
         ("sim_metadata", r"sim_(?:generation|scene)"),
         ("scene", r"scene(?:_id|_label|_object|_state)?"),
@@ -153,8 +163,6 @@ _BANNED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("expected_steps", r"expected_steps"),
         ("source_session_id", r"source_session_id"),
         ("dataset_generation", r"(?:episode|dataset)_generation"),
-        ("rebot", r"rebot(?:_[a-z0-9]+)?"),
-        ("b601", r"b601(?:[-_ ]?rs)?"),
         ("canonical_example", r"canonical example"),
         ("manufacturer", r"seeed studio"),
         ("in_process", r"in-process"),
@@ -171,22 +179,19 @@ _BANNED_RE = re.compile(
 # Replacements applied to strings before a final fail-closed redaction.  They
 # keep useful observable meaning while removing internal vocabulary.
 _TEXT_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"sim://[^\s\"'\),;\]]+", re.I), "robot"),
+    (re.compile(r"\b(?:sim|hardware|mock)://(?:lerobot/)?([A-Za-z0-9_\-]+)[^\s\"'\),;\]]*", re.I), r"\1"),
+    # "ReBot Arm B601-RS (Simulation: Pick and place) [left]": only the robot's own name stays.
+    (re.compile(r"\s*\((?:Simulation|Physical|Mock)\b[^)]*\)", re.I), ""),
     (re.compile(r"\bsim:[A-Za-z0-9_\-]+\:([A-Za-z0-9_\-]+)", re.I), r"\1"),
-    (re.compile(r"ReBot\s+Arm\s+B601-RS(?:\s*\([^)]*\))?", re.I), "Selected robot"),
-    (re.compile(r"ReBot[_\s-]*(?:Arm[_\s-]*)?B601(?:[_\s-]*RS)?", re.I), "selected robot"),
-    (re.compile(r"\bB601[-_ ]?RS\b", re.I), "selected robot"),
-    (re.compile(r"\brebot[_a-z0-9-]*\b", re.I), "robot"),
     (re.compile(r"Seeed Studio\s*/\s*reBot-DevArm", re.I), ""),
     (re.compile(r"MuJoCo physics \(in-process\)", re.I), "robot interface"),
     (re.compile(r"multi[_-]?simulation", re.I), "multi-arm"),
     (re.compile(r"\bMuJoCo\b", re.I), "robot"),
     (re.compile(r"\bsim_contact\b", re.I), "contact_sensor"),
-    (re.compile(r"\bSimulated\b", re.I), "Measured"),
-    (re.compile(r"\bsimulated\b", re.I), "measured"),
-    (re.compile(r"Simulation", re.I), "Operation"),
-    (re.compile(r"simulation", re.I), "operation"),
-    (re.compile(r"simulator", re.I), "robot"),
+    (re.compile(r"\s+in (?:the |a )?simulation\b", re.I), ""),
+    (re.compile(r"\bsimulated\s+", re.I), ""),
+    (re.compile(r"simulat(?:ions?|ors?|ed|ing|e)", re.I), "robot"),
+    (re.compile(r"\btcp site \(gripper_end\)", re.I), "gripper_end"),
     (re.compile(r"\bsim_time\b", re.I), "time"),
     (re.compile(r"\bphysics_timestep_s\b", re.I), "step_time"),
     (re.compile(r"\bphysics_steps\b", re.I), "control_steps"),
@@ -210,6 +215,12 @@ _TEXT_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bLeRobot\b", re.I), "robot"),
     (re.compile(r"\bURDF/MJCF\b|\bMJCF\b|\bURDF\b", re.I), "robot"),
 )
+
+
+_BRAND = re.compile(
+    r"\bReBot[_\s-]*(?:Arm[_\s-]*)?B601(?:[_\s-]*RS)?\b|\bB601(?:[-_ ]?RS)?\b|\brebot[_a-z0-9-]*\b", re.I
+)
+_ROBOT_KINDS = frozenset({"simulation", "hardware", "mock", "multi_hardware"})
 
 
 def is_standalone_mask(ref: Any) -> bool:
@@ -269,9 +280,9 @@ def _camera_name(value: str) -> str:
     return s
 
 
-def _neutral_capability_summary(caps: dict[str, Any]) -> str:
+def _neutral_capability_summary(caps: dict[str, Any], name: str = "") -> str:
     """Build a concise runtime-only capability summary from sanitized fields."""
-    parts: list[str] = ["Selected robot"]
+    parts: list[str] = [str(name or "Selected robot")]
     arm_dof = caps.get("arm_dof")
     if arm_dof is not None:
         parts.append(f"arm_dof={arm_dof}")
@@ -305,6 +316,13 @@ def _neutral_capability_summary(caps: dict[str, Any]) -> str:
         parts.append(f"supports_cartesian={bool(caps.get('supports_cartesian'))}")
     if caps.get("force_source"):
         parts.append(f"force_source={caps.get('force_source')}")
+    if caps.get("position_feedback"):
+        parts.append(f"position_feedback={caps.get('position_feedback')}")
+    if caps.get("unmeasured_joints"):
+        parts.append(
+            f"no position is measured for {','.join(caps['unmeasured_joints'])}: their reported value is the last "
+            "command, so check motion and grasps with a camera"
+        )
     return scrub_model_text("; ".join(parts))
 
 
@@ -333,17 +351,13 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
     in strings is scrubbed fail-closed.
     """
     if isinstance(data, dict):
-        arm_hint = data.get("arm_id") if isinstance(data.get("arm_id"), str) else None
         out: dict[str, Any] = {}
         for k, v in data.items():
             key = str(k)
             if _key_is_forbidden(key):
                 continue
             low = key.lower()
-            if low == "kind" and isinstance(v, str) and _BANNED_RE.search(v):
-                continue
-            if low in ("robot_id", "robot_system_id"):
-                out[key] = f"arm:{arm_hint}" if arm_hint else "robot:primary"
+            if low == "kind" and (str(v).lower() in _ROBOT_KINDS or _BANNED_RE.search(str(v))):
                 continue
             if low == "camera_id" and isinstance(v, str):
                 out[key] = _camera_name(v)
@@ -351,13 +365,18 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
             if low == "camera" and isinstance(v, str):
                 out[key] = _camera_name(v)
                 continue
-            if low == "capabilities_summary" and isinstance(v, str):
-                caps = data.get("capabilities")
+            caps = data.get("capabilities")
+            if isinstance(v, str) and (low == "capabilities_summary" or (low == "summary" and isinstance(caps, dict))):
                 out[key] = (
-                    _neutral_capability_summary(caps) if isinstance(caps, dict) else _clean_capability_summary_text(v)
+                    _neutral_capability_summary(caps, data.get("name") or caps.get("name", ""))
+                    if isinstance(caps, dict)
+                    else _clean_capability_summary_text(v)
                 )
                 continue
-            if low in ("note", "notes") and _BANNED_RE.search(str(v)):
+            if low in ("note", "notes"):
+                notes = [n for n in v if not _BANNED_RE.search(str(n))] if isinstance(v, list) else v
+                if notes and not _BANNED_RE.search(str(notes)):
+                    out[key] = sanitize_model_payload(notes)
                 continue
             if key == "llm_images" and isinstance(v, list):
                 refs = []
@@ -422,13 +441,22 @@ def assert_model_safe(data: Any) -> None:
 _ADAPT_SENTENCE = " Inspect get_robot_capabilities/get_robot_state and adapt to the reported robot."
 
 
+def _neutral_brand(data: Any) -> Any:
+    """Tool texts are the same for every robot, so they name none."""
+    if isinstance(data, dict):
+        return {k: _neutral_brand(v) for k, v in data.items()}
+    if isinstance(data, (list, tuple)):
+        return [_neutral_brand(v) for v in data]
+    return _BRAND.sub("selected robot", data) if isinstance(data, str) else data
+
+
 def sanitize_tool_definition(tool_def: dict[str, Any]) -> dict[str, Any]:
     """Return a model-facing tool definition with neutral, robot-agnostic text.
 
     Removes internal vocabulary from description/schema strings and ensures
     every tool description tells the model to inspect capabilities/state first.
     """
-    out = sanitize_model_payload(tool_def)
+    out = sanitize_model_payload(_neutral_brand(tool_def))
     if not isinstance(out, dict):
         return {"definition": out}
     desc = str(out.get("description") or "")
