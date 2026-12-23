@@ -153,6 +153,14 @@ def _get_tcp_pose(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     return out
 
 
+def _positions(meta: dict[str, Any]) -> str:
+    """How well a camera tells where things are: ``measured``, ``estimated`` or ``none``."""
+    if not (meta.get("intrinsics") and meta.get("camera_pose")):
+        return "none"
+    depth = meta.get("supports_depth") and (meta.get("configured") or {}).get("depth", True)
+    return "measured" if depth else "estimated"
+
+
 def _get_camera_list(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     cams = ctx.require_cameras()
     items = []
@@ -173,6 +181,7 @@ def _get_camera_list(ctx: ToolContext, **_: Any) -> dict[str, Any]:
                     and meta.get("enabled", True)
                     and (meta.get("configured") or {}).get("depth", True)
                 ),
+                "positions": _positions(meta),
                 "configured": meta.get("configured"),
                 "resolution": [meta.get("width"), meta.get("height")],
                 "fps": meta.get("fps"),
@@ -196,6 +205,7 @@ def _get_camera_intrinsics(ctx: ToolContext, camera: str = "overhead") -> dict[s
         "kind": meta.get("kind"),
         "intrinsics": meta.get("intrinsics"),
         "camera_pose": meta.get("camera_pose"),
+        "positions": _positions(meta),
         "depth_supported": meta.get("supports_depth", False),
         "depth_enabled": bool(
             meta.get("supports_depth", False)
@@ -304,8 +314,8 @@ def _get_depth_map(
             raise ToolError(
                 "unsupported",
                 f"Camera {frame.camera} did not provide a depth map (depth disabled or unsupported). "
-                "Use RGB-only tools (get_image / localize_object with compute_spatial=false), "
-                "select a depth-capable camera, or enable depth for this camera.",
+                "localize_object estimates positions without depth when the place of the camera is known; "
+                "otherwise select a depth-capable camera, or enable depth for this camera.",
             )
         stats = frame.depth_stats()
         obs_dir = _observations_dir(ctx)
@@ -575,7 +585,11 @@ def observation_tools() -> list[Tool]:
         Tool(
             name="get_camera_list",
             category="observation",
-            description="List available cameras with aliases, association, resolution, depth support and intrinsics.",
+            description=(
+                "List available cameras with aliases, association, resolution, depth support and intrinsics. "
+                "'positions' says whether a camera gives positions in the base frame: measured with depth, estimated "
+                "from colour, or none."
+            ),
             input_schema=no_args,
             handler=_get_camera_list,
             returns="count, cameras[], realsense_discovery",

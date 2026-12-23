@@ -84,6 +84,7 @@ def build_system_prompt_now(harness: Any, *, env: dict[str, Any] | None = None) 
         ctx_text,
         max_context_chars=harness.config.context.max_prompt_chars,
         robot_capabilities_summary=robot_summary,
+        policies=harness.vla.enabled,
     )
 
 

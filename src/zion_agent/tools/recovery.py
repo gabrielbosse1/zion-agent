@@ -48,7 +48,7 @@ from .control import (
     _safety_dict,
     ctx_timeout,
 )
-from .perception_tools import _localize_object
+from .perception_tools import SURFACE_Z, _localize_object
 
 
 def _robot_error(exc: RobotError) -> None:
@@ -563,6 +563,8 @@ def _plan_regrasp(
     ctx: ToolContext,
     object_prompt: str,
     camera: str = "overhead",
+    second_camera: str | None = None,
+    surface_z_m: float | None = None,
     max_candidates: int = 6,
     slip_detected: bool = False,
     current_force_n: float | None = None,
@@ -574,7 +576,14 @@ def _plan_regrasp(
     if not caps.supports_cartesian or not caps.supports_ik:
         raise ToolError("unsupported", f"{robot.name} does not support IK Cartesian regrasp planning.")
     loc = _localize_object(
-        ctx, camera=camera, prompts=[object_prompt], compute_spatial=True, save_overlay=True, include_masks=False
+        ctx,
+        camera=camera,
+        prompts=[object_prompt],
+        compute_spatial=True,
+        save_overlay=True,
+        include_masks=False,
+        second_camera=second_camera,
+        surface_z_m=surface_z_m,
     )
     valid = [
         i
@@ -582,10 +591,12 @@ def _plan_regrasp(
         if (i.get("spatial") or {}).get("valid") and (i.get("spatial") or {}).get("centroid_world_m")
     ]
     if not valid:
+        seen = bool(loc.get("instances"))
         return {
             "ok": False,
             "object_prompt": object_prompt,
-            "reason": "object_not_localised",
+            "reason": "position_unknown" if seen else "object_not_localised",
+            "note": loc.get("spatial_note") or "",
             "localization": {"provider": loc.get("provider"), "instance_count": loc.get("instance_count")},
             "suggested_action": "Re-observe from another camera/view (inspect_multiview), adjust prompt/threshold, "
             "or clear occluders before trying a different grasp.",
@@ -691,6 +702,7 @@ def _plan_regrasp(
         "overlay_path": loc.get("overlay_path"),
         "llm_images": loc.get("llm_images") or [],
         "suggested_action": action,
+        **{k: spatial[k] for k in ("estimated", "method", "position_error_m", "width_error_m") if k in spatial},
         "force_plan": {
             "slip_detected": bool(slip_detected),
             "current_force_n": current_force_n,
@@ -884,6 +896,8 @@ def recovery_tools() -> list[Tool]:
                         "string", "Segmentation prompt identifying the object/connector.", minLength=1, maxLength=200
                     ),
                     "camera": prop("string", "Camera id/alias.", default="overhead"),
+                    "second_camera": prop("string", "Only for cameras without depth, as in localize_object."),
+                    "surface_z_m": SURFACE_Z,
                     "max_candidates": prop(
                         "integer", "Maximum ranked candidates returned.", minimum=1, maximum=12, default=6
                     ),

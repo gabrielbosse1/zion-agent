@@ -391,6 +391,7 @@ class ToolRegistry:
 
     def __init__(self) -> None:
         self._tools: dict[str, Tool] = {}
+        self._conditions: dict[str, Callable[[], bool]] = {}
         self._lock = threading.RLock()
 
     # -- registration ------------------------------------------------------- #
@@ -440,14 +441,21 @@ class ToolRegistry:
         with self._lock:
             return self._tools.get(name)
 
+    def show_category_when(self, category: str, condition: Callable[[], bool]) -> None:
+        """Hide a whole category from models while ``condition()`` is false, as if each tool were ``hidden``."""
+        with self._lock:
+            self._conditions[category] = condition
+
+    def visible(self, tool: Tool) -> bool:
+        """Whether a model may know and call this tool now."""
+        condition = self._conditions.get(tool.category)
+        return not tool.hidden and (condition is None or bool(condition()))
+
     def list(self, category: str | None = None, *, include_hidden: bool = False) -> list[Tool]:
         """List registered tools sorted by category then name."""
         with self._lock:
-            tools = [
-                t
-                for t in self._tools.values()
-                if (category is None or t.category == category) and (include_hidden or not t.hidden)
-            ]
+            tools = [t for t in self._tools.values() if category is None or t.category == category]
+        tools = [t for t in tools if include_hidden or self.visible(t)]
         return sorted(tools, key=lambda t: (t.category, t.name))
 
     def names(self, *, include_hidden: bool = False) -> list[str]:
@@ -527,7 +535,7 @@ class ToolRegistry:
         from ..sim2real import MODEL_ORIGINS, sanitize_model_payload
 
         for_model = str(getattr(ctx, "origin", "")).lower() in MODEL_ORIGINS
-        if tool is None or (tool.hidden and for_model):
+        if tool is None or (for_model and not self.visible(tool)):
             err = ToolError("unknown_tool", f"Tool {name!r} is not registered.", {"available": self.names()})
             return _finish(False, {}, err.to_dict())
         if not isinstance(args, dict):

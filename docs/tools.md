@@ -20,7 +20,9 @@ The UI tool runner, sandboxed Python, the agent loop and the tests all call the 
 * **Events**: `tool.call` (tool, summarised arguments, origin, category) and `tool.result`
   (tool, ok, duration_ms, error, bounded `data_summary`). Raw pixel arrays / masks are never
   placed in events.
-* **Categories**: `observation`, `control`, `perception`, `vla`, `task`, `code`, `meta`.
+* **Categories**: `observation`, `control`, `perception`, `vla`, `task`, `code`, `meta`. The `vla` tools exist
+  for a model only while a policy backend is switched on. Otherwise they are missing from its tool list, its
+  prompt and its scripts, and a call returns `unknown_tool`. The interface can always use them.
 * **Units**: arm joints in degrees (canonical frame); gripper open percent 0..100; metres;
   quaternion `[w, x, y, z]`. In `move_to_joints`/`move_joint` a `gripper` target is an **open
   percent**; `move_to_joints` reports `targets_deg` with raw gripper degrees (percent × 2.7).
@@ -113,7 +115,7 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `move_relative` | `dx`, `dy`, `dz`, `droll_deg?`, `dpitch_deg?`, `dyaw_deg?`, `keep_orientation?` (default true), duration/timeout | relative TCP offset; keeps orientation unless deltas given; refuses below table safety height; IK tolerance scales down for small guarded steps (min 0.5 mm) |
 | `rotate_tcp` | `angle_deg`, `axis?` (`approach`/`tcp_x..z`/`world_x..z`), duration/timeout | in-place wrist/tool reorientation with the same IK/collision/safety preflight |
 | `servo_contact_move` | `direction`, `max_distance_m?`, `target_force_n?`, `max_force_n?`, `step_m?`, `step_duration_s?`, `timeout_s?` | guarded incremental linear contact motion; stops at target force/max distance, backs off one step on spike/overload; refuses force_source `none` |
-| `plan_regrasp` | `object_prompt`, `camera?`, `max_candidates?`, `slip_detected?`, `current_force_n?`, `max_force_n?` | re-localises and ranks regrasp orientations/points with IK/collision checks + bounded force plan; never moves the robot |
+| `plan_regrasp` | `object_prompt`, `camera?`, `second_camera?`, `surface_z_m?`, `max_candidates?`, `slip_detected?`, `current_force_n?`, `max_force_n?` | re-localises and ranks regrasp orientations/points with IK/collision checks + bounded force plan; never moves the robot |
 | `plan_trajectory` | `joint_positions_deg?` or Cartesian pose + orientation args, `max_step_deg?`, `max_velocity_deg_s?`, `max_acceleration_deg_s2?`, `check_collisions?` | validates joint limits/margin/travel, timing, collision along waypoints (incl. script tool geometry); no motion |
 | `move_trajectory` | `joint_positions_deg?` / `waypoints?` / Cartesian pose, same limits | validates then executes a joint trajectory; refuses `unsafe_motion` before moving |
 | `set_simulation_robot` | `robot_model` | interface only, unknown to models and scripts: verify/select the supported real robot model in the current scene (currently only `rebot_b601_rs`; removed `so101_approx` is refused), rebuilds/resets when switching |
@@ -134,14 +136,25 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 ### Perception (4 tools)
 | Tool | Key inputs | Notes |
 |---|---|---|
-| `localize_object` | `camera`, `prompts` (string or list), `box_threshold?`, `mask_threshold?`, `max_masks?`, `compute_spatial?`, `save_overlay?`, `include_masks?`, `timeout_s?` | main SAM 3.1 entry point; returns provider/model/backend, instances (label, score, bbox, area, centroid, RLE mask, spatial: median/mean depth, centroid camera + world, 3-D bbox, extent, grasp point, `principal_axis_world_xy`, `yaw_deg`, `footprint_m`; `pose` + `grasp_suggestion` with predicted `expected_width_m`, world grasp point, candidate `approach_pitch_deg`/`approach_yaw_deg`), overlay/source image paths, and `llm_images` (annotated overlay attached to the model conversation) |
-| `probe_geometry` | `camera`, `u`, `v`, `radius_px?` | deprojected world point, local surface normal/tilt/planarity/extent, depth uncertainty for a pixel window |
+| `localize_object` | `camera`, `prompts` (string or list), `box_threshold?`, `mask_threshold?`, `max_masks?`, `compute_spatial?`, `save_overlay?`, `include_masks?`, `timeout_s?`, `second_camera?`, `surface_z_m?` | main SAM 3.1 entry point; returns provider/model/backend, instances (label, score, bbox, area, centroid, RLE mask, spatial: median/mean depth, centroid camera + world, 3-D bbox, extent, grasp point, `principal_axis_world_xy`, `yaw_deg`, `footprint_m`; `pose` + `grasp_suggestion` with predicted `expected_width_m`, world grasp point, candidate `approach_pitch_deg`/`approach_yaw_deg`), overlay/source image paths, and `llm_images` (annotated overlay attached to the model conversation) |
+| `probe_geometry` | `camera`, `u`, `v`, `radius_px?`, `surface_z_m?` | deprojected world point, local surface normal/tilt/planarity/extent, depth uncertainty for a pixel window; without depth, where the pixel meets a level surface |
 | `get_perception_status` | – | provider status + last result metadata |
 | `get_segmentation_overlay` | – | path of last overlay/source + `llm_images` attachment |
 
-Spatial information requires depth from the camera (simulation cameras always provide it;
-RealSense provides it when depth is enabled) and the camera pose (simulation provides it;
-physical cameras have no extrinsics yet, so only camera-frame coordinates are returned).
+Positions need the place of the camera: a simulation knows it, and a person sets it for a fixed real
+camera ([ui.md](ui.md#the-place-of-a-camera)). With depth they are measured. Without depth they are
+estimates, marked `estimated: true`:
+
+| `method` | How | Height of the object |
+|---|---|---|
+| `one_view_on_surface` | The object stands on a level surface: the table (`perception.table_height_m`) or `surface_z_m` | Not known. The grasp point is low, at most 2 cm above the surface. |
+| `two_views` | `second_camera` sees the same object from another side, at least about 35 degrees apart | Measured to 2 cm or better, else the estimate from one view stays |
+
+`position_error_m` and `width_error_m` say how far off an estimate can be. An estimate from one view is wrong
+for an object that is not on that surface, such as one in the gripper. `verify_grasp` therefore compares where
+the object is in the picture before and after the lift; when the camera sees too little of the lift, such as
+from straight above, `visual_ok` is null and the note asks for another camera or a larger `lift_m`.
+
 With real local SAM 3.1 weights (float32 CPU) the tool returned the expected four
 `pick_place` instances with scores 0.50–0.90 and world centroids matching ground truth to a
 few millimetres (docs/models.md §2).

@@ -80,6 +80,14 @@ class CameraFrame:
     def has_depth(self) -> bool:
         return self.depth is not None
 
+    def view(self) -> dict[str, Any]:
+        """Lens and place of the camera, and how far off that place can be (``error_m``)."""
+        return {
+            "intrinsics": self.intrinsics,
+            "camera_pose": self.camera_pose,
+            "error_m": float(self.extra.get("placement_error_m", 0.0)),
+        }
+
     def release(self) -> None:
         """Drop pixel buffers so they can be freed immediately."""
         self.rgb = None

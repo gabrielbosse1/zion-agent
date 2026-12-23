@@ -10,8 +10,10 @@ import pytest
 pytest.importorskip("PyQt6")
 pytest.importorskip("pytestqt")
 
+from PyQt6.QtCore import Qt
+
 from zion_agent.app import HarnessApp
-from zion_agent.config import AppConfig, CameraSetupEntry, RobotSlotConfig
+from zion_agent.config import AppConfig, CameraOverride, CameraSetupEntry, RobotSlotConfig
 from zion_agent.ui.cameras_view import CamerasView
 from zion_agent.ui.widgets import TaskRunner
 
@@ -54,6 +56,7 @@ class App:
         self.cameras = Cameras(self)
         self.recorder = SimpleNamespace(is_recording=False)
         self.looked: list[tuple[str, list[str]]] = []
+        self.arms: list[str] = []
 
     def lerobot_camera_types(self):
         path = {"name": "index_or_path", "type": "int | Path", "required": True, "default": None}
@@ -66,6 +69,17 @@ class App:
             return {"ok": False, "error": str(exc), "warnings": []}
         self.config.source_setup.usb_cameras = entries
         return {"ok": True, "error": "", "warnings": []}
+
+    def call_tool(self, name, arguments, origin):
+        assert name == "get_tcp_pose" and origin == "ui"
+        self.arms.append(arguments.get("robot"))
+        return SimpleNamespace(ok=True, data={"position_m": [0.3, 0.01 * len(self.arms), 0.15]}, error=None)
+
+    def place_camera(self, camera, points, size):
+        self.placed = (camera, points, size)
+        placement = {"error_m": 0.006} if points else {}
+        self.config.cameras.overrides[camera] = CameraOverride(placement=placement)
+        return placement
 
     def segment(self, camera, phrases, **_):
         self.looked.append((camera, phrases))
@@ -121,6 +135,32 @@ def test_a_found_camera_is_named_assigned_and_saved(view, qtbot):
     view.remove()
     qtbot.waitUntil(lambda: len(view.app.config.source_setup.usb_cameras) == 1, timeout=3000)
     assert view.app.config.hardware.usb_robots[1].camera_ids == ["opencv:usb-7"]
+
+
+def test_the_place_of_a_camera_is_set_by_marking_the_fingertips(view, qtbot):
+    assert not view.tabs.isTabVisible(2)  # a simulated camera knows its place
+    view.app.save_cameras([{"camera_id": "usb:1", "name": "bench", "type": "usb", "robot_id": "right"}])
+    view.refresh()
+    view.list.setCurrentRow(1)
+    view.tabs.setCurrentIndex(2)
+    qtbot.waitUntil(lambda: view.place_picture.image is not None, timeout=3000)
+    assert "not known" in view.place_text.text() and not view.place_button.isEnabled()
+    view.add_point()
+    assert "Click where" in view.place_text.text()
+    area = view.place_picture.image_rect()
+    for n in range(1, 7):
+        qtbot.mouseClick(view.place_picture, Qt.MouseButton.LeftButton, pos=area.center())
+        assert view.point[0].value() == pytest.approx(50, abs=1)
+        view.point_button.click()
+        qtbot.waitUntil(lambda n=n: f"{n} point" in view.place_text.text(), timeout=3000)
+    assert set(view.app.arms) == {"right"}
+    view.place_button.click()
+    qtbot.waitUntil(lambda: "about 6 mm" in view.place_text.text(), timeout=3000)
+    camera, points, (width, height) = view.app.placed
+    assert camera == "usb:1" and len(points) == 6
+    assert points[0]["pixel"] == pytest.approx([width / 2, height / 2], rel=0.03)
+    view.forget_button.click()
+    qtbot.waitUntil(lambda: "not known" in view.place_text.text(), timeout=3000)
 
 
 def test_objects_are_listed_and_an_unknown_position_stays_empty(view, qtbot):

@@ -363,6 +363,7 @@ class CameraOverride:
     height: int = 0
     fps: float = 0.0  # 0 => use mode preset
     depth: bool = True
+    placement: dict[str, Any] = field(default_factory=dict)  # result of cameras.placement.place_camera
 
 
 @dataclass
@@ -486,6 +487,14 @@ class PerceptionConfig:
         0.5, "Certainty needed for the outline", "Lower makes outlines larger.", low=0, high=1
     )
     max_masks: int = setting(8, "Most objects in one search", "", low=1, high=100)
+    table_height_m: float = setting(
+        0.10,
+        "Height of the table",
+        "Over the base of the robot. Cameras without depth need it to work out where objects are.",
+        low=-1,
+        high=2,
+        unit="m",
+    )
     track_distance_m: float = setting(
         0.18,
         "Farthest move that is still the same object",
@@ -867,6 +876,7 @@ class AppConfig:
             "height": int((ov.height if ov else 0) or self.cameras.height or p.camera_height),
             "fps": float((ov.fps if ov else 0) or self.cameras.fps or p.camera_fps),
             "depth": bool((ov.depth if ov else True) and p.depth_enabled),
+            "placement": ov.placement if ov else {},
             "max_frame_queue": p.max_frame_queue,
         }
 

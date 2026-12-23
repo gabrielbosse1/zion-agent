@@ -155,6 +155,7 @@ class HarnessApp:
             data_dir=self.data_dir,
         )
         self.services.vla = self.vla
+        self.tool_registry.show_category_when("vla", lambda: self.vla.enabled)
         self.object_tracker = ObjectTracker(
             self.config.perception.track_distance_m, self.config.perception.track_memory_s
         )
@@ -827,6 +828,14 @@ class HarnessApp:
             )
         )
         return {"ok": True, "error": "", "warnings": list(result["errors"])}
+
+    def place_camera(self, camera: str, points: list[dict[str, Any]], size: tuple[int, int]) -> dict[str, Any]:
+        """Work out and save where a camera stands. No points forget it. See :func:`cameras.placement.place_camera`."""
+        from .config import save_config
+
+        placement = self.cameras.set_placement(camera, points, size)
+        save_config(self.config)
+        return placement
 
     def lerobot_camera_types(self) -> dict[str, Any]:
         """Every camera type of the installed LeRobot, with its options. Starts LeRobot when needed."""

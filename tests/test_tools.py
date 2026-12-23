@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -276,6 +277,33 @@ def test_builtin_tools_registered_with_unique_names_and_valid_schemas():
     # execute_python and code tools are never exposed to the sandbox
     assert all(t.category != "code" for t in reg.sandbox_tools())
     assert "execute_python" not in [t.name for t in reg.sandbox_tools()]
+
+
+def test_policy_tools_exist_for_a_model_only_while_a_policy_is_on(sim_app):
+    from zion_agent.agent.model_interface import build_system_prompt_now
+
+    app = sim_app
+    wam = {"wam_act", "wam_status", "stop_wam", "wam_wait", "wam_list_executions", "replay_episode"}
+
+    def known_to_the_model():
+        prompt = build_system_prompt_now(app)
+        texts = json.dumps([t.to_openai_tool() for t in app.tool_registry.list()]) + prompt
+        texts += json.dumps(app.call_tool("list_tools", {}, origin="llm").data)
+        return {name for name in wam if name in texts}
+
+    assert app.vla.enabled and known_to_the_model() >= wam - {"replay_episode"}
+    app.vla.set_backend("none")
+    assert known_to_the_model() == set()
+    assert not wam & {t.name for t in app.tool_registry.sandbox_tools()}
+    for name, arguments in (("wam_status", {}), ("get_tool_schema", {"name": "wam_act"})):
+        refused = app.call_tool(name, arguments, origin="llm")
+        assert refused.error["code"] == "unknown_tool" and "wam_act" not in refused.error["details"]["available"]
+    script = app.call_tool("execute_python", {"code": "wam_status()"}, origin="llm")
+    assert not script.data.get("ok") and "NameError" in str(script.data)
+    assert app.call_tool("list_tools", {"category": "vla"}, origin="llm").error["code"] == "invalid_arguments"
+    assert app.call_tool("wam_status", {}, origin="ui").ok  # the interface keeps showing its status
+    app.vla.set_backend("demonstration")
+    assert known_to_the_model() >= wam - {"replay_episode"}
 
 
 def test_tools_without_services_report_unavailable():

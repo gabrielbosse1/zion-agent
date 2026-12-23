@@ -184,6 +184,11 @@ class VLAManager:
     def backend(self) -> VLABackend | None:
         return self._backend
 
+    @property
+    def enabled(self) -> bool:
+        """Whether a policy backend is switched on. Models see the policy tools only then."""
+        return self._backend is not None
+
     def set_backend(self, name: str) -> dict[str, Any]:
         """Switch the active VLA backend (refused while an execution is running)."""
         name = (name or "none").lower()

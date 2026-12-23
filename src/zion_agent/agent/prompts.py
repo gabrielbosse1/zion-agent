@@ -17,10 +17,15 @@ from typing import Any
 from .prompt_files import load_prompt
 
 SYSTEM_PROMPT = load_prompt("agent").text
+POLICY_PROMPT = load_prompt("policies").text
 
 
 def build_system_prompt(
-    context_text: str = "", *, max_context_chars: int = 12000, robot_capabilities_summary: str = ""
+    context_text: str = "",
+    *,
+    max_context_chars: int = 12000,
+    robot_capabilities_summary: str = "",
+    policies: bool = False,
 ) -> str:
     """Return the system prompt followed by live robot info and compacted task context.
 
@@ -30,10 +35,13 @@ def build_system_prompt(
         robot_capabilities_summary: Compact summary of the currently selected robot
             (from :meth:`RobotCapabilities.summary`) injected so the model does not
             assume a particular arm.  It is sanitized before inclusion.
+        policies: A learned policy is switched on, so explain its tools.
     """
     from ..sim2real import scrub_model_text
 
     prompt = SYSTEM_PROMPT
+    if policies:
+        prompt += "\n\n" + POLICY_PROMPT
     if robot_capabilities_summary:
         summary = scrub_model_text(str(robot_capabilities_summary))[:2500]
         prompt += "\n\n# Currently Selected Robot (live)\n" + summary

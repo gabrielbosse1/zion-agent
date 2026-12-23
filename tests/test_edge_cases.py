@@ -29,7 +29,7 @@ def test_camera_missing_disabled_and_depth_edge_cases(sim_app):
         assert not r.ok and r.error["code"] == "unknown_camera", (tool, r.error)
         assert "available" in r.error.get("details", {})
 
-    # Depth disabled on a camera: RGB/localization still work in 2D; depth/spatial tools fail honestly.
+    # Depth disabled on a camera whose place is known: no depth map, and positions are marked as estimates.
     app.cameras.set_override("overhead", depth=False)
     listing = app.call_tool("get_camera_list", {}, origin="edge")
     overhead = next(c for c in listing.data["cameras"] if c["alias"] == "overhead")
@@ -42,15 +42,14 @@ def test_camera_missing_disabled_and_depth_edge_cases(sim_app):
     dep = app.call_tool("get_depth_map", {"camera": "overhead"}, origin="edge")
     assert not dep.ok and dep.error["code"] == "unsupported"
     probe = app.call_tool("probe_geometry", {"camera": "overhead", "u": 80, "v": 60}, origin="edge")
-    assert not probe.ok and probe.error["code"] == "unsupported"
+    assert probe.ok and probe.data["estimated"] and "depth_m" not in probe.data
 
     loc = app.call_tool("localize_object", {"camera": "overhead", "prompts": "red cube"}, origin="edge")
     assert loc.ok and loc.data["instance_count"] >= 1
     assert loc.data["depth_available"] is False
-    assert loc.data["spatial_available"] is False
-    assert loc.data["world_spatial_available"] is False
-    assert "2D" in loc.data["spatial_note"]
-    assert all(inst.get("spatial") is None for inst in loc.data["instances"])
+    assert "no depth" in loc.data["spatial_note"]
+    spatial = [inst["spatial"] for inst in loc.data["instances"]]
+    assert all(not s["valid"] or (s["estimated"] and s["position_error_m"]) for s in spatial)
     assert loc.data["overlay_path"]
 
     # Disabled camera is a distinct structured error.
