@@ -74,10 +74,15 @@ def needed() -> bool:
 
 
 def install(model: Any) -> None:
-    """Let the language part of a Qwen3.5 model use this attention."""
+    """Let the language part of a Qwen3.5 model, or all of SAM 3.1, use this attention."""
     from transformers.masking_utils import ALL_MASK_ATTENTION_FUNCTIONS, sdpa_mask
     from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
 
     ALL_ATTENTION_FUNCTIONS.register(NAME, attention)
     ALL_MASK_ATTENTION_FUNCTIONS.register(NAME, sdpa_mask)
-    model.config.get_text_config()._attn_implementation = NAME
+    if model.config.model_type.startswith("sam3"):
+        for part in model.modules():
+            if hasattr(part, "config"):
+                part.config._attn_implementation = NAME
+    else:
+        model.config.get_text_config()._attn_implementation = NAME

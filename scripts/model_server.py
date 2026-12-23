@@ -112,10 +112,15 @@ class Models:
         import numpy as np
         from PIL import Image
 
+        from zion_agent.training import chunked_attention
         from zion_agent.training.reconstruct import SharedSam
 
         if self.sam is None:
-            self.sam = SharedSam(self.sam_dir, dtype=self.sam_dtype)
+            sam = SharedSam(self.sam_dir, dtype=self.sam_dtype)
+            sam.load()
+            if chunked_attention.needed():
+                chunked_attention.install(sam._model)
+            self.sam = sam
         image = Image.open(io.BytesIO(base64.b64decode(image_base64))).convert("RGB")
         return asdict(self.sam.segment(np.asarray(image), prompts, **options))
 
