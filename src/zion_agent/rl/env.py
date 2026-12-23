@@ -32,6 +32,7 @@ from .tasks import (
     object_positions,
     resolve_targets,
     sample_reach_target,
+    task_progress,
 )
 from .tasks import compute_reward as _compute_task_reward
 
@@ -112,6 +113,7 @@ class RobotAgnosticRLEnv:
         self._targets: dict[str, np.ndarray] = {}
         self._reach_target: np.ndarray | None = None
         self._last_reward_terms: dict[str, float] = {}
+        self._progress: dict[str, float] = {}
 
         if engine is not None:
             self.engine = engine
@@ -434,6 +436,7 @@ class RobotAgnosticRLEnv:
         else:
             self._reach_target = None
         self._initial_object_positions = object_positions(self.engine)
+        _, self._progress = self._evaluate(self._initial_object_positions)
         obs = self._build_obs()
         info = self._make_info(success=False, terminated=False, truncated=False, reason="reset")
         return obs, info
@@ -485,31 +488,8 @@ class RobotAgnosticRLEnv:
         self._step_count += 1
 
         # Evaluation-side state for reward/termination.
-        primary = self._arm_specs[0]["name"]
-        with self.engine.arm_context(primary):
-            tcp = self.engine.get_tcp_pose()
-            tcp_pos = np.asarray(tcp["position"], dtype=float)
-            tcp_quat = np.asarray(tcp["quaternion"], dtype=float)
         obj_now = object_positions(self.engine)
-        success = check_success(
-            self.task_spec,
-            tcp_position=tcp_pos,
-            object_positions_now=obj_now,
-            targets=self._targets,
-            reach_target=self._reach_target,
-        )
-        reward, terms = _compute_task_reward(
-            self.task_spec,
-            tcp_position=tcp_pos,
-            tcp_quaternion=tcp_quat,
-            object_positions_now=obj_now,
-            initial_object_positions=self._initial_object_positions,
-            targets=self._targets,
-            action=arr,
-            success=success,
-            reach_target=self._reach_target,
-        )
-        self._last_reward_terms = dict(terms)
+        success, progress = self._evaluate(obj_now)
         reason = "success" if success else ""
         terminated = bool(success)
         if not terminated and self.fail_on_out_of_bounds and self.task_spec.object_names:
@@ -520,6 +500,15 @@ class RobotAgnosticRLEnv:
                     reason = "object_out_of_bounds"
                     break
         truncated = bool(self._step_count >= self.max_episode_steps and not terminated)
+        reward, self._last_reward_terms = _compute_task_reward(
+            self.task_spec,
+            progress=progress,
+            previous_progress=self._progress,
+            success=success,
+            failed=terminated or truncated,
+            time_left=1.0 - self._step_count / self.max_episode_steps,
+        )
+        self._progress = progress
         obs = self._build_obs()
         info = self._make_info(success=success, terminated=terminated, truncated=truncated, reason=reason)
         return obs, float(reward), terminated, truncated, info
@@ -532,6 +521,8 @@ class RobotAgnosticRLEnv:
             "step": int(self._step_count),
             "success": bool(success),
             "is_success": bool(success),
+            # The episode ended without success, also at the time limit; its penalty is in the reward.
+            "failed": bool((terminated or truncated) and not success),
             "terminated": bool(terminated),
             "truncated": bool(truncated),
             "terminated_reason": reason,
@@ -540,14 +531,10 @@ class RobotAgnosticRLEnv:
 
     # -- evaluation / rendering / utilities -------------------------------- #
 
-    def compute_reward(self) -> tuple[float, dict[str, float]]:
-        """Recompute the current task reward from evaluation-side state."""
-        primary = self._arm_specs[0]["name"]
-        with self.engine.arm_context(primary):
-            tcp = self.engine.get_tcp_pose()
-            tcp_pos = np.asarray(tcp["position"], dtype=float)
-            tcp_quat = np.asarray(tcp["quaternion"], dtype=float)
-        obj_now = object_positions(self.engine)
+    def _evaluate(self, obj_now: dict[str, np.ndarray]) -> tuple[bool, dict[str, float]]:
+        """Success and task progress of the current state (evaluation-side, never observed)."""
+        with self.engine.arm_context(self._arm_specs[0]["name"]):
+            tcp_pos = np.asarray(self.engine.get_tcp_pose()["position"], dtype=float)
         success = check_success(
             self.task_spec,
             tcp_position=tcp_pos,
@@ -555,16 +542,15 @@ class RobotAgnosticRLEnv:
             targets=self._targets,
             reach_target=self._reach_target,
         )
-        return _compute_task_reward(
+        progress = task_progress(
             self.task_spec,
             tcp_position=tcp_pos,
-            tcp_quaternion=tcp_quat,
             object_positions_now=obj_now,
             initial_object_positions=self._initial_object_positions,
             targets=self._targets,
-            success=success,
             reach_target=self._reach_target,
         )
+        return success, progress
 
     def render(
         self, camera: str = "overhead_rgb", *, width: int | None = None, height: int | None = None, depth: bool = False

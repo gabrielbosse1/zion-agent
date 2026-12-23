@@ -51,6 +51,24 @@ def test_environment_contract_and_reproducibility(entry):
         env.close()
 
 
+def test_running_out_of_time_is_a_failure_and_reaching_the_goal_early_is_not():
+    env = make_env("reach", "rebot_b601_rs", max_episode_steps=4, width=48, height=32, randomize=False)
+    still = np.zeros(env.action_dim)
+    try:
+        env.reset(seed=3, options={"reach_target": [5.0, 0.0, 0.0]})
+        steps = [env.step(still) for _ in range(4)]
+        assert [s[4]["failed"] for s in steps] == [False, False, False, True] and steps[-1][3]
+        assert [s[4]["reward_terms"]["failure"] for s in steps] == [0.0, 0.0, 0.0, -1.0]
+        assert all(s[4]["reward_terms"]["speed"] == 0.0 for s in steps)
+        tcp = env.get_ground_truth_state()["tcp_pose"]["position"]
+        env.reset(seed=3, options={"reach_target": tcp})
+        _, reward, terminated, _, info = env.step(still)
+        assert terminated and not info["failed"] and info["reward_terms"]["speed"] == pytest.approx(1.5)
+        assert reward > 5.0
+    finally:
+        env.close()
+
+
 def test_unavailable_environments_say_why():
     assert len(READY) > 100
     assert all(e["reason"] for e in ENVIRONMENTS if not e["available"])

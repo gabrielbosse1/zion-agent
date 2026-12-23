@@ -41,6 +41,27 @@ fields: the model invents any value it needs but cannot see. A sample longer tha
 The closing message is never a training target, so SFT does not teach the model when to
 stop. GRPO does, because it rewards finishing with a verified result.
 
+## Speed and reward
+
+Among successful runs the faster one earns more. A failed run gets nothing for speed: its penalty
+is the same whether it failed early or late.
+
+| | GRPO | PPO, in the environments with a task in `rl/tasks.py` |
+|---|---|---|
+| "Fast" means | Few model turns and little robot time, half each | Few steps of the episode's limit |
+| Bonus for a success | `reward_weights.speed` (0.15) times the speed | `speed_bonus` (2.0) times the unused steps |
+| Penalty for a failure | 0.25 | `failure_penalty` (1.0), also when time runs out |
+
+- Computer time never counts, so a run gives the same reward on any machine.
+- The safety score still applies, and robot speed limits do not change, so rushing is not a way to win.
+- Failed GRPO runs still differ by what they did, for example damage or invalid calls.
+- PPO pays for progress once, when it is made. Waiting near the goal earns nothing.
+- PPO discounts later rewards (`rl.gamma`), so a late failure weighs a little less than an early one.
+- DeepMind Control Suite tasks keep their own rewards, which already pay more for staying at the goal longer.
+
+The weights are estimates; no long training run has tuned them. `grpo.speed_time_scale_s` sets the
+robot time at which the time half of the speed score has dropped to 0.5.
+
 ## Checkpoints
 
 A checkpoint is a folder `<stage>/step_000025` with the adapter, optimizer, scheduler, step,

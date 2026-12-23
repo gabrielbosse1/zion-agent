@@ -112,6 +112,7 @@ class ToyToolEnv:
         return {
             "verification": {"verified": True, "independent": True, "outcome": outcome},
             "telemetry": {},
+            "robot_time_s": 1.0,
             "outcome": outcome,
             "verified": True,
             "success": ok,
