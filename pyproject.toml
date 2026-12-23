@@ -30,6 +30,10 @@ dev = ["pytest>=8.0", "pytest-qt>=4.4", "pytest-timeout>=2.3", "ruff>=0.8", "myp
 # SAM 3.1 and Qwen3.5. Kept out of the base install so the desktop app stays light.
 ai = ["torch>=2.5", "torchvision", "transformers>=5.27", "accelerate>=1.0", "safetensors", "huggingface_hub>=1.0"]
 
+[tool.uv]
+# Meta-World asks for MuJoCo 3.3.0 exactly; the simulator needs 4.2 or newer.
+override-dependencies = ["mujoco>=4.2,<5"]
+
 # The lockfile (CI) uses CPU wheels. Colab and GPU machines install their own CUDA/ROCm torch.
 [[tool.uv.index]]
 name = "pytorch-cpu"

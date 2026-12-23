@@ -14,6 +14,9 @@ resolution-markers = [
     "python_full_version < '3.12' and sys_platform != 'linux'",
 ]
 
+[manifest]
+overrides = [{ name = "mujoco", specifier = ">=4.2,<5" }]
+
 [[package]]
 name = "absl-py"
 version = "2.5.1"
@@ -570,6 +573,21 @@ wheels = [
 ]
 
 [[package]]
+name = "imageio"
+version = "2.39.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "packaging" },
+    { name = "pillow" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4d/50/309b525c908083c02bf50108a6d50b67915b867acbb22d03f542ccd84a11/imageio-2.39.0.tar.gz", hash = "sha256:964de3ec7f562f43f5bce8f8240da1bfca0b0d20f37883f2fe0fe10317ccf8c1", size = 407202, upload-time = "2026-12-21T08:03:17.606Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fd/43/a8e50e1599d43ca2486b5f5279cf6c2c7ac276a37c629bdda094627c46ff/imageio-2.39.0-py3-none-any.whl", hash = "sha256:e8590eccf59aea1e4667dbf83e700a037e38b8377daf2e7c88cca43c18b49267", size = 328883, upload-time = "2026-12-21T08:03:16.234Z" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1076,6 +1094,24 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec958cb99bd3efefba235e65cdeb9c84d24a8293ba1d90/mdurl-0.1.2.tar.gz", hash = "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba", size = 8729, upload-time = "2022-08-14T12:40:10.846Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8", size = 9979, upload-time = "2022-08-14T12:40:09.779Z" },
+]
+
+[[package]]
+name = "metaworld"
+version = "3.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "gymnasium" },
+    { name = "imageio" },
+    { name = "mujoco" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/07/c4/655b0c996479485f7c284eda2a1e004a9669490a71960e9e89ae18be4524/metaworld-3.1.2.tar.gz", hash = "sha256:dd93bc6e61afa8532b4adcb28d3cc5c76a06f330d866413590c5ff501d7bb3fc", size = 36452731, upload-time = "2026-11-30T18:02:43.42Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/94/b3/a1928724e243a9fcaa3413f0e2af908a3ded5bd7ba6d042d9da96b3f1e3c/metaworld-3.1.2-py3-none-any.whl", hash = "sha256:57bf9ab7e1360777b0f853dafde29d3b39c7e002ee678c125df924be016c3a3a", size = 36660447, upload-time = "2026-11-30T18:02:40.744Z" },
 ]
 
 [[package]]
@@ -2987,6 +3023,7 @@ hardware = [
 ]
 rl = [
     { name = "dm-control" },
+    { name = "metaworld" },
 ]
 sim = [
     { name = "gymnasium" },
@@ -2999,6 +3036,7 @@ requires-dist = [
     { name = "dm-control", marker = "extra == 'rl'", specifier = ">=1.0.54" },
     { name = "gymnasium", marker = "extra == 'sim'", specifier = ">=1.0" },
     { name = "huggingface-hub", marker = "extra == 'ai'", specifier = ">=1.0" },
+    { name = "metaworld", marker = "extra == 'rl'", specifier = ">=3.1.2" },
     { name = "motorbridge", marker = "extra == 'hardware'", specifier = ">=0.6.1" },
     { name = "mujoco", marker = "extra == 'sim'", specifier = ">=4.2,<5" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13" },
