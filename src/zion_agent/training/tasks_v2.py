@@ -641,6 +641,76 @@ TASKS_V2: dict[str, dict] = {
         "max_press_distance_m": 0.07,
         "scene_seed": 1031,
     },
+    # The contact bench: one scene, five fixtures, one force skill each.
+    "bench_stop_button": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "stop_button",
+        "target_prompt": "red button",
+        "cameras": ["overhead"],
+        "selector": {"color": "red", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "min_travel_m": 0.007,
+        "scene_seed": 1032,
+    },
+    "bench_knob": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "knob",
+        "target_prompt": "purple bar",
+        "cameras": ["overhead"],
+        "selector": {"color": "purple", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "turn_deg": 40.0,
+        "min_turn_deg": 33.0,
+        "scene_seed": 1033,
+    },
+    "bench_drawer": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "drawer",
+        "target_prompt": "green handle",
+        "cameras": ["overhead"],
+        "selector": {"color": "green", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "open_m": 0.05,
+        "min_open_m": 0.042,
+        "scene_seed": 1034,
+    },
+    "bench_cover": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "cover",
+        "target_prompt": "blue cover",
+        "cameras": ["overhead"],
+        "selector": {"color": "blue", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "slide_m": 0.035,
+        "min_slide_m": 0.025,
+        "scene_seed": 1035,
+    },
+    "bench_plug": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "plug",
+        "target_prompt": "orange plug",
+        "cameras": ["overhead"],
+        "selector": {"color": "orange", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "seat_m": 0.012,
+        "max_gap_m": 0.0025,
+        "scene_seed": 1036,
+    },
 }
 
 
@@ -677,6 +747,11 @@ PROMPTS: dict[str, str] = {
     "usb_port_matrix_b": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
     "rj45_latch_unplug": "press the latch down and unplug the blue ethernet cable from the port",
     "cable_slip_oily": "grab the yellow ethernet plug on the slippery cable and hold it up without dropping it",
+    "bench_stop_button": "press the red stop button until it stays down",
+    "bench_knob": "turn the purple knob about 40 degrees counterclockwise",
+    "bench_drawer": "pull the drawer with the green handle open by about 5 cm",
+    "bench_cover": "press on the blue cover and slide it about 3 cm to the left",
+    "bench_plug": "push the loose orange plug all the way in and tug it to check that it holds",
 }
 
 for _task_id, _prompt in PROMPTS.items():
@@ -840,6 +915,31 @@ PROMPT_VARIATIONS: dict[str, list[str]] = {
         "grasp the yellow ethernet plug on the smooth cable and keep a firm hold as you lift it",
         "hold up the yellow ethernet plug on the slick cable without letting it slip",
     ],
+    "bench_stop_button": [
+        "push the red stop button all the way down",
+        "hit the red stop button so that it stays pressed",
+        "press down the red button on the bench until it locks",
+    ],
+    "bench_knob": [
+        "rotate the purple knob counterclockwise by about 40 degrees",
+        "twist the purple knob to the left, roughly 40 degrees",
+        "give the purple knob a turn of about 40 degrees counterclockwise",
+    ],
+    "bench_drawer": [
+        "open the drawer with the green handle about 5 cm",
+        "grab the green handle and pull the drawer out 5 cm",
+        "pull the small drawer open by its green handle, about 5 cm",
+    ],
+    "bench_cover": [
+        "slide the blue cover 3 cm to the left while pressing on it",
+        "push down lightly on the blue lid and slide it left by 3 cm",
+        "open the box by sliding its blue cover about 3 cm left",
+    ],
+    "bench_plug": [
+        "seat the orange plug fully and pull on it lightly to make sure it holds",
+        "press the loose orange plug home, then tug it to test it",
+        "push the orange plug right in and check with a light pull that it stays",
+    ],
 }
 
 PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
@@ -997,6 +1097,31 @@ PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
         "pega o plugue de rede amarelo no cabo escorregadio e segura ele no alto sem deixar cair",
         "segura o plugue amarelo do cabo liso e levanta ele sem escorregar",
         "agarra o plugue de rede amarelo no cabo escorregadio e mantém ele levantado sem deixar cair",
+    ],
+    "bench_stop_button": [
+        "aperta o botão vermelho de parada até ele ficar abaixado",
+        "empurra o botão vermelho até o fundo",
+        "pressiona o botão vermelho da bancada até ele travar",
+    ],
+    "bench_knob": [
+        "gira o botão roxo uns 40 graus no sentido anti-horário",
+        "roda o botão roxo para a esquerda, cerca de 40 graus",
+        "vira a chave roxa uns 40 graus no sentido anti-horário",
+    ],
+    "bench_drawer": [
+        "puxa a gaveta da alça verde e abre uns 5 cm",
+        "segura a alça verde e abre a gaveta cerca de 5 cm",
+        "abre a gavetinha pela alça verde, mais ou menos 5 cm",
+    ],
+    "bench_cover": [
+        "pressiona a tampa azul e desliza ela uns 3 cm para a esquerda",
+        "desliza a tampa azul 3 cm para a esquerda apertando de leve",
+        "abre a caixa deslizando a tampa azul cerca de 3 cm para a esquerda",
+    ],
+    "bench_plug": [
+        "empurra o plugue laranja solto até o fim e puxa de leve para ver se segurou",
+        "encaixa o plugue laranja até o fundo e testa com um puxão leve",
+        "termina de encaixar o plugue laranja e confere se ele ficou firme",
     ],
 }
 

@@ -113,6 +113,24 @@ SCENES: dict[str, SceneSpec] = {
 
 DEFAULT_SCENE = "pick_place"
 
+# One bench with five fixtures. Each task moves one of them and must leave the others alone.
+SCENES.update(
+    {
+        name: SceneSpec(name=name, label=label, xml_file="scene_contact_bench.xml", description=description)
+        for name, label, description in (
+            ("bench_stop_button", "Press the stop button", "A red button that stays down once it is pressed."),
+            ("bench_knob", "Turn the knob", "A purple knob that turns a quarter of a circle."),
+            ("bench_drawer", "Open the drawer", "A small drawer with a green handle and some friction."),
+            ("bench_cover", "Slide the cover open", "A flat blue cover that moves only when it is pressed and slid."),
+            (
+                "bench_plug",
+                "Seat and check the plug",
+                "An orange plug that sits loose in a socket with tight contacts.",
+            ),
+        )
+    }
+)
+
 
 def _library_scene(name: str, label: str, scene_id: str, description: str, *, dual: bool = False) -> SceneSpec:
     return SceneSpec(
