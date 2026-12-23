@@ -62,6 +62,20 @@ _CONTROL_SOURCES = (
     "tools/recovery.py",
     "tools/contact_tools.py",
 )
+# What turns a scene into the tool results the model reads.
+_OBSERVATION_SOURCES = (
+    "tools/observation.py",
+    "tools/perception_tools.py",
+    "perception/base.py",
+    "perception/colour_only.py",
+    "perception/manager.py",
+    "perception/overlay.py",
+    "perception/sam31.py",
+    "perception/spatial.py",
+    "perception/tracker.py",
+)
+# What turns an episode into a row.
+_SAMPLE_SOURCES = ("training/exporter_v2.py", "sim2real.py")
 _VERIFIER_SOURCES = ("training/dataset_v2.py", "training/goals_v2.py")
 # Wording-only task fields: changing them cannot affect whether the calls solve the task.
 _TASK_WORDING = {"prompt_variations", "prompt_variations_pt_br"}
@@ -248,11 +262,13 @@ def current_fingerprints(
         "control": _code_digest(_SRC / p for p in _CONTROL_SOURCES),
         "verifier": _code_digest(verifier_sources),
         "rendering": rendering_fingerprint(model),
-        "observation": digest([cfg.sim.render_width, cfg.sim.render_height]),
+        "observation": digest(
+            [cfg.sim.render_width, cfg.sim.render_height, _code_digest(_SRC / p for p in _OBSERVATION_SOURCES)]
+        ),
         "perception": digest(sam_fingerprint(cfg.perception, app.perception.status())),
         "prompt": digest(load_prompt("qwen35").text),
         "tool_text": digest(tools),
-        "sample_format": str(SAMPLE_FORMAT_VERSION),
+        "sample_format": digest([SAMPLE_FORMAT_VERSION, _code_digest(_SRC / p for p in _SAMPLE_SOURCES)]),
     }
 
 
