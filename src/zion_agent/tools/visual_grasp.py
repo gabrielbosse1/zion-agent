@@ -24,7 +24,7 @@ from ..perception.grip_watch import GripWatch, VisionModel, close_up
 from ..perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand
 from ..perception.overlay import render_overlay
 from ..perception.wrist_eye import WristEye
-from ..robots.base import RobotError
+from ..robots.base import RobotError, RobotInterface
 from ..robots.closing import FIRMNESS, close_until_held
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
 from .grip_views import CLEAR_M, GRIP_M, PROBE_M, SURE_M, FixedView, PlacedView, View, WristView, beside_arm
@@ -615,12 +615,12 @@ def _depth_used(view: View) -> bool:
     )
 
 
-def _width(robot: Any, closed: dict[str, Any]) -> float | None:
-    """How wide the object is between the fingers, when the gripper knows its own opening in metres."""
-    if closed["contact_opening_percent"] is None:
+def _width(robot: RobotInterface, opening: float | None) -> float | None:
+    """How wide the held object is, when the gripper knows its own opening in metres."""
+    if opening is None:
         return None
     try:
-        return round(robot.gripper_gap_m(closed["contact_opening_percent"]), 3)
+        return round(robot.gripper_gap_m(opening), 3)
     except RobotError:
         return None
 
@@ -641,7 +641,7 @@ def _attempt(grip: Grip, firmness: str, lift_m: float) -> dict[str, Any]:
     closed = grip.close(firmness)
     outcome = {
         **closed,
-        "width_m": _width(grip.robot, closed),
+        "width_m": None,
         "lined_up_within_m": round(beside, 3),
         "sam_followed": None,
         "vision_model_says_held": None,
@@ -652,7 +652,8 @@ def _attempt(grip: Grip, firmness: str, lift_m: float) -> dict[str, Any]:
         state = grip.robot.get_state()
         measured = grip.robot.get_capabilities().gripper_joint not in state.extra.get("unmeasured_joints", ())
         opening = float(state.gripper_open_percent) if measured else None
-        outcome.update(look, held=_judge(closed, look, opening))
+        # Not the opening at the first touch: when the hand is a little to one side, one finger touches early.
+        outcome.update(look, held=_judge(closed, look, opening), width_m=_width(grip.robot, opening))
     return outcome
 
 
