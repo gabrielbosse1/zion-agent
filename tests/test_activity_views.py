@@ -49,6 +49,20 @@ def test_every_screen_fits_a_small_window(window, qtbot):
     assert win.minimumSizeHint().width() <= 1180 and win.minimumSizeHint().height() <= 760
 
 
+def test_a_screen_reader_can_name_every_field(window):
+    from PyQt6.QtWidgets import QAbstractSpinBox, QComboBox, QLabel, QLineEdit, QPlainTextEdit, QTableWidget
+
+    kinds = (QLineEdit, QAbstractSpinBox, QComboBox, QPlainTextEdit, QTableWidget)
+    nameless = []
+    for page, view in window[1].views.items():
+        named = {label.buddy() for label in view.findChildren(QLabel) if label.buddy() is not None}
+        for field in (f for kind in kinds for f in view.findChildren(kind)):
+            inside = isinstance(field.parent(), (QComboBox, QAbstractSpinBox))
+            if not inside and not field.accessibleName() and field not in named:
+                nameless.append((page, type(field).__name__, field.toolTip()))
+    assert nameless == []
+
+
 def test_the_log_tells_what_happened(window, qtbot):
     app, win = window
     view = win.activity_view

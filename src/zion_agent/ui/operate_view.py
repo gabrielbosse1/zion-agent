@@ -61,7 +61,7 @@ class OperateView(QWidget):
         self.columns = QSplitter(Qt.Orientation.Horizontal)
         self.columns.setChildrenCollapsible(False)
         self.columns.setHandleWidth(12)
-        self.columns.setContentsMargins(12, 8, 12, 4)
+        self.columns.setContentsMargins(16, 12, 16, 4)
         self.columns.addWidget(self._build_center())
         self.wall = CameraWall(self.app, self.runner)
         self.wall.setMinimumWidth(220)

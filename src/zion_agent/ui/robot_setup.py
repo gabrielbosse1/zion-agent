@@ -86,6 +86,7 @@ class RobotSetup(QWidget):
         form.addRow("Type", self.kind)
         row = QHBoxLayout()
         self.port = QComboBox()
+        self.port.setAccessibleName("Port")
         self.port.setEditable(True)
         self.port.setMinimumWidth(280)
         self.port.setToolTip(
@@ -123,6 +124,7 @@ class RobotSetup(QWidget):
         inner.addLayout(form)
         row = QHBoxLayout()
         self.urdf = QLineEdit()
+        self.urdf.setAccessibleName("URDF file")
         self.urdf.setPlaceholderText("The one in the catalogue")
         row.addWidget(self.urdf, 1)
         choose = QPushButton("Choose file")
@@ -140,6 +142,7 @@ class RobotSetup(QWidget):
             spin.setDecimals(4)
             spin.setSingleStep(0.005)
             spin.setPrefix(f"{text} ")
+            spin.setAccessibleName(f"Tool offset {text}")
             spin.setSuffix(" m")
             self.offset.append(spin)
             row.addWidget(spin)

@@ -165,6 +165,7 @@ class CameraWall(QWidget):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.scroll.setWidget(self.content)
         box.addWidget(self.scroll, 1)
+        box.addStretch(0)  # keeps the heading at the top while there are no cameras
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)

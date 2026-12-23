@@ -74,7 +74,7 @@ class CamerasView(QWidget):
 
     def _build(self) -> None:
         row = QHBoxLayout(self)
-        row.setContentsMargins(16, 12, 16, 12)
+        row.setContentsMargins(16, 16, 16, 12)
         row.setSpacing(24)
         left = QWidget()
         left.setFixedWidth(272)
@@ -141,6 +141,7 @@ class CamerasView(QWidget):
         row = QHBoxLayout()
         row.addWidget(QLabel("Find objects"))
         self.phrases = QLineEdit()
+        self.phrases.setAccessibleName("Objects to find")
         self.phrases.setPlaceholderText("red cube, green bin")
         self.phrases.returnPressed.connect(self.find)
         row.addWidget(self.phrases, 1)
@@ -152,6 +153,7 @@ class CamerasView(QWidget):
         self.find_text = muted("")
         box.addWidget(self.find_text)
         self.table = QTableWidget(0, 4)
+        self.table.setAccessibleName("Objects found")
         self.table.setHorizontalHeaderLabels(["Object", "Certainty", "Distance", "Position x, y, z (m)"])
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)

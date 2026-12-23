@@ -84,7 +84,7 @@ class PoliciesView(QWidget):
 
     def _build(self) -> None:
         row = QHBoxLayout(self)
-        row.setContentsMargins(16, 12, 16, 12)
+        row.setContentsMargins(16, 16, 16, 12)
         row.setSpacing(24)
         left = QWidget()
         left.setFixedWidth(272)
@@ -196,6 +196,7 @@ class PoliciesView(QWidget):
         search.setContentsMargins(0, 0, 0, 8)
         row = QHBoxLayout()
         self.search_text = QLineEdit()
+        self.search_text.setAccessibleName("Search for policies")
         self.search_text.setPlaceholderText("Search the Hugging Face Hub, such as so101 pick")
         self.search_text.returnPressed.connect(self.search)
         row.addWidget(self.search_text, 1)

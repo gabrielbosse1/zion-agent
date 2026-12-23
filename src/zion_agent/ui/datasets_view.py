@@ -53,7 +53,7 @@ class DatasetsView(QWidget):
 
     def _build(self) -> None:
         row = QHBoxLayout(self)
-        row.setContentsMargins(16, 12, 16, 12)
+        row.setContentsMargins(16, 16, 16, 12)
         row.setSpacing(24)
         left = QWidget()
         left.setFixedWidth(272)
@@ -63,6 +63,7 @@ class DatasetsView(QWidget):
         side.addWidget(section_title("Datasets"))
         line = QHBoxLayout()
         self.search_text = QLineEdit()
+        self.search_text.setAccessibleName("Dataset")
         self.search_text.setPlaceholderText("Search the Hub, or a folder")
         self.search_text.setClearButtonEnabled(True)
         self.search_text.returnPressed.connect(self.search)
@@ -99,6 +100,7 @@ class DatasetsView(QWidget):
         line = QHBoxLayout()
         line.addWidget(QLabel("Episode"))
         self.episode = QSpinBox()
+        self.episode.setAccessibleName("Episode")
         self.episode.setKeyboardTracking(False)
         self.episode.valueChanged.connect(self._episode_changed)
         line.addWidget(self.episode)
@@ -117,7 +119,6 @@ class DatasetsView(QWidget):
         body.addWidget(self.player, 1)
         line = QHBoxLayout()
         self.arm = QComboBox()
-        self.arm.setAccessibleName("Arm")
         self.arm.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.units = QComboBox()
         self.units.setToolTip("The units of the recording. The wrong ones move the robot to wrong places.")
@@ -131,6 +132,7 @@ class DatasetsView(QWidget):
         self.speed.setToolTip("100 % is the speed of the recording")
         for text, field in (("Arm", self.arm), ("Units", self.units), ("Speed", self.speed)):
             line.addWidget(QLabel(text))
+            field.setAccessibleName(text)
             line.addWidget(field)
         self.replay_button = QPushButton("Repeat on the robot")
         self.replay_button.setToolTip("Moves the robot through the recorded motion. Objects are not put back.")

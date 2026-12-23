@@ -153,6 +153,7 @@ class ModelView(QWidget):
         middle.addWidget(self.masks)
         lay.addLayout(middle, 1)
         self.picture_text = code_view()
+        self.picture_text.setAccessibleName("Details of the picture")
         self.picture_text.hide()
         lay.addWidget(self.picture_text, 1)
         return page

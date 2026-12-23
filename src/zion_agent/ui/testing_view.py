@@ -156,7 +156,6 @@ class TestingView(QWidget):
         self.detail_button.hide()
         lay.addWidget(self.detail_button, 0, Qt.AlignmentFlag.AlignLeft)
         lay.addStretch(0)
-        lay.setAlignment(Qt.AlignmentFlag.AlignTop)
         split.addWidget(main)
         split.setSizes([300, 740])
         return split

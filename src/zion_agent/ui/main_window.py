@@ -266,22 +266,13 @@ class MainWindow(QMainWindow):
             shape, colour = names.get(css, ("warning", theme.DANGER))
             self.connection_icon.setPixmap(icon(shape, colour).pixmap(16, 16))
             set_pill(self.connection_pill, elide(label, 60), css)
-            arm_lines = []
-            for a in arms:
-                extra = f" port={a.get('port')}" if a.get("port") else ""
-                arm_lines.append(
-                    f"  {a.get('arm_id', 'main')}: {a.get('robot_id', '')}{extra} — "
-                    f"{'online' if a.get('connected') else 'offline'}"
-                    + (f" ({a.get('error')})" if a.get("error") and not a.get("connected") else "")
-                )
-            self.connection_pill.setToolTip(
-                f"Robot: {snap.get('robot_name') or snap.get('robot_id')}\n"
-                f"Kind: {kind or 'none'} · connected: {connected} ({online}/{count} arms online)\n"
-                f"Scene: {snap.get('scene') or '-'} · generation {snap.get('generation')}\n"
-                + ("Arms:\n" + "\n".join(arm_lines) + "\n" if arm_lines else "")
-                + f"Cameras: {', '.join(c.get('camera_id', '') for c in snap.get('cameras') or []) or 'none'}"
-                + (f"\nError: {snap.get('error')}" if snap.get("error") else "")
-            )
+            about = []
+            for arm in arms:
+                state = "connected" if arm.get("connected") else f"not connected. {arm.get('error') or ''}".strip()
+                about.append(f"{arm.get('arm_id') or 'Robot'}: {state}")
+            if snap.get("error"):
+                about.append(str(snap["error"]))
+            self.connection_pill.setToolTip("\n".join(about))
         except Exception:  # pragma: no cover
             pass
 
@@ -290,11 +281,8 @@ class MainWindow(QMainWindow):
             snap = self.app.monitor.latest()
             self.memory_label.setText(f"Memory {snap.process_rss_mb:.0f} MB")
             self.memory_label.setToolTip(
-                f"Process RSS {snap.process_rss_mb:.1f} MiB, peak {self.app.monitor.peak_rss_mb:.1f} MiB, "
-                f"baseline {self.app.monitor.baseline_rss_mb:.1f} MiB\n"
-                f"System RAM: {snap.system_available_mb:.0f} MiB available of {snap.system_total_mb:.0f} MiB "
-                f"({snap.system_used_percent:.1f}% used)\n"
-                f"CPU: process {snap.process_cpu_percent:.1f}% · system {snap.system_cpu_percent:.1f}%"
+                f"Memory of the application. The computer has {snap.system_available_mb / 1024:.1f} GB free of "
+                f"{snap.system_total_mb / 1024:.1f} GB."
             )
             if self.app.recorder.is_recording:
                 set_pill(self.recording_pill, "Recording an episode", "dangerPill")

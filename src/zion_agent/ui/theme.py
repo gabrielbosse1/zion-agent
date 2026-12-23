@@ -80,7 +80,7 @@ QListWidget#sidebar {{ background: {c["PANEL"]}; border: none; border-right: 1px
 QListWidget#sidebar::item {{ padding: 8px 10px; border-radius: 4px; color: {c["MUTED"]}; }}
 QListWidget#sidebar::item:selected {{ background: {c["PANEL_ALT"]}; color: {c["TEXT"]}; font-weight: 600; }}
 QListWidget#sidebar::item:hover {{ color: {c["TEXT"]}; }}
-QListWidget#sidebar:focus::item:selected {{ border: 1px solid {c["FOCUS"]}; }}
+
 QPushButton, QToolButton {{ background: {c["PANEL"]}; border: 1px solid {c["BORDER"]}; border-radius: 4px;
     padding: 5px 12px; }}
 QPushButton:hover, QToolButton:hover {{ background: {c["PANEL_ALT"]}; }}
@@ -112,6 +112,8 @@ QPlainTextEdit#ask {{ font-family: sans-serif; font-size: 14px; }}
 QListWidget, QTreeWidget, QTableWidget {{ outline: none; }}
 QListWidget#steps, QListWidget#pictures {{ background: transparent; border: 1px solid transparent; padding: 0; }}
 QListWidget#steps::item {{ padding: 4px 4px; }}
+QListWidget#sidebar:focus {{ border-color: {c["BORDER"]}; }}
+QListWidget#sidebar::item:selected:focus {{ border: 1px solid {c["FOCUS"]}; padding: 7px 9px; }}
 QListWidget#steps:focus, QListWidget#pictures:focus {{ border-color: {c["FOCUS"]}; }}
 QListWidget::item:selected, QTreeWidget::item:selected, QTableWidget::item:selected {{
     background: {c["PANEL_ALT"]}; color: {c["TEXT"]}; }}

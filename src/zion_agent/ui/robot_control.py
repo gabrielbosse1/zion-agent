@@ -109,6 +109,7 @@ class RobotControl(QWidget):
         head.addStretch(1)
         head.addWidget(QLabel("Time"))
         self.joint_time = _spin(0.1, 60.0, 2.0, 0.5, 1, " s")
+        self.joint_time.setAccessibleName("Time for the joints")
         head.addWidget(self.joint_time)
         self.copy_button = QPushButton("Reset to current")
         self.copy_button.setToolTip("Sets every target to where the robot is now")
@@ -145,6 +146,7 @@ class RobotControl(QWidget):
             row.addWidget(self.position[axis])
         row.addWidget(QLabel("Time"))
         self.tool_time = _spin(0.1, 60.0, 2.0, 0.5, 1, " s")
+        self.tool_time.setAccessibleName("Time for the tool point")
         row.addWidget(self.tool_time)
         row.addStretch(1)
         tool.addLayout(row)
@@ -165,6 +167,7 @@ class RobotControl(QWidget):
         )
         for text, spin in (("Tilt", self.tilt), ("Turn", self.turn), ("Roll", self.roll)):
             angles.addWidget(QLabel(text))
+            spin.setAccessibleName(f"{text}, degrees")
             angles.addWidget(spin)
         row.addWidget(self.angles)
         self.numbers = QLineEdit()

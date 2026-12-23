@@ -70,7 +70,7 @@ class BenchmarksView(QWidget):
 
     def _build(self) -> None:
         row = QHBoxLayout(self)
-        row.setContentsMargins(16, 12, 16, 12)
+        row.setContentsMargins(16, 16, 16, 12)
         row.setSpacing(24)
         left = QWidget()
         left.setFixedWidth(272)
