@@ -83,6 +83,16 @@ their weights are stored in `extra.pt`.
 - `python scripts/record_rl_progress.py --steps 0 16384 65536` films these checkpoints on the same episodes.
   Raise `checkpoint.keep_last` first, or older checkpoints are deleted.
 
+## Testing a trained model
+
+- `python scripts/evaluate_tasks.py --models base sft/step_000100 --film` lets the untrained model and
+  checkpoints attempt whole tasks with the real tools, on the same scenes. The independent verifier decides.
+  `--film` keeps a video of every attempt. Run it again to continue an interrupted test.
+- `python scripts/evaluate_lerobot.py --steps 0 65536` plays LeRobot's 50 Meta-World tasks with the action heads
+  of the RL stage, with LeRobot's start states, step limit and success test. The heads read state, while
+  LeRobot's own policies see pictures, so those scores do not compare. LeRobot asks for other library versions:
+  install it with `pip install --no-deps lerobot==0.7.1` and add `draccus`.
+
 ## Data from GitHub
 
 Each run of the checks on GitHub rebuilds every trajectory with SAM 3.1 and keeps the result for 14 days as

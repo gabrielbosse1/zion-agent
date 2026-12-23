@@ -422,14 +422,48 @@ class GeneralRLTrainer(StageTrainer):
             self.loaded.model.gradient_checkpointing_disable()
         return float(loss.detach())
 
-    def _evaluate_envs(self, envs: VectorEnvs, configs: list[dict[str, Any]], names: list[str]) -> dict[str, Any]:
+    def open_policy(self, model_source: dict[str, Any], checkpoint: Path) -> None:
+        """Load the model with a checkpoint's action heads to let it act, without training it."""
+        import torch
+
+        cfg = self.config
+        heads = torch.load(checkpoint / "extra.pt", map_location="cpu", weights_only=False)["heads"]
+        action_dim = heads["policy_head"]["weight"].shape[0] // cfg.n_bins
+        self.codec = TokenizedActionCodec(action_dim, n_bins=cfg.n_bins)
+        self.loaded = self.model_loader(
+            model_source["model_id"],
+            model_source.get("revision"),
+            adapter_mode="lora",
+            lora_rank=cfg.lora_rank,
+            lora_alpha=cfg.lora_alpha,
+            lora_dropout=0.0,
+            include_vision=cfg.include_vision,
+            train_linear_attention=cfg.train_linear_attention,
+            dtype="auto",
+            gradient_checkpointing=False,
+        )
+        self.loaded.model.eval()
+        self.actor_critic = QwenDiscreteActorCritic(self.loaded, action_dim, n_bins=cfg.n_bins)
+        self._load_weights(checkpoint)
+
+    def evaluate_policy(
+        self,
+        envs: VectorEnvs,
+        configs: list[dict[str, Any]],
+        names: list[str],
+        *,
+        seed_of: Callable[[str, int], int] | None = None,
+    ) -> dict[str, Any]:
         """Play the same held-out episodes with the likeliest actions and report every task.
 
         ``names`` gives the task that each environment of ``envs`` belongs to. An episode is a
-        success when it ends in the goal state.
+        success when it ends in the goal state. ``seed_of`` maps a task and an episode number to
+        a start state; by default these are the stage's own held-out ones.
         """
         import torch
 
+        if seed_of is None:
+            seed_of = lambda name, number: derive_seed(int(self.config.seed), "rl", "eval", name, number)  # noqa: E731
         episodes = int(self.config.eval_episodes)
         waiting = {name: list(range(episodes)) for name in dict.fromkeys(names)}
         results: dict[str, list[tuple[float, bool, int]]] = {name: [] for name in waiting}
@@ -442,7 +476,7 @@ class GeneralRLTrainer(StageTrainer):
                 observations.pop(i, None)
                 if waiting[names[i]]:
                     number = waiting[names[i]].pop(0)
-                    seeds[i] = derive_seed(int(self.config.seed), "rl", "eval", names[i], number)
+                    seeds[i] = seed_of(names[i], number)
                     progress[i] = [0.0, 0]
             observations.update(envs.reset(seeds))
 
@@ -617,7 +651,7 @@ class GeneralRLTrainer(StageTrainer):
         started = time.time()
 
         def evaluate(entry: dict[str, Any], kl: float | None, last: bool) -> None:
-            metrics = self._evaluate_envs(eval_envs, eval_configs, eval_names)
+            metrics = self.evaluate_policy(eval_envs, eval_configs, eval_names)
             if losses_hist:
                 metrics["training_stability"] = training_stability_metrics(
                     losses=losses_hist,

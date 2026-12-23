@@ -83,8 +83,10 @@ If something is listed here, do not claim that it works.
 
 - Learned policies were run with tiny ACT and diffusion models and with doubles. No trained policy has moved a
   physical robot through this application, and the other policy types were not loaded.
-- LeRobot benchmarks were run with PushT only. The language model cannot act inside LeRobot's simulations.
-  Replay was tested with doubles, not on a physical robot.
+- LeRobot benchmarks were run with PushT only. The language model cannot act inside LeRobot's simulations;
+  only the RL stage's action heads can, in Meta-World and from state instead of pictures. The adapter was
+  checked by hand, because LeRobot is not installed in the tests.
+- Replay was tested with doubles, not on a physical robot.
 - The Datasets and Benchmarks screens were tested with stand-ins for LeRobot. How smoothly large videos play on a
   slow computer was not measured.
 - The Robots, Cameras and Policies screens were tested with stand-in robots, cameras and models. Guided

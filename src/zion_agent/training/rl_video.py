@@ -17,8 +17,6 @@ from ..rng import derive_seed
 from ..testing.hud import HudState, HudStep, draw_frame, layout
 from .stage_rl import (
     GeneralRLTrainer,
-    QwenDiscreteActorCritic,
-    TokenizedActionCodec,
     _choose,
     build_env,
     env_name,
@@ -80,23 +78,7 @@ def record_progress(
     tasks, _ = trainer._available(cfg.eval_envs or cfg.train_envs)
     states = [json.loads((c / "trainer_state.json").read_text(encoding="utf-8")) for c in checkpoints]
     scores = {e["step"]: e["eval"]["environments"] for e in states[-1]["history"] if "eval" in e}
-    heads = torch.load(checkpoints[-1] / "extra.pt", map_location="cpu", weights_only=False)["heads"]
-    action_dim = heads["policy_head"]["weight"].shape[0] // cfg.n_bins
-    trainer.codec = TokenizedActionCodec(action_dim, n_bins=cfg.n_bins)
-    trainer.loaded = trainer.model_loader(
-        model_source["model_id"],
-        model_source.get("revision"),
-        adapter_mode="lora",
-        lora_rank=cfg.lora_rank,
-        lora_alpha=cfg.lora_alpha,
-        lora_dropout=0.0,
-        include_vision=cfg.include_vision,
-        train_linear_attention=cfg.train_linear_attention,
-        dtype="auto",
-        gradient_checkpointing=False,
-    )
-    trainer.loaded.model.eval()
-    trainer.actor_critic = QwenDiscreteActorCritic(trainer.loaded, action_dim, n_bins=cfg.n_bins)
+    trainer.open_policy(model_source, checkpoints[-1])
     rows: list[dict[str, Any]] = []
     for task in tasks:
         name = env_name(task)
