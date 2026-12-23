@@ -100,7 +100,8 @@ moves the robot through the recorded motion; with a real robot the window asks f
 
 ## Benchmarks
 
-Runs a policy in one of LeRobot's simulations. The result gives the range in which the true success rate
+Runs a policy in one of LeRobot's simulations, or in one on a simulation server
+([lerobot_datasets.md](lerobot_datasets.md#benchmarks)). **Longest episode in steps** ends each episode early, to see whether a benchmark runs. The result gives the range in which the true success rate
 probably lies, and the videos of the run play in the window.
 
 ## Recordings

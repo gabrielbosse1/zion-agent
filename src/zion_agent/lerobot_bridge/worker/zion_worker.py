@@ -369,6 +369,14 @@ def env_types() -> dict[str, Any]:
     return _types("envs")
 
 
+@op
+def libero_plus_installed() -> bool:
+    """Whether ``libero`` is the LIBERO-plus fork. The original has the same module name and fewer tasks."""
+    metadata = importlib.import_module("importlib.metadata")
+    names = metadata.packages_distributions().get("libero", [])
+    return not any(name.lower().replace("_", "-") == "hf-libero" for name in names)
+
+
 # -- robots ----------------------------------------------------------------- #
 
 
