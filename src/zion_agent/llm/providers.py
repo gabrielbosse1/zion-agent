@@ -33,11 +33,24 @@ from .normalize import (
 )
 
 
+def _model_names(url: str, headers: dict[str, str]) -> list[str]:
+    """Ids from a ``/models`` list, which OpenAI, Anthropic and compatible servers share."""
+    return sorted(str(m["id"]) for m in _json(url, headers, None, 20.0).get("data") or [] if m.get("id"))
+
+
 def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+    return _json(url, headers, payload, timeout)
+
+
+def _json(url: str, headers: dict[str, str], payload: dict[str, Any] | None, timeout: float) -> dict[str, Any]:
+    """Post ``payload``, or read ``url`` when there is none, and return the JSON object of the answer."""
     import requests
 
     try:
-        resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
+        if payload is None:
+            resp = requests.get(url, headers=headers, timeout=timeout)
+        else:
+            resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
     except requests.exceptions.Timeout as exc:
         raise LLMError("timeout", f"LLM request to {url} timed out after {timeout:g} s.") from exc
     except requests.exceptions.ConnectionError as exc:
@@ -121,6 +134,10 @@ class OpenAICompatibleProvider(LLMProvider):
             reason="" if configured else "No model configured.",
             capabilities=self.capabilities,
         )
+
+    def models(self) -> list[str]:
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        return _model_names(f"{self.base_url}/models", headers)
 
     def _encode_messages(self, messages: list[LLMMessage]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
@@ -262,6 +279,12 @@ class AnthropicProvider(LLMProvider):
             reason=reason,
             capabilities=self.capabilities,
         )
+
+    def models(self) -> list[str]:
+        if not self.api_key:
+            raise LLMError("unauthorized", "Missing API key.")
+        headers = {"x-api-key": self.api_key, "anthropic-version": self.anthropic_version}
+        return _model_names(f"{self.base_url}/v1/models?limit=1000", headers)
 
     def _encode_messages(self, messages: list[LLMMessage]) -> tuple[str, list[dict[str, Any]]]:
         system_parts: list[str] = []
@@ -487,7 +510,7 @@ def create_provider(cfg: Any) -> LLMProvider | None:
 
     ``cfg.provider`` values: ``none``, ``openai_compatible`` (also covers
     Ollama/vLLM/LM Studio/OpenRouter via ``base_url``), ``anthropic``,
-    ``mock``.  The API key is read from the environment variable named by
+    ``opencode``, ``mock``.  The API key is read from the environment variable named by
     ``cfg.api_key_env`` unless ``cfg`` carries an explicit ``api_key``.
     """
     name = (getattr(cfg, "provider", "none") or "none").lower()
@@ -514,6 +537,10 @@ def create_provider(cfg: Any) -> LLMProvider | None:
             timeout_s=cfg.timeout_s,
             context_window=cfg.context_window,
         )
+    if name == "opencode":
+        from .opencode import OpencodeProvider
+
+        return OpencodeProvider(cfg.model, cfg.base_url, timeout_s=cfg.timeout_s, context_window=cfg.context_window)
     if name == "mock":
         return MockLLMProvider(model=cfg.model or "mock-model", context_window=cfg.context_window or 8192)
     raise LLMError("invalid_arguments", f"Unknown LLM provider {name!r}.")

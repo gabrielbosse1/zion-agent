@@ -103,3 +103,38 @@ def test_every_page_has_a_setting(screen):
         view.open_page(name)
         assert shown(view), name
         assert all(get_path(app.config, path) is not None for _, path, _ in groups)
+
+
+def test_a_language_model_service_is_checked_before_saving(screen, qtbot, monkeypatch):
+    from zion_agent.llm import LLMError
+    from zion_agent.ui import settings_view
+
+    app, view = screen
+    before = app.config.to_dict()
+    closed = []
+
+    class Service:
+        def __init__(self, config):
+            self.config = config
+
+        def models(self):
+            if self.config.base_url:
+                raise LLMError("unavailable", "No opencode server answers at http://127.0.0.1:9.")
+            return ["ollama/a", "ollama/b"]
+
+        def close(self):
+            closed.append(self.config.provider)
+
+    monkeypatch.setattr(settings_view, "create_provider", Service)
+    view.open_page("Language model")
+    provider = view.rows["llm.provider"].field
+    provider.setCurrentIndex(provider.findData("opencode"))
+    view.llm_button.click()
+    qtbot.waitUntil(lambda: "2 models" in view.llm_state.text(), timeout=5000)
+    view._use_model(2)
+    assert view.rows["llm.model"].field.text() == "ollama/b" and not view.llm_models.isHidden()
+    view.rows["llm.base_url"].field.setText("http://127.0.0.1:9")
+    view.llm_button.click()
+    qtbot.waitUntil(lambda: "No opencode server answers" in view.llm_state.text(), timeout=5000)
+    assert view.llm_models.isHidden() and closed == ["opencode", "opencode"]
+    assert app.config.to_dict() == before  # nothing was saved

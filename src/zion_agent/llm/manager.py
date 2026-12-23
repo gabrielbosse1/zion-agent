@@ -67,8 +67,8 @@ class LLMManager:
 
     def reconfigure(self) -> dict[str, Any]:
         """Re-create the provider from the current ``config.llm``."""
+        self.close()
         with self._lock:
-            self._provider = None
             self._init_error = ""
             try:
                 self._provider = create_provider(self.config.llm)
@@ -76,6 +76,13 @@ class LLMManager:
                 self._init_error = exc.message
             self.reset_usage()
         return self.status()
+
+    def close(self) -> None:
+        """Let go of the provider and stop a server it started."""
+        with self._lock:
+            provider, self._provider = self._provider, None
+        if provider is not None:
+            provider.close()
 
     def reset_usage(self) -> None:
         """Reset token counters and the call counter for a new session."""

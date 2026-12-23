@@ -52,10 +52,9 @@ Calibration is not a tool, so a language model cannot start it.
 
 ## Cameras
 
-Every LeRobot camera type works: webcams and capture cards (`opencv`), network cameras (`zmq`),
-`intelrealsense` and installed plugins. **Search for cameras** on the **Cameras** screen lists what is connected, under
-a name that survives replugging where the system offers one. A network camera is added there too, or in the
-configuration:
+Webcams, capture cards, RTSP and HTTP cameras and RealSense do not need LeRobot: see [ui.md](ui.md#cameras).
+LeRobot adds its network cameras (`zmq`), `intelrealsense`, installed plugins and its own reader for webcams
+(`opencv`). Add one on the **Cameras** screen, or in the configuration:
 
 ```yaml
 source_setup:

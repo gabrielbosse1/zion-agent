@@ -376,8 +376,9 @@ class CameraSetupEntry:
         serial: Optional hardware serial number used to bind the RealSense
             device; when empty it is parsed from ``camera_id`` if present.
         enabled: Whether the camera is exposed to tools/views.
-        type: ``realsense`` for the built-in driver, or a LeRobot camera type such as ``opencv`` or ``zmq``.
-        options: Options of the LeRobot type, such as ``index_or_path`` or ``server_address``.
+        type: ``realsense``, ``usb`` (webcams and capture cards) or ``stream`` (network cameras) for the
+            built-in drivers, or a LeRobot camera type such as ``zmq``.
+        options: Options of the type, such as ``device``, ``address`` or LeRobot's ``server_address``.
         depth: Whether depth capture is requested for this camera.
         width / height / fps: Explicit stream overrides (0 = mode preset).
     """
@@ -437,8 +438,8 @@ class CamerasConfig:
     )
     idle_close_s: float = setting(
         30.0,
-        "Close a LeRobot camera after no use for",
-        "Frees USB bandwidth, so more cameras fit on one computer.",
+        "Close a camera after no use for",
+        "Frees USB bandwidth, so more cameras fit on one computer. RealSense cameras stay open.",
         low=1,
         high=86_400,
         unit="s",
@@ -629,18 +630,27 @@ class LLMConfig:
             "none": "None",
             "openai_compatible": "OpenAI format",
             "anthropic": "Anthropic",
+            "opencode": "opencode on this computer",
             "mock": "Fixed answers, for tests",
         },
     )
-    model: str = setting("", "Model", "Its name at the service, such as qwen3.5:9b.")
-    base_url: str = setting("", "Address", "Empty uses the service's own. Ollama is http://127.0.0.1:11434/v1.")
+    model: str = setting("", "Model", "Its name at the service, such as qwen3.5:9b. For opencode, ollama/qwen3.5:9b.")
+    base_url: str = setting(
+        "",
+        "Address",
+        "Empty uses the service's own, or starts opencode's server. Ollama is http://127.0.0.1:11434/v1.",
+    )
     api_key_env: str = setting(
         "OPENAI_API_KEY",
         "Environment variable with the key",
-        "The name of the variable, never the key itself. The key is not saved.",
+        "The name of the variable, never the key itself. The key is not saved. opencode uses its own sign-ins.",
     )
-    temperature: float = setting(0.2, "Temperature", "0 always gives the most likely answer.", low=0, high=2)
-    max_tokens: int = setting(2048, "Longest answer", "", low=16, high=200_000, unit="tokens")
+    temperature: float = setting(
+        0.2, "Temperature", "0 always gives the most likely answer. opencode decides this itself.", low=0, high=2
+    )
+    max_tokens: int = setting(
+        2048, "Longest answer", "opencode decides this itself.", low=16, high=200_000, unit="tokens"
+    )
     context_window: int = setting(
         0,
         "Memory of the model",

@@ -29,6 +29,7 @@ from .base import CameraError, CameraFrame, CameraSource
 from .lerobot import LeRobotCameraSource
 from .realsense import RealSenseCameraSource, discover_realsense
 from .sim import SimCameraSource
+from .video import VIDEO_TYPES, VideoCameraSource, find_usb_cameras
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ class CameraManager:
         self.events = event_bus
         self.session_id = session_id
         self.lerobot_worker: LeRobotWorker | None = None  # replaced in tests
+        self.cv2_module: Any = None  # replaced in tests
         self._sources: dict[str, CameraSource] = {}
         self._errors: dict[str, str] = {}
         self._lock = threading.RLock()
@@ -120,6 +122,18 @@ class CameraManager:
                     queue_size=settings["max_frame_queue"],
                     rs_module=rs_module,
                 )
+            elif row.type in VIDEO_TYPES:
+                source = VideoCameraSource(
+                    cid,
+                    camera_type=row.type,
+                    options=row.options,
+                    width=ov.width,
+                    height=ov.height,
+                    fps=ov.fps,
+                    idle_close_s=self.config.cameras.idle_close_s,
+                    open_timeout_s=self.config.cameras.open_timeout_s,
+                    cv2_module=self.cv2_module,
+                )
             else:
                 # Without an explicit size the device keeps its own, since LeRobot refuses others.
                 size = {"width": ov.width, "height": ov.height, "fps": int(ov.fps)}
@@ -165,10 +179,22 @@ class CameraManager:
                 {"type": "realsense", "camera_id": d["camera_id"], "name": d["name"], "serial": d["serial"]}
                 | {"options": {}, "depth": True, "detail": detail}
             )
-        known = {c["serial"] for c in cameras}
         try:
-            found = self._lerobot().call("camera_find", timeout_s=60.0)
+            for usb in find_usb_cameras(self.cv2_module):
+                slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", usb["serial"])
+                cameras.append(
+                    {"type": "usb", "camera_id": f"usb:{slug}", "name": usb["name"], "serial": usb["serial"]}
+                    | {"options": {"device": usb["device"]}, "depth": False, "detail": usb["detail"]}
+                )
+        except CameraError as exc:
+            problems.append(exc.message)
+        known = {c["serial"] for c in cameras}
+        worker = self._lerobot()
+        try:
+            found = worker.call("camera_find", timeout_s=60.0)
         except WorkerError as exc:
+            if exc.code == "lerobot_missing" and not worker.python:  # only its own camera types need LeRobot
+                return {"cameras": cameras, "problems": problems}
             return {"cameras": cameras, "problems": [*problems, exc.message]}
         for c in found["cameras"]:
             if c["serial"] in known:

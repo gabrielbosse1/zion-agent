@@ -61,6 +61,16 @@ it sees, and save it. A simulation brings its own cameras. **Picture** shows the
 and **Find objects** marks what SAM 3.1 finds, with distance and position when the camera has depth. Saving a
 camera does not disconnect the robots.
 
+| Type | For | Setup |
+|---|---|---|
+| USB camera (`usb`) | Webcams and capture cards | Found by the search. Set a size, a pixel format such as `MJPG` or a rotation only when needed. |
+| Network camera (`stream`) | `rtsp://` and `http://` cameras | Type the address. Put a login as `user:password` in an environment variable and name the variable. |
+| RealSense (`realsense`) | Colour and depth | Found by the search. |
+| Through LeRobot | Its other camera types | Needs LeRobot: see [lerobot.md](lerobot.md#cameras). |
+
+A USB or network camera opens when somebody looks and closes after 30 seconds without use. It gives no depth,
+so SAM 3.1 marks objects in its picture without a 3D position.
+
 ## Policies
 
 Choose where policies run, then **Add policy** from the Hugging Face Hub or a folder. **What it does** is what
