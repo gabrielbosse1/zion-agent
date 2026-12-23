@@ -93,6 +93,13 @@ their weights are stored in `extra.pt`.
   LeRobot's own policies see pictures, so those scores do not compare. LeRobot asks for other library versions:
   install it with `pip install --no-deps lerobot==0.7.1` and add `draccus`.
 
+## Unattended jobs on Colab
+
+`scripts/colab_job.py` runs a command on a Colab runtime and gives the runtime back when the command ends, fails,
+leaves the GPU idle, stops writing or exceeds `--max-hours`. It uploads the log and the files named with `--keep`
+to a private Hugging Face repository on the way, so nobody has to stay connected. Checkpoints are uploaded by the
+training itself.
+
 ## Data from GitHub
 
 Each run of the checks on GitHub rebuilds every trajectory with SAM 3.1 and keeps the result for 14 days as
