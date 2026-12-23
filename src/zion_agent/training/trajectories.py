@@ -23,6 +23,7 @@ import ast
 import hashlib
 import json
 import platform
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -87,6 +88,10 @@ _VERIFIER_SOURCES = ("training/dataset_v2.py", "training/goals_v2.py")
 _TASK_WORDING = {"prompt_variations", "prompt_variations_pt_br"}
 
 
+# Python 3.13 leaves empty fields out unless asked; the same code must have the same hash from 3.12 on.
+_DUMP: dict[str, Any] = {"show_empty": True} if sys.version_info >= (3, 13) else {}
+
+
 class TrajectoryError(Exception):
     """A trajectory file is malformed or missing."""
 
@@ -112,7 +117,7 @@ def _code_digest(paths: Iterable[Path]) -> str:
                 and isinstance(body[0].value.value, str)
             ):
                 node.body = body[1:] or [ast.Pass()]
-        h.update(path.name.encode() + ast.dump(tree).encode())
+        h.update(path.name.encode() + ast.dump(tree, **_DUMP).encode())
     return h.hexdigest()[:20]
 
 

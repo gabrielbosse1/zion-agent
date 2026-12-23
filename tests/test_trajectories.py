@@ -108,3 +108,12 @@ def test_motions_that_carry_an_object_are_never_shortened():
     calls = [{"name": n, "arguments": {"robot": "right"}} for n in names]
     other = {"name": "move_linear", "arguments": {"robot": "left"}}
     assert carrying_calls([*calls[:4], other, *calls[4:]]) == {1, 3, 5, 6, 7}
+
+
+def test_code_has_the_same_fingerprint_from_python_3_12_on(tmp_path):
+    """Data rebuilt with one Python version must stay valid in another. The value is from Python 3.12."""
+    source = tmp_path / "code.py"
+    source.write_text(
+        '"""Text."""\n\n\ndef f(a, *, b=()):\n    """More."""\n    return [a, {}, g()]\n\n\nclass C:\n    pass\n'
+    )
+    assert store._code_digest([source]) == "be18f5ed223617bbacdd"
