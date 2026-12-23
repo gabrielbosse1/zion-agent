@@ -7,18 +7,17 @@ simulation jobs in CI. These tests cover the judging itself on states set by han
 from __future__ import annotations
 
 import ast
+import inspect
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from zion_agent.training import goals_v2
 from zion_agent.training.goals_v2 import TASK_POLICIES, TASK_VERIFIERS, verify_goal
 from zion_agent.training.tasks_v2 import TASKS_V2
 
-TRAINING = Path(goals_v2.__file__).parent
-POLICY_SOURCES = [TRAINING / "goals_v2.py", *sorted((TRAINING / "task_plugins").glob("[!_]*.py"))]
+POLICY_SOURCES = sorted({Path(inspect.getfile(policy)) for policy in TASK_POLICIES.values()})
 
 
 class Scene:

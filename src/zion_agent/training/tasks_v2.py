@@ -21,11 +21,15 @@ camera image + metric depth grid):
 * ``ends_at_start``: the correct final state equals the start (press and release), so undoing it
   cannot be used as a negative test.
 * ``phrase_cameras``: the cameras on which that phrase works, when not all of them do.
+* ``variant_of``: the task whose policy, verifier and wording this one uses in another layout.
+* ``held_out``: only for evaluation. No trajectory of this task may be recorded or trained on.
 * ``pitch_candidates`` / ``yaw_candidates``: deterministic orientation strategy
   candidates; each attempt uses one candidate and checks it with IK/collision.
 """
 
 from __future__ import annotations
+
+from ..sim.bench_layouts import HELD_OUT_LAYOUTS, LAYOUTS
 
 TASKS_V2: dict[str, dict] = {
     "pick_place": {
@@ -641,6 +645,76 @@ TASKS_V2: dict[str, dict] = {
         "max_press_distance_m": 0.07,
         "scene_seed": 1031,
     },
+    # The contact bench: one scene, five fixtures, one force skill each.
+    "bench_stop_button": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "stop_button",
+        "target_prompt": "red button",
+        "cameras": ["overhead"],
+        "selector": {"color": "red", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "min_travel_m": 0.007,
+        "scene_seed": 1032,
+    },
+    "bench_knob": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "knob",
+        "target_prompt": "purple bar",
+        "cameras": ["overhead"],
+        "selector": {"color": "purple", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "turn_deg": 40.0,
+        "min_turn_deg": 33.0,
+        "scene_seed": 1033,
+    },
+    "bench_drawer": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "drawer",
+        "target_prompt": "green handle",
+        "cameras": ["overhead"],
+        "selector": {"color": "green", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "open_m": 0.05,
+        "min_open_m": 0.042,
+        "scene_seed": 1034,
+    },
+    "bench_cover": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "cover",
+        "target_prompt": "blue cover",
+        "cameras": ["overhead"],
+        "selector": {"color": "blue", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "slide_m": 0.035,
+        "min_slide_m": 0.025,
+        "scene_seed": 1035,
+    },
+    "bench_plug": {
+        "objective": "",
+        "action": "contact_press",
+        "arm": "main",
+        "target_body": "plug",
+        "target_prompt": "small orange block",
+        "cameras": ["overhead"],
+        "selector": {"color": "orange", "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "seat_m": 0.012,
+        "max_gap_m": 0.0025,
+        "scene_seed": 1036,
+    },
 }
 
 
@@ -677,6 +751,11 @@ PROMPTS: dict[str, str] = {
     "usb_port_matrix_b": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
     "rj45_latch_unplug": "press the latch down and unplug the blue ethernet cable from the port",
     "cable_slip_oily": "grab the yellow ethernet plug on the slippery cable and hold it up without dropping it",
+    "bench_stop_button": "press the red stop button until it stays down",
+    "bench_knob": "turn the purple knob about 40 degrees counterclockwise",
+    "bench_drawer": "pull the drawer with the green handle open by about 5 cm",
+    "bench_cover": "press on the blue cover and slide it about 3 cm to the left",
+    "bench_plug": "push the loose orange plug all the way in and tug it to check that it holds",
 }
 
 for _task_id, _prompt in PROMPTS.items():
@@ -840,6 +919,31 @@ PROMPT_VARIATIONS: dict[str, list[str]] = {
         "grasp the yellow ethernet plug on the smooth cable and keep a firm hold as you lift it",
         "hold up the yellow ethernet plug on the slick cable without letting it slip",
     ],
+    "bench_stop_button": [
+        "push the red stop button all the way down",
+        "hit the red stop button so that it stays pressed",
+        "press down the red button on the bench until it locks",
+    ],
+    "bench_knob": [
+        "rotate the purple knob counterclockwise by about 40 degrees",
+        "twist the purple knob to the left, roughly 40 degrees",
+        "give the purple knob a turn of about 40 degrees counterclockwise",
+    ],
+    "bench_drawer": [
+        "open the drawer with the green handle about 5 cm",
+        "grab the green handle and pull the drawer out 5 cm",
+        "pull the small drawer open by its green handle, about 5 cm",
+    ],
+    "bench_cover": [
+        "slide the blue cover 3 cm to the left while pressing on it",
+        "push down lightly on the blue lid and slide it left by 3 cm",
+        "open the box by sliding its blue cover about 3 cm left",
+    ],
+    "bench_plug": [
+        "seat the orange plug fully and pull on it lightly to make sure it holds",
+        "press the loose orange plug home, then tug it to test it",
+        "push the orange plug right in and check with a light pull that it stays",
+    ],
 }
 
 PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
@@ -998,8 +1102,68 @@ PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
         "segura o plugue amarelo do cabo liso e levanta ele sem escorregar",
         "agarra o plugue de rede amarelo no cabo escorregadio e mantém ele levantado sem deixar cair",
     ],
+    "bench_stop_button": [
+        "aperta o botão vermelho de parada até ele ficar abaixado",
+        "empurra o botão vermelho até o fundo",
+        "pressiona o botão vermelho da bancada até ele travar",
+    ],
+    "bench_knob": [
+        "gira o botão roxo uns 40 graus no sentido anti-horário",
+        "roda o botão roxo para a esquerda, cerca de 40 graus",
+        "vira a chave roxa uns 40 graus no sentido anti-horário",
+    ],
+    "bench_drawer": [
+        "puxa a gaveta da alça verde e abre uns 5 cm",
+        "segura a alça verde e abre a gaveta cerca de 5 cm",
+        "abre a gavetinha pela alça verde, mais ou menos 5 cm",
+    ],
+    "bench_cover": [
+        "pressiona a tampa azul e desliza ela uns 3 cm para a esquerda",
+        "desliza a tampa azul 3 cm para a esquerda apertando de leve",
+        "abre a caixa deslizando a tampa azul cerca de 3 cm para a esquerda",
+    ],
+    "bench_plug": [
+        "empurra o plugue laranja solto até o fim e puxa de leve para ver se segurou",
+        "encaixa o plugue laranja até o fundo e testa com um puxão leve",
+        "termina de encaixar o plugue laranja e confere se ele ficou firme",
+    ],
 }
 
 for _task_id in PROMPTS:
     TASKS_V2[_task_id]["prompt_variations"] = list(PROMPT_VARIATIONS[_task_id])
     TASKS_V2[_task_id]["prompt_variations_pt_br"] = list(PROMPT_VARIATIONS_PT_BR[_task_id])
+
+# What a rearranged bench task asks for. The number is also in its wording, so it has to be read there.
+_BENCH_AMOUNTS: dict[str, tuple[int, ...]] = {
+    "bench_knob": (30, 45, 25, 35, 45, 30),
+    "bench_drawer": (3, 4, 6, 5, 6, 4),
+    "bench_cover": (2, 4, 3, 2, 4, 3),
+}
+
+
+def _bench_task(task_id: str, layout: int) -> dict:
+    """Return a bench task in another layout, with its own amount to turn, pull or slide."""
+    task = {**TASKS_V2[task_id], "variant_of": task_id, "scene_seed": TASKS_V2[task_id]["scene_seed"] + 100 * layout}
+    if layout in HELD_OUT_LAYOUTS:
+        task["held_out"] = True
+    old = new = ""
+    if task_id in _BENCH_AMOUNTS:
+        amount = _BENCH_AMOUNTS[task_id][layout - LAYOUTS[0]]
+        if task_id == "bench_knob":
+            old, new = "40", str(amount)
+            task |= {"turn_deg": float(amount), "min_turn_deg": amount - 7.0}
+        elif task_id == "bench_drawer":
+            old, new = "5 cm", f"{amount} cm"
+            task |= {"open_m": amount / 100, "min_open_m": round(amount / 100 - 0.008, 4)}
+        else:
+            old, new = "3 cm", f"{amount} cm"
+            task |= {"slide_m": amount / 100, "min_slide_m": round(amount / 100 - 0.01, 4)}
+    for key in ("prompt_variations", "prompt_variations_pt_br"):
+        task[key] = [text.replace(old, new) if old else text for text in task[key]]
+    task["objective"] = task["objective"].replace(old, new) if old else task["objective"]
+    return task
+
+
+TASKS_V2.update(
+    {f"{t}_{n}": _bench_task(t, n) for t in [t for t in PROMPTS if t.startswith("bench_")] for n in LAYOUTS}
+)

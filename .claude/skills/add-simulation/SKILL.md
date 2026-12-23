@@ -44,7 +44,8 @@ number, it must come from one of those.
 
 ## 5. SAM 3.1 phrases
 
-SAM often misses the obvious name. Measure on GitHub or a GPU:
+SAM often misses the obvious name. Measure on a GPU, or give the "Record trajectories" workflow a
+list of `phrases`:
 
 ```bash
 python scripts/trajectories.py phrases --tasks <id> --phrases "green button" "button" "round knob"

@@ -142,8 +142,13 @@ def record_trajectory(
     from the same observations the trained model will see.
 
     Raises:
-        RecordingError: every attempt failed, or the result was not reproducible.
+        RecordingError: every attempt failed, SAM 3.1 found nothing for a phrase, or the result was not
+            reproducible.
     """
+    from .reconstruct import ReconstructionError, check_perception
+
+    if TASKS_V2[task_id].get("held_out"):
+        raise RecordingError(f"{task_id}: this layout is held out for evaluation")
     with task_runner(task_id, work_dir, sam=sam) as runner:
         failures = []
         for index, plan in enumerate(_plans(runner.task, max_attempts)):
@@ -157,6 +162,10 @@ def record_trajectory(
             failures.append(attempt.failure_reason)
         else:
             raise RecordingError(f"{task_id}: all attempts failed: {failures}")
+        try:
+            check_perception(attempt, None)
+        except ReconstructionError as exc:
+            raise RecordingError(f"{task_id}: {exc}") from exc
         final, stats = minimize_trajectory(runner, attempt, attempt.seeds, log=[])
         turns = strip_turns(final.turns)
         ok, reason = evidence_ok([c for t in turns for c in t["calls"]])

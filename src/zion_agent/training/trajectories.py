@@ -233,8 +233,11 @@ def current_fingerprints(
 
     used = set(used_tools)
     task_id = str(task["task_id"])
-    plugin = _SRC / "training" / "task_plugins" / f"{task_id}.py"
-    verifier_sources = [_SRC / p for p in _VERIFIER_SOURCES] + ([plugin] if plugin.is_file() else [])
+    plugins = _SRC / "training" / "task_plugins"
+    plugin = str(task.get("variant_of") or task_id)
+    # Tasks of one family share code: bench_knob.py and bench_plug.py both use _bench.py.
+    own = [plugins / f"_{plugin.split('_')[0]}.py", plugins / f"{plugin}.py"]
+    verifier_sources = [_SRC / p for p in _VERIFIER_SOURCES] + [p for p in own if p.is_file()]
     cfg = app.config
     model = app.engine.model
     schemas = {t["name"]: t.get("input_schema") for t in tools if t.get("name") in used}

@@ -22,6 +22,7 @@ RECORDS = store.load_all()
 def test_committed_trajectory(record):
     task = TASKS_V2[record["task_id"]]
     assert store.validate(record) == []
+    assert not task.get("held_out")
     assert record["objective"] == task["objective"]
     assert record["verification"]["outcome"] == "success"
     assert {"observation_only", "stopped_half_way"} <= set(record["verification"]["rejected_variants"])

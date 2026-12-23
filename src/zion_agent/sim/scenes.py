@@ -12,8 +12,10 @@ rendered RGB-D cameras and the perception pipeline.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+
+from .bench_layouts import LAYOUTS
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
@@ -27,6 +29,7 @@ class SceneSpec:
         label: Human readable label for the unified robot/scene selector.
         xml_file: MJCF file name inside :data:`ASSETS_DIR`.
         description: What the scene contains and which benchmark it supports.
+        layout: Number of a rearranged contact bench, or 0 for the scene as its file has it.
     """
 
     name: str
@@ -39,6 +42,7 @@ class SceneSpec:
     default_robot_count: int = 1
     library_scene_id: str = ""
     reference_task_id: str = ""
+    layout: int = 0
 
     @property
     def xml_path(self) -> Path:
@@ -112,6 +116,31 @@ SCENES: dict[str, SceneSpec] = {
 }
 
 DEFAULT_SCENE = "pick_place"
+
+# One bench with five fixtures. Each task moves one of them and must leave the others alone.
+SCENES.update(
+    {
+        name: SceneSpec(name=name, label=label, xml_file="scene_contact_bench.xml", description=description)
+        for name, label, description in (
+            ("bench_stop_button", "Press the stop button", "A red button that stays down once it is pressed."),
+            ("bench_knob", "Turn the knob", "A purple knob that turns a quarter of a circle."),
+            ("bench_drawer", "Open the drawer", "A small drawer with a green handle and some friction."),
+            ("bench_cover", "Slide the cover open", "A flat blue cover that moves only when it is pressed and slid."),
+            (
+                "bench_plug",
+                "Seat and check the plug",
+                "An orange plug that sits loose in a socket with tight contacts.",
+            ),
+        )
+    }
+)
+SCENES.update(
+    {
+        f"{name}_{n}": replace(SCENES[name], name=f"{name}_{n}", label=f"{SCENES[name].label} (layout {n})", layout=n)
+        for name in [s for s in SCENES if s.startswith("bench_")]
+        for n in LAYOUTS
+    }
+)
 
 
 def _library_scene(name: str, label: str, scene_id: str, description: str, *, dual: bool = False) -> SceneSpec:
@@ -351,9 +380,12 @@ _LEGACY_SCENE_ORDER = ("pick_place", "sorting", "connector")
 
 
 def list_scenes() -> list[SceneSpec]:
-    """Return all registered scenes in a stable order (legacy harness first, showcase after)."""
+    """Return the scenes to choose from, in a stable order (legacy harness first, showcase after).
+
+    Rearranged benches exist only for training and are left out.
+    """
     out = [SCENES[k] for k in _LEGACY_SCENE_ORDER if k in SCENES]
-    out += [SCENES[k] for k in SCENES if k not in _LEGACY_SCENE_ORDER]
+    out += [SCENES[k] for k in SCENES if k not in _LEGACY_SCENE_ORDER and not SCENES[k].layout]
     return out
 
 

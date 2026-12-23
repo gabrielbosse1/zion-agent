@@ -1,0 +1,233 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "press the red stop button until it stays down",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "ba4c27ca709807e843bc",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "7f3c2d861d30c742002d",
+   "prompt": "5ccd56472d02a741d8da",
+   "rendering": "ffee6a9a913317b34e51",
+   "sample_format": "2",
+   "task": "6265cc47d1c0ca696801",
+   "tool_schema": "49946f4dcadb835e2d4b",
+   "tool_text": "57e747dbc5745897568b",
+   "verifier": "e03283e064637bc6deb2"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "bench_stop_button_4",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 101435,
+  "numpy_seed": 105954562,
+  "random_seed": 1432,
+  "scene_seed": 1432,
+  "task_variant_seed": 1432
+ },
+ "source": "scripted_expert",
+ "task_id": "bench_stop_button_4",
+ "trajectory_id": "bench_stop_button_4__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "red button"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "x": 0.30171,
+      "y": 0.0,
+      "z": 0.21775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 0.0,
+      "x": 0.2736,
+      "y": 0.2449,
+      "z": 0.222
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
+      "positions": {
+       "elbow_flex": 82.962,
+       "shoulder_lift": 86.175,
+       "shoulder_pan": -61.685,
+       "wrist_flex": -60.615,
+       "wrist_roll": -52.038,
+       "wrist_yaw": -38.61
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.2736,
+      "y": 0.2449,
+      "z": 0.162
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "direction": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "force_n": 8.0,
+      "max_distance_m": 0.03
+     },
+     "name": "press_part"
+    }
+   ],
+   "text": "Plan: Press the button down until it stops."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "overhead"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "stop_button_moved",
+   "other_fixtures_untouched",
+   "press_part_reported_success",
+   "nothing_overloaded",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": null,
+   "joint_value": 0.00807,
+   "overload": false,
+   "peak_force_n": 8.05,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

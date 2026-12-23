@@ -94,7 +94,8 @@ def main() -> int:
 
     if args.command == "list":
         recorded = {p.stem for p in (ROOT / "trajectories").glob("*.json")}
-        print(json.dumps(sorted(recorded if args.recorded else TASKS_V2)))
+        trainable = {t for t, task in TASKS_V2.items() if not task.get("held_out")}
+        print(json.dumps(sorted(recorded if args.recorded else trainable)))
         return 0
     if args.command == "merge":
         return merge_dataset(args)
