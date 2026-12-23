@@ -50,28 +50,28 @@ def op(fn: Callable[..., Any]) -> Callable[..., Any]:
     return fn
 
 
-# -- robot types ------------------------------------------------------------ #
+# -- robot and camera types --------------------------------------------------- #
 
-_import_errors: dict[str, str] = {}
+_import_errors: dict[str, dict[str, str]] = {"robots": {}, "cameras": {}}
 _types_lock = threading.Lock()
 
 
-def _robot_config_class() -> Any:
-    """LeRobot's config registry, after importing every robot package and plugin."""
+def _config_class(group: str) -> Any:
+    """LeRobot's config registry of ``robots`` or ``cameras``, after importing every package and plugin."""
     with _types_lock:
-        package = importlib.import_module("lerobot.robots")
+        package = importlib.import_module(f"lerobot.{group}")
         if not getattr(package, "_zion_imported", False):
             for info in pkgutil.iter_modules(package.__path__):
                 if not info.ispkg:
                     continue
                 try:
-                    importlib.import_module(f"lerobot.robots.{info.name}")
-                except Exception as exc:  # a missing driver must not hide the other robots
-                    _import_errors[info.name] = f"{type(exc).__name__}: {exc}"
+                    importlib.import_module(f"lerobot.{group}.{info.name}")
+                except Exception as exc:  # a missing driver must not hide the other types
+                    _import_errors[group][info.name] = f"{type(exc).__name__}: {exc}"
             with contextlib.suppress(ImportError, AttributeError):
                 importlib.import_module("lerobot.utils.import_utils").register_third_party_plugins()
             package._zion_imported = True
-        return package.RobotConfig
+        return package.RobotConfig if group == "robots" else package.CameraConfig
 
 
 def _plain(value: Any) -> Any:
@@ -86,14 +86,12 @@ def _plain(value: Any) -> Any:
     return str(value)
 
 
-@op
-def robot_types() -> dict[str, Any]:
-    """Every robot type of this LeRobot, with its options and their defaults."""
+def _types(group: str) -> dict[str, Any]:
     types = {}
-    for name, cls in _robot_config_class().get_known_choices().items():
+    for name, cls in _config_class(group).get_known_choices().items():
         options = []
         for f in dataclasses.fields(cls):
-            if f.name in ("id", "calibration_dir", "cameras"):
+            if f.name in ("id", "calibration_dir", "cameras", "color_mode"):
                 continue
             required = f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING
             default = None
@@ -104,7 +102,197 @@ def robot_types() -> dict[str, Any]:
             kind = f.type if isinstance(f.type, str) else getattr(f.type, "__name__", str(f.type))
             options.append({"name": f.name, "type": str(kind), "required": required, "default": default})
         types[name] = {"options": options}
-    return {"types": types, "unavailable": dict(_import_errors)}
+    return {"types": types, "unavailable": dict(_import_errors[group])}
+
+
+def _decode(group: str, type_name: str, options: dict[str, Any], **fixed: Any) -> Any:
+    """Build a LeRobot config from plain options, with errors an operator can act on."""
+    config_class = _config_class(group)
+    choices = config_class.get_known_choices()
+    kind = group[:-1]
+    if type_name not in choices:
+        reason = _import_errors[group].get(type_name, "")
+        raise BridgeError(f"unknown_{kind}_type", f"LeRobot has no {kind} type {type_name!r}. {reason}".strip())
+    names = {f.name for f in dataclasses.fields(choices[type_name])}
+    unknown = sorted(set(options) - names)
+    if unknown:
+        raise BridgeError("invalid_option", f"{type_name} has no option {', '.join(unknown)}")
+    values = {k: v for k, v in options.items() if v not in (None, "")}
+    values.update({k: v for k, v in fixed.items() if k in names})
+    try:
+        return importlib.import_module("draccus").decode(config_class, {"type": type_name, **values})
+    except Exception as exc:
+        raise BridgeError("invalid_option", f"{type_name} options were refused: {exc}") from exc
+
+
+@op
+def robot_types() -> dict[str, Any]:
+    """Every robot type of this LeRobot, with its options and their defaults."""
+    return _types("robots")
+
+
+# -- cameras ------------------------------------------------------------------- #
+
+
+@dataclasses.dataclass
+class OpenCamera:
+    spec: str = ""
+    camera: Any = None
+    last_read: float = 0.0
+    idle_close_s: float = 30.0
+    lock: threading.Lock = dataclasses.field(default_factory=threading.Lock)
+
+    def close(self) -> None:
+        camera, self.camera = self.camera, None
+        if camera is not None:
+            with contextlib.suppress(Exception):
+                camera.disconnect()
+
+
+_cameras: dict[str, OpenCamera] = {}
+_cameras_lock = threading.Lock()
+
+
+def _close_unused_cameras() -> None:
+    while True:
+        time.sleep(0.25)
+        with _cameras_lock:
+            held = list(_cameras.values())
+        for cam in held:
+            if cam.camera is not None and time.monotonic() - cam.last_read > cam.idle_close_s:
+                if cam.lock.acquire(blocking=False):
+                    try:
+                        cam.close()
+                    finally:
+                        cam.lock.release()
+
+
+def _shrink(image: Any, width: int, height: int, exact: bool = False) -> Any:
+    """Fit an image inside a size, keeping its shape and never enlarging it."""
+    import numpy as np
+    from PIL import Image
+
+    h, w = image.shape[:2]
+    scale = min(width / w if width else 1.0, height / h if height else 1.0, 1.0)
+    if scale >= 1.0:
+        return image
+    size = (max(1, round(w * scale)), max(1, round(h * scale)))
+    if exact:  # averaging depth would invent surfaces between two objects
+        rows = np.arange(size[1]) * h // size[1]
+        return image[rows][:, np.arange(size[0]) * w // size[0]]
+    return np.asarray(Image.fromarray(image).resize(size, Image.Resampling.BOX))
+
+
+@op
+def camera_types() -> dict[str, Any]:
+    """Every camera type of this LeRobot, with its options and their defaults."""
+    return _types("cameras")
+
+
+@op
+def camera_read(
+    key: str,
+    camera_type: str,
+    options: dict,
+    width: int = 0,
+    height: int = 0,
+    depth: bool = False,
+    wait_ms: int = 2000,
+    idle_close_s: float = 30.0,
+) -> dict[str, Any]:
+    """Read the next frame of a camera, opening it first when needed."""
+    with _cameras_lock:
+        held = _cameras.setdefault(key, OpenCamera())
+    spec = json.dumps([camera_type, options], sort_keys=True)
+    with held.lock:
+        held.idle_close_s = idle_close_s
+        held.last_read = time.monotonic()
+        if held.camera is not None and held.spec != spec:
+            held.close()
+        if held.camera is None:
+            config = _decode("cameras", camera_type, options, color_mode="rgb")
+            camera = importlib.import_module("lerobot.cameras.utils").make_cameras_from_configs({key: config})[key]
+            try:
+                camera.connect()
+            except Exception as exc:
+                with contextlib.suppress(Exception):
+                    camera.disconnect()
+                raise BridgeError("not_connected", f"The camera could not be opened: {exc}") from exc
+            held.camera, held.spec = camera, spec
+        try:
+            image = held.camera.async_read(timeout_ms=wait_ms)
+            depth_mm = held.camera.async_read_depth(timeout_ms=wait_ms) if depth else None
+        except Exception as exc:
+            held.close()  # the next read opens it again, so a replugged camera comes back
+            raise BridgeError("disconnected", f"The camera stopped sending images: {exc}") from exc
+        taken = getattr(held.camera, "latest_timestamp", None)
+        age = max(0.0, time.perf_counter() - taken) if taken else 0.0
+        held.last_read = time.monotonic()
+    out = {
+        "rgb": _shrink(image, width, height),
+        "age_s": age,
+        "device_size": [int(image.shape[1]), int(image.shape[0])],
+    }
+    if depth_mm is not None:
+        out["depth_mm"] = _shrink(depth_mm.reshape(depth_mm.shape[:2]), width, height, exact=True)
+    return out
+
+
+@op
+def camera_close(key: str) -> None:
+    with _cameras_lock:
+        held = _cameras.pop(key, None)
+    if held is not None:
+        with held.lock:
+            held.close()
+
+
+def _stable_path(device: str) -> str:
+    """A name for /dev/videoN that survives replugging, when the system offers one."""
+    for folder in ("/dev/v4l/by-id", "/dev/v4l/by-path"):
+        for link in sorted(Path(folder).glob("*")):
+            if os.path.realpath(link) == device:
+                return str(link)
+    return device
+
+
+@op
+def camera_find() -> dict[str, Any]:
+    """Search for cameras of every type that can be searched. Cameras in use are not listed."""
+    found: list[dict[str, Any]] = []
+    problems = dict(_types("cameras")["unavailable"])
+    classes = []
+    for info in pkgutil.iter_modules(importlib.import_module("lerobot.cameras").__path__):
+        module = sys.modules.get(f"lerobot.cameras.{info.name}")
+        classes += (
+            [c for c in vars(module).values() if isinstance(c, type) and hasattr(c, "find_cameras")] if module else []
+        )
+    for cls in dict.fromkeys(classes):
+        try:
+            devices = cls.find_cameras()
+        except NotImplementedError:
+            continue
+        except Exception as exc:
+            problems[cls.__name__] = f"{type(exc).__name__}: {exc}"
+            continue
+        for d in devices:
+            kind, device = str(d.get("type", "")).lower(), d.get("id")
+            profile = d.get("default_stream_profile") or {}
+            item = {"name": str(d.get("name") or device), "size": [profile.get("width"), profile.get("height")]}
+            if kind == "opencv":
+                name_file = Path("/sys/class/video4linux") / Path(str(device)).name / "name"
+                if name_file.exists():
+                    item["name"] = name_file.read_text().strip()
+                if "realsense" in item["name"].lower():
+                    continue  # its depth and infrared streams also look like webcams
+                path = _stable_path(device) if isinstance(device, str) else device
+                item.update(type="opencv", options={"index_or_path": path}, serial=Path(str(path)).name)
+            elif kind == "realsense":
+                item.update(type="intelrealsense", options={"serial_number_or_name": str(device)}, serial=str(device))
+            else:
+                continue
+            found.append(item)
+    return {"cameras": found, "problems": problems}
 
 
 # -- robots ----------------------------------------------------------------- #
@@ -124,25 +312,7 @@ _robots_lock = threading.Lock()
 
 
 def _make_robot(robot_type: str, robot_id: str, calibration_dir: str, options: dict[str, Any]) -> Any:
-    config_class = _robot_config_class()
-    choices = config_class.get_known_choices()
-    if robot_type not in choices:
-        reason = _import_errors.get(robot_type, "")
-        raise BridgeError("unknown_robot_type", f"LeRobot has no robot type {robot_type!r}. {reason}".strip())
-    names = {f.name for f in dataclasses.fields(choices[robot_type])}
-    unknown = sorted(set(options) - names)
-    if unknown:
-        raise BridgeError("invalid_option", f"{robot_type} has no option {', '.join(unknown)}")
-    values = {k: v for k, v in options.items() if v not in (None, "")}
-    if "use_degrees" in names:
-        values["use_degrees"] = True
-    draccus = importlib.import_module("draccus")
-    try:
-        config = draccus.decode(
-            config_class, {"type": robot_type, "id": robot_id, "calibration_dir": calibration_dir, **values}
-        )
-    except Exception as exc:
-        raise BridgeError("invalid_option", f"{robot_type} options were refused: {exc}") from exc
+    config = _decode("robots", robot_type, options, id=robot_id, calibration_dir=calibration_dir, use_degrees=True)
     return importlib.import_module("lerobot.robots.utils").make_robot_from_config(config)
 
 
@@ -613,6 +783,7 @@ def main() -> None:
     listener = Listener(("127.0.0.1", 0), authkey=key)
     hello.write(json.dumps({"port": listener.address[1]}) + "\n")
     hello.flush()
+    threading.Thread(target=_close_unused_cameras, daemon=True).start()
     threading.Thread(target=_accept, args=(listener,), daemon=True).start()
     while sys.stdin.readline():
         pass
@@ -620,6 +791,8 @@ def main() -> None:
     for name in list(_robots):
         with contextlib.suppress(Exception):
             robot_disconnect(name)
+    for held in list(_cameras.values()):
+        held.close()
     os._exit(0)
 
 

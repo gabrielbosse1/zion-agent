@@ -1,4 +1,4 @@
-# LeRobot robots
+# LeRobot robots and cameras
 
 Any arm that LeRobot can drive can be used here, alone or together with others. LeRobot needs package
 versions that this application cannot use, so it runs in its own environment and process.
@@ -47,6 +47,25 @@ only when it is complete. The previous file is kept as `<arm>.json.previous`.
 - The reBot B601 driven directly over CAN is read in its zero pose, and the angles become its offsets.
 
 Calibration is not a tool, so a language model cannot start it.
+
+## Cameras
+
+Every LeRobot camera type works: webcams and capture cards (`opencv`), network cameras (`zmq`),
+`intelrealsense` and installed plugins. **Search** in the source setup lists what is connected, under a
+name that survives replugging where the system offers one. A network camera is added in the configuration:
+
+```yaml
+source_setup:
+  usb_cameras:
+    - {name: bench, camera_id: bench, type: zmq, robot_id: left, options: {server_address: 192.0.2.10}}
+```
+
+- A camera opens on its first capture and closes 30 seconds after the last (`cameras.idle_close_s`), so
+  many can be configured without filling the USB bus.
+- Pictures are scaled down inside the LeRobot process. They are never enlarged or stretched.
+- Set `width`, `height` and `fps` only to modes the device offers: LeRobot refuses others.
+- These cameras report no lens calibration or position. SAM 3.1 finds objects in their pictures but
+  cannot give a 3D position. For that, use a RealSense with `type: realsense`, the built-in driver.
 
 ## Motion and limits
 

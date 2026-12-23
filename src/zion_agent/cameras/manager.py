@@ -16,13 +16,17 @@ missing, :meth:`discover` simply reports the reason.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
+from dataclasses import fields as dc_fields
 from typing import Any
 
-from ..config import AppConfig, CameraOverride
+from ..config import AppConfig, CameraOverride, CameraSetupEntry
 from ..events import Event, EventBus
+from ..lerobot_bridge.client import LeRobotWorker, WorkerError, shared_worker
 from .base import CameraError, CameraFrame, CameraSource
+from .lerobot import LeRobotCameraSource
 from .realsense import RealSenseCameraSource, discover_realsense
 from .sim import SimCameraSource
 
@@ -42,6 +46,7 @@ class CameraManager:
         self.config = config
         self.events = event_bus
         self.session_id = session_id
+        self.lerobot_worker: LeRobotWorker | None = None  # replaced in tests
         self._sources: dict[str, CameraSource] = {}
         self._errors: dict[str, str] = {}
         self._lock = threading.RLock()
@@ -56,98 +61,127 @@ class CameraManager:
     # -- attachment --------------------------------------------------------- #
 
     def configure_usb_cameras(self, entries: list[Any], *, rs_module: Any = None) -> dict[str, Any]:
-        """Apply the Connected Robot (USB) camera names/ids from Source Setup.
+        """Replace every physical camera with the configured ones and open each once.
 
-        Each entry supplies a user-facing ``name`` and stable ``camera_id``
-        (plus optional ``serial``/depth/resolution overrides).  Existing
-        RealSense sources are replaced so renamed/re-id'd cameras take effect
-        immediately.  Persisted overrides are updated; connection failures are
-        reported per camera and never raise.
+        Args:
+            entries: :class:`CameraSetupEntry` rows, or dicts with the same fields.
+
+        Returns:
+            ``{"ok", "added", "errors", "cameras"}``. A camera that does not open is reported and kept.
         """
-        errors: list[str] = []
-        added: list[str] = []
+        fields = {f.name for f in dc_fields(CameraSetupEntry)}
+        rows = [
+            r if isinstance(r, CameraSetupEntry) else CameraSetupEntry(**{k: v for k, v in r.items() if k in fields})
+            for r in entries or []
+        ]
         with self._lock:
-            for cid in [c for c, s in self._sources.items() if s.kind == "realsense"]:
-                src = self._sources.pop(cid)
-                try:
-                    src.disconnect()
-                except Exception:  # pragma: no cover
-                    pass
-            for raw in entries or []:
-                if isinstance(raw, dict):
-                    name = str(raw.get("name") or "").strip()
-                    cid = str(raw.get("camera_id") or raw.get("id") or "").strip()
-                    serial = str(raw.get("serial") or "").strip()
-                    robot_id = str(raw.get("robot_id") or raw.get("assigned_arm_id") or raw.get("arm_id") or "").strip()
-                    enabled = bool(raw.get("enabled", True))
-                    depth = bool(raw.get("depth", True))
-                    width = int(raw.get("width") or 0)
-                    height = int(raw.get("height") or 0)
-                    fps = float(raw.get("fps") or 0.0)
-                else:
-                    name = str(getattr(raw, "name", "") or "").strip()
-                    cid = str(getattr(raw, "camera_id", "") or "").strip()
-                    serial = str(getattr(raw, "serial", "") or "").strip()
-                    robot_id = str(getattr(raw, "robot_id", "") or "").strip()
-                    enabled = bool(getattr(raw, "enabled", True))
-                    depth = bool(getattr(raw, "depth", True))
-                    width = int(getattr(raw, "width", 0) or 0)
-                    height = int(getattr(raw, "height", 0) or 0)
-                    fps = float(getattr(raw, "fps", 0.0) or 0.0)
-                if not cid:
-                    continue
-                if not name:
-                    name = cid
-                if not robot_id and str(self.config.robot).startswith("hardware://"):
-                    robot_id = str(self.config.robot)
-                if not serial and cid.startswith("realsense:"):
-                    suffix = cid.split(":", 1)[1]
-                    # Numeric serial ids (e.g. realsense:123456) bind that device;
-                    # friendly custom ids (realsense:overhead) leave serial empty.
-                    if suffix.isdigit():
-                        serial = suffix
-                ov = self.config.cameras.overrides.get(cid) or CameraOverride()
-                ov.alias = name
-                ov.enabled = enabled
-                ov.depth = depth
-                ov.width = width
-                ov.height = height
-                ov.fps = fps
-                if robot_id:
-                    ov.robot_id = robot_id
-                elif self.config.robot.startswith("hardware://"):
-                    ov.robot_id = self.config.robot
-                self.config.cameras.overrides[cid] = ov
-                settings = self.config.camera_settings(cid)
-                src = RealSenseCameraSource(
+            old = [self._sources.pop(c) for c, s in list(self._sources.items()) if s.kind != "simulation"]
+        for source in old:
+            source.disconnect()
+        added = [self._add_physical(row, rs_module) for row in rows if row.camera_id]
+        errors = []
+        for source in added:
+            # Opening takes seconds, so the lock is free and the interface keeps running.
+            error = self._open(source)
+            if error:
+                errors.append(f"{source.info().get('display_name') or source.camera_id}: {error}")
+        return {
+            "ok": not errors,
+            "added": [s.camera_id for s in added],
+            "errors": errors,
+            "cameras": [c["camera_id"] for c in self.list_cameras() if c.get("kind") != "simulation"],
+        }
+
+    def _add_physical(self, row: CameraSetupEntry, rs_module: Any = None) -> CameraSource:
+        """Store the settings of one physical camera and register its source, not opened yet."""
+        cid, name = row.camera_id, row.name or row.camera_id
+        hardware = str(self.config.robot).startswith("hardware://")
+        robot_id = row.robot_id or (self.config.robot if hardware else "")
+        with self._lock:
+            ov = self.config.cameras.overrides.setdefault(cid, CameraOverride())
+            ov.alias, ov.enabled, ov.depth = name, bool(row.enabled), bool(row.depth)
+            ov.width, ov.height, ov.fps = int(row.width or 0), int(row.height or 0), float(row.fps or 0.0)
+            ov.robot_id = robot_id or ov.robot_id
+            settings = self.config.camera_settings(cid)
+            source: Any
+            if row.type == "realsense":
+                serial = row.serial
+                suffix = cid.removeprefix("realsense:")
+                # realsense:123456 names a device; realsense:overhead is only a name.
+                if not serial and suffix != cid and suffix.isdigit():
+                    serial = suffix
+                source = RealSenseCameraSource(
                     cid,
                     serial=serial or None,
                     width=settings["width"],
                     height=settings["height"],
                     fps=settings["fps"],
-                    depth=bool(depth and settings["depth"]),
+                    depth=bool(settings["depth"]),
                     queue_size=settings["max_frame_queue"],
                     rs_module=rs_module,
                 )
-                src.alias = name
-                src.robot_id = robot_id or (self.config.robot if self.config.robot.startswith("hardware://") else "")
-                try:
-                    src.connect()
-                    self._errors.pop(cid, None)
-                except CameraError as exc:
-                    self._errors[cid] = exc.message
-                    errors.append(f"{name} ({cid}): {exc.message}")
-                except Exception as exc:  # pragma: no cover - defensive
-                    self._errors[cid] = str(exc)
-                    errors.append(f"{name} ({cid}): {exc}")
-                self._sources[cid] = src
-                added.append(cid)
-        return {
-            "ok": not errors,
-            "added": added,
-            "errors": errors,
-            "cameras": [c["camera_id"] for c in self.list_cameras() if c.get("kind") == "realsense"],
-        }
+            else:
+                # Without an explicit size the device keeps its own, since LeRobot refuses others.
+                size = {"width": ov.width, "height": ov.height, "fps": int(ov.fps)}
+                source = LeRobotCameraSource(
+                    cid,
+                    camera_type=row.type,
+                    options={**{k: v for k, v in size.items() if v}, **row.options},
+                    worker=self._lerobot(),
+                    idle_close_s=self.config.cameras.idle_close_s,
+                )
+            source.alias, source.robot_id = name, robot_id
+            self._sources[cid] = source
+        return source
+
+    def _open(self, source: CameraSource) -> str:
+        """Open a source and return why it failed, or an empty string."""
+        try:
+            source.connect()
+        except Exception as exc:
+            message = exc.message if isinstance(exc, CameraError) else f"{type(exc).__name__}: {exc}"
+            self._errors[source.camera_id] = message
+            return message
+        self._errors.pop(source.camera_id, None)
+        return ""
+
+    def _lerobot(self) -> LeRobotWorker:
+        return self.lerobot_worker or shared_worker(self.config)
+
+    def discover(self, *, rs_module: Any = None) -> dict[str, Any]:
+        """Search for cameras of every type, without adding them.
+
+        Returns:
+            ``cameras``: rows for :meth:`configure_usb_cameras` plus ``detail``. ``problems``: why a kind
+            of camera could not be searched.
+        """
+        cameras: list[dict[str, Any]] = []
+        devices, error = discover_realsense(rs_module)
+        problems = [error] if error and not devices else []
+        for d in devices:
+            detail = f"serial {d['serial']}, USB {d['usb_type']}"
+            cameras.append(
+                {"type": "realsense", "camera_id": d["camera_id"], "name": d["name"], "serial": d["serial"]}
+                | {"options": {}, "depth": True, "detail": detail}
+            )
+        known = {c["serial"] for c in cameras}
+        try:
+            found = self._lerobot().call("camera_find", timeout_s=60.0)
+        except WorkerError as exc:
+            return {"cameras": cameras, "problems": [*problems, exc.message]}
+        for c in found["cameras"]:
+            if c["serial"] in known:
+                continue
+            depth = c["type"] == "intelrealsense"
+            slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", c["serial"])
+            size = "x".join(str(v) for v in c["size"] if v)
+            cameras.append(
+                {"type": c["type"], "camera_id": f"{c['type']}:{slug}", "name": c["name"], "serial": c["serial"]}
+                | {"options": {**c["options"], **({"use_depth": True} if depth else {})}, "depth": depth}
+                | {"detail": size}
+            )
+        problems += [f"{name}: {why}" for name, why in found["problems"].items()]
+        return {"cameras": cameras, "problems": problems}
 
     def attach_robot(self, robot: Any, engine: Any | None = None) -> None:
         """Attach cameras that belong to the newly selected robot.

@@ -247,7 +247,7 @@ class SourceSetupView(QWidget):
         self.remove_camera_btn.setToolTip("Remove the selected camera row (or the last row if none is selected).")
         self.remove_camera_btn.clicked.connect(self.remove_selected_camera)
         table_head.addWidget(self.remove_camera_btn)
-        self.discover_btn = QPushButton("Discover RealSense")
+        self.discover_btn = QPushButton("Search for cameras")
         self.discover_btn.clicked.connect(self.discover_cameras)
         table_head.addWidget(self.discover_btn)
         table_head.addStretch(1)
@@ -381,6 +381,8 @@ class SourceSetupView(QWidget):
                     "name": e.name,
                     "camera_id": e.camera_id,
                     "serial": e.serial,
+                    "type": e.type,
+                    "options": e.options,
                     "depth": e.depth,
                     "arm_id": by_canonical.get(str(e.robot_id), str(e.robot_id) or first_arm),
                 }
@@ -589,7 +591,9 @@ class SourceSetupView(QWidget):
         row = self.camera_table.rowCount()
         self.camera_table.insertRow(row)
         self.camera_table.setItem(row, 0, QTableWidgetItem(str(data.get("name") or "")))
-        self.camera_table.setItem(row, 1, QTableWidgetItem(str(data.get("camera_id") or "")))
+        id_item = QTableWidgetItem(str(data.get("camera_id") or ""))
+        id_item.setData(Qt.ItemDataRole.UserRole, {"type": data.get("type"), "options": data.get("options")})
+        self.camera_table.setItem(row, 1, id_item)
         self.camera_table.setItem(row, 2, QTableWidgetItem(str(data.get("serial") or "")))
         chk = QCheckBox()
         chk.setChecked(bool(data.get("depth", True)))
@@ -618,6 +622,8 @@ class SourceSetupView(QWidget):
         depth: bool = True,
         robot_id: str | None = None,
         arm_id: str | None = None,
+        device_type: str = "realsense",
+        options: dict[str, Any] | None = None,
         **_kwargs: Any,
     ) -> int:
         """Append an editable camera row and return its index (assigned to a robot)."""
@@ -629,6 +635,8 @@ class SourceSetupView(QWidget):
                 "serial": serial,
                 "depth": depth,
                 "arm_id": desired or "",
+                "type": device_type,
+                "options": options or {},
             }
         )
         self._refresh_camera_robot_choices()
@@ -680,8 +688,12 @@ class SourceSetupView(QWidget):
             if not arm_id and len(robots) == 1:
                 arm_id = next(iter(robots))
             slot = robots.get(arm_id, {})
+            id_item = self.camera_table.item(r, 1)
+            device = (id_item.data(Qt.ItemDataRole.UserRole) if id_item is not None else None) or {}
             rows.append(
                 {
+                    "type": device.get("type") or "realsense",
+                    "options": device.get("options") or {},
                     "name": _text(0),
                     "camera_id": _text(1),
                     "serial": _text(2),
@@ -695,33 +707,25 @@ class SourceSetupView(QWidget):
         return rows
 
     def discover_cameras(self) -> None:
-        """Scan for RealSense devices and populate rows from devices when found."""
-        self.usb_status.setText("Scanning for Intel RealSense devices …")
+        """Search for cameras of every type and add a row for each new one."""
+        self.usb_status.setText("Searching for cameras…")
 
         def work() -> dict[str, Any]:
-            return self.app.cameras.discover_realsense(add=False, rs_module=getattr(self.app, "_rs_module", None))
+            return self.app.cameras.discover(rs_module=getattr(self.app, "_rs_module", None))
 
         def done(res: dict[str, Any]) -> None:
-            devs = res.get("devices") or []
-            if res.get("error"):
-                self.usb_status.setText(f"RealSense: {res['error']}")
-                return
             existing = {r["camera_id"] for r in self.camera_rows()}
             robots = self.robot_rows()
             default_arm = robots[0]["arm_id"] if robots else ""
-            for i, d in enumerate(devs):
-                serial = str(d.get("serial") or "")
-                cid = f"realsense:{serial or i}"
-                if cid in existing:
+            for cam in res["cameras"]:
+                if cam["camera_id"] in existing:
                     continue
-                idx = self.camera_table.rowCount() + 1
                 prefix = f"{default_arm}_" if default_arm else ""
-                default_name = f"{prefix}camera_{idx}"
-                self.add_camera_row(name=default_name, camera_id=cid, serial=serial, depth=True, arm_id=default_arm)
-            self.usb_status.setText(
-                f"Found {len(devs)} RealSense device(s): "
-                + "; ".join(f"{d.get('name')} sn {d.get('serial')} USB {d.get('usb_type')}" for d in devs)
-            )
+                name = f"{prefix}camera_{self.camera_table.rowCount() + 1}"
+                self.add_camera_row(**{**cam, "name": name, "arm_id": default_arm, "device_type": cam["type"]})
+            names = ", ".join(c["name"] for c in res["cameras"])
+            text = f"Found {len(res['cameras'])}: {names}." if names else "No camera found."
+            self.usb_status.setText(" ".join([text, *res["problems"]]))
 
         self.runner.submit(work, done, lambda msg: self.usb_status.setText(f"Discovery failed: {msg}"))
 

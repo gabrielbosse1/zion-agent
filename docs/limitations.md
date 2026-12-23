@@ -49,6 +49,7 @@ If something is listed here, do not claim that it works.
 - **No LeRobot arm has been connected.** The bridge was tested against a stand-in for LeRobot, and the
   real package only for robot types, joint names and refusing an uncalibrated arm. Calibration, motion
   and emergency stop with real motors are untested. So is the zero-pose calibration of the reBot.
+- LeRobot cameras were tested with files, not with a webcam or a network camera.
 - LeRobot robots without arm joints (Unitree G1, Asimov, Earth Rover) are not supported, and LeKiwi's
   wheels do not move. Two-arm types are set up as two robots.
 - Arms that are not in one simulation are not checked for collisions with each other.
