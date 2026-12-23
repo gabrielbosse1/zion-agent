@@ -424,7 +424,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
 def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Independent simulator-state check that the real lid is seated on the base."""
     from zion_agent.mathutil import quat_conj, quat_rotate
-    from zion_agent.training.dataset_v2 import _force_limit
+    from zion_agent.training.dataset_v2 import _force_limit, within_force_limit
     from zion_agent.training.goals_v2 import _body_final_pose, _extract_telemetry_values_generic
 
     eng = app.engine
@@ -484,7 +484,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
     force_ok = bool(
         not tele.get("damage")
         and not tele.get("overload")
-        and (fl is None or float(tele.get("peak_force_n") or 0.0) <= float(fl) * 1.15)
+        and within_force_limit(app, task, tele.get("peak_force_n") or 0.0)
     )
     pos_ok = bool(lateral <= 0.008 and seat_err <= 0.004)
     ori_ok = bool(upright >= 0.995 and align_x >= 0.995 and align_y >= 0.995)

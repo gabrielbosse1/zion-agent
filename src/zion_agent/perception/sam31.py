@@ -549,10 +549,10 @@ class LocalSam31ServerProvider(RemoteSegmentationProvider):
                 if not self._alive():
                     tail = self._log_tail()
                     self._close_log()
-                    self._proc = None
+                    code, self._proc = self._proc.returncode if self._proc else "?", None
                     raise PerceptionError(
                         "unavailable",
-                        f"SAM server exited during start-up (code {self._proc.returncode if self._proc else '?'}). {tail}",
+                        f"SAM server exited during start-up (code {code}). {tail}",
                     )
                 try:
                     self.health(timeout=1.0)

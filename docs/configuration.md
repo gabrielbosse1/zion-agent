@@ -49,3 +49,13 @@ stage, task and purpose, so an extra random number in one place does not change 
 
 A credential is never a setting. The configuration holds the *name* of the environment variable
 (`checkpoint.token_env`, `llm.api_key_env`).
+
+## Verification tolerances
+
+`safety.verified_force_margin` applies to every task: a run is rejected when its peak force is above
+the object's limit times this factor. It can be lowered to 1.0 but not raised above 1.15.
+
+Limits that belong to one object, such as how deep a plug sits in its socket, are dimensions of that
+simulation. They are next to the check in `training/task_plugins/<task>.py`, or in the task entry in
+`tasks_v2.py`, and are not settings. Changing one changes what counts as success, so CI replays the
+trajectories.

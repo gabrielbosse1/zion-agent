@@ -4282,7 +4282,7 @@ def build_object_specs() -> dict[str, dict[str, Any]]:
             box(
                 f"gold_finger_{i}",
                 (0.004, 0.0012, 0.002),
-                (-0.0005 + i * 0.006, -0.0058 if False else 0.001, 0.008),
+                (-0.0005 + i * 0.006, 0.001, 0.008),
                 "port_gold",
                 collision=False,
             )

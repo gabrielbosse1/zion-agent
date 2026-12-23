@@ -295,7 +295,7 @@ def test_contact_sheet_artifacts_cover_all_registered_scenes():
     from zion_agent.sim.scenes import list_scenes
 
     root = Path(__file__).resolve().parents[1]
-    ev = root / "docs" / "evidence" / "sim_realism"
+    ev = root / "runtime" / "evidence" / "sim_realism"
     idx_path = ev / "index.json"
     if not idx_path.is_file():
         pytest.skip("sim realism contact sheet not rendered")

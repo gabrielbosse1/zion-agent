@@ -217,7 +217,7 @@ def dynamic_audit() -> dict[str, Any]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", default=str(ROOT / "docs" / "evidence" / "sim2real_audit.json"))
+    ap.add_argument("--out", default=str(ROOT / "runtime" / "evidence" / "sim2real_audit.json"))
     ap.add_argument("--skip-parity", action="store_true")
     args = ap.parse_args()
     static = static_scan()

@@ -242,6 +242,8 @@ class SafetyConfig:
         require_collision_model_for_cartesian: Refuse Cartesian/IK moves on
             hardware adapters that have no geometric collision model.
         table_safety_z_m: Minimum TCP height used by relative moves / checks.
+        verified_force_margin: Verifiers reject a run whose peak force exceeds the
+            object's limit times this factor. It absorbs sensor filtering, not damage.
     """
 
     check_collisions: bool = True
@@ -252,6 +254,11 @@ class SafetyConfig:
     max_acceleration_deg_s2: float = 240.0
     require_collision_model_for_cartesian: bool = True
     table_safety_z_m: float = 0.105
+    verified_force_margin: float = 1.15
+
+    def __post_init__(self) -> None:
+        if not 1.0 <= self.verified_force_margin <= 1.15:
+            raise ValueError("safety.verified_force_margin must be between 1.0 and 1.15")
 
 
 @dataclass

@@ -213,9 +213,9 @@ def test_move_linear_keeps_straight_line_and_orientation(sim_app):
     )
     assert res.ok and res.data["ok"] and res.data["reached"], res.data.get("message")
     d = res.data
-    assert d["path"] == "straight_line" and d["waypoints"] >= 8 and d["waypoints"] == d["waypoints"]
+    assert d["path"] == "straight_line" and d["waypoints"] >= 8
     assert d["path_length_m"] == pytest.approx(
-        abs(target[2] - start.position[2]) if False else np.linalg.norm(np.array(target) - np.array(start.position)),
+        np.linalg.norm(np.array(target) - np.array(start.position)),
         abs=1e-6,
     )
     assert d["final_tcp_position_error_m"] < 0.012 and d["final_tcp_orientation_error_rad"] < 0.08

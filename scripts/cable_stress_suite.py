@@ -301,7 +301,7 @@ def main() -> int:
         **cable_stress(),
         "elapsed_s": round(time.time() - t0, 2),
     }
-    out = ROOT / "docs" / "evidence" / "cable_stress_results.json"
+    out = ROOT / "runtime" / "evidence" / "cable_stress_results.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(

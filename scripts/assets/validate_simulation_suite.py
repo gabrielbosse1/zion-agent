@@ -40,7 +40,7 @@ from zion_agent.robots.registry import RobotRegistry
 from zion_agent.sim.scenes import list_scenes
 
 LIB = ROOT / "library"
-OUT = ROOT / "docs" / "evidence" / "sim_realism"
+OUT = ROOT / "runtime" / "evidence" / "sim_realism"
 
 
 def _load(p: Path) -> dict[str, Any]:

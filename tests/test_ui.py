@@ -21,11 +21,10 @@ def ui(make_config, qtbot):
     from zion_agent.ui.main_window import MainWindow
     from zion_agent.ui.theme import STYLESHEET
 
-    cfg = make_config(perception__provider="fallback") if False else make_config()
+    cfg = make_config()
     cfg.perception.provider = "mock"
     app = HarnessApp(cfg)
     app.start()
-    qtbot.addWidget
     QApplication = __import__("PyQt6.QtWidgets", fromlist=["QApplication"]).QApplication
     QApplication.instance().setStyleSheet(STYLESHEET)
     win = MainWindow(app)

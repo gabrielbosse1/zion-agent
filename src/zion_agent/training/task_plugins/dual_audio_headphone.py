@@ -21,6 +21,7 @@ from zion_agent.training.dataset_v2 import (
     _extract_telemetry_values,
     _force_limit,
     _trace_call_records,
+    within_force_limit,
 )
 from zion_agent.training.goals_v2 import GoalPolicy, _body_final_pose
 
@@ -523,11 +524,8 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         if ok and not err:
             valid_calls += 1
     all_calls_valid = bool(calls) and valid_calls == len(calls)
-    try:
-        flim = _force_limit(app, task)
-    except Exception:
-        flim = None
-    force_ok = True if flim is None else float(tele["peak_force_n"]) <= float(flim) * 1.15
+    flim = _force_limit(app, task)
+    force_ok = within_force_limit(app, task, tele["peak_force_n"])
     safety_ok = bool(not tele["damage"] and not tele["overload"] and force_ok)
     metrics.update(
         {

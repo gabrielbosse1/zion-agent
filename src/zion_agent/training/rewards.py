@@ -21,6 +21,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from ..config import SafetyConfig
+
 DEFAULT_REWARD_WEIGHTS: dict[str, float] = {
     "tool_schema_validity": 0.15,
     "task_success": 0.35,
@@ -84,7 +86,7 @@ def _safety_score(trace: list[dict[str, Any]], telemetry: dict[str, Any] | None)
             if not isinstance(lim, dict):
                 continue
             cap = lim.get("max_force_n")
-            if cap is not None and float(peak) > float(cap) * 1.15:
+            if cap is not None and float(peak) > float(cap) * SafetyConfig.verified_force_margin:
                 limit_violation = True
                 break
     if dam:

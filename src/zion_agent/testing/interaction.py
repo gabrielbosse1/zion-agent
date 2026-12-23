@@ -21,6 +21,7 @@ builders, ``environment_snapshot()`` and tool results.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import time
@@ -1096,7 +1097,13 @@ def replay_transcript(record: dict[str, Any]) -> dict[str, Any]:
                 }
             )
         elif role == "system":
-            steps.append({"index": i, "type": "system", "content_hash": str(hash(m.get("content", "")))})
+            steps.append(
+                {
+                    "index": i,
+                    "type": "system",
+                    "content_sha256": hashlib.sha256(str(m.get("content", "")).encode()).hexdigest(),
+                }
+            )
     if pending:
         errors.append(f"unresolved tool calls: {sorted(pending)}")
     return {

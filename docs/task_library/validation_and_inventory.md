@@ -1,6 +1,6 @@
 # Validation Scope and Status
 
-_Updated 2026-12-19: 371 tasks / 1049 scenes (330 original + 41 new alignment/charging/audio/NVMe/button/cup/phone/PCB/snap-fit/DIN tasks, including 10 dual-robot tasks); added analytic reachability/envelope, dual-arm base placement/workspace overlap and per-body force/torque limit metadata validation. See `docs/evidence/sim_realism/`.
+The library holds 371 tasks in 1049 scenes, ten of them for two arms.
 
 Validation CLI: `scripts/assets/validate_task_library.py`;
 report: `library/manifests/validation_report_tasks.json`;
@@ -32,13 +32,11 @@ generated inventory: [`INVENTORY.md`](INVENTORY.md), [`SKILL_COVERAGE.md`](SKILL
 
 ## What was deliberately NOT run
 
-Per project restrictions for this notebook (8 GB RAM, personal machine):
+To keep validation light, these steps are not part of it:
 
 - **No MuJoCo physics stepping / settling / contact simulation** for the new
   task scenes (`physics_stepped: false`) — not even the short drop/smoke tests;
 - **No rendering** of the 1049 task variations (`rendering_checked: false` for task scenes);
-  representative show-case scenes are rendered separately in `docs/evidence/sim_realism/`
-  (25 registered harness scenes with robot arms + 23 close-ups) – see below;
 - **No SAM 3.1**, SmolVLA, Qwen 3.5 0.8B or other model inference;
 - **No autonomous robot evaluation** and no per-variation IK/physics/collision sweep;
   reachability is analytic, and IK/inter-robot collision/force-limit smoke tests run on

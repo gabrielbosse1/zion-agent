@@ -135,3 +135,9 @@ def test_copy_is_deep():
     other.voice.wake_aliases.append("x")
     assert cfg.perception.remote_url != "http://changed"
     assert "x" not in cfg.voice.wake_aliases
+
+
+def test_verification_force_margin_can_only_be_tightened():
+    assert AppConfig.from_dict({"safety": {"verified_force_margin": 1.0}}).safety.verified_force_margin == 1.0
+    with pytest.raises(ConfigError):
+        AppConfig.from_dict({"safety": {"verified_force_margin": 2.0}})

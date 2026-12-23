@@ -654,6 +654,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         _extract_telemetry_values,
         _force_limit,
         _trace_call_records,
+        within_force_limit,
     )
     from zion_agent.training.goals_v2 import _body_final_pose
 
@@ -669,7 +670,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
     calls = _trace_call_records(result)
     tele = _extract_telemetry_values(result)
     force_limit = _force_limit(app, task)
-    force_ok = True if force_limit is None else float(tele["peak_force_n"]) <= float(force_limit) * 1.15
+    force_ok = within_force_limit(app, task, tele["peak_force_n"])
     valid_calls = 0
     executed_fail: list[dict[str, Any]] = []
     for c in calls:

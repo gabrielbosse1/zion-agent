@@ -84,7 +84,6 @@ def main() -> int:
     A(
         f"| External textures | {len(inventory['external_assets']['textures'])} | Poly Haven CC0 1k albedo maps (PNG companions) |"
     )
-    A(f"| Preview stills | {len(list((LIB / 'previews').glob('*.png')))} | Balanced preset, 640x480 / contact sheets |")
     A("")
     st = inventory["validation_summary"]
     A("Validation status (development notebook, see `validation.md`):")

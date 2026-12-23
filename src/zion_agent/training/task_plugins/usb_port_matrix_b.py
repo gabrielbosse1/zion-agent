@@ -697,7 +697,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
     tele = _extract_telemetry_values(result)
     peak = float(tele.get("peak_force_n") or 0.0)
     # Both plug/pane force limits in the scene manifest are 16 N.
-    force_ok = peak <= 16.0 * 1.15
+    force_ok = peak <= 16.0 * app.config.safety.verified_force_margin
     safety_ok = bool(not tele.get("damage") and not tele.get("overload") and force_ok and not executed_fail)
     checks.append(
         {

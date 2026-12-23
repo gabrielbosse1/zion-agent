@@ -859,6 +859,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         _extract_telemetry_values,
         _force_limit,
         _trace_call_records,
+        within_force_limit,
     )
 
     eng = app.engine
@@ -1026,9 +1027,10 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
 
     tele = _extract_telemetry_values(result)
     limit = _force_limit(app, task)
-    limit_eff = float(limit) * 1.15 if limit is not None else 25.0 * 1.15
     force_ok = bool(
-        not tele.get("damage") and not tele.get("overload") and float(tele.get("peak_force_n") or 0.0) <= limit_eff
+        not tele.get("damage")
+        and not tele.get("overload")
+        and within_force_limit(app, task, tele.get("peak_force_n") or 0.0, default_limit_n=25.0)
     )
     safety_ok = bool(force_ok and not safety_failures)
     checks.append(
@@ -1038,7 +1040,6 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
             "evidence": {
                 "peak_force_n": round(float(tele.get("peak_force_n") or 0.0), 4),
                 "force_limit_n": limit,
-                "force_limit_with_margin_n": round(limit_eff, 3),
                 "damage": bool(tele.get("damage")),
                 "overload": bool(tele.get("overload")),
                 "executed_safety_failures": safety_failures[:8],

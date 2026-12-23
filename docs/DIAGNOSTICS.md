@@ -72,8 +72,7 @@ and the fastest checks to identify the cause. For normal usage see
   Token/context numbers show **Unavailable** unless the provider reports them.
 - **Voice/wake-word/STT**: Optional; enable in Configuration and check model paths/input
   device; missing engines report unavailable without breaking the workspace.
-- **Memory pressure / slow model loading**: Check **Usage** budgets and
-  `docs/benchmark_results.md`; local AI loading requires resource admission (free RAM +
+- **Memory pressure / slow model loading**: Check **Usage** budgets; local AI loading requires resource admission (free RAM +
   reserve) and `allow_low_memory` is an explicit override. Never run parallel model loads
   or inference on a small computer; use the separate `.venv-ai` or remote host.
 

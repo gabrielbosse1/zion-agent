@@ -977,7 +977,7 @@ def build_extra_specs() -> list[dict[str, Any]]:
                         "switch_bezel",
                         (0.014, 0.003, 0.010),
                         (0.008, -0.0275, 0.012),
-                        "plastic_steel" if False else "plastic_dark_grey",
+                        "plastic_dark_grey",
                         collision=False,
                     ),
                     box(

@@ -69,8 +69,8 @@ Verification (both ran successfully):
    `tools/third_party/blender-mcp/.venv/bin/python scripts/assets/blender_mcp_demo_asset.py`
    asks Blender through MCP to create a bevelled 50 mm calibration block,
    assign a Principled BSDF material, save
-   `library/evidence/mcp_demo_block.blend` and export
-   `library/evidence/mcp_demo_block.obj` (96 vertices, 11 487 bytes).
+   `runtime/evidence/mcp_demo_block.blend` and export
+   `runtime/evidence/mcp_demo_block.obj` (96 vertices, 11 487 bytes).
 
 Stopping Blender by PID after use avoids orphaned background processes.
 

@@ -429,6 +429,13 @@ def _force_limit(app: Any, task: dict[str, Any]) -> float | None:
     return None
 
 
+def within_force_limit(app: Any, task: dict[str, Any], peak_n: float, default_limit_n: float | None = None) -> bool:
+    """Whether the peak force stayed inside the target's limit and the configured margin."""
+    limit = _force_limit(app, task)
+    limit = default_limit_n if limit is None else limit
+    return limit is None or float(peak_n) <= limit * app.config.safety.verified_force_margin
+
+
 def _scene_seed(task_id: str, fallback: int) -> int:
     try:
         from ..sim.scenes import get_scene
@@ -1155,7 +1162,7 @@ def verify_attempt(
     calls = _trace_call_records(result)
     tele = _extract_telemetry_values(result)
     force_limit = _force_limit(app, task)
-    force_ok = True if force_limit is None else tele["peak_force_n"] <= force_limit * 1.15
+    force_ok = within_force_limit(app, task, tele["peak_force_n"])
     # Executed safety violations (pre-motion refusals/unsafe_motion are masked history, not success).
     executed_fail = []
     for c in calls:

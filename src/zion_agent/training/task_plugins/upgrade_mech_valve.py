@@ -621,6 +621,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
             _extract_telemetry_values,
             _force_limit,
             _trace_call_records,
+            within_force_limit,
         )
 
         calls = _trace_call_records(result)
@@ -642,7 +643,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         calls_valid = bool(calls) and valid == len(calls)
         tele = _extract_telemetry_values(result)
         limit = _force_limit(app, task)
-        force_ok = True if limit is None else float(tele["peak_force_n"]) <= float(limit) * 1.15
+        force_ok = within_force_limit(app, task, tele["peak_force_n"])
         executed_fail = []
         for c in calls:
             err = (c.get("result") or {}).get("error") or {}
