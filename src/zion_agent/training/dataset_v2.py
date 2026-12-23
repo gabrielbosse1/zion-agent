@@ -96,6 +96,9 @@ class _VisionCapability:
     def info(self) -> Any:
         return self._Info()
 
+    def close(self) -> None:
+        """Nothing to let go of."""
+
 
 def _result_ok(res: dict[str, Any]) -> bool:
     if not res.get("ok"):

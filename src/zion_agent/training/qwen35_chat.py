@@ -554,6 +554,18 @@ def _find_assistant_blocks(text: str, assistant_count: int) -> list[tuple[int, i
     return blocks
 
 
+def _reach_end_of_turn(spans: list[Qwen35TargetSpan], rendered: str, end: int) -> None:
+    """Let each target of a turn run up to the next one, and the last one through ``<|im_end|>``.
+
+    The model writes the characters in between itself. Without the end mark it never learns to
+    hand over after a call, or to stop when the task is done.
+    """
+    end += len("<|im_end|>") if rendered.startswith("<|im_end|>", end) else 0
+    for span, stop in zip(spans, [*(s.start for s in spans[1:]), end], strict=False):
+        span.end = stop
+        span.text = rendered[span.start : stop]
+
+
 def _extract_target_spans(
     messages: list[dict[str, Any]],
     qwen_messages: list[dict[str, Any]],
@@ -580,6 +592,7 @@ def _extract_target_spans(
     unlocated: list[str] = []
     masked_found: set[str] = set()
     for (mi, msg), (bstart, bend) in zip(assistant_msgs, blocks):
+        first = len(spans)
         block = rendered[bstart:bend]
         content = str(msg.get("content") or "")
         calls = [c for c in (msg.get("tool_calls") or []) if isinstance(c, dict)]
@@ -611,9 +624,20 @@ def _extract_target_spans(
                     )
                 else:
                     unlocated.append(f"auxiliary_answer:{mi}")
+            _reach_end_of_turn(spans[first:], rendered, bend)
             continue
         if not calls:
-            continue  # final assistant prose is never a training target
+            # Prose is a target only where the sample asks for it: the closing message.
+            target_text = content.strip()
+            if train_assistant_indices is not None and target_text:
+                pos = block.find(target_text)
+                if pos >= 0:
+                    end = bstart + pos + len(target_text)
+                    spans.append(Qwen35TargetSpan("closing", mi, start=bstart + pos, end=end, text=target_text))
+                    _reach_end_of_turn(spans[first:], rendered, bend)
+                else:
+                    unlocated.append(f"closing:{mi}")
+            continue
         # Train guarded short plan text only on turns that have at least one trainable call.
         if (
             trainable_calls
@@ -666,6 +690,8 @@ def _extract_target_spans(
                     "tool_call", mi, call_id=cid, start=bstart + tstart, end=bstart + tend, text=target_text
                 )
             )
+        if len(trainable_calls) == len(calls) and train_tool_call_tags:
+            _reach_end_of_turn(spans[first:], rendered, bend)
     if label == "recovery":
         missing = sorted(masked - masked_found)
         if missing:
@@ -712,6 +738,24 @@ def _find_subsequence(haystack: list[int], needle: list[int], start: int = 0) ->
         if haystack[i] == first and haystack[i : i + len(needle)] == needle:
             return i
     return -1
+
+
+def _positions_without_insertions(text_ids: list[int], ids: list[int]) -> list[int] | None:
+    """Where each token of the plain text is in ``ids``, which also hold image tokens and padding.
+
+    A target cannot be searched by its own tokens: "Look." and the blank line after it share one.
+    Returns None when ``ids`` are not the text with insertions.
+    """
+    positions = []
+    at = 0
+    for token in text_ids:
+        while at < len(ids) and ids[at] != token:
+            at += 1
+        if at == len(ids):
+            return None
+        positions.append(at)
+        at += 1
+    return positions
 
 
 def _mask_via_snippets(
@@ -854,8 +898,15 @@ def build_qwen35_labels_for_processor_ids(
         ),
     )
     ids = [int(x) for x in input_ids]
-    loss_mask, extra = _mask_via_snippets(ids, spans, tokenizer)
-    unlocated.extend(extra)
+    text_ids, offsets = _tokenize_with_offsets(tokenizer, rendered)
+    positions = _positions_without_insertions(text_ids, ids) if offsets else None
+    if positions is not None:
+        loss_mask = [0] * len(ids)
+        for position, trained in zip(positions, _char_spans_to_token_mask(offsets, spans, len(text_ids)), strict=True):
+            loss_mask[position] = trained
+    else:
+        loss_mask, extra = _mask_via_snippets(ids, spans, tokenizer)
+        unlocated.extend(extra)
     if max_length is not None and len(ids) > int(max_length):
         ids = ids[: int(max_length)]
         loss_mask = loss_mask[: int(max_length)]

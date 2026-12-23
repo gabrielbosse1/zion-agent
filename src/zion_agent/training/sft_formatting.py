@@ -251,12 +251,8 @@ def _collect_image_refs(
         p = Path(raw_path)
         if not p.is_absolute() and root is not None:
             p = root / p
-        if not p.is_file():
-            continue
-        try:
-            im = Image.open(str(p)).convert("RGB")
-        except Exception:
-            continue
+        # A sample that lost its picture would teach the model to act without looking.
+        im = Image.open(str(p)).convert("RGB")
         by_msg.setdefault(mi, []).append(im)
         refs.append(
             {
@@ -307,6 +303,9 @@ def build_trajectory_samples(
             names += called
     if not targets:
         return []
+    closing = messages[-1]
+    if str(closing.get("role")) == "assistant" and not closing.get("tool_calls") and closing.get("content"):
+        targets.append(len(messages) - 1)  # the model stops by answering without a call
     unknown = set(names) - set(POLICY_TOOLS)
     if unknown:
         raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")
@@ -413,6 +412,34 @@ def build_auxiliary_sft_samples(
     return out
 
 
+def _pick_wordings(
+    candidates: list[PromptVariant], languages: tuple[str, ...], count: int, key: str
+) -> list[PromptVariant]:
+    """Choose ``count`` different wordings, taking the languages in turn."""
+    start = hashlib.sha256(key.encode()).digest()
+    pools = []
+    for language in languages:
+        # The "concise" wording repeats the canonical one.
+        pool = list({v.text: v for v in reversed(candidates) if v.language == language}.values())
+        if pool:
+            offset = start[0] % len(pool)
+            pools.append(pool[offset:] + pool[:offset])
+    if pools:
+        first = start[1] % len(pools)
+        pools = pools[first:] + pools[:first]
+    turns = [pool[i] for i in range(max(map(len, pools), default=0)) for pool in pools if i < len(pool)]
+    return turns[:count]
+
+
+def _mixed_kinds(rows: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:
+    """Order rows so that any first part of them holds every kind of question about equally."""
+    kinds: dict[str, list[dict[str, Any]]] = {}
+    for row in sorted(rows, key=lambda r: hashlib.sha256(f"{seed}:{r.get('id')}".encode()).hexdigest()):
+        kinds.setdefault(str(row.get("task_type")), []).append(row)
+    longest = max(map(len, kinds.values()), default=0)
+    return [rows_[i] for i in range(longest) for _, rows_ in sorted(kinds.items()) if i < len(rows_)]
+
+
 def build_sft_sample_set(
     rows: list[dict[str, Any]],
     *,
@@ -439,15 +466,7 @@ def build_sft_sample_set(
                     candidates = variation_store.variants_for(key, split="train")
                     if candidates:
                         break
-            candidates = [v for v in candidates if v.language in languages]
-            if candidates:
-                # Select deterministic subset of variants (train wording).
-                rng = hashlib.sha256(f"{seed}:{task_id}".encode()).digest()
-                off = rng[0] % len(candidates)
-                row_variants = [
-                    candidates[(off + k) % len(candidates)]
-                    for k in range(min(max(1, int(variants_per_task)), len(candidates)))
-                ]
+            row_variants = _pick_wordings(candidates, languages, max(1, int(variants_per_task)), f"{seed}:{task_id}")
         main.extend(
             build_trajectory_samples(
                 r,
@@ -458,7 +477,7 @@ def build_sft_sample_set(
         )
     aux: list[dict[str, Any]] = []
     if physical_rows:
-        train_phys = [p for p in physical_rows if p.get("split") == "train"]
+        train_phys = _mixed_kinds([p for p in physical_rows if p.get("split") == "train"], seed)
         aux = build_auxiliary_sft_samples(train_phys, max_samples=max_auxiliary)
     # Mix auxiliary examples proportionally (deterministic interleave).
     n_main = len(main)
@@ -502,6 +521,6 @@ def validate_sft_sample_basic(sample: dict[str, Any]) -> list[str]:
             errors.append("missing_auxiliary_answer")
     else:
         target = msgs[-1]
-        if str(target.get("role")) != "assistant" or not target.get("tool_calls"):
-            errors.append("last_message_not_tool_call_target")
+        if str(target.get("role")) != "assistant" or not (target.get("tool_calls") or target.get("content")):
+            errors.append("last_message_not_a_target")
     return errors

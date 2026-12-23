@@ -12,7 +12,6 @@ If something is listed here, do not claim that it works.
   robot through tools, and the policy sees no pictures there.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
-- SFT does not teach the model when to stop; see [training.md](training.md).
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
   the depth image, which the model receives only as an image. The rebuild reports this as
   `grounding`.
