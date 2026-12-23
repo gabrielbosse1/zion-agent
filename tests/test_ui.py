@@ -315,7 +315,8 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
     assert max(abs(a - b) for a, b in zip(pos0, app.robot.get_state().tcp_pose.position)) < 1e-6
     # Move TCP with the tilted grasp orientation (pitch 135, yaw 0).
     ev.move_tcp_btn.click()
-    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("TCP move: reached"), timeout=10000)
+    # Software rendering on a CI runner makes a move take 6 to 12 s; the tool itself allows 20 s.
+    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("TCP move: reached"), timeout=22000)
     assert "approach" not in ev.motion_status.text() or "grasp pitch 135.0°" in ev.motion_status.text()
     from zion_agent.mathutil import approach_angles_from_direction, quat_rotate
 
@@ -327,7 +328,7 @@ def test_end_effector_panel_grasp_orientation_preview_move_linear_and_agent_run(
     ev.pose_spins["z"].setValue(0.19)
     ev.ee_duration.setValue(0.5)
     ev.move_linear_btn.click()
-    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("Linear move: reached"), timeout=12000)
+    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("Linear move: reached"), timeout=22000)
     assert "waypoints" in ev.motion_status.text()
     tcp2 = app.robot.get_state().tcp_pose
     assert abs(tcp2.position[2] - 0.19) < 0.012
