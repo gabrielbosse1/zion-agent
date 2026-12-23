@@ -4,6 +4,8 @@ Reward components are computed from recorded evidence only:
 
 * ``tool_schema_validity`` – valid tool calls / total (registry validation trace),
 * ``task_success`` – independent post-attempt verifier success,
+* ``progress`` – how much of the task the verifier found done; 1 for a success. Without it all
+  attempts at a task that nobody solves yet would look the same,
 * ``independent_verification`` – verifier was actually independent/verified,
 * ``safety`` – grip/force safety: reward no damage/overload and forces within
   per-body limits; penalise overload/fracture/unsafe motion,
@@ -30,6 +32,7 @@ from ..config import SafetyConfig
 DEFAULT_REWARD_WEIGHTS: dict[str, float] = {
     "tool_schema_validity": 0.15,
     "task_success": 0.35,
+    "progress": 0.20,
     "speed": 0.15,
     "independent_verification": 0.10,
     "safety": 0.15,
@@ -182,6 +185,7 @@ def compute_grpo_rewards(
     telemetry: dict[str, Any] | None = None,
     thinking_text: Any = None,
     speed: float = 0.0,
+    progress: float = 0.0,
     label: str | None = None,
     weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -212,6 +216,7 @@ def compute_grpo_rewards(
     components = {
         "tool_schema_validity": round(schema_validity, 4),
         "task_success": 1.0 if success else 0.0,
+        "progress": 1.0 if success else round(min(max(float(progress), 0.0), 1.0), 4),
         "speed": round(float(speed), 4) if success else 0.0,
         "independent_verification": 1.0 if (success and independent) else 0.0,
         "safety": round(float(safety), 4),
@@ -239,15 +244,15 @@ def compute_grpo_rewards(
     }
 
 
-def compute_grpo_group_advantages(rollouts: list[dict[str, Any]], *, eps: float = 1e-6) -> list[dict[str, Any]]:
-    """Assign normalized GRPO advantages ``(r - mean) / (std + eps)`` within a group."""
-    vals = [float((r.get("total") if "total" in r else (r.get("rewards") or {}).get("total")) or 0.0) for r in rollouts]
-    if not vals:
+# Rewards closer together than this say little about which attempt was better. Dividing by their real spread
+# would turn a difference in how many pictures were taken into as strong a lesson as a solved task.
+MIN_REWARD_SPREAD = 0.1
+
+
+def group_advantages(rewards: list[float], *, limit: float = 5.0) -> list[float]:
+    """How much better or worse each attempt of a group was than the group's average."""
+    if not rewards:
         return []
-    mean = sum(vals) / len(vals)
-    var = sum((v - mean) ** 2 for v in vals) / len(vals)
-    std = math.sqrt(var)
-    out = []
-    for r, v in zip(rollouts, vals):
-        out.append({**r, "advantage": round((v - mean) / (std + eps), 6) if std > 1e-12 else 0.0})
-    return out
+    mean = sum(rewards) / len(rewards)
+    spread = math.sqrt(sum((r - mean) ** 2 for r in rewards) / len(rewards))
+    return [round(max(-limit, min(limit, (r - mean) / max(spread, MIN_REWARD_SPREAD))), 6) for r in rewards]

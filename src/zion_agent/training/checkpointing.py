@@ -24,9 +24,9 @@ from pathlib import Path
 from typing import Any, Protocol
 
 CHECKPOINT_FORMAT = "zion_agent.checkpoint.v2"
-STAGES = ("sft", "grpo", "rl")
+STAGES = ("sft", "grpo")
 MANIFEST = "manifest.json"
-_REF = re.compile(r"^(sft|grpo|rl)/step_(\d{6,})$")
+_REF = re.compile(r"^(sft|grpo)/step_(\d{6,})$")
 # Changing any of these makes stored tensors meaningless; everything else only warns.
 STRICT_KEYS = ("model_id", "model_revision", "adapter")
 

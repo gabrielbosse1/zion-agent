@@ -107,6 +107,12 @@ SCENES: dict[str, SceneSpec] = {
         xml_file="scene_pick_place.xml",
         description="Three loose objects on the table and an open-top green bin.",
     ),
+    "reach_cube": SceneSpec(
+        name="reach_cube",
+        label="Reach the Cube",
+        xml_file="scene_pick_place.xml",
+        description="The pick and place table. The gripper only has to stop above the red cube.",
+    ),
     "connector": SceneSpec(
         name="connector",
         label="Connector Manipulation",

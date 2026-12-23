@@ -4,12 +4,10 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **No useful model has been trained.** CI runs, saves and resumes the three stages on a tiny random
+- **No useful model has been trained.** CI runs, saves and resumes both stages on a tiny random
   model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
   removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
-  and PPO have not run with the real model.
-- The RL stage trains separate action heads on the state of the simulation. What they learn does not move the
-  robot through tools, and the policy sees no pictures there.
+  has not run with the real model.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
@@ -120,9 +118,7 @@ If something is listed here, do not claim that it works.
 - LeRobot benchmarks were run for a few steps with an untrained policy: PushT, ALOHA, Meta-World, LIBERO and
   RoboCerebra in LeRobot's environment, and Meta-World, LIBERO-plus and VLABench on a simulation server, all on
   a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboCasa, RoboMME,
-  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. The language model cannot act inside LeRobot's simulations;
-  only the RL stage's action heads can, in Meta-World and from state instead of pictures. The adapter was
-  checked by hand, because LeRobot is not installed in the tests.
+  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. The language model cannot act inside LeRobot's simulations.
 - Replay was tested with doubles, not on a physical robot.
 - The Datasets and Benchmarks screens were tested with stand-ins for LeRobot. How smoothly large videos play on a
   slow computer was not measured.

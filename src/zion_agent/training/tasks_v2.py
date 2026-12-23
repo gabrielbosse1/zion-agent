@@ -24,6 +24,7 @@ camera image + metric depth grid):
 * ``variant_of``: the task whose policy, verifier and wording this one uses in another layout.
 * ``starts_in_place``: the target sits in another part, such as a plug in its port, so the start
   position cannot be varied without solving or breaking the task.
+* ``hands_off``: the target must not be touched, so touching it is not progress.
 * ``held_out``: only for evaluation. No trajectory of this task may be recorded or trained on.
 * ``pitch_candidates`` / ``yaw_candidates``: deterministic orientation strategy
   candidates; each attempt uses one candidate and checks it with IK/collision.
@@ -648,6 +649,19 @@ TASKS_V2: dict[str, dict] = {
         "max_press_distance_m": 0.07,
         "scene_seed": 1031,
     },
+    "reach_cube": {
+        "objective": "",
+        "action": "safe_approach",
+        "arm": "main",
+        "target_body": "red_cube",
+        "target_prompt": "red cube",
+        "cameras": ["overhead"],
+        "selector": {"color": "red", "color_min": 0.25, "max_extent": 0.15, "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0],
+        "hands_off": True,
+        "scene_seed": 1037,
+    },
     # The contact bench: one scene, five fixtures, one force skill each.
     "bench_stop_button": {
         "objective": "",
@@ -754,6 +768,7 @@ PROMPTS: dict[str, str] = {
     "usb_port_matrix_b": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
     "rj45_latch_unplug": "press the latch down and unplug the blue ethernet cable from the port",
     "cable_slip_oily": "grab the yellow ethernet plug on the slippery cable and hold it up without dropping it",
+    "reach_cube": "hold the gripper about 6 cm above the red cube without touching it",
     "bench_stop_button": "press the red stop button until it stays down",
     "bench_knob": "turn the purple knob about 40 degrees counterclockwise",
     "bench_drawer": "pull the drawer with the green handle open by about 5 cm",
@@ -921,6 +936,11 @@ PROMPT_VARIATIONS: dict[str, list[str]] = {
         "pick up the yellow ethernet plug from the slippery cable and hold it up without dropping it",
         "grasp the yellow ethernet plug on the smooth cable and keep a firm hold as you lift it",
         "hold up the yellow ethernet plug on the slick cable without letting it slip",
+    ],
+    "reach_cube": [
+        "move the gripper to 6 cm above the red cube and leave the cube alone",
+        "bring the tool tip over the red cube, roughly 6 cm up, and stop there",
+        "hover about 6 cm over the red cube",
     ],
     "bench_stop_button": [
         "push the red stop button all the way down",
@@ -1104,6 +1124,11 @@ PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
         "pega o plugue de rede amarelo no cabo escorregadio e segura ele no alto sem deixar cair",
         "segura o plugue amarelo do cabo liso e levanta ele sem escorregar",
         "agarra o plugue de rede amarelo no cabo escorregadio e mantém ele levantado sem deixar cair",
+    ],
+    "reach_cube": [
+        "deixa a garra uns 6 cm acima do cubo vermelho sem encostar nele",
+        "leva a garra para cima do cubo vermelho, a uns 6 cm, e para ali",
+        "fica com a garra parada 6 cm acima do cubo vermelho",
     ],
     "bench_stop_button": [
         "aperta o botão vermelho de parada até ele ficar abaixado",

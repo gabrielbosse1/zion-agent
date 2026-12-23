@@ -36,7 +36,7 @@ jobs:
           ZION_TEST_DOWNLOADS: "1"  # solve IK on the published URDF of every supported arm
           ZION_SCREENSHOTS: ${{ runner.temp }}/screenshots
         run: |
-          files=$(ls tests/test_*.py | grep -vE "test_(training_stages|rl_environments)" | awk -v s="$SHARD" 'NR % 8 == s % 8')
+          files=$(ls tests/test_*.py | grep -vE "test_training_stages" | awk -v s="$SHARD" 'NR % 8 == s % 8')
           python -m pytest -q -rs --timeout 600 --durations 5 $files
       - name: Keep the screenshots of the interface
         if: ${{ !cancelled() }}
@@ -81,22 +81,6 @@ jobs:
           groups: sim dev ai
       - run: python -c "import torch, transformers"  # a missing dependency must fail, not skip
       - run: python -m pytest -q -rs --timeout 900 --durations 10 tests/test_training_stages.py tests/test_training_robustness.py
-
-  rl:
-    name: RL environments
-    if: contains(fromJSON('["all", "tests"]'), inputs.scope)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          groups: sim dev rl
-      - run: python -m pytest -q -rs --timeout 300 --durations 10 tests/test_rl_environments.py tests/test_rl_vector_metaworld.py
-        env:
-          GITHUB_TOKEN: ${{ github.token }}  # read-only; anonymous downloads of robot models are rate limited
 
   plan:
     name: List simulations
@@ -145,7 +129,7 @@ jobs:
   required:
     name: All checks
     if: always()
-    needs: [tests, lerobot, training, rl, plan, simulation]
+    needs: [tests, lerobot, training, plan, simulation]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

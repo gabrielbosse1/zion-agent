@@ -25,22 +25,10 @@ from .dataset_v2 import (
     _body_pose,
     verify_attempt,
 )
+from .goals_v2 import verify_goal
 from .prompt_variation import PromptVariant, PromptVariationStore
 from .tasks_v2 import TASKS_V2
 from .variation import SceneVariation, Variation, VariationSettings, draw, set_cameras
-
-DEFAULT_GRPO_TASKS = [
-    "pick_place",
-    "sorting",
-    "connector",
-    "upgrade_pc_cpu",
-    "upgrade_eu_plug",
-    "upgrade_net_patch",
-    "audio_35mm_insert",
-    "flat_phone_grasp",
-    "nvme_awkward_insert",
-    "din_terminal_screw",
-]
 
 
 def _release_memory() -> None:
@@ -135,6 +123,7 @@ class ToolTaskEnvironment:
         self.seeds: dict[str, Any] = {}
         self._contact_seen = False
         self._cap_peak: dict[str, float] = {}
+        self._passed_at_start: set[str] = set()
         self._objective = str(self.task.get("objective") or "")
         self.language = "en"
         self.variant_id = ""
@@ -294,6 +283,9 @@ class ToolTaskEnvironment:
         self.session = runner._new_session(obj, self.seeds)
         self.turn_index = 0
         self._robot_time_s = 0.0
+        # What holds before the first call, such as "nothing overloaded", is not progress.
+        start = verify_goal(app, self.task, self._attempt(), self.init_pose)
+        self._passed_at_start = {c["id"] for c in start["checks"] if c["passed"]}
         snap = self.session.model_snapshot()
         mf = snap["model_facing"]
         return {
@@ -347,10 +339,9 @@ class ToolTaskEnvironment:
             "turn_index": out.get("turn_index", self.turn_index),
         }
 
-    def verify(self) -> dict[str, Any]:
-        """Independent post-attempt verification (privileged, never model-facing)."""
-        if self.session is None or self.runner is None:
-            raise RuntimeError("Call reset() before verify().")
+    def _attempt(self) -> AttemptResult:
+        """The calls so far, in the form that the verifiers read."""
+        assert self.session is not None
         record = self.session.to_dict(include_image_data=False)
         turns = _turns_from_session(record)
         privileged: dict[str, Any] = {
@@ -364,7 +355,7 @@ class ToolTaskEnvironment:
                 "peak_depression_m": round(cap["init_z"] - cap["peak_z"], 5),
                 "final_depression_m": round(cap["init_z"] - cap["final_z"], 5),
             }
-        result = AttemptResult(
+        return AttemptResult(
             task_id=self.task_id,
             objective=self._objective,
             plan={},
@@ -375,10 +366,38 @@ class ToolTaskEnvironment:
             session_record=record,
             privileged=privileged,
         )
+
+    def _progress(self, checks: list[dict[str, Any]]) -> float:
+        """How much of the task is done, from 0 to 1: the target touched, and the checks that now pass."""
+        open_checks = [c for c in checks if c["id"] not in self._passed_at_start]
+        share = sum(bool(c["passed"]) for c in open_checks) / len(open_checks) if open_checks else 0.0
+        if self.task.get("hands_off"):
+            return round(share, 4)
+        return round(0.5 * self._contact_seen + 0.5 * share, 4)
+
+    def verify(self) -> dict[str, Any]:
+        """Independent post-attempt verification (privileged, never model-facing).
+
+        A finished task counts although a call failed on the way: recovering is what the policy has
+        to learn. Only recordings, which are examples to copy, must be free of failed calls. That
+        check stays in the result, marked as not required.
+        """
+        if self.session is None or self.runner is None:
+            raise RuntimeError("Call reset() before verify().")
+        result = self._attempt()
+        record = result.session_record
         ver = verify_attempt(self.app, self.task, result, self.init_pose)
-        outcome = str(ver.get("outcome") or "failure")
+        goal = verify_goal(self.app, self.task, result, self.init_pose)
+        for check in ver["checks"]:
+            if check["id"] == "all_calls_valid":
+                check["required"] = False
+        failed = [c["id"] for c in ver["checks"] if not c["passed"] and c.get("required", True)]
+        done = bool(goal["ok"] and result.turns and not failed)
+        ver["outcome"] = "success" if done else "failure"
+        ver["reason"] = "" if done else "verification_failed:" + ",".join(failed or ["goal"])
+        outcome = ver["outcome"]
         verified = bool(ver.get("verified"))
-        success = bool(verified and outcome == "success")
+        success = bool(verified and done)
         # From the simulation, not from a tool: a reward may know more than the policy.
         telemetry = self.app.engine.get_force_telemetry()
         telemetry["overload"] = bool(telemetry.get("overload")) or self.app.engine.force_record()["overload"]
@@ -388,6 +407,7 @@ class ToolTaskEnvironment:
             "outcome": outcome,
             "verified": verified,
             "success": success,
+            "progress": 1.0 if success else self._progress(goal["checks"]),
             "classification": "success"
             if success
             else ("partial_success" if outcome == "partial_success" else "failure"),

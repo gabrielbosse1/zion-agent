@@ -1,10 +1,9 @@
-"""Real optimisation steps, interruption and resume of all three stages.
+"""Real optimisation steps, interruption and resume of both stages.
 
 The model is a randomly initialised Qwen3.5 architecture with a few thousand parameters
 and the real pinned tokenizer, so templates, loss masks and layers are the production ones.
 """
 
-import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -123,30 +122,6 @@ class ToyToolEnv:
         pass
 
 
-class ToyRLEnv:
-    """Test double of an RL environment with a deterministic reward."""
-
-    class action_space:
-        shape = (2,)
-
-    def reset(self, seed=None):
-        self.state, self.t = np.random.default_rng(seed).normal(size=2), 0
-        return {"tcp": self.state.tolist()}, {}
-
-    def step(self, action):
-        self.state, self.t = self.state + 0.1 * np.asarray(action), self.t + 1
-        return (
-            {"tcp": self.state.round(4).tolist()},
-            -float(np.abs(self.state).sum()),
-            False,
-            self.t >= 3,
-            {"success": False},
-        )
-
-    def close(self):
-        pass
-
-
 def config(tmp_path, **changes):
     cfg = TrainingConfig(output_dir=str(tmp_path))
     cfg.eval.baseline = False
@@ -155,10 +130,6 @@ def config(tmp_path, **changes):
     cfg.model.lora_dropout = 0.1
     cfg.grpo.max_steps, cfg.grpo.group_size, cfg.grpo.tasks = 2, 2, ["pick_place"]
     cfg.grpo.save_every, cfg.grpo.eval_every, cfg.grpo.max_turns, cfg.grpo.max_new_tokens = 1, 100, 1, 6
-    cfg.rl.total_steps, cfg.rl.rollout_steps, cfg.rl.minibatch_size, cfg.rl.epochs = 12, 6, 3, 2
-    cfg.rl.save_every, cfg.rl.eval_every = 6, 12
-    cfg.rl.num_envs, cfg.rl.eval_episodes = 2, 2
-    cfg.rl.train_envs = cfg.rl.eval_envs = [{"task": "reach", "robot_model": "rebot_b601_rs"}]
     for path, value in changes.items():
         section, name = path.split("__")
         setattr(getattr(cfg, section), name, value)
@@ -176,7 +147,6 @@ def run(cfg, loader, hub=None):
     )
     options = {
         "grpo": {"env_factory": lambda variation_store: ToyToolEnv()},
-        "rl": {"env_factory": lambda cfg, seed: ToyRLEnv()},
     }
     return pipeline.run_pipeline(cfg, data, sam=object(), model_loader=loader, hub=hub, trainer_options=options)
 
@@ -184,8 +154,7 @@ def run(cfg, loader, hub=None):
 def tensors(result):
     path = pipeline.Path(result["final_checkpoint"])
     state = dict(torch.load(path / "adapter_state.pt", weights_only=True))
-    heads = torch.load(path / "extra.pt", weights_only=False).get("heads", {})
-    return {**state, **{f"{h}.{k}": v for h, values in heads.items() for k, v in values.items()}}
+    return state
 
 
 def interrupt_on(monkeypatch, stage, step):
@@ -203,10 +172,10 @@ def interrupt_on(monkeypatch, stage, step):
     monkeypatch.setattr(CheckpointStore, "save", save)
 
 
-@pytest.mark.parametrize("stage,step", [("sft", 2), ("sft", 4), ("grpo", 1), ("rl", 6)])
+@pytest.mark.parametrize("stage,step", [("sft", 2), ("sft", 4), ("grpo", 1)])
 def test_interrupted_run_resumes_on_a_new_machine_with_identical_weights(tmp_path, loader, monkeypatch, stage, step):
     reference = run(config(tmp_path / "reference"), loader)
-    assert list(reference["stages"]) == ["sft", "grpo", "rl"] and not reference["stopped"]
+    assert list(reference["stages"]) == ["sft", "grpo"] and not reference["stopped"]
 
     hub = FolderHub(tmp_path / "hub")
     with monkeypatch.context() as patch:
@@ -383,9 +352,8 @@ def test_updates_that_are_not_finite_are_skipped_and_training_finishes(tmp_path,
 
     monkeypatch.setattr(StageTrainer, "_usable", first_of_each_is_nan)
     result = run(config(tmp_path), loader)
-    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "rl"}
+    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo"}
     assert {("sft", "loss"), ("sft", "gradient"), ("grpo", "loss"), ("grpo", "gradient")} <= seen
-    assert {("rl", "policy output"), ("rl", "loss"), ("rl", "gradient")} <= seen
     assert capsys.readouterr().out.count("update skipped") == len(seen)
     assert all(torch.isfinite(value).all() for value in tensors(result).values())
 
@@ -409,7 +377,7 @@ def test_real_nan_loss_leaves_the_weights_alone_and_stops_only_at_the_limit(tmp_
 
 
 def test_full_gpu_memory_costs_updates_and_not_the_run(tmp_path, loader, monkeypatch, capsys):
-    from zion_agent.training import stage_grpo, stage_rl, stage_sft
+    from zion_agent.training import stage_grpo, stage_sft
 
     def full_once(module, name):
         real, calls = getattr(module, name), []
@@ -424,18 +392,9 @@ def test_full_gpu_memory_costs_updates_and_not_the_run(tmp_path, loader, monkeyp
 
     full_once(stage_sft, "_forward_loss")
     full_once(stage_grpo, "_forward_logprobs")
-    forward, seen = stage_rl.GeneralRLTrainer._forward, []
-
-    def rl_forward(self, prompts):
-        if torch.is_grad_enabled() and not seen:
-            seen.append(1)
-            raise torch.OutOfMemoryError("CUDA out of memory")
-        return forward(self, prompts)
-
-    monkeypatch.setattr(stage_rl.GeneralRLTrainer, "_forward", rl_forward)
     result = run(config(tmp_path), loader)
-    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "rl"}
-    assert capsys.readouterr().out.count("out of GPU memory during") == 3
+    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo"}
+    assert capsys.readouterr().out.count("out of GPU memory during") == 2
     assert all(torch.isfinite(value).all() for value in tensors(result).values())
 
 
@@ -465,7 +424,7 @@ def test_a_full_disk_does_not_end_the_run(tmp_path, loader, monkeypatch, capsys)
 
     monkeypatch.setattr(CheckpointStore, "save", save)
     result = run(config(tmp_path), loader)
-    assert set(result["stages"]) == {"sft", "grpo", "rl"} and "checkpoint not saved" in capsys.readouterr().out
+    assert set(result["stages"]) == {"sft", "grpo"} and "checkpoint not saved" in capsys.readouterr().out
 
 
 def test_only_offered_tools_are_executed(loader, monkeypatch):
@@ -489,24 +448,6 @@ def test_only_offered_tools_are_executed(loader, monkeypatch):
         ("emergency_stop", False),
         ("get_robot_state", True),
     ]
-
-
-def test_the_action_heads_train_only_the_chosen_layers(loader):
-    import torch
-
-    from zion_agent.training.stage_rl import QwenDiscreteActorCritic
-
-    loaded = loader(
-        "m", None, adapter_mode="lora", lora_rank=2, lora_alpha=2.0, lora_dropout=0.0, gradient_checkpointing=False
-    )
-    policy = QwenDiscreteActorCritic(loaded, 4, state_dim=3, policy_layers=3, train_layers=2)
-    ids, states = torch.randint(1, 100, (2, 20)), torch.tensor([[0.1, 0.2, float("nan")], [0.3, 0.1, 0.5]])
-    logits, value = policy.forward_heads(policy.encode(ids, torch.ones_like(ids), states))
-    (logits.sum() + value.sum()).backward()
-    learned = {n.split("layers.")[1][0] for n, p in loaded.model.named_parameters() if p.grad is not None}
-    assert learned == {"1", "2"}
-    assert all(torch.isfinite(p.grad).all() for p in policy.state_encoder.parameters())
-    assert len(loaded.model.model.language_model.layers) == 4, "the model itself stays complete"
 
 
 def test_the_fast_gated_delta_rule_equals_the_one_in_transformers():

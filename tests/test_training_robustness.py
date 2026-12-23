@@ -1,97 +1,13 @@
 """What must not end a training run half way, and how episodes differ."""
 
-import os
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from zion_agent.rl import vector
-from zion_agent.rl.vector import VectorEnvs
 from zion_agent.training.checkpointing import CheckpointStore
 from zion_agent.training.settings import GRPOConfig
 from zion_agent.training.variation import SceneVariation, VariationSettings, draw
-
-# -- simulations that break -------------------------------------------------- #
-
-
-class Fragile:
-    """Counts steps. An action above 1 crashes the process, 1 raises, and -1 gives a NaN."""
-
-    class action_space:
-        shape = (1,)
-
-    def __init__(self, config, seed):
-        self.steps = 0
-
-    def reset(self, seed=None):
-        self.steps = 0
-        return {"steps": 0.0}, {}
-
-    def step(self, action):
-        value = float(action[0])
-        if value > 1:
-            os._exit(1)
-        if value == 1:
-            raise ValueError("the simulation broke")
-        self.steps += 1
-        return {"steps": float("nan") if value < 0 else float(self.steps)}, 1.0, False, False, {}
-
-    def close(self):
-        pass
-
-
-def act(**values):
-    return {int(k[1:]): np.array([v], dtype=float) for k, v in values.items()}
-
-
-@pytest.mark.parametrize("bad", [2.0, 1.0, -1.0])
-def test_a_broken_simulation_costs_its_episode_and_not_the_run(bad):
-    envs = VectorEnvs(Fragile, [{}] * 4, [0, 1, 2, 3], processes=2)
-    try:
-        envs.reset({i: i for i in range(4)})
-        out = envs.step(act(e0=bad, e1=0, e2=0, e3=0))
-        # A lost process takes its neighbour 2 along; a NaN only concerns its own simulation.
-        lost = {i for i, t in out.items() if t[4].get("lost")}
-        assert lost == ({0} if bad < 0 else {0, 2}) and envs.restarts == 1
-        for i, (obs, reward, terminated, truncated, info) in out.items():
-            assert np.isfinite(obs["steps"])
-            assert (reward, terminated, truncated) == ((0.0, False, True) if i in lost else (1.0, False, False))
-        again = envs.step(act(e0=0, e1=0, e2=0, e3=0))
-        assert [again[i][0]["steps"] for i in range(4)] == [1.0 if i in lost else 2.0 for i in range(4)]
-    finally:
-        envs.close()
-
-
-def test_a_simulation_that_hangs_is_replaced(monkeypatch):
-    envs = VectorEnvs(Fragile, [{}], [0], processes=1)
-    try:
-        envs.reset({0: 0})
-        real, calls = envs._pipes[0], []
-
-        class Silent:
-            def __getattr__(self, name):
-                return getattr(real, name)
-
-            def poll(self, limit):
-                calls.append(limit)
-                return False
-
-        envs._pipes[0] = Silent()
-        assert envs.step(act(e0=0))[0][4]["lost"] and calls == [vector.ANSWER_LIMIT_S]
-        assert not envs.step(act(e0=0))[0][4]
-    finally:
-        envs.close()
-
-
-def test_simulations_that_always_break_end_the_run_with_the_reason():
-    envs = VectorEnvs(Fragile, [{}], [0], processes=0)
-    envs.reset({0: 0})
-    with pytest.raises(RuntimeError, match="not finite"):
-        for _ in range(20):
-            envs.step(act(e0=-1))
-            envs.step(act(e0=0))
-
 
 # -- storage ----------------------------------------------------------------- #
 
@@ -184,20 +100,6 @@ def test_a_part_that_belongs_in_its_slot_is_not_moved():
         assert engine.body_position("scene_object_01") == home
     finally:
         engine.close()
-
-
-def test_measured_positions_are_a_little_wrong_and_the_reward_is_not():
-    from zion_agent.rl.env import make_env
-
-    exact, wrong = make_env("reach"), make_env("reach", position_error_m=0.005)
-    try:
-        a, b = exact.reset(seed=4)[0], wrong.reset(seed=4)[0]
-        assert np.allclose(exact._reach_target, wrong._reach_target)
-        error = np.abs(a["goal"] - b["goal"]).max() * max(float(exact.engine.robot_model.reach_m), 0.2)
-        assert 0 < error < 0.03
-    finally:
-        exact.close()
-        wrong.close()
 
 
 # -- the tool environment ---------------------------------------------------- #

@@ -1,8 +1,8 @@
 """Run the training stages in order, continuing from the newest valid checkpoint.
 
 SFT teaches tool use from reconstructed trajectories, GRPO improves it in the MuJoCo tool
-environment with rewards from the independent verifier, and PPO trains an action head in
-the RL environments. Each stage starts from the adapter the previous one produced.
+environment with rewards from the independent verifier. GRPO starts from the adapter that SFT
+produced. In both the model acts only by calling tools.
 """
 
 from __future__ import annotations
@@ -193,11 +193,10 @@ def run_pipeline(
         model_loader, hub, trainer_options: Replacements used by tests.
     """
     from .stage_grpo import GRPOTrainer
-    from .stage_rl import GeneralRLTrainer
     from .stage_sft import SFTTrainer
 
     if cfg.sft.adapter_mode == "full" and len(cfg.stages) > 1:
-        raise PipelineError("Full fine-tuning supports the sft stage only; GRPO and RL need an adapter.")
+        raise PipelineError("Full fine-tuning supports the sft stage only; GRPO needs an adapter.")
     if "grpo" in cfg.stages and cfg.data.require_sam31 and sam is None:
         raise PipelineError("GRPO needs a SAM 3.1 provider for localize_object.")
     store = open_checkpoints(cfg, data.dataset_revision, hub)
@@ -240,16 +239,12 @@ def run_pipeline(
         }
         if name == "sft":
             outcome = SFTTrainer(stage_cfg, **shared).fit(data.sft_samples, **source)
-        elif name == "grpo":
+        else:
             outcome = GRPOTrainer(stage_cfg, sam=sam, **shared).fit(
                 variation_store=data.variations,
                 replay_samples=data.sft_samples,
                 existing_adapter_state=adapter,
                 **source,
-            )
-        else:
-            outcome = GeneralRLTrainer(stage_cfg, replay_samples=data.sft_samples, **shared).fit(
-                existing_adapter_state=adapter, **source
             )
         _free_memory()
         final = Path(outcome["final_checkpoint"])

@@ -20,7 +20,7 @@ training changes, and `configs/training_smoke.yaml` is a run of a few steps.
 | `safety`, `hardware` | Speed, acceleration and force limits, CAN port |
 | `execution` | Timeouts, sandbox limits |
 | `llm`, `vla`, `voice` | Optional providers |
-| `training` | Model, data, the three stages, evaluation, checkpoints, seed |
+| `training` | Model, data, the two stages, evaluation, checkpoints, seed |
 
 ## Levels
 

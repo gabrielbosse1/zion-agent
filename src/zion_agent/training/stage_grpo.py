@@ -4,7 +4,7 @@ Each rollout runs through the production ``ToolTaskEnvironment`` (which wraps
 ``HarnessApp -> POVSession -> ToolRegistry``), so the policy only interacts via
 the same model-facing tools as production.  Rewards come from the independent
 verifier and explicit process/safety/measurement components (never model
-self-claims).  Updates use group-normalised advantages, clipped PPO/GRPO ratios,
+self-claims).  Updates use group-normalised advantages, clipped probability ratios,
 KL control against the frozen reference adapter, entropy monitoring, gradient
 clipping, optional Stage-1 replay SFT and periodic evaluation/regression gates.
 """
@@ -33,7 +33,7 @@ from .prompt_variation import PromptVariationStore
 from .qwen35_chat import parse_qwen35_tool_calls_with_errors, policy_tools, render_qwen35_chat
 from .qwen35_collator import Qwen35LossMaskedCollator
 from .qwen35_model import LoadedQwen35, load_qwen35_model
-from .rewards import compute_grpo_rewards, speed_score
+from .rewards import compute_grpo_rewards, group_advantages, speed_score
 from .settings import GRPOConfig
 from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
 from .tool_env import ToolTaskEnvironment
@@ -165,6 +165,7 @@ def compute_stage2_reward(
     session_record: dict[str, Any] | None = None,
     thinking_text: str = "",
     speed: float = 0.0,
+    progress: float = 0.0,
     label: str | None = "one_shot",
     weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -176,6 +177,7 @@ def compute_stage2_reward(
         telemetry=telemetry,
         thinking_text=thinking_text,
         speed=speed,
+        progress=progress,
         label=label,
         weights=weights,
     )
@@ -456,6 +458,7 @@ def collect_grpo_rollout(
         speed=speed_score(
             turns=len(segments), max_turns=max_turns, robot_time_s=robot_time_s, time_scale_s=speed_time_scale_s
         ),
+        progress=float(verification_bundle.get("progress") or 0.0),
         label="one_shot",
         weights=reward_weights,
     )
@@ -472,6 +475,7 @@ def collect_grpo_rollout(
             "outcome": verification_bundle.get("outcome"),
             "verified": verification_bundle.get("verified"),
             "success": verification_bundle.get("success"),
+            "progress": verification_bundle.get("progress"),
             "classification": verification_bundle.get("classification"),
         },
         "telemetry": telemetry,
@@ -811,7 +815,9 @@ class GRPOTrainer(StageTrainer):
                 step_idx = self.global_step + 1
                 task_id = self.config.tasks[(step_idx - 1) % len(self.config.tasks)]
                 robot = self.config.robots[(step_idx - 1) % len(self.config.robots)]
-                language = self.config.languages[(step_idx - 1) % len(self.config.languages)]
+                # Shifted by one in every round, or an even number of tasks would never change their language.
+                turn, place = divmod(step_idx - 1, len(self.config.tasks))
+                language = self.config.languages[(turn + place) % len(self.config.languages)]
                 scene_seed = derive_seed(seed, "grpo", step_idx, "scene")
                 rollouts: list[dict[str, Any]] = []
                 for g in range(int(self.config.group_size)):
@@ -854,10 +860,8 @@ class GRPOTrainer(StageTrainer):
                 vals = [float(r["reward"]) for r in rollouts]
                 mean_r = sum(vals) / len(vals)
                 std_r = math.sqrt(sum((v - mean_r) ** 2 for v in vals) / len(vals))
-                for r, v in zip(rollouts, vals):
-                    r["advantage"] = round((v - mean_r) / (std_r + 1e-6), 6) if std_r > 1e-12 else 0.0
-                    r["advantage_unclipped"] = r["advantage"]
-                    r["advantage"] = max(-5.0, min(5.0, r["advantage"]))
+                for r, advantage in zip(rollouts, group_advantages(vals)):
+                    r["advantage"] = advantage
                 update = None
                 try:
                     update = self._grpo_update(rollouts, collator, replay, step_idx)
@@ -884,6 +888,7 @@ class GRPOTrainer(StageTrainer):
                     "max_reward": round(max(vals), 4),
                     "min_reward": round(min(vals), 4),
                     "reward_std": round(std_r, 4),
+                    "progress": [(r.get("verification_bundle") or {}).get("progress") for r in rollouts],
                     "success_rate": round(
                         sum(1 for r in rollouts if (r.get("verification_bundle") or {}).get("success")) / len(rollouts),
                         4,
@@ -895,7 +900,7 @@ class GRPOTrainer(StageTrainer):
                 if step_idx % max(1, int(self.config.log_every)) == 0:
                     print(
                         f"[GRPO] step {step_idx}/{self.config.max_steps} task={task_id} "
-                        f"reward={mean_r:.3f} kl={update.get('kl', 0):.4f} ent={update.get('entropy', 0):.3f}"
+                        f"reward={mean_r:.3f} solved={entry['success_rate']:.2f} kl={update.get('kl', 0):.4f} ent={update.get('entropy', 0):.3f}"
                     )
                 hacking = detect_reward_hacking(rollouts)
                 if hacking.get("reward_hacking_detected"):

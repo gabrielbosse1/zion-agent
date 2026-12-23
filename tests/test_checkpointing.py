@@ -151,6 +151,6 @@ def test_pruning_keeps_the_newest_and_the_best(tmp_path, hub):
 
 
 def test_manifest_records_identity(tmp_path):
-    path = make(tmp_path / "run").save("rl", 32, writer("x"), complete=True)
+    path = make(tmp_path / "run").save("grpo", 32, writer("x"), complete=True)
     manifest = json.loads((path / MANIFEST).read_text())
     assert manifest["identity"] == IDENTITY and manifest["complete"] and "weights.bin" in manifest["files"]

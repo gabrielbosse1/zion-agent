@@ -40,7 +40,7 @@ def _require(ok: bool, message: str) -> None:
 
 @dataclass
 class ModelSettings(_Settings):
-    """Base model and its LoRA adapter, shared by all three stages."""
+    """Base model and its LoRA adapter, shared by both stages."""
 
     model_id: str = QWEN35_MODEL_ID
     revision: str = QWEN35_REVISION
@@ -145,6 +145,11 @@ class GRPOConfig(_Settings):
     group_size: int = 4
     tasks: list[str] = field(
         default_factory=lambda: [
+            # Short ones first: reaching, pressing and pulling with one skill each.
+            "reach_cube",
+            "bench_stop_button",
+            "table_button_press",
+            "bench_drawer",
             "pick_place",
             "sorting",
             "upgrade_pc_cpu",
@@ -223,100 +228,6 @@ class GRPOConfig(_Settings):
         )
 
 
-def _default_rl_envs(goal_set: int = 0, rebot_share: int = 3) -> list[dict[str, Any]]:
-    # Reaching with the reBot needs several times more practice than the other tasks.
-    # An untrained policy already closes the drawer, so that task would show nothing.
-    suite = ("reach-v3", "coffee-button-v3", "handle-press-v3", "window-open-v3", "button-press-topdown-v3")
-    return [
-        *({"task": "reach", "robot_model": "rebot_b601_rs"} for _ in range(rebot_share)),
-        *({"task": f"metaworld/{name}", "goal_set": goal_set} for name in suite),
-    ]
-
-
-def _default_rl_eval_envs() -> list[dict[str, Any]]:
-    """The same tasks with other start states and goals than in practice."""
-    return _default_rl_envs(goal_set=1, rebot_share=1)
-
-
-@dataclass
-class GeneralRLConfig(_Settings):
-    """Stage 3: PPO with discrete action bins in the RL environments."""
-
-    total_steps: int = 81920
-    # Transitions per update, over all environments together.
-    rollout_steps: int = 512
-    num_envs: int = 16
-    epochs: int = 2
-    minibatch_size: int = 32
-    learning_rate: float = 1e-4
-    head_learning_rate: float = 2.5e-4
-    weight_decay: float = 0.01
-    grad_clip: float = 1.0
-    max_episode_steps: int = 40
-    train_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
-    eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_eval_envs)
-    save_every: int = 8192
-    eval_every: int = 8192
-    # Per task, always the same ones.
-    eval_episodes: int = 20
-    log_every: int = 512
-    regression_gate: bool = True
-    # Problems only warn; the stage stops after this many bad checks in a row (0: never).
-    stop_after_bad_checks: int = 20
-    gamma: float = developer(0.97)
-    gae_lambda: float = developer(0.95)
-    clip_eps: float = developer(0.2)
-    entropy_coef: float = developer(0.01)
-    # An update ends early once the policy has moved this far from the one that collected the data.
-    target_kl: float = developer(0.05)
-    value_coef: float = developer(0.5)
-    # Pull towards the untrained action heads; 0 saves a pass through the model per update.
-    kl_coef: float = developer(0.0)
-    replay_weight: float = developer(0.05)
-    replay_every: int = developer(2)
-    replay_max_length: int = developer(24576)
-    # The heads read the state after this many of the model's layers (0: all), and only the last
-    # ``train_layers`` of those learn. On a T4, 4 layers learned as well as 12 in half the time.
-    policy_layers: int = developer(4)
-    train_layers: int = developer(4)
-    n_bins: int = developer(5)
-    # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
-    action_mode: str = developer("tcp_delta")
-    action_scale_m: float = developer(0.05)
-    # At 0.02 s and 40 steps even a near-ideal controller reached only 7 of 20 targets in time.
-    control_dt: float = developer(0.1)
-    action_scale_deg: float = developer(8.0)
-    env_processes: bool = developer(True)
-    # Only in practice; the tests stay comparable. Goals and objects are seen this much out of place, as
-    # a camera would measure them, and the reBot's joints start this far from their usual angles.
-    position_error_m: float = developer(0.005)
-    start_noise_deg: float = developer(5.0)
-    max_kl_spike: float = developer(0.5)
-    output_dir: str = internal("outputs/training/rl")
-    resume_from: str = internal("")
-    seed: int = internal(3407)
-    dtype: str = internal("auto")
-    lora_rank: int = internal(16)
-    lora_alpha: float = internal(32.0)
-    include_vision: bool = internal(True)
-    train_linear_attention: bool = internal(True)
-    max_eval_cases: int = internal(64)
-    eval_max_new_tokens: int = internal(64)
-    regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
-
-    def __post_init__(self) -> None:
-        for name in ("save_every", "eval_every"):
-            _require(
-                getattr(self, name) % self.rollout_steps == 0,
-                f"rl.{name} must be a multiple of rl.rollout_steps, or it never triggers",
-            )
-        _require(
-            self.num_envs >= 1 and self.rollout_steps % self.num_envs == 0,
-            "rl.rollout_steps must be a multiple of rl.num_envs",
-        )
-        _require(self.policy_layers >= 0 and self.train_layers >= 1, "rl.train_layers must be positive")
-
-
 @dataclass
 class TrainingConfig(_Settings):
     """Everything one training run needs, apart from credentials."""
@@ -324,24 +235,23 @@ class TrainingConfig(_Settings):
     run_name: str = "qwen35-robotics"
     seed: int = 3407
     output_dir: str = "outputs/training"
-    stages: list[str] = field(default_factory=lambda: ["sft", "grpo", "rl"])
+    stages: list[str] = field(default_factory=lambda: ["sft", "grpo"])
     model: ModelSettings = field(default_factory=ModelSettings)
     data: DataSettings = field(default_factory=DataSettings)
     sft: SFTConfig = field(default_factory=SFTConfig)
     grpo: GRPOConfig = field(default_factory=GRPOConfig)
-    rl: GeneralRLConfig = field(default_factory=GeneralRLConfig)
     eval: EvalSettings = field(default_factory=EvalSettings)
     checkpoint: CheckpointSettings = field(default_factory=CheckpointSettings)
 
     def __post_init__(self) -> None:
         _require(
-            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo, self.rl)),
+            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo)),
             "stop_after_bad_checks must not be negative",
         )
-        order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
+        order = [s for s in ("sft", "grpo") if s in self.stages]
         _require(
             bool(self.stages) and self.stages == order,
-            "stages must be a non-empty subset of sft, grpo, rl in that order",
+            "stages must be a non-empty subset of sft, grpo in that order",
         )
 
     def stage(self, name: str, **run_values: Any) -> Any:

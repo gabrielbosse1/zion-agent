@@ -261,18 +261,29 @@ Registering a new scenario is one call (docs/API):
 ```python
 from zion_agent.testing import ScenarioDefinition, register_scenario
 
+
 def my_verifier(ctx):
     # post-attempt independent evidence; ctx.app, ctx.session_record, ctx.initial_gt/final_gt
     ...
-    return {"outcome": "success"|"partial_success"|"failure"|"inconclusive",
-            "verified": True, "checks": [...], "metrics": {...}}
+    return {
+        "outcome": "success" | "partial_success" | "failure" | "inconclusive",
+        "verified": True,
+        "checks": [...],
+        "metrics": {...},
+    }
 
-register_scenario(ScenarioDefinition(
-    id="my_task", name="My task", description="...",
-    objective="Exact objective shown to the LLM under test",
-    scene="pick_place", criteria=[{"id": "c1", "description": "..."}],
-    verifier=my_verifier,
-))
+
+register_scenario(
+    ScenarioDefinition(
+        id="my_task",
+        name="My task",
+        description="...",
+        objective="Exact objective shown to the LLM under test",
+        scene="pick_place",
+        criteria=[{"id": "c1", "description": "..."}],
+        verifier=my_verifier,
+    )
+)
 ```
 
 ### Classifications & verification labels

@@ -1,4 +1,4 @@
-"""Tests for the Qwen3.5 three-stage robotics training pipeline."""
+"""Tests for the Qwen3.5 two-stage robotics training pipeline."""
 
 from __future__ import annotations
 
@@ -42,11 +42,6 @@ from zion_agent.training.sft_formatting import (
     validate_sft_sample_basic,
 )
 from zion_agent.training.stage_grpo import compute_stage2_reward
-from zion_agent.training.stage_rl import (
-    TokenizedActionCodec,
-    build_stage3_prompt,
-    state_values,
-)
 from zion_agent.training.stage_sft import cosine_lr
 
 
@@ -364,7 +359,7 @@ def test_evaluation_suite_and_regression_gate():
     assert stab["entropy_collapsed"] is True
 
 
-def test_stage2_reward_and_stage3_codec_pure_functions():
+def test_stage2_reward_and_learning_rate_pure_functions():
     rew = compute_stage2_reward(
         verification={"verified": True, "outcome": "success", "independent": True},
         tool_trace=[
@@ -380,19 +375,6 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
         tool_trace=[{"name": "move_linear", "ok": False, "error": {"code": "unsafe_motion"}}],
     )
     assert fail["rewards"]["task_success"] == 0.0 and fail["rewards"]["safety"] <= 0.0
-    codec = TokenizedActionCodec(7, n_bins=5)
-    action = [-1.0, -0.5, 0.0, 0.5, 1.0, 0.2, -0.9]
-    bins = codec.encode_bins(action)
-    assert len(bins) == 7 and all(0 <= b < 5 for b in bins)
-    decoded = codec.decode_bins(bins)
-    assert decoded.shape == (7,) and decoded.min() >= -1.0 and decoded.max() <= 1.0
-    short = codec.decode_bins(bins, action_dim=5)
-    assert short.shape == (5,)
-    assert codec.token_strings(bins)[0] == "<act_bin_0>"
-    prompt = build_stage3_prompt(task="reach", robot_model="rebot_b601_rs", action_dim=7, n_bins=5)
-    assert "rebot_b601_rs reach" in prompt and "7 of 5 levels" in prompt
-    name, values = state_values({"tcp": [0.1, 0.2], "goal": 0.5})
-    assert name == "goal:1,tcp:2" and values.tolist() == pytest.approx([0.5, 0.1, 0.2])
     # SFT LR schedule warmup + cosine.
     assert cosine_lr(1, total_steps=10, base_lr=1e-3, warmup_steps=2) == pytest.approx(5e-4)
     assert cosine_lr(10, total_steps=10, base_lr=1e-3, warmup_steps=2) == pytest.approx(5e-5)

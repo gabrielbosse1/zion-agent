@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one job on a Colab runtime and give the runtime back when it ends, hangs or takes too long.
 
-    nohup python3 scripts/colab_job.py --name rl --max-hours 3 --hf-repo you/checkpoints \
+    nohup python3 scripts/colab_job.py --name grpo --max-hours 3 --hf-repo you/checkpoints \
         --keep outputs/training/pipeline_result.json -- bash job.sh >/dev/null 2>&1 &
 
 Nobody has to stay connected: the job's log and the files named with --keep are uploaded every few

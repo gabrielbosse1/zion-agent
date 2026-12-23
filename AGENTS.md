@@ -34,8 +34,7 @@ run only the files you touched and let the long checks on GitHub run the rest. S
 | `src/zion_agent/app.py` | `HarnessApp`, the one entry point for UI, tests, agent and training |
 | `src/zion_agent/tools/` | Every action a model or person can take |
 | `src/zion_agent/sim/`, `robots/`, `cameras/`, `perception/` | MuJoCo, robot adapters, cameras, SAM 3.1 |
-| `src/zion_agent/training/` | Trajectories, reconstruction, SFT, GRPO, PPO, checkpoints |
-| `src/zion_agent/rl/` | Reinforcement learning environments |
+| `src/zion_agent/training/` | Trajectories, reconstruction, SFT, GRPO, checkpoints |
 | `trajectories/` | Verified tool calls, the only training data in Git |
 | `configs/` | Settings and versioned system prompts |
 | `library/` | 3D assets and scenes |

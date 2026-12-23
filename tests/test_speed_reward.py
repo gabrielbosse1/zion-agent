@@ -2,7 +2,6 @@
 
 import pytest
 
-from zion_agent.rl import TASKS, compute_reward
 from zion_agent.training.rewards import speed_score
 from zion_agent.training.stage_grpo import compute_stage2_reward
 
@@ -45,32 +44,6 @@ def test_grpo_failure_costs_the_same_at_any_speed(verification):
 def test_slowest_damaging_success_still_beats_the_fastest_clean_failure():
     slowest = grpo_total(SUCCESS, 0.0, repeat=20, telemetry={"damaged": True})
     assert slowest > max(grpo_total(v, 1.0) for v in FAILURES)
-
-
-def episode_return(task, progress, *, success, horizon=40):
-    """Return of an episode that goes through ``progress`` and then ends."""
-    total, previous = 0.0, {"reach": 0.0, "grasp": 0.0, "transport": 0.0}
-    for step, reach in enumerate(progress, start=1):
-        now = {**previous, "reach": reach}
-        last = step == len(progress)
-        reward, _ = compute_reward(
-            TASKS[task],
-            progress=now,
-            previous_progress=previous,
-            success=success and last,
-            failed=not success and last,
-            time_left=1.0 - step / horizon,
-        )
-        total, previous = total + reward, now
-    return total
-
-
-@pytest.mark.parametrize("task", sorted(TASKS))
-def test_rl_rewards_speed_only_on_success(task):
-    fast, slow = [0.2, 0.5], [0.2] * 20 + [0.5] * 20
-    assert episode_return(task, fast, success=True) > episode_return(task, slow, success=True)
-    assert episode_return(task, fast, success=False) == pytest.approx(episode_return(task, slow, success=False))
-    assert episode_return(task, slow, success=True) > episode_return(task, fast, success=False)
 
 
 @pytest.mark.integration
