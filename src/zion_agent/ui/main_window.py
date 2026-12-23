@@ -8,13 +8,14 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCloseEvent
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QPushButton,
     QStackedWidget,
@@ -41,20 +42,14 @@ from .testing_view import TestingView
 from .widgets import TaskRunner, elide, muted, pill, set_pill
 
 NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
-_PAGES = [
-    "Operate",
-    "Robots",
-    "Cameras",
-    "Policies",
-    "Datasets",
-    "Recordings",
-    "Benchmarks",
-    "Activity",
-    "Testing",
-    "Console",
-    "System",
-    "Settings",
-]
+# The screens in the order of the list, in groups: the work, its parts, what it produced, and the inside.
+_GROUPS = (
+    ("Operate",),
+    ("Robots", "Cameras", "Policies"),
+    ("Datasets", "Recordings", "Benchmarks"),
+    ("Activity", "Testing", "Console", "System", "Settings"),
+)
+_PAGES = [name for group in _GROUPS for name in group]
 
 
 class _EventBridge(QObject):
@@ -92,7 +87,13 @@ class MainWindow(QMainWindow):
         rl.addLayout(body, 1)
         self.sidebar = QListWidget()
         self.sidebar.setObjectName("sidebar")
-        self.sidebar.addItems(_PAGES)
+        for group in _GROUPS:
+            if self.sidebar.count():
+                gap = QListWidgetItem()
+                gap.setFlags(Qt.ItemFlag.NoItemFlags)  # the arrow keys pass over it
+                gap.setSizeHint(QSize(0, 12))
+                self.sidebar.addItem(gap)
+            self.sidebar.addItems(group)
         self.sidebar.setFixedWidth(136)
         self.sidebar.setAccessibleName("Screens")
         self.sidebar.setCurrentRow(0)
@@ -104,7 +105,8 @@ class MainWindow(QMainWindow):
 
         self.operate_view = OperateView(app, self.runner)
         self.operate_view.notice.connect(self._show_notice)
-        self.operate_view.settingsRequested.connect(lambda: self.select_page("Settings"))
+        self.operate_view.settingsRequested.connect(self._open_model_settings)
+        self.operate_view.robotsRequested.connect(lambda: self.select_page("Robots"))
         self.activity_view = ActivityView(app, self.runner)
         self.robots_view = RobotsView(app, self.runner)
         self.robots_view.notice.connect(self._show_notice)
@@ -155,6 +157,8 @@ class MainWindow(QMainWindow):
         self._safety_timer = QTimer(self)
         self._safety_timer.timeout.connect(self._refresh_safety)
         self._safety_timer.start(250)
+        # The emergency stop comes first in the window, and the space bar must not press it at the start.
+        (self.sidebar if start_in_setup else self.operate_view.agent.ask).setFocus()
         app.events.publish(app.make_event("ui.ready", {"version": VERSION}, "ui"))
 
     def _on_setup_applied(self, result: dict[str, Any]) -> None:
@@ -303,15 +307,21 @@ class MainWindow(QMainWindow):
     def _on_page_changed(self, row: int) -> None:
         if row < 0:
             return
-        name = _PAGES[row]
-        self.stack.setCurrentIndex(row)
+        name = self.sidebar.item(row).text()
+        if name not in self.views:
+            return
+        self.stack.setCurrentIndex(_PAGES.index(name))
         view = self.views[name]
         if name != "Console":
             view.refresh()
 
+    def _open_model_settings(self) -> None:
+        self.select_page("Settings")
+        self.settings_view.open_page("Language model")
+
     def select_page(self, name: str) -> None:
         if name in _PAGES:
-            self.sidebar.setCurrentRow(_PAGES.index(name))
+            self.sidebar.setCurrentItem(self.sidebar.findItems(name, Qt.MatchFlag.MatchExactly)[0])
 
     # ------------------------------------------------------------------ #
     # Event handling (UI thread)

@@ -11,7 +11,6 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
-    QFormLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -32,7 +31,7 @@ from .camera_wall import WAIT_AFTER_FAILURE_S, arm_of, read_preview
 from .icons import icon
 from .option_form import OptionForm
 from .viewer import Picture
-from .widgets import TaskRunner, muted, pill, section_title
+from .widgets import TaskRunner, form_layout, left_headers, muted, pill, section_title
 
 TYPE_NAMES = {"realsense": "RealSense", "opencv": "USB camera", "zmq": "Network camera"}
 
@@ -109,11 +108,9 @@ class CamerasView(QWidget):
         right.addWidget(self.tabs, 1)
         self.tabs.addTab(self._build_picture(), "Picture")
         self.tabs.addTab(self._build_setup(), "Setup")
-        self.empty = QLabel(
+        self.empty = muted(
             "Search for connected cameras, or start a simulation: its cameras appear here by themselves."
         )
-        self.empty.setWordWrap(True)
-        self.empty.setMaximumWidth(520)
         self.empty.setAlignment(Qt.AlignmentFlag.AlignTop)
         right.addWidget(self.empty, 1)
 
@@ -156,6 +153,7 @@ class CamerasView(QWidget):
         self.table.setAccessibleName("Objects found")
         self.table.setHorizontalHeaderLabels(["Object", "Certainty", "Distance", "Position x, y, z (m)"])
         self.table.verticalHeader().setVisible(False)
+        left_headers(self.table)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setFixedHeight(140)
@@ -173,7 +171,7 @@ class CamerasView(QWidget):
         box.addWidget(self.fields)
         inner = QVBoxLayout(self.fields)
         inner.setContentsMargins(0, 0, 0, 0)
-        form = QFormLayout()
+        form = form_layout()
         inner.addLayout(form)
         self.name = QLineEdit()
         self.name.setToolTip("The agent uses this name too, so say what the camera sees: overhead, left wrist")
@@ -282,6 +280,7 @@ class CamerasView(QWidget):
         meta = self._cameras.get(camera, {})
         self.tabs.setVisible(adding or bool(meta))
         self.empty.setVisible(not adding and not meta)
+        self.subtitle.setVisible(adding or bool(meta))
         physical = meta.get("kind") != "simulation"
         self.tabs.setTabVisible(0, not adding)
         self.tabs.setTabVisible(1, adding or physical)

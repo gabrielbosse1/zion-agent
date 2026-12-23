@@ -6,7 +6,9 @@ import json
 import re
 from typing import Any
 
-from PyQt6.QtWidgets import QCheckBox, QFormLayout, QLineEdit, QWidget
+from PyQt6.QtWidgets import QCheckBox, QLineEdit, QWidget
+
+from .widgets import form_layout
 
 
 def _text(value: Any) -> str:
@@ -48,7 +50,7 @@ class OptionForm(QWidget):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.form = QFormLayout(self)
+        self.form = form_layout(self)
         self.form.setContentsMargins(0, 0, 0, 0)
         self._rows: dict[str, tuple[dict[str, Any], QWidget]] = {}
 

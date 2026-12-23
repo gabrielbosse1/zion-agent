@@ -119,7 +119,7 @@ class DatasetsView(QWidget):
         body.addWidget(self.player, 1)
         line = QHBoxLayout()
         self.arm = QComboBox()
-        self.arm.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.arm.setMinimumContentsLength(17)
         self.units = QComboBox()
         self.units.setToolTip("The units of the recording. The wrong ones move the robot to wrong places.")
         for key, text in UNITS.items():

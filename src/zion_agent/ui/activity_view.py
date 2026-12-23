@@ -30,7 +30,7 @@ from ..todo import TodoError
 from ..wording import tool_title
 from . import theme
 from .agent_panel import describe, who
-from .widgets import TaskRunner, code_view, elide, fmt_ts, json_pretty, muted, section_title
+from .widgets import TaskRunner, code_view, elide, fmt_ts, json_pretty, left_headers, muted, section_title
 
 ROWS = 300  # events in the table
 # Filter: the start of the event's kind; "!" keeps only problems.
@@ -67,6 +67,9 @@ def is_problem(event: dict[str, Any]) -> bool:
     return data.get("ok") is False or kind.endswith((".error", ".failed", ".timed_out", ".emergency_stop"))
 
 
+_WORDS = {"ui.ready": "The window opened", "simulation.changed": "The simulation or robot changed"}
+
+
 def event_text(event: dict[str, Any]) -> str:
     """One event as a sentence."""
     kind, data = event["kind"], event.get("data") or {}
@@ -85,7 +88,8 @@ def event_text(event: dict[str, Any]) -> str:
     error = data.get("error")
     detail = detail or data.get("message") or (error.get("message") if isinstance(error, dict) else error)
     detail = detail or data.get("objective") or data.get("robot_id") or ""
-    return f"{kind.replace('.', ' ').replace('_', ' ').capitalize()}{f': {detail}' if detail else ''}"
+    title = _WORDS.get(kind) or kind.replace(".", " ").replace("_", " ").capitalize()
+    return f"{title}{f': {detail}' if detail else ''}"
 
 
 class ActivityView(QWidget):
@@ -182,7 +186,7 @@ class ActivityView(QWidget):
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
-        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        left_headers(self.table)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.itemSelectionChanged.connect(self._show_event)

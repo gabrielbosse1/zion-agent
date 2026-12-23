@@ -88,7 +88,9 @@ QPushButton:pressed, QToolButton:pressed {{ background: {c["BORDER"]}; }}
 QPushButton:checked, QToolButton:checked {{ background: {c["PANEL_ALT"]}; border-color: {c["MUTED"]}; }}
 QPushButton:focus, QToolButton:focus {{ border-color: {c["FOCUS"]}; }}
 QPushButton:disabled, QToolButton:disabled {{ color: {c["MUTED"]}; background: transparent; border-style: dashed; }}
-QToolButton::menu-indicator {{ width: 0; }}
+QToolButton[popupMode="2"] {{ padding-right: 26px; }}
+QToolButton::menu-indicator {{ image: url({marks}/down.svg); subcontrol-origin: padding; right: 8px;
+    subcontrol-position: center right; width: 12px; height: 12px; }}
 QPushButton#primary {{ background: {c["TEXT"]}; border-color: {c["TEXT"]}; color: {c["PANEL"]}; font-weight: 600; }}
 QPushButton#primary:hover {{ background: {c["MUTED"]}; border-color: {c["MUTED"]}; }}
 QPushButton#primary:focus {{ border: 2px solid {c["FOCUS"]}; padding: 4px 11px; }}
@@ -154,11 +156,11 @@ QRadioButton {{ spacing: 6px; }}
 QRadioButton::indicator {{ width: 13px; height: 13px; border: 1px solid {c["MUTED"]}; border-radius: 7px;
     background: {c["PANEL"]}; }}
 QRadioButton::indicator:checked {{ border: 4px solid {c["TEXT"]}; width: 7px; height: 7px; }}
-QRadioButton:focus {{ color: {c["FOCUS"]}; }}
+QRadioButton::indicator:focus {{ border-color: {c["FOCUS"]}; }}
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ border: none; background: transparent; width: 18px; }}
 QAbstractSpinBox::up-arrow {{ image: url({marks}/up.svg); width: 10px; height: 10px; }}
 QAbstractSpinBox::down-arrow {{ image: url({marks}/down.svg); width: 10px; height: 10px; }}
-QCheckBox:focus {{ color: {c["FOCUS"]}; }}
+QCheckBox::indicator:focus {{ border: 2px solid {c["FOCUS"]}; width: 11px; height: 11px; }}
 QToolTip {{ background: {c["PANEL"]}; color: {c["TEXT"]}; border: 1px solid {c["BORDER"]}; padding: 4px; }}
 QStatusBar {{ background: {c["PANEL"]}; border-top: 1px solid {c["BORDER"]}; color: {c["MUTED"]}; }}
 QStatusBar::item {{ border: none; }}

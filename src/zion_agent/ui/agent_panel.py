@@ -244,7 +244,8 @@ class AgentPanel(QWidget):
         options.addStretch(1)
         self.status = muted("", wrap=False)
         options.addWidget(self.status)
-        self.settings_button = QPushButton("Choose a model")
+        self.settings_button = QPushButton("")
+        self.settings_button.setToolTip("Opens the settings of the language model")
         self.settings_button.clicked.connect(self.settingsRequested)
         options.addWidget(self.settings_button)
         lay.addLayout(options)
@@ -256,7 +257,7 @@ class AgentPanel(QWidget):
         """Show the configured model and policies. Called when settings or the robot change."""
         provider = self.app.llm.status().get("provider") or {}
         self.has_model = bool(self.app.llm.provider is not None)
-        self.settings_button.setVisible(not self.has_model)
+        self.settings_button.setText("Change model" if self.has_model else "Choose a model")
         self._model = str(provider.get("model") or provider.get("name") or "")
         status = self.app.vla.status()
         policies = status.get("policies") or []

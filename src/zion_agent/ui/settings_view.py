@@ -39,10 +39,8 @@ PAGES: dict[str, list[tuple[str, str, str]]] = {
         ("Memory of long tasks", "context", "Older events are summarised, so a long task fits into the model."),
     ],
     "Finding objects": [("SAM 3.1", "perception", "")],
-    "Policies": [
-        ("Limits for every policy", "vla", "The policies themselves are on the Policies screen."),
-        ("LeRobot", "lerobot", "LeRobot runs beside the application, in its own Python environment."),
-    ],
+    "Policies": [("Limits for every policy", "vla", "The policies themselves are on the Policies screen.")],
+    "LeRobot": [("LeRobot", "lerobot", "LeRobot runs beside the application, in its own Python environment.")],
     "Robots and safety": [
         ("Limits for every motion", "safety", ""),
         (

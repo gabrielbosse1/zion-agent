@@ -30,6 +30,11 @@ PART = 16  # pictures read at once
 PARTS_KEPT = 4  # about 30 MB for each camera
 
 
+def _joint(name: str) -> str:
+    """``shoulder_pan.pos`` as a person reads it."""
+    return name.removesuffix(".pos").replace("_", " ").replace(".", " ").capitalize()
+
+
 def _clock(seconds: float) -> str:
     return f"{int(seconds) // 60}:{seconds % 60:04.1f}"
 
@@ -337,7 +342,9 @@ class EpisodePlayer(QWidget):
         self.joint.clear()
         if lines is not None:
             width = lines.shape[1]
-            self.joint.addItems(names if len(names) == width else [f"Value {i + 1}" for i in range(width)])
+            self.joint.addItems(
+                [_joint(n) for n in names] if len(names) == width else [f"Value {i + 1}" for i in range(width)]
+            )
         self.joint.blockSignals(False)
         for widget in (self.joint, self.joint_label, self.curves):
             widget.setVisible(lines is not None)

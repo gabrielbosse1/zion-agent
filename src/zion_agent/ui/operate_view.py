@@ -31,6 +31,7 @@ class OperateView(QWidget):
 
     notice = pyqtSignal(str)
     settingsRequested = pyqtSignal()
+    robotsRequested = pyqtSignal()
 
     def __init__(self, app: Any, runner: TaskRunner, parent: QWidget | None = None):
         super().__init__(parent)
@@ -88,6 +89,11 @@ class OperateView(QWidget):
         self.title = section_title("")
         head.addWidget(self.title)
         head.addStretch(1)
+        self.robots_button = QPushButton("Choose a robot")
+        self.robots_button.setObjectName("primary")
+        self.robots_button.setToolTip("Start a simulation or connect a robot")
+        self.robots_button.clicked.connect(self.robotsRequested)
+        head.addWidget(self.robots_button)
         self.back_button = QPushButton("Back to simulation")
         self.back_button.clicked.connect(self.show_scene)
         head.addWidget(self.back_button)
@@ -177,6 +183,7 @@ class OperateView(QWidget):
             has_depth = bool(meta.get("supports_depth"))
         self.depth.setVisible(has_depth)
         self.view_button.setVisible(kind == "scene")
+        self.robots_button.setVisible(kind == "none")
         self.back_button.setVisible(kind == "picture" or (kind == "camera" and engine is not None))
         self.back_button.setText("Back to simulation" if engine is not None else "Back to camera")
         self.reset_button.setVisible(engine is not None)
