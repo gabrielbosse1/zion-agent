@@ -307,6 +307,9 @@ def build_trajectory_samples(
             names += called
     if not targets:
         return []
+    closing = messages[-1]
+    if str(closing.get("role")) == "assistant" and not closing.get("tool_calls") and closing.get("content"):
+        targets.append(len(messages) - 1)  # the model stops by answering without a call
     unknown = set(names) - set(POLICY_TOOLS)
     if unknown:
         raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")
@@ -522,6 +525,6 @@ def validate_sft_sample_basic(sample: dict[str, Any]) -> list[str]:
             errors.append("missing_auxiliary_answer")
     else:
         target = msgs[-1]
-        if str(target.get("role")) != "assistant" or not target.get("tool_calls"):
-            errors.append("last_message_not_tool_call_target")
+        if str(target.get("role")) != "assistant" or not (target.get("tool_calls") or target.get("content")):
+            errors.append("last_message_not_a_target")
     return errors

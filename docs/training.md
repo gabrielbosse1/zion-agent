@@ -44,8 +44,8 @@ The prompt and the tools must stay below half of `grpo.max_prompt_tokens`. `POLI
 `training/qwen35_chat.py` lists the tools the model sees, and `POLICY_HIDDEN_ARGUMENTS` the optional
 arguments it is not shown.
 
-The closing message is never a training target, so SFT does not teach the model when to
-stop. GRPO does, because it rewards finishing with a verified result.
+Each target runs up to the end-of-turn mark, so the model learns to hand over after a call. The closing
+message after the last check is a target too, which teaches it to stop.
 
 A whole trajectory has 6,500 to 20,000 tokens. In `transformers`, the time of a training step on Qwen3.5's linear
 attention grows with the square of the length (110 s per trajectory on a T4), so `training/gated_delta.py`

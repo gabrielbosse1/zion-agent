@@ -554,6 +554,18 @@ def _find_assistant_blocks(text: str, assistant_count: int) -> list[tuple[int, i
     return blocks
 
 
+def _reach_end_of_turn(spans: list[Qwen35TargetSpan], rendered: str, end: int) -> None:
+    """Let each target of a turn run up to the next one, and the last one through ``<|im_end|>``.
+
+    The model writes the characters in between itself. Without the end mark it never learns to
+    hand over after a call, or to stop when the task is done.
+    """
+    end += len("<|im_end|>") if rendered.startswith("<|im_end|>", end) else 0
+    for span, stop in zip(spans, [*(s.start for s in spans[1:]), end], strict=False):
+        span.end = stop
+        span.text = rendered[span.start : stop]
+
+
 def _extract_target_spans(
     messages: list[dict[str, Any]],
     qwen_messages: list[dict[str, Any]],
@@ -580,6 +592,7 @@ def _extract_target_spans(
     unlocated: list[str] = []
     masked_found: set[str] = set()
     for (mi, msg), (bstart, bend) in zip(assistant_msgs, blocks):
+        first = len(spans)
         block = rendered[bstart:bend]
         content = str(msg.get("content") or "")
         calls = [c for c in (msg.get("tool_calls") or []) if isinstance(c, dict)]
@@ -611,9 +624,20 @@ def _extract_target_spans(
                     )
                 else:
                     unlocated.append(f"auxiliary_answer:{mi}")
+            _reach_end_of_turn(spans[first:], rendered, bend)
             continue
         if not calls:
-            continue  # final assistant prose is never a training target
+            # Prose is a target only where the sample asks for it: the closing message.
+            target_text = content.strip()
+            if train_assistant_indices is not None and target_text:
+                pos = block.find(target_text)
+                if pos >= 0:
+                    end = bstart + pos + len(target_text)
+                    spans.append(Qwen35TargetSpan("closing", mi, start=bstart + pos, end=end, text=target_text))
+                    _reach_end_of_turn(spans[first:], rendered, bend)
+                else:
+                    unlocated.append(f"closing:{mi}")
+            continue
         # Train guarded short plan text only on turns that have at least one trainable call.
         if (
             trainable_calls
@@ -666,6 +690,8 @@ def _extract_target_spans(
                     "tool_call", mi, call_id=cid, start=bstart + tstart, end=bstart + tend, text=target_text
                 )
             )
+        if len(trainable_calls) == len(calls) and train_tool_call_tags:
+            _reach_end_of_turn(spans[first:], rendered, bend)
     if label == "recovery":
         missing = sorted(masked - masked_found)
         if missing:

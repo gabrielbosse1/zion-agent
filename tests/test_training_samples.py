@@ -92,6 +92,21 @@ def test_labels_beside_pictures_are_those_of_the_plain_text():
     assert sum(plain.loss_mask) > 4
 
 
+def test_the_model_learns_to_end_its_turns_and_to_stop():
+    row = _row("t")
+    row["messages"] += [
+        {"role": "tool", "tool_call_id": "c1", "name": "get_image", "content": '{"ok": true}'},
+        {"role": "assistant", "content": "Plan: verified."},
+    ]
+    (sample,) = build_sft_sample_set([row])["samples"]
+    targets = sample["metadata"]["train_assistant_indices"]
+    mask = build_qwen35_loss_mask(sample["messages"], MergingTokenizer(), train_assistant_indices=targets)
+    turn = "Plan: look.\n\n<tool_call>get_image</tool_call><|im_end|>"
+    assert [s.text for s in mask.spans if s.kind == "short_plan"] == ["Plan: look.\n\n"] * 2
+    assert "".join(s.text for s in mask.spans) == turn * 2 + "Plan: verified.<|im_end|>"
+    assert mask.loss_mask.count(1) == sum(len(MergingTokenizer()(s.text)["input_ids"]) for s in mask.spans)
+
+
 @pytest.mark.integration
 def test_new_perception_code_makes_rebuilt_rows_stale(tmp_path, monkeypatch):
     with task_runner("table_button_press", tmp_path) as runner:
