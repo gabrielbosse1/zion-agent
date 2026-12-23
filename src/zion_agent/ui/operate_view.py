@@ -301,7 +301,7 @@ class OperateView(QWidget):
 
         def work() -> str:
             if not stop:
-                testing.start_attempt_recording("live_attempt", objective=objective, fps=5.0)
+                testing.start_attempt_recording("live_attempt", objective=objective)
                 return "Recording a video"
             pending = {"outcome": "pending", "verified": None, "reason": "Stopped by a person, not verified"}
             saved = testing.stop_attempt_recording(verification=pending)

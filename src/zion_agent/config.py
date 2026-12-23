@@ -551,15 +551,32 @@ class RecordingConfig:
     ``record_frames``/``record_depth`` are global overrides for episode
     recording; the lightweight mode preset also defaults depth recording to
     off (the UI passes the preset-dependent flag when starting recording).
+
+    Attributes:
+        record_video: Record a video of every evaluated attempt.
+        video_width: Width in pixels of these videos (960, 1280 or 1920). The height is 9/16 of it.
+        video_fps: Pictures per second in these videos.
+        video_cameras: How many robot cameras they show beside the scene, 0 to 3.
     """
 
     enabled: bool = False
-    record_video: bool = False  # per-attempt HUD MP4 + diagnostic bundle
+    record_video: bool = False
+    video_width: int = 1280
+    video_fps: float = 5.0
+    video_cameras: int = 2
     record_frames: bool = True
     record_depth: bool = False
     jpeg_quality: int = 85
     max_events_in_memory: int = 2000
     record_frames_every_n: int = 1
+
+    def __post_init__(self) -> None:
+        if self.video_width not in (960, 1280, 1920):
+            raise ValueError("recording.video_width must be 960, 1280 or 1920")
+        if not 1 <= self.video_fps <= 30:
+            raise ValueError("recording.video_fps must be between 1 and 30")
+        if not 0 <= self.video_cameras <= 3:
+            raise ValueError("recording.video_cameras must be between 0 and 3")
 
 
 @dataclass

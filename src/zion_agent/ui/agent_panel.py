@@ -26,9 +26,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ..wording import tool_title
 from . import theme
 from .icons import icon
-from .widgets import TaskRunner, elide, fmt_ts, muted, section_title
+from .widgets import TaskRunner, fmt_ts, muted, section_title
 
 _WHO = {"ui": "You", "llm": "Agent", "python": "Script", "sandbox": "Script", "api": "Test program"}
 
@@ -41,21 +42,6 @@ class Step:
     text: str
     detail: str = ""
     pictures: tuple[tuple[str, str], ...] = ()
-
-
-def tool_title(name: str, arguments: dict[str, Any] | None = None) -> str:
-    """``move_to_pose`` with its arguments as a person reads them: ``Move to pose: x 0.3, y 0``."""
-    values = []
-    for key, value in (arguments or {}).items():
-        if value in (None, "", [], {}):
-            continue
-        if isinstance(value, list):
-            value = ", ".join(str(v) for v in value)
-        elif isinstance(value, float):
-            value = f"{value:g}"
-        values.append(f"{key.replace('_', ' ')} {elide(' '.join(str(value).split()), 60)}")
-    title = name.replace("_", " ").capitalize()
-    return title + (": " + ", ".join(values[:6]) if values else "")
 
 
 def result_pictures(data: dict[str, Any]) -> tuple[tuple[str, str], ...]:

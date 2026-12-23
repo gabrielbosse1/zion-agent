@@ -455,15 +455,17 @@ compatibility of exports.
 
 ---
 
-## Per-attempt HUD MP4 recording & diagnostic bundles
+## Attempt videos & diagnostic bundles
 
 `HarnessApp.testing.start_attempt_recording(task_id, attempt=None, session_id=None,
-objective=None, fps=5.0, mode="Idle", mode_lock=False)` (or **Record video** on
-the Operate screen) starts `testing/attempt_recorder.py`.  It captures
-the real observer camera plus robot POV tiles on a worker thread, composites a
-translucent top-left OpenCode-style HUD (compact thoughts, recent tool calls
-with arguments/status, active mode pill `SAM 3.1` / `Code as Policy` / `SmolVLA`
-/ `Verification`, verification verdict) and encodes an H.264 MP4 via ffmpeg.
+objective=None, fps=None, mode="Idle", mode_lock=False)` (or **Record video** on
+the Operate screen) starts `testing/attempt_recorder.py`. The video shows the scene from outside, up to
+three robot cameras and, below them, the task, the last steps, the agent's words and the checked result
+(`testing/hud.py`). The text never covers a picture. Without a simulation the first camera is the main
+picture. The last picture stays for two seconds with the result; "Not checked yet" means that no verifier
+decided before the recording stopped. `recording.video_width`, `video_fps` and `video_cameras` set the
+size, the pace and the cameras. When drawing is slow the recorder leaves at least half of the time to the
+robot, and repeats pictures so that the video keeps its pace.
 `stop_attempt_recording(...)` writes `data/testing/attempts/<task_id>/attempt_NN/`:
 `attempt.mp4`, `meta.json`, `initial/final_state.json`, `context.json`,
 `system_prompt.txt`, `tools.json`, `tool_calls.json`, copied

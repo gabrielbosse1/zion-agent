@@ -391,7 +391,6 @@ class AutonomousTester:
                     scenario.id,
                     session=session,
                     output_root=self.evaluations_dir.parent / "attempts",
-                    fps=5.0,
                     mode="Idle",
                 )
             except Exception as exc:  # pragma: no cover - recording must not break evaluation
