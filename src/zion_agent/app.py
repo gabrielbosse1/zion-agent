@@ -197,6 +197,15 @@ class HarnessApp:
             )
         )
         if self._connect_on_start:
+            setup = self.config.source_setup
+            if setup.source == "usb" and setup.usb_cameras and str(self.config.robot).startswith("hardware://"):
+                threading.Thread(
+                    target=self.cameras.configure_usb_cameras,
+                    args=(setup.usb_cameras,),
+                    kwargs={"rs_module": self._rs_module},
+                    name="open-cameras",
+                    daemon=True,
+                ).start()
             try:
                 self.select_robot(self.config.robot)
             except Exception as exc:  # never let a robot failure prevent the UI from starting
@@ -709,6 +718,8 @@ class HarnessApp:
                         camera_id=camera_id,
                         serial=str(data.get("serial") or "").strip(),
                         robot_id=canonical,
+                        type=str(data.get("type") or "realsense"),
+                        options=dict(data.get("options") or {}),
                         enabled=bool(data.get("enabled", True)),
                         depth=bool(data.get("depth", True)),
                         width=int(data.get("width") or 0),

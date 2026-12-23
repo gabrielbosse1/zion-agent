@@ -314,6 +314,8 @@ class CameraSetupEntry:
         serial: Optional hardware serial number used to bind the RealSense
             device; when empty it is parsed from ``camera_id`` if present.
         enabled: Whether the camera is exposed to tools/views.
+        type: ``realsense`` for the built-in driver, or a LeRobot camera type such as ``opencv`` or ``zmq``.
+        options: Options of the LeRobot type, such as ``index_or_path`` or ``server_address``.
         depth: Whether depth capture is requested for this camera.
         width / height / fps: Explicit stream overrides (0 = mode preset).
     """
@@ -322,6 +324,8 @@ class CameraSetupEntry:
     camera_id: str = ""
     serial: str = ""
     robot_id: str = ""
+    type: str = "realsense"
+    options: dict[str, Any] = field(default_factory=dict)
     enabled: bool = True
     depth: bool = True
     width: int = 0
@@ -351,11 +355,15 @@ class SourceSetupConfig:
 
 @dataclass
 class CamerasConfig:
-    """Camera manager settings."""
+    """Camera manager settings.
+
+    Attributes:
+        idle_close_s: Close a LeRobot camera after this long without a capture, to free USB bandwidth.
+    """
 
     overrides: dict[str, CameraOverride] = field(default_factory=dict)
     realsense_enabled: bool = True
-    webcam_enabled: bool = False
+    idle_close_s: float = 30.0
 
 
 @dataclass
