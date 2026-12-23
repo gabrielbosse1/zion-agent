@@ -33,7 +33,7 @@ class Counter:
         pass
 
 
-@pytest.mark.parametrize("processes", [False, True])
+@pytest.mark.parametrize("processes", [0, 1, 2, None])
 def test_environments_are_independent(processes):
     envs = VectorEnvs(Counter, [{"limit": 99}] * 3, [0, 1, 2], processes=processes)
     try:

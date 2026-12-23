@@ -72,7 +72,7 @@ The model reads the state as text and small heads on top of it choose one of fiv
 heads are not the tool calls of the first two stages: they show whether the backbone can learn control, and
 their weights are stored in `extra.pt`.
 
-- `rl.num_envs` simulations run side by side, each in its own process, and the model answers all of them in
+- `rl.num_envs` simulations run side by side, spread over the CPU cores, and the model answers all of them in
   one batch. `rl.rollout_steps` counts the steps of all together.
 - The default tasks are reaching with the reBot and four Meta-World tasks. Meta-World gives the policy the
   positions of hand, object and goal, so a score says nothing about seeing. Practice and test use different

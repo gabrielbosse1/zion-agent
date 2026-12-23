@@ -369,9 +369,9 @@ class GeneralRLTrainer(StageTrainer):
         seeds = [derive_seed(int(self.config.seed), "rl", purpose, i) for i in range(len(configs))]
         if self.env_factory is not None:
             factory = self.env_factory
-            return VectorEnvs(lambda c, s: factory(c, seed=s), configs, seeds, processes=False)
+            return VectorEnvs(lambda c, s: factory(c, seed=s), configs, seeds, processes=0)
         full = [self._complete(cfg) for cfg in configs]
-        return VectorEnvs(build_env, full, seeds, processes=self.config.env_processes)
+        return VectorEnvs(build_env, full, seeds, processes=None if self.config.env_processes else 0)
 
     def _tokens(self, configs: list[dict[str, Any]], observations: list[dict[str, Any]]) -> list[list[int]]:
         """The prompt of each environment as token ids."""
@@ -542,23 +542,23 @@ class GeneralRLTrainer(StageTrainer):
         # Every task gets the same share of the environments, whatever its episodes' length.
         train_configs = [train_tasks[i % len(train_tasks)] for i in range(cfg.num_envs)]
         eval_configs = [t for t in eval_tasks for _ in range(min(2, cfg.eval_episodes))]
+        # Test environments exist only during a test, to leave the memory to practice.
+        tests = self._open(eval_configs, "eval_env")
+        eval_dims = tests.action_dims
+        tests.close()
         envs = self._open(train_configs, "env")
         try:
-            eval_envs = self._open(eval_configs, "eval_env")
-            try:
-                return self._fit(
-                    envs,
-                    train_configs,
-                    eval_envs,
-                    eval_configs,
-                    {"train": skipped, "eval": eval_skipped},
-                    model_id=model_id,
-                    revision=revision,
-                    existing_adapter_state=existing_adapter_state,
-                    local_files_only=local_files_only,
-                )
-            finally:
-                eval_envs.close()
+            return self._fit(
+                envs,
+                train_configs,
+                eval_configs,
+                eval_dims,
+                {"train": skipped, "eval": eval_skipped},
+                model_id=model_id,
+                revision=revision,
+                existing_adapter_state=existing_adapter_state,
+                local_files_only=local_files_only,
+            )
         finally:
             envs.close()
 
@@ -566,8 +566,8 @@ class GeneralRLTrainer(StageTrainer):
         self,
         envs: VectorEnvs,
         train_configs: list[dict[str, Any]],
-        eval_envs: VectorEnvs,
         eval_configs: list[dict[str, Any]],
+        eval_dims: list[int],
         skipped: dict[str, list[str]],
         *,
         model_id: str,
@@ -580,7 +580,7 @@ class GeneralRLTrainer(StageTrainer):
         cfg = self.config
         seed = int(cfg.seed)
         # One policy serves robots with different numbers of joints: each uses the first dimensions.
-        action_dim = max(envs.action_dims + eval_envs.action_dims)
+        action_dim = max(envs.action_dims + eval_dims)
         self.codec = TokenizedActionCodec(action_dim, n_bins=int(cfg.n_bins))
         self.loaded = self.model_loader(
             model_id,
@@ -651,7 +651,11 @@ class GeneralRLTrainer(StageTrainer):
         started = time.time()
 
         def evaluate(entry: dict[str, Any], kl: float | None, last: bool) -> None:
-            metrics = self.evaluate_policy(eval_envs, eval_configs, eval_names)
+            tests = self._open(eval_configs, "eval_env")
+            try:
+                metrics = self.evaluate_policy(tests, eval_configs, eval_names)
+            finally:
+                tests.close()
             if losses_hist:
                 metrics["training_stability"] = training_stability_metrics(
                     losses=losses_hist,
