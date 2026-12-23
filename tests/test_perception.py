@@ -545,7 +545,7 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
 
     mdir = make_fake_model_dir(tmp_path)
     monkeypatch.setattr(sam_mod, "_pkg_present", lambda name: True)
-    calls = {"model_init": 0, "segment": 0, "threads": None, "dtype": None}
+    calls = {"model_init": 0, "pictures": 0, "phrases": 0, "encoded": 0, "threads": None, "dtype": None}
 
     class FakeTorch(types.ModuleType):
         bfloat16 = "bf16"
@@ -578,7 +578,7 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
 
     class FakeProcessor:
         def __call__(self, images=None, text=None, return_tensors=None):
-            calls["segment"] += 1
+            calls["pictures" if text is None else "phrases"] += 1
             return FakeInputs(
                 {
                     "pixel_values": FakeTensor(np.zeros((1, 3, 4, 4), dtype=np.float32)),
@@ -615,8 +615,13 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
             calls["dtype"] = dtype
             return cls()
 
-        def __call__(self, **inputs):
-            return {"prompt": "red" if calls["segment"] % 2 == 1 else "other"}
+        def get_vision_features(self, pixels):
+            calls["encoded"] += 1
+            return "features"
+
+        def __call__(self, vision_embeds=None, **inputs):
+            assert vision_embeds == "features"
+            return {"prompt": "red" if calls["phrases"] % 2 == 1 else "other"}
 
     fake_torch = FakeTorch("torch")
     fake_tf = types.ModuleType("transformers")
@@ -638,6 +643,11 @@ def test_sam31_local_provider_with_mocked_transformers_stack(tmp_path, monkeypat
     assert resp.instance_count == 1 and resp.instances[0].label == "red cube"
     assert resp.instances[0].area_px == 16 and resp.backend_kind == "local_cpu"
     assert "SAM 3.1" in resp.model_id and "float32" in resp.note
+    # A second question about the same picture does not encode it again, another picture does.
+    prov.segment(img, ["red cube"])
+    assert calls["encoded"] == 1 and calls["phrases"] == 3
+    prov.segment(img + 1, ["red cube"])
+    assert calls["encoded"] == 2
     # Unload releases the model and a later segment reloads it.
     prov.unload()
     assert not prov.is_loaded

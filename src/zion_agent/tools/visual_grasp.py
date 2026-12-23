@@ -43,6 +43,8 @@ SAME_PLACE = 0.015  # of the picture width: fingers that stay this still in the 
 DISAGREE_M = 0.045
 BELOW_TOP_M = 0.03  # how far the fingers reach down beside an object whose height is measured
 HIGHER_M = 0.012  # less than this is measuring error
+DOUBTED_FIRST, DOUBTED = 0.12, 0.05  # least score with which words can point at the object: at first, and once found
+SAME_THING = 0.6  # share of two outlines that overlaps when they show the same thing
 CANNOT_GO = ("ik_unreachable", "unsafe_motion")
 LOST = ("object_not_seen", "hand_not_seen", "not_lined_up", "camera_unavailable", "no_depth")
 
@@ -81,6 +83,7 @@ class Grip:
         self.opening = LOOK_OPENINGS[0]
         self.gap_m = self.robot.gripper_gap_m(100.0)
         self.views: list[View] = []
+        self.vague = False  # SAM knows the object only with the help of more general words
         self.near_hand = False  # another camera brought the hand to the object
         self.notes: list[str] = []
 
@@ -191,7 +194,27 @@ class Grip:
         return frame
 
     def outlines(self, rgb: Any) -> list[SegmentationInstance]:
-        return self.perception.segment_rgb(rgb, self.prompt).instances
+        """What SAM 3.1 takes for the object.
+
+        SAM goes by the shape in the picture, so a cylinder seen from above is hardly a "yellow cylinder" to it. It
+        is sure of a "yellow object", but also of other things. Where it doubts the words, both answers have to
+        point at the same thing.
+        """
+        doubted = DOUBTED if self.vague else DOUBTED_FIRST
+        found = self.perception.segment_rgb(rgb, self.prompt, box_threshold=doubted).instances
+        sure = [i for i in found if i.score >= self.perception.cfg.box_threshold]
+        words = self.prompt.split()
+        if sure or not found or len(words) < 2:
+            return sure
+        general = " ".join([*words[:-1], "object"])
+        things = [rle_decode(i.mask_rle) for i in self.perception.segment_rgb(rgb, general).instances]
+        for one in sorted(found, key=lambda i: -i.score):
+            mask = rle_decode(one.mask_rle)
+            if any(np.sum(mask & t) > SAME_THING * np.sum(mask | t) for t in things):
+                self.vague = True
+                self.note(f"SAM was not sure about '{self.prompt}', so it was also asked for '{general}'.")
+                return [one]
+        return []
 
     def masks(self, rgb: Any) -> list[np.ndarray]:
         return [rle_decode(i.mask_rle) for i in self.outlines(rgb)]
