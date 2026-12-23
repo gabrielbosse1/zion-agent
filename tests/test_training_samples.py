@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+import time
 import zlib
 
 import pytest
 
+from zion_agent.robots import base as robot_base
 from zion_agent.tools import recovery
 from zion_agent.training import trajectories as store
 from zion_agent.training.dataset_v2 import replay_turns
@@ -130,7 +132,9 @@ def test_new_perception_code_makes_rebuilt_rows_stale(tmp_path, monkeypatch):
 @pytest.mark.integration
 def test_a_slow_computer_replays_a_guarded_push_the_same_way(tmp_path, monkeypatch):
     clock = iter(range(0, 10**9, 5))  # every look at the clock finds five seconds gone
-    monkeypatch.setattr(recovery, "time", type("Slow", (), {"monotonic": staticmethod(lambda: float(next(clock)))}))
+    slow = type("Slow", (), {"monotonic": staticmethod(lambda: float(next(clock))), "time": time.time})
+    monkeypatch.setattr(robot_base, "time", slow)
+    monkeypatch.setattr(recovery, "time", slow, raising=False)  # the skill itself must not look at a clock either
     record = store.load("table_button_press")
     with task_runner(record["task_id"], tmp_path) as runner:
         replay = replay_turns(runner, record["turns"], record["seeds"], final_text=record["final_text"])
