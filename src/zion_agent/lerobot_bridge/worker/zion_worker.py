@@ -269,7 +269,7 @@ def camera_find() -> dict[str, Any]:
         )
     for cls in dict.fromkeys(classes):
         try:
-            devices = cls.find_cameras()
+            devices = cls.find_cameras() or []  # LeRobot's base class returns nothing
         except NotImplementedError:
             continue
         except Exception as exc:

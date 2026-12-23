@@ -21,7 +21,13 @@ class OpenCVCameraConfig(CameraConfig):
 CameraConfig._choices["opencv"] = OpenCVCameraConfig
 
 
-class OpenCVCamera:
+class Camera:
+    @staticmethod
+    def find_cameras():
+        """LeRobot's base class returns nothing, and every camera module imports it."""
+
+
+class OpenCVCamera(Camera):
     def __init__(self, config):
         self.config, self.path = config, Path(config.index_or_path)
 

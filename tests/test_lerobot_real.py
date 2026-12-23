@@ -18,7 +18,7 @@ PYTHON = os.environ.get("ZION_LEROBOT_PYTHON", "")
 WRITE_RED_VIDEO = """
 import sys, cv2, numpy as np
 writer = cv2.VideoWriter(sys.argv[1], cv2.VideoWriter_fourcc(*"MJPG"), 30, (320, 240))
-for _ in range(300):
+for _ in range(3000):  # LeRobot reads a file as fast as it can, and stops at its end
     writer.write(np.full((240, 320, 3), (0, 0, 200), np.uint8))  # OpenCV writes blue first
 writer.release()
 """
@@ -79,7 +79,7 @@ def test_camera_types_and_search(worker):
 def test_video_file_is_read_through_the_opencv_camera(worker, tmp_path):
     path = str(tmp_path / "video.avi")
     subprocess.run([PYTHON, "-c", WRITE_RED_VIDEO, path], check=True, timeout=60)
-    options = {"index_or_path": path}
+    options = {"index_or_path": path, "warmup_s": 0}
     reply = worker.call("camera_read", timeout_s=60, key="v", camera_type="opencv", options=options, width=160)
     worker.call("camera_close", key="v")
     assert reply["rgb"].shape == (120, 160, 3) and reply["device_size"] == [320, 240]
