@@ -1,0 +1,423 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the dark US power plug into the outlet",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "35b0e2fcf69ab4b7cb1e",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "cf4ba8c86b99c3b106c5",
+   "sample_format": "1",
+   "task": "4191d22cf73a22985bb5",
+   "tool_schema": "3a24edf26a8c8d78108e",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "7e150339568768df2cbe"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "outlet_plug",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 163628,
+  "numpy_seed": 1771358957,
+  "random_seed": 63625,
+  "scene_seed": 63625,
+  "task_variant_seed": 63625
+ },
+ "source": "scripted_expert",
+ "task_id": "outlet_plug",
+ "trajectory_id": "outlet_plug__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_robot_pov",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_robot_pov",
+      "max_masks": 8,
+      "prompts": [
+       "black plug"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.707107,
+       0.0,
+       0.0,
+       0.707107
+      ],
+      "x": 0.0688,
+      "y": -0.23189,
+      "z": 0.89775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 90.0,
+      "roll_deg": 0.0,
+      "x": -0.1027,
+      "y": -0.2152,
+      "z": 0.8657
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 90.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": -0.1027,
+      "y": -0.2152,
+      "z": 0.7957
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.05,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 6.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "timeout_s": 12.0,
+      "x": 0.0603,
+      "y": -0.1543,
+      "z": 0.7982
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held plug along the observed insertion geometry."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.5,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the fingers to set the plug down at the staging location."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 35.0,
+      "roll_deg": 0.0,
+      "x": 0.0612,
+      "y": -0.1665,
+      "z": 0.8765
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 35.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": 0.0612,
+      "y": -0.1665,
+      "z": 0.7965
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.05,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 6.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.45,
+      "keep_orientation": true,
+      "max_step_m": 0.002,
+      "timeout_s": 10.0,
+      "x": 0.1519,
+      "y": -0.1648,
+      "z": 0.8456
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held plug along the observed insertion geometry."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_robot_pov",
+       "cam_overhead"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "real_plug_and_outlet_geometry_available",
+   "plug_held_by_real_gripper_contacts",
+   "real_plug_prongs_and_face_seated_in_real_outlet_port",
+   "plug_moved_from_initial_pose_to_outlet",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "axis_dot_insert": 1.0,
+   "damage": false,
+   "face_along_out_m": 0.002,
+   "force_limit_n": 30.0,
+   "lateral_mid_m": 0.0023,
+   "moved_xy_m": 0.247,
+   "moved_z_m": 0.0486,
+   "outlet_cavity_x": [
+    -0.039,
+    0.015
+   ],
+   "outlet_cavity_y_local": [
+    -0.0024,
+    0.0096
+   ],
+   "outlet_cavity_z": [
+    0.046,
+    0.086
+   ],
+   "outlet_outward_normal": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "overload": false,
+   "peak_force_n": 8.4951,
+   "plug_body_position_m": [
+    0.108,
+    -0.1751,
+    0.8286
+   ],
+   "plug_body_quaternion_wxyz": [
+    0.6972,
+    0.0011,
+    0.0016,
+    0.7169
+   ],
+   "plug_face_front_m": [
+    0.1573,
+    -0.1737,
+    0.8444
+   ],
+   "plug_fixture_contact_pairs": 0,
+   "plug_gripper_contact_pairs": 5,
+   "plug_prong_axis": [
+    1.0,
+    0.028,
+    -0.004
+   ],
+   "plug_prong_centers_m": [
+    [
+     0.1685,
+     -0.1834,
+     0.8464
+    ],
+    [
+     0.168,
+     -0.1634,
+     0.8464
+    ]
+   ],
+   "plug_prong_mid_m": [
+    0.1683,
+    -0.1734,
+    0.8464
+   ],
+   "plug_prong_tips_m": [
+    [
+     0.1785,
+     -0.1831,
+     0.8463
+    ],
+    [
+     0.178,
+     -0.1631,
+     0.8463
+    ]
+   ],
+   "plug_up_axis": [
+    0.004,
+    0.001,
+    1.0
+   ],
+   "prong_depth_centers_m": [
+    0.0093,
+    0.0088
+   ],
+   "prong_depth_tips_m": [
+    0.0193,
+    0.0188
+   ],
+   "prong_in_port": [
+    true,
+    true
+   ],
+   "prong_separation_axis_dot": 1.0,
+   "slip_history": true,
+   "socket_center_m": [
+    0.1602,
+    -0.1756,
+    0.8468
+   ],
+   "socket_face_m": [
+    0.1592,
+    -0.1756,
+    0.8468
+   ],
+   "up_z": 1.0
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

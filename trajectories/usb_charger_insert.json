@@ -1,0 +1,264 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the USB-C cable into the charger",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "da6599422309ca3ec985",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "133d60bf6d92ba3078f2",
+   "sample_format": "1",
+   "task": "7e1c29cdd64cc3b9a5f6",
+   "tool_schema": "3a24edf26a8c8d78108e",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "5bd0e4993a2def1a8458"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "usb_charger_insert",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 164242,
+  "numpy_seed": 1654828138,
+  "random_seed": 64239,
+  "scene_seed": 64239,
+  "task_variant_seed": 64239
+ },
+ "source": "scripted_expert",
+ "task_id": "usb_charger_insert",
+ "trajectory_id": "usb_charger_insert__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_corner_close",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_corner_close",
+      "max_masks": 8,
+      "prompts": [
+       "cable"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 168.0,
+      "approach_yaw_deg": 90.0,
+      "roll_deg": -90.0,
+      "x": -0.0273,
+      "y": -0.1817,
+      "z": 0.8295
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK for the collision-free hover above the real USB-C plug boot."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.45,
+      "open_percent": 30.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Close the fingers into a guarded contact probe."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 168.0,
+      "approach_yaw_deg": 90.0,
+      "duration_s": 0.5,
+      "max_step_m": 0.004,
+      "roll_deg": -90.0,
+      "timeout_s": 12.0,
+      "x": -0.0273,
+      "y": -0.1817,
+      "z": 0.7645
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.012,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 10.0,
+      "timeout_s": 16.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the parallel fingers with force feedback around the real USB-C boot."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "keep_orientation": true,
+      "max_step_m": 0.0016,
+      "timeout_s": 12.0,
+      "x": -0.1335,
+      "y": -0.1807,
+      "z": 0.7777
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.65,
+      "open_percent": 60.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_corner_close",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "usb_c_plug_seated_in_charger_socket",
+   "plug_supported_in_charger_socket_by_contact",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": 30.0,
+   "insertion_depth_m": 0.0134,
+   "lateral_x_error_m": 0.0032,
+   "overload": false,
+   "peak_force_n": 10.5553,
+   "plug_axis_dot_inward": 1.0,
+   "plug_charger_contacts": 2,
+   "plug_shell_charger_contacts": 2,
+   "plug_shell_m": [
+    -0.1444,
+    -0.1811,
+    0.7683
+   ],
+   "plug_tip_dir": [
+    -1.0,
+    0.007,
+    0.013
+   ],
+   "plug_tip_m": [
+    -0.1554,
+    -0.181,
+    0.7685
+   ],
+   "shell_depth_m": 0.0024,
+   "slip_history": true,
+   "socket_front_m": [
+    -0.1421,
+    -0.1842,
+    0.7738
+   ],
+   "socket_inward": [
+    -1.0,
+    -0.0,
+    0.0
+   ],
+   "vertical_error_m": -0.0053
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}
