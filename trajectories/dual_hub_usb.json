@@ -1,0 +1,354 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "hold the grey USB hub with the left arm and plug the USB-C cable into it with the right arm",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "f328015b004deb7cf854",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "a4fadda603da4b53ccd7",
+   "sample_format": "1",
+   "task": "b27a2bf5222ac149daea",
+   "tool_schema": "3a24edf26a8c8d78108e",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "62dba225b9ba105bb51e"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "dual_hub_usb",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 150939,
+  "numpy_seed": 769507176,
+  "random_seed": 50936,
+  "scene_seed": 50936,
+  "task_variant_seed": 50936
+ },
+ "source": "scripted_expert",
+ "task_id": "dual_hub_usb",
+ "trajectory_id": "dual_hub_usb__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "rectangular device"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      },
+      "robot": "left"
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 0.0,
+      "robot": "right",
+      "roll_deg": 0.0,
+      "x": 0.2293,
+      "y": -0.3502,
+      "z": 0.821
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "right"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 0.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "robot": "right",
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": 0.2293,
+      "y": -0.3502,
+      "z": 0.766
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.016,
+      "fine_step_percent": 1.0,
+      "robot": "right",
+      "step_percent": 4.0,
+      "target_force_n": 12.0,
+      "timeout_s": 10.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 0.0,
+      "robot": "left",
+      "roll_deg": 0.0,
+      "x": -0.0939,
+      "y": -0.3135,
+      "z": 0.8159
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "left"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 0.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "robot": "left",
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": -0.0939,
+      "y": -0.3135,
+      "z": 0.7659
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.094,
+      "fine_step_percent": 1.0,
+      "robot": "left",
+      "step_percent": 4.0,
+      "target_force_n": 4.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.1,
+      "max_step_m": 0.003,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.865958,
+       0.000586,
+       0.500115,
+       -0.000719
+      ],
+      "robot": "right",
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.1999,
+      "y": -0.3288,
+      "z": 0.7664
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Descend to the observed port entrance while preserving plug alignment."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "max_step_m": 0.002,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.865958,
+       0.000586,
+       0.500115,
+       -0.000719
+      ],
+      "robot": "right",
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.1699,
+      "y": -0.3288,
+      "z": 0.7664
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the real USB-C plug shell straight into the observed hub port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_robot_pov_left"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "left",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "real_usb_c_plug_seated_in_real_hub_port",
+   "left_gripper_clamps_real_hub_housing_without_drift",
+   "no_inter_robot_contact",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": 25.0,
+   "hub_drift_m": 0.0056,
+   "insertion_depth_m": 0.0087,
+   "lateral_error_m": 0.0013,
+   "left_hold_contact_count": 4,
+   "overload": false,
+   "peak_force_n": 12.6606,
+   "plug_axis_dot_insert_dir": 0.996,
+   "port_normal": [
+    0.996,
+    -0.089,
+    0.0
+   ],
+   "port_origin_m": [
+    -0.0863,
+    -0.3304,
+    0.766
+   ],
+   "shell_center_m": [
+    -0.0948,
+    -0.3284,
+    0.7658
+   ],
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

@@ -1,0 +1,422 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "hold the grey USB hub with the left arm and plug the USB flash drive into it with the right arm",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "985b1a6221dac28dbc6a",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "11c7706701431b57ab0b",
+   "sample_format": "1",
+   "task": "0fb51fb58881aef51078",
+   "tool_schema": "0edede8d2e03feacad19",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "886e0c18861c7ff5fcc0"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "dual_hub_flash",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 150928,
+  "numpy_seed": 1635484863,
+  "random_seed": 50925,
+  "scene_seed": 50925,
+  "task_variant_seed": 50925
+ },
+ "source": "scripted_expert",
+ "task_id": "dual_hub_flash",
+ "trajectory_id": "dual_hub_flash__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "rectangular device"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.707107,
+       0.0,
+       0.0,
+       0.707107
+      ],
+      "robot": "left",
+      "x": -0.3423,
+      "y": -0.09059,
+      "z": 0.87775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      },
+      "robot": "left"
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 125.0,
+      "approach_yaw_deg": -29.897,
+      "robot": "left",
+      "roll_deg": 0.0,
+      "x": -0.008,
+      "y": -0.1435,
+      "z": 0.8246
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "left"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 125.0,
+      "approach_yaw_deg": -29.897,
+      "duration_s": 0.45,
+      "max_step_m": 0.003,
+      "robot": "left",
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": -0.008,
+      "y": -0.1435,
+      "z": 0.7646
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.09132210618844279,
+      "fine_step_percent": 1.0,
+      "robot": "left",
+      "step_percent": 4.0,
+      "target_force_n": 5.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 150.103,
+      "robot": "right",
+      "roll_deg": 0.0,
+      "x": 0.0241,
+      "y": -0.2206,
+      "z": 0.8376
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "right"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "positions": {
+       "elbow_flex": 38.679,
+       "shoulder_lift": 40.776,
+       "shoulder_pan": 22.179,
+       "wrist_flex": -74.646,
+       "wrist_roll": 74.669,
+       "wrist_yaw": 59.056
+      },
+      "robot": "right",
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 150.103,
+      "duration_s": 0.6,
+      "max_step_m": 0.003,
+      "robot": "right",
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": 0.0241,
+      "y": -0.2206,
+      "z": 0.7626
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.016000000000000004,
+      "fine_step_percent": 1.0,
+      "robot": "right",
+      "step_percent": 4.0,
+      "target_force_n": 4.5,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers on the real asset geometry with bounded force feedback."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 150.103,
+      "robot": "right",
+      "roll_deg": 0.0,
+      "x": 0.0362,
+      "y": -0.1853,
+      "z": 0.7646
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "positions": {
+       "elbow_flex": 25.313,
+       "shoulder_lift": 52.947,
+       "shoulder_pan": 23.838,
+       "wrist_flex": -52.076,
+       "wrist_roll": 78.09,
+       "wrist_yaw": 59.483
+      },
+      "robot": "right",
+      "timeout_s": 14.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.8,
+      "keep_orientation": true,
+      "max_step_m": 0.0015,
+      "robot": "right",
+      "timeout_s": 14.0,
+      "x": -0.0015,
+      "y": -0.1637,
+      "z": 0.7646
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along the planned collision-checked straight path."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_oblique"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "left",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "dual_hub_flash_left_arm_holds_real_hub",
+   "dual_hub_flash_right_holds_real_flash_body",
+   "dual_hub_flash_shell_seated_in_real_port",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "flash_hub_contact_count": 1,
+   "force_limit_n": 25.0,
+   "hub_drift_m": 0.0039,
+   "hub_rotation_drift_deg": 10.31,
+   "insertion_center_depth_m": -0.0025,
+   "insertion_tip_depth_m": 0.0064,
+   "lateral_center_error_m": 0.0001,
+   "lateral_error_m": 0.0016,
+   "left_hold_contact_count": 2,
+   "left_hold_geoms": [
+    "left__gripper_left_front_collision",
+    "left__gripper_right_front_collision"
+   ],
+   "overload": false,
+   "peak_force_n": 5.8157,
+   "port_mouth_m": [
+    -0.0145,
+    -0.1555,
+    0.7667
+   ],
+   "port_normal_out": [
+    0.7628,
+    -0.6465,
+    0.0121
+   ],
+   "right_flash_body_contacts": 14,
+   "right_flash_contact_geoms": [
+    "right__gripper_left_front_collision",
+    "right__gripper_left_mid_collision",
+    "right__gripper_right_front_collision",
+    "right__gripper_right_mid_collision"
+   ],
+   "right_flash_total_contacts": 14,
+   "shell_axis_dot_insert_dir": 0.982,
+   "shell_center_m": [
+    -0.0125,
+    -0.157,
+    0.7667
+   ],
+   "shell_tip_m": [
+    -0.0204,
+    -0.1526,
+    0.7667
+   ],
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

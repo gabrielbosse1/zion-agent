@@ -23,9 +23,10 @@ On your own GPU machine the notebook's steps are:
 ```bash
 bash scripts/setup_training.sh
 python scripts/trajectories.py rebuild --out runtime/dataset
+python scripts/train.py --config configs/training.yaml
 ```
 
-and then `prepare_data` and `run_pipeline` from `zion_agent.training.pipeline`.
+Run the last command again to continue after an interruption.
 
 ## What SFT sees
 
