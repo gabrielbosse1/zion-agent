@@ -114,7 +114,7 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `plan_regrasp` | `object_prompt`, `camera?`, `max_candidates?`, `slip_detected?`, `current_force_n?`, `max_force_n?` | re-localises and ranks regrasp orientations/points with IK/collision checks + bounded force plan; never moves the robot |
 | `plan_trajectory` | `joint_positions_deg?` or Cartesian pose + orientation args, `max_step_deg?`, `max_velocity_deg_s?`, `max_acceleration_deg_s2?`, `check_collisions?` | validates joint limits/margin/travel, timing, collision along waypoints (incl. script tool geometry); no motion |
 | `move_trajectory` | `joint_positions_deg?` / `waypoints?` / Cartesian pose, same limits | validates then executes a joint trajectory; refuses `unsafe_motion` before moving |
-| `set_simulation_robot` | `robot_model` | simulation only: verify/select the supported real robot model in the current scene (currently only `rebot_b601_rs`; removed `so101_approx` is refused), rebuilds/resets when switching |
+| `set_simulation_robot` | `robot_model` | interface only, unknown to models and scripts: verify/select the supported real robot model in the current scene (currently only `rebot_b601_rs`; removed `so101_approx` is refused), rebuilds/resets when switching |
 | `configure_end_effector` | `tcp_offset_m?`, `tcp_rotation_rpy_deg?`, `tool_geometry?`, `ik_options?`, `constraints?`, `name?`, `replace_all?` | **script-scoped only**: temporarily adjust effective TCP/tool geometry/IK/motion constraints for the running Code-as-Policy script |
 | `reset_end_effector_config` | – | **script-scoped only**: restore robot defaults for the running script |
 | `set_gripper` | `open_percent` 0..100 | |
@@ -126,7 +126,7 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `wait_until` | `joint`/metric, `operator`, `value`, `timeout_s`, `poll_s` | metrics: joints, `gripper_open_percent`, `tcp_x_m/y_m/z_m`, `gripper_force_n`, `gripper_width_m` |
 | `grasp_object` | `expected_width_m?`, `target_force_n?` (4 N), `open_first?`, `open_percent?`, `step_percent?`, `fine_step_percent?`, `step_duration_s?`, `min_open_percent?`, `timeout_s?` | closes in steps reading force feedback after each step; stops at `target_force_n`; reports `state` (`force_reached`/`closed`/`timeout`), `final_opening_percent`, `final_width_m`, `prediction`, `width_error_m`, `prediction_matches`, `samples`; `confirmed` is always false until `verify_grasp` |
 | `verify_grasp` | `object_prompt?`, `camera?` (`overhead`), `lift_m?` (0.02), `min_force_n?`, `min_opening_percent?`, `lift_duration_s?`, `timeout_s?` | looks before confirming: force + opening evidence, and with `object_prompt` localises the object, lifts the TCP, localises again and checks it rose with the gripper; returns `confirmed`, `basis`, `force_ok`, `visual`, `lift` |
-| `reset_simulation` | – | simulation only (home pose, objects reset, clears e-stop and force-damage state) |
+| `reset_simulation` | – | interface only, unknown to models and scripts (home pose, objects reset, clears e-stop and force-damage state) |
 | `move_dual_arms` | `targets` (`{arm: joint_degrees}`), `duration_s?`, `timeout_s?`, `check_inter_robot_collision?` | concurrent dual-arm move after inter-robot path collision validation; returns per-arm results |
 
 ### Perception (3 tools)

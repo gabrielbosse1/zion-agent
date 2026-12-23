@@ -468,8 +468,12 @@ def test_script_config_outside_script_rejected_and_robot_change_invalidates(sim_
         res = app.call_tool(name, args)
         assert not res.ok and res.error["code"] == "not_in_script"
 
-    # Reading the temporary config inside the same script still works, and the
-    # removed so101 placeholder model is refused without changing the robot.
+    # The removed so101 placeholder model is refused without changing the robot. Only the interface can
+    # ask: scripts are written by models, and models must not see that a simulation exists.
+    refused = app.call_tool("set_simulation_robot", {"robot_model": "so101_approx"}, origin="ui")
+    assert not refused.ok and "removed" in refused.error["message"].lower()
+
+    # Reading the temporary config inside the same script still works.
     code = """
 configure_end_effector(tcp_offset_m=[0.04, 0.0, 0.0])
 off = get_end_effector_config()["active_config"]["tcp_offset_m"]
@@ -483,7 +487,7 @@ except Exception as exc:
     r = app.run_python(code, timeout_s=30.0)
     assert r.ok and r.data["ok"], (r.error, r.data, r.data.get("stdout"))
     out = r.data["result"]
-    assert out["offset"] == [0.04, 0.0, 0.0] and "removed" in out["error"].lower()
+    assert out["offset"] == [0.04, 0.0, 0.0] and "not defined" in out["error"]
     assert out["model"] is None  # model-facing payloads omit robot identity/bookkeeping
     # A robot id mismatch invalidates a script-scoped config context.
     from zion_agent.robots.end_effector import ScriptConfigContext

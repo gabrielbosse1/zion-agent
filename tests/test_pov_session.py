@@ -21,7 +21,7 @@ def test_pov_session_uses_production_prompt_tools_and_manual_protocol(mock_app):
     mf = snap["model_facing"]
     insp = snap["inspection_only"]
     # Exact production prompt includes live robot capabilities and task context builders.
-    assert "reasoning agent of a robotics harness" in mf["system_prompt"]
+    assert "reasoning agent of a robot" in mf["system_prompt"]
     assert "# Current Task Context" in mf["system_prompt"]
     assert "Objective: Inspect the robot and plan a safe action" in mf["messages"][1]["content"]
     names = [t["name"] for t in mf["tools"]]
@@ -58,9 +58,9 @@ def test_pov_session_uses_production_prompt_tools_and_manual_protocol(mock_app):
     assistant = rec["messages"][1]
     assert len(assistant["tool_calls"]) == 3
     assert rec["messages"][2]["tool_call_id"] == "c1"
-    # Model-facing tool results are sanitized: neutral arm id, no simulator URI.
+    # Model-facing tool results carry the robot's name and no simulator URI.
     raw_tool = json.loads(rec["messages"][2]["content"])
-    assert raw_tool["ok"] is True and raw_tool["data"]["robot_id"] == "arm:main"
+    assert raw_tool["ok"] is True and raw_tool["data"]["robot_id"] == "rebot_b601_rs"
     assert "sim://" not in rec["messages"][2]["content"]
     assert len(rec["tool_calls"]) == 3
     assert rec["tool_calls"][1]["error"]["code"] == "invalid_arguments"
