@@ -153,7 +153,7 @@ class LLMManager:
         return resp
 
     def status(self) -> dict[str, Any]:
-        """Provider/model/usage summary for the Usage view (never makes network calls)."""
+        """Provider/model/usage summary for the System screen (never makes network calls)."""
         with self._lock:
             provider = self._provider
             usage = self.usage
@@ -167,7 +167,7 @@ class LLMManager:
                 "base_url": self.config.llm.base_url,
                 "configured": False,
                 "available": False,
-                "reason": self._init_error or "No reasoning LLM configured. Stage 1 does not require one.",
+                "reason": self._init_error or "No language model is connected. Choose one in Settings.",
                 "capabilities": {},
             }
             return {

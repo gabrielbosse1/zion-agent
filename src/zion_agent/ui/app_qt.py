@@ -20,9 +20,7 @@ def main(argv: list[str] | None = None) -> int:
         ``--no-connect``    Start without connecting the configured robot/simulation.
         ``--log-level``     DEBUG/INFO/WARNING (default INFO).
     """
-    parser = argparse.ArgumentParser(
-        prog="zion_agent", description="Zion Agent agentic robotics harness (Stage 1 desktop UI)"
-    )
+    parser = argparse.ArgumentParser(prog="zion_agent", description="Zion Agent desktop application")
     parser.add_argument("--config", default=None, help="Path to config YAML (default: data/config.yaml when present)")
     parser.add_argument("--data-dir", default=None, help="Override data directory")
     parser.add_argument("--no-connect", action="store_true", help="Do not connect the configured robot at startup")

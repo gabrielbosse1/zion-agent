@@ -63,6 +63,7 @@ class CalibrationPanel(QWidget):
         self.reply.returnPressed.connect(self.go_on)
         box.addWidget(self.reply)
         self.table = QTableWidget(0, 4)
+        self.table.setAccessibleName("Positions of the joints")
         self.table.setHorizontalHeaderLabels(["Joint", "Lowest", "Now", "Highest"])
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)

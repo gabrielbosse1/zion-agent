@@ -122,7 +122,11 @@ class VideoPlayer(QWidget):
         if not Path(path).is_file():
             self.picture.show_message("The video file is gone.")
             return
-        from PyQt6.QtMultimedia import QMediaPlayer, QVideoSink
+        try:
+            from PyQt6.QtMultimedia import QMediaPlayer, QVideoSink
+        except ImportError as exc:  # Qt needs system libraries for videos, such as libva and libpulse
+            self.picture.show_message(f"Videos cannot be played on this computer. {exc}")
+            return
 
         self.picture.show_message("Opening the video")
         self._sink = QVideoSink(self)

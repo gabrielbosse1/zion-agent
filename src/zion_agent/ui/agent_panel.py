@@ -34,6 +34,11 @@ from .widgets import TaskRunner, fmt_ts, muted, section_title
 _WHO = {"ui": "You", "llm": "Agent", "python": "Script", "sandbox": "Script", "api": "Test program"}
 
 
+def who(origin: str) -> str:
+    """Who called a tool."""
+    return _WHO.get(origin, origin.replace("_", " ").capitalize())
+
+
 @dataclass
 class Step:
     """One line of the list: what happened, how it went and the pictures it produced."""
@@ -130,7 +135,7 @@ class AgentPanel(QWidget):
         split.addWidget(self._build_steps())
         split.setStretchFactor(0, 1)
         split.setStretchFactor(1, 1)
-        split.setContentsMargins(12, 8, 12, 8)
+        split.setContentsMargins(16, 8, 16, 8)
         box.addWidget(split, 1)
         box.addWidget(self._build_ask())
         self.refresh()
@@ -194,7 +199,7 @@ class AgentPanel(QWidget):
         bar = QFrame()
         bar.setObjectName("askbar")
         lay = QVBoxLayout(bar)
-        lay.setContentsMargins(12, 8, 12, 8)
+        lay.setContentsMargins(16, 8, 16, 8)
         lay.setSpacing(6)
         row = QHBoxLayout()
         row.setSpacing(8)
@@ -337,9 +342,8 @@ class AgentPanel(QWidget):
         data = event.data or {}
         if event.kind == "tool.call":
             origin = str(data.get("origin") or "")
-            who = _WHO.get(origin, origin.replace("_", " ").capitalize())
             title = tool_title(str(data.get("tool")), data.get("arguments"))
-            text = title if origin == "llm" else f"{who}: {title}"
+            text = title if origin == "llm" else f"{who(origin)}: {title}"
             item = self.add_step(Step("running", text))
             self._waiting.append((str(data.get("tool")), item, event.ts))
             while len(self._waiting) > 50:

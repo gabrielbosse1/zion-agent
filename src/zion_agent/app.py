@@ -218,7 +218,7 @@ class HarnessApp:
             try:
                 self.select_robot(self.config.robot)
             except Exception as exc:  # never let a robot failure prevent the UI from starting
-                self.robot_error = f"{type(exc).__name__}: {exc}"
+                self.robot_error = getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}"
                 self.events.publish(
                     self.make_event("robot.error", {"robot_id": self.config.robot, "error": self.robot_error}, "app")
                 )
@@ -1011,6 +1011,19 @@ class HarnessApp:
             self.robot_error = ""
             primary_uri = ids[0]
             self.config.robot = primary_uri if len(ids) == 1 else ",".join(ids)
+            if ids == ["none"]:  # chosen, so not an error
+                self.cameras.attach_robot(None, None)
+                self._bump_simulation_generation("no_robot")
+                return {
+                    "ok": True,
+                    "robot_id": "none",
+                    "connected": False,
+                    "error": "",
+                    "arm_names": [],
+                    "robot_count": 0,
+                    "dual": False,
+                    "robots": [],
+                }
             try:
                 if len(ids) == 1:
                     system, engine = RobotRegistry.create_system(ids[0], self.config)
@@ -1043,7 +1056,7 @@ class HarnessApp:
                     )
                     engine = None
             except Exception as exc:
-                self.robot_error = f"{type(exc).__name__}: {exc}"
+                self.robot_error = getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}"
                 self.cameras.attach_robot(None, None)
                 self.events.publish(
                     self.make_event("robot.error", {"robot_id": primary_uri, "error": self.robot_error}, "app")
@@ -1081,7 +1094,7 @@ class HarnessApp:
                     self.make_event("robot.error", {"robot_id": primary_uri, "error": exc.to_dict()}, "app")
                 )
             except Exception as exc:
-                self.robot_error = f"{type(exc).__name__}: {exc}"
+                self.robot_error = getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}"
                 connected = False
                 self.events.publish(
                     self.make_event("robot.error", {"robot_id": primary_uri, "error": self.robot_error}, "app")

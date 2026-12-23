@@ -18,4 +18,6 @@ def tool_title(name: str, arguments: dict[str, Any] | None = None) -> str:
         text = " ".join(str(value).split())
         values.append(f"{key.replace('_', ' ')} {text if len(text) <= 60 else text[:59] + '…'}")
     title = name.replace("_", " ").capitalize()
+    if name.startswith("todo_"):
+        title = f"Plan, {name[5:].replace('_', ' ')}"
     return title + (": " + ", ".join(values[:6]) if values else "")

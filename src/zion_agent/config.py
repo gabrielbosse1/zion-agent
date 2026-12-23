@@ -713,14 +713,15 @@ class ExecutionConfig:
 
 
 @dataclass
-class MemoryConfig:
-    """Expected memory (MiB) of each part, compared with the real use on the Usage screen."""
+class TestingConfig:
+    """Testing models, by hand or from another program."""
 
-    sim_budget_mb: int = 1500
-    cameras_budget_mb: int = 300
-    perception_budget_mb: int = 5000
-    vla_budget_mb: int = 3500
-    ui_budget_mb: int = 500
+    __test__ = False  # not a test class, whatever pytest thinks of the name
+
+    max_steps: int = setting(8, "Steps a model may take in a test", "", low=1, high=1000)
+    api_port: int = setting(
+        8770, "Port for test programs", "Only programs on this computer can connect.", low=1024, high=65_535
+    )
 
 
 @dataclass
@@ -816,9 +817,9 @@ class AppConfig:
     llm: LLMConfig = field(default_factory=LLMConfig)
     voice: VoiceConfig = field(default_factory=VoiceConfig)
     execution: ExecutionConfig = field(default_factory=ExecutionConfig)
-    memory: MemoryConfig = field(default_factory=MemoryConfig)
     recording: RecordingConfig = field(default_factory=RecordingConfig)
     context: ContextConfig = field(default_factory=ContextConfig)
+    testing: TestingConfig = field(default_factory=TestingConfig)
     ui: UIConfig = field(default_factory=UIConfig)
     training: TrainingConfig = field(default_factory=TrainingConfig)
 

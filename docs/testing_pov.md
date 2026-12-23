@@ -17,56 +17,27 @@ model-facing prompt/tool/observation construction and the same
 
 Open the desktop UI and select **Testing** in the sidebar (or call the API).
 
-### Session controls
-* **Start fresh POV** – starts a new manual session with your objective.
-* **Take over current task** – starts a session from the persisted TODO/context
-  objective (or the objective you type) with the existing task context in the
-  system prompt.  The current execution state is shown in the session pill.
-* **Reset interaction** – archives the current conversation into the session's
-  `resets` history and starts a fresh interaction (optionally a new objective).
-* **Interrupt** – stops the interaction; further submissions are refused.
-* **Reset environment (sim only)** – resets the MuJoCo scene via the
-  `reset_simulation` tool.  Automatic reset is **refused** for physical/mock
-  robots (conservative safety default).
+### Start and stop
+* **Be the model**, then a task and **Start**, begins a conversation. A new start replaces it on the screen.
+* **More** has the rest: continue the agent's current task, stop the conversation, or put the simulation back to
+  its start. The last one is **refused** for physical robots.
 
-### What you can inspect (no silent summarising)
-The **LLM POV** tab shows the actual model-facing representation split into:
+### What you can read
+* **Conversation**: every message that is sent, with tool calls, results and roles.
+* **Instructions**: the complete system prompt with the robot, its abilities and the task.
+* **Tools**: every tool as the model's service gets it.
+* **Whole request**: the request without its sign-in, the size of the context (estimated) and the tokens that the
+  service reported.
+* **Pictures**: each picture, with the objects found, as taken, or its depth. An object can be hidden.
+* **Scripts**: each script, its code and what it did.
+* **Not sent to the model**: the task state, version hashes and history. The model only gets what the
+  instructions say about them.
 
-* **System prompt (model-facing)** – the complete system prompt including all
-  system-level instructions, live robot/capabilities summary and the current
-  task context.
-* **Conversation (model-facing)** – every message with roles and message
-  boundaries preserved.  Widget toggle switches between a readable rendering
-  and raw JSON; raw JSON includes full content, assistant `tool_calls`, tool
-  `tool_call_id`/`name`, and multimodal image attachments (base64 + metadata).
-* **Tools & schemas (model-facing + inspection metadata)** – every registered
-  tool's name, description, input schema, available arguments, side effects,
-  returns and destructive flag; provider-dialect wire schemas are shown
-  separately from the canonical definitions.  Inspection-only metadata is
-  labelled as not sent as separate fields.
-* **Request / usage (model-facing)** – the provider-dialect request preview
-  (no auth headers), provider/model/capabilities, context window, heuristic
-  context token estimate (always labelled estimated), and provider-reported
-  usage only when the provider returned it (otherwise “Unavailable”).
-* **Context state (INSPECTION-ONLY)** – the structured `ContextState` payload,
-  version hashes (prompt/tools/config/robot/scene/models) and request/reset
-  history.  This section is explicitly not a separate model field; the context
-  is rendered into the system prompt.
-
-### Manual interaction
-1. Read the context as the LLM would.
-2. Enter a normal assistant text response and submit it (final / EOS), or add
-   commentary without ending the interaction.
-3. Use **Manual Tool Calls** to select any registered tool, inspect its schema,
-   edit its exact JSON arguments and execute it through the production
-   registry.  Validation errors, safety refusals, unknown tools, malformed
-   arguments and timeouts are returned exactly as they would be to the model.
-4. Issue **multiple tool calls in one assistant turn** with the multi-call JSON
-   editor (a JSON list or `{"tool_calls": [...]}`); the assistant message
-   contains all calls and one tool message is appended per call.
-5. View the exact raw tool result JSON and summary status, then continue from
-   the updated context.
-6. End with the final-answer action, interrupt, or reset.
+### Do the next step
+Choose what the model does next, then **Send**:
+* **Call a tool** with exact JSON arguments, or **Call several tools** in one turn with a list of names and
+  arguments. They run through the production registry. Errors and refusals come back as a model would get them.
+* **Say something and go on**, or **Answer and finish**.
 
 Manual submissions support the configured provider's protocol: structured
 `LLMToolCall` objects with tool call ids, tool messages with `tool_call_id`,
@@ -84,7 +55,7 @@ evaluation paths.
 
 ## 2. Multimodal observation inspection
 
-The **Observations / Multimodal** tab (and API endpoints) shows the actual
+**Pictures** (and API endpoints) shows the actual
 observation data recorded from model-facing tool results.  It does not
 re-capture a live scene and does not invent missing depth/poses.
 
@@ -113,11 +84,7 @@ Available inspection data:
   and IK/collision/trajectory tool outputs are recorded in the session tool
   trace and observation records.
 
-Rendering controls: switch between combined, original, segmentation overlay
-and depth preview; toggle masks; zoom with the mouse wheel; pan by dragging;
-fit zoom; compare the selected observation with another observation from the
-same camera (time comparison); view latest observations from multiple cameras
-together.
+On the screen: choose a picture, show it with objects, as taken or as depth, and hide objects in it.
 
 All derived assets include a `source` label such as `exact stored tool image`
 or `derived colour preview of the saved metric depth array`.
@@ -139,14 +106,15 @@ Every `execute_python` / `run_script` tool result now includes:
 * stdout, return value, error/traceback, timeout flag, duration and
   `ask_model` queries.
 
-The **Code as Policy** tab displays the source and all trace fields.  The same
+**Scripts** displays the source and all trace fields.  The same
 data is preserved in session exports and training samples.
 
 ---
 
 ## 4. OpenCode integration (HTTP API)
 
-Start the API either from UI **OpenCode API** or:
+Start the API with **Testing**, **Test program**, **Allow test programs** (the port is the setting
+`testing.api_port`), or:
 
 ```bash
 export ZION_AGENT_TESTING_TOKEN="choose-a-secret"   # optional bearer auth
@@ -350,7 +318,7 @@ stores complete trajectories and media references for fine-tuning (e.g. Qwen
   (`invalid_review`).  Review history (reviewer, decision, notes, previous/next
   state) is append-only.
 
-CLI/API/UI: select a sample in **Evaluation & Dataset**, enter a reviewer and
+CLI/API/UI: select a sample in **Training samples**, enter a reviewer and
 approve/reject; `POST /dataset/samples/{id}/review`; or
 `app.testing.dataset.review(...)`.
 

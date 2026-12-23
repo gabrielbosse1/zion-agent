@@ -25,18 +25,19 @@ from PyQt6.QtWidgets import (
 
 from ..version_info import VERSION
 from . import theme
-from .agent_view import AgentView
+from .activity_view import ActivityView
 from .benchmarks_view import BenchmarksView
 from .cameras_view import CamerasView
-from .data_view import DataView
+from .console_view import ConsoleView
 from .datasets_view import DatasetsView
 from .icons import icon
 from .operate_view import OperateView
 from .policies_view import PoliciesView
+from .recordings_view import RecordingsView
 from .robots_view import RobotsView
 from .settings_view import SettingsView
+from .system_view import SystemView
 from .testing_view import TestingView
-from .usage_view import UsageView
 from .widgets import TaskRunner, elide, muted, pill, set_pill
 
 NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
@@ -46,11 +47,12 @@ _PAGES = [
     "Cameras",
     "Policies",
     "Datasets",
+    "Recordings",
     "Benchmarks",
-    "Agent",
-    "Data",
+    "Activity",
     "Testing",
-    "Usage",
+    "Console",
+    "System",
     "Settings",
 ]
 
@@ -103,7 +105,7 @@ class MainWindow(QMainWindow):
         self.operate_view = OperateView(app, self.runner)
         self.operate_view.notice.connect(self._show_notice)
         self.operate_view.settingsRequested.connect(lambda: self.select_page("Settings"))
-        self.agent_view = AgentView(app, self.runner)
+        self.activity_view = ActivityView(app, self.runner)
         self.robots_view = RobotsView(app, self.runner)
         self.robots_view.notice.connect(self._show_notice)
         self.robots_view.setupApplied.connect(self._on_setup_applied)
@@ -112,21 +114,23 @@ class MainWindow(QMainWindow):
         self.policies_view = PoliciesView(app, self.runner)
         self.datasets_view = DatasetsView(app, self.runner)
         self.benchmarks_view = BenchmarksView(app, self.runner)
-        self.usage_view = UsageView(app)
+        self.system_view = SystemView(app, self.runner)
+        self.console_view = ConsoleView(app, self.runner)
         self.settings_view = SettingsView(app, self.runner)
-        self.data_view = DataView(app, self.runner)
+        self.recordings_view = RecordingsView(app, self.runner)
         self.testing_view = TestingView(app, self.runner)
         self.views = {
             "Operate": self.operate_view,
-            "Agent": self.agent_view,
+            "Activity": self.activity_view,
             "Robots": self.robots_view,
             "Cameras": self.cameras_view,
             "Policies": self.policies_view,
             "Datasets": self.datasets_view,
             "Benchmarks": self.benchmarks_view,
-            "Usage": self.usage_view,
+            "Console": self.console_view,
+            "System": self.system_view,
             "Settings": self.settings_view,
-            "Data": self.data_view,
+            "Recordings": self.recordings_view,
             "Testing": self.testing_view,
         }
         for name in _PAGES:
@@ -169,7 +173,7 @@ class MainWindow(QMainWindow):
             self.cameras_view,
             self.policies_view,
             self.datasets_view,
-            self.agent_view,
+            self.activity_view,
         ):
             view.refresh()
 
@@ -262,22 +266,13 @@ class MainWindow(QMainWindow):
             shape, colour = names.get(css, ("warning", theme.DANGER))
             self.connection_icon.setPixmap(icon(shape, colour).pixmap(16, 16))
             set_pill(self.connection_pill, elide(label, 60), css)
-            arm_lines = []
-            for a in arms:
-                extra = f" port={a.get('port')}" if a.get("port") else ""
-                arm_lines.append(
-                    f"  {a.get('arm_id', 'main')}: {a.get('robot_id', '')}{extra} — "
-                    f"{'online' if a.get('connected') else 'offline'}"
-                    + (f" ({a.get('error')})" if a.get("error") and not a.get("connected") else "")
-                )
-            self.connection_pill.setToolTip(
-                f"Robot: {snap.get('robot_name') or snap.get('robot_id')}\n"
-                f"Kind: {kind or 'none'} · connected: {connected} ({online}/{count} arms online)\n"
-                f"Scene: {snap.get('scene') or '-'} · generation {snap.get('generation')}\n"
-                + ("Arms:\n" + "\n".join(arm_lines) + "\n" if arm_lines else "")
-                + f"Cameras: {', '.join(c.get('camera_id', '') for c in snap.get('cameras') or []) or 'none'}"
-                + (f"\nError: {snap.get('error')}" if snap.get("error") else "")
-            )
+            about = []
+            for arm in arms:
+                state = "connected" if arm.get("connected") else f"not connected. {arm.get('error') or ''}".strip()
+                about.append(f"{arm.get('arm_id') or 'Robot'}: {state}")
+            if snap.get("error"):
+                about.append(str(snap["error"]))
+            self.connection_pill.setToolTip("\n".join(about))
         except Exception:  # pragma: no cover
             pass
 
@@ -286,11 +281,8 @@ class MainWindow(QMainWindow):
             snap = self.app.monitor.latest()
             self.memory_label.setText(f"Memory {snap.process_rss_mb:.0f} MB")
             self.memory_label.setToolTip(
-                f"Process RSS {snap.process_rss_mb:.1f} MiB, peak {self.app.monitor.peak_rss_mb:.1f} MiB, "
-                f"baseline {self.app.monitor.baseline_rss_mb:.1f} MiB\n"
-                f"System RAM: {snap.system_available_mb:.0f} MiB available of {snap.system_total_mb:.0f} MiB "
-                f"({snap.system_used_percent:.1f}% used)\n"
-                f"CPU: process {snap.process_cpu_percent:.1f}% · system {snap.system_cpu_percent:.1f}%"
+                f"Memory of the application. The computer has {snap.system_available_mb / 1024:.1f} GB free of "
+                f"{snap.system_total_mb / 1024:.1f} GB."
             )
             if self.app.recorder.is_recording:
                 set_pill(self.recording_pill, "Recording an episode", "dangerPill")
@@ -314,7 +306,7 @@ class MainWindow(QMainWindow):
         name = _PAGES[row]
         self.stack.setCurrentIndex(row)
         view = self.views[name]
-        if name != "Usage":
+        if name != "Console":
             view.refresh()
 
     def select_page(self, name: str) -> None:
@@ -328,7 +320,7 @@ class MainWindow(QMainWindow):
     def _on_event(self, event: Any) -> None:
         self._pending_events += 1
         try:
-            self.agent_view.append_event(event)
+            self.activity_view.on_event(event)
         except Exception:  # pragma: no cover
             pass
         kind = event.kind
@@ -336,13 +328,7 @@ class MainWindow(QMainWindow):
             self.operate_view.on_event(event)
         except Exception:  # pragma: no cover
             pass
-        if kind.startswith("todo.") or kind == "agent.finish":
-            try:
-                self.agent_view.refresh_todos()
-                self.agent_view.refresh_objective()
-            except Exception:  # pragma: no cover
-                pass
-        elif kind in (
+        if kind in (
             "vla.finished",
             "vla.failed",
             "vla.timed_out",
@@ -369,12 +355,7 @@ class MainWindow(QMainWindow):
         elif kind in ("recording.started", "recording.stopped"):
             self._refresh_memory_label()
             try:
-                self.data_view.refresh_episodes()
-            except Exception:  # pragma: no cover
-                pass
-        elif kind == "todo.objective_set":
-            try:
-                self.agent_view.refresh_objective()
+                self.recordings_view.refresh()
             except Exception:  # pragma: no cover
                 pass
         if self._pending_events % 25 == 0:
@@ -412,7 +393,9 @@ class MainWindow(QMainWindow):
             self.robots_view.calibration.timer.stop()
             self.operate_view.close_view()
             self._safety_timer.stop()
-            self.usage_view._timer.stop()
+            self.system_view.timer.stop()
+            self.activity_view.timer.stop()
+            self.recordings_view.player.close_video()
             if self._unsub is not None:
                 self._unsub()
         except Exception:  # pragma: no cover
