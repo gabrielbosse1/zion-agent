@@ -1157,8 +1157,8 @@ def policy_nest_cups(d: GoalPolicy) -> tuple[bool, str]:
         p_actual = np.asarray(td.get("position_m") or grasp_xyz, dtype=float)
         q_actual = np.asarray(td.get("quaternion_wxyz") or _candidate_quat(ori_grasp), dtype=float)
         R_actual = quat_to_mat(q_actual)
-        drop_gap = 0.030 if idx == 0 else 0.018
-        desired_bottom = stack_top_z + drop_gap
+        # Release with the bottom inside the rim below; a cup dropped from above it lands tilted.
+        desired_bottom = stack_top_z - 0.012
         current_bottom = plane + 0.001 + 0.200
         cup_center_current = np.asarray([obs_xy[0], obs_xy[1], current_bottom + 0.045], dtype=float)
         local_cup = R_actual.T @ (cup_center_current - p_actual)

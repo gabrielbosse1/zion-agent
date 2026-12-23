@@ -426,7 +426,7 @@ def _move_exact_closed_loop(
     """Closed-loop Cartesian move with bounded overdrive for PD steady-state lag."""
     goal = np.asarray(xyz, dtype=float)
     cmd = goal.copy()
-    for _ in range(int(max_iter)):
+    for attempt in range(int(max_iter)):
         args: dict[str, Any] = {
             **d.arm_args(arm),
             "x": round(float(cmd[0]), 4),
@@ -450,7 +450,10 @@ def _move_exact_closed_loop(
             return False
         if float(np.linalg.norm(err)) <= float(tol_m):
             return True
-        cmd = np.clip(goal + 0.8 * err, goal - 0.03, goal + 0.03)
+        # Repeat the goal first: a short first move is usually lag, and correcting it at once
+        # overshoots. After that, integrate half of the remaining error.
+        if attempt:
+            cmd = np.clip(cmd + 0.5 * err, goal - 0.03, goal + 0.03)
     return False
 
 
