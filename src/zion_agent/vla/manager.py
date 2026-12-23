@@ -25,9 +25,10 @@ import uuid
 from collections import deque
 from typing import Any, Callable
 
-from ..config import AppConfig
+from ..config import AppConfig, PolicyProfile
 from ..events import Event, EventBus
-from ..lerobot_bridge.client import LeRobotWorker, shared_worker
+from ..lerobot_bridge.client import LeRobotWorker, WorkerError, shared_worker
+from ..lerobot_bridge.datasets import DatasetBrowser
 from ..resources import MemoryMonitor
 from .base import (
     VLABackend,
@@ -40,6 +41,7 @@ from .base import (
 )
 from .demonstration import DemonstrationVLABackend
 from .policy import LeRobotPolicyBackend, PolicyBackend, RemotePolicyBackend
+from .replay import ReplayBackend
 
 logger = logging.getLogger(__name__)
 
@@ -211,6 +213,36 @@ class VLAManager:
         elif self._active_id is None and wanted != self._built:
             self.set_backend(wanted)
 
+    def start_replay(
+        self, dataset: str, episode: int, *, arm: str = "", units: str = "robot", speed: float = 1.0, **task: Any
+    ) -> dict[str, Any]:
+        """Move the robot through the recorded actions of a LeRobot dataset's episode.
+
+        Args:
+            dataset: Dataset on the Hub or its folder.
+            arm: Arm to move when the recording does not name one.
+            units: Units of the recording, as in :class:`~zion_agent.config.PolicyProfile`.
+            speed: 1 is the recorded speed. Faster than recorded is refused.
+            task: ``origin`` and ``timeout_s`` of :meth:`start_task`.
+        """
+        if not 0.05 <= speed <= 1.0:
+            raise VLAError("invalid_arguments", "speed must be between 0.05 and 1.")
+        datasets = DatasetBrowser(self.config, self.lerobot_worker)
+        try:
+            profile = PolicyProfile(name="replay", path=dataset, arm=arm, units=units)
+            info = datasets.describe(dataset, limit=1)
+            length = len(datasets.episode(dataset, episode)["timestamps"])
+        except ValueError as exc:
+            raise VLAError("invalid_arguments", str(exc)) from exc
+        except WorkerError as exc:
+            raise VLAError("unavailable", exc.message, {"code": exc.code}) from exc
+        profile.control_fps = max(0.1, info["fps"] * speed)
+        runner = ReplayBackend(self.cfg, datasets, profile, episode, self._ctx)
+        task.setdefault("timeout_s", min(3600.0, length / profile.control_fps * 1.5 + 60.0))
+        return self.start_task(
+            f"Replay episode {episode} of {dataset}", max_steps=min(length, 10000), runner=runner, **task
+        )
+
     def select_policy(self, name: str) -> None:
         """Choose one of the configured policies. It loads when it is used."""
         names = [p.name for p in self.cfg.policies]
@@ -292,6 +324,7 @@ class VLAManager:
         cameras: list[str] | None = None,
         options: dict[str, Any] | None = None,
         policy: str = "",
+        runner: VLABackend | None = None,
     ) -> dict[str, Any]:
         """Start a delegated task asynchronously and return the execution record.
 
@@ -318,7 +351,7 @@ class VLAManager:
         if policy:
             self.select_policy(policy)
         with self._lock:
-            backend = self._backend
+            backend = runner or self._backend
             if backend is None:
                 raise VLAError("unavailable", "VLA delegation is disabled (backend='none').")
             if self._active_id is not None:

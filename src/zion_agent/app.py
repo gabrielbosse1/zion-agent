@@ -29,7 +29,9 @@ from .config import AppConfig, save_config
 from .context import ContextManager
 from .dataset import DatasetRecorder
 from .events import Event, EventBus, EventLogPipeline, EventStore
+from .lerobot_bridge.benchmarks import BenchmarkRunner
 from .lerobot_bridge.client import close_shared_workers
+from .lerobot_bridge.datasets import DatasetBrowser
 from .llm.base import LLMError
 from .llm.manager import LLMManager
 from .perception.manager import PerceptionManager
@@ -130,6 +132,8 @@ class HarnessApp:
         self.robot: Any = None  # primary arm (backwards compatible)
         self.robot_system: Any = None  # RobotSystem of named arms
         self.calibrations = CalibrationManager(self.config, lambda: self.robots)
+        self.lerobot_datasets = DatasetBrowser(self.config)
+        self.lerobot_benchmarks = BenchmarkRunner(self.config)
         self.robots: dict[str, Any] = {}  # arm_id -> RobotInterface
         self.engine: Any = None
         self.robot_error: str = ""
@@ -229,6 +233,7 @@ class HarnessApp:
             self._shutdown_perception,
             self._shutdown_robot,
             self.calibrations.close,
+            self.lerobot_benchmarks.close,
             close_shared_workers,
             self._shutdown_managers,
         ):

@@ -7,11 +7,15 @@ from __future__ import annotations
 
 import os
 import subprocess
+import time
 
 import numpy as np
 import pytest
 
+from zion_agent.config import AppConfig
+from zion_agent.lerobot_bridge.benchmarks import BenchmarkRunner
 from zion_agent.lerobot_bridge.client import LeRobotWorker, WorkerError
+from zion_agent.lerobot_bridge.datasets import DatasetBrowser
 from zion_agent.robots.lerobot_adapter import LEROBOT_ROBOTS
 from zion_agent.robots.urdf_catalog import ARM_MODELS
 
@@ -50,6 +54,35 @@ for name, options in small.items():
     get_policy_class(name)(config).save_pretrained(folder)
     for processor in make_pre_post_processors(config, dataset_stats=stats):
         processor.save_pretrained(folder)
+"""
+MAKE_PUSHT_POLICY = """
+import sys
+from lerobot.configs.types import FeatureType, PolicyFeature
+from lerobot.policies.factory import get_policy_class, make_policy_config, make_pre_post_processors
+config = make_policy_config("act", device="cpu", pretrained_backbone_weights=None, dim_model=32, n_heads=2,
+    dim_feedforward=32, n_encoder_layers=1, n_vae_encoder_layers=1, latent_dim=4, chunk_size=8, n_action_steps=8,
+    input_features={"observation.state": PolicyFeature(type=FeatureType.STATE, shape=(2,)),
+                    "observation.image": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 96, 96))},
+    output_features={"action": PolicyFeature(type=FeatureType.ACTION, shape=(2,))})
+get_policy_class("act")(config).save_pretrained(sys.argv[1])
+for processor in make_pre_post_processors(config):
+    processor.save_pretrained(sys.argv[1])
+"""
+# Two episodes of different length and colour, recorded the way LeRobot records.
+MAKE_DATASET = """
+import sys, numpy as np
+from lerobot.datasets.lerobot_dataset import LeRobotDataset
+names = [f"{j}.pos" for j in ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")]
+joints = dict(dtype="float32", shape=(6,), names=names)
+picture = dict(dtype="video", shape=(96, 128, 3), names=["height", "width", "channels"])
+features = {"action": joints, "observation.state": joints, "observation.images.top": picture}
+dataset = LeRobotDataset.create("local/test", fps=10, features=features, root=sys.argv[1], robot_type="so101_follower")
+for length, colour, task in ((12, (200, 0, 0), "pick"), (20, (0, 0, 200), "place")):
+    for i in range(length):
+        dataset.add_frame({"action": np.full(6, i, np.float32), "observation.state": np.full(6, i + 0.5, np.float32),
+                           "observation.images.top": np.full((96, 128, 3), colour, np.uint8), "task": task})
+    dataset.save_episode()
+dataset.finalize()
 """
 # In LeRobot's repository, but not in the 0.7.1 package.
 NOT_RELEASED = {"metal_follower"}
@@ -145,3 +178,50 @@ def test_missing_policy_is_explained(worker, tmp_path):
     with pytest.raises(WorkerError) as err:
         worker.call("policy_load", timeout_s=60, path=str(tmp_path), device="cpu")
     assert err.value.code == "load_failed"
+
+
+@pytest.fixture(scope="module")
+def dataset(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("datasets") / "test"
+    subprocess.run([PYTHON, "-c", MAKE_DATASET, str(folder)], check=True, timeout=240)
+    return str(folder)
+
+
+def test_dataset_is_described_and_read_by_episode(worker, dataset):
+    browser = DatasetBrowser(AppConfig(), worker)
+    info = browser.describe(dataset)
+    assert (info["fps"], info["total_episodes"], info["total_frames"]) == (10.0, 2, 32)
+    assert info["cameras"] == ["observation.images.top"] and info["action_names"][0] == "shoulder_pan.pos"
+    assert info["episodes"][1] == {"index": 1, "length": 20, "tasks": ["place"]}
+    assert browser.describe(dataset, offset=1)["episodes"] == info["episodes"][1:]
+    data = browser.episode(dataset, 1)
+    assert data["actions"].shape == (20, 6) and data["actions"][3, 0] == 3.0 and data["states"][3, 0] == 3.5
+    with pytest.raises(WorkerError, match="no episode 7"):
+        browser.episode(dataset, 7)
+
+
+def test_dataset_pictures_belong_to_the_episode(worker, dataset):
+    browser = DatasetBrowser(AppConfig(), worker)
+    for episode, channel in ((1, 2), (0, 0)):
+        pictures = browser.frames(dataset, episode, 9, ["observation.images.top"], count=8, width=64)
+        top = pictures["observation.images.top"]
+        assert top.shape == (3 if episode == 0 else 8, 48, 64, 3)
+        assert top[..., channel].min() > 150 and np.delete(top, channel, axis=3).max() < 60
+
+
+def test_simulations_are_listed_and_a_benchmark_runs(worker, tmp_path):
+    config = AppConfig()
+    config.storage.data_dir = str(tmp_path)
+    config.lerobot.python = PYTHON
+    runner = BenchmarkRunner(config, worker)
+    types = runner.environments()["types"]
+    assert {"pusht", "aloha", "libero", "metaworld"} <= set(types)
+    policy = tmp_path / "policy"
+    subprocess.run([PYTHON, "-c", MAKE_PUSHT_POLICY, str(policy)], check=True, timeout=240)
+    run = runner.start(str(policy), "pusht", device="cpu", episodes=1, options={"episode_length": 10})
+    deadline = time.monotonic() + 240
+    while (record := runner.get(run["id"]))["state"] == "running" and time.monotonic() < deadline:
+        time.sleep(1.0)
+    runner.close()
+    assert record["state"] == "finished", (runner.folder / run["id"] / "log.txt").read_text()[-3000:]
+    assert record["success_percent"] == 0.0 and record["videos"]
