@@ -110,7 +110,8 @@ class SFTConfig(_Settings):
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     warmup_ratio: float = 0.05
-    max_length: int = 8192
+    # The longest of the 28 recorded trajectories has 20,211 tokens.
+    max_length: int = 24576
     save_every: int = 15
     eval_every: int = 15
     log_every: int = 1
@@ -156,7 +157,7 @@ class GRPOConfig(_Settings):
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     max_turns: int = 24
     max_new_tokens: int = 192
-    max_prompt_tokens: int = 8192
+    max_prompt_tokens: int = 24576
     learning_rate: float = 2e-5
     weight_decay: float = 0.01
     grad_clip: float = 1.0
@@ -175,7 +176,7 @@ class GRPOConfig(_Settings):
     epochs_per_group: int = developer(2)
     replay_weight: float = developer(0.1)
     replay_every: int = developer(1)
-    replay_max_length: int = developer(8192)
+    replay_max_length: int = developer(24576)
     enable_thinking: bool = developer(False)
     randomization_m: float = developer(0.015)
     # Simulated depth sensor error (see cameras/depth_error.py); 0 keeps rendered depth exact.
@@ -229,8 +230,8 @@ class GeneralRLConfig(_Settings):
     num_envs: int = 16
     epochs: int = 2
     minibatch_size: int = 32
-    learning_rate: float = 1e-4
-    head_learning_rate: float = 1e-3
+    learning_rate: float = 3e-4
+    head_learning_rate: float = 3e-3
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     max_episode_steps: int = 40
@@ -255,11 +256,11 @@ class GeneralRLConfig(_Settings):
     kl_coef: float = developer(0.0)
     replay_weight: float = developer(0.05)
     replay_every: int = developer(2)
-    replay_max_length: int = developer(8192)
+    replay_max_length: int = developer(24576)
     # The heads read the state after this many of the model's layers (0: all), and only the last
     # ``train_layers`` of those learn. On a T4 that makes practice about four times cheaper.
     policy_layers: int = developer(12)
-    train_layers: int = developer(6)
+    train_layers: int = developer(12)
     n_bins: int = developer(5)
     # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
     action_mode: str = developer("tcp_delta")
@@ -268,7 +269,6 @@ class GeneralRLConfig(_Settings):
     control_dt: float = developer(0.1)
     action_scale_deg: float = developer(8.0)
     env_processes: bool = developer(True)
-    max_prompt_tokens: int = developer(1024)
     max_kl_spike: float = developer(0.5)
     output_dir: str = internal("outputs/training/rl")
     resume_from: str = internal("")

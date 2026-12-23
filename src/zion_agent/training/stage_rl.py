@@ -101,27 +101,24 @@ class TokenizedActionCodec:
         return [self.bin_tokens[int(np.clip(b, 0, self.n_bins - 1))] for b in bins]
 
 
-def serialize_observation(obs: dict[str, Any], *, max_chars: int = 1400) -> str:
-    """Write the observation as whole hundredths, one line per sensor.
+Prompt = tuple[list[int], np.ndarray]
 
-    A number costs the model one token per character. Without the leading ``0.`` and the
-    brackets of JSON a prompt is less than half as long, and practice twice as fast.
-    """
-    lines = []
+
+def state_values(obs: dict[str, Any]) -> tuple[str, np.ndarray]:
+    """The observation as one row of numbers, and a name for how they are arranged."""
+    names, values = [], []
     for key in sorted(obs):
-        arr = np.asarray(obs[key], dtype=np.float64)
+        arr = np.asarray(obs[key], dtype=np.float32).reshape(-1)
         if arr.size > 32:
-            # Camera images are represented by statistics; the action heads read text only.
-            values = [arr.mean(), arr.std()]
-        else:
-            values = arr.reshape(-1).tolist()
-        lines.append(f"{key}: " + " ".join(str(round(float(v) * 100)) for v in values))
-    return "\n".join(lines)[:max_chars]
+            arr = np.array([arr.mean(), arr.std()], dtype=np.float32)  # camera images: statistics only
+        names.append(f"{key}:{arr.size}")
+        values.append(arr)
+    return ",".join(names), np.concatenate(values)
 
 
-def build_stage3_prompt(*, task: str, robot_model: str, obs_text: str, action_dim: int, n_bins: int) -> str:
-    """Deterministic text prompt describing the robot-agnostic control step."""
-    return f"{robot_model} {task}\n{obs_text}\nChoose {action_dim} of {n_bins} levels:"
+def build_stage3_prompt(*, task: str, robot_model: str, action_dim: int, n_bins: int) -> str:
+    """The text in front of the state: which robot, which task, which kind of answer."""
+    return f"{robot_model} {task}\nChoose {action_dim} of {n_bins} levels. State:"
 
 
 def _torch():
@@ -150,12 +147,22 @@ class QwenDiscreteActorCritic:
     ``nn.Linear(hidden_size, action_dim * n_bins)`` and ``nn.Linear(hidden_size, 1)``.
     Only heads + LoRA adapter parameters are trainable.
 
+    A small network turns the robot's state into one more token behind the text. Written out as
+    digits, the same numbers were too hard to use: most tasks did not improve in 33,000 steps.
+
     With ``policy_layers`` the heads read the hidden state after that many layers, and only the
     adapters of the last ``train_layers`` of them learn; the layers above stay as they are.
     """
 
     def __init__(
-        self, loaded: LoadedQwen35, action_dim: int, *, n_bins: int = 5, policy_layers: int = 0, train_layers: int = 0
+        self,
+        loaded: LoadedQwen35,
+        action_dim: int,
+        *,
+        state_dim: int,
+        n_bins: int = 5,
+        policy_layers: int = 0,
+        train_layers: int = 0,
     ):
         torch, nn = _torch()
         self.loaded = loaded
@@ -187,6 +194,11 @@ class QwenDiscreteActorCritic:
         self.features = nn.Module()
         self.features.register_buffer("mean", torch.zeros(hidden))
         self.features.register_buffer("std", torch.ones(hidden))
+        self.features.register_buffer("state_mean", torch.zeros(state_dim))
+        self.features.register_buffer("state_std", torch.ones(state_dim))
+        self.state_encoder = nn.Sequential(nn.Linear(state_dim, 256), nn.Tanh(), nn.Linear(256, hidden))
+        # The new token should be about as large as the word tokens beside it.
+        self.token_size = float(self.text.embed_tokens.weight.float().std())
         self.policy_head = nn.Linear(hidden, self.action_dim * self.n_bins)
         self.value_head = nn.Linear(hidden, 1)
         with torch.no_grad():  # start with nearly equal chances for every bin, so all are tried
@@ -195,12 +207,24 @@ class QwenDiscreteActorCritic:
         self.to(next(self.model.parameters()).device)
 
     def parameters(self) -> list[Any]:
-        return [*self.policy_head.parameters(), *self.value_head.parameters(), *trainable_parameters(self.model)]
+        return [*self.new_parameters(), *trainable_parameters(self.model)]
+
+    def new_parameters(self) -> list[Any]:
+        """Weights that are not part of the language model."""
+        return [p for part in (self.state_encoder, self.policy_head, self.value_head) for p in part.parameters()]
 
     def to(self, device: Any) -> "QwenDiscreteActorCritic":
-        for part in (self.features, self.policy_head, self.value_head):
+        for part in (self.features, self.state_encoder, self.policy_head, self.value_head):
             part.to(device)
         return self
+
+    def calibrate_state(self, states: Any) -> None:
+        """Measure offset and scale of every state value; NaN marks values that a robot does not have."""
+        torch, _ = _torch()
+        mean = states.nanmean(dim=0)
+        spread = ((states - mean) ** 2).nanmean(dim=0).sqrt()
+        self.features.state_mean.copy_(torch.nan_to_num(mean))
+        self.features.state_std.copy_(torch.nan_to_num(spread).clamp_min(1e-3))
 
     def calibrate(self, hidden: Any) -> None:
         """Measure offset and scale of the hidden state on a sample of observations."""
@@ -209,23 +233,26 @@ class QwenDiscreteActorCritic:
         spread = hidden.std(dim=0)
         self.features.std.copy_(spread.clamp_min(1e-3 * float(spread.max()) + 1e-6))
 
-    def encode(self, prompt_ids: Any, attention_mask: Any | None = None) -> Any:
-        """Return the hidden state of each prompt's last token.
+    def encode(self, prompt_ids: Any, attention_mask: Any, states: Any) -> Any:
+        """Return the hidden state of the state token, which stands at each prompt's last position.
 
-        Only the backbone runs, up to the layer that the heads read: the language head would compute
-        the whole vocabulary for every token.
+        Only the text layers run, up to the one that the heads read: the language head would
+        compute the whole vocabulary for every token.
         """
         torch, _ = _torch()
+        rows = torch.arange(prompt_ids.shape[0], device=prompt_ids.device)
+        last = attention_mask.sum(dim=1) - 1
+        known = (states - self.features.state_mean) / self.features.state_std
+        token = self.state_encoder(torch.nan_to_num(known).clamp(-5.0, 5.0)) * 3.0 * self.token_size
+        embeds = self.text.embed_tokens(prompt_ids)
+        embeds = embeds.index_put((rows, last), token.to(embeds.dtype))
         layers = self.text.layers
         self.text.layers = layers[: self.policy_layers]
         try:
-            out = self.model.model(input_ids=prompt_ids, attention_mask=attention_mask, use_cache=False)
+            out = self.text(inputs_embeds=embeds, attention_mask=attention_mask, use_cache=False)
         finally:
             self.text.layers = layers
-        last = out.last_hidden_state
-        if attention_mask is None:
-            return last[:, -1, :]
-        return last[torch.arange(last.shape[0], device=last.device), attention_mask.sum(dim=1) - 1]
+        return out.last_hidden_state[rows, last]
 
     def forward_heads(self, hidden: Any) -> tuple[Any, Any]:
         hidden = ((hidden.float() - self.features.mean) / self.features.std).clamp(-5.0, 5.0)
@@ -317,15 +344,17 @@ class GeneralRLTrainer(StageTrainer):
         self.codec: TokenizedActionCodec = None  # type: ignore[assignment]  # built in fit()
         self.reference: ReferenceAdapter | None = None
         self.reference_heads: dict[str, Any] = {}
+        self._layouts: dict[str, tuple[int, int]] = {}  # where each kind of state stands in the input
         self._episode = 0  # number of the next episode
         self._live: list[int] = []  # the episode that each environment is in
         self._scales: dict[str, ReturnScale] = {}
         self._update = 0
+        self._texts: dict[str, list[int]] = {}
 
     def _heads(self) -> dict[str, Any]:
         return {
             name: {k: v.detach().cpu().clone() for k, v in getattr(self.actor_critic, name).state_dict().items()}
-            for name in ("features", "policy_head", "value_head")
+            for name in ("features", "state_encoder", "policy_head", "value_head")
         }
 
     def _load_heads(self, heads: dict[str, Any]) -> None:
@@ -335,6 +364,7 @@ class GeneralRLTrainer(StageTrainer):
     def _extra_state(self) -> dict[str, Any]:
         return {
             "heads": self._heads(),
+            "layouts": self._layouts,
             "episode": self._episode,
             "live_episodes": list(self._live),
             "return_scales": {k: vars(v).copy() for k, v in self._scales.items()},
@@ -404,50 +434,61 @@ class GeneralRLTrainer(StageTrainer):
         full = [self._complete(cfg) for cfg in configs]
         return VectorEnvs(build_env, full, seeds, processes=None if self.config.env_processes else 0)
 
-    def _tokens(self, configs: list[dict[str, Any]], observations: list[dict[str, Any]]) -> list[list[int]]:
-        """The prompt of each environment as token ids."""
-        prompts = [
-            build_stage3_prompt(
+    def _lay_out(self, observations: list[dict[str, Any]]) -> None:
+        """Give every kind of state, such as the reBot's or Meta-World's, its own place in the input."""
+        for name, values in sorted((state_values(o) for o in observations), key=lambda x: x[0]):
+            if name not in self._layouts:
+                self._layouts[name] = (sum(size for _, size in self._layouts.values()), len(values))
+
+    def _prompts(self, configs: list[dict[str, Any]], observations: list[dict[str, Any]]) -> list[Prompt]:
+        """What the model reads in each environment: the text as token ids, and the state."""
+        width = sum(size for _, size in self._layouts.values())
+        out = []
+        for cfg, obs in zip(configs, observations, strict=True):
+            text = build_stage3_prompt(
                 task=str(cfg.get("task", "reach")),
                 robot_model=_robot_name(cfg),
-                obs_text=serialize_observation(obs),
                 action_dim=self.codec.action_dim,
                 n_bins=self.codec.n_bins,
             )
-            for cfg, obs in zip(configs, observations, strict=True)
-        ]
-        limit = int(self.config.max_prompt_tokens)
-        return [ids[-limit:] for ids in self.loaded.tokenizer(prompts, add_special_tokens=False)["input_ids"]]
+            if text not in self._texts:
+                self._texts[text] = self.loaded.tokenizer(text, add_special_tokens=False)["input_ids"]
+            name, values = state_values(obs)
+            if name not in self._layouts:
+                raise RLTrainingError("unknown_state", f"The policy has not practised with a state of {name}.")
+            start, size = self._layouts[name]
+            state = np.full(width, np.nan, dtype=np.float32)
+            state[start : start + size] = values
+            out.append((self._texts[text], state))
+        return out
 
-    def _forward(self, prompts: list[list[int]]) -> tuple[Any, Any]:
+    def _forward(self, prompts: list[Prompt]) -> tuple[Any, Any]:
         """Action logits and values of a batch of prompts, filled up on the right."""
-
         return self.actor_critic.forward_heads(self._encode(prompts))
 
-    def _encode(self, prompts: list[list[int]]) -> Any:
+    def _encode(self, prompts: list[Prompt]) -> Any:
         import torch
 
         device = next(self.loaded.model.parameters()).device
-        longest = max(map(len, prompts))
+        longest = max(len(ids) for ids, _ in prompts) + 1
         ids = torch.zeros((len(prompts), longest), dtype=torch.long)
         mask = torch.zeros_like(ids)
-        for row, prompt in enumerate(prompts):
-            ids[row, : len(prompt)] = torch.tensor(prompt)
-            mask[row, : len(prompt)] = 1
-        return self.actor_critic.encode(ids.to(device), mask.to(device))
+        for row, (text, _) in enumerate(prompts):
+            ids[row, : len(text)] = torch.tensor(text)
+            mask[row, : len(text) + 1] = 1  # one more for the state
+        states = torch.tensor(np.stack([state for _, state in prompts]))
+        return self.actor_critic.encode(ids.to(device), mask.to(device), states.to(device))
 
     def _calibrate(self, envs: VectorEnvs, configs: list[dict[str, Any]]) -> None:
-        """Take random actions for one episode length and measure the hidden states on the way."""
+        """Take random actions for one episode length and measure states and hidden states."""
         import torch
 
         seed = derive_seed(int(self.config.seed), "rl", "calibrate")
         rng = np.random.default_rng(seed)
         observations = envs.reset({i: derive_seed(seed, "episode", i) for i in range(len(envs))})
-        states = []
+        seen: list[Prompt] = []
         for number in range(int(self.config.max_episode_steps)):
-            with torch.no_grad():
-                order = sorted(observations)
-                states.append(self._encode(self._tokens([configs[i] for i in order], [observations[i] for i in order])))
+            seen += self._prompts(configs, [observations[i] for i in range(len(envs))])
             bins = rng.integers(self.codec.n_bins, size=(len(envs), self.codec.action_dim)).tolist()
             done = {}
             for i, (obs, _, term, trunc, _) in envs.step(
@@ -458,7 +499,10 @@ class GeneralRLTrainer(StageTrainer):
                     done[i] = derive_seed(seed, "episode", i, number)
             if done:
                 observations.update(envs.reset(done))
-        self.actor_critic.calibrate(torch.cat(states))
+        device = next(self.loaded.model.parameters()).device
+        self.actor_critic.calibrate_state(torch.tensor(np.stack([state for _, state in seen])).to(device))
+        with torch.no_grad():
+            self.actor_critic.calibrate(torch.cat([self._encode(seen[k : k + 32]) for k in range(0, len(seen), 32)]))
 
     def _add_replay_gradient(self, collator: Any, sample: dict[str, Any], device: Any) -> float:
         """Add the gradient of one Stage-1 sample so PPO does not erase the tool format."""
@@ -486,6 +530,7 @@ class GeneralRLTrainer(StageTrainer):
         return QwenDiscreteActorCritic(
             self.loaded,
             action_dim,
+            state_dim=sum(size for _, size in self._layouts.values()),
             n_bins=int(cfg.n_bins),
             policy_layers=int(cfg.policy_layers),
             train_layers=int(cfg.train_layers),
@@ -496,7 +541,8 @@ class GeneralRLTrainer(StageTrainer):
         import torch
 
         cfg = self.config
-        heads = torch.load(checkpoint / "extra.pt", map_location="cpu", weights_only=False)["heads"]
+        extra = torch.load(checkpoint / "extra.pt", map_location="cpu", weights_only=False)
+        heads, self._layouts = extra["heads"], extra["layouts"]
         action_dim = heads["policy_head"]["weight"].shape[0] // cfg.n_bins
         self.codec = TokenizedActionCodec(action_dim, n_bins=cfg.n_bins)
         self.loaded = self.model_loader(
@@ -555,7 +601,7 @@ class GeneralRLTrainer(StageTrainer):
             start(list(range(len(envs))))
             while observations:
                 active = sorted(observations)
-                prompts = self._tokens([configs[i] for i in active], [observations[i] for i in active])
+                prompts = self._prompts([configs[i] for i in active], [observations[i] for i in active])
                 with torch.no_grad():
                     bins = _choose(self._forward(prompts)[0], deterministic=True).tolist()
                 moves = {
@@ -614,9 +660,12 @@ class GeneralRLTrainer(StageTrainer):
         # Test environments exist only during a test, to leave the memory to practice.
         tests = self._open(eval_configs, "eval_env")
         eval_dims = tests.action_dims
+        examples = list(tests.reset({i: 0 for i in range(len(tests))}).values())
         tests.close()
         envs = self._open(train_configs, "env")
         try:
+            examples += envs.reset({i: 0 for i in range(len(envs))}).values()
+            self._lay_out(examples)
             return self._fit(
                 envs,
                 train_configs,
@@ -673,7 +722,7 @@ class GeneralRLTrainer(StageTrainer):
         self.actor_critic = self._policy(action_dim)
         device = next(self.loaded.model.parameters()).device
         self.actor_critic.to(device)
-        heads = [*self.actor_critic.policy_head.parameters(), *self.actor_critic.value_head.parameters()]
+        heads = self.actor_critic.new_parameters()
         params = self.actor_critic.parameters()
         self._optimizer = torch.optim.AdamW(
             [
@@ -758,10 +807,10 @@ class GeneralRLTrainer(StageTrainer):
             self._update += 1
             sampler = torch.Generator().manual_seed(derive_seed(seed, "rl", "actions", self._update))
             shuffler = torch.Generator().manual_seed(derive_seed(seed, "rl", "minibatches", self._update))
-            prompts: list[list[int]] = []
+            prompts: list[Prompt] = []
             all_bins, all_logp, all_values, all_rewards, all_done, raw_rewards = [], [], [], [], [], []
             for _ in range(horizon):
-                batch = self._tokens(train_configs, [obs[i] for i in range(count)])
+                batch = self._prompts(train_configs, [obs[i] for i in range(count)])
                 with torch.no_grad():
                     logits, value = self._forward(batch)
                     bins = _choose(logits, deterministic=False, generator=sampler)
@@ -786,7 +835,7 @@ class GeneralRLTrainer(StageTrainer):
                     # The time limit is not a terminal state: credit the value of what follows.
                     # Where running out of time is a failure, its penalty is final instead.
                     with torch.no_grad():
-                        after = self._forward(self._tokens([train_configs[i] for i in cut], [obs[i] for i in cut]))[1]
+                        after = self._forward(self._prompts([train_configs[i] for i in cut], [obs[i] for i in cut]))[1]
                     rewards[cut] += cfg.gamma * after.float().cpu().numpy()
                 prompts += batch
                 all_bins.append(bins)
@@ -803,7 +852,7 @@ class GeneralRLTrainer(StageTrainer):
                 if fresh:
                     obs.update(envs.reset(fresh))
             with torch.no_grad():
-                following = self._forward(self._tokens(train_configs, [obs[i] for i in range(count)]))[1]
+                following = self._forward(self._prompts(train_configs, [obs[i] for i in range(count)]))[1]
             next_value, last_gae = following.float().cpu().numpy(), np.zeros(count, np.float32)
             advantages: list[Any] = [None] * horizon
             for t in reversed(range(horizon)):

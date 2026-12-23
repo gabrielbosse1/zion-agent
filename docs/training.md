@@ -70,14 +70,15 @@ robot time at which the time half of the speed score has dropped to 0.5.
 
 ## The RL stage
 
-The model reads the state as text and small heads on top of it choose one of five levels per action. These
+The model reads the task as text and the robot's state as one extra token, which a small network makes from
+the numbers. Small heads on top choose one of five levels per action. These
 heads are not the tool calls of the first two stages: they show whether the backbone can learn control, and
 their weights are stored in `extra.pt`.
 
 - `rl.num_envs` simulations run side by side, spread over the CPU cores, and the model answers all of them in
   one batch. `rl.rollout_steps` counts the steps of all together.
-- The heads read the model's state after 12 of its layers, and only the last 6 of those learn
-  (`rl.policy_layers`, `rl.train_layers`). Practice with all layers did not fit a T4.
+- The heads read the model's state after 12 of its layers, and these 12 learn
+  (`rl.policy_layers`, `rl.train_layers`). Practice with all 24 did not fit a T4.
 - The default tasks are reaching with the reBot and five Meta-World tasks. Meta-World gives the policy the
   positions of hand, object and goal, so a score says nothing about seeing. Practice and test use different
   start states (`goal_set`).

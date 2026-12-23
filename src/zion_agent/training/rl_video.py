@@ -126,7 +126,7 @@ def record_progress(
                         if ended:
                             break
                         with torch.no_grad():
-                            logits, _ = trainer._forward(trainer._tokens([task], [obs]))
+                            logits, _ = trainer._forward(trainer._prompts([task], [obs]))
                         bins = _choose(logits, deterministic=True)[0].tolist()
                         obs, _, term, trunc, info = env.step(trainer.codec.decode_bins(bins, action_dim=env_dim))
                         clock += step_s

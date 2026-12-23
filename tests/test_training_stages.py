@@ -416,10 +416,11 @@ def test_the_action_heads_train_only_the_chosen_layers(loader):
     loaded = loader(
         "m", None, adapter_mode="lora", lora_rank=2, lora_alpha=2.0, lora_dropout=0.0, gradient_checkpointing=False
     )
-    policy = QwenDiscreteActorCritic(loaded, 4, policy_layers=3, train_layers=2)
-    ids = torch.randint(1, 100, (2, 20))
-    logits, value = policy.forward_heads(policy.encode(ids, torch.ones_like(ids)))
+    policy = QwenDiscreteActorCritic(loaded, 4, state_dim=3, policy_layers=3, train_layers=2)
+    ids, states = torch.randint(1, 100, (2, 20)), torch.tensor([[0.1, 0.2, float("nan")], [0.3, 0.1, 0.5]])
+    logits, value = policy.forward_heads(policy.encode(ids, torch.ones_like(ids), states))
     (logits.sum() + value.sum()).backward()
     learned = {n.split("layers.")[1][0] for n, p in loaded.model.named_parameters() if p.grad is not None}
     assert learned == {"1", "2"}
+    assert all(torch.isfinite(p.grad).all() for p in policy.state_encoder.parameters())
     assert len(loaded.model.model.language_model.layers) == 4, "the model itself stays complete"

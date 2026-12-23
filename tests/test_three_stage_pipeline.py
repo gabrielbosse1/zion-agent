@@ -45,7 +45,7 @@ from zion_agent.training.stage_grpo import compute_stage2_reward
 from zion_agent.training.stage_rl import (
     TokenizedActionCodec,
     build_stage3_prompt,
-    serialize_observation,
+    state_values,
 )
 from zion_agent.training.stage_sft import cosine_lr
 
@@ -389,15 +389,10 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
     short = codec.decode_bins(bins, action_dim=5)
     assert short.shape == (5,)
     assert codec.token_strings(bins)[0] == "<act_bin_0>"
-    prompt = build_stage3_prompt(
-        task="reach",
-        robot_model="rebot_b601_rs",
-        obs_text=serialize_observation({"tcp_pose": [0.1, 0.2, 0.3, 1, 0, 0, 0], "goal": [0.1, 0.0, 0.0]}),
-        action_dim=7,
-        n_bins=5,
-    )
-    assert "rebot_b601_rs" in prompt and "Choose 7 of 5 levels" in prompt
-    assert "ground_truth" not in prompt
+    prompt = build_stage3_prompt(task="reach", robot_model="rebot_b601_rs", action_dim=7, n_bins=5)
+    assert "rebot_b601_rs reach" in prompt and "7 of 5 levels" in prompt
+    name, values = state_values({"tcp": [0.1, 0.2], "goal": 0.5})
+    assert name == "goal:1,tcp:2" and values.tolist() == pytest.approx([0.5, 0.1, 0.2])
     # SFT LR schedule warmup + cosine.
     assert cosine_lr(1, total_steps=10, base_lr=1e-3, warmup_steps=2) == pytest.approx(5e-4)
     assert cosine_lr(10, total_steps=10, base_lr=1e-3, warmup_steps=2) == pytest.approx(5e-5)
