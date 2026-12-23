@@ -78,9 +78,12 @@ def _execute_python(ctx: ToolContext, code: str, timeout_s: float | None = None)
 
 
 def _wait(ctx: ToolContext, seconds: float) -> dict[str, Any]:
-    t0 = time.monotonic()
-    time.sleep(float(seconds))
-    return {"waited_s": round(time.monotonic() - t0, 3)}
+    robot = ctx.services.robot_provider() if ctx.services.robot_provider else None
+    if robot is not None and robot.is_connected:
+        robot.advance(float(seconds))
+    else:
+        time.sleep(float(seconds))
+    return {"waited_s": round(float(seconds), 3)}
 
 
 def meta_tools() -> list[Tool]:

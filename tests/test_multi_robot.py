@@ -49,8 +49,7 @@ def test_dual_simulation_app_tools_namespaces_collision_and_force(tmp_path):
         for arm in ("left", "right"):
             entry = tel.data["arms"][arm]
             assert entry["force_source"] == "sim_contact"
-            assert "torque_nm" in entry and "contact_impulses_ns" in entry
-            assert "damage" in entry and "limits" in entry
+            assert "torque_nm" in entry and "damage" not in entry
             assert entry["arm_id"] == arm
         # Inter-robot collision tool reports supported dual-arm clearance.
         inter = app.call_tool("check_inter_robot_collision", {})

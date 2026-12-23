@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 import threading
-import time
 from typing import TYPE_CHECKING
 
 import mujoco
@@ -39,7 +38,7 @@ class SimContactArm:
         self.engine = engine
         self._rt = engine._rt()
         self._stop, self._estop = stop, estop
-        self._deadline = time.monotonic() + timeout_s
+        self._deadline = engine.data.time + timeout_s
         self._steps = max(1, round(TICK_S / engine.dt))
         self.tick_s = self._steps * engine.dt
         self._max_step = math.radians(max_joint_speed_deg_s) * self.tick_s
@@ -57,14 +56,12 @@ class SimContactArm:
         width = None
         if self._rt.has_gripper:
             width = float(engine.robot_model.gap_for_percent(engine.get_gripper_open_percent()))
-        monitor = engine._force_monitor
         return Reading(
             position=np.asarray(pose["position"], dtype=float),
             quaternion=np.asarray(pose["quaternion"], dtype=float),
             force=force,
             torque=torque,
             width_m=width,
-            overload=bool(monitor is not None and monitor.overloaded),
         )
 
     def command(self, position: np.ndarray, quaternion: np.ndarray) -> bool:
@@ -98,7 +95,7 @@ class SimContactArm:
             return "estop"
         if self._stop.is_set():
             return "stopped"
-        return "timeout" if time.monotonic() > self._deadline else None
+        return "timeout" if self.engine.data.time > self._deadline else None
 
     def relax(self) -> None:
         """Aim the arm at its present pose. The grip target stays, so a held part is not dropped."""

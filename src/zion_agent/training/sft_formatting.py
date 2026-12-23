@@ -46,18 +46,14 @@ _MOTION = (
     *(f"final_state.{k}" for k in _STATE),
     "final_state.force_telemetry.contact_force_n",
     "final_state.force_telemetry.overload",
-    "final_state.force_telemetry.slip",
 )
 _FORCE = (
     "contact_force_n",
     "left_force_n",
     "right_force_n",
-    "peak_force_n",
     "opening_percent",
     "width_m",
-    "slip",
     "overload",
-    "damage.damaged",
 )
 _CONTACT = (
     "result",
@@ -113,7 +109,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "near_singularity",
         "position_error_m",
     ),
-    "check_collision": ("collision_free", "collisions", "self_collisions", "object_contacts", "min_clearance_m"),
+    "check_collision": ("collision_free", "collisions", "self_collisions", "within_margin"),
     "move_to_pose": _MOTION,
     "move_linear": _MOTION,
     "move_relative": _MOTION,

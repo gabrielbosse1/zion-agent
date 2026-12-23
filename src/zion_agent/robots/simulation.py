@@ -27,6 +27,7 @@ from .base import (
     RobotError,
     RobotInterface,
     RobotState,
+    measured_telemetry,
 )
 from .capabilities import RobotCapabilities
 
@@ -323,7 +324,7 @@ class SimRobot(RobotInterface):
                 "effort": effort,
                 "physics_steps": int(round(sim_time / self.engine.dt)),
             },
-            force_telemetry=telemetry,
+            force_telemetry=measured_telemetry(telemetry),
         )
 
     # -- motion ------------------------------------------------------------- #
@@ -344,7 +345,6 @@ class SimRobot(RobotInterface):
                 res = self.engine.move_to_joints(
                     targets,
                     duration_s=duration_s,
-                    timeout_s=timeout_s,
                     max_velocity_deg_s=max_velocity_deg_s,
                     stop_event=self._stop,
                     estop_event=self._estop,
@@ -375,7 +375,6 @@ class SimRobot(RobotInterface):
                 res = self.engine.set_gripper_open_percent(
                     open_percent,
                     duration_s=duration_s,
-                    timeout_s=timeout_s,
                     stop_event=self._stop,
                     estop_event=self._estop,
                 )
@@ -432,7 +431,7 @@ class SimRobot(RobotInterface):
             return skill(arm, self._hand_bias)
 
     def get_force_telemetry(self) -> dict[str, Any]:
-        """Force/torque/impulse/grip-strength and overload/damage telemetry for this arm."""
+        """Forces and torques of this arm, and what only a simulation knows: overload, slip and damage."""
         if not self._connected:
             raise RobotError("not_connected", f"{self.name} is not connected.")
         with self._use():
@@ -440,6 +439,11 @@ class SimRobot(RobotInterface):
         out["robot_id"] = self.robot_id
         out["arm_id"] = self.arm_id
         return out
+
+    def get_measured_telemetry(self) -> dict[str, Any]:
+        out = self.get_force_telemetry()
+        self.engine.note_force_read(out["peak_force_n"])  # a verifier wants it, the policy must not see it
+        return measured_telemetry(out)
 
     def check_inter_robot_collision(
         self, configurations: dict[str, dict[str, float]] | None = None, *, margin_m: float = 0.005
@@ -520,7 +524,6 @@ class SimRobot(RobotInterface):
                 res = self.engine.move_trajectory(
                     waypoints_deg,
                     durations_s=durations_s,
-                    timeout_s=timeout_s,
                     stop_event=self._stop,
                     estop_event=self._estop,
                 )
@@ -614,7 +617,6 @@ class SimRobot(RobotInterface):
                     position_m,
                     quaternion_wxyz,
                     duration_s=duration_s,
-                    timeout_s=timeout_s,
                     stop_event=self._stop,
                     estop_event=self._estop,
                     keep_orientation=keep_orientation,
@@ -712,7 +714,6 @@ class SimRobot(RobotInterface):
                     position_m,
                     quaternion_wxyz,
                     duration_s=duration_s,
-                    timeout_s=timeout_s,
                     stop_event=self._stop,
                     estop_event=self._estop,
                     **opts,
@@ -761,10 +762,18 @@ class SimRobot(RobotInterface):
     def reset_simulation(self) -> None:
         """Reset the scene (arm home, objects initial).  Clears the e-stop latch."""
         self._hand_bias = None
+        self.last_grasp = None
         self._estop.clear()
         self._stop.clear()
         self.engine.reset()
         self.engine.settle(0.1)
+
+    def clock_s(self) -> float:
+        """Simulated time, so that a slow or busy computer gives the same result.
+
+        The simulation lets every motion settle before it returns. A real robot does not, so that is not counted.
+        """
+        return float(self.engine.data.time) - self.engine.settled_s
 
     def advance(self, seconds: float) -> None:
         """Let physics run for ``seconds`` holding current control targets."""

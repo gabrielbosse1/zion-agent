@@ -442,6 +442,19 @@ class CameraManager:
         matches.sort(key=lambda c: (not self.config.camera_settings(c)["enabled"], sources[c].kind != "simulation"))
         return matches[0]
 
+    def default_camera(self) -> str:
+        """The camera to use when none is named: ``overhead``, else a fixed one, else any that is enabled."""
+        with self._lock:
+            sources = list(self._sources.items())
+        names = {
+            cid: str(self.config.camera_settings(cid)["alias"] or getattr(source, "alias", "") or cid)
+            for cid, source in sources
+            if self.config.camera_settings(cid)["enabled"]
+        }
+        if not names:
+            raise CameraError("unknown_camera", "No camera is enabled.", {"available": [c for c, _ in sources]})
+        return min(names.values(), key=lambda name: (name.lower() != "overhead", "wrist" in name.lower()))
+
     def get_source(self, camera: str) -> CameraSource:
         """Return the source for a camera name/id (raises ``unknown_camera``)."""
         cid = self.resolve(camera)

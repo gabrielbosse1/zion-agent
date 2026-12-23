@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -21,87 +20,43 @@ class _FakeRobot:
     estop_latched = False
     is_connected = True
 
-    def __init__(self, effort, telemetry, state):
-        self._effort, self._telemetry, self._state = effort, telemetry, state
+    def __init__(self, effort, grasp):
+        self._effort, self.last_grasp = effort, grasp
 
     def get_effort(self):
         return dict(self._effort)
 
-    def get_force_telemetry(self):
-        return dict(self._telemetry)
 
-    def get_state(self):
-        return self._state
+GRASP = {"force_n": 4.2, "target_force_n": 4.0, "opening_percent": 20.0, "width_m": 0.020}
 
 
-def _tools_with_fake(effort, telemetry, state=None):
+@pytest.mark.parametrize(
+    "measured, arguments, action, slip",
+    [
+        ({"contact_force_n": 4.1}, {}, "hold", False),
+        ({"contact_force_n": 1.0}, {}, "increase_grip", True),  # the force fell
+        ({"contact_force_n": 4.0, "width_m": 0.014}, {}, "increase_grip", True),  # it got thinner
+        ({"contact_force_n": 6.0, "width_m": 0.014}, {}, "hold", False),  # it was squeezed on purpose
+        ({"contact_force_n": 0.0, "opening_percent": 90.0}, {}, "increase_grip", False),  # it was let go
+        ({"contact_force_n": 4.1}, {"slip_seen": True}, "increase_grip", True),
+        ({"contact_force_n": 8.0}, {"slip_seen": True}, "reposition", True),
+        ({"contact_force_n": 8.0}, {"slip_seen": True, "regrasp": True}, "release_and_regrasp", True),
+        ({"contact_force_n": 4.1}, {"max_force_n": 3.0}, "back_off", False),
+        ({"contact_force_n": 4.1, "overload": True}, {}, "back_off", False),
+        ({"contact_force_n": None, "force_source": "none"}, {}, "no_force_feedback", False),
+    ],
+)
+def test_assess_grip_stability(measured, arguments, action, slip):
     from zion_agent.tools import Services, ToolContext, ToolRegistry, register_builtin_tools
 
-    robot = _FakeRobot(effort, telemetry, state or SimpleNamespace(gripper_open_percent=20.0, joint_positions_deg={}))
-    reg = register_builtin_tools(ToolRegistry())
-    ctx = ToolContext(Services(robot_provider=lambda *a, **k: robot), origin="llm")
-    return reg, ctx
-
-
-def test_assess_grip_stability_slip_hold_backoff_and_no_feedback():
-    tele_slip = {
-        "force_source": "sim_contact",
-        "slip": True,
-        "slip_bodies": ["plug"],
-        "active_slip": True,
-        "active_slip_bodies": ["plug"],
-        "bodies": {"plug": {"slip": True}},
-        "contact_impulses_ns": [{"body": "plug"}],
-        "configured_force_limits": {"plug": {"max_force_n": 14.0, "fragile_force_n": 18.0}},
-    }
-    reg, ctx = _tools_with_fake(
-        {"force_source": "sim_contact", "contact_force_n": 2.0, "opening_percent": 19.0, "width_m": 0.019}, tele_slip
-    )
-    r = reg.execute("assess_grip_stability", {}, ctx)
-    assert r.ok
-    assert r.data["slip_detected"] is True and r.data["safe_max_force_n"] == pytest.approx(11.2)
-    assert r.data["recommended_action"] == "increase_grip"
-    assert r.data["suggested_target_force_n"] <= r.data["safe_max_force_n"] + 1e-6
-    assert r.data["suggested_target_force_n"] > r.data["current_force_n"]
-
-    # Stable hold: historical slip flag but active hold with force -> hold.
-    tele_hold = {
-        "force_source": "sim_contact",
-        "slip": True,
-        "slip_bodies": ["plug"],
-        "active_slip": False,
-        "active_slip_bodies": [],
-        "bodies": {},
-        "contact_impulses_ns": [{"body": "plug"}],
-        "configured_force_limits": {"plug": {"max_force_n": 14.0, "fragile_force_n": 18.0}},
-    }
-    reg2, ctx2 = _tools_with_fake(
-        {"force_source": "sim_contact", "contact_force_n": 8.7, "opening_percent": 18.5, "width_m": 0.0185}, tele_hold
-    )
-    r2 = reg2.execute("assess_grip_stability", {}, ctx2)
-    assert r2.data["slip_detected"] is False
-    assert r2.data["recommended_action"] == "hold"
-    # Slip persists at the ceiling -> do not squeeze harder; release/regrasp.
-    reg3, ctx3 = _tools_with_fake(
-        {"force_source": "sim_contact", "contact_force_n": 11.2, "opening_percent": 18.5, "width_m": 0.0185},
-        {**tele_slip, "active_slip": True},
-    )
-    r3 = reg3.execute("assess_grip_stability", {"regrasp": True}, ctx3)
-    assert r3.data["recommended_action"] == "release_and_regrasp"
-    assert r3.data["suggested_target_force_n"] is None
-    # Overload/damage -> back off.
-    reg4, ctx4 = _tools_with_fake(
-        {"force_source": "sim_contact", "contact_force_n": 14.2, "opening_percent": 18.5, "width_m": 0.0185},
-        {**tele_hold, "overload": True, "damage": {"damaged": True}},
-    )
-    r4 = reg4.execute("assess_grip_stability", {}, ctx4)
-    assert r4.data["recommended_action"] == "back_off"
-    # No force feedback -> explicit no_force_feedback.
-    reg5, ctx5 = _tools_with_fake(
-        {"force_source": "none", "contact_force_n": None, "opening_percent": 0.0}, {"force_source": "none"}
-    )
-    r5 = reg5.execute("assess_grip_stability", {}, ctx5)
-    assert r5.data["recommended_action"] == "no_force_feedback"
+    effort = {"force_source": "motor_torque", "opening_percent": 20.0, "width_m": 0.020, **measured}
+    robot = _FakeRobot(effort, GRASP)
+    context = ToolContext(Services(robot_provider=lambda *a, **k: robot), origin="llm")
+    result = register_builtin_tools(ToolRegistry()).execute("assess_grip_stability", arguments, context)
+    assert result.ok, result.error
+    assert (result.data["recommended_action"], result.data["slip_detected"]) == (action, slip)
+    suggested = result.data["suggested_target_force_n"]
+    assert suggested is None or suggested <= result.data["safe_max_force_n"]
 
 
 def test_inspect_multiview_and_plan_regrasp_on_sim(sim_app):

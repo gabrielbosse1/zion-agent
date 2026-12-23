@@ -967,7 +967,7 @@ def geometry_tools() -> list[Tool]:
                 }
             ),
             handler=_check_collision,
-            returns="supported, collision_free, collisions[], self_collisions[], object_contacts[], min_clearance_m, within_margin, margin_m, checked_joints_deg",
+            returns="supported, collision_free, collisions[], self_collisions[], within_margin, margin_m, checked_joints_deg",
         ),
         Tool(
             name="plan_trajectory",

@@ -38,7 +38,6 @@ from __future__ import annotations
 
 import logging
 import math
-import time
 from typing import Any
 
 from ..mathutil import (
@@ -1616,7 +1615,7 @@ def _wait_until(
             "abs_lt": abs(val) < abs(value),
         }[operator]
 
-    t0 = time.monotonic()
+    t0 = robot.clock_s()
     deadline = t0 + float(timeout_s)
     samples = 0
     last_val = float("nan")
@@ -1637,21 +1636,21 @@ def _wait_until(
                 "operator": operator,
                 "value": float(value),
                 "actual": round(last_val, 4),
-                "elapsed_s": round(time.monotonic() - t0, 3),
+                "elapsed_s": round(robot.clock_s() - t0, 3),
                 "samples": samples,
             }
-        if time.monotonic() >= deadline:
+        if robot.clock_s() >= deadline:
             return {
                 "satisfied": False,
                 "metric": metric,
                 "operator": operator,
                 "value": float(value),
                 "actual": round(last_val, 4),
-                "elapsed_s": round(time.monotonic() - t0, 3),
+                "elapsed_s": round(robot.clock_s() - t0, 3),
                 "samples": samples,
                 "message": f"Condition not satisfied within {timeout_s:g} s.",
             }
-        time.sleep(max(0.01, min(float(poll_s), max(0.0, deadline - time.monotonic()))))
+        robot.advance(max(0.01, min(float(poll_s), deadline - robot.clock_s())))
 
 
 def _reset_simulation(ctx: ToolContext, **_: Any) -> dict[str, Any]:

@@ -1122,7 +1122,7 @@ class HarnessApp:
                 try:
                     st = r.get_state()
                     entry["joint_positions_deg"] = st.joint_positions_deg
-                    entry["force_telemetry"] = getattr(st, "force_telemetry", {}) or r.get_force_telemetry()
+                    entry["force_telemetry"] = r.get_force_telemetry()
                 except Exception:
                     pass
                 arm_entries.append(entry)
@@ -1477,7 +1477,7 @@ class HarnessApp:
                     entry["joint_positions_deg"] = {k: round(float(v), 2) for k, v in st.joint_positions_deg.items()}
                     entry["gripper_open_percent"] = round(float(st.gripper_open_percent), 1)
                     entry["tcp_pose"] = st.tcp_pose.to_dict() if st.tcp_pose else None
-                    tel = getattr(st, "force_telemetry", None) or robot.get_force_telemetry()
+                    tel = robot.get_force_telemetry()
                     entry["force_telemetry"] = {
                         k: tel.get(k)
                         for k in (

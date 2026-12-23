@@ -27,7 +27,6 @@ other tools; model-facing payloads are sanitized centrally in
 from __future__ import annotations
 
 import math
-import time
 from typing import Any
 
 import numpy as np
@@ -40,7 +39,7 @@ from ..mathutil import (
 )
 from ..robots.base import RobotError
 from ..robots.end_effector import current_config, default_pose_from_effective, effective_pose_from_default
-from .base import Tool, ToolContext, ToolError, prop, tool_schema
+from .base import CAMERA, Tool, ToolContext, ToolError, prop, tool_schema
 from .control import (
     _motion_result,
     _preflight_pose,
@@ -121,6 +120,8 @@ def _inspect_multiview(
                         {k: i.get(k) for k in ("id", "label", "score", "bbox_xyxy", "centroid_px", "spatial", "pose")}
                         for i in (loc.get("instances") or [])[:8]
                     ],
+                    "depth_available": loc.get("depth_available"),
+                    "spatial_note": loc.get("spatial_note"),
                     "overlay_path": loc.get("overlay_path"),
                     "threshold_relaxation": loc.get("threshold_relaxation"),
                     "tracking": loc.get("tracking"),
@@ -148,157 +149,110 @@ def _inspect_multiview(
 # --------------------------------------------------------------------------- #
 
 
+DEFAULT_GRIP_LIMIT_N = 8.0  # firm for small parts, below what breaks a plug or a thin wall
+
+
+def _grip_was_lost(grasp: dict[str, Any] | None, force: float | None, width: float | None, opening: float) -> bool:
+    """Whether force or jaw width fell since ``grasp_object`` stopped, without the gripper being opened."""
+    if not grasp or opening > grasp["opening_percent"] + 2.0:
+        return False
+    if force is not None and force < 0.5 * grasp["force_n"]:
+        return True
+    thinner = width is not None and grasp["width_m"] - width > 0.002
+    return thinner and (force is None or force <= grasp["force_n"])
+
+
 def _assess_grip_stability(
     ctx: ToolContext,
     regrasp: bool = False,
+    slip_seen: bool = False,
     max_force_n: float | None = None,
     min_force_n: float | None = None,
     proposed_increment_n: float = 1.0,
 ) -> dict[str, Any]:
-    """Assess slip/force margin and recommend a bounded grip-force change."""
+    """Compare the grip with the last grasp and recommend a bounded change of force.
+
+    No robot reports slip, so it is worked out from force and jaw width, or told by the caller who saw it.
+    """
     robot = ctx.require_robot()
     try:
         eff = robot.get_effort()
-        state = robot.get_state()
-        tel = robot.get_force_telemetry() if hasattr(robot, "get_force_telemetry") else eff
+        opening = eff.get("opening_percent")
+        opening = float(robot.get_state().gripper_open_percent if opening is None else opening)
     except RobotError as exc:
         _robot_error(exc)
         raise AssertionError("unreachable")
-    force_source = eff.get("force_source") or tel.get("force_source") or "none"
-    force = eff.get("contact_force_n")
-    if force is None:
-        force = tel.get("contact_force_n")
-    force = None if force is None else float(force)
-    opening = float(
-        eff.get("opening_percent") if eff.get("opening_percent") is not None else state.gripper_open_percent
-    )
-    width = eff.get("width_m") if eff.get("width_m") is not None else tel.get("width_m")
-    limits = (tel.get("limits") or {}) if isinstance(tel, dict) else {}
-    configured = (tel.get("configured_force_limits") or {}) if isinstance(tel, dict) else {}
-    body_limits: dict[str, dict[str, Any]] = {}
-    for src in (configured, limits):
-        for body, vals in (src or {}).items():
-            if isinstance(vals, dict):
-                body_limits.setdefault(str(body), {}).update(vals)
-    # Which bodies are currently in contact (informatics only; names are opaque
-    # in task scenes and are reported by real contact/force telemetry).
-    contact_bodies = [
-        str(i.get("body")) for i in (tel.get("contact_impulses_ns") or []) if isinstance(i, dict) and i.get("body")
-    ]
-    slip_bodies: list[str] = []
-    active_slip_bodies: list[str] = []
-    if isinstance(tel, dict):
-        slip_bodies = [str(b) for b in (tel.get("slip_bodies") or [])]
-        active_slip_bodies = [str(b) for b in (tel.get("active_slip_bodies") or [])]
-        for b, rec in (tel.get("bodies") or {}).items():
-            if isinstance(rec, dict) and rec.get("slip") and str(b) not in slip_bodies:
-                slip_bodies.append(str(b))
-    slip_history = bool((isinstance(tel, dict) and tel.get("slip")) or slip_bodies)
-    slip_active = bool(
-        (isinstance(tel, dict) and tel.get("active_slip"))
-        or active_slip_bodies
-        or (isinstance(eff, dict) and eff.get("slip_detected"))
-    )
-    damaged = bool(isinstance(tel, dict) and (tel.get("damage") or {}).get("damaged"))
-    overload = bool(isinstance(tel, dict) and tel.get("overload"))
-    # Historical slip is still a slip when the object is no longer being held
-    # (force dropped); once a fresh contact carries >= min_target stably, the
-    # grip is considered recovered unless slip is currently active.
-    slip_detected = bool(
-        slip_active
-        or (slip_history and (force is None or float(force) < (0.25 if min_force_n is None else float(min_force_n))))
-    )
-    # Safe upper bound: explicit argument > tightest active-body limit (80 % of
-    # the fracture force limit) > default conservative 12 N.
-    candidates: list[float] = []
+    overload = bool(eff.get("overload"))
+    force_source = eff.get("force_source") or "none"
+    force = None if eff.get("contact_force_n") is None else float(eff["contact_force_n"])
+    width = None if eff.get("width_m") is None else float(eff["width_m"])
+    grasp = robot.last_grasp
+    lost = _grip_was_lost(grasp, force, width, opening)
+    slip = bool(slip_seen or lost)
     if max_force_n is not None:
-        candidates.append(float(max_force_n))
-    for body in set(contact_bodies + slip_bodies) or set(body_limits):
-        lim = body_limits.get(body) or {}
-        if lim.get("max_force_n") is not None:
-            candidates.append(0.8 * float(lim["max_force_n"]))
-        elif lim.get("fragile_force_n") is not None:
-            candidates.append(0.75 * float(lim["fragile_force_n"]))
-    safe_max = min(candidates) if candidates else 12.0
-    if max_force_n is not None:
-        safe_max = min(safe_max, float(max_force_n))
+        safe_max, basis = float(max_force_n), "max_force_n"
+    else:
+        safe_max, basis = max(DEFAULT_GRIP_LIMIT_N, grasp["target_force_n"] if grasp else 0.0), "default"
     min_target = 0.25 if min_force_n is None else float(min_force_n)
     increment = max(0.0, float(proposed_increment_n))
-    current = 0.0 if force is None else force
-    limit_body = None
-    if contact_bodies and body_limits:
-        try:
-            limit_body = min(
-                body_limits,
-                key=lambda b: float(body_limits[b].get("fragile_force_n", body_limits[b].get("max_force_n", 1e9))),
-            )
-        except Exception:
-            limit_body = None
-    if force_source == "none" or (force is None and opening <= 0.5):
+    current = force or 0.0
+    suggested: float | None = None
+    if force_source == "none" or force is None:
         action = "no_force_feedback"
-        suggested = None
         rationale = (
-            "No force/contact feedback is available or fingers appear fully closed; "
-            "use localize_object + verify_grasp or set_gripper with a predicted opening."
+            "This robot does not feel its grip. Look with localize_object or verify_grasp, and close by width with "
+            "grasp_object(expected_width_m=...) or set_gripper."
         )
-    elif damaged or overload:
+    elif overload:
         action = "back_off"
         suggested = max(0.0, current - max(increment, 0.5))
-        rationale = "Overload/damage telemetry is active; relieve force and re-observe before continuing."
-    elif slip_detected and force is not None and current >= safe_max - 1e-6:
+        rationale = "A joint is at its torque limit. Relieve the force and look again before you continue."
+    elif slip and current >= safe_max - 1e-6:
         action = "release_and_regrasp" if regrasp else "reposition"
-        suggested = None
         rationale = (
-            "Slip persists at the safe force ceiling; do not exceed the fracture limit — "
-            "reposition/re-grasp on a better surface instead of squeezing harder."
+            "The object slips at the highest safe force. Do not squeeze harder: grasp it at a better place, with "
+            "another orientation, or move more slowly."
         )
-    elif slip_detected and current < safe_max - 1e-6:
-        # Ramp toward the safe cap in bounded increments; after a drop (no
-        # current contact) start at a firm mid-high force below the safe cap.
-        if current <= 0.1:
-            step = max(max(increment, 0.5), 0.75 * safe_max)
-        else:
-            step = min(max(increment, 0.5), max(0.25, safe_max - current))
-        suggested = round(min(safe_max, current + step), 3)
+    elif slip:
+        # With nothing left between the fingers, start firmly: small steps would only drop it again.
+        step = max(increment, 0.5) if current > 0.1 else max(increment, 0.75 * safe_max)
         action = "increase_grip"
+        suggested = min(safe_max, current + step)
         rationale = (
-            "Slip/micro-slide detected; increase grip force within the connector's force limit, "
-            "then re-verify the hold before moving."
+            "The grip got weaker or the object slipped. Grasp with this force, then check with verify_grasp before "
+            "you move on."
         )
-    elif force is not None and current >= 0.95 * safe_max:
+    elif current > 1.05 * safe_max:
         action = "back_off"
-        suggested = round(0.75 * safe_max, 3)
-        rationale = "Current force is at/near the safe force ceiling; back off to avoid crushing."
-    elif force is not None and current >= min_target:
+        suggested = 0.75 * safe_max
+        rationale = "The force is above the highest safe force. Back off before the object is crushed."
+    elif current >= min_target:
         action = "hold"
-        suggested = round(current, 3)
-        rationale = "Contact is stable with margin; maintain this force while moving and verify again after lift."
+        suggested = current
+        rationale = "The grip is as firm as when it closed. Keep it while moving and look after the lift."
     else:
         action = "increase_grip"
-        suggested = round(min(safe_max, max(min_target, current + max(increment, 0.25))), 3)
-        rationale = "Contact force is below the minimum firm-grip threshold; close further in small steps."
+        suggested = min(safe_max, max(min_target, current + max(increment, 0.25)))
+        rationale = "The force is below that of a firm grip. Close further in small steps."
     return {
         "ok": True,
         "force_source": force_source,
-        "slip_detected": bool(slip_detected),
-        "slip_active": bool(slip_active),
-        "slip_history": bool(slip_history),
-        "slipping_bodies": slip_bodies,
-        "contact_bodies": contact_bodies,
-        "current_force_n": None if force is None else round(float(force), 4),
+        "slip_detected": slip,
+        "slip_basis": "seen_by_caller" if slip_seen else "force_or_width_dropped" if lost else None,
+        "current_force_n": None if force is None else round(force, 4),
+        "force_at_grasp_n": grasp["force_n"] if grasp else None,
         "opening_percent": round(opening, 2),
-        "width_m": round(float(width), 4) if width is not None else None,
+        "width_m": None if width is None else round(width, 4),
+        "width_at_grasp_m": grasp["width_m"] if grasp else None,
         "overload": overload,
-        "damaged": damaged,
-        "safe_max_force_n": round(float(safe_max), 3),
-        "limit_body": limit_body,
-        "body_limits": body_limits,
+        "safe_max_force_n": round(safe_max, 3),
+        "safe_max_basis": basis,
         "recommended_action": action,
-        "suggested_target_force_n": suggested,
+        "suggested_target_force_n": None if suggested is None else round(suggested, 3),
         "rationale": rationale,
         "note": (
-            "Force limits are configured safety thresholds; for hardware force_source='motor_torque' is an "
-            "estimate without an F/T sensor. Always re-verify hold with verify_grasp after adjusting."
+            "Slow creep at a steady force cannot be felt: look, and pass slip_seen=true if the object moved in the "
+            "fingers. The robot does not know how much force an object survives: pass max_force_n for a fragile one."
         ),
     }
 
@@ -427,7 +381,7 @@ def _servo_contact_move(
         raise ToolError(
             "invalid_arguments", "max_distance_m is limited to 0.15 m per guarded move; split longer moves."
         )
-    deadline = time.monotonic() + float(timeout_s or ctx_timeout(ctx))
+    deadline = robot.clock_s() + float(timeout_s or ctx_timeout(ctx))
     try:
         eff0 = robot.get_effort()
     except RobotError as exc:
@@ -483,7 +437,7 @@ def _servo_contact_move(
         if getattr(robot, "estop_latched", False):
             reason = "estop"
             break
-        if time.monotonic() > deadline:
+        if robot.clock_s() > deadline:
             reason = "timeout"
             break
         d = min(step_m, max_distance_m - travelled)
@@ -492,7 +446,7 @@ def _servo_contact_move(
         # Guarded incremental linear motion through the shared move_linear
         # handler (same safety preflight / collision checks).
         try:
-            res = _step(vec * d, step_duration_s, max(1.0, deadline - time.monotonic()))
+            res = _step(vec * d, step_duration_s, max(1.0, deadline - robot.clock_s()))
         except ToolError as exc:
             reason = f"motion_refused:{exc.code}"
             trace.append({"step": k, "error": exc.to_dict()})
@@ -504,11 +458,10 @@ def _servo_contact_move(
         travelled += d
         try:
             eff = robot.get_effort()
-            tel = robot.get_force_telemetry() if hasattr(robot, "get_force_telemetry") else {}
+            overload = bool(eff.get("overload"))
         except RobotError as exc:
             _robot_error(exc)
         force_now = _contact_force(eff)
-        overload = bool(isinstance(tel, dict) and tel.get("overload"))
         trace.append(
             {
                 "step": k,
@@ -529,7 +482,7 @@ def _servo_contact_move(
             )
             backed_off = True
             try:
-                _step(vec * (-d), step_duration_s, max(1.0, min(2.0, deadline - time.monotonic())))
+                _step(vec * (-d), step_duration_s, max(1.0, min(2.0, deadline - robot.clock_s())))
             except Exception:
                 pass
             break
@@ -575,7 +528,7 @@ def _servo_contact_move(
 def _plan_regrasp(
     ctx: ToolContext,
     object_prompt: str,
-    camera: str = "overhead",
+    camera: str = "",
     second_camera: str | None = None,
     surface_z_m: float | None = None,
     max_candidates: int = 6,
@@ -693,8 +646,8 @@ def _plan_regrasp(
             )
         except (RobotError, ToolError):
             continue
-    candidates.sort(key=lambda c: tuple(c.get("score", [])))
-    safe_max = float(max_force_n) if max_force_n is not None else 8.0
+    candidates.sort(key=lambda c: tuple(c["score"]), reverse=True)
+    safe_max = float(max_force_n) if max_force_n is not None else DEFAULT_GRIP_LIMIT_N
     if slip_detected:
         action = (
             "open, re-observe and re-grasp at a candidate orientation/point; ramp grip in increments "
@@ -772,21 +725,24 @@ def recovery_tools() -> list[Tool]:
             name="assess_grip_stability",
             category="observation",
             description=(
-                "Assess current grip contact from force/opening/telemetry: detects slip/micro-slide, overload or "
-                "damage, computes the safe maximum force from the contacted object's fracture limit, and returns a "
-                "bounded recommended action (increase_grip within limit, hold, back_off, release_and_regrasp). "
-                "Use in a closed loop after lifting/slipping instead of blindly squeezing."
+                "Compare the grip with the last grasp_object and recommend one bounded step: increase_grip, hold, "
+                "back_off, reposition, release_and_regrasp or no_force_feedback. Slip shows as a drop of force or jaw "
+                "width; slow creep does not show, so look and pass slip_seen=true if the object moved in the fingers. "
+                "Never suggests more than max_force_n. Does not move the robot."
             ),
             input_schema=tool_schema(
                 {
                     "regrasp": prop(
                         "boolean",
-                        "Hint that a regrasp is possible if slip persists at the force ceiling.",
+                        "The object can be put down and grasped again if it slips at the highest safe force.",
                         default=False,
+                    ),
+                    "slip_seen": prop(
+                        "boolean", "You saw the object move in the fingers, or verify_grasp failed.", default=False
                     ),
                     "max_force_n": prop(
                         "number",
-                        "Optional explicit safe force ceiling (N); tighter than object limit.",
+                        "Highest force this object survives (N). Pass it for anything fragile; default 8.",
                         minimum=0.1,
                         maximum=60.0,
                     ),
@@ -909,7 +865,7 @@ def recovery_tools() -> list[Tool]:
                     "object_prompt": prop(
                         "string", "Segmentation prompt identifying the object/connector.", minLength=1, maxLength=200
                     ),
-                    "camera": prop("string", "Camera id/alias.", default="overhead"),
+                    "camera": CAMERA,
                     "second_camera": prop("string", "Only for cameras without depth, as in localize_object."),
                     "surface_z_m": SURFACE_Z,
                     "max_candidates": prop(

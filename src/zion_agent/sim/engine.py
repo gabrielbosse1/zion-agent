@@ -46,7 +46,15 @@ import numpy as np
 if sys.platform.startswith("linux") and not os.environ.get("MUJOCO_GL"):
     os.environ["MUJOCO_GL"] = "egl"
 
-from ..mathutil import mat_to_quat, quat_angle_between, quat_error_rotvec, quat_normalize, quat_slerp
+from ..mathutil import (
+    mat_to_quat,
+    quat_angle_between,
+    quat_error_rotvec,
+    quat_mul,
+    quat_normalize,
+    quat_rotate,
+    quat_slerp,
+)
 from ..robots.b601_kinematics import IKResult
 from ..robots.base import (
     RobotError,
@@ -279,6 +287,7 @@ class MuJoCoEngine:
         try:
             with c_numeric_locale():
                 self.model = mujoco.MjModel.from_xml_string(xml)
+                self._camera_homes: dict[str, tuple[np.ndarray, np.ndarray]] = {}  # of cameras that were moved
         except Exception as exc:
             raise SimError(
                 "model_load_failed", f"Failed to load scene {scene!r} with robot {self.robot_model.name!r}: {exc}"
@@ -342,6 +351,8 @@ class MuJoCoEngine:
         self._kd_arm = np.asarray(spec.kd_arm, dtype=float)
         self._force_limits = self._load_force_limits(force_limits)
         self._force_monitor = None
+        self.settled_s = 0.0  # time since the reset in which motions only settled
+        self._peak_read_n = 0.0  # largest contact force at the moments a tool read the forces
         try:
             from .force_monitor import ForceMonitor
 
@@ -817,6 +828,8 @@ class MuJoCoEngine:
             self._damage_orig_friction.clear()
         if self._force_monitor is not None:
             self._force_monitor.reset()
+        self._peak_read_n = 0.0
+        self.settled_s = 0.0
         # Reset the periodic contact/force-monitor sampling phase so replays
         # from a fresh reset see identical force/slip telemetry timing.
         self._force_eval_counter = 0
@@ -1135,6 +1148,21 @@ class MuJoCoEngine:
             for gid in self._arms[arm].robot_geoms:
                 pass
 
+    def force_record(self) -> dict[str, Any]:
+        """What happened to objects since the reset, for verifiers. No sensor reports it, so tools do not show it."""
+        with self.lock:
+            state = self._force_monitor.get_state() if self._force_monitor is not None else {}
+            return {
+                "peak_force_n": round(self._peak_read_n, 4),
+                "damage": bool(state.get("damaged")),
+                **{k: bool(state.get(k)) for k in ("overload", "slip", "active_slip")},
+            }
+
+    def note_force_read(self, peak_force_n: float) -> None:
+        """Keep the largest force for :meth:`force_record`."""
+        with self.lock:
+            self._peak_read_n = max(self._peak_read_n, float(peak_force_n))
+
     def get_force_telemetry(self) -> dict[str, Any]:
         """Applied force, torque, contact impulses, grip strength and damage state.
 
@@ -1333,6 +1361,10 @@ class MuJoCoEngine:
                         else:
                             val = tg
                         data.ctrl[int(aid)] = float(val)
+
+    def _settle_locked(self, steps: int) -> None:
+        self._step_locked(steps)
+        self.settled_s += steps * self.dt
 
     def _step_locked(self, n: int = 1) -> None:
         for k in range(int(n)):
@@ -1568,7 +1600,6 @@ class MuJoCoEngine:
         targets_deg: dict[str, float],
         *,
         duration_s: float | None = None,
-        timeout_s: float = 10.0,
         max_velocity_deg_s: float | None = None,
         stop_event: threading.Event | None = None,
         estop_event: threading.Event | None = None,
@@ -1582,7 +1613,6 @@ class MuJoCoEngine:
             targets_deg: Canonical joint names -> target degrees (missing joints hold).
             duration_s: Motion duration; ``None`` derives it from the largest
                 joint delta and ``max_velocity_deg_s`` (default 60 deg/s).
-            timeout_s: Wall-clock limit for the physics loop.
             max_velocity_deg_s: Velocity used when ``duration_s`` is None.
             stop_event: When set during motion, the arm brakes at the current pose.
             estop_event: When set during motion, motion aborts with ``estop``.
@@ -1654,7 +1684,6 @@ class MuJoCoEngine:
                     f"Motion needs {total_steps} physics steps which exceeds the limit "
                     f"of {self.max_steps_per_call}. Reduce duration_s.",
                 )
-            deadline = time.monotonic() + max(0.1, float(timeout_s))
             start_time = time.monotonic()
             steps_done = 0
             aborted: str | None = None
@@ -1675,13 +1704,8 @@ class MuJoCoEngine:
                         self._target_grip_m = (start_g + (goal_g - start_g) * b) / raw_max * travel_m
                 self._step_locked(1)
                 steps_done += 1
-                if k % 25 == 0 and time.monotonic() > deadline:
-                    aborted = "timeout"
-                    break
             if aborted is not None:
                 self.hold_current_position()
-                if aborted == "timeout":
-                    self._step_locked(20)
                 final = self.get_joint_positions_deg()
                 if aborted == "estop":
                     return {
@@ -1693,17 +1717,6 @@ class MuJoCoEngine:
                         "duration_s": time.monotonic() - start_time,
                         "steps": steps_done,
                         "code": "estop",
-                    }
-                if aborted == "timeout":
-                    return {
-                        "ok": False,
-                        "reached": False,
-                        "message": f"Motion timed out after {timeout_s:g} s.",
-                        "final_positions_deg": final,
-                        "error_deg": 0.0,
-                        "duration_s": time.monotonic() - start_time,
-                        "steps": steps_done,
-                        "code": "timeout",
                     }
                 return {
                     "ok": True,
@@ -1719,7 +1732,7 @@ class MuJoCoEngine:
             self._target_arm_rad[:] = goal_arm_rad
             if self._has_gripper:
                 self._target_grip_m = hold_grip_m if hold_grip_target else goal_g / raw_max * travel_m
-            self._step_locked(max(0, total_steps - n))
+            self._settle_locked(max(0, total_steps - n))
             steps_done += max(0, total_steps - n)
             # Closed-loop settle extension: wait a little longer if joint
             # tracking is still converging after the nominal settle window.
@@ -1730,7 +1743,7 @@ class MuJoCoEngine:
                 if float(np.max(np.abs(goal_arm_rad - q_now))) <= math.radians(0.06):
                     break
                 chunk = min(20, extra_budget - extra_done)
-                self._step_locked(chunk)
+                self._settle_locked(chunk)
                 steps_done += chunk
                 extra_done += chunk
             final = self.get_joint_positions_deg()
@@ -1758,7 +1771,6 @@ class MuJoCoEngine:
         open_percent: float,
         *,
         duration_s: float | None = None,
-        timeout_s: float = 5.0,
         stop_event: threading.Event | None = None,
         estop_event: threading.Event | None = None,
     ) -> dict[str, Any]:
@@ -1771,7 +1783,6 @@ class MuJoCoEngine:
         res = self.move_to_joints(
             {self.robot_model.gripper_name: raw_deg},
             duration_s=dur,
-            timeout_s=timeout_s,
             stop_event=stop_event,
             estop_event=estop_event,
             settle_s=0.2,
@@ -1788,7 +1799,6 @@ class MuJoCoEngine:
         waypoints_deg: list[dict[str, float]],
         *,
         durations_s: list[float] | None = None,
-        timeout_s: float = 20.0,
         stop_event: threading.Event | None = None,
         estop_event: threading.Event | None = None,
     ) -> dict[str, Any]:
@@ -1804,7 +1814,6 @@ class MuJoCoEngine:
                 return {"ok": True, "reached": True, "message": "Empty trajectory (no motion).", "waypoints": 0}
             prev = np.array([float(self.data.qpos[self._qpos_adr[j]]) for j in self.arm_joints])
             prev_deg = [math.degrees(float(v)) for v in prev]
-            last_t = time.monotonic()
             for i, wp in enumerate(waypoints_deg):
                 target = [float(wp.get(j, prev_deg[k])) for k, j in enumerate(self.arm_joints)]
                 delta = max((abs(target[k] - prev_deg[k]) for k in range(self.n_arm)), default=0.0)
@@ -1836,15 +1845,7 @@ class MuJoCoEngine:
                             "message": "Emergency stop latched during trajectory.",
                         }
                     self._step_locked(1)
-                    if k % 50 == 0 and time.monotonic() > last_t + float(timeout_s):
-                        self.hold_current_position()
-                        return {
-                            "ok": False,
-                            "reached": False,
-                            "code": "timeout",
-                            "message": f"Trajectory timed out after {timeout_s:g} s.",
-                        }
-                self._step_locked(int(round(0.05 / self.dt)))
+                self._settle_locked(int(round(0.05 / self.dt)))
                 prev_deg = target
             final = self.get_joint_positions_deg()
             diffs = [abs(final[j] - prev_deg[k]) for k, j in enumerate(self.arm_joints)]
@@ -2037,7 +2038,6 @@ class MuJoCoEngine:
         quaternion_wxyz: list[float] | None = None,
         *,
         duration_s: float | None = None,
-        timeout_s: float = 10.0,
         stop_event: threading.Event | None = None,
         estop_event: threading.Event | None = None,
         **ik_kwargs: Any,
@@ -2068,7 +2068,6 @@ class MuJoCoEngine:
             res = self.move_to_joints(
                 ik.joint_positions_deg,
                 duration_s=duration_s,
-                timeout_s=timeout_s,
                 stop_event=stop_event,
                 estop_event=estop_event,
             )
@@ -2087,7 +2086,6 @@ class MuJoCoEngine:
         quaternion_wxyz: list[float] | None = None,
         *,
         duration_s: float | None = None,
-        timeout_s: float = 10.0,
         stop_event: threading.Event | None = None,
         estop_event: threading.Event | None = None,
         keep_orientation: bool = True,
@@ -2112,7 +2110,6 @@ class MuJoCoEngine:
                 ``keep_orientation=True``, otherwise orientation is left free.
             duration_s: Total duration; ``None`` derives it from the joint path length
                 (60 °/s, minimum 0.3 s).
-            timeout_s: Wall-clock limit for the motion loop.
             stop_event / estop_event: Cooperative stop / e-stop events.
             keep_orientation: Keep the start orientation when no target quaternion is given.
             max_step_m / max_rot_step_rad: Maximum TCP translation / rotation per waypoint.
@@ -2201,7 +2198,6 @@ class MuJoCoEngine:
             settle_steps = max(0, int(round(max(0.0, settle_s) / self.dt)))
             if total_steps + settle_steps > self.max_steps_per_call:
                 raise SimError("motion_too_long", "Linear motion exceeds max_steps_per_call; reduce duration_s.")
-            deadline = time.monotonic() + max(0.1, float(timeout_s))
             t_start = time.monotonic()
             aborted: str | None = None
             steps_done = 0
@@ -2222,25 +2218,18 @@ class MuJoCoEngine:
                 self._target_arm_rad[:] = np.radians([a[i] + (b[i] - a[i]) * local_b for i in range(self.n_arm)])
                 self._step_locked(1)
                 steps_done += 1
-                if step_idx % 25 == 0 and time.monotonic() > deadline:
-                    aborted = "timeout"
-                    break
             if aborted is not None:
                 self.hold_current_position()
-                if aborted == "timeout":
-                    self._step_locked(20)
                 pose = self.get_tcp_pose()
-                code = {"estop": "estop", "timeout": "timeout", "stopped": "stopped"}[aborted]
                 msg = {
                     "estop": "Emergency stop latched during linear motion.",
-                    "timeout": f"Linear motion timed out after {timeout_s:g} s.",
                     "stopped": "Linear motion stopped by request; holding current pose.",
                 }[aborted]
                 return {
-                    "ok": aborted != "estop" and aborted != "timeout",
+                    "ok": aborted != "estop",
                     "reached": False,
                     "converged": False,
-                    "code": code,
+                    "code": aborted,
                     "message": msg,
                     "waypoints": n,
                     "path_length_m": dist,
@@ -2255,7 +2244,7 @@ class MuJoCoEngine:
             final = waypoints[-1]
             final_rad = np.radians(final)
             self._target_arm_rad[:] = final_rad
-            self._step_locked(settle_steps)
+            self._settle_locked(settle_steps)
             steps_done += settle_steps
             # Adaptive extra settle for precise final TCP placement (bounded).
             extra_budget = int(round(0.6 / max(self.dt, 1e-6)))
@@ -2265,7 +2254,7 @@ class MuJoCoEngine:
                 if float(np.max(np.abs(final_rad - q_now))) <= math.radians(0.06):
                     break
                 chunk = min(20, extra_budget - extra_done)
-                self._step_locked(chunk)
+                self._settle_locked(chunk)
                 steps_done += chunk
                 extra_done += chunk
             pose = self.get_tcp_pose()
@@ -2514,6 +2503,30 @@ class MuJoCoEngine:
                 finally:
                     renderer.disable_depth_rendering()
             return rgb, depth_map
+
+    def move_camera(self, camera: str, shift_m: Any = (0.0, 0.0, 0.0), turn_deg: Any = (0.0, 0.0, 0.0)) -> None:
+        """Place a camera relative to where the scene file puts it. Zeros put it back exactly.
+
+        Args:
+            shift_m: Along the camera's own axes: right, up, back.
+            turn_deg: Rotation vector about the same axes, in degrees.
+        """
+        with self.lock:
+            self._ensure_open()
+            camid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_CAMERA, camera)
+            if camid < 0:
+                raise SimError("unknown_camera", f"Unknown camera {camera!r}. Available: {self.camera_names()}")
+            place = (self.model.cam_pos[camid].copy(), self.model.cam_quat[camid].copy())
+            position, quaternion = self._camera_homes.setdefault(camera, place)
+            shift, turn = np.asarray(shift_m, float), np.radians(np.asarray(turn_deg, float))
+            self.model.cam_pos[camid] = position + quat_rotate(quaternion, shift) if shift.any() else position
+            angle = float(np.linalg.norm(turn))
+            if angle:
+                half = np.concatenate([[math.cos(angle / 2)], math.sin(angle / 2) * turn / angle])
+                quaternion = quat_mul(quaternion, half)
+            self.model.cam_quat[camid] = quaternion
+            mujoco.mj_kinematics(self.model, self.data)
+            mujoco.mj_camlight(self.model, self.data)
 
     def camera_info(self, camera: str, width: int | None = None, height: int | None = None) -> dict[str, Any]:
         """Pinhole intrinsics and world pose of a camera.

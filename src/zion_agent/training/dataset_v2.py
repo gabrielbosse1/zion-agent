@@ -1094,12 +1094,11 @@ def replay_turns(
 
 
 def _extract_telemetry_values(result: AttemptResult) -> dict[str, Any]:
+    """Forces of the attempt: what tools reported, and what only the simulation recorded."""
     msgs = (result.session_record or {}).get("messages") or []
-    peak = 0.0
-    damage = False
-    overload = False
-    slip = False
-    active_slip = False
+    record = result.privileged.get("force_record") or {}
+    peak = float(record.get("peak_force_n", 0.0))
+    damage, overload, slip, active_slip = (bool(record.get(k)) for k in ("damage", "overload", "slip", "active_slip"))
     for m in msgs:
         if m.get("role") != "tool":
             continue
@@ -1168,6 +1167,7 @@ def verify_attempt(
     app: Any, task: dict[str, Any], result: AttemptResult, init_pose: dict[str, Any] | None
 ) -> dict[str, Any]:
     """Independent post-attempt verification using simulator state/contacts only here."""
+    result.privileged["force_record"] = app.engine.force_record()
     calls = _trace_call_records(result)
     tele = _extract_telemetry_values(result)
     force_limit = _force_limit(app, task)

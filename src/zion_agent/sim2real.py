@@ -120,6 +120,17 @@ SIM_ONLY_KEYS: frozenset[str] = frozenset(
         "bodies",
         "events",
         "target_fields_used_for_generation_only",
+        # no sensor reports these; tools do not return them, and this stops any that slips through
+        "slip",
+        "active_slip",
+        "damage",
+        "checked_body_count",
+        "body_limits",
+        "limit_body",
+        "contact_bodies",
+        # where loose objects are is for cameras to find out, not for the collision model
+        "object_contacts",
+        "min_clearance_m",
         # kebab/camel variants
         "simTime",
         "simScene",
@@ -358,6 +369,9 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
                 continue
             low = key.lower()
             if low == "kind" and (str(v).lower() in _ROBOT_KINDS or _BANNED_RE.search(str(v))):
+                continue
+            if low == "environment" and isinstance(v, str):
+                out[key] = "obstacle"  # the name of the body says what the object is
                 continue
             if low == "camera_id" and isinstance(v, str):
                 out[key] = _camera_name(v)

@@ -26,6 +26,8 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from ..cameras.base import CameraError
+
 logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
@@ -245,6 +247,15 @@ class ToolContext:
         if self.services.cameras is None:
             raise ToolError("cameras_unavailable", "Camera manager is not available.")
         return self.services.cameras
+
+    def camera_or_default(self, camera: str) -> str:
+        """The named camera, or the one this setup uses when none is named. Not every setup has ``overhead``."""
+        if camera:
+            return camera
+        try:
+            return self.require_cameras().default_camera()
+        except CameraError as exc:
+            raise ToolError(exc.code, exc.message, exc.details) from exc
 
     def require_perception(self) -> Any:
         """Return the perception manager or raise ``ToolError('perception_unavailable')``."""
@@ -609,6 +620,12 @@ def _summarize(obj: Any, max_str: int = 400, max_items: int = 12) -> Any:
     if obj is None or isinstance(obj, (int, bool)):
         return obj
     return _summarize(str(obj), max_str, max_items)
+
+
+CAMERA = {
+    "type": "string",
+    "description": "Camera id or alias from get_camera_list. Default: overhead if there is one, else another camera.",
+}
 
 
 def tool_schema(

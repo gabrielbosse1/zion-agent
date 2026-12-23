@@ -8,13 +8,13 @@ from typing import Any
 from ..cameras.base import CameraError
 from ..perception.base import PerceptionError
 from ..perception.colour_only import combine_views, pixel_on_surface
-from ..perception.spatial import probe_pixel_geometry
-from .base import Tool, ToolContext, ToolError, prop, tool_schema
+from ..perception.spatial import NO_DEPTH_IN_WINDOW, probe_pixel_geometry
+from .base import CAMERA, Tool, ToolContext, ToolError, prop, tool_schema
 
 
 def _localize_object(
     ctx: ToolContext,
-    camera: str = "overhead",
+    camera: str = "",
     prompts: Any = None,
     box_threshold: float | None = None,
     mask_threshold: float | None = None,
@@ -28,6 +28,7 @@ def _localize_object(
     surface_z_m: float | None = None,
 ) -> dict[str, Any]:
     cams = ctx.require_cameras()
+    camera = ctx.camera_or_default(camera)
     perception = ctx.require_perception()
     if prompts is None:
         raise ToolError(
@@ -105,6 +106,9 @@ def _localize_object(
             ).strip()
     if second_camera and result.get("instances") and compute_spatial:
         result["second_view"] = _measure_with_second_camera(ctx, result, second_camera, box_threshold, timeout_s)
+    if not _estimated(result):  # nothing left to work out from the place of the camera
+        result.pop("view", None)
+        result.pop("surface_z_m", None)
     # Record the source image with robot state if an episode is being recorded.
     rec = getattr(ctx.services, "recorder", None)
     if rec is not None and rec.is_recording and result.get("source_image_path"):
@@ -191,12 +195,18 @@ def _localize_object(
     return result
 
 
+def _estimated(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """The objects whose position was not measured with depth."""
+    return [i for i in result.get("instances") or [] if (i.get("spatial") or {}).get("estimated")]
+
+
 def _measure_with_second_camera(
     ctx: ToolContext, result: dict[str, Any], camera: str, box_threshold: float | None, timeout_s: float | None
 ) -> dict[str, Any]:
     """Improve the estimates in ``result`` with a second picture, and say what came of it."""
-    if result.get("depth_available"):
-        return {"measured": 0, "note": "Not used: the first camera has depth."}
+    estimates = _estimated(result)
+    if result.get("depth_available") and not estimates:
+        return {"measured": 0, "note": "Not used: the first camera measured every object with depth."}
     first = result.get("view")
     if not first:
         return {"measured": 0, "note": "Not used: the place of the first camera is not known."}
@@ -219,14 +229,16 @@ def _measure_with_second_camera(
     if other["camera"] == result["camera"]:
         raise ToolError("invalid_arguments", "second_camera must be another camera than camera.")
     if not other.get("view"):
-        return {"measured": 0, "note": "Not used: use a second camera without depth whose place is known."}
+        return {"measured": 0, "note": "Not used: the place of the second camera is not known."}
     config = getattr(ctx.services, "config", None)
     lowest = (config.safety.table_safety_z_m if config is not None else 0.105) + 0.001
-    count = combine_views(result["instances"], other["instances"], first, other["view"], surface, lowest)
-    note = "" if count == len(result["instances"]) else (
+    count = combine_views(estimates, other["instances"], first, other["view"], surface, lowest)
+    note = "" if count == len(estimates) else (
         "Objects with method one_view_on_surface were not matched: not found in the second picture, too close to "
         "another object with the same name, or seen from almost the same direction."
     )  # fmt: skip
+    if other.get("depth_available"):
+        note = f"{note} {camera} has depth: localize_object with camera={camera} alone measures more exactly.".strip()
     return {"camera": camera, "found": len(other["instances"]), "measured": count, "note": note}
 
 
@@ -259,7 +271,7 @@ def _get_segmentation_overlay(ctx: ToolContext, **_: Any) -> dict[str, Any]:
 
 def _probe_geometry(
     ctx: ToolContext,
-    camera: str = "overhead",
+    camera: str = "",
     u: float = 0.0,
     v: float = 0.0,
     radius_px: int = 4,
@@ -270,11 +282,29 @@ def _probe_geometry(
     Without depth the pixel is taken to lie on a level surface of known height.
     """
     cams = ctx.require_cameras()
+    camera = ctx.camera_or_default(camera)
     try:
         frame = cams.capture(camera, rgb=False, depth=True)
     except CameraError as exc:
         raise ToolError(exc.code, exc.message, exc.details) from exc
     try:
+        lens = frame.intrinsics or {}
+        if lens and not (0 <= float(u) < lens["width"] and 0 <= float(v) < lens["height"]):
+            raise ToolError(
+                "invalid_arguments",
+                f"Pixel ({u:g}, {v:g}) is outside the picture, which is {lens['width']:g} x {lens['height']:g}.",
+            )
+
+        def on_surface(why: str) -> dict[str, Any]:
+            config = getattr(ctx.services, "config", None)
+            table = config.perception.table_height_m if config is not None else 0.10
+            surface = table if surface_z_m is None else float(surface_z_m)
+            return pixel_on_surface(frame.view(), float(u), float(v), surface) | {
+                "camera": frame.camera,
+                "camera_name": camera,
+                "note": f"{why}: right only if this pixel shows a point at the height surface_z_m.",
+            }
+
         if frame.depth is None:
             if not (frame.intrinsics and frame.camera_pose):
                 raise ToolError(
@@ -282,14 +312,7 @@ def _probe_geometry(
                     f"Camera {frame.camera} did not provide a depth map and its place is not known, so a pixel has "
                     "no position in metres. Use another camera, or ask the person to set the place of this one.",
                 )
-            config = getattr(ctx.services, "config", None)
-            table = config.perception.table_height_m if config is not None else 0.10
-            surface = table if surface_z_m is None else float(surface_z_m)
-            return pixel_on_surface(frame.view(), float(u), float(v), surface) | {
-                "camera": frame.camera,
-                "camera_name": camera,
-                "note": "No depth: right only if this pixel shows a point at the height surface_z_m.",
-            }
+            return on_surface("No depth")
         if not frame.intrinsics:
             raise ToolError("unsupported", f"Camera {frame.camera} did not provide intrinsics.")
         dh, dw = frame.depth.shape[:2]
@@ -308,6 +331,8 @@ def _probe_geometry(
         u_d = float(u) * sx
         v_d = float(v) * sy
         res = probe_pixel_geometry(frame.depth, d_intr, frame.camera_pose, u_d, v_d, radius_px=int(radius_px))
+        if res.get("reason") == NO_DEPTH_IN_WINDOW and frame.camera_pose:
+            return on_surface("The camera measured no depth here")
         res.update(
             {
                 "camera": frame.camera,
@@ -363,7 +388,7 @@ def perception_tools() -> list[Tool]:
             ),
             input_schema=tool_schema(
                 {
-                    "camera": prop("string", "Camera id or alias (e.g. 'overhead', 'wrist').", default="overhead"),
+                    "camera": CAMERA,
                     "prompts": {
                         "type": ["string", "array"],
                         "description": "A text prompt or list of prompts, e.g. 'red cube' or ['red cube', 'green bin'].",
@@ -431,7 +456,7 @@ def perception_tools() -> list[Tool]:
             ),
             input_schema=tool_schema(
                 {
-                    "camera": prop("string", "Camera id or alias.", default="overhead"),
+                    "camera": CAMERA,
                     "u": prop("number", "Pixel x coordinate (column).", minimum=0.0, maximum=4096.0),
                     "v": prop("number", "Pixel y coordinate (row).", minimum=0.0, maximum=4096.0),
                     "radius_px": prop(
