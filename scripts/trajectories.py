@@ -29,7 +29,12 @@ def load_sam(args: argparse.Namespace) -> Any:
     from zion_agent.training.served import ServedSam
 
     if args.server:
-        return ServedSam(args.server)
+        from zion_agent.config import AppConfig
+
+        sam, wanted = ServedSam(args.server), AppConfig().perception.local_dtype
+        if sam.dtype_name != wanted:
+            sys.exit(f"The server runs SAM 3.1 in {sam.dtype_name}, the dataset needs --sam-dtype {wanted}.")
+        return sam
     return SharedSam(ensure_weights(args.sam_dir))
 
 
