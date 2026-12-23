@@ -1,0 +1,63 @@
+# Learned policies
+
+A learned policy looks at the cameras and joints and moves the robot by itself. Every LeRobot policy type
+can be used: ACT, diffusion, SmolVLA, pi0, GR00T and the others that your LeRobot offers. The language model
+starts one with `wam_act`, and a person does it in the Environment screen.
+
+## Set up
+
+Install LeRobot as described in [lerobot.md](lerobot.md), with the extra of your policy, such as
+`lerobot[smolvla]` or `lerobot[diffusion]`. Then list the policies:
+
+```yaml
+vla:
+  backend: lerobot
+  policy: pick
+  policies:
+    - name: pick
+      path: your-name/act_pick_cube      # on the Hub, or a folder
+      revision: 0123abc                  # the commit to use; empty takes the newest
+      description: Picks up a small cube in front of the left arm.
+      arm: left
+    - name: fold
+      path: outputs/fold_towel
+      description: Folds a towel with both arms.
+      cameras: {top: overhead}
+```
+
+The language model chooses by `description`, so say what the policy does and where. One policy is loaded at
+a time. It loads on first use, which can include a download.
+
+## Joints, cameras and units
+
+- **Joints** are matched by the names in the policy's training data. Two-arm names such as
+  `left_elbow_flex.pos` go to the arm called `left`. If names are missing or different, list them in
+  `joints`, in the policy's order: `[left.shoulder_pan, -left.elbow_flex]`. A minus reverses a joint.
+- **Cameras** are matched by `cameras`, then by name, then in order. The execution's warnings say when a
+  camera was only taken in order.
+- **Units** must be those of the training data: `robot` (degrees), `gripper_percent` (degrees, gripper 0 to
+  100) or `normalized` (LeRobot's -100 to 100). The wrong unit moves the robot to wrong places.
+
+A policy whose actions are not joints, such as end-effector positions, is refused.
+
+## Safety
+
+- Every action goes through the robot's joint and speed limits. A step that is too fast is shortened.
+- `stop_motion`, `stop_wam` and the emergency stop end the execution.
+- Finished means that the steps are used up. It never means that the task was done.
+- Start with a low `max_steps` and a person watching.
+
+## Memory
+
+The policy has its own process, apart from the robots, so running out of memory cannot cut a robot's
+connection. A policy that probably does not fit is refused. Run it on another computer instead:
+
+```bash
+ZION_AGENT_VLA_TOKEN=... scripts/vla_server.sh --host 0.0.0.0
+```
+
+Here, set `vla.backend: remote`, `vla.remote_url`, and the same token in the environment. The connection is
+not encrypted, so use an SSH tunnel outside a trusted network.
+
+`vla.chunk_size` limits how many actions run before the policy looks again. `vla.control_fps` changes the
+speed; at 0 it is the rate of the training data.

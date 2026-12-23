@@ -128,7 +128,7 @@ anthropic / mock, model, base URL, API key *environment variable* name, context 
 temperature, max tokens, timeout); SAM 3.1 provider (auto / remote / local_subprocess /
 local_transformers / fallback / none), remote URL, timeout, local model dir, dtype,
 required free RAM, allow low-memory override, thresholds, max masks, status + Load/Unload;
-SmolVLA backend (demonstration / remote / local / none), URL, checkpoint, device, duration,
+Learned policies (lerobot / remote / demonstration / none), URL, selected policy, duration,
 steps, FPS, RAM check, Load/Unload; cameras (RealSense enable, camera list, alias,
 associated robot, enabled, depth, width/height/FPS overrides, Apply, Discover RealSense);
 hardware (CAN interface, command rate, velocities, fault temperature, disable torque on

@@ -58,7 +58,9 @@ If something is listed here, do not claim that it works.
 
 ## Application
 
-- SmolVLA, voice control and commercial language model providers were tested with doubles only.
+- Learned policies were run with tiny ACT and diffusion models and with doubles. No trained policy has moved a
+  physical robot through this application, and the other policy types were not loaded.
+- Voice control and commercial language model providers were tested with doubles only.
 - Exports in LeRobot format were not loaded with LeRobot.
 - The Python sandbox limits accidents. It is not a security boundary against hostile code.
 - The local HTTP servers have optional token authentication and no user accounts. Keep them on

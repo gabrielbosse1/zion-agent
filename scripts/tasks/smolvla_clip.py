@@ -2,7 +2,7 @@
 """Dedicated SmolVLA control attempt + HUD MP4 clip on the ReBot B601-RS.
 
 The SmolVLA server is expected to run on the RX 6600M ROCm GPU
-(``scripts/vla_server.sh --checkpoint models/smolvla_base --device auto --port 8766``).
+(``scripts/vla_server.sh --port 8766``).
 This script drives a task attempt strictly through the production POV session and
 tools (``wam_act``), records the HUD MP4 + diagnostic bundle in SmolVLA mode, and
 independently verifies the result from simulator state after the attempt.
@@ -25,7 +25,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from zion_agent.app import HarnessApp
-from zion_agent.config import load_config
+from zion_agent.config import PolicyProfile, load_config
 
 TASK_ID = "smolvla_control_clip"
 OBJECTIVE = (
@@ -46,7 +46,7 @@ def main() -> int:
     cfg.vla.control_fps = 0.5
     cfg.vla.max_steps = 100
     cfg.vla.max_duration_s = 90.0
-    cfg.vla.device = "auto"
+    cfg.vla.policies = [PolicyProfile(name="smolvla", path="models/smolvla_base")]
     cfg.recording.record_video = True
     app = HarnessApp(cfg)
     app.start()

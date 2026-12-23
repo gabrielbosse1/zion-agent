@@ -2,22 +2,14 @@
 
 from __future__ import annotations
 
-import base64
-import importlib.util
-import json
-import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 
-import numpy as np
 import pytest
 
 from helpers import GroundTruthSegmentationProvider
 from zion_agent.config import AppConfig, VLAConfig
 from zion_agent.events import EventBus
 from zion_agent.resources import MemoryMonitor
-from zion_agent.robots.base import JOINT_NAMES, READY_POSE_DEG
 from zion_agent.vla.base import VLABackend, VLAError
 from zion_agent.vla.demonstration import (
     DEMO_MODEL_ID,
@@ -25,7 +17,6 @@ from zion_agent.vla.demonstration import (
     parse_pick_place_task,
 )
 from zion_agent.vla.manager import MockVLABackend, VLAManager
-from zion_agent.vla.remote import RemoteSmolVLABackend
 
 
 def make_manager(
@@ -270,225 +261,3 @@ def test_demonstration_unavailable_without_cartesian_robot(make_config, tmp_path
         assert not res.ok and res.error["code"] == "unavailable"
     finally:
         app.shutdown()
-
-
-# --------------------------------------------------------------------------- #
-# Remote SmolVLA backend + server protocol
-# --------------------------------------------------------------------------- #
-
-
-class StubVLAHandler(BaseHTTPRequestHandler):
-    mode = "ok"
-    seen: list = []
-
-    def log_message(self, *a):
-        pass
-
-    def _send(self, status, obj):
-        body = json.dumps(obj).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        if self.path == "/health":
-            self._send(
-                200,
-                {
-                    "status": "ok",
-                    "model": "SmolVLA",
-                    "model_id": "stub-smolvla",
-                    "loaded": True,
-                    "checkpoint": "stub",
-                    "device": "cpu",
-                    "ram_mb": 1000.0,
-                    "chunk_size": 2,
-                },
-            )
-        else:
-            self._send(404, {"error": {"code": "not_found", "message": self.path}})
-
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length", "0"))
-        req = json.loads(self.rfile.read(n) or b"{}")
-        StubVLAHandler.seen.append((self.path, req))
-        if self.path == "/load":
-            return self._send(200, {"ok": True, "loaded": True, "model_id": "stub-smolvla"})
-        if self.path == "/unload":
-            return self._send(200, {"ok": True, "loaded": False})
-        if self.path == "/predict":
-            if self.mode == "slow":
-                time.sleep(0.5)
-            if self.mode == "error":
-                return self._send(
-                    500, {"ok": False, "error": {"code": "inference_failed", "message": "policy exploded"}}
-                )
-            if self.mode == "empty":
-                return self._send(200, {"ok": True, "actions": []})
-            # Two actions holding the ready pose with gripper 50 % (135 raw deg).
-            action = [READY_POSE_DEG[j] for j in JOINT_NAMES[:6]] + [135.0]
-            n_actions = 1 if self.mode == "one" else 2
-            return self._send(
-                200, {"ok": True, "actions": [action] * n_actions, "latency_ms": 3.0, "model_id": "stub-smolvla"}
-            )
-        self._send(404, {"error": {"code": "not_found", "message": self.path}})
-
-
-@pytest.fixture
-def stub_vla_server():
-    StubVLAHandler.mode = "ok"
-    StubVLAHandler.seen = []
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), StubVLAHandler)
-    threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
-    yield f"http://127.0.0.1:{httpd.server_address[1]}"
-    httpd.shutdown()
-    httpd.server_close()
-
-
-def test_remote_smolvla_executes_action_chunks_on_robot(sim_app, stub_vla_server):
-    app = sim_app
-    app.vla._backend = RemoteSmolVLABackend(
-        stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context
-    )
-    app.config.vla.backend = "remote"
-    st = app.vla.status()
-    assert st["backend"] == "remote_smolvla" and st["is_smolvla"] is True and st["available"] and st["loaded"] is True
-    assert st["model_id"] == "stub-smolvla"
-    ex = app.vla.start_task("pick up the blue block", origin="tool", max_steps=3, timeout_s=20.0)
-    fin = app.vla.wait(ex["execution_id"], timeout_s=15.0)
-    assert fin["state"] == "succeeded", fin
-    assert fin["needs_verification"] is True and fin["is_smolvla"] is True and fin["verified"] is None
-    assert fin["result"]["steps_executed"] >= 2 and fin["result"]["prediction_chunks"] >= 1
-    assert fin["result"]["model_id"] == "stub-smolvla"
-    # Actions were executed on the simulated robot: ready pose reached, gripper ~50 %.
-    state = app.robot.get_state()
-    assert abs(state.joint_positions_deg["shoulder_lift"] - 45.0) < 3.0
-    assert abs(state.gripper_open_percent - 50.0) < 6.0
-    # Server received JPEG observations for both cameras + a 7-element state vector.
-    path, req = StubVLAHandler.seen[-1]
-    assert path == "/predict" and req["task"] == "pick up the blue block" and len(req["state"]) == 7
-    assert req["state_names"] == list(JOINT_NAMES) and 1 <= len(req["images"]) <= 2
-    img = base64.b64decode(next(iter(req["images"].values())))
-    assert img[:2] == b"\xff\xd8"  # JPEG
-    # Load/unload forwarded to server
-    app.vla.load()
-    app.vla.unload()
-    assert StubVLAHandler.seen[-2][0] == "/load" and StubVLAHandler.seen[-1][0] == "/unload"
-
-
-def test_remote_smolvla_failure_modes_do_not_crash(sim_app, stub_vla_server):
-    app = sim_app
-    app.vla._backend = RemoteSmolVLABackend(
-        stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context
-    )
-    StubVLAHandler.mode = "error"
-    ex = app.vla.start_task("pick", max_steps=2, timeout_s=10.0)
-    fin = app.vla.wait(ex["execution_id"], timeout_s=10.0)
-    assert fin["state"] == "failed" and "policy exploded" in fin["error"]["message"]
-    StubVLAHandler.mode = "empty"
-    ex = app.vla.start_task("pick", max_steps=2, timeout_s=10.0)
-    fin = app.vla.wait(ex["execution_id"], timeout_s=10.0)
-    assert fin["state"] == "failed" and "no actions" in fin["error"]["message"]
-    # Unreachable server -> backend unavailable, start_task refused with VLAError('unavailable').
-    dead = RemoteSmolVLABackend("http://127.0.0.1:9", timeout_s=0.3, context_provider=app.vla_context)
-    st = dead.status()
-    assert not st.available and "unavailable" in st.reason.lower()
-    app.vla._backend = dead
-    res = app.call_tool("wam_act", {"task": "pick cube"})
-    assert not res.ok and res.error["code"] == "unavailable"
-    # The harness itself is unaffected.
-    assert app.call_tool("get_robot_state", {}).ok
-
-
-def test_remote_smolstop_wam_during_slow_prediction(sim_app, stub_vla_server):
-    app = sim_app
-    app.vla._backend = RemoteSmolVLABackend(
-        stub_vla_server, timeout_s=5.0, control_fps=20.0, context_provider=app.vla_context
-    )
-    StubVLAHandler.mode = "slow"
-    ex = app.vla.start_task("pick", max_steps=5, timeout_s=10.0)
-    time.sleep(0.1)
-    app.vla.cancel(ex["execution_id"])
-    fin = app.vla.wait(ex["execution_id"], timeout_s=5.0)
-    assert fin["state"] == "cancelled"
-
-
-def test_vla_server_handler_protocol_with_fake_runtime():
-    """Exercise scripts/vla_server.py HTTP handler using a stub runtime (no LeRobot/SmolVLA weights)."""
-    path = Path(__file__).resolve().parents[1] / "scripts" / "vla_server.py"
-    spec = importlib.util.spec_from_file_location("vla_server_mod", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-
-    class StubRuntime:
-        checkpoint = "stub"
-        model_id = "stub-smolvla"
-        device = "cpu"
-        loaded = False
-        load_error = ""
-        load_seconds = None
-        inference_count = 0
-        last_latency_ms = None
-        chunk_size = 0
-
-        def load(self):
-            self.loaded = True
-
-        def unload(self):
-            self.loaded = False
-
-        def predict(self, task, images, state, options=None):
-            assert task and images and len(state) == 7
-            self.loaded = True
-            self.inference_count += 1
-            return [[45.0, 30.0, 20.0, 0.0, 0.0, 0.0, 100.0]]
-
-    rt = StubRuntime()
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), mod._make_handler(rt, token="", max_body_mb=4))
-    threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
-    url = f"http://127.0.0.1:{httpd.server_address[1]}"
-    import io
-
-    import requests
-    from PIL import Image
-
-    try:
-        h = requests.get(f"{url}/health", timeout=2).json()
-        assert h["model"] == "SmolVLA" and h["loaded"] is False
-        buf = io.BytesIO()
-        Image.fromarray(np.zeros((16, 16, 3), dtype=np.uint8)).save(buf, format="JPEG")
-        payload = {
-            "task": "pick cube",
-            "images": {"overhead": base64.b64encode(buf.getvalue()).decode()},
-            "state": [0.0] * 7,
-            "state_names": list(JOINT_NAMES),
-            "options": {},
-        }
-        r = requests.post(f"{url}/predict", json=payload, timeout=5).json()
-        assert r["ok"] and r["actions"] == [[45.0, 30.0, 20.0, 0.0, 0.0, 0.0, 100.0]] and rt.loaded
-        assert r["note"].startswith("Action chunk predicted")
-        bad = requests.post(f"{url}/predict", json={"task": "", "images": {}, "state": []}, timeout=5)
-        assert bad.status_code == 400
-        assert requests.post(f"{url}/unload", json={}, timeout=5).json()["loaded"] is False
-        # The real client against the real server handler.
-        client = RemoteSmolVLABackend(url, timeout_s=5.0)
-        assert client.status().available and "stub-smolvla" in client.status().model_id
-    finally:
-        httpd.shutdown()
-        httpd.server_close()
-
-
-def test_local_smolvla_backend_reports_unavailability_without_lerobot():
-    cfg = AppConfig(vla=VLAConfig(backend="local", required_free_ram_mb=1))
-    mgr = VLAManager(cfg, context_provider=lambda: {}, monitor=MemoryMonitor())
-    st = mgr.status()
-    assert st["backend"] == "local_smolvla" and st["is_smolvla"] is True
-    assert st["available"] is False
-    assert "Missing packages" in st["reason"] or "RAM" in st["reason"] or "torch" in st["reason"]
-    with pytest.raises(VLAError) as exc:
-        mgr.load()
-    assert exc.value.code == "unavailable"
-    assert "not been validated" in st["details"]["warning"]
-    mgr.close()

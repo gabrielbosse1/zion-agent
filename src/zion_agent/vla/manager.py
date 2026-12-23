@@ -27,6 +27,7 @@ from typing import Any, Callable
 
 from ..config import AppConfig
 from ..events import Event, EventBus
+from ..lerobot_bridge.client import LeRobotWorker, shared_worker
 from ..resources import MemoryMonitor
 from .base import (
     VLABackend,
@@ -38,12 +39,11 @@ from .base import (
     VLAStop,
 )
 from .demonstration import DemonstrationVLABackend
-from .local import LocalSmolVLABackend
-from .remote import RemoteSmolVLABackend
+from .policy import LeRobotPolicyBackend, PolicyBackend, RemotePolicyBackend
 
 logger = logging.getLogger(__name__)
 
-VLA_BACKENDS = ("none", "demonstration", "remote", "local", "mock")
+VLA_BACKENDS = ("none", "demonstration", "lerobot", "remote", "mock")
 
 
 class MockVLABackend(VLABackend):
@@ -150,6 +150,7 @@ class VLAManager:
         self._hooks: dict[str, VLAHooks] = {}
         self._threads: dict[str, threading.Thread] = {}
         self._active_id: str | None = None
+        self.lerobot_worker: LeRobotWorker | None = None  # replaced in tests
         self._backend: VLABackend | None = self._build_backend(self.cfg.backend)
 
     # -- events ------------------------------------------------------------- #
@@ -163,28 +164,16 @@ class VLAManager:
     def _build_backend(self, name: str) -> VLABackend | None:
         name = (name or "none").lower()
         cfg = self.cfg
+        self._built = name
         if name == "none":
             return None
         if name == "demonstration":
             return DemonstrationVLABackend(self._ctx)
         if name == "remote":
-            return RemoteSmolVLABackend(
-                cfg.remote_url,
-                checkpoint=cfg.checkpoint,
-                timeout_s=cfg.remote_timeout_s,
-                control_fps=cfg.control_fps,
-                context_provider=self._ctx,
-            )
-        if name == "local":
-            return LocalSmolVLABackend(
-                cfg.checkpoint,
-                device=cfg.device,
-                control_fps=cfg.control_fps,
-                required_free_ram_mb=cfg.required_free_ram_mb,
-                allow_low_memory=cfg.allow_low_memory,
-                monitor=self.monitor,
-                context_provider=self._ctx,
-            )
+            return RemotePolicyBackend(cfg, self._ctx)
+        if name == "lerobot":
+            worker = self.lerobot_worker or shared_worker(self.config, role="policy")
+            return LeRobotPolicyBackend(cfg, worker, self._ctx)
         if name == "mock":
             return MockVLABackend()
         raise VLAError("invalid_arguments", f"Unknown VLA backend {name!r}. Valid: {VLA_BACKENDS}")
@@ -212,6 +201,37 @@ class VLAManager:
         self._emit("vla.backend_changed", {"backend": name, "status": status})
         return status
 
+    def apply_config(self) -> None:
+        """Use changed settings. A loaded policy stays loaded unless its own settings changed."""
+        self.cfg = self.config.vla
+        backend = self._backend
+        wanted = (self.cfg.backend or "none").lower()
+        if isinstance(backend, PolicyBackend) and backend.name == wanted:
+            backend.config = self.cfg
+        elif self._active_id is None and wanted != self._built:
+            self.set_backend(wanted)
+
+    def select_policy(self, name: str) -> None:
+        """Choose one of the configured policies. It loads when it is used."""
+        names = [p.name for p in self.cfg.policies]
+        if name not in names:
+            raise VLAError(
+                "invalid_arguments", f"No policy is called {name!r}. Available: {', '.join(names) or 'none'}."
+            )
+        with self._lock:
+            if self._active_id is not None and name != self.cfg.active_policy().name:
+                raise VLAError("busy", f"Execution {self._active_id} is still running; wait or cancel it first.")
+            self.cfg.policy = name
+
+    def cancel_active(self) -> None:
+        """Cancel the running execution, if any. A stopped robot must not be moved on by its policy.
+
+        Takes no lock, because an emergency stop must not wait for one.
+        """
+        hooks = self._hooks.get(self._active_id or "")
+        if hooks is not None:
+            hooks.cancel()
+
     def status(self) -> dict[str, Any]:
         """Status of the active backend plus running execution info."""
         if self._backend is None:
@@ -237,6 +257,11 @@ class VLAManager:
                 )
         d = st.to_dict()
         d["configured_backend"] = self.cfg.backend
+        active = self.cfg.active_policy()
+        d["policies"] = [
+            {"name": p.name, "description": p.description, "path": p.path, "selected": p.name == active.name}
+            for p in self.cfg.policies
+        ]
         with self._lock:
             d["running_execution_id"] = self._active_id
             d["recent_executions"] = len(self._order)
@@ -266,6 +291,7 @@ class VLAManager:
         max_steps: int | None = None,
         cameras: list[str] | None = None,
         options: dict[str, Any] | None = None,
+        policy: str = "",
     ) -> dict[str, Any]:
         """Start a delegated task asynchronously and return the execution record.
 
@@ -289,6 +315,8 @@ class VLAManager:
         req.task = (req.task or "").strip()
         if not req.task:
             raise VLAError("invalid_arguments", "task must be a non-empty natural-language instruction.")
+        if policy:
+            self.select_policy(policy)
         with self._lock:
             backend = self._backend
             if backend is None:

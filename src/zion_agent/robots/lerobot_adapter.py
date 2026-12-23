@@ -125,6 +125,7 @@ class LeRobotAdapter(ChainCartesianMixin):
         self._motion = threading.RLock()
         self._joints: tuple[str, ...] = ()
         self._limits: dict[str, tuple[float, float]] = {}
+        self._calibrated: dict[str, tuple[float, float]] = {}
         self._last_command: dict[str, float] = {}
         self._chain: ChainKinematics | None = None
         self._chain_reason = "Connect the robot to load its model."
@@ -170,6 +171,8 @@ class LeRobotAdapter(ChainCartesianMixin):
                 self._joints = tuple(result["joints"])
                 self._load_model()
                 self._limits = self._merge_limits(result["limits"])
+                measured = {j: (float(v[0]), float(v[1])) for j, v in result["limits"].items()}
+                self._calibrated = {**self._limits, **measured}
                 self._last_command = {}
                 self._connected = True
                 self.get_state()  # feedback must work before the robot counts as connected
@@ -498,6 +501,32 @@ class LeRobotAdapter(ChainCartesianMixin):
                 error=None if ok else {"code": aborted, "message": messages[aborted]},
                 duration_ms=round((time.perf_counter() - started) * 1000.0, 2),
             )
+
+    def stream_joints(self, positions_deg: dict[str, float], duration_s: float) -> CommandResult:
+        with self._motion:
+            self._begin_motion()
+            targets, clipped = self._clip_to_limits(positions_deg)
+            start = dict(self._last_command) or dict(self.get_state().joint_positions_deg)
+            speeds = dict.fromkeys(self._joints, float(self.config.max_velocity_deg_s))
+            if self._gripper:
+                lo, hi = self._limits[self._gripper]
+                speeds[self._gripper] = self.config.max_gripper_velocity_percent_s * (hi - lo) / 100.0
+
+            def send(step: dict[str, float]) -> None:
+                self._call("robot_act", positions=step)
+                self._last_command = step
+
+            try:
+                result = self._stream(start, targets, speeds, duration_s, self.config.command_rate_hz, send)
+            except RobotError as exc:
+                return CommandResult(ok=False, message=exc.message, error=exc.to_dict(), clipped=clipped)
+            result.clipped = clipped
+            return result
+
+    @property
+    def calibrated_range_deg(self) -> dict[str, tuple[float, float]]:
+        """The range measured during calibration, on which LeRobot's -100 to 100 scale is based."""
+        return dict(self._calibrated)
 
     def _settle(self, targets: dict[str, float], wait_s: float = 0.5) -> RobotState:
         """Wait briefly for the arm to catch up with the last command."""

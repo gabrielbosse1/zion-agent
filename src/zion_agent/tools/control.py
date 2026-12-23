@@ -1471,8 +1471,16 @@ def _system_or_robot(ctx: ToolContext) -> list[tuple[str, Any]]:
     return [(str(getattr(robot, "arm_id", "main")), robot)]
 
 
+def _cancel_policy(ctx: ToolContext) -> None:
+    """A learned policy sends a new target every few milliseconds, so it has to end with the motion."""
+    vla = getattr(ctx.services, "vla", None)
+    if vla is not None:
+        vla.cancel_active()
+
+
 def _stop_motion(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     arms = _system_or_robot(ctx)
+    _cancel_policy(ctx)
     out = []
     for arm_id, robot in arms:
         robot.stop_motion()
@@ -1488,6 +1496,7 @@ def _stop_motion(ctx: ToolContext, **_: Any) -> dict[str, Any]:
 
 def _emergency_stop(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     arms = _system_or_robot(ctx)
+    _cancel_policy(ctx)
     warning = (
         "Emergency stop latched. Torque/pose behaviour depends on the connected robot; "
         "motor torque is disabled and the arm may fall. Call release_emergency_stop to resume."

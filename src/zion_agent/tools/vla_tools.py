@@ -61,13 +61,17 @@ def _wam_act(
     max_steps: int | None = None,
     wait: bool = False,
     cameras: list[str] | None = None,
+    policy: str = "",
 ) -> dict[str, Any]:
     vla = ctx.require_vla()
     try:
-        ex = vla.start_task(task, origin=ctx.origin, timeout_s=timeout_s, max_steps=max_steps, cameras=cameras)
+        ex = vla.start_task(
+            task, origin=ctx.origin, timeout_s=timeout_s, max_steps=max_steps, cameras=cameras, policy=policy
+        )
         execution_id = ex["execution_id"]
         if wait:
-            ex = vla.wait(execution_id, timeout_s=(timeout_s or 0) + 5.0)
+            limit = (timeout_s or vla.cfg.max_duration_s) + vla.cfg.load_timeout_s + 5.0
+            ex = vla.wait(execution_id, timeout_s=limit)  # returns as soon as it finishes
     except VLAError as exc:
         _raise(exc)
         raise AssertionError("unreachable")
@@ -132,8 +136,8 @@ def vla_tools() -> list[Tool]:
             category="vla",
             destructive=True,
             description=(
-                "Delegate a manipulation task to the WAM/VLA backend (SmolVLA, or the explicitly labelled "
-                "demonstration backend in Stage 1). Starts asynchronously and returns an execution_id; set wait=true "
+                "Let a learned policy move the robot for one manipulation task. wam_status lists the policies "
+                "and what each can do. Starts asynchronously and returns an execution_id; set wait=true "
                 "to block until the backend finishes. Finishing does NOT mean success: always verify the environment "
                 "(get_image / localize_object) before treating the task as done. Use this only for contact-rich or "
                 "dexterous steps that code-as-policy cannot handle reliably."
@@ -141,6 +145,11 @@ def vla_tools() -> list[Tool]:
             input_schema=tool_schema(
                 {
                     "task": prop("string", "Natural-language manipulation instruction.", minLength=1, maxLength=500),
+                    "policy": prop(
+                        "string",
+                        "Name of the policy to use, from wam_status (default: the selected one).",
+                        maxLength=80,
+                    ),
                     "timeout_s": prop(
                         "number", "Execution timeout in seconds (default from config).", minimum=0.5, maximum=1800.0
                     ),
@@ -150,9 +159,9 @@ def vla_tools() -> list[Tool]:
                     "wait": prop("boolean", "Block until the execution finishes or times out.", default=False),
                     "cameras": prop(
                         "array",
-                        "Optional list of camera names to use as observations.",
+                        "Cameras to use, in the order the policy needs them (default: matched by name).",
                         items={"type": "string"},
-                        maxItems=4,
+                        maxItems=16,
                     ),
                 },
                 required=["task"],
@@ -180,7 +189,7 @@ def vla_tools() -> list[Tool]:
             name="wam_status",
             category="vla",
             description=(
-                "Inspect the WAM/VLA backend and executions. Without execution_id: backend availability, running "
+                "Inspect the learned policies and executions. Without execution_id: the policies, availability, running "
                 "execution id and the five most recent executions. With execution_id: the full record (state, "
                 "progress, steps, result) of that execution."
             ),

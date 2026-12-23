@@ -27,7 +27,7 @@ from .base import VLABackend, VLAError, VLAExecution, VLAHooks, VLARequest, VLAS
 DEMO_MODEL_ID = "scripted pick-and-place demonstration (NOT SmolVLA)"
 DEMO_WARNING = (
     "This execution used the deterministic demonstration backend (perception + IK), NOT SmolVLA. "
-    "Use vla.backend='remote' or 'local' with a SmolVLA checkpoint for learned manipulation."
+    "Use vla.backend='lerobot' or 'remote' for a learned policy."
 )
 
 

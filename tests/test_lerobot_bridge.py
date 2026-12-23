@@ -277,6 +277,23 @@ def test_speed_limit_holds_even_for_a_short_requested_duration(setup):
     assert time.monotonic() - start >= 20.0 / 60.0 * 1.57 - 0.05
 
 
+def test_streamed_steps_join_and_obey_the_speed_limit(setup):
+    s = setup("left")
+    s.calibrate("left")
+    s.config.hardware.lerobot_max_velocity_deg_s = 100.0
+    arm = s.system().primary
+    arm.connect()
+    for i in range(1, 6):
+        assert arm.stream_joints({"elbow_flex": 2.0 * i}, 0.05).reached
+    assert arm.get_state().joint_positions_deg["elbow_flex"] == pytest.approx(10.0, abs=0.1)
+    fast = arm.stream_joints({"elbow_flex": 80.0}, 0.05)
+    assert fast.ok and not fast.reached
+    assert arm.get_state().joint_positions_deg["elbow_flex"] == pytest.approx(15.0, abs=0.1)
+    arm.emergency_stop()
+    with pytest.raises(RobotError):
+        arm.stream_joints({"elbow_flex": 0.0}, 0.05)
+
+
 def test_without_a_model_joints_work_and_cartesian_says_why(setup):
     s = setup("left")
     s.calibrate("left")

@@ -279,29 +279,27 @@ class ConfigView(QWidget):
         lay.addWidget(box)
 
         # --- SmolVLA ------------------------------------------------------ #
-        box = QGroupBox("VLA delegation (disabled by default)")
+        box = QGroupBox("Learned policies")
         f = QFormLayout(box)
         self._row(
             f,
             "Backend",
-            self._combo("vla.backend", ["none", "demonstration", "remote", "local"]),
-            "none = disabled (default); the harness never starts a VLA backend unless you opt in here. "
-            "demonstration = scripted pick-and-place controller (perception + IK), NOT SmolVLA, for exercising the delegation workflow. "
-            "remote/local = SmolVLA via scripts/vla_server.py or in-process LeRobot.",
+            self._combo("vla.backend", ["none", "lerobot", "remote", "demonstration"]),
+            "none: off. lerobot: a learned policy on this computer. remote: a learned policy on another computer, "
+            "served by scripts/vla_server.py. demonstration: a scripted pick and place, not a learned policy.",
         )
         f.addRow(
             "",
             muted(
-                "SmolVLA execution finishing is never treated as success: the harness marks executions as needing verification "
-                "and the operator/agent must inspect fresh observations. Local SmolVLA through LeRobot has not been validated on the 8 GB CPU target."
+                "Policies are listed under vla.policies in the configuration file. A policy that finished has not "
+                "necessarily done the task: the scene has to be checked."
             ),
         )
         self._row(f, "Remote URL", self._line("vla.remote_url", "http://127.0.0.1:8766"))
-        self._row(f, "Checkpoint", self._line("vla.checkpoint", "lerobot/smolvla_base"))
-        self._row(f, "Device", self._combo("vla.device", ["auto", "cuda", "cpu"]))
+        self._row(f, "Selected policy", self._line("vla.policy", "name of a configured policy"))
         self._row(f, "Max duration (s)", self._float("vla.max_duration_s", 1.0, 1800.0, 10.0, 0))
         self._row(f, "Max steps", self._int("vla.max_steps", 1, 10000, 5))
-        self._row(f, "Control FPS", self._float("vla.control_fps", 1.0, 60.0, 1.0, 1))
+        self._row(f, "Control FPS", self._float("vla.control_fps", 0.0, 60.0, 1.0, 1))
         self._row(f, "Required free RAM (MiB)", self._int("vla.required_free_ram_mb", 500, 64000, 250))
         self._row(f, "Allow low-memory load", self._bool("vla.allow_low_memory"))
         row = QHBoxLayout()

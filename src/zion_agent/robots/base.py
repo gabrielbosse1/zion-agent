@@ -26,7 +26,7 @@ import math
 import threading
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 JOINT_NAMES: tuple[str, ...] = (
     "shoulder_pan",
@@ -640,6 +640,38 @@ class RobotInterface(abc.ABC):
         self, open_percent: float, *, duration_s: float | None = None, timeout_s: float = 5.0
     ) -> CommandResult:
         """Open (100) or close (0) the gripper."""
+
+    def stream_joints(self, positions_deg: dict[str, float], duration_s: float) -> CommandResult:
+        """Follow one step of a continuous motion, such as a learned policy's, and return after ``duration_s``.
+
+        The step moves at constant speed, so consecutive steps join smoothly, and it does not wait for
+        the arm to arrive. A step that is too fast for the speed limit ends short of its target.
+        """
+        return self.command_joints(positions_deg, duration_s=duration_s, timeout_s=duration_s + 2.0)
+
+    def _stream(
+        self,
+        start: dict[str, float],
+        targets: dict[str, float],
+        speeds: dict[str, float],
+        duration_s: float,
+        rate_hz: float,
+        send: Callable[[dict[str, float]], None],
+    ) -> CommandResult:
+        """Send ``start`` to ``targets`` in equal steps, never faster than ``speeds`` (per second)."""
+        reach = {j: speeds[j] * duration_s for j in targets}
+        goal = {j: max(start[j] - reach[j], min(start[j] + reach[j], v)) for j, v in targets.items()}
+        steps = max(1, round(duration_s * rate_hz))
+        begin = time.monotonic()
+        for i in range(1, steps + 1):
+            if self._estop.is_set() or self._stop.is_set():
+                code = "estop_latched" if self._estop.is_set() else "stopped"
+                message = "Emergency stop latched during motion." if self._estop.is_set() else "Motion was stopped."
+                return CommandResult(ok=False, message=message, error={"code": code, "message": message})
+            send({j: start[j] + (goal.get(j, start[j]) - start[j]) * i / steps for j in start})
+            time.sleep(max(0.0, begin + duration_s * i / steps - time.monotonic()))
+        reached = all(abs(goal[j] - v) < 1e-6 for j, v in targets.items())
+        return CommandResult(ok=True, reached=reached, message="step sent" if reached else "slowed to the speed limit")
 
     @abc.abstractmethod
     def move_cartesian(

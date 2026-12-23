@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import subprocess
 
+import numpy as np
 import pytest
 
 from zion_agent.lerobot_bridge.client import LeRobotWorker, WorkerError
@@ -21,6 +22,34 @@ writer = cv2.VideoWriter(sys.argv[1], cv2.VideoWriter_fourcc(*"MJPG"), 30, (320,
 for _ in range(3000):  # LeRobot reads a file as fast as it can, and stops at its end
     writer.write(np.full((240, 320, 3), (0, 0, 200), np.uint8))  # OpenCV writes blue first
 writer.release()
+"""
+# Policies too small to be useful, whose training data makes every action end up near 10.
+MAKE_POLICIES = """
+import sys, torch
+from lerobot.configs.types import FeatureType, PolicyFeature
+from lerobot.policies.factory import get_policy_class, make_policy_config, make_pre_post_processors
+features = dict(
+    input_features={
+        "observation.state": PolicyFeature(type=FeatureType.STATE, shape=(6,)),
+        "observation.images.top": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 64, 64)),
+    },
+    output_features={"action": PolicyFeature(type=FeatureType.ACTION, shape=(6,))},
+    pretrained_backbone_weights=None, device="cpu",
+)
+small = dict(
+    act=dict(dim_model=32, n_heads=2, dim_feedforward=32, n_encoder_layers=1, n_vae_encoder_layers=1,
+             latent_dim=4, chunk_size=8, n_action_steps=5),
+    diffusion=dict(down_dims=(16, 32), horizon=8, n_action_steps=4, num_train_timesteps=5, use_group_norm=True),
+)
+near = lambda low, high, mean, std, n: dict(
+    min=torch.full((n,), low), max=torch.full((n,), high), mean=torch.full((n,), mean), std=torch.full((n,), std))
+stats = {"action": near(9.9, 10.1, 10.0, 0.001, 6), "observation.state": near(-100.0, 100.0, 0.0, 50.0, 6)}
+for name, options in small.items():
+    config = make_policy_config(name, **features, **options)
+    folder = f"{sys.argv[1]}/{name}"
+    get_policy_class(name)(config).save_pretrained(folder)
+    for processor in make_pre_post_processors(config, dataset_stats=stats):
+        processor.save_pretrained(folder)
 """
 # In LeRobot's repository, but not in the 0.7.1 package.
 NOT_RELEASED = {"metal_follower"}
@@ -85,3 +114,34 @@ def test_video_file_is_read_through_the_opencv_camera(worker, tmp_path):
     assert reply["rgb"].shape == (120, 160, 3) and reply["device_size"] == [320, 240]
     red, green, blue = reply["rgb"][60, 80]
     assert red > 150 and green < 60 and blue < 60
+
+
+@pytest.fixture(scope="module")
+def policies(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("policies")
+    subprocess.run([PYTHON, "-c", MAKE_POLICIES, str(folder)], check=True, timeout=240)
+    return folder
+
+
+def test_every_policy_type_is_offered(worker):
+    known = set(worker.call("policy_types", timeout_s=120))
+    assert {"act", "diffusion", "smolvla", "pi0", "pi05", "groot", "vqbet"} <= known
+
+
+@pytest.mark.parametrize("name,rows", [("act", 5), ("diffusion", 1)])
+def test_policy_is_loaded_and_predicts(worker, policies, name, rows):
+    spec = worker.call("policy_load", timeout_s=240, path=str(policies / name), device="cpu")
+    assert (spec["type"], spec["state_dim"], spec["action_dim"]) == (name, 6, 6)
+    assert spec["images"] == {"observation.images.top": [3, 64, 64]} and spec["other_inputs"] == []
+    worker.call("policy_reset")
+    for _ in range(3):
+        images = {"observation.images.top": np.zeros((64, 64, 3), np.uint8)}
+        actions = worker.call("policy_predict", timeout_s=60, images=images, state=np.zeros(6, np.float32), task="x")
+        assert actions.shape == (rows, 6) and np.allclose(actions, 10.0, atol=0.2)
+
+
+def test_missing_policy_is_explained(worker, tmp_path):
+    (tmp_path / "config.json").write_text("{}")
+    with pytest.raises(WorkerError) as err:
+        worker.call("policy_load", timeout_s=60, path=str(tmp_path), device="cpu")
+    assert err.value.code == "load_failed"

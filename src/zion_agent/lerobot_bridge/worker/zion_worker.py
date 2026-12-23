@@ -28,6 +28,7 @@ from multiprocessing.connection import Listener
 from pathlib import Path
 from typing import Any, Callable
 
+import zion_policy
 import zion_wire
 
 _TABLE_ROW = re.compile(r"^(\S+)\s*\|\s*(-?[\d.]+)\s*\|\s*(-?[\d.]+)\s*\|\s*(-?[\d.]+)\s*$")
@@ -293,6 +294,37 @@ def camera_find() -> dict[str, Any]:
                 continue
             found.append(item)
     return {"cameras": found, "problems": problems}
+
+
+# -- policies ------------------------------------------------------------------ #
+
+_policy = zion_policy.PolicyRuntime()
+
+
+@op
+def policy_types() -> list[str]:
+    return zion_policy.policy_types()
+
+
+@op
+def policy_search(query: str = "", limit: int = 30) -> list[dict[str, Any]]:
+    """LeRobot policies on the Hub."""
+    return zion_policy.search(query, limit)
+
+
+@op
+def policy_load(path: str, revision: str = "", device: str = "auto", allow_low_memory: bool = False) -> dict[str, Any]:
+    return _policy.load(path, revision, device, allow_low_memory)
+
+
+@op
+def policy_reset() -> None:
+    _policy.reset()
+
+
+@op
+def policy_predict(images: dict, state: Any = None, task: str = "") -> Any:
+    return _policy.predict(images, state, task)
 
 
 # -- robots ----------------------------------------------------------------- #
@@ -754,7 +786,7 @@ def _serve(conn: Any) -> None:
                 if handler is None:
                     raise BridgeError("unknown_op", f"Unknown operation {request['op']!r}")
                 reply = {"ok": True, "result": handler(**request["args"])}
-            except BridgeError as exc:
+            except (BridgeError, zion_policy.PolicyError) as exc:
                 reply = {"ok": False, "code": exc.code, "message": str(exc)}
             except Exception as exc:
                 traceback.print_exc()

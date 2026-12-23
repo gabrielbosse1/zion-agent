@@ -52,17 +52,18 @@ perception:
   mask_threshold: 0.5
   max_masks: 8
 vla:
-  # Disabled by default. Opt in explicitly: demonstration | remote | local.
+  # Off by default. lerobot: on this computer. remote: scripts/vla_server.py. See docs/policies.md.
   backend: none
+  policies: []
+  policy: ''
   remote_url: http://127.0.0.1:8766
   remote_timeout_s: 120.0
-  checkpoint: lerobot/smolvla_base
-  device: auto
+  load_timeout_s: 900.0
   max_duration_s: 90.0
-  max_steps: 40
-  chunk_size: 10
-  control_fps: 5.0
-  required_free_ram_mb: 2500
+  max_steps: 1000
+  chunk_size: 0
+  control_fps: 0.0
+  required_free_ram_mb: 1500
   allow_low_memory: false
 llm:
   provider: none

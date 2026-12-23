@@ -1,7 +1,7 @@
 # Architecture
 
 Zion Agent is one Python process (the harness) plus optional helper processes
-(sandboxed Python, SAM 3.1 server, SmolVLA server). Everything the operator, the
+(sandboxed Python, SAM 3.1 server, LeRobot, policy server). Everything the operator, the
 sandboxed code and a future LLM can do goes through **one tool registry**.
 
 ## 1. Layers
@@ -18,7 +18,7 @@ sandboxed code and a future LLM can do goes through **one tool registry**.
 | Cameras | `cameras/base.py`, `sim.py`, `realsense.py`, `manager.py` | Pull-based simulation cameras, threaded RealSense source with bounded `FrameBuffer`, naming/alias/association/overrides. |
 | Perception | `perception/base.py`, `sam31.py`, `remote.py`, `fallback.py`, `mock.py`, `spatial.py`, `overlay.py`, `manager.py` | Provider-independent segmentation, RLE masks, 3-D spatial reasoning from depth + extrinsics, 2.5D pose + `grasp_suggestion`, SAM 3.1 backends, chain/auto selection, overlays annotated for both humans and vision models (`#id label score`, centroid `(x,y)`, pixel grid). |
 | Code-as-policy | `script_library.py`, `tools/script_tools.py`, `sandbox.py`, `sandbox_worker.py`, `robots/end_effector.py`, `tools/end_effector_tools.py` | Folder-organized validated script store (`data/scripts/`), child-process sandbox with tool bridge, `ask_model(question, schema, context)` structured-JSON LLM bridge, and isolated per-execution `ScriptConfigContext` for temporary TCP/tool/IK/motion configuration (auto-discarded on script end). |
-| VLA | `vla/base.py`, `demonstration.py`, `remote.py`, `local.py`, `manager.py` | Delegation state machine (queued/running/succeeded/failed/timed_out/cancelled), verification notices, scripted demonstration, SmolVLA client + local policy loop. |
+| VLA | `vla/base.py`, `policy.py`, `binding.py`, `demonstration.py`, `manager.py` | Delegation state machine (queued/running/succeeded/failed/timed_out/cancelled), verification notices, control loop for every LeRobot policy (own process or remote server), matching of policy values with joints and cameras, scripted demonstration. See [policies.md](policies.md). |
 | Voice | `voice/vocabulary.py`, `voice/controller.py` | Pronunciation aliases, fuzzy wake-word matching, optional openWakeWord/Porcupine + faster-whisper backends, microphone loop. |
 | Resources | `resources.py` | psutil-based memory/CPU monitor, bounded history, admission checks, capability detection, model footprint registry. |
 | UI | `ui/main_window.py`, `source_setup.py`, `agent_view.py`, `environment_view.py`, `usage_view.py`, `config_view.py`, `data_view.py`, `widgets.py`, `theme.py` | PyQt6 desktop app with always-visible workspace and embedded non-blocking collapsible Source Setup panel; worker threads via `TaskRunner`; events marshalled to the Qt thread. |
