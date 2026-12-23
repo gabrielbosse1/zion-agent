@@ -33,7 +33,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 TRAJECTORY_DIR = PROJECT_ROOT / "trajectories"
 TRAJECTORY_SCHEMA = "zion_agent.tool_trajectory.v1"
 # Bump when the layout of generated rows changes.
-SAMPLE_FORMAT_VERSION = 2
+SAMPLE_FORMAT_VERSION = 3
 
 VALID, NEEDS_REPLAY, STALE, INVALID = "valid", "needs_replay", "stale", "invalid"
 
@@ -51,6 +51,9 @@ _CONTROL_SOURCES = (
     "sim/contact_arm.py",
     "robots/simulation.py",
     "robots/contact_skills.py",
+    "robots/closing.py",
+    "perception/hand_eye.py",
+    "perception/grip_watch.py",
     "robots/end_effector.py",
     "robots/b601_kinematics.py",
     "robots/kinematics.py",
@@ -61,6 +64,7 @@ _CONTROL_SOURCES = (
     "tools/end_effector_tools.py",
     "tools/recovery.py",
     "tools/contact_tools.py",
+    "tools/visual_grasp.py",
 )
 _VERIFIER_SOURCES = ("training/dataset_v2.py", "training/goals_v2.py")
 # Wording-only task fields: changing them cannot affect whether the calls solve the task.
