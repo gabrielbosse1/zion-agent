@@ -15,7 +15,7 @@ pytest.importorskip("pytestqt")
 
 from zion_agent.config import AppConfig, PolicyProfile
 from zion_agent.lerobot_bridge.client import WorkerError
-from zion_agent.ui.benchmarks_view import BenchmarksView, result_text
+from zion_agent.ui.benchmarks_view import BenchmarksView, _progress_text, result_text
 from zion_agent.ui.datasets_view import DatasetsView
 from zion_agent.ui.player import PART, PARTS_KEPT, VideoPlayer
 from zion_agent.ui.widgets import TaskRunner
@@ -76,8 +76,9 @@ class Benchmarks:
         self.asked: dict = {}
 
     def environments(self):
-        option = {"name": "task", "type": "str", "required": False, "default": "PushT-v0"}
-        return {"types": {"aloha": {"options": []}, "pusht": {"options": [option]}}}
+        task = {"name": "task", "type": "str", "required": False, "default": "PushT-v0"}
+        server = {"name": "server", "type": "EnvClientConfig | None", "required": False, "default": None}
+        return {"types": {"aloha": {"options": []}, "pusht": {"options": [task, server]}}}
 
     def list(self):
         return [dict(r) for r in self.runs]
@@ -201,11 +202,36 @@ def test_a_benchmark_is_started_followed_and_stopped(qtbot):
     view.policy.setEditText("me/act")
     view.start()
     qtbot.waitUntil(lambda: view.result.text() == "Episode 3 of 10 is done.", timeout=3000)
-    assert app.lerobot_benchmarks.asked["revision"] == "abc" and app.lerobot_benchmarks.asked["options"] == {}
+    asked = app.lerobot_benchmarks.asked
+    assert asked["revision"] == "abc" and asked["options"] == {} and asked["cameras"] == {} and asked["max_steps"] == 0
     qtbot.waitUntil(lambda: view.timer.isActive() and not view.start_button.isEnabled(), timeout=3000)
     view.stop_button.click()
     qtbot.waitUntil(lambda: view.subtitle.text().startswith("Stopped"), timeout=3000)
     assert not view.timer.isActive()
+
+
+def test_a_benchmark_on_a_simulation_server_with_other_camera_names(qtbot):
+    app = App()
+    view = show(qtbot, BenchmarksView(app, TaskRunner()))
+    qtbot.waitUntil(lambda: view.environment.currentData() == "pusht", timeout=3000)
+    assert "server" not in view.options._rows and "task" in view.options._rows
+    view.policy.setEditText("me/act")
+    view.server.setText(" tcp/127.0.0.1:7448 ")
+    view.max_steps.setValue(5)
+    view.cameras.setText("camera1")
+    view.start()
+    assert "Camera names" in view.problem.text() and not app.lerobot_benchmarks.asked
+    view.cameras.setText('{"observation.image": "observation.images.camera1"}')
+    view.start()
+    qtbot.waitUntil(lambda: bool(app.lerobot_benchmarks.asked), timeout=3000)
+    asked = app.lerobot_benchmarks.asked
+    assert asked["options"] == {"server.endpoint": "tcp/127.0.0.1:7448"} and asked["max_steps"] == 5
+    assert asked["cameras"] == {"observation.image": "observation.images.camera1"}
+
+
+def test_progress_names_the_task_once_there_are_several():
+    assert _progress_text({"progress": [1, 10], "task_number": 1}) == "Episode 1 of 10 is done."
+    assert _progress_text({"progress": [1, 10], "task_number": 3}) == "Task 3: episode 1 of 10 is done."
 
 
 def test_a_result_says_how_uncertain_it_is():
