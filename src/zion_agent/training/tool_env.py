@@ -9,16 +9,14 @@ runs the scripted dataset-generation policy.
 
 from __future__ import annotations
 
-import ctypes
-import gc
 import json
-import sys
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
 from ..perception.base import SegmentationProvider
+from ..resources import release_memory
 from .dataset_v2 import (
     AttemptResult,
     TaskRunner,
@@ -41,20 +39,6 @@ DEFAULT_GRPO_TASKS = [
     "nvme_awkward_insert",
     "din_terminal_screw",
 ]
-
-
-def _release_memory() -> None:
-    """Give the memory of a closed simulation back to the system.
-
-    A simulation is a web of objects that point at each other, and the C library keeps what they
-    free. Without this, changing the scene for every GRPO step held over 1 GB more.
-    """
-    gc.collect()
-    if sys.platform == "linux":
-        try:
-            ctypes.CDLL("libc.so.6").malloc_trim(0)
-        except (OSError, AttributeError):  # another C library
-            pass
 
 
 def _turns_from_session(session_record: dict[str, Any]) -> list[dict[str, Any]]:
@@ -409,7 +393,7 @@ class ToolTaskEnvironment:
         self.runner = None
         self.session = None
         self._scene = None
-        _release_memory()
+        release_memory()
 
     def __enter__(self) -> "ToolTaskEnvironment":
         self._ensure_app()

@@ -7,7 +7,6 @@ the RL environments. Each stage starts from the adapter the previous one produce
 
 from __future__ import annotations
 
-import gc
 import json
 import os
 import shutil
@@ -17,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ..perception.base import SegmentationProvider
+from ..resources import release_memory
 from .checkpointing import STAGES, Checkpoint, CheckpointStore, Hub, HuggingFaceHub
 from .evaluation import EvalCase, build_evaluation_suite, evaluate_suite, make_qwen35_generate_fn, save_metrics
 from .physical_reasoning import generate_physical_reasoning_rows
@@ -135,14 +135,6 @@ def open_checkpoints(cfg: TrainingConfig, dataset_revision: str, hub: Hub | None
     )
 
 
-def _free_memory() -> None:
-    import torch
-
-    gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-
-
 def _baseline(cfg: TrainingConfig, data: TrainingData, loader: Callable[..., Any]) -> dict[str, Any]:
     path = Path(cfg.output_dir) / "baseline_eval.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -161,7 +153,7 @@ def _baseline(cfg: TrainingConfig, data: TrainingData, loader: Callable[..., Any
     generate = make_qwen35_generate_fn(loaded, max_new_tokens=cfg.eval.max_new_tokens)
     metrics = evaluate_suite(data.eval_cases, generate, max_cases=cfg.eval.max_cases)
     del loaded, generate
-    _free_memory()
+    release_memory()
     save_metrics(path, metrics)
     return metrics
 
@@ -251,7 +243,7 @@ def run_pipeline(
             outcome = GeneralRLTrainer(stage_cfg, replay_samples=data.sft_samples, **shared).fit(
                 existing_adapter_state=adapter, **source
             )
-        _free_memory()
+        release_memory()
         final = Path(outcome["final_checkpoint"])
         result["stages"][name] = {k: v for k, v in outcome.items() if k != "history"}
         if outcome["stopped_early"]:

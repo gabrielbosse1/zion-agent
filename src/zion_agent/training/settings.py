@@ -44,7 +44,7 @@ class ModelSettings(_Settings):
 
     model_id: str = QWEN35_MODEL_ID
     revision: str = QWEN35_REVISION
-    # "auto" is bfloat16 where the GPU has it, float16 on others such as the T4, float32 on the CPU.
+    # "auto" is bfloat16 on the CPU and where the GPU has it, float16 on others such as the T4.
     dtype: str = "auto"
     lora_rank: int = 16
     lora_alpha: float = 32.0

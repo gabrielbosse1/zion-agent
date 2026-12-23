@@ -11,7 +11,6 @@ clipping, optional Stage-1 replay SFT and periodic evaluation/regression gates.
 
 from __future__ import annotations
 
-import gc
 import json
 import math
 import time
@@ -19,6 +18,7 @@ from dataclasses import fields
 from typing import Any, Callable
 
 from ..perception.base import SegmentationProvider
+from ..resources import release_memory
 from ..rng import derive_seed, seed_torch
 from ..robots.contact_skills import CONTACT_SKILLS
 from .checkpointing import CheckpointError
@@ -603,7 +603,6 @@ class GRPOTrainer(StageTrainer):
         environment is built again. Before the first rollout has worked, a failure is a mistake
         in the configuration and ends the run.
         """
-        import torch
 
         for _ in range(2):
             error: Exception | None = None
@@ -628,9 +627,7 @@ class GRPOTrainer(StageTrainer):
             )
             error = None  # it holds the tensors of the failed step
             self.env.close()
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+            release_memory()
             self.env = self._make_env(variation_store)
         return None
 

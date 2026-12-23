@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import gc
 import json
 import math
 from collections.abc import Callable, Iterator
@@ -10,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from ..resources import release_memory
 from ..rng import capture_rng_state, restore_rng_state
 from .checkpointing import CheckpointError, CheckpointStore, verify
 from .evaluation import EvalCase, evaluate_suite, regression_gate
@@ -114,12 +114,8 @@ class StageTrainer:
 
         Call it after the ``except`` block: until then the error itself keeps the tensors alive.
         """
-        import torch
-
         self._optimizer.zero_grad(set_to_none=True)
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        release_memory()
         self.skipped_updates += 1
         self._warn(f"out of GPU memory during {task}, update skipped", self.skipped_updates)
 
@@ -277,7 +273,9 @@ class StageTrainer:
                 with generation_mode(self.loaded.model):
                     return self.eval_fn(self.loaded, self.eval_cases, max_cases)
             generate = make_qwen35_generate_fn(self.loaded, max_new_tokens=max_new_tokens, temperature=0.0)
-            return evaluate_suite(self.eval_cases, generate, max_cases=max_cases)
+            metrics = evaluate_suite(self.eval_cases, generate, max_cases=max_cases)
+        release_memory()  # training needs the most right afterwards
+        return metrics
 
     def _apply_gate(
         self, entry: dict[str, Any], metrics: dict[str, Any], score: float, kl: float | None = None
