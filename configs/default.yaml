@@ -1,68 +1,92 @@
-# Zion Agent reference configuration (all defaults).
-# Copy to data/config.yaml (created automatically by the UI "Save & apply") or pass --config PATH.
-# Operating modes (lightweight / normal / remote) supply camera resolution/FPS/queue presets;
-# the values in `sim`, `cameras.overrides` and `execution` here are explicit overrides/defaults.
-# The default robot is the pick_place simulation of the real vendored ReBot Arm B601-RS model;
-# other sim scenes and the physical CAN robot share the same LeRobot RS configuration/limits
-# (sim://rebot_b601_rs/<scene>, hardware://rebot_b601_rs). Removed placeholder/generic-LeRobot/mock
-# entries are reported unsupported in the selector, never silently substituted.
+# Every application setting with its default. Generated from src/zion_agent/config.py, where each one is
+# explained; tests/test_config.py checks that this file is complete. The Settings screen shows the same.
+# Copy the lines you change to data/config.yaml, or pass a file with --config PATH.
 mode: lightweight
 robot: sim://rebot_b601_rs/pick_place
 storage:
   data_dir: data
   config_file: data/config.yaml
 sim:
-  scene: sorting
   render_width: 0
   render_height: 0
-  solver_iterations: 50
   gravity_compensation: true
+  solver_iterations: 50
   max_physics_steps_per_call: 20000
 hardware:
-  rebot_port: can0
-  rebot_command_rate_hz: 100.0
+  max_robots: 16
   rebot_max_velocity_deg_s: 40.0
   rebot_max_gripper_velocity_deg_s: 120.0
-  rebot_disable_torque_on_disconnect: true
   rebot_fault_temperature_c: 95.0
+  rebot_disable_torque_on_disconnect: true
+  rebot_command_rate_hz: 100.0
+  lerobot_max_velocity_deg_s: 40.0
+  lerobot_max_gripper_velocity_percent_s: 100.0
+  lerobot_position_tolerance_deg: 3.0
+  lerobot_command_rate_hz: 50.0
+  usb_robots: []
+  rebot_port: can0
+  main_camera_ids: []
+  usb_discovery_paths: []
+lerobot:
+  python: ''
+  min_free_memory_mb: 1000
+  idle_stop_s: 300.0
+  trust_simulation_code: false
+  start_timeout_s: 60.0
+  call_timeout_s: 10.0
+safety:
+  max_velocity_deg_s: 60.0
+  max_acceleration_deg_s2: 240.0
+  max_joint_travel_deg: 270.0
+  table_safety_z_m: 0.105
+  check_collisions: true
+  require_collision_model_for_cartesian: true
+  collision_margin_m: 0.005
+  min_limit_margin_deg: 0.0
+  verified_force_margin: 1.15
+cameras:
+  width: 0
+  height: 0
+  fps: 0.0
+  capture_timeout_s: 2.0
+  open_timeout_s: 20.0
+  idle_close_s: 30.0
+  realsense_enabled: true
+  overrides: {}
 source_setup:
   configured: false
   source: simulation
   simulation_id: sim://rebot_b601_rs/pick_place
   usb_robot_id: hardware://rebot_b601_rs
   usb_cameras: []
-cameras:
-  overrides: {}
-  realsense_enabled: true
-  webcam_enabled: false
 perception:
   provider: auto
   remote_url: http://127.0.0.1:8765
   remote_timeout_s: 120.0
-  local_model_dir: models/sam3.1
-  local_subprocess: true
-  local_impl: transformers
-  local_dtype: auto
-  local_device: auto
-  local_num_threads: 0
-  min_free_ram_mb: 2500
-  required_free_ram_mb: 3800
-  allow_low_memory: false
   box_threshold: 0.5
+  relaxed_box_threshold: 0.35
   mask_threshold: 0.5
   max_masks: 8
+  track_distance_m: 0.18
+  track_memory_s: 600.0
+  local_model_dir: models/sam3.1
+  local_device: auto
+  local_dtype: float32
+  local_num_threads: 0
+  local_timeout_s: 300.0
+  required_free_ram_mb: 3800
+  allow_low_memory: false
 vla:
-  # Off by default. lerobot: on this computer. remote: scripts/vla_server.py. See docs/policies.md.
   backend: none
   policies: []
   policy: ''
   remote_url: http://127.0.0.1:8766
-  remote_timeout_s: 120.0
-  load_timeout_s: 900.0
   max_duration_s: 90.0
   max_steps: 1000
-  chunk_size: 0
   control_fps: 0.0
+  chunk_size: 0
+  remote_timeout_s: 120.0
+  load_timeout_s: 900.0
   required_free_ram_mb: 1500
   allow_low_memory: false
 llm:
@@ -75,6 +99,7 @@ llm:
   context_window: 0
   timeout_s: 60.0
   max_agent_iterations: 25
+  max_images_per_turn: 4
 voice:
   enabled: false
   wake_word: Dum-E
@@ -87,43 +112,51 @@ voice:
   - dum-e
   - dum e.
   sensitivity: 0.6
+  language: en
+  input_device: ''
   backend: auto
   openwakeword_model_path: ''
   porcupine_access_key_env: PICOVOICE_ACCESS_KEY
   stt_backend: auto
   stt_model: base
-  language: en
-  input_device: ''
 execution:
+  robot_motion_timeout_s: 20.0
   python_timeout_s: 10.0
   python_memory_mb: 768
   python_max_output_chars: 8000
-  tool_timeout_s: 30.0
-  robot_motion_timeout_s: 20.0
 memory:
-  system_reserve_mb: 700
   sim_budget_mb: 1500
   cameras_budget_mb: 300
   perception_budget_mb: 5000
   vla_budget_mb: 3500
   ui_budget_mb: 500
 recording:
-  enabled: false
-  record_video: true
+  record_video: false
+  video_width: 1280
+  video_fps: 5.0
+  video_cameras: 2
   record_frames: true
   record_depth: false
+  record_frames_every_n: 1
   jpeg_quality: 85
   max_events_in_memory: 2000
-  record_frames_every_n: 1
 context:
   max_events_before_compaction: 200
-  token_budget: 6000
+  keep_recent_events: 25
+  max_prompt_chars: 12000
   max_observations: 20
   max_tool_outputs: 20
   max_failures: 20
   max_decisions: 30
-  keep_recent_events: 25
 ui:
+  theme: system
+  viewer_fps: 10.0
+  viewer_width: 800
+  camera_fps: 4.0
+  camera_width: 320
+  camera_parallel: 2
+  dataset_width: 480
+  picture_history: 60
+  step_history: 400
   window_width: 1480
   window_height: 920
-  theme: dark

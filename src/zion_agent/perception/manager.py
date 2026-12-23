@@ -226,15 +226,15 @@ class PerceptionManager:
                 required_free_ram_mb=cfg.required_free_ram_mb,
                 allow_low_memory=cfg.allow_low_memory,
                 monitor=self.monitor,
-                device=getattr(cfg, "local_device", "auto"),
+                device=cfg.local_device,
             )
         if name == "local_subprocess":
             return LocalSam31ServerProvider(
                 cfg.local_model_dir,
                 dtype=cfg.local_dtype,
                 threads=cfg.local_num_threads,
-                device=getattr(cfg, "local_device", "auto"),
-                request_timeout_s=max(float(cfg.remote_timeout_s), 300.0),
+                device=cfg.local_device,
+                request_timeout_s=cfg.local_timeout_s,
                 log_path=self.data_dir / "logs" / "sam_server.log",
             )
         if name == "auto":
@@ -245,8 +245,8 @@ class PerceptionManager:
                 cfg.local_model_dir,
                 dtype=cfg.local_dtype,
                 threads=cfg.local_num_threads,
-                device=getattr(cfg, "local_device", "auto"),
-                request_timeout_s=max(float(cfg.remote_timeout_s), 300.0),
+                device=cfg.local_device,
+                request_timeout_s=cfg.local_timeout_s,
                 log_path=self.data_dir / "logs" / "sam_server.log",
             )
             chain.append(sub)
@@ -259,7 +259,7 @@ class PerceptionManager:
                         required_free_ram_mb=cfg.required_free_ram_mb,
                         allow_low_memory=cfg.allow_low_memory,
                         monitor=self.monitor,
-                        device=getattr(cfg, "local_device", "auto"),
+                        device=cfg.local_device,
                     )
                 )
             return ChainSegmentationProvider(chain)

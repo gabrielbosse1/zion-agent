@@ -22,8 +22,6 @@ from .kinematics import ChainKinematics
 from .urdf import UrdfError, build_kinematics, load_urdf
 from .urdf_catalog import VENDORED_B601, arm_model, load_arm
 
-POSITION_TOLERANCE_DEG = 3.0
-
 
 @dataclass(frozen=True)
 class LeRobotRobotSpec:
@@ -86,6 +84,7 @@ class LeRobotAdapterConfig:
     command_rate_hz: float = 50.0
     max_velocity_deg_s: float = 40.0
     max_gripper_velocity_percent_s: float = 100.0
+    position_tolerance_deg: float = 3.0
     joint_limits_deg: dict[str, tuple[float, float]] = field(default_factory=dict)
     urdf_cache_dir: str = "data/robot_models"
     urdf_path: str = ""
@@ -484,7 +483,7 @@ class LeRobotAdapter(ChainCartesianMixin):
                 if final
                 else 0.0
             )
-            reached = not aborted and error <= POSITION_TOLERANCE_DEG
+            reached = not aborted and error <= self.config.position_tolerance_deg
             messages = {
                 "estop_latched": "Emergency stop latched during motion.",
                 "stopped": "Motion stopped by request; holding the current pose.",
@@ -534,7 +533,7 @@ class LeRobotAdapter(ChainCartesianMixin):
         while True:
             state = self.get_state()
             behind = any(
-                abs(state.joint_positions_deg[j] - v) > POSITION_TOLERANCE_DEG
+                abs(state.joint_positions_deg[j] - v) > self.config.position_tolerance_deg
                 for j, v in targets.items()
                 if j != self._gripper
             )

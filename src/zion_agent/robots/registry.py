@@ -548,6 +548,7 @@ class RobotRegistry:
             command_rate_hz=hw.lerobot_command_rate_hz,
             max_velocity_deg_s=min(hw.lerobot_max_velocity_deg_s, configured),
             max_gripper_velocity_percent_s=hw.lerobot_max_gripper_velocity_percent_s,
+            position_tolerance_deg=hw.lerobot_position_tolerance_deg,
             joint_limits_deg={k: (float(v[0]), float(v[1])) for k, v in slot.limits_deg.items()},
             urdf_cache_dir=str(config.data_path("robot_models")),
             urdf_path=slot.urdf_path,

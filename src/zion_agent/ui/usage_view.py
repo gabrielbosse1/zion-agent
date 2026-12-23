@@ -113,7 +113,7 @@ class UsageView(QWidget):
         ll.addLayout(grid)
         ll.addWidget(
             muted(
-                "Budgets come from Configuration → Memory. Model estimates are documented figures (docs/models.md), not "
+                "Budgets come from the memory section of the configuration file. Model estimates are documented figures (docs/models.md), not "
                 "measurements; the benchmark script measures real usage. Nothing is loaded automatically."
             )
         )

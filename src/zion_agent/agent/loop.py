@@ -18,60 +18,24 @@ recorded as-is in ``agent.llm_response`` events; when absent it is omitted.
 
 from __future__ import annotations
 
-import base64
 import threading
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
 from typing import Any
 
 from ..events import json_dumps
 from ..llm.base import LLMError, LLMMessage, LLMResponse
 from ..llm.normalize import parse_structured_output
 from ..tools.base import ToolContext
-from .model_interface import is_mask_image_ref
+from .model_interface import collect_tool_images
 from .prompts import build_observation_message, build_system_prompt
 
-_MAX_IMAGES_PER_TURN = 4
-_MAX_IMAGE_BYTES = 6 * 1024 * 1024
 _LOOK_CATEGORIES = ("observation", "perception")  # tools that cannot move a robot
 _LOOK_NOTE = (
     "\n\nThis is a question from the operator. Look with the tools you have and answer in plain sentences. "
     "You cannot move the robot now. Say so when the answer would need a movement."
 )
-
-
-def _collect_tool_images(data: Any) -> list[tuple[dict[str, str], str]]:
-    """Read image attachments referenced by a tool result's ``llm_images`` list.
-
-    Returns a list of ``({"data": base64, "media_type": ...}, path)`` pairs. Files that are
-    missing or too large are skipped (the path remains in the JSON tool result).
-    """
-    if not isinstance(data, dict):
-        return []
-    refs = data.get("llm_images")
-    if not isinstance(refs, list):
-        return []
-    out: list[tuple[dict[str, str], str]] = []
-    for ref in refs:
-        if len(out) >= _MAX_IMAGES_PER_TURN:
-            break
-        if is_mask_image_ref(ref):
-            continue
-        path = ref.get("path") if isinstance(ref, dict) else None
-        if not path:
-            continue
-        p = Path(str(path))
-        try:
-            raw = p.read_bytes()
-        except OSError:
-            continue
-        if not raw or len(raw) > _MAX_IMAGE_BYTES:
-            continue
-        media = "image/png" if p.suffix.lower() == ".png" else "image/jpeg"
-        out.append(({"data": base64.b64encode(raw).decode("ascii"), "media_type": media}, str(p)))
-    return out
 
 
 @dataclass
@@ -172,7 +136,12 @@ class AgentSession:
                 robot_summary = str((safe_env.get("robot") or {}).get("capabilities_summary") or "")
             messages_now = [
                 LLMMessage(
-                    role="system", content=build_system_prompt(ctx_text, robot_capabilities_summary=robot_summary)
+                    role="system",
+                    content=build_system_prompt(
+                        ctx_text,
+                        max_context_chars=h.config.context.max_prompt_chars,
+                        robot_capabilities_summary=robot_summary,
+                    ),
                 ),
                 LLMMessage(role="user", content=user_msg),
             ]
@@ -245,8 +214,8 @@ class AgentSession:
                             }
                         )
                         if res.ok:
-                            for img, path in _collect_tool_images(tr.get("data")):
-                                if len(pending_images) < _MAX_IMAGES_PER_TURN:
+                            for img, path in collect_tool_images(tr.get("data"), h.config.llm.max_images_per_turn):
+                                if len(pending_images) < h.config.llm.max_images_per_turn:
                                     pending_images.append(img)
                                     image_captions.append(f"{call.name}: {path}")
                     from ..sim2real import sanitize_tool_result_dict

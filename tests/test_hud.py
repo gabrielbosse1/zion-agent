@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 
 from zion_agent.app import HarnessApp
-from zion_agent.config import RecordingConfig
+from zion_agent.config import AppConfig, ConfigError
 from zion_agent.testing.hud import HudState, HudStep, _font, draw_frame, fit, layout, wrap
 
 GREEN = np.full((480, 640, 3), (0, 255, 0), np.uint8)
@@ -51,8 +51,8 @@ def test_long_text_is_cut_to_its_room():
 
 @pytest.mark.parametrize("wrong", [{"video_width": 1000}, {"video_fps": 0}, {"video_cameras": 4}])
 def test_video_settings_are_checked(wrong):
-    with pytest.raises(ValueError, match="recording.video"):
-        RecordingConfig(**wrong)
+    with pytest.raises(ConfigError, match="recording.video"):
+        AppConfig.from_dict({"recording": wrong})
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")

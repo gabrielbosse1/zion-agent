@@ -18,7 +18,6 @@ from ..sim2real import sanitize_model_payload
 from ..tools.base import ToolContext, ToolResult
 from .prompts import build_observation_message, build_system_prompt
 
-MAX_IMAGES_PER_TURN = 4
 MAX_IMAGE_BYTES = 6 * 1024 * 1024
 
 
@@ -40,11 +39,11 @@ def is_mask_image_ref(ref: Any) -> bool:
     return False
 
 
-def collect_tool_images(data: Any) -> list[tuple[dict[str, str], str]]:
+def collect_tool_images(data: Any, most: int) -> list[tuple[dict[str, str], str]]:
     """Read image attachments referenced by a tool result's ``llm_images`` list.
 
     Returns a list of ``({"data": base64, "media_type": ...}, path)`` pairs.
-    Files that are missing or too large are skipped (the path remains in the JSON
+    At most ``most`` are read. Files that are missing or too large are skipped (the path remains in the JSON
     tool result).  A ``path`` that cannot be read is ignored, never replaced by a
     fabricated image.  Standalone binary mask images are excluded by policy.
     """
@@ -55,7 +54,7 @@ def collect_tool_images(data: Any) -> list[tuple[dict[str, str], str]]:
         return []
     out: list[tuple[dict[str, str], str]] = []
     for ref in refs:
-        if len(out) >= MAX_IMAGES_PER_TURN:
+        if len(out) >= most:
             break
         if is_mask_image_ref(ref):
             continue
@@ -81,7 +80,11 @@ def build_system_prompt_now(harness: Any, *, env: dict[str, Any] | None = None) 
     if isinstance(env, dict):
         safe_env = sanitize_model_payload(env)
         robot_summary = str((safe_env.get("robot") or {}).get("capabilities_summary") or "")
-    return build_system_prompt(ctx_text, robot_capabilities_summary=robot_summary)
+    return build_system_prompt(
+        ctx_text,
+        max_context_chars=harness.config.context.max_prompt_chars,
+        robot_capabilities_summary=robot_summary,
+    )
 
 
 def build_initial_user_message(

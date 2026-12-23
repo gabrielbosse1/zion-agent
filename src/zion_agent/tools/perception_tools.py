@@ -33,6 +33,7 @@ def _localize_object(
     relax_meta: dict[str, Any] | None = None
     cfg = getattr(ctx.services, "config", None)
     pcfg = getattr(cfg, "perception", None)
+    relaxed_t = pcfg.relaxed_box_threshold if pcfg is not None else 0.35
     requested_t = float((pcfg.box_threshold if pcfg is not None else 0.5) if box_threshold is None else box_threshold)
     try:
         result = perception.segment(
@@ -52,8 +53,8 @@ def _localize_object(
         # connectors/ports is often 0.3-0.45, so a strict default threshold can
         # return zero instances.  Retry once at a relaxed threshold (never silent:
         # the used threshold + reason are reported in the result).
-        if auto_relax_threshold and not result.get("instances") and requested_t > 0.35:
-            retry_t = 0.35
+        if auto_relax_threshold and not result.get("instances") and requested_t > relaxed_t:
+            retry_t = relaxed_t
             retried = perception.segment(
                 cams,
                 camera,
@@ -283,7 +284,7 @@ def perception_tools() -> list[Tool]:
                 "approach_pitch_deg/approach_yaw_deg orientations) when depth is available. Saves source and an "
                 "annotated overlay JPEG under data/observations; the overlay is attached as llm_images so a "
                 "vision-capable model sees the masks with '#index label score' labels, centroids (x,y) and a pixel grid. "
-                "If the strict threshold returns no instances, automatically retries once at box_threshold=0.35 and reports "
+                "If the strict threshold returns no instances, automatically retries once at a lower box_threshold and reports "
                 "threshold_relaxation; empty results include tracking recovery hints from previously tracked objects."
             ),
             input_schema=tool_schema(
@@ -311,7 +312,7 @@ def perception_tools() -> list[Tool]:
                     "timeout_s": prop("number", "Optional request timeout in seconds.", minimum=1.0, maximum=900.0),
                     "auto_relax_threshold": prop(
                         "boolean",
-                        "Retry once at box_threshold=0.35 when the requested threshold returns no instances (reported in threshold_relaxation).",
+                        "Retry once at a lower box_threshold when the requested threshold returns no instances (reported in threshold_relaxation).",
                         default=True,
                     ),
                 },

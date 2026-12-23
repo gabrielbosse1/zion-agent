@@ -30,7 +30,6 @@ from pathlib import Path
 from typing import Any
 
 from ..agent.model_interface import (
-    MAX_IMAGES_PER_TURN,
     build_initial_user_message,
     build_system_prompt_now,
     call_from_dict,
@@ -660,8 +659,8 @@ class POVSession:
                     refs = res_data.get("llm_images") if isinstance(res_data.get("llm_images"), list) else []
                     if refs or _is_inspectable_tool(call.name, res_data):
                         obs_ids.extend(self._emit_observation_events(call, res, refs))
-                    for img, path in collect_tool_images(res_data):
-                        if len(pending_images) < MAX_IMAGES_PER_TURN:
+                    for img, path in collect_tool_images(res_data, self.harness.config.llm.max_images_per_turn):
+                        if len(pending_images) < self.harness.config.llm.max_images_per_turn:
                             pending_images.append(
                                 {
                                     "data": img.get("data", ""),

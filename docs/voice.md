@@ -37,7 +37,7 @@ tolerant). `PronunciationNormalizer`:
 
 ## Configuration
 
-Voice section of the Configuration view: enable, wake word, recognised variants
+Voice page of the Settings screen: enable, wake word, recognised variants
 (comma-separated), sensitivity, wake-word engine (`auto`/`openwakeword`/`porcupine`/`none`),
 custom openWakeWord model path, STT engine (`auto`/`faster_whisper`/`none`), STT model
 (`tiny`/`base`/…), language (`en`/`pt`), input device. `VoiceController.status()` reports

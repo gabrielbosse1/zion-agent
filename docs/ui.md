@@ -114,18 +114,14 @@ probably lies, and the videos of the run play in the window.
 * AI model status for segmentation (provider, model, backend kind, SAM 3.1 or NOT SAM 3.1,
   availability, loaded, last latency, reason), VLA and voice.
 
-## Configuration view
+## Settings
 
-A scrollable form covering: operating mode; LLM provider (none / openai_compatible /
-anthropic / mock, model, base URL, API key *environment variable* name, context window,
-temperature, max tokens, timeout); SAM 3.1 provider (auto / remote / local_subprocess /
-local_transformers / fallback / none), remote URL, timeout, local model dir, dtype,
-required free RAM, allow low-memory override, thresholds, max masks, status + Load/Unload;
-learned policies (duration, steps, FPS, RAM check); RealSense support; ReBot arms (command rate,
-velocities, fault temperature, disable torque on disconnect); voice (enable, wake word, variants, sensitivity, engines, model
-paths, STT model, language, input device); execution limits, memory budgets, recording and
-context compaction settings, simulation solver/gravity options. **Save & apply** writes
-`<data_dir>/config.yaml` and applies changes live (rebuilds providers as needed).
+Every setting, grouped by subject, with its unit, an explanation and, once it is changed, its default.
+**Find a setting** searches all groups. A value that is not accepted is marked at its field and nothing is
+saved. **Save** writes `<data_dir>/config.yaml` and applies the changes; a group says when its settings are
+only used later, such as the next time a robot connects. Developer settings are hidden until
+**Show developer settings** is ticked. The screen is built from the descriptions in the configuration, see
+[configuration.md](configuration.md).
 
 ## Data view
 

@@ -14,8 +14,6 @@ import numpy as np
 from ..lerobot_bridge.client import LeRobotWorker, WorkerError
 from .base import CameraError, CameraFrame, CameraSource
 
-OPEN_TIMEOUT_S = 20.0
-
 
 class LeRobotCameraSource(CameraSource):
     """One camera of any LeRobot type.
@@ -26,6 +24,7 @@ class LeRobotCameraSource(CameraSource):
         options: LeRobot's options for that type, such as ``index_or_path``.
         worker: The LeRobot process.
         idle_close_s: Close the device after this long without a capture.
+        open_timeout_s: Time allowed for a capture that has to open the device first.
     """
 
     kind = "lerobot"
@@ -38,6 +37,7 @@ class LeRobotCameraSource(CameraSource):
         options: dict[str, Any],
         worker: LeRobotWorker,
         idle_close_s: float = 30.0,
+        open_timeout_s: float = 20.0,
     ):
         self.camera_id = camera_id
         self.camera_type = camera_type
@@ -47,6 +47,7 @@ class LeRobotCameraSource(CameraSource):
         self.supports_depth = bool(options.get("use_depth"))
         self._worker = worker
         self._idle_close_s = idle_close_s
+        self._open_timeout_s = open_timeout_s
         self._connected = False
         self._last_error = ""
         self._size = (0, 0)
@@ -54,7 +55,7 @@ class LeRobotCameraSource(CameraSource):
 
     def connect(self) -> None:
         """Read one frame, so a camera that does not work is reported at once."""
-        self.capture(timeout_s=OPEN_TIMEOUT_S).release()
+        self.capture(timeout_s=self._open_timeout_s).release()
 
     def disconnect(self) -> None:
         self._connected = False
@@ -100,7 +101,7 @@ class LeRobotCameraSource(CameraSource):
             reply = self._worker.call(
                 "camera_read",
                 # The first read also opens the device, which takes a second or more.
-                timeout_s=max(timeout_s, OPEN_TIMEOUT_S),
+                timeout_s=max(timeout_s, self._open_timeout_s),
                 key=self.camera_id,
                 camera_type=self.camera_type,
                 options=self.options,

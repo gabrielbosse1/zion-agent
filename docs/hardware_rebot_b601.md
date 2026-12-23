@@ -129,7 +129,7 @@ Investigation summary (RealSense D4xx family; the harness does not assume any fi
   drop counter exposed). Intrinsics come from the active profile.
 * Discovery (`discover_realsense`) enumerates devices without a pipeline; failures return an
   empty list plus a reason and never raise. `CameraManager.discover_realsense(add=True)` is
-  triggered from the UI Configuration view.
+  triggered from the Settings screen.
 * **Status:** exercised with a fake `pyrealsense2` module (USB 2.0 profile negotiation,
   discovery, RGB-D capture, depth scaling, buffer drop accounting, missing device); **not
   tested with a physical camera.** Prefer USB 3.0 ports/cables. UVC webcams (`cv2`) are not

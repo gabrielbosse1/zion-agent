@@ -11,7 +11,6 @@ from typing import Any
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCloseEvent
 from PyQt6.QtWidgets import (
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -29,13 +28,13 @@ from . import theme
 from .agent_view import AgentView
 from .benchmarks_view import BenchmarksView
 from .cameras_view import CamerasView
-from .config_view import ConfigView
 from .data_view import DataView
 from .datasets_view import DatasetsView
 from .icons import icon
 from .operate_view import OperateView
 from .policies_view import PoliciesView
 from .robots_view import RobotsView
+from .settings_view import SettingsView
 from .testing_view import TestingView
 from .usage_view import UsageView
 from .widgets import TaskRunner, elide, muted, pill, set_pill
@@ -52,7 +51,7 @@ _PAGES = [
     "Data",
     "Testing",
     "Usage",
-    "Configuration",
+    "Settings",
 ]
 
 
@@ -103,7 +102,7 @@ class MainWindow(QMainWindow):
 
         self.operate_view = OperateView(app, self.runner)
         self.operate_view.notice.connect(self._show_notice)
-        self.operate_view.settingsRequested.connect(lambda: self.select_page("Configuration"))
+        self.operate_view.settingsRequested.connect(lambda: self.select_page("Settings"))
         self.agent_view = AgentView(app, self.runner)
         self.robots_view = RobotsView(app, self.runner)
         self.robots_view.notice.connect(self._show_notice)
@@ -114,7 +113,7 @@ class MainWindow(QMainWindow):
         self.datasets_view = DatasetsView(app, self.runner)
         self.benchmarks_view = BenchmarksView(app, self.runner)
         self.usage_view = UsageView(app)
-        self.config_view = ConfigView(app, self.runner)
+        self.settings_view = SettingsView(app, self.runner)
         self.data_view = DataView(app, self.runner)
         self.testing_view = TestingView(app, self.runner)
         self.views = {
@@ -126,7 +125,7 @@ class MainWindow(QMainWindow):
             "Datasets": self.datasets_view,
             "Benchmarks": self.benchmarks_view,
             "Usage": self.usage_view,
-            "Configuration": self.config_view,
+            "Settings": self.settings_view,
             "Data": self.data_view,
             "Testing": self.testing_view,
         }
@@ -137,7 +136,6 @@ class MainWindow(QMainWindow):
         self._build_statusbar()
         self.statusBar().showMessage(self._status_text())
 
-        self._sync_mode_combo()
         self._refresh_memory_label()
         self._refresh_connection_pill()
         if start_in_setup:
@@ -212,12 +210,6 @@ class MainWindow(QMainWindow):
     def _build_statusbar(self) -> None:
         self.memory_label = muted("", wrap=False)
         self.statusBar().addPermanentWidget(self.memory_label)
-        self.mode_combo = QComboBox()
-        self.mode_combo.setAccessibleName("Performance mode")
-        self.mode_combo.addItems(["lightweight", "normal", "remote"])
-        self.mode_combo.setToolTip("Performance mode: camera sizes and rates, and where the models run")
-        self.mode_combo.activated.connect(self._on_mode_selected)
-        self.statusBar().addPermanentWidget(self.mode_combo)
 
     # ------------------------------------------------------------------ #
     # Emergency stop
@@ -247,13 +239,6 @@ class MainWindow(QMainWindow):
         if latched != getattr(self, "_shown_latched", None):
             self._shown_latched = latched
             self._refresh_connection_pill()
-
-    def _sync_mode_combo(self) -> None:
-        self.mode_combo.blockSignals(True)
-        idx = self.mode_combo.findText(self.app.config.mode)
-        if idx >= 0:
-            self.mode_combo.setCurrentIndex(idx)
-        self.mode_combo.blockSignals(False)
 
     def _refresh_connection_pill(self) -> None:
         try:
@@ -329,38 +314,12 @@ class MainWindow(QMainWindow):
         name = _PAGES[row]
         self.stack.setCurrentIndex(row)
         view = self.views[name]
-        if name == "Configuration":
-            view.load_from_config()
-        elif name != "Usage":
+        if name != "Usage":
             view.refresh()
 
     def select_page(self, name: str) -> None:
         if name in _PAGES:
             self.sidebar.setCurrentRow(_PAGES.index(name))
-
-    def _on_mode_selected(self, index: int) -> None:
-        mode = self.mode_combo.itemText(index)
-        if mode == self.app.config.mode:
-            return
-        self.statusBar().showMessage(f"Switching operating mode to {mode}")
-
-        def done(res: dict[str, Any]) -> None:
-            from ..config import save_config
-
-            try:
-                save_config(self.app.config)
-            except Exception:  # pragma: no cover
-                pass
-            self._sync_mode_combo()
-            self.refresh_views()
-            self.config_view.load_from_config()
-            self._show_notice(self.app.config.preset.description)
-
-        self.runner.submit(
-            lambda: self.app.set_mode(mode),
-            done,
-            lambda msg: self._show_notice(f"Mode switch failed: {msg}"),
-        )
 
     # ------------------------------------------------------------------ #
     # Event handling (UI thread)
