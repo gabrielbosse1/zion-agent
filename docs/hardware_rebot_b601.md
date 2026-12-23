@@ -97,8 +97,9 @@ motor position [rad] = radians(-canonical_deg)        canonical_deg = -degrees(m
     streamed with `command_joints` (short per-segment ramps), honouring stop/e-stop/timeouts.
   * All end-effector tools (`solve_ik`, `move_to_pose`, `move_linear`, `move_relative`) and
     the grasp-angle convention (pitch 0=up, 90=horizontal, 135=45° below horizontal,
-    180=down; yaw; roll) are therefore available on the physical arm with the same schemas as
-    in simulation.
+    180=down; yaw; roll) have the same schemas on the physical arm as in simulation. Moves of the tool
+    point are refused there by default (`collision_model_unavailable`), because the arm has no collision
+    model: see `safety.require_collision_model_for_cartesian`.
 * `health_check()`: feedback latency, max MOS temperature, fault codes, e-stop state.
 * `disconnect()`: best-effort hold then (per config) disable torque, clear errors, close.
 
@@ -134,5 +135,5 @@ Investigation summary (RealSense D4xx family; the harness does not assume any fi
   triggered from the Settings screen.
 * **Status:** exercised with a fake `pyrealsense2` module (USB 2.0 profile negotiation,
   discovery, RGB-D capture, depth scaling, buffer drop accounting, missing device); **not
-  tested with a physical camera.** Prefer USB 3.0 ports/cables. UVC webcams (`cv2`) are not
-  implemented (the capability probe reports whether OpenCV is installed).
+  tested with a physical camera.** Prefer USB 3.0 ports/cables. Webcams and network cameras have their
+  own reader; see [ui.md](ui.md#cameras).

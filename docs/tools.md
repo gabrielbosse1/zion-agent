@@ -4,7 +4,7 @@ All capabilities are exposed as tools registered in `ToolRegistry` (`src/zion_ag
 Observation/control/perception tools also accept an optional `robot` argument to select
 an arm namespace (`main`, `left`, `right` or a full robot id) in multi-robot systems;
 system-wide `stop_motion`/`emergency_stop`/`release_emergency_stop` act on every arm.
-The UI tool runner, sandboxed Python, the future LLM loop and the tests all call the same
+The UI tool runner, sandboxed Python, the agent loop and the tests all call the same
 `ToolRegistry.execute(name, arguments, context)`.
 
 ## Contract
@@ -67,9 +67,12 @@ close_gripper()
 move_linear(x=0.27, y=-0.22, z=0.26, approach_pitch_deg=135)   # lift, keeping orientation
 ```
 
-## Tools (78)
+## Tools (79)
 
-### Observation (20 tools) — read-only except saving observation files
+A model gets 77 of them. `reset_simulation` and `set_simulation_robot` belong to the interface and the
+tests: a model or script that calls them gets `unknown_tool`.
+
+### Observation (19 tools) — read-only except saving observation files
 | Tool | Key inputs | Returns |
 |---|---|---|
 | `get_robot_status` | – | robot id/name/kind, connected, e-stop, health, info, joint limits |
@@ -94,7 +97,6 @@ Additional observation / geometry tools:
 | `get_robot_capabilities` | – | live robot self-description: joints/limits, arm DOF, end effector + jaw curve, control modes, workspace, safety, force source, collision-model support, approximation notes |
 | `get_workspace` | `samples?`, `include_collision_check?` | declared workspace, joint limits, FK-sampled TCP reach envelope, safety limits |
 | `check_collision` | optional `joint_positions_deg` or pose (`x`,`y`,`z` + orientation args) | real robot-vs-static-environment + self collision query, `object_contacts`, min clearance, active tool geometry results; `supported=false` when no collision model exists (never a fake "safe") |
-| `probe_geometry` | `camera`, `u`, `v`, `radius_px?` | deprojected world point, local surface normal/tilt/planarity/extent, depth uncertainty for a pixel window |
 | `get_tracked_objects` | – | persistent `track_id` tracks across `localize_object` calls (position, seen count, velocity, short history) |
 | `check_inter_robot_collision` | `configurations?`, `margin_m?` | dual-arm inter-robot contacts, collision_free, minimum link clearance, checked configurations; single-arm returns supported=false |
 
@@ -129,10 +131,11 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `reset_simulation` | – | interface only, unknown to models and scripts (home pose, objects reset, clears e-stop and force-damage state) |
 | `move_dual_arms` | `targets` (`{arm: joint_degrees}`), `duration_s?`, `timeout_s?`, `check_inter_robot_collision?` | concurrent dual-arm move after inter-robot path collision validation; returns per-arm results |
 
-### Perception (3 tools)
+### Perception (4 tools)
 | Tool | Key inputs | Notes |
 |---|---|---|
 | `localize_object` | `camera`, `prompts` (string or list), `box_threshold?`, `mask_threshold?`, `max_masks?`, `compute_spatial?`, `save_overlay?`, `include_masks?`, `timeout_s?` | main SAM 3.1 entry point; returns provider/model/backend, instances (label, score, bbox, area, centroid, RLE mask, spatial: median/mean depth, centroid camera + world, 3-D bbox, extent, grasp point, `principal_axis_world_xy`, `yaw_deg`, `footprint_m`; `pose` + `grasp_suggestion` with predicted `expected_width_m`, world grasp point, candidate `approach_pitch_deg`/`approach_yaw_deg`), overlay/source image paths, and `llm_images` (annotated overlay attached to the model conversation) |
+| `probe_geometry` | `camera`, `u`, `v`, `radius_px?` | deprojected world point, local surface normal/tilt/planarity/extent, depth uncertainty for a pixel window |
 | `get_perception_status` | – | provider status + last result metadata |
 | `get_segmentation_overlay` | – | path of last overlay/source + `llm_images` attachment |
 

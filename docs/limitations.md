@@ -16,6 +16,8 @@ If something is listed here, do not claim that it works.
   `grounding`.
 - When the application runs a trained model through the agent loop, tool results are not yet
   shortened the way training shortens them.
+- The reward for faster successes was tested on made-up runs. Its weights are estimates, and whether it makes a
+  trained model faster was not measured.
 - GPU runs are not bit for bit repeatable.
 
 ## Perception

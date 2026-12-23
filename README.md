@@ -2,7 +2,8 @@
 
 Zion Agent lets a language model control robot arms through tools: it looks through cameras,
 finds objects with SAM 3.1, plans with inverse kinematics, moves, and checks the result. The same
-tools drive a MuJoCo simulation and the Seeed ReBot B601-RS arm. The repository also contains
+tools drive a MuJoCo simulation, the Seeed ReBot B601-RS arm and the arms that LeRobot supports.
+The repository also contains
 the pipeline that trains Qwen3.5-0.8B to use them.
 
 ## Train the model
@@ -32,7 +33,7 @@ task objective
    -> model, Python policy or UI
    -> ToolRegistry            one validated path for every action
    -> cameras + SAM 3.1, inverse kinematics, robot adapter
-   -> MuJoCo or ReBot B601-RS
+   -> MuJoCo, ReBot B601-RS or a LeRobot arm
    -> independent verifier    decides success from the physical state
 ```
 
@@ -52,9 +53,10 @@ results are rebuilt from them when training starts.
 | Hardware | [ReBot B601-RS](docs/hardware_rebot_b601.md) |
 | Outside work reused | [External projects](docs/external_projects.md) |
 
-Contributors start with [AGENTS.md](AGENTS.md).
+Contributors start with [AGENTS.md](AGENTS.md) and the
+[reading order of the code](docs/architecture.md#8-reading-the-code).
 
 ## Status
 
 What is untested is listed in [docs/limitations.md](docs/limitations.md). In short: no model has
-been trained yet, and the physical arm has only been tested against a fake controller.
+been trained yet, and no physical arm has been connected: they were tested against stand-ins.

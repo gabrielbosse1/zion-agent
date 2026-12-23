@@ -2,7 +2,7 @@
 
 Zion Agent is one Python process (the harness) plus optional helper processes
 (sandboxed Python, SAM 3.1 server, LeRobot, policy server). Everything the operator, the
-sandboxed code and a future LLM can do goes through **one tool registry**.
+sandboxed code and a language model can do goes through **one tool registry**.
 
 ## 1. Layers
 
@@ -10,12 +10,13 @@ sandboxed code and a future LLM can do goes through **one tool registry**.
 |---|---|---|
 | Facade | `app.py` (`HarnessApp`) | Constructs and wires every subsystem; robot selection, mode switching, recording, export, config replacement, agent loop entry point. |
 | Tools | `tools/base.py`, `tools/observation.py`, `control.py`, `manipulation.py`, `perception_tools.py`, `vla_tools.py`, `todo_tools.py`, `script_tools.py`, `meta.py` | Tools with strict JSON-schema subset validation, uniform `ToolResult`, events, side-effect docs; canonical GR00T-style names; `grasp_object`/`verify_grasp`/`get_effort` for force-aware grasping; `save_script`/`list_scripts`/`get_script`/`run_script`/`delete_script` for the script library. |
+| Model contract | `sim2real.py` | Removes from everything a model receives what a real robot could not report, such as scene names, simulator fields and ground truth. |
 | Execution | `sandbox.py`, `sandbox_worker.py` | Child-process Python runtime; AST + builtin restrictions; POSIX rlimits; hard timeout; tools bridged over stdin/stdout JSON lines. |
-| Agent | `agent/loop.py`, `agent/prompts.py`, `llm/` | Provider-independent chat/tool/structured-output normalisation, OpenAI-compatible + Anthropic + mock providers, loop with TODO/compaction/verification. |
+| Agent | `agent/loop.py`, `agent/prompts.py`, `llm/` | Provider-independent chat/tool/structured-output normalisation, OpenAI-compatible, Anthropic, opencode and mock providers, loop with TODO/compaction/verification. |
 | State | `todo.py`, `context.py`, `events.py`, `dataset.py` | Persistent TODO + KV state, deterministic context compaction, event bus + SQLite + JSONL, episode recording + exports. |
-| Robots | `robots/base.py`, `simulation.py`, `rebot_b601.py`, `rebot_b601_config.py`, `b601_kinematics.py`, `registry.py`, `system.py` `lerobot_adapter.py`, `calibration.py`, `kinematics.py`, `urdf.py` (plus test-only `mock.py`); LeRobot itself runs in `lerobot_bridge/worker/` | `RobotInterface` (canonical joints/pose/commands, `solve_ik` / `move_cartesian` / `move_linear_cartesian`, `force_telemetry`), `RobotSystem` for any number of arms with arm namespaces and per-arm camera bindings, MuJoCo adapter (shared dual-arm engine), real B601 physical CAN adapter sharing one LeRobot RS configuration/limits/calibration record, registry of ReBot and LeRobot arms, with removed placeholder and mock entries marked unsupported. |
+| Robots | `robots/base.py`, `simulation.py`, `rebot_b601.py`, `rebot_b601_config.py`, `b601_kinematics.py`, `registry.py`, `system.py`, `lerobot_adapter.py`, `calibration.py`, `kinematics.py`, `urdf.py` (plus test-only `mock.py`); LeRobot itself runs in `lerobot_bridge/worker/` | `RobotInterface` (canonical joints/pose/commands, `solve_ik` / `move_cartesian` / `move_linear_cartesian`, `force_telemetry`), `RobotSystem` for any number of arms with arm namespaces and per-arm camera bindings, an emergency stop that reaches all arms in parallel, MuJoCo adapter (shared dual-arm engine), real B601 physical CAN adapter sharing one LeRobot RS configuration/limits/calibration record, registry of ReBot and LeRobot arms, with removed placeholder and mock entries marked unsupported. |
 | Simulation | `sim/engine.py`, `kinematics.py`, `scenes.py`, `force_monitor.py`, `assets/` | MuJoCo model with 1–2 namespaced robot mounts sharing one physics world (inter-robot contacts/clearance), gravity-compensated PD control, DLS IK, force/torque/impulse and overload/damage telemetry, RGB/depth/segmentation rendering on a dedicated render thread; scene registry includes legacy + upgraded/new single/dual showcase scenes backed by library task scenes. |
-| Cameras | `cameras/base.py`, `sim.py`, `realsense.py`, `manager.py` | Pull-based simulation cameras, threaded RealSense source with bounded `FrameBuffer`, naming/alias/association/overrides. |
+| Cameras | `cameras/base.py`, `sim.py`, `realsense.py`, `video.py`, `lerobot.py`, `manager.py` | Pull-based simulation cameras, webcams and network cameras, LeRobot cameras, threaded RealSense source with bounded `FrameBuffer`, naming/alias/association/overrides. |
 | Perception | `perception/base.py`, `sam31.py`, `remote.py`, `fallback.py`, `mock.py`, `spatial.py`, `overlay.py`, `manager.py` | Provider-independent segmentation, RLE masks, 3-D spatial reasoning from depth + extrinsics, 2.5D pose + `grasp_suggestion`, SAM 3.1 backends, chain/auto selection, overlays annotated for both humans and vision models (`#id label score`, centroid `(x,y)`, pixel grid). |
 | Code-as-policy | `script_library.py`, `tools/script_tools.py`, `sandbox.py`, `sandbox_worker.py`, `robots/end_effector.py`, `tools/end_effector_tools.py` | Folder-organized validated script store (`data/scripts/`), child-process sandbox with tool bridge, `ask_model(question, schema, context)` structured-JSON LLM bridge, and isolated per-execution `ScriptConfigContext` for temporary TCP/tool/IK/motion configuration (auto-discarded on script end). |
 | VLA | `vla/base.py`, `policy.py`, `binding.py`, `demonstration.py`, `manager.py` | Delegation state machine (queued/running/succeeded/failed/timed_out/cancelled), verification notices, control loop for every LeRobot policy (own process or remote server), matching of policy values with joints and cameras, scripted demonstration. See [policies.md](policies.md). |
@@ -108,6 +109,7 @@ only one VLA execution runs at a time.
 | a robot | `RobotInterface` subclass in `robots/` | add a `RobotDescriptor` + `create_system` branch in `robots/registry.py` |
 | force/compliance limits | per-body `force_limits` in `assetlib/compliance.py` / scene XML custom numerics | consumed by `sim/force_monitor.py` and surfaced via `get_force_telemetry` |
 | a simulation scene | MJCF in `sim/assets/` including `rebot_rs/mjcf/rs_arm_light.xml` | `SceneSpec` in `sim/scenes.py` (appears automatically in the unified selector) |
+| a camera | `CameraSource` subclass in `cameras/` | its type in `cameras/manager.py` |
 | a segmentation model | `SegmentationProvider` subclass | branch in `PerceptionManager._build_provider` + provider combo |
 | a VLA backend | `VLABackend` subclass (`run(execution, request, hooks)`) | branch in `VLAManager._build_backend` + backend combo |
 | an LLM provider | `LLMProvider` subclass returning normalised `LLMResponse` | branch in `llm/providers.py:create_provider` |
@@ -136,3 +138,24 @@ the agent loop are identical.
   dataset frames streamed to disk, events bounded in RAM, tool payloads/events summarised.
 * The benchmark and the System screen show RSS, peak, free RAM and CPU; the benchmark adds per-subsystem
   budgets.
+
+## 8. Reading the code
+
+Each step uses only what the ones before it explain.
+
+| Step | Read | You learn |
+|---|---|---|
+| 1 | `__main__.py`, `ui/app_qt.py`, `config.py`, `app.py` | How the program starts and which parts it owns |
+| 2 | `tools/base.py`, then `tools/observation.py`, `control.py`, `geometry.py`, `manipulation.py` | The one path of every action |
+| 3 | `robots/base.py`, `system.py`, `registry.py`, `simulation.py`, `rebot_b601.py`, `lerobot_adapter.py` | How a tool reaches an arm |
+| 4 | `sim/scenes.py`, `sim/compose.py`, `sim/engine.py` | Scenes, physics and pictures |
+| 5 | `cameras/`, `perception/manager.py`, `sam31.py`, `spatial.py` | From a picture to a position |
+| 6 | `configs/prompts/agent.md`, `agent/loop.py`, `llm/`, `sim2real.py`, `context.py`, `todo.py` | How a model decides and what it may see |
+| 7 | `sandbox.py`, `sandbox_worker.py`, `script_library.py`, `tools/script_tools.py` | Code as Policy |
+| 8 | `vla/`, `lerobot_bridge/` | Learned policies and LeRobot |
+| 9 | `ui/main_window.py`, then the screen you need | The window |
+| 10 | `trajectories/`, `training/trajectories.py`, `reconstruct.py`, `pipeline.py`, `stage_*.py`, `rewards.py`, `rl/` | Training |
+| 11 | `testing/`, `tests/`, `.github/workflows/` | How all of this is checked |
+
+`sim/engine.py`, `tools/control.py` and `assetlib/procedural_assets.py` are long: open them for one function,
+not from top to bottom.
