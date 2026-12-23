@@ -403,32 +403,86 @@ class PerceptionConfig:
 
 
 @dataclass
-class VLAConfig:
-    """VLA delegation settings.
+class PolicyProfile:
+    """One learned policy and how it fits this setup.
 
-    backend:
-        ``demonstration``   deterministic pick-and-place demonstration
-                            controller that uses perception + IK.  Clearly
-                            labelled as NOT SmolVLA; used to exercise the
-                            delegation/verification workflow in Stage 1.
-        ``remote``          SmolVLA action server (``scripts/vla_server.py``).
-        ``local``           in-process SmolVLA through LeRobot (optional AI venv).
-        ``none``            VLA delegation disabled (default).  VLA execution is
-                            opt-in only; the harness never selects or starts a
-                            VLA backend unless explicitly configured.
+    Attributes:
+        name: Name used in the interface and by the language model.
+        path: LeRobot policy on the Hub (``owner/name``) or a local folder.
+        revision: Commit to use; empty takes the newest when it loads.
+        description: What the policy can do. The language model reads this to decide when to use it.
+        device: ``auto``, ``cpu`` or ``cuda``.
+        arm: Arm the policy moves; empty when the joint names say so or there is only one.
+        joints: Joints in the order of the policy's values, such as ``left.elbow_flex``. A leading minus
+            reverses one. Empty uses the names in the policy's training data.
+        cameras: Camera for each picture the policy needs. Empty matches them by name.
+        units: ``robot`` (degrees, gripper as the robot reports it), ``gripper_percent`` (degrees, gripper
+            0 to 100) or ``normalized`` (-100 to 100 of the calibrated range, gripper 0 to 100).
+        control_fps: Actions per second; 0 uses the rate of the training data.
+    """
+
+    name: str = "default"
+    path: str = ""
+    revision: str = ""
+    description: str = ""
+    device: str = "auto"
+    arm: str = ""
+    joints: list[str] = field(default_factory=list)
+    cameras: dict[str, str] = field(default_factory=dict)
+    units: str = "robot"
+    control_fps: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.units not in ("robot", "gripper_percent", "normalized"):
+            raise ValueError(f"Unknown policy units {self.units!r}: use robot, gripper_percent or normalized")
+        if self.control_fps < 0:
+            raise ValueError("control_fps must not be negative")
+
+
+@dataclass
+class VLAConfig:
+    """Learned policies that move the robot by themselves.
+
+    Attributes:
+        backend: ``none`` (default: off), ``lerobot`` (this computer), ``remote`` (``scripts/vla_server.py`` on
+            another one) or ``demonstration`` (a script that is not a learned policy).
+        policies: The policies that can be used. One is loaded at a time.
+        policy: Name of the selected one; empty takes the first.
+        remote_url / remote_timeout_s: The policy server and the time allowed for one prediction.
+        load_timeout_s: Time allowed for downloading and loading a policy.
+        max_duration_s: Time limit of one task, without loading.
+        max_steps: Most actions in one task.
+        chunk_size: Most actions to run from one prediction; 0 runs all the policy returns.
+        control_fps: Actions per second for every policy; 0 uses each policy's own rate.
+        required_free_ram_mb: Refuse to start LeRobot for a policy with less memory available.
+        allow_low_memory: Load a policy even when it probably does not fit.
     """
 
     backend: str = "none"
+    policies: list[PolicyProfile] = field(default_factory=list)
+    policy: str = ""
     remote_url: str = "http://127.0.0.1:8766"
     remote_timeout_s: float = 120.0
-    checkpoint: str = "lerobot/smolvla_base"
-    device: str = "cpu"
+    load_timeout_s: float = 900.0
     max_duration_s: float = 90.0
-    max_steps: int = 40
-    chunk_size: int = 10
-    control_fps: float = 5.0
-    required_free_ram_mb: int = 2500
+    max_steps: int = 1000
+    chunk_size: int = 0
+    control_fps: float = 0.0
+    required_free_ram_mb: int = 1500
     allow_low_memory: bool = False
+
+    def __post_init__(self) -> None:
+        if self.backend == "local":  # its name before every LeRobot policy was supported
+            self.backend = "lerobot"
+        names = [p.name for p in self.policies]
+        if len(set(names)) != len(names):
+            raise ValueError("Two policies have the same name")
+
+    def active_policy(self) -> PolicyProfile:
+        """The selected policy; one without a path when none is configured."""
+        return next((p for p in self.policies if p.name == self.policy), None) or next(
+            iter(self.policies), PolicyProfile()
+        )
 
 
 @dataclass

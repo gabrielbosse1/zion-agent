@@ -1252,13 +1252,8 @@ class HarnessApp:
         except Exception as exc:
             errors.append(f"perception: {exc}")
         try:
-            self.vla.cfg = self.config.vla
-            if self.vla.cfg.backend != (self.vla.backend.name if self.vla.backend else "none"):
-                if (
-                    self.vla.cfg.backend in ("demonstration", "none", "remote", "local", "mock")
-                    and self.vla._active_id is None
-                ):
-                    self.vla.set_backend(self.vla.cfg.backend)
+            self.vla.config = self.config
+            self.vla.apply_config()
         except Exception as exc:
             errors.append(f"vla: {exc}")
         try:

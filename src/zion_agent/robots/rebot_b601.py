@@ -679,6 +679,27 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
                 duration_ms=round((time.perf_counter() - t_start) * 1000.0, 2),
             )
 
+    def stream_joints(self, positions_deg: dict[str, float], duration_s: float) -> CommandResult:
+        with self._io_lock:
+            self._begin_motion()
+            targets, clipped = self._clip_to_limits(positions_deg)
+            try:
+                state = self._read_state_locked()
+                self._check_thermal_safety(state)
+                start = {j: float(self._last_command_deg.get(j, state.joint_positions_deg[j])) for j in JOINT_NAMES}
+                speeds = dict.fromkeys(JOINT_NAMES, float(self.config.max_velocity_deg_s))
+                speeds["gripper"] = float(self.config.max_gripper_velocity_deg_s)
+
+                def send(step: dict[str, float]) -> None:
+                    self._send_target_locked(step)
+                    self._last_command_deg = step
+
+                result = self._stream(start, targets, speeds, duration_s, float(self.config.command_rate_hz), send)
+            except RobotError as exc:
+                return CommandResult(ok=False, message=exc.message, error=exc.to_dict(), clipped=clipped)
+            result.clipped = clipped
+            return result
+
     def set_gripper(
         self, open_percent: float, *, duration_s: float | None = None, timeout_s: float = 5.0
     ) -> CommandResult:

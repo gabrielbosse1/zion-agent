@@ -13,8 +13,7 @@ and how the harness keeps them optional. Nothing here is downloaded or loaded au
 | SAM 3.1 — official `sam3` package checkpoint (`facebook/sam3.1`, 3.5 GB fp32) | not used directly | – | – | no | gated on Hugging Face (manual approval); same weights as the BF16 re-quantisation, uncompressed fp32 |
 | Classification fallback — classical colour-region segmenter | yes | – | – | yes (runs on CPU in ~0.1 s) | always; **NOT SAM 3.1**, no semantic recognition, prompts ignored |
 | Mock segmenter (tests only) | yes | – | – | – | tests only |
-| SmolVLA — `remote` (client + `scripts/vla_server.py`, LeRobot `SmolVLAPolicy`) | yes | yes (stub policy server) | yes (handler + fake runtime) | **no** | unknown; CPU flow-matching action generation is expected to be slow, remote GPU recommended |
-| SmolVLA — `local` (in-process LeRobot) | yes | no | – | **no** | unknown; LeRobot + torch not installed in the base env, weights not downloaded |
+| Learned policies — `lerobot` (own process) and `remote` (`scripts/vla_server.py`) | yes | yes | yes (tiny ACT and diffusion models) | see section 5 for SmolVLA with an earlier server | see [policies.md](policies.md) |
 | Demonstration backend ("scripted pick-and-place", perception + IK) | yes | – | – | yes (simulation) | works for simple pick-and-place; **NOT SmolVLA** |
 | LLM providers (OpenAI-compatible, Anthropic, mock) | yes | yes (mocked HTTP) | – | no (not required in Stage 1) | depends on provider; remote recommended |
 | Voice (openWakeWord/Porcupine, faster-whisper) | yes | – | – | no (packages not installed) | optional; faster-whisper tiny/base int8 is plausible, wake-word model for "Dum-E" must be trained/provided |
@@ -131,15 +130,7 @@ Anthropic, mock adapters do).
 * CPU inference: not measured (LeRobot + torch are not installed in the base environment and
   the checkpoint was not downloaded). Expect seconds per action chunk on this CPU; the
   intended deployment is the remote server or a GPU machine.
-* Integration: `VLABackend` implementations `remote` (local execution loop, server predicts
-  action chunks), `local` (in-process LeRobot `SmolVLAPolicy` + `make_smolvla_pre_post_processors`),
-  `demonstration` (scripted perception + IK pick-and-place, **not SmolVLA**) and `mock` (tests).
-  `scripts/vla_server.py` implements `/health`, `/load`, `/unload`, `/predict` (returns
-  `actions` as joint targets in the harness convention; camera renaming via
-  `options.camera_rename`). Protocol and lifecycle are tested with a stub runtime; real
-  weights remain untested. Assumption to verify on first real run: the checkpoint's action
-  dimension/units match the B601-RS 7-DoF joint vector and camera keys match
-  (`observation.images.camera1/2/3` on the base checkpoint).
+* Integration: like every LeRobot policy, see [policies.md](policies.md).
 * Lifecycle guarantees in the harness: one execution at a time, progress, cooperative
   timeout, cancellation, completion event, `needs_verification=True` on every finished run,
   never auto-verified.
@@ -173,7 +164,7 @@ defensively before torch import in the servers/app) sets
 kernel target).  Without the override, HIP matmul fails with
 `invalid device function`.
 
-Measured on that machine:
+Measured on that machine. The SmolVLA rows used an earlier policy server:
 
 | Model / stack | Backend | Result |
 |---|---|---|
@@ -220,6 +211,6 @@ The VLA delegation subsystem is **disabled by default** (`VLAConfig.backend =
 the scripted demonstration or a remote/local SmolVLA backend, and switching to
 `mode: remote` only switches the fallback perception provider — it never
 auto-enables or rewrites the VLA backend.  VLA execution is explicit opt-in only
-(`vla.backend: demonstration|remote|local`).  Existing saved configs that
+(`vla.backend: lerobot|remote|demonstration`).  Existing saved configs that
 still contain a different `vla.backend` remain untouched; edit the config/UI to
 re-enable if ever needed.

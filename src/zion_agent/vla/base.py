@@ -1,21 +1,14 @@
-"""Provider-independent VLA delegation interface.
+"""The interface of everything that can move the robot by itself for one task.
 
-A VLA (primary target: **SmolVLA** via LeRobot) handles contact-rich or
-dexterous manipulation that is hard to script.  The harness treats a VLA as a
-delegated *execution backend* with a strict lifecycle:
+Learned policies (:mod:`zion_agent.vla.policy`) are the main use. An execution goes through
 
     queued -> running -> succeeded | failed | timed_out | cancelled
 
-Crucially, ``succeeded`` only means **the backend finished executing**.  The
-harness never assumes the task was achieved: every finished execution carries
-``needs_verification=True`` and the manager emits an event telling the main
-agent to inspect the updated environment and verify the objective itself.
+``succeeded`` only means that the backend finished. Every finished execution carries
+``needs_verification=True``, and the caller has to look at the scene and decide.
 
-The Stage 1 ``demonstration`` backend is a deterministic scripted
-pick-and-place controller (perception + IK).  It exercises the full delegation
-and verification workflow and is clearly labelled as **NOT SmolVLA**.  Real
-SmolVLA runs through :class:`zion_agent.vla.remote.RemoteSmolVLABackend`
-(``scripts/vla_server.py``) or :class:`zion_agent.vla.local.LocalSmolVLABackend`.
+The ``demonstration`` backend is a scripted pick and place, not a learned policy. It exercises the same
+steps without a model.
 """
 
 from __future__ import annotations
@@ -221,7 +214,7 @@ class VLABackend(abc.ABC):
     """
 
     name: str = "vla"
-    kind: str = "generic"  # demonstration | remote_smolvla | local_smolvla | mock
+    kind: str = "generic"  # demonstration | lerobot_policy | remote_policy | mock
     is_smolvla: bool = False
 
     @property
@@ -244,105 +237,3 @@ class VLABackend(abc.ABC):
 
     def cancel_running(self) -> None:
         """Optional backend hook to abort blocking I/O (e.g. close an HTTP call)."""
-
-
-# --------------------------------------------------------------------------- #
-# SmolVLA action/state adaptation (general cross-robot mapping)
-# --------------------------------------------------------------------------- #
-
-# Base SmolVLA checkpoints trained on SO-101 have a 6-D action:
-# [shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper].
-# The ReBot B601-RS has 7 joints (an extra wrist_yaw between wrist_flex and
-# wrist_roll).  This mapping keeps the 5 arm joints + gripper aligned and holds
-# the unmapped wrist_yaw at its measured value.  It is an explicit adapter, not
-# a claim that the base checkpoint was trained for the B601-RS.
-_SMOLVLA6_TO_B601 = (
-    "shoulder_pan",
-    "shoulder_lift",
-    "elbow_flex",
-    "wrist_flex",
-    "wrist_roll",
-    "gripper",
-)
-
-
-def map_action_to_joint_targets(
-    action: Any,
-    robot: Any,
-    *,
-    control_dt: float,
-    options: dict[str, Any] | None = None,
-) -> tuple[dict[str, float], float, str]:
-    """Map one VLA action vector onto canonical joint targets with rate limiting.
-
-    Args:
-        action: Action vector from the VLA backend.  Seven values are treated as
-            canonical joint targets in ``JOINT_NAMES`` order.  Six values from a
-            base SmolVLA checkpoint are mapped through ``_SMOLVLA6_TO_B601``.
-        robot: Connected robot providing current state/limit queries.
-        control_dt: Action duration in seconds; used for a conservative per-step
-            delta clamp (60 deg/s default limit mirroring the harness safety).
-        options: Optional ``action_map`` list explicitly selecting action indices
-            for each canonical joint.
-
-    Returns:
-        ``(targets, max_velocity_deg_s, mapping_note)`` where targets contains all
-        canonical joint targets in degrees/raw gripper units.
-
-    Raises:
-        VLAError: when the action dimension cannot be mapped.
-    """
-    from ..robots.base import JOINT_NAMES as _JOINT_NAMES
-
-    values = [float(v) for v in action]
-    names = list(_JOINT_NAMES)
-    current = robot.get_state().joint_positions_deg
-    action_map = (options or {}).get("action_map") if isinstance(options, dict) else None
-    if isinstance(action_map, list):
-        targets: dict[str, float] = {}
-        for idx, jname in enumerate(names):
-            if idx < len(action_map) and action_map[idx] is not None:
-                ai = int(action_map[idx])
-                targets[jname] = values[ai] if 0 <= ai < len(values) else float(current.get(jname, 0.0))
-            else:
-                targets[jname] = float(current.get(jname, 0.0))
-        note = "explicit action_map"
-    elif len(values) == len(names):
-        targets = dict(zip(names, values))
-        note = "canonical 7-D action"
-    elif len(values) == 6 and len(names) == 7:
-        targets = {name: float(current.get(name, 0.0)) for name in names}
-        for value, name in zip(values, _SMOLVLA6_TO_B601):
-            targets[name] = float(value)
-        note = "SO-101 6-D -> B601 7-D adapter (wrist_yaw held)"
-    else:
-        raise VLAError(
-            "execution_failed",
-            f"VLA action has {len(values)} values; expected {len(names)} canonical or a supported adapter.",
-        )
-    # Clamp to joint limits and rate-limit based on measured current positions.
-    try:
-        limits = robot.get_joint_limits()
-    except Exception:
-        limits = (
-            getattr(getattr(robot, "engine", None), "robot_model", object()).__dict__.get("joint_limits_deg", {})
-            if getattr(robot, "engine", None)
-            else {}
-        )
-    rate_limit = None
-    if isinstance(options, dict) and options.get("max_velocity_deg_s") is not None:
-        try:
-            rate_limit = max(1.0, float(options["max_velocity_deg_s"]))
-        except Exception:
-            rate_limit = None
-    max_delta = (rate_limit * max(0.01, float(control_dt))) if rate_limit is not None else None
-    clamped: dict[str, float] = {}
-    for name, target in targets.items():
-        cur = float(current.get(name, 0.0))
-        lo_hi = limits.get(name) if isinstance(limits, dict) else None
-        if isinstance(lo_hi, (list, tuple)) and len(lo_hi) == 2:
-            target = max(float(lo_hi[0]), min(float(lo_hi[1]), target))
-        if max_delta is not None:
-            target = max(cur - max_delta, min(cur + max_delta, target))
-        clamped[name] = float(target)
-    return clamped, float(rate_limit or 0.0), note

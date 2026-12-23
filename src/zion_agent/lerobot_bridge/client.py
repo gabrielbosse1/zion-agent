@@ -116,6 +116,14 @@ class LeRobotWorker:
             self._users.discard(user)
             self._last_used = time.monotonic()
 
+    def problem(self) -> str:
+        """Why the process cannot be started, or an empty string. Starts nothing."""
+        try:
+            find_python(self.python)
+        except WorkerError as exc:
+            return exc.message
+        return ""
+
     # -- process ------------------------------------------------------------ #
 
     def _start(self) -> None:
@@ -259,17 +267,23 @@ _shared: dict[tuple[Any, ...], LeRobotWorker] = {}
 _shared_lock = threading.Lock()
 
 
-def shared_worker(config: Any) -> LeRobotWorker:
-    """The application's worker for the current LeRobot settings (``AppConfig``)."""
+def shared_worker(config: Any, role: str = "robots") -> LeRobotWorker:
+    """The application's worker for the current LeRobot settings (``AppConfig``).
+
+    Robots and cameras share one process. Policies have another (``role="policy"``), because a model that
+    exhausts the memory ends its process, and a robot must not lose its connection for that.
+    """
     s = config.lerobot
-    log_path = config.data_path("logs", "lerobot.log")
-    key = (s.python, str(log_path), s.min_free_memory_mb, s.start_timeout_s, s.call_timeout_s, s.idle_stop_s)
+    policy = role == "policy"
+    log_path = config.data_path("logs", "lerobot_policy.log" if policy else "lerobot.log")
+    memory_mb = config.vla.required_free_ram_mb if policy else s.min_free_memory_mb
+    key = (s.python, str(log_path), memory_mb, s.start_timeout_s, s.call_timeout_s, s.idle_stop_s)
     with _shared_lock:
         if key not in _shared:
             _shared[key] = LeRobotWorker(
                 s.python,
                 log_path=log_path,
-                min_free_memory_mb=s.min_free_memory_mb,
+                min_free_memory_mb=memory_mb,
                 start_timeout_s=s.start_timeout_s,
                 call_timeout_s=s.call_timeout_s,
                 idle_stop_s=s.idle_stop_s,
