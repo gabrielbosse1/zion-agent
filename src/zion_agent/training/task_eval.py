@@ -69,7 +69,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def evaluate_tasks(
-    env: FilmedEnvironment,
+    env: Any,
     loaded: Any,
     config: GRPOConfig,
     out: Path,
@@ -78,12 +78,14 @@ def evaluate_tasks(
     attempts: int = 2,
     film: bool = False,
     rollout: Callable[..., dict[str, Any]] | None = None,
+    seeds: Callable[[str, int], int] | None = None,
 ) -> dict[str, Any]:
     """Let the model try every task ``attempts`` times and write ``results.json`` and the traces.
 
     The model always takes its likeliest answer. The start scenes depend only on the task and the
     attempt, so two models can be compared, and none of them is used by GRPO. Attempts that are
-    already in ``out`` are not repeated, so an interrupted test continues.
+    already in ``out`` are not repeated, so an interrupted test continues. ``seeds`` chooses the
+    start scene from task and attempt, for a benchmark that prescribes it.
     """
     from .stage_grpo import collect_grpo_rollout
 
@@ -99,7 +101,7 @@ def evaluate_tasks(
                 continue
             folder.mkdir(parents=True, exist_ok=True)
             env.film = folder if film else None
-            seed = derive_seed(int(config.seed), "task_eval", task, attempt)
+            seed = seeds(task, attempt) if seeds else derive_seed(int(config.seed), "task_eval", task, attempt)
             try:
                 result = attempt_task(
                     env,

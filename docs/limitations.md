@@ -118,7 +118,10 @@ If something is listed here, do not claim that it works.
 - LeRobot benchmarks were run for a few steps with an untrained policy: PushT, ALOHA, Meta-World, LIBERO and
   RoboCerebra in LeRobot's environment, and Meta-World, LIBERO-plus and VLABench on a simulation server, all on
   a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboCasa, RoboMME,
-  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. The language model cannot act inside LeRobot's simulations.
+  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. In LeRobot's simulations the language model can
+  act only in Meta-World, where the normal tools move the arm, and no model has been scored that way yet. That arm
+  has no joint commands and no force, and its hand cannot turn, so many tools are refused there. The adapters were
+  checked by hand, because LeRobot is not installed in the tests.
 - Replay was tested with doubles, not on a physical robot.
 - The Datasets and Benchmarks screens were tested with stand-ins for LeRobot. How smoothly large videos play on a
   slow computer was not measured.
