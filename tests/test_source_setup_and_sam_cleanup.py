@@ -120,7 +120,7 @@ def test_config_source_setup_roundtrip(tmp_path):
     ]
 
 
-def test_apply_source_setup_usb_persists_cameras_and_enters_workspace(sim_app):
+def test_apply_source_setup_usb_persists_cameras_and_enters_workspace(sim_app, qtbot):
     from test_cameras import make_fake_rs
     from zion_agent.config import load_config
     from zion_agent.ui.main_window import MainWindow

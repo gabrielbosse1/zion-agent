@@ -251,11 +251,8 @@ def test_long_histories_stay_bounded(screen):
 def test_both_themes_dress_the_application(qtbot, qapp):
     from zion_agent.ui import theme
 
-    before = qapp.styleSheet()
-    try:
-        theme.apply(qapp, "light")
-        light = theme.BG
-        theme.apply(qapp, "dark")
-        assert theme.BG != light and theme.BG in qapp.styleSheet()
-    finally:
-        qapp.setStyleSheet(before)
+    # The style sheet stays: Qt crashes when one is removed and set again later in the same process.
+    theme.apply(qapp, "light")
+    light = theme.BG
+    theme.apply(qapp, "dark")
+    assert theme.BG != light and theme.BG in qapp.styleSheet()
