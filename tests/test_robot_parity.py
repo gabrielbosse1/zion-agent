@@ -193,30 +193,28 @@ def test_removed_robots_are_marked_and_rejected():
     assert supported_models[0] == "rebot_b601_rs"
     assert "franka_emika_panda" in supported_models
     removed_ids = {r["id"] for r in registry["removed"]}
-    assert {"sim://so101_approx/<scene>", "hardware://lerobot/so101", "mock://rebot_b601_rs"} <= removed_ids
+    assert {"sim://so101_approx/<scene>", "mock://rebot_b601_rs"} <= removed_ids
     cfg = AppConfig()
     entries = {d.robot_id: d for d in RobotRegistry.discover(cfg)}
     for rid in (
         "sim://so101_approx/pick_place",
         "sim://so101_approx/sorting",
-        "hardware://lerobot/so101",
-        "hardware://lerobot/so100",
         "mock://rebot_b601_rs",
     ):
         d = entries[rid]
         assert d.available is False
         assert "removed" in (d.label + " " + d.reason).lower()
-    for rid in ("sim://so101_approx/pick_place", "hardware://lerobot/so101", "mock://rebot_b601_rs"):
+    for rid in ("sim://so101_approx/pick_place", "mock://rebot_b601_rs"):
         with pytest.raises(RobotError) as exc:
             RobotRegistry.create_system(rid, AppConfig())
         assert exc.value.code == "unsupported_robot"
-    # Configured USB slots of a removed kind are refused even if present in old config.
+    # Configured robots of an unknown kind are refused.
     cfg = AppConfig()
-    cfg.hardware.usb_robots = [RobotSlotConfig(arm_id="right", kind="lerobot/so101", port="/dev/ttyACM0")]
+    cfg.hardware.usb_robots = [RobotSlotConfig(arm_id="right", kind="other_arm", port="/dev/ttyACM0")]
     with pytest.raises(RobotError) as exc2:
         RobotRegistry.create_system("hardware://rebot_b601_rs", cfg)
     assert exc2.value.code == "unsupported_robot"
-    # apply_source_setup rejects removed simulation models and slot kinds.
+    # apply_source_setup rejects removed simulation models and unknown robot kinds.
     from zion_agent.app import HarnessApp
 
     cfg2 = AppConfig()
@@ -227,10 +225,10 @@ def test_removed_robots_are_marked_and_rejected():
         assert bad_sim["ok"] is False and "removed" in bad_sim["error"].lower()
         bad_usb = app.apply_source_setup(
             "usb",
-            usb_robots=[{"arm_id": "x", "port": "can0", "kind": "lerobot/so101"}],
+            usb_robots=[{"arm_id": "x", "port": "can0", "kind": "other_arm"}],
             usb_cameras=[{"name": "front", "camera_id": "cam_front"}],
             save=False,
         )
-        assert bad_usb["ok"] is False and "unsupported/removed" in bad_usb["error"].lower()
+        assert bad_usb["ok"] is False and "unknown robot kind" in bad_usb["error"].lower()
     finally:
         app.shutdown()

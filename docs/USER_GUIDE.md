@@ -14,7 +14,7 @@ call the **same tools** in the same `ToolRegistry`. The project supports:
 
 - **Simulation** (MuJoCo) with the real vendored ReBot Arm B601-RS model, 31 registered
   harness scenarios (single-arm and dual-arm) plus a large reusable task/asset library.
-- **Connected robots** (1 or 2 physical ReBot B601-RS arms over USB/CAN) with safety
+- **Connected robots** (ReBot B601-RS arms and [LeRobot arms](lerobot.md)) with safety
   limits, an emergency stop, camera discovery and live POV feeds.
 - **Tool-based robot control**: joint and Cartesian end-effector motion, IK preflight,
   straight-line motion, force-guided grasping, guarded contact moves, perception and
@@ -102,6 +102,8 @@ is a collapsible, non-blocking panel; the workspace stays live while you configu
 
 1. In **Source Setup**, choose **Connected Robot (USB)**, set **Count** to 1 or 2 robots,
    fill each robot's ID/port/CAN interface and camera assignments, then **Save Setup**.
+   For more robots or LeRobot arms, edit `hardware.usb_robots` in the configuration. Calibrate each
+   new robot first with `scripts/calibrate_robot.py`.
    Missing drivers/hardware show a warning and never block the workspace.
 2. Confirm source status/health pills, keep the physical workspace clear, and use the
    **E-stop** if anything is unexpected. The B601-RS arm falls when motors are disabled or

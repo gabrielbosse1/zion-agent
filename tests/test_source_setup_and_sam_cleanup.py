@@ -309,12 +309,14 @@ def test_opencode_api_simulation_endpoint_shares_viewer_instance(sim_app):
 def test_apply_source_setup_two_usb_robots_distinct_ids_ports_and_per_robot_cameras(sim_app, monkeypatch):
     from test_cameras import make_fake_rs
     from test_rebot_adapter import FakeController, FakeMode
-    from zion_agent.config import load_config
+    from zion_agent.config import RobotSlotConfig, load_config
     from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
 
     monkeypatch.setattr(ReBotB601RSAdapter, "_resolve_driver", lambda self: (FakeController, FakeMode))
     app = sim_app
     app._rs_module = make_fake_rs()
+    for arm, port, device in (("left", "can0", "usb-can-0"), ("right", "can1", "usb-can-1")):
+        app.calibrations.store.save(RobotSlotConfig(arm_id=arm, port=port, device_id=device), "zero_pose")
     FakeController.instances.clear()
     res = app.apply_source_setup(
         "usb",
@@ -391,7 +393,7 @@ def test_source_setup_ui_two_robots_and_main_tabs_states(make_config, qtbot, mon
     from test_cameras import make_fake_rs
     from test_rebot_adapter import FakeController, FakeMode
     from zion_agent.app import HarnessApp
-    from zion_agent.config import load_config
+    from zion_agent.config import RobotSlotConfig, load_config
     from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
     from zion_agent.ui.main_window import MainWindow
     from zion_agent.ui.theme import STYLESHEET
@@ -404,6 +406,8 @@ def test_source_setup_ui_two_robots_and_main_tabs_states(make_config, qtbot, mon
     app.start()
     app._rs_module = make_fake_rs()
     FakeController.instances.clear()
+    for arm, port in (("left", "can0"), ("right", "can1")):
+        app.calibrations.store.save(RobotSlotConfig(arm_id=arm, port=port), "zero_pose")
     QApplication.instance().setStyleSheet(STYLESHEET)
     win = MainWindow(app, start_in_setup=True)
     win.show()

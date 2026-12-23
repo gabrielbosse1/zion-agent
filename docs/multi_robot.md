@@ -1,6 +1,6 @@
-# Multi-Robot (1 or 2 Robots) Architecture
+# Several robots
 
-Zion Agent supports **one or two robots simultaneously** through the same
+Zion Agent drives several robots at once (`hardware.max_robots`, 16 by default) through the same
 `RobotInterface`, `ToolRegistry` and event/observation pipelines used by the
 single-robot harness. This document covers simulation and USB/CAN hardware
 paths, state/telemetry contracts and safety rules.
@@ -10,7 +10,7 @@ paths, state/telemetry contracts and safety rules.
 * `zion_agent.robots.base.RobotInterface` remains the per-arm contract. Each arm
   has an `arm_id` namespace (`main` for single robots; `left`/`right` for dual
   scenes/hardware rosters).
-* `zion_agent.robots.system.RobotSystem` coordinates 1–2 arms:
+* `zion_agent.robots.system.RobotSystem` coordinates the arms:
   `arm_names`, `resolve(selector)`, `connect_all()`, `disconnect_all()`,
   `get_states()`, `get_force_telemetry()`, `check_inter_robot_collision()`,
   `emergency_stop()`/`release_emergency_stop()` and `camera_bindings()`.
@@ -23,7 +23,7 @@ paths, state/telemetry contracts and safety rules.
   primary arm. `ToolRegistry` injects/validates the selector once and
   `ToolContext.require_robot()` resolves it; handlers are unchanged. An unknown
   selector returns structured `unknown_arm` with the available arm names.
-* `move_dual_arms` moves both arms concurrently after validating target and
+* `move_dual_arms` moves two or more arms concurrently after validating target and
   interpolated path configurations for inter-robot collisions; it returns
   per-arm results and never bypasses per-arm safety gates.
 * `emergency_stop`, `release_emergency_stop` and `stop_motion` act on every arm
@@ -70,7 +70,7 @@ Simulation URIs:
 
 ## 3. Real hardware (USB/CAN)
 
-`HardwareConfig.usb_robots` is an explicit roster of 1–2 `RobotSlotConfig`
+`HardwareConfig.usb_robots` is an explicit roster of `RobotSlotConfig`
 records (`arm_id`, `kind`, `port`, `device_id`, `camera_ids`, `calibration`,
 `safety`, `limits_deg`, `name`). When the roster is empty the legacy single
 `rebot_port` settings are used.
@@ -78,15 +78,15 @@ records (`arm_id`, `kind`, `port`, `device_id`, `camera_ids`, `calibration`,
 * Selecting `hardware://rebot_b601_rs` builds a `RobotSystem` with all
   configured slots. A roster containing **exactly one explicit slot** is treated
   as a single robot: its canonical id is `hardware://rebot_b601_rs`, the system
-  label is `Single hardware robot`, `simulation_snapshot()` reports
+  label is the robot's name, `simulation_snapshot()` reports
   `kind="hardware"`, `dual=False`, `robot_count=1`, and cameras bind to the
-  single base robot id. Only a 2-slot roster uses per-arm query ids
+  single base robot id. A longer roster uses per-arm query ids
   (`hardware://rebot_b601_rs?arm=left&port=can0`, ...) and `multi_hardware`. Query URIs such as
   `hardware://rebot_b601_rs?arm=right&port=can1` selects one slot/port;
   `select_robots([uri_a, uri_b])` composes two independently configured
-  adapters. Only `kind="rebot_b601_rs"` is supported: generic LeRobot kinds
-  (`lerobot/*`) were removed/unsupported under the strict real-model/LeRobot
-  parity rule, and old configs containing them are rejected explicitly.
+  adapters. `kind` is `rebot_b601_rs` or
+  `lerobot/<type>`, and one roster can mix them: see [lerobot.md](lerobot.md). Every robot must be
+  calibrated before its first connection.
 * `RobotRegistry.discover(config)` lists configured USB/CAN slots as
   independent descriptors; `discover_usb_devices(extra_paths)` reports
   `/dev/serial/by-id/*`, `/dev/ttyACM*`, `/dev/ttyUSB*` and `/sys/class/net/can*`
@@ -99,7 +99,7 @@ records (`arm_id`, `kind`, `port`, `device_id`, `camera_ids`, `calibration`,
   `robots/rebot_b601_config.py`. Slot
   `safety` can only tighten velocity/gripper velocity/temperature limits
   (clamped to global maxima). Each robot opens its own distinct port/device;
-  duplicate or empty ports and >2 slots are rejected.
+  duplicate or empty ports are rejected.
 * **Cameras:** `HardwareConfig.main_camera_ids` and each slot's `camera_ids`
   are bound to the corresponding robot id through
   `CameraManager.bind_camera_robots(...)` and persisted as `CameraOverride`.
@@ -117,8 +117,8 @@ records (`arm_id`, `kind`, `port`, `device_id`, `camera_ids`, `calibration`,
 * `RobotState.force_telemetry` is included in state observations; the
   `get_force_telemetry` tool returns per-arm or all-arm telemetry.
 * Simulation force source is `sim_contact`; hardware ReBot uses
-  `motor_torque` (estimated from actuator torque, no F/T sensor); removed
-  generic LeRobot/mock adapters are not constructed.
+  `motor_torque` (estimated from actuator torque, no F/T sensor); LeRobot arms
+  report no force.
 * `zion_agent.sim.force_monitor.ForceMonitor` tracks per-body force/torque
   peaks, overload duration/energy, slip and damage. Limits come from scene XML
   custom numerics (`force_limit_N__<body>`, `force_fragile_N__<body>`,
@@ -136,9 +136,9 @@ records (`arm_id`, `kind`, `port`, `device_id`, `camera_ids`, `calibration`,
 
 * Only the same robot model across both arms of one dual simulation world is
   supported (mount model mismatch raises `unsupported_model_mix`).
-* Only the real vendored ReBot Arm B601-RS model is supported (strict
+* Only the real vendored ReBot Arm B601-RS model can be simulated (strict
   sim==real LeRobot configuration parity via `robots/rebot_b601_config.py`);
-  removed placeholder/generic-LeRobot/mock entries stay visible as
+  removed placeholder and mock entries stay visible as
   unsupported/removed in the selector only. Model/IK limits are the shared
   effective B601-RS limits; dual scenes are built
   with mounts/pedestals validated by analytic reachability (see

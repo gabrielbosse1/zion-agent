@@ -52,6 +52,7 @@ _CONTROL_SOURCES = (
     "robots/end_effector.py",
     "robots/b601_kinematics.py",
     "robots/kinematics.py",
+    "robots/cartesian.py",
     "tools/control.py",
     "tools/manipulation.py",
     "tools/geometry.py",

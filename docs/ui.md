@@ -25,8 +25,9 @@ configuring. It offers exactly two paths:
   robot assignments, persists the roster in the shared `hardware.usb_robots`
   (`RobotSlotConfig`) schema plus `source_setup.usb_cameras` and `cameras.overrides` (with
   per-camera `robot_id`), and applies cameras through the camera manager. Missing
-  hardware/driver/CAN is reported as a warning and never blocks the workspace. Removed
-  generic LeRobot/placeholder robot kinds are rejected explicitly.
+  hardware/driver/CAN is reported as a warning and never blocks the workspace. Unknown
+  robot kinds are rejected. This screen adds up to two ReBot arms; more robots and LeRobot arms are
+  set in the configuration file.
 
 The panel header has a **Collapse setup** button and the top-bar **Source setup** toggle
 shows/hides it; the workspace stack stays active either way. The top bar also keeps the

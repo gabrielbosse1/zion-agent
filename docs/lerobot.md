@@ -1,0 +1,67 @@
+# LeRobot robots
+
+Any arm that LeRobot can drive can be used here, alone or together with others. LeRobot needs package
+versions that this application cannot use, so it runs in its own environment and process.
+
+## Set up
+
+```bash
+uv venv --python 3.12 .venv-lerobot
+uv pip install --python .venv-lerobot "lerobot[feetech]==0.7.1"
+```
+
+Choose the extra for your motors: `feetech` (SO-100, SO-101), `dynamixel` (Koch, OMX), `damiao`
+(OpenArm) or `yam`. Metal is not in the 0.7.1 package yet and needs LeRobot from its repository. For another location, set `lerobot.python`. The process starts with the first LeRobot robot
+and stops five minutes after the last one, so it takes no memory when unused.
+
+Add each arm to `hardware.usb_robots`:
+
+```yaml
+hardware:
+  usb_robots:
+    - {arm_id: left, kind: lerobot/so101_follower, port: /dev/ttyACM0, device_id: usb-1a86_..._A}
+    - {arm_id: right, kind: lerobot/so101_follower, port: /dev/ttyACM1, device_id: usb-1a86_..._B}
+```
+
+`device_id` is the name under `/dev/serial/by-id`. With it, an arm is found again when the port numbers
+change. `options` holds LeRobot's own settings for that robot, such as `side: left` for an OpenArm.
+
+## Calibration
+
+Every physical robot must be calibrated before its first connection. Until then connecting returns
+`calibration_required` and no motor gets torque. When several robots are connected together, all are
+checked before any is powered.
+
+```bash
+python scripts/calibrate_robot.py --list
+python scripts/calibrate_robot.py left
+```
+
+**Hold the arm. Calibration turns its motors off and it falls.** A new calibration replaces the saved one
+only when it is complete. The previous file is kept as `<arm>.json.previous`.
+
+- LeRobot arms use LeRobot's own procedure. If the motors hold another calibration than the saved one,
+  connecting returns `calibration_mismatch`: check which arm is plugged in, then calibrate it or write the
+  saved values back with `--restore`.
+- Metal has no procedure in LeRobot. The first run only records that.
+- The reBot B601 driven directly over CAN is read in its zero pose, and the angles become its offsets.
+
+Calibration is not a tool, so a language model cannot start it.
+
+## Motion and limits
+
+- Speed is limited by `hardware.lerobot_max_velocity_deg_s` and the robot's own `safety` values. A
+  command can ask for less, never for more.
+- A joint range is the narrowest of LeRobot's, the model's and `limits_deg`.
+- Cartesian motion needs a model: see [robot_models.md](robot_models.md). `urdf_path` and `urdf_tip` select
+  your own file. A model that no source documents needs `model_confirmed: true`, after you compared it.
+- Emergency stop refuses further targets and removes torque. **The arm falls.** Releasing it reconnects.
+
+## How it works
+
+`lerobot_bridge/client.py` starts `lerobot_bridge/worker/zion_worker.py` with LeRobot's Python. They talk
+over a local connection with a random key, in JSON and raw arrays, so neither can run code in the other.
+`robots/lerobot_adapter.py` sends small steps, so a stop takes effect within one step.
+
+LeRobot's `connect()` enables torque even when calibration was skipped. The worker therefore checks the
+calibration first, and ends the calibration before `connect()` can go on to enable torque.

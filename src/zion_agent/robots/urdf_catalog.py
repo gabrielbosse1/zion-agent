@@ -18,10 +18,12 @@ import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
 
+import numpy as np
 import requests
 
-from .kinematics import ChainKinematics
+from .kinematics import ChainKinematics, transform
 from .urdf import MAX_URDF_BYTES, JointMap, UrdfError, build_kinematics, load_urdf
 
 _HUB = "https://huggingface.co/datasets/lerobot/robot-urdfs/resolve/9c54fe5407f1998765b05ec510535a2cd94f4996/"
@@ -196,9 +198,14 @@ def fetch_urdf(source: UrdfSource, cache_dir: str | Path, *, timeout_s: float = 
     return target
 
 
-def load_arm(model: ArmModel, cache_dir: str | Path) -> ChainKinematics:
-    """Solver of a catalogue arm, in LeRobot's joint names and degrees."""
-    return build_kinematics(
+def load_arm(
+    model: ArmModel, cache_dir: str | Path, *, tool_offset_m: Sequence[float] = (0.0, 0.0, 0.0)
+) -> ChainKinematics:
+    """Solver of a catalogue arm, in LeRobot's joint names and degrees.
+
+    ``tool_offset_m`` moves the tool point, along the tool frame (+X forward, +Y between the jaws).
+    """
+    chain = build_kinematics(
         load_urdf(fetch_urdf(model.source, cache_dir)),
         base=model.base,
         tip=model.tip,
@@ -207,3 +214,5 @@ def load_arm(model: ArmModel, cache_dir: str | Path) -> ChainKinematics:
         tool_rpy_deg=model.tool_rpy_deg,
         base_rpy_deg=model.base_rpy_deg,
     )
+    chain.tool = chain.tool @ transform(tool_offset_m, np.eye(3))
+    return chain

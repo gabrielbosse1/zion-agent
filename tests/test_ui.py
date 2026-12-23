@@ -45,7 +45,7 @@ def test_window_views_and_unified_robot_selector(ui, qtbot):
     assert any("Simulation: Object Sorting" in l for l in labels)
     assert any("Simulation: Connector Manipulation" in l for l in labels)
     assert any("Physical (CAN)" in l for l in labels)
-    # Removed placeholders/mock/generic LeRobot entries are marked unsupported/removed.
+    # Removed placeholders and the mock are marked unsupported/removed.
     assert any("REMOVED" in l and "Mock" in l for l in labels)
     assert any("so101_approx" in l and "REMOVED" in l for l in labels)
     # Same unified combo lists simulation and hardware entries; tools exist and the same pages switch.

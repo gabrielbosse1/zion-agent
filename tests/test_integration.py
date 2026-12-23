@@ -202,8 +202,8 @@ def test_unified_robot_selection_switches_between_scenes_hardware_and_mock(sim_a
         "sim:sorting:wrist_rgb",
     ]
     assert any(o["name"] == "red_cube" for o in app.engine.ground_truth_objects())
-    # Removed placeholder/mock/generic-LeRobot robots are refused explicitly (no silent fallback).
-    for removed in ("mock://rebot_b601_rs", "sim://so101_approx/pick_place", "hardware://lerobot/so101"):
+    # Removed placeholder/mock robots are refused explicitly (no silent fallback).
+    for removed in ("mock://rebot_b601_rs", "sim://so101_approx/pick_place"):
         res_removed = app.select_robot(removed)
         assert res_removed["ok"] is False and "removed" in res_removed["error"].lower()
     # Back to the real B601 simulation after refused selections.
