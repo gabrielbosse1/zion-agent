@@ -1,0 +1,285 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "pull the drawer with the green handle open by about 6 cm",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "ba4c27ca709807e843bc",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "7f3c2d861d30c742002d",
+   "prompt": "5ccd56472d02a741d8da",
+   "rendering": "ffee6a9a913317b34e51",
+   "sample_format": "2",
+   "task": "2912bba720d3bf99862b",
+   "tool_schema": "37c53cf8f23c00d27151",
+   "tool_text": "57e747dbc5745897568b",
+   "verifier": "34d01ed0a2edc35add5b"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "bench_drawer_4",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 101437,
+  "numpy_seed": 1119858790,
+  "random_seed": 1434,
+  "scene_seed": 1434,
+  "task_variant_seed": 1434
+ },
+ "source": "scripted_expert",
+ "task_id": "bench_drawer_4",
+ "trajectory_id": "bench_drawer_4__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "green handle"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "x": 0.30171,
+      "y": 0.0,
+      "z": 0.21775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 30.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Close the fingers into a guarded contact probe."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 0.0,
+      "x": 0.3975,
+      "y": 0.1299,
+      "z": 0.2
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
+      "positions": {
+       "elbow_flex": 71.124,
+       "shoulder_lift": 82.296,
+       "shoulder_pan": -26.952,
+       "wrist_flex": -36.952,
+       "wrist_roll": -19.717,
+       "wrist_yaw": -18.692
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.3975,
+      "y": 0.1299,
+      "z": 0.14
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.0127,
+      "target_force_n": 12.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers on the part with force feedback."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "direction": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "distance_m": 0.06,
+      "force_n": 8.0
+     },
+     "name": "pull_part"
+    }
+   ],
+   "text": "Plan: Pull the handle straight out of the cabinet."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 40.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Close the fingers into a guarded contact probe."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dz": 0.07,
+      "timeout_s": 10.0
+     },
+     "name": "move_relative"
+    }
+   ],
+   "text": "Plan: Make a small measured relative move while preserving safety."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "overhead"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "drawer_moved",
+   "other_fixtures_untouched",
+   "pull_part_reported_success",
+   "nothing_overloaded",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": null,
+   "joint_value": 0.05992,
+   "overload": false,
+   "peak_force_n": 12.3086,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

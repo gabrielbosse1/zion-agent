@@ -49,6 +49,7 @@ def c_numeric_locale():
 
 
 from ..mathutil import quat_mul, quat_to_mat
+from . import bench_layouts
 from .models import RobotModelSpec
 from .scenes import SceneSpec
 
@@ -273,6 +274,8 @@ def prepare_scene_root(scene_spec: SceneSpec, *, keep_scene_contact: bool = Fals
     """Load scene MJCF, removing the legacy robot include and normalizing assets."""
     root = load_mjcf(scene_spec.xml_path, drop_root_includes=True)
     _ = keep_scene_contact
+    if scene_spec.layout:
+        bench_layouts.place(root, scene_spec.layout)
     return root
 
 

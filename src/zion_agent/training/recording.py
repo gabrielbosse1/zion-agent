@@ -147,6 +147,8 @@ def record_trajectory(
     """
     from .reconstruct import ReconstructionError, check_perception
 
+    if TASKS_V2[task_id].get("held_out"):
+        raise RecordingError(f"{task_id}: this layout is held out for evaluation")
     with task_runner(task_id, work_dir, sam=sam) as runner:
         failures = []
         for index, plan in enumerate(_plans(runner.task, max_attempts)):

@@ -10,6 +10,9 @@ import mujoco
 import numpy as np
 import pytest
 
+from zion_agent.sim.bench_layouts import HELD_OUT_LAYOUTS, LAYOUTS, TRAINING_LAYOUTS, placements
+from zion_agent.sim.compose import prepare_scene_root
+from zion_agent.sim.scenes import get_scene, list_scenes
 from zion_agent.training.goals_v2 import verify_goal
 from zion_agent.training.task_plugins._bench import FIXTURES, HUES, painted
 from zion_agent.training.tasks_v2 import TASKS_V2
@@ -93,3 +96,46 @@ def test_the_scene_file_is_what_the_generator_writes(tmp_path):
     bench = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bench)
     assert bench.build() == SCENE.read_text(encoding="utf-8")
+
+
+def extents(root):
+    """Range along the table that the geoms of each fixture take up."""
+    out = {}
+    for name in placements(LAYOUTS[0]):
+        body = next(b for b in root.iter("body") if b.get("name") == name)
+        at = float(body.get("pos").split()[1])
+        spans = []
+        for geom in body.findall("geom"):
+            y = float(geom.get("pos").split()[1])
+            size = [float(v) for v in geom.get("size").split()]
+            half = size[0] if geom.get("type") == "cylinder" else size[1]
+            spans += [at + y - half, at + y + half]
+        out[name] = (min(spans), max(spans))
+    return out
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_a_layout_keeps_the_fixtures_apart_and_on_the_table(layout):
+    spans = sorted(extents(prepare_scene_root(get_scene(f"bench_knob_{layout}"))).values())
+    assert spans[0][0] >= -0.291 and spans[-1][1] <= 0.276
+    assert all(after[0] - before[1] > 0.02 for before, after in zip(spans, spans[1:], strict=False))
+
+
+def test_layouts_differ_and_none_is_offered_in_the_scene_list():
+    assert not set(TRAINING_LAYOUTS) & set(HELD_OUT_LAYOUTS)
+    assert len({str(placements(n)) for n in LAYOUTS}) == len(LAYOUTS)
+    assert not [s.name for s in list_scenes() if s.layout]
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+@pytest.mark.parametrize(
+    "task_id, key, unit",
+    [("bench_knob", "turn_deg", 1), ("bench_drawer", "open_m", 100), ("bench_cover", "slide_m", 100)],
+)
+def test_the_wording_asks_for_the_amount_that_is_verified(task_id, key, unit, layout):
+    task = TASKS_V2[f"{task_id}_{layout}"]
+    amount = str(round(task[key] * unit))
+    wordings = [task["objective"], *task["prompt_variations"], *task["prompt_variations_pt_br"]]
+    for text in wordings:
+        assert [w for w in text.replace(",", " ").split() if w.isdigit()] == [amount]
+    assert task.get("held_out", False) is (layout in HELD_OUT_LAYOUTS)
