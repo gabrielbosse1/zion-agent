@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ..cameras.video import VIDEO_TYPES
 from . import theme
 from .camera_wall import WAIT_AFTER_FAILURE_S, arm_of, read_preview
 from .icons import icon
@@ -33,7 +34,13 @@ from .option_form import OptionForm
 from .viewer import Picture
 from .widgets import TaskRunner, form_layout, left_headers, muted, pill, section_title
 
-TYPE_NAMES = {"realsense": "RealSense", "opencv": "USB camera", "zmq": "Network camera"}
+TYPE_NAMES = {
+    "usb": "USB camera",
+    "stream": "Network camera",
+    "realsense": "RealSense",
+    "opencv": "USB camera through LeRobot",
+    "zmq": "Network camera through LeRobot",
+}
 
 
 def _where(instance: dict[str, Any]) -> tuple[str, str]:
@@ -90,7 +97,7 @@ class CamerasView(QWidget):
         self.search_button.clicked.connect(self.search)
         side.addWidget(self.search_button)
         self.add_button = QPushButton("Add a network camera")
-        self.add_button.clicked.connect(lambda: self.add({"type": "zmq"}))
+        self.add_button.clicked.connect(lambda: self.add({"type": "stream"}))
         side.addWidget(self.add_button)
         self.message = muted("")
         side.addWidget(self.message)
@@ -452,7 +459,7 @@ class CamerasView(QWidget):
                 self.robot.setCurrentIndex(self.robot.count() - 1)
         self.robot.setEnabled(bool(slots))
         self.robot.setPlaceholderText("No real robot is set up")
-        self._fill_kinds(row.get("type", "realsense"))
+        self._fill_kinds(row.get("type", "usb"))
         self.kind.setEnabled(not row.get("camera_id"))  # a found camera is what it is
         self.enabled.setChecked(row["enabled"])
         self.use_depth.setChecked(row["depth"])
@@ -472,9 +479,14 @@ class CamerasView(QWidget):
     def _show_options(self, values: dict[str, Any]) -> None:
         self._values = values
         kind = self.kind.currentData()
+        self.use_depth.setVisible(kind not in VIDEO_TYPES)
         self.options.set_options([], {})
         self.options_hint.setText("")
         if kind == "realsense":
+            return
+        if kind in VIDEO_TYPES:
+            self.options_hint.setText(VIDEO_TYPES[kind]["help"])
+            self.options.set_options(VIDEO_TYPES[kind]["options"], values)
             return
         if kind in self._types:
             self.options.set_options(self._types[kind]["options"], values, skip=("width", "height", "fps"))
@@ -506,7 +518,7 @@ class CamerasView(QWidget):
         kind, old = self.kind.currentData(), self._adding
         if old is None:
             old = next(r for r in self._rows() if r["camera_id"] == self.camera)
-        options = self._values if kind not in self._types else self.options.values()
+        options = self.options.values() if kind in self._types or kind in VIDEO_TYPES else self._values
         return {
             "camera_id": old.get("camera_id") or f"{kind}:{name.lower().replace(' ', '_')}",
             "name": name,
@@ -515,7 +527,7 @@ class CamerasView(QWidget):
             "robot_id": self.robot.currentData() or "",
             "options": options,
             "enabled": self.enabled.isChecked(),
-            "depth": self.use_depth.isChecked(),
+            "depth": self.use_depth.isChecked() and kind not in VIDEO_TYPES,
             "width": self.size[0].value(),
             "height": self.size[1].value(),
             "fps": self.fps.value(),

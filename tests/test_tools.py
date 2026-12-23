@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from zion_agent.tools import (
@@ -191,6 +193,15 @@ def test_execution_publishes_events_and_records_nothing_when_no_bus():
     # record=False produces no events
     reg.execute("echo", {"text": "quiet"}, ctx, record=False)
     assert len(bus.history()) == 2
+
+
+def test_every_tool_is_documented():
+    text = (Path(__file__).parents[1] / "docs" / "tools.md").read_text(encoding="utf-8")
+    reg = register_builtin_tools(ToolRegistry())
+    names = reg.names(include_hidden=True)
+    assert not [name for name in names if f"`{name}`" not in text]
+    assert f"## Tools ({len(names)})" in text
+    assert f"A model gets {len(reg.names())} of them" in text
 
 
 def test_builtin_tools_registered_with_unique_names_and_valid_schemas():

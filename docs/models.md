@@ -143,6 +143,17 @@ Anthropic, Ollama, Gemini) and structured JSON output; reasoning text is only su
 the API returns it. For this hardware a remote API or a small model served elsewhere is
 recommended; none is required.
 
+**opencode.** Settings, Language model, Service **opencode on this computer** uses the models and sign-ins that
+opencode (version 2) already has. With an empty address the application starts `opencode serve` on this computer
+and stops it when it closes. For a server that already runs, set its address, and start the application with its
+password in `OPENCODE_SERVER_PASSWORD`. **Check connection** lists the models; names look like `ollama/qwen3.5:9b`.
+
+- opencode only carries text and pictures. Its own tools (shell, files, web) are denied for the session, and its
+  prompt for writing code is replaced. On a server on another computer that prompt stays in front of ours.
+- Its server has no way to pass our tools as tools. They are described in the message and the model answers with
+  JSON, which is checked. A call that is not valid JSON may be corrected once.
+- opencode chooses temperature and length. Its rules and limits for each model apply.
+
 ## 5. Voice models
 
 * Wake word: openWakeWord (ONNX, CPU) or Picovoice Porcupine (needs access key and a custom

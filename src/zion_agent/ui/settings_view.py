@@ -28,6 +28,8 @@ from PyQt6.QtWidgets import (
 )
 
 from ..config import AppConfig, setting_level
+from ..llm.base import LLMError
+from ..llm.providers import create_provider
 from ..setting import problem_with, setting_label
 from .widgets import TaskRunner, muted, section_title
 
@@ -308,8 +310,19 @@ class SettingsView(QWidget):
         if sentence:
             lay.addWidget(muted(sentence))
         if path == "llm":
+            line = QHBoxLayout()
             self.llm_state = muted("")
-            lay.addWidget(self.llm_state)
+            line.addWidget(self.llm_state, 1)
+            self.llm_button = QPushButton("Check connection")
+            self.llm_button.setToolTip("Asks the service below for its models. Nothing is saved")
+            self.llm_button.clicked.connect(self.check_llm)
+            line.addWidget(self.llm_button, 0, Qt.AlignmentFlag.AlignTop)
+            lay.addLayout(line)
+            self.llm_models = _Choices()
+            self.llm_models.setAccessibleName("Models of this service")
+            self.llm_models.activated.connect(self._use_model)
+            self.llm_models.hide()
+            lay.addWidget(self.llm_models)
         elif path == "voice":
             self.voice_state = muted("")
             lay.addWidget(self.voice_state)
@@ -490,6 +503,50 @@ class SettingsView(QWidget):
             "Ready to use." if llm.get("configured") else str(llm.get("reason") or "No language model is set up.")
         )
         self.voice_state.setText("Ready." if voice.get("available") else f"Off. {voice.get('reason') or ''}".strip())
+
+    def check_llm(self) -> None:
+        """Ask the service in the form for its models, before anything is saved."""
+        try:
+            config = self.build_config().llm
+        except Exception as exc:
+            self.llm_state.setText(f"Not checked: {exc}")
+            return
+        self.llm_button.setEnabled(False)
+        self.llm_state.setText("Asking the service")
+
+        def ask() -> list[str]:
+            provider = create_provider(config)
+            if provider is None:
+                raise LLMError("not_configured", "Choose a service first.")
+            try:
+                return provider.models()
+            finally:
+                provider.close()
+
+        def done(models: list[str]) -> None:
+            self.llm_button.setEnabled(True)
+            self.llm_models.clear()
+            self.llm_models.addItem("Choose a model")
+            self.llm_models.addItems(models)
+            self.llm_models.setCurrentIndex(max(0, self.llm_models.findText(config.model)))
+            self.llm_models.setVisible(bool(models))
+            count = "1 model" if len(models) == 1 else f"{len(models)} models"
+            known = not config.model or config.model in models
+            self.llm_state.setText(
+                f"The service answers and offers {count}." + ("" if known else f" {config.model} is not one of them.")
+            )
+
+        def failed(message: str) -> None:
+            self.llm_button.setEnabled(True)
+            self.llm_models.hide()
+            self.llm_state.setText(message.split(": ", 1)[-1])
+
+        self.runner.submit(ask, done, failed)
+
+    def _use_model(self, index: int) -> None:
+        field = self.rows["llm.model"].field
+        if index > 0 and isinstance(field, QLineEdit):
+            field.setText(self.llm_models.itemText(index))
 
     def toggle_sam(self) -> None:
         perception, loaded = self.app.perception, self.sam_button.text() == "Unload"

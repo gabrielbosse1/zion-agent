@@ -16,6 +16,8 @@ If something is listed here, do not claim that it works.
   `grounding`.
 - When the application runs a trained model through the agent loop, tool results are not yet
   shortened the way training shortens them.
+- The reward for faster successes was tested on made-up runs. Its weights are estimates, and whether it makes a
+  trained model faster was not measured.
 - GPU runs are not bit for bit repeatable.
 
 ## Perception
@@ -50,6 +52,8 @@ If something is listed here, do not claim that it works.
   real package only for robot types, joint names and refusing an uncalibrated arm. Calibration, motion
   and emergency stop with real motors are untested. So is the zero-pose calibration of the reBot.
 - LeRobot cameras were tested with files, not with a webcam or a network camera.
+- The built-in reader for webcams was tested with a stand-in device, and the one for network cameras with an
+  HTTP stream on the same computer. No real webcam, capture card or RTSP camera was used.
 - LeRobot robots without arm joints (Unitree G1, Asimov, Earth Rover) are not supported, and LeKiwi's
   wheels do not move. Two-arm types are set up as two robots.
 - Arms that are not in one simulation are not checked for collisions with each other.
@@ -71,6 +75,8 @@ If something is listed here, do not claim that it works.
   slow computer was not measured.
 - The Robots, Cameras and Policies screens were tested with stand-in robots, cameras and models. Guided
   calibration and moving by hand have not been used with a real arm.
+- opencode was tested as the language model service with version 2.6.7 and a stand-in model behind it. How well
+  real models follow the written tool format, and so control a robot through it, was not measured.
 - Voice control and commercial language model providers were tested with doubles only.
 - Exports in LeRobot format were not loaded with LeRobot.
 - The Python sandbox limits accidents. It is not a security boundary against hostile code.

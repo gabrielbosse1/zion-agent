@@ -234,6 +234,7 @@ class HarnessApp:
             pass
         for step in (
             self._shutdown_voice,
+            self.llm.close,
             self._shutdown_vla,
             self._shutdown_perception,
             self._shutdown_robot,

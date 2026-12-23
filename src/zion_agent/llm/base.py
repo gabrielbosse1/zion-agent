@@ -31,7 +31,7 @@ class LLMError(Exception):
     """Structured LLM error.
 
     Codes: ``not_configured``, ``unavailable``, ``timeout``, ``api_error``,
-    ``invalid_response``, ``unsupported``.
+    ``invalid_response``, ``unsupported``, ``unauthorized``, ``model_not_found``.
     """
 
     def __init__(self, code: str, message: str, details: dict[str, Any] | None = None):
@@ -251,6 +251,17 @@ class LLMProvider(abc.ABC):
     @abc.abstractmethod
     def info(self) -> LLMProviderInfo:
         """Describe configuration/availability without making network calls."""
+
+    def models(self) -> list[str]:
+        """Names of the models the service offers now. Asks the service, so it also checks the connection.
+
+        Raises:
+            LLMError: The service does not answer or has no list.
+        """
+        raise LLMError("unsupported", "This service has no list of models.")
+
+    def close(self) -> None:
+        """Release what the provider holds, such as a server it started."""
 
     @abc.abstractmethod
     def complete(

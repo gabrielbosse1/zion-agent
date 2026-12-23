@@ -25,6 +25,7 @@ Read `docs/training.md`. The three stages subclass `StageTrainer` (`training/tra
 | KL jumps | Learning rate too high; the run warns above `max_kl_spike` |
 | General ability drops | Raise `replay_weight` or stop earlier; the regression gate shows it |
 
+A failed run must never earn anything for speed (`tests/test_speed_reward.py`).
 Success from the verifier is the measure. Reward and loss are only hints.
 
 ## Changing a trainer

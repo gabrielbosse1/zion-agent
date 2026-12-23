@@ -155,3 +155,17 @@ def test_camera_rows_are_checked():
     ):
         with pytest.raises(ValueError, match=message):
             HarnessApp._camera_entries(bad, slots)
+
+
+def test_a_network_camera_needs_no_lerobot(view, qtbot):
+    view.app.lerobot_camera_types = lambda: pytest.fail("LeRobot was asked")
+    view.add_button.click()
+    assert view.kind.currentText() == "Network camera" and "rtsp://" in view.options_hint.text()
+    view.name.setText("door")
+    view.save()
+    assert view.problem.text()  # the address is missing
+    view.options._rows["address"][1].setText("rtsp://192.0.2.10/live")
+    view.save()
+    qtbot.waitUntil(lambda: view.title.text() == "door", timeout=3000)
+    (entry,) = view.app.config.source_setup.usb_cameras
+    assert (entry.type, entry.options) == ("stream", {"address": "rtsp://192.0.2.10/live"})

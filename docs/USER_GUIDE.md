@@ -15,14 +15,16 @@ call the **same tools** in the same `ToolRegistry`. The project supports:
 - **Simulation** (MuJoCo) with the real vendored ReBot Arm B601-RS model, 31 registered
   harness scenarios (single-arm and dual-arm) plus a large reusable task/asset library.
 - **Connected robots** (ReBot B601-RS arms and [LeRobot arms](lerobot.md)) with safety
-  limits, an emergency stop, camera discovery and live POV feeds.
+  limits, an emergency stop for all arms at once, and live pictures from RealSense cameras,
+  webcams, network cameras and LeRobot cameras.
 - **Tool-based robot control**: joint and Cartesian end-effector motion, IK preflight,
   straight-line motion, force-guided grasping, guarded contact moves, perception and
   telemetry.
 - **Perception**: provider-independent SAM 3.1 interface (remote, local server,
   in-process, or an explicitly labelled fallback provider) returning masks, 3-D
   centroids, extents and annotated overlays. No AI model loads at startup.
-- **Optional AI**: reasoning LLM providers, SmolVLA/VLA delegation, wake-word/STT.
+- **Optional AI**: reasoning LLM providers, including an [opencode](models.md) server, learned
+  policies, wake-word/STT.
   Everything works with no LLM configured; nothing is fabricated when a provider is
   unavailable.
 - **Testing/POV and evaluation**: inspect the exact model-facing prompt/messages/tools,
@@ -107,9 +109,10 @@ The top of the window shows the state of the robots and the **Emergency stop**. 
 2. Confirm source status/health pills, keep the physical workspace clear, and use the
    **E-stop** if anything is unexpected. The B601-RS arm falls when motors are disabled or
    power is lost — hardware tests need a human spotter.
-3. Motion commands are clipped to `HardwareConfig` soft limits/rates; Cartesian moves on
-   hardware are refused until kinematics + verification support them. `move_cartesian`
-   is not supported on physical hardware.
+3. Motion commands are clipped to `HardwareConfig` soft limits/rates. Moves of the
+   tool point are refused on real arms, because no collision model exists for them. Joint moves
+   work. The setting **Refuse tool-point moves without a collision model** lifts this; turn it
+   off only with a person watching.
 
 ## 4. Terminal workflows
 
