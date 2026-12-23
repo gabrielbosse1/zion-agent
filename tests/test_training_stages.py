@@ -481,3 +481,20 @@ def test_the_fast_gated_delta_rule_equals_the_one_in_transformers():
             results.append([out, last, *torch.autograd.grad(out.sin().sum() + last.cos().sum(), inputs)])
         for expected, found in zip(*results, strict=True):
             torch.testing.assert_close(found, expected, rtol=1e-3, atol=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("hip", "chip", "wanted"),
+    [(None, None, False), ("7.0", "gfx1030", True), ("7.0", "gfx1201", False)],
+    ids=["nvidia", "RX 6000", "newer AMD"],
+)
+def test_only_the_older_amd_cards_leave_pytorchs_fast_attention(monkeypatch, hip, chip, wanted):
+    from types import SimpleNamespace
+
+    from zion_agent.training import chunked_attention
+
+    card = SimpleNamespace(gcnArchName=chip) if chip else SimpleNamespace(name="NVIDIA GeForce RTX 5090")
+    monkeypatch.setattr(torch.version, "hip", hip, raising=False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _: card)
+    assert chunked_attention.needed() is wanted
