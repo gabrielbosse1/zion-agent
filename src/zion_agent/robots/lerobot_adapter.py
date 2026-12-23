@@ -71,7 +71,8 @@ class LeRobotAdapterConfig:
     """Settings of one LeRobot arm.
 
     ``max_velocity_deg_s`` and ``joint_limits_deg`` are safety limits: a command can only be slower and a
-    configured range can only be narrower than what the robot reports.
+    configured range can only be narrower than what the robot reports. ``start_pose_deg`` is where a person
+    puts the joints that report no position before connecting (the gripper in LeRobot's units).
     """
 
     robot_type: str
@@ -92,6 +93,7 @@ class LeRobotAdapterConfig:
     tool_offset_m: tuple[float, float, float] = (0.0, 0.0, 0.0)
     model_confirmed: bool = False
     gripper_max_width_m: float = 0.0
+    start_pose_deg: dict[str, float] = field(default_factory=dict)
 
 
 class LeRobotAdapter(ChainCartesianMixin):
@@ -123,6 +125,8 @@ class LeRobotAdapter(ChainCartesianMixin):
         self._require_calibration = require_calibration
         self._motion = threading.RLock()
         self._joints: tuple[str, ...] = ()
+        self._unmeasured: tuple[str, ...] = ()  # joints whose motors report no position
+        self._torque_on = False  # stays true until LeRobot confirmed that the motors are off
         self._limits: dict[str, tuple[float, float]] = {}
         self._calibrated: dict[str, tuple[float, float]] = {}
         self._last_command: dict[str, float] = {}
@@ -154,11 +158,13 @@ class LeRobotAdapter(ChainCartesianMixin):
             if not self.spec.supported:
                 raise RobotError("unsupported_robot", f"{self.spec.label} is not supported. {self.spec.note}")
             self.check_ready()
+            self._refuse_when_latched()
             self._worker.retain(self.robot_id)
             options = dict(self.config.options)
             if self.config.port:
                 options["port"] = self.config.port
             try:
+                self._torque_on = True
                 result = self._call(
                     "robot_connect",
                     timeout_s=self._worker.start_timeout_s,
@@ -168,6 +174,8 @@ class LeRobotAdapter(ChainCartesianMixin):
                     options=options,
                 )
                 self._joints = tuple(result["joints"])
+                self._unmeasured = tuple(result.get("unmeasured", ()))
+                self._require_start_pose()
                 self._load_model()
                 self._limits = self._merge_limits(result["limits"])
                 measured = {j: (float(v[0]), float(v[1])) for j, v in result["limits"].items()}
@@ -175,15 +183,36 @@ class LeRobotAdapter(ChainCartesianMixin):
                 self._last_command = {}
                 self._connected = True
                 self.get_state()  # feedback must work before the robot counts as connected
-            except BaseException:
+                self._refuse_when_latched()  # pressed while the robot was connecting
+            except BaseException as exc:
                 self._close()
+                if isinstance(exc, RobotError) and exc.code in ("calibration_required", "calibration_mismatch"):
+                    self._torque_on = False  # refused before any motor was switched on
                 raise
-            self._estop.clear()
+
+    def _refuse_when_latched(self) -> None:
+        if self._estop.is_set():
+            raise RobotError("estop_latched", "Emergency stop is latched. Release it before connecting.")
+
+    def _require_start_pose(self) -> None:
+        """Motion starts from where the arm is, so someone has to say it when the motors cannot."""
+        self.config.start_pose_deg = {
+            self.normalize_joint_name(j): float(v) for j, v in self.config.start_pose_deg.items()
+        }
+        missing = [j for j in self._unmeasured if j not in self.config.start_pose_deg]
+        if missing:
+            raise RobotError(
+                "start_pose_required",
+                f"{self.name} does not report the position of: {', '.join(missing)}. Enter its start pose under "
+                "Advanced in the robot's settings, put the arm in that pose, then connect.",
+                {"arm_id": self.arm_id, "joints": missing},
+            )
 
     def _close(self) -> None:
         self._connected = False
         try:
-            self._call("robot_disconnect", start=False, timeout_s=30.0)
+            if self._call("robot_disconnect", start=False, timeout_s=30.0).get("closed"):
+                self._torque_on = self.config.options.get("disable_torque_on_disconnect") is False
         except RobotError:
             pass  # the worker is gone, and with it the connection
         finally:
@@ -225,7 +254,10 @@ class LeRobotAdapter(ChainCartesianMixin):
             else:
                 model = arm_model(c.robot_type, str(c.options.get("side") or ""))
                 if model is None:
-                    raise UrdfError("no_model", "There is no model of this robot. Choose a URDF in its settings.")
+                    raise UrdfError(
+                        "no_model",
+                        "There is no model of this robot. To move it to positions, add its URDF under Advanced in its settings.",
+                    )
                 chain = load_arm(model, c.urdf_cache_dir, tool_offset_m=c.tool_offset_m)
         except UrdfError as exc:
             self._chain_reason = exc.message
@@ -358,6 +390,14 @@ class LeRobotAdapter(ChainCartesianMixin):
         notes = [self.spec.note, self._chain_reason]
         if self._chain is not None and self._chain.free_yaw:
             notes.append("This arm cannot choose its approach yaw: turning towards the target fixes it.")
+        caps.unmeasured_joints = list(self._unmeasured)
+        if self._unmeasured:
+            some = set(self._unmeasured) != set(self._joints)
+            caps.position_feedback = "partial" if some else "none"
+            notes.append(
+                f"These joints report no position: {', '.join(self._unmeasured)}. Their reported value is the last "
+                "command, not a measurement. Confirm motion and grasps with a camera."
+            )
         caps.notes = [n for n in notes if n]
         return caps
 
@@ -399,10 +439,12 @@ class LeRobotAdapter(ChainCartesianMixin):
             raise RobotError("not_connected", f"{self.name} is not connected.")
         obs = self._call("robot_observe")
         values = obs["values"]
-        missing = [j for j in self._joints if f"{j}.pos" not in values]
+        # What a joint without feedback was last told; nobody measured that it got there.
+        commanded = {j: self._last_command.get(j, self.config.start_pose_deg[j]) for j in self._unmeasured}
+        missing = [j for j in self._joints if f"{j}.pos" not in values and j not in commanded]
         if missing:
             raise RobotError("hardware_error", f"{self.name} did not report: {', '.join(missing)}")
-        joints = {j: float(values[f"{j}.pos"]) for j in self._joints}
+        joints = {j: float(commanded[j] if j in commanded else values[f"{j}.pos"]) for j in self._joints}
         if not all(math.isfinite(v) for v in joints.values()):
             raise RobotError("hardware_error", f"{self.name} reported an invalid joint position.")
         pose = None
@@ -416,6 +458,7 @@ class LeRobotAdapter(ChainCartesianMixin):
             gripper_open_percent=self.gripper_raw_to_percent(joints[gripper]) if gripper else 0.0,
             tcp_pose=pose,
             estop_latched=self._estop.is_set(),
+            extra={"unmeasured_joints": list(self._unmeasured)} if self._unmeasured else {},
         )
 
     # -- motion ------------------------------------------------------------- #
@@ -490,6 +533,14 @@ class LeRobotAdapter(ChainCartesianMixin):
                 "timeout": f"Motion timed out after {timeout_s:g} s; holding the current pose.",
                 "": "reached target" if reached else f"holding near the target (largest arm error {error:.1f} deg)",
             }
+            details: dict[str, Any] = {}
+            if self._unmeasured:
+                details = {"arrival_measured": False, "unmeasured_joints": list(self._unmeasured)}
+                if not aborted:
+                    messages[""] = (
+                        "The command was sent. Arrival was not measured, because these joints report no position: "
+                        f"{', '.join(self._unmeasured)}. Look with a camera to check."
+                    )
             ok = aborted in ("", "stopped")
             return CommandResult(
                 ok=ok,
@@ -499,6 +550,7 @@ class LeRobotAdapter(ChainCartesianMixin):
                 final_state=final,
                 error=None if ok else {"code": aborted, "message": messages[aborted]},
                 duration_ms=round((time.perf_counter() - started) * 1000.0, 2),
+                details=details,
             )
 
     def stream_joints(self, positions_deg: dict[str, float], duration_s: float) -> CommandResult:
@@ -552,20 +604,50 @@ class LeRobotAdapter(ChainCartesianMixin):
         return super().move_cartesian(position_m, quaternion_wxyz, **kw)
 
     def emergency_stop(self) -> None:
-        """Latch the stop, then remove torque. The arm falls; keep the space below it clear."""
+        """Latch the stop, then remove torque. The arm falls; keep the space below it clear.
+
+        Raises:
+            RobotError: ``estop_incomplete`` when the motors may still have torque, also when the
+                connection to them was lost before.
+        """
         self._estop.set()
         self._stop.set()
-        if self._connected:
-            result = self._call("robot_stop", timeout_s=3.0)
-            if result["torque"] != "off":
-                self._last_error = f"Torque could not be removed ({result['torque']}). Cut the power of {self.name}."
-                raise RobotError("estop_incomplete", self._last_error)
+        if not self._torque_on:
+            return
+        try:
+            result = self._call("robot_stop", start=False, timeout_s=3.0)
+            problem = {"off": "", "holding": "LeRobot has no way to switch the motors of this robot off."}.get(
+                result["torque"], f"The motors did not answer ({'; '.join(result.get('errors', []))})."
+            )
+        except RobotError as exc:
+            problem = exc.message
+        if problem:
+            self._last_error = f"Torque could not be removed. {problem} Cut the power of {self.name}."
+            raise RobotError("estop_incomplete", self._last_error)
+        self._torque_on = False
 
     def release_emergency_stop(self) -> None:
-        """Clear the stop and reconnect, which turns torque on where the arm now is."""
+        """Clear the stop and reconnect, which turns torque on where the arm now is.
+
+        Raises:
+            RobotError: ``position_unknown`` when the arm cannot tell where it fell to.
+        """
         with self._motion:
+            if self._connected and self._unmeasured:
+                raise RobotError(
+                    "position_unknown",
+                    f"{self.name} may have fallen and does not report its position. A person has to put it back in its "
+                    "start pose, then disconnect and connect it.",
+                    {"arm_id": self.arm_id},
+                )
             if self._connected:
                 self._close()
-                self.connect()
+                self._estop.clear()
+                self._stop.clear()
+                try:
+                    self.connect()
+                except BaseException:
+                    self._estop.set()
+                    raise
             self._estop.clear()
             self._stop.clear()

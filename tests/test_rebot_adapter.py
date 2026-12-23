@@ -410,3 +410,69 @@ def test_all_motor_sign_conversions_roundtrip_and_commands_never_exceed_limits()
     elapsed = time.perf_counter() - t0
     assert r2.ok and elapsed >= 0.45, elapsed
     a.disconnect()
+
+
+def test_emergency_stop_falls_back_to_each_motor_and_reports_the_ones_left_on(adapter, monkeypatch):
+    adapter.connect()
+    ctrl = FakeController.instances[-1]
+
+    def broken():
+        raise OSError("bus off")
+
+    monkeypatch.setattr(ctrl, "disable_all", broken)
+    adapter.emergency_stop()
+    assert not any(m.enabled for m in ctrl.motors.values())
+
+    adapter.release_emergency_stop()
+    monkeypatch.setattr(ctrl.motors[3], "disable", broken)
+    with pytest.raises(RobotError) as exc:
+        adapter.emergency_stop()
+    assert exc.value.code == "estop_incomplete" and "elbow_flex" in exc.value.message
+    assert adapter.estop_latched
+    assert [i for i, m in ctrl.motors.items() if m.enabled] == [3]
+
+
+def test_no_command_reaches_a_motor_after_the_stop(adapter, monkeypatch):
+    adapter.connect()
+    ctrl = FakeController.instances[-1]
+    first = ctrl.motors[1]
+    send = first.send_mit
+    monkeypatch.setattr(first, "send_mit", lambda *a: (send(*a), adapter.emergency_stop()))
+    result = adapter.command_joints({"shoulder_pan": 5.0}, duration_s=0.05)
+    assert not result.ok and result.error["code"] == "estop_latched"
+    assert all(not m.commands for i, m in ctrl.motors.items() if i != 1)
+    assert not any(m.enabled for m in ctrl.motors.values())
+
+
+def test_release_holds_the_pose_the_arm_fell_to(adapter):
+    adapter.connect()
+    ctrl = FakeController.instances[-1]
+    adapter.command_joints({"shoulder_lift": 40.0}, duration_s=0.05)
+    adapter.emergency_stop()
+    ctrl.motors[2]._state.pos = ctrl.motors[2]._target = math.radians(-3.0)
+    adapter.release_emergency_stop()
+    assert ctrl.motors[2].commands[-1][0] == pytest.approx(math.radians(-3.0))
+    assert ctrl.motors[2].commands[-1][2] > 0  # stiff, so it holds
+
+
+def test_a_latched_robot_does_not_power_its_motors_when_connecting(adapter):
+    adapter.emergency_stop()
+    with pytest.raises(RobotError) as exc:
+        adapter.connect()
+    assert exc.value.code == "estop_latched"
+    assert FakeController.instances[-1].enable_calls == 0
+
+
+def test_lost_feedback_during_motion_latches_the_stop(adapter, monkeypatch):
+    adapter.connect()
+    ctrl = FakeController.instances[-1]
+    polls = iter(range(100))
+
+    def poll():
+        if next(polls) > 2:
+            raise OSError("no frames")
+
+    monkeypatch.setattr(ctrl, "poll_feedback_once", poll)
+    result = adapter.command_joints({"shoulder_pan": 20.0}, duration_s=0.3)
+    assert not result.ok and result.error["code"] == "feedback_error"
+    assert adapter.estop_latched and not ctrl.enabled

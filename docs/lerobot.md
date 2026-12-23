@@ -77,7 +77,24 @@ source_setup:
 - A joint range is the narrowest of LeRobot's, the model's and `limits_deg`.
 - Cartesian motion needs a model: see [robot_models.md](robot_models.md). `urdf_path` and `urdf_tip` select
   your own file. A model that no source documents needs `model_confirmed: true`, after you compared it.
-- Emergency stop refuses further targets and removes torque. **The arm falls.** Releasing it reconnects.
+- Emergency stop reaches every robot at the same time, whichever one was selected. It refuses further
+  targets and removes torque. **The arm falls.** When a robot does not confirm that its motors are off, the
+  stop fails with `estop_incomplete` and names it: cut its power.
+- Releasing reconnects. A model can release only a stop that it made itself, never one by a person or a
+  motor fault.
+
+## Robots that report no position
+
+Some motors take commands and answer nothing. The application compares what the LeRobot driver sends with
+what it reads, joint by joint, so nothing has to be configured except where the arm starts:
+
+1. Enter the start pose under **Robots, Advanced** (`start_pose_deg`), such as `shoulder_pan 0, elbow_flex 90`.
+2. Put the arm in that pose, then connect. Do this every time: the first command moves it from there.
+
+All tools work. `get_robot_capabilities` says `position_feedback: none` (or `partial`) and lists
+`unmeasured_joints`, motion results carry `arrival_measured: false`, `grasp_object` closes to the expected
+width, and `verify_grasp` confirms only what a camera or a force sensor shows. After an emergency stop the
+arm may lie anywhere, so releasing is refused until a person puts it back and connects it again.
 
 ## How it works
 

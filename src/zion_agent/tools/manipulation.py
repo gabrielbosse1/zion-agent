@@ -18,8 +18,8 @@ force feedback → look → confirm"):
 
 Force sources: measured contact sensor → ``contact_sensor`` (sum of normal contact forces
 on both fingers); motor-effort estimate → ``motor_torque`` (no force/torque sensor) or
-``none``.  ``grasp_object`` refuses to run without any force feedback and points to
-``set_gripper`` instead.
+``none``.  Without force feedback ``grasp_object`` closes to just under ``expected_width_m``, and
+only looking can confirm the grasp.
 """
 
 from __future__ import annotations
@@ -37,6 +37,9 @@ from .base import Tool, ToolContext, ToolError, prop, tool_schema
 
 # Force below which the fingers are considered not yet touching an object (newtons, total).
 _CONTACT_EPS_N = 0.05
+
+# How much tighter than the object a gripper without force feedback closes. The motors press that much.
+_WIDTH_SQUEEZE_M = 0.004
 
 
 def _robot_error(exc: RobotError) -> None:
@@ -105,11 +108,7 @@ def _grasp_object(
         _robot_error(exc)
         raise AssertionError("unreachable")
     if eff0.get("force_source", "none") == "none" or eff0.get("contact_force_n") is None:
-        raise ToolError(
-            "force_unavailable",
-            "This robot provides no force/effort feedback (force_source='none'); use set_gripper / close_gripper "
-            "with an explicit opening percentage instead.",
-        )
+        return _grasp_by_width(ctx, robot, expected_width_m, open_first, open_percent, min_open_percent, timeout)
     prediction: dict[str, Any] | None = None
     if expected_width_m is not None:
         if not (0.0 < float(expected_width_m) <= 0.25):
@@ -257,6 +256,57 @@ def _grasp_object(
         raise ToolError("grasp_failed", f"Force-feedback grasp failed: {exc}") from exc
 
 
+def _grasp_by_width(
+    ctx: ToolContext,
+    robot: Any,
+    expected_width_m: float | None,
+    open_first: bool,
+    open_percent: float,
+    min_open_percent: float,
+    timeout_s: float,
+) -> dict[str, Any]:
+    """Close to a little less than the object's width, for a gripper that cannot feel the object."""
+    if expected_width_m is None:
+        raise ToolError(
+            "force_unavailable",
+            "This robot has no force feedback (force_source='none'). Pass expected_width_m, for example from "
+            "localize_object, to close around the object by width, or use set_gripper with an opening percentage.",
+        )
+    if not (0.0 < float(expected_width_m) <= 0.25):
+        raise ToolError("invalid_arguments", "expected_width_m must be in (0, 0.25] metres.")
+    began = time.monotonic()
+    try:
+        opening = robot.gripper_percent_for_gap_m(max(0.0, float(expected_width_m) - _WIDTH_SQUEEZE_M))
+        opening = max(float(min_open_percent), opening)
+        for target in ([float(open_percent)] if open_first else []) + [opening]:
+            res = robot.set_gripper(target, timeout_s=max(1.0, timeout_s - (time.monotonic() - began)))
+            if not res.ok:
+                raise ToolError((res.error or {}).get("code", "gripper_error"), f"Gripper motion failed: {res.message}")
+        final = float(robot.get_state().gripper_open_percent)
+    except RobotError as exc:
+        _robot_error(exc)
+        raise AssertionError("unreachable")
+    result = {
+        "ok": True,
+        "state": "closed_to_width",
+        "force_reached": False,
+        "contact_force_n": None,
+        "force_source": "none",
+        "expected_width_m": round(float(expected_width_m), 4),
+        "commanded_opening_percent": round(opening, 2),
+        "final_opening_percent": round(final, 2),
+        "duration_s": round(time.monotonic() - began, 3),
+        "confirmed": False,
+        "awaiting_verification": True,
+        "message": (
+            "The gripper closed to just under the expected width. This robot cannot feel the object, so nothing "
+            "shows yet that it is held: call verify_grasp with object_prompt to look."
+        ),
+    }
+    ctx.emit("robot.grasp", {"robot_id": robot.robot_id, **result}, source="control")
+    return result
+
+
 def _verify_grasp(
     ctx: ToolContext,
     object_prompt: str | None = None,
@@ -302,8 +352,12 @@ def _verify_grasp(
     if min_force_n is None:
         min_force_n = 0.25
     force_ok: bool | None = (float(force) >= float(min_force_n)) if force_available else None
-    fingers_holding = opening > float(min_opening_percent)
+    # The last command is no evidence: the fingers of such a robot report nothing.
+    opening_measured = robot.get_capabilities().gripper_joint not in state.extra.get("unmeasured_joints", ())
+    fingers_holding = opening > float(min_opening_percent) if opening_measured else None
     notes: list[str] = []
+    if not opening_measured:
+        notes.append("This gripper reports no position, so only looking or force can confirm a grasp.")
     visual: dict[str, Any] = {"checked": False, "object_prompt": object_prompt, "camera": camera}
     lift_info: dict[str, Any] = {"lift_m": float(lift_m), "performed": False}
     tcp_before = [float(v) for v in state.tcp_pose.position]
@@ -451,11 +505,11 @@ def _verify_grasp(
         )
 
     if visual_ok is not None:
-        confirmed = bool(visual_ok and (force_ok is not False) and (fingers_holding or float(lift_m) <= 0))
-        basis = "force+opening+visual" if force_available else "opening+visual"
+        confirmed = bool(visual_ok and (force_ok is not False) and (fingers_holding is not False or lift_m <= 0))
     else:
-        confirmed = bool(fingers_holding and (force_ok if force_ok is not None else True))
-        basis = "force+opening" if force_available else "opening"
+        confirmed = bool(force_ok is not False and fingers_holding is not False and (force_ok or fingers_holding))
+    evidence = (("force", force_available), ("opening", opening_measured), ("visual", visual_ok is not None))
+    basis = "+".join(name for name, used in evidence if used) or "none"
 
     try:
         width = eff.get("width_m") or robot.gripper_gap_m(opening)
@@ -534,7 +588,8 @@ def manipulation_tools() -> list[Tool]:
                 "Pass expected_width_m = your predicted object width across the fingers (e.g. localize_object's "
                 "grasp_suggestion.expected_width_m) to test the prediction: the result reports predicted opening, "
                 "measured opening/width and the width error. Force is total normal force on both fingers "
-                "(left+right). This tool does NOT confirm the grasp: call verify_grasp to look and confirm. "
+                "(left+right). A robot without force feedback closes to just under expected_width_m instead, which is "
+                "then required. This tool does NOT confirm the grasp: call verify_grasp to look and confirm. "
                 "Use the gripper geometry/curve reported by get_robot_capabilities to interpret opening/width."
             ),
             input_schema=tool_schema(

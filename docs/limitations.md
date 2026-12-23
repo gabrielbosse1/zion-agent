@@ -55,6 +55,11 @@ If something is listed here, do not claim that it works.
 - Arms that are not in one simulation are not checked for collisions with each other.
 - Real cameras have no calibration to the robot, so they give camera coordinates only.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
+- **Emergency stop was never tried on a real motor.** Stopping several arms at once, a motor that does not
+  answer, a lost connection and a stop during connecting were tested with stand-ins. Software cannot stop a
+  robot whose cable or driver failed: keep the power switch within reach.
+- Robots that report no position were tested with a stand-in. Their position is the last command, so a
+  blocked or slipping joint goes unnoticed by everything except a camera.
 
 ## Application
 

@@ -556,6 +556,7 @@ class RobotRegistry:
             tool_offset_m=(slot.tool_offset_m[0], slot.tool_offset_m[1], slot.tool_offset_m[2]),
             model_confirmed=slot.model_confirmed,
             gripper_max_width_m=slot.gripper_max_width_m,
+            start_pose_deg=dict(slot.start_pose_deg),
         )
         adapter = LeRobotAdapter(cfg, worker, robot_id=robot_id, require_calibration=lambda: store.require(slot))
         return adapter, {**slot.to_dict(), "port": cfg.port, "robot_id": robot_id}

@@ -446,15 +446,14 @@ def robot_describe(robot_type: str, options: dict) -> dict[str, Any]:
         return {"joints": joints, "limits": _limits(robot, joints)}
 
 
-def _close(robot: Any) -> None:
+def _close(robot: Any) -> bool:
     """Disconnect, falling back to the bus when the robot thinks it is not connected."""
-    try:
-        robot.disconnect()
-    except Exception:
-        bus = getattr(robot, "bus", None)
-        if bus is not None:
+    for part in (robot, getattr(robot, "bus", None)):
+        if part is not None:
             with contextlib.suppress(Exception):
-                bus.disconnect()
+                part.disconnect()
+                return True
+    return False
 
 
 @op
@@ -487,7 +486,13 @@ def robot_connect(key: str, robot_type: str, robot_id: str, calibration_dir: str
     held = Held(robot, joints, extra)
     with _robots_lock:
         _robots[key] = held
-    return {"joints": joints, "limits": _limits(robot, joints), "calibration": state}
+    measured = robot.observation_features
+    return {
+        "joints": joints,
+        "unmeasured": [j for j in joints if f"{j}.pos" not in measured],
+        "limits": _limits(robot, joints),
+        "calibration": state,
+    }
 
 
 def _held(key: str) -> Held:
@@ -533,13 +538,12 @@ def robot_stop(key: str) -> dict[str, Any]:
             (getattr(held.robot, "bus", None), "disable_all"),
         ):
             method = getattr(owner, name, None)
-            if not callable(method):
-                continue
-            try:
-                method()
-                return {"torque": "off"}
-            except Exception as exc:
-                errors.append(f"{name}: {exc}")
+            for _ in range(3 if callable(method) else 0):  # one lost packet must not leave a motor on
+                try:
+                    method()
+                    return {"torque": "off"}
+                except Exception as exc:
+                    errors.append(f"{name}: {exc}")
         return {"torque": "unknown" if errors else "holding", "errors": errors}
     finally:
         if got:
@@ -551,11 +555,11 @@ def robot_disconnect(key: str) -> dict[str, Any]:
     """Disconnect the way LeRobot does: most arms lose torque, some fold to a rest pose first."""
     with _robots_lock:
         held = _robots.pop(key, None)
-    if held is not None:
-        held.stopped.set()
-        with held.lock:
-            _close(held.robot)
-    return {}
+    if held is None:
+        return {"closed": False}
+    held.stopped.set()
+    with held.lock:
+        return {"closed": _close(held.robot)}
 
 
 # -- calibration ------------------------------------------------------------ #

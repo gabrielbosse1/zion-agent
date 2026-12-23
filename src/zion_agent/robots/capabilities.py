@@ -46,6 +46,9 @@ class RobotCapabilities:
             (robot geoms + environment) can be queried.  Never fake this.
         force_source: ``sim_contact`` | ``motor_torque`` | ``none``.
         has_force_feedback: True when ``force_source`` is not ``none``.
+        position_feedback: ``measured`` | ``partial`` | ``none``. Without it a reported position is
+            the last command, so arrival is never confirmed by the robot itself.
+        unmeasured_joints: Joints whose motors report no position.
         workspace: Workspace description (bounds, reach, table height, notes).
         safety: Safety limits and behaviour (velocity/acceleration limits,
             limit margin, collision margin, e-stop behaviour, max joint travel).
@@ -79,6 +82,8 @@ class RobotCapabilities:
     supports_collision_checking: bool = False
     force_source: str = "none"
     has_force_feedback: bool = False
+    position_feedback: str = "measured"
+    unmeasured_joints: list[str] = field(default_factory=list)
     workspace: dict[str, Any] = field(default_factory=dict)
     safety: dict[str, Any] = field(default_factory=dict)
     end_effector: dict[str, Any] = field(default_factory=dict)
@@ -105,7 +110,8 @@ class RobotCapabilities:
                 for j in self.joint_names
             ),
             f"Control modes: {modes}; cartesian={self.supports_cartesian}; "
-            f"collision_checking={self.supports_collision_checking}; force={self.force_source}",
+            f"collision_checking={self.supports_collision_checking}; force={self.force_source}; "
+            f"position_feedback={self.position_feedback}",
         ]
         if self.workspace:
             lines.append("Workspace: " + ", ".join(f"{k}={v}" for k, v in self.workspace.items()))

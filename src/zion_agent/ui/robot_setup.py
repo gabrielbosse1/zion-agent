@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -13,6 +14,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QPushButton,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -35,6 +37,25 @@ KNOWN_NAMES = {
 }
 # LeRobot types that are two arms in one. Here each arm is its own robot, with its own calibration.
 TWO_ARMS = "bi_"
+
+
+def pose_text(pose: dict[str, float]) -> str:
+    """``{"elbow_flex": 90.0}`` as a person types it: ``elbow_flex 90``."""
+    return ", ".join(f"{joint} {value:g}" for joint, value in pose.items())
+
+
+def parse_pose(text: str) -> dict[str, float]:
+    """The reverse of :func:`pose_text`. Raises ``ValueError`` with an explanation."""
+    pose = {}
+    for part in filter(None, (p.strip() for p in text.split(","))):
+        name, _, number = part.replace("=", " ").rpartition(" ")
+        try:
+            pose[name.strip()] = float(number)
+        except ValueError:
+            name = ""
+        if not name.strip() or not math.isfinite(pose[name.strip()]):
+            raise ValueError(f"Write the start pose as joint names with angles, such as elbow_flex 90. Not: {part}")
+    return pose
 
 
 def kind_name(kind: str) -> str:
@@ -116,15 +137,44 @@ class RobotSetup(QWidget):
         self.gripper_width.setSpecialValueText("Unknown")
         form.addRow("Gripper opening", self.gripper_width)
 
-        inner.addWidget(section_title("Model"))
+        # Only shown when this robot needs something from the person to move its tool point.
         self.model_hint = muted("")
         inner.addWidget(self.model_hint)
+        self.confirmed = QCheckBox("I moved each joint and the model matches this arm")
+        self.confirmed.setToolTip(
+            "Moving the tool point uses the model. Where nobody documents that it matches the arm, a person has to "
+            "check: move each joint a little and compare the direction and the angle."
+        )
+        inner.addWidget(self.confirmed)
+
+        self.options_title = section_title("LeRobot options")
+        inner.addWidget(self.options_title)
+        self.options_hint = muted("")
+        inner.addWidget(self.options_hint)
+        self.options = OptionForm()
+        inner.addWidget(self.options)
+
+        self.advanced_button = QToolButton()
+        self.advanced_button.setText("Advanced")
+        self.advanced_button.setCheckable(True)
+        self.advanced_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.advanced_button.toggled.connect(self._show_advanced)
+        inner.addWidget(self.advanced_button)
+        self.advanced = QWidget()
+        inner.addWidget(self.advanced)
         form = form_layout()
-        inner.addLayout(form)
+        self.advanced.setLayout(form)
+        self.start_pose = QLineEdit()
+        self.start_pose.setPlaceholderText("Only for robots that report no position")
+        self.start_pose.setToolTip(
+            "Some motors cannot say where they are. Enter the angles of a pose, such as shoulder_pan 0, elbow_flex 90, "
+            "and put the arm in that pose every time before you connect it."
+        )
+        form.addRow("Start pose", self.start_pose)
         row = QHBoxLayout()
         self.urdf = QLineEdit()
         self.urdf.setAccessibleName("URDF file")
-        self.urdf.setPlaceholderText("The one in the catalogue")
+        self.urdf.setPlaceholderText("Replaces the robot's own model")
         row.addWidget(self.urdf, 1)
         choose = QPushButton("Choose file")
         choose.clicked.connect(self._choose_urdf)
@@ -146,23 +196,11 @@ class RobotSetup(QWidget):
             self.offset.append(spin)
             row.addWidget(spin)
         form.addRow("Tool offset", row)
-        self.confirmed = QCheckBox("I moved each joint and the model matches this arm")
-        self.confirmed.setToolTip(
-            "Moving the tool point uses the model. Where nobody documents that it matches the arm, a person has to "
-            "check: move each joint a little and compare the direction and the angle."
-        )
-        inner.addWidget(self.confirmed)
+        self._show_advanced(False)
         # A confirmation belongs to one model of one robot.
         self.kind.activated.connect(self._model_changed)
         self.urdf.textChanged.connect(self._model_changed)
         self.tip.textChanged.connect(self._model_changed)
-
-        self.options_title = section_title("LeRobot options")
-        inner.addWidget(self.options_title)
-        self.options_hint = muted("")
-        inner.addWidget(self.options_hint)
-        self.options = OptionForm()
-        inner.addWidget(self.options)
 
         self.problem = pill("", "dangerPill")
         self.problem.setWordWrap(True)
@@ -180,6 +218,10 @@ class RobotSetup(QWidget):
         row.addStretch(1)
         inner.addLayout(row)
         box.addStretch(1)
+
+    def _show_advanced(self, shown: bool) -> None:
+        self.advanced.setVisible(shown)
+        self.advanced_button.setArrowType(Qt.ArrowType.DownArrow if shown else Qt.ArrowType.RightArrow)
 
     def _model_changed(self, *_args: Any) -> None:
         self.confirmed.setChecked(False)
@@ -230,6 +272,8 @@ class RobotSetup(QWidget):
         for spin, value in zip(self.offset, slot.tool_offset_m):
             spin.setValue(value)
         self.confirmed.setChecked(slot.model_confirmed)
+        self.start_pose.setText(pose_text(slot.start_pose_deg))
+        self.advanced_button.setChecked(bool(slot.urdf_path or slot.start_pose_deg or any(slot.tool_offset_m)))
 
     def _fill_kinds(self, chosen: str) -> None:
         name = lerobot_type(chosen)
@@ -253,17 +297,20 @@ class RobotSetup(QWidget):
         for widget in (self.options_title, self.options_hint, self.options):
             widget.setVisible(bool(name))
         model = ARM_MODELS.get(name) or ARM_MODELS.get(f"{name}/left")
-        if not name:
-            text = "The application includes the model of this robot."
-        elif model is None:
-            text = "No model is known for this robot. Without a URDF file it moves joint by joint only."
-        elif model.confirmed:
-            text = "The catalogue has a model that is documented to match this robot. It is downloaded once."
-        else:
-            text = "The catalogue has a model, but nobody documents that its angles match. Compare it with your arm."
-        self.model_hint.setText(" ".join([text, model.note if model else ""]).strip())
         own_file = bool(self.urdf.text().strip())
-        self.confirmed.setVisible(bool(name) and (own_file or not (model is not None and model.confirmed)))
+        built_in = not name or name == "rebot_b601_follower"
+        if own_file:
+            text = "Compare your URDF with the arm before the robot may move to positions."
+        elif built_in or (model is not None and model.confirmed):
+            text = ""
+        elif model is None:
+            text = "This robot moves joint by joint. To move it to positions, add its URDF under Advanced."
+        else:
+            text = "Nobody documents that the angles of this robot's model match. Compare it with your arm. "
+            text += model.note
+        self.model_hint.setText(text.strip())
+        self.model_hint.setVisible(bool(text))
+        self.confirmed.setVisible(bool(name) and bool(text) and (own_file or model is not None))
         if name:
             self._show_options(name)
 
@@ -332,7 +379,7 @@ class RobotSetup(QWidget):
         name = lerobot_type(kind)
         options = {} if not name else (self.options.values() if name in self._types else self._options)
         if self.urdf.text().strip() and not self.tip.text().strip():
-            raise ValueError("Enter the name of the tool link in your URDF file.")
+            raise ValueError("Enter the name of the tool link in your URDF file, under Advanced.")
         return {
             "arm_id": arm,
             "name": self.name_edit.text().strip(),
@@ -345,6 +392,7 @@ class RobotSetup(QWidget):
             "urdf_tip": self.tip.text().strip(),
             "tool_offset_m": [round(s.value(), 4) for s in self.offset],
             "model_confirmed": self.confirmed.isChecked(),
+            "start_pose_deg": parse_pose(self.start_pose.text()),
             "options": options,
         }
 

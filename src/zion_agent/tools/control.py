@@ -36,6 +36,7 @@ Joint conventions: arm joints in **degrees** (robot joint frame reported by the 
 
 from __future__ import annotations
 
+import logging
 import math
 import time
 from typing import Any
@@ -64,7 +65,11 @@ from ..robots.end_effector import (
     effective_pose_from_default,
     merge_ik_options,
 )
+from ..robots.system import stop_arms
+from ..sim2real import MODEL_ORIGINS
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
+
+logger = logging.getLogger(__name__)
 
 # Human/LLM readable convention text reused in tool descriptions and outputs.
 ORIENTATION_CONVENTION = (
@@ -1461,11 +1466,11 @@ def _move_ready(ctx: ToolContext, duration_s: float = 1.5, timeout_s: float | No
     )
 
 
-def _system_or_robot(ctx: ToolContext) -> list[tuple[str, Any]]:
-    """Return all arms for system-wide safety actions (or the selected arm)."""
+def _system_or_robot(ctx: ToolContext, *, every: bool = False) -> list[tuple[str, Any]]:
+    """Return all arms for system-wide safety actions (or the selected arm, unless ``every``)."""
     app = getattr(ctx.services, "app", None)
     system = getattr(app, "robot_system", None) if app is not None else None
-    if system is not None and getattr(ctx, "robot_selector", None) is None:
+    if system is not None and (every or getattr(ctx, "robot_selector", None) is None):
         return list(system.items())
     robot = ctx.require_robot()
     return [(str(getattr(robot, "arm_id", "main")), robot)]
@@ -1495,35 +1500,66 @@ def _stop_motion(ctx: ToolContext, **_: Any) -> dict[str, Any]:
 
 
 def _emergency_stop(ctx: ToolContext, **_: Any) -> dict[str, Any]:
-    arms = _system_or_robot(ctx)
-    _cancel_policy(ctx)
+    """Stop every robot, even when one was selected or one of them fails."""
+    arms = _system_or_robot(ctx, every=True)
+    system = getattr(getattr(ctx.services, "app", None), "robot_system", None)
+    if system is not None:
+        already = bool(system.estop_latched) and not system.stopped_by_model
+        system.stopped_by_model = _from_model(ctx) and not already
+    problems = system.emergency_stop() if system is not None else stop_arms(dict(arms))
+    try:
+        _cancel_policy(ctx)  # after the stop: a latched robot refuses the policy's targets anyway
+    except Exception:
+        logger.exception("The policy did not end after the emergency stop")
     warning = (
         "Emergency stop latched. Torque/pose behaviour depends on the connected robot; "
         "motor torque is disabled and the arm may fall. Call release_emergency_stop to resume."
     )
     out = []
     for arm_id, robot in arms:
-        robot.emergency_stop()
+        problem = problems.get(arm_id, "")
         out.append({"arm_id": arm_id, "robot_id": robot.robot_id, "kind": robot.kind})
+        if problem:
+            out[-1]["problem"] = problem
         ctx.emit(
             "robot.emergency_stop",
-            {"robot_id": robot.robot_id, "arm_id": arm_id, "kind": robot.kind, "warning": warning},
+            {"robot_id": robot.robot_id, "arm_id": arm_id, "kind": robot.kind, "warning": problem or warning},
             source="control",
+        )
+    if problems:
+        raise ToolError(
+            "estop_incomplete",
+            "Cut the power of these robots now, their motors may still have torque: "
+            + " ".join(f"{arm_id}: {problem}" for arm_id, problem in problems.items()),
+            {"arms": out},
         )
     return {"ok": True, "robot_id": out[0]["robot_id"], "arms": out, "estop_latched": True, "message": warning}
 
 
+def _from_model(ctx: ToolContext) -> bool:
+    return str(getattr(ctx, "origin", "")).lower() in MODEL_ORIGINS
+
+
 def _release_emergency_stop(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     arms = _system_or_robot(ctx)
+    system = getattr(getattr(ctx.services, "app", None), "robot_system", None)
+    if system is not None and system.estop_latched and _from_model(ctx) and not system.stopped_by_model:
+        raise ToolError(
+            "release_needs_person",
+            "A person or a motor fault stopped the robots, so only a person can release them. Wait or ask.",
+        )
     out = []
+    failed: RobotError | None = None
     for arm_id, robot in arms:
         try:
             robot.release_emergency_stop()
         except RobotError as exc:
-            _raise_robot_error(exc)
-            raise AssertionError("unreachable")
+            failed = failed or exc
+            continue
         out.append({"arm_id": arm_id, "robot_id": robot.robot_id})
         ctx.emit("robot.estop_released", {"robot_id": robot.robot_id, "arm_id": arm_id}, source="control")
+    if failed is not None:
+        _raise_robot_error(failed)
     return {
         "ok": True,
         "robot_id": out[0]["robot_id"],
@@ -2076,7 +2112,10 @@ def control_tools() -> list[Tool]:
         Tool(
             name="release_emergency_stop",
             category="control",
-            description="Clear a latched emergency stop (does not move the robot; the next command starts from the present pose).",
+            description=(
+                "Clear an emergency stop that you latched yourself. The robot does not move; the next command starts "
+                "from the present pose. A stop by a person or a motor fault can only be released by a person."
+            ),
             input_schema=tool_schema(),
             handler=_release_emergency_stop,
             side_effects="Clears the e-stop latch and re-enables hardware torque if connected.",

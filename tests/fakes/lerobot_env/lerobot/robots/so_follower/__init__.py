@@ -35,6 +35,10 @@ class SOFollower:
         return {f"{m}.pos": float for m in self.bus.motors}
 
     @property
+    def observation_features(self):
+        return self.action_features
+
+    @property
     def is_calibrated(self):
         return self.bus.is_calibrated
 

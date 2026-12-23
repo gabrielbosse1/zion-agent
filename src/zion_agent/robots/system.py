@@ -20,12 +20,45 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections import OrderedDict
+from collections.abc import Mapping
 from typing import Any
 
 from .base import RobotError
 
 logger = logging.getLogger(__name__)
+
+
+STOP_WAIT_S = 5.0
+
+
+def stop_arms(robots: Mapping[str, Any], wait_s: float = STOP_WAIT_S) -> dict[str, str]:
+    """Emergency stop every robot at once, so that a slow or failing one never delays the others.
+
+    Returns:
+        ``{arm_id: problem}`` for each arm whose motors may still have torque.
+    """
+    problems: dict[str, str] = {}
+
+    def stop(arm_id: str, robot: Any) -> None:
+        try:
+            robot.emergency_stop()
+        except Exception as exc:
+            logger.exception("E-stop failed for %s", arm_id)
+            problems[arm_id] = getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}"
+
+    threads = {
+        arm_id: threading.Thread(target=stop, args=(arm_id, robot), name=f"estop-{arm_id}", daemon=True)
+        for arm_id, robot in robots.items()
+    }
+    for thread in threads.values():
+        thread.start()
+    deadline = time.monotonic() + wait_s
+    for thread in threads.values():
+        thread.join(max(0.0, deadline - time.monotonic()))
+    late = [arm_id for arm_id, thread in threads.items() if thread.is_alive()]
+    return {**problems, **{arm_id: f"The robot did not answer within {wait_s:g} s." for arm_id in late}}
 
 
 class RobotSystem:
@@ -76,6 +109,8 @@ class RobotSystem:
         )
         self.hardware_slots = list(hardware_slots or [])
         self._lock = threading.RLock()
+        self._stops = 0  # emergency stops so far
+        self.stopped_by_model = False  # else a person or a fault stopped it, and only a person releases it
 
     # -- composition --------------------------------------------------------- #
 
@@ -160,10 +195,14 @@ class RobotSystem:
         with self._lock:
             for robot in self._robots.values():
                 robot.check_ready()
+            stops = self._stops
             try:
                 for arm_id, robot in self._robots.items():
-                    robot.connect()
-                    connected.append(robot)
+                    if self._stops == stops:
+                        robot.connect()
+                        connected.append(robot)
+                    if self._stops != stops:
+                        raise RobotError("estop_latched", "Emergency stop was pressed while the robots connected.")
                     results[arm_id] = {
                         "robot_id": robot.robot_id,
                         "name": robot.name,
@@ -193,24 +232,27 @@ class RobotSystem:
                 except Exception:  # pragma: no cover
                     logger.exception("Error disconnecting arm %s", getattr(robot, "robot_id", "?"))
 
-    def emergency_stop(self) -> None:
-        """Latch emergency stop on every arm.
+    def emergency_stop(self) -> dict[str, str]:
+        """Latch emergency stop on every arm at the same time.
 
         Simulation arms hold position; physical arms disable torque and fall.
-        """
-        for robot in self._robots.values():
-            try:
-                robot.emergency_stop()
-            except Exception:  # pragma: no cover
-                logger.exception("E-stop failed for %s", getattr(robot, "robot_id", "?"))
 
-    def release_emergency_stop(self) -> None:
-        """Clear the emergency-stop latch on every arm."""
-        for robot in self._robots.values():
+        Returns:
+            ``{arm_id: problem}`` for each arm whose motors may still have torque.
+        """
+        self._stops += 1  # also ends a connection in progress
+        return stop_arms(self._robots)
+
+    def release_emergency_stop(self) -> dict[str, str]:
+        """Clear the latch on every arm. Returns ``{arm_id: problem}`` for the arms that stay stopped."""
+        problems: dict[str, str] = {}
+        for arm_id, robot in self._robots.items():
             try:
                 robot.release_emergency_stop()
-            except Exception:  # pragma: no cover
+            except Exception as exc:
                 logger.exception("E-stop release failed for %s", getattr(robot, "robot_id", "?"))
+                problems[arm_id] = getattr(exc, "message", None) or str(exc)
+        return problems
 
     def stop_motion(self) -> None:
         """Request cooperative stop on every arm."""
