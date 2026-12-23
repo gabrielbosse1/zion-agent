@@ -583,28 +583,32 @@ def observation_tools() -> list[Tool]:
             name="get_camera_list",
             category="observation",
             description=(
-                "List available cameras with aliases, association, resolution, depth support and intrinsics. "
-                "'positions' says whether a camera gives positions in the base frame: measured with depth, estimated "
-                "from colour, or none."
+                "List the cameras. Read 'positions' before you plan: 'measured' means depth gives positions in metres, 'estimated' "
+                "means that they are worked out from colour with an error, 'none' means pixels only. depth_enabled says whether "
+                "get_depth_map works now. Names and aliases listed here are what every camera argument accepts."
             ),
             input_schema=no_args,
             handler=_get_camera_list,
-            returns="count, cameras[], realsense_discovery",
+            returns="count, cameras[{alias, positions, depth_enabled, resolution, intrinsics, connected, enabled}], realsense_discovery",
         ),
         Tool(
             name="get_camera_intrinsics",
             category="observation",
-            description="Get pinhole intrinsics and world pose (extrinsics) of a camera.",
+            description=(
+                "Get the lens (focal length and centre in pixels) and the place of a camera in the base frame. Both are null for a "
+                "camera whose place nobody has set; then no pixel can be turned into metres."
+            ),
             input_schema=tool_schema({"camera": CAMERA}),
             handler=_get_camera_intrinsics,
-            returns="camera, intrinsics, camera_pose, depth_supported",
+            returns="camera, intrinsics, camera_pose, positions, depth_supported, depth_enabled",
         ),
         Tool(
             name="get_image",
             category="observation",
             description=(
-                "Capture an RGB image from a camera. Saves a JPEG to data/observations and returns its path; "
-                "format='jpeg_base64' or 'png_base64' also embeds the encoded image."
+                "Take a colour picture. Works with every camera. width and height of 0 use the configured size; a camera may give a "
+                "smaller picture than asked, so read the returned size before you use pixels. format='jpeg_base64' or 'png_base64' "
+                "also embeds the picture."
             ),
             input_schema=tool_schema(
                 {
@@ -641,8 +645,10 @@ def observation_tools() -> list[Tool]:
             name="get_depth_map",
             category="observation",
             description=(
-                "Capture a metric depth map (metres). Returns statistics and saves a .npy file; "
-                "format='png_base64' also returns a colourised preview."
+                "Take a depth map in metres. Only for a camera with depth_enabled in get_camera_list; others return 'unsupported'. "
+                "Shiny, black, transparent or very close surfaces leave holes, see valid_fraction. grid_cols and grid_rows return "
+                "a small table of distances, null where nothing was measured. To find an object use localize_object, which also "
+                "works without depth."
             ),
             input_schema=tool_schema(
                 {
@@ -684,10 +690,10 @@ def observation_tools() -> list[Tool]:
             name="get_force_telemetry",
             category="observation",
             description=(
-                "Get per-arm applied force (N), joint torques (N*m), grip strength, overload/slip flags and "
-                "damage/fault state. Use robot='left'/'right' for multi-arm systems or all_arms=true for every arm. "
-                "Read force_source to see whether force is measured ('contact_sensor'), estimated from motor "
-                "torque ('motor_torque') or unavailable ('none')."
+                "Read the forces that the robot measures: force on the fingers (N) and joint torques (N*m). force_source says "
+                "whether force is measured ('contact_sensor'), worked out from motor torque ('motor_torque') or missing ('none'). "
+                "overload appears only on robots that know their torque limit. No robot reports slip or damage: look for those. "
+                "With two arms use robot='left' or 'right', or all_arms=true."
             ),
             input_schema=tool_schema(
                 {
@@ -697,7 +703,7 @@ def observation_tools() -> list[Tool]:
                 }
             ),
             handler=_get_force_telemetry,
-            returns="force_source, applied_force_n, contact_force_n, grip_strength_n, torque_nm, opening_percent, width_m, overload, slip, damage{damaged, fault_code}",
+            returns="force_source, applied_force_n, contact_force_n, grip_strength_n, torque_nm, opening_percent, width_m, overload?",
         ),
         Tool(
             name="check_inter_robot_collision",

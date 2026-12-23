@@ -360,7 +360,7 @@ def _get_tracked_objects(ctx: ToolContext, **_: Any) -> dict[str, Any]:
 
 SURFACE_Z = prop(
     "number",
-    "Only for a camera without depth: height in metres (base frame) of the level surface the object or pixel is on. "
+    "Used where depth is missing: height in metres (base frame) of the level surface the object or pixel is on. "
     "Default is the table.",
     minimum=-1.0,
     maximum=2.0,
@@ -374,17 +374,13 @@ def perception_tools() -> list[Tool]:
             name="localize_object",
             category="perception",
             description=(
-                "Localize/segment objects in a camera image with open-vocabulary text prompts. "
-                "Returns per-instance label, score, bounding box, centroid, compact RLE mask, 3-D spatial info "
-                "(median depth, centroid in camera and world/base frame, 3-D extent, principal XY axis/yaw/footprint) "
-                "and a 2.5D pose with a grasp_suggestion (predicted expected_width_m, world grasp point and candidate "
-                "approach_pitch_deg/approach_yaw_deg orientations) when depth is available. Saves source and an "
-                "annotated overlay JPEG under data/observations; the overlay is attached as llm_images so a "
-                "vision-capable model sees the masks with '#index label score' labels, centroids (x,y) and a pixel grid. "
-                "A camera without depth gives estimates instead: spatial.estimated is true, method says how they were "
-                "made and position_error_m how far off they can be. "
-                "If the strict threshold returns no instances, automatically retries once at a lower box_threshold and reports "
-                "threshold_relaxation; empty results include tracking recovery hints from previously tracked objects."
+                "Find objects in a camera picture from words such as 'red cube' or 'black plug'. Works with every camera. Each "
+                "instance has label, score, box, centre in pixels, mask, and where possible its position, size and yaw in the base "
+                "frame, and a grasp_suggestion (grasp point, expected_width_m, approach angles). With depth positions are measured. "
+                "Without depth, or where the depth map has a hole on the object, spatial.estimated is true: method says how the "
+                "position was worked out and position_error_m how far off it can be. If the place of the camera is unknown there "
+                "are only pixels. spatial_note says which of these applies. The picture with masks and labels is attached. With no "
+                "result it tries once more at a lower box_threshold and says so in threshold_relaxation."
             ),
             input_schema=tool_schema(
                 {
@@ -404,7 +400,7 @@ def perception_tools() -> list[Tool]:
                     ),
                     "max_masks": prop("integer", "Maximum number of instances returned.", minimum=1, maximum=32),
                     "compute_spatial": prop(
-                        "boolean", "Capture depth and compute 3-D spatial information.", default=True
+                        "boolean", "Also work out positions and sizes, with depth if the camera has it.", default=True
                     ),
                     "save_overlay": prop("boolean", "Save an overlay visualisation JPEG.", default=True),
                     "include_masks": prop("boolean", "Include RLE masks in the response.", default=True),
@@ -416,8 +412,8 @@ def perception_tools() -> list[Tool]:
                     ),
                     "second_camera": prop(
                         "string",
-                        "Only for cameras without depth: another camera that sees the object from a different side. "
-                        "Both views together measure its position and height.",
+                        "Where depth is missing: another camera that sees the object from a different side. Both views "
+                        "together measure its position and height.",
                     ),
                     "surface_z_m": SURFACE_Z,
                 },
@@ -425,7 +421,7 @@ def perception_tools() -> list[Tool]:
             ),
             handler=_localize_object,
             side_effects="Runs the configured segmentation service; writes observation files.",
-            returns="instances[], instance_count, overlay_path, spatial_available",
+            returns="instances[], instance_count, spatial_note, spatial_available, depth_available, second_view?, overlay_path",
             timeout_s=900.0,
         ),
         Tool(
@@ -448,11 +444,10 @@ def perception_tools() -> list[Tool]:
             name="probe_geometry",
             category="perception",
             description=(
-                "Probe a pixel in a depth camera image: deprojects its local neighbourhood to 3-D, fits the local "
-                "surface plane and returns the world point, surface normal/tilt, planarity, local extent and depth "
-                "uncertainty. Use it to inspect table height, a flat object's top surface/clearance, container walls "
-                "or a narrow opening around a pixel (pixels match get_image / overlay coordinates). A camera without "
-                "depth returns where the pixel meets a level surface at surface_z_m, with position_error_m."
+                "Get the position in metres of one pixel of a picture, and with depth also the slope, flatness and size of the "
+                "surface around it. Use it for the height of a table or box, a wall or a narrow opening. Pixels match get_image at "
+                "the configured size. Without depth at that pixel it returns where the line of sight meets a level surface at "
+                "surface_z_m, marked estimated, which is right only if the pixel shows something at that height."
             ),
             input_schema=tool_schema(
                 {

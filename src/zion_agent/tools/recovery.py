@@ -689,11 +689,9 @@ def recovery_tools() -> list[Tool]:
             name="inspect_multiview",
             category="observation",
             description=(
-                "Capture RGB from several cameras in one call (default: all enabled cameras, up to 4) and, when "
-                "prompts are given, localize objects in each view with annotated overlays composited on the real "
-                "images. Use to re-observe an occluded/moved object, check cable/port alignment from second angles, "
-                "or verify an action from multiple viewpoints. Requires no prior model of the robot; inspect "
-                "get_robot_capabilities/get_robot_state first."
+                "Take a picture with several cameras in one call (default: all enabled cameras, up to 4). With prompts it also finds "
+                "the objects in each view, as localize_object does; localization.spatial_note says whether their positions are "
+                "measured, estimated or unknown. Use it when an object is hidden or to check the result of an action from two sides."
             ),
             input_schema=tool_schema(
                 {
@@ -843,7 +841,7 @@ def recovery_tools() -> list[Tool]:
                     "step_duration_s": prop(
                         "number", "Duration per incremental step (s).", minimum=0.02, maximum=1.0, default=0.12
                     ),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=120.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=1.0, maximum=120.0),
                 },
                 required=["direction"],
             ),
@@ -856,9 +854,9 @@ def recovery_tools() -> list[Tool]:
             name="plan_regrasp",
             category="control",
             description=(
-                "Re-localize an object from the camera and plan alternative grasp candidates (nominal, opposite-yaw, "
-                "90-deg wrist-roll spins, tilted approaches) with IK, collision, limit-margin and travel checks. "
-                "Returns a ranked plan and a force strategy after slip; never moves the robot."
+                "Find an object with a camera and rank ways to grasp it, checked for reach, collisions and joint travel, best first. "
+                "Does not move the robot. Works without depth from estimates: read position_error_m, open wider and look again above "
+                "the object. reason='position_unknown' means that this camera cannot give metres."
             ),
             input_schema=tool_schema(
                 {
@@ -866,7 +864,7 @@ def recovery_tools() -> list[Tool]:
                         "string", "Segmentation prompt identifying the object/connector.", minLength=1, maxLength=200
                     ),
                     "camera": CAMERA,
-                    "second_camera": prop("string", "Only for cameras without depth, as in localize_object."),
+                    "second_camera": prop("string", "Where depth is missing, as in localize_object."),
                     "surface_z_m": SURFACE_Z,
                     "max_candidates": prop(
                         "integer", "Maximum ranked candidates returned.", minimum=1, maximum=12, default=6

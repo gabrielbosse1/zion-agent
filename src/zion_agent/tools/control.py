@@ -1825,7 +1825,7 @@ def control_tools() -> list[Tool]:
                     "joint": prop("string", "Joint name from the joint_names reported by get_robot_capabilities."),
                     "position": prop("number", "Target value (degrees for arm joints, open percent for gripper)."),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                 },
                 required=["joint", "position"],
             ),
@@ -1904,7 +1904,7 @@ def control_tools() -> list[Tool]:
                     ),
                     **_orientation_props(),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                     "position_tolerance_m": prop(
                         "number", "IK position tolerance in metres (default 0.004).", minimum=0.0005, maximum=0.05
                     ),
@@ -1951,7 +1951,7 @@ def control_tools() -> list[Tool]:
                         minimum=0.05,
                         maximum=30.0,
                     ),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                     "max_step_m": prop(
                         "number",
                         "Maximum TCP translation between IK waypoints in metres.",
@@ -1984,10 +1984,9 @@ def control_tools() -> list[Tool]:
             category="control",
             destructive=True,
             description=(
-                "Offset the TCP by (dx, dy, dz) metres from its current pose, keeping the current orientation "
-                "by default. Optional (droll_deg, dpitch_deg, dyaw_deg) rotate the orientation as well: "
-                "R_target = Rz(dyaw)·Ry(dpitch)·Rx(droll)·R_current in the world frame (applied at the start of the move). "
-                + ORIENTATION_CONVENTION
+                "Move the TCP by (dx, dy, dz) metres from where it is. X points forward, Y left and Z up in the base frame. "
+                "The orientation stays unless droll_deg, dpitch_deg or dyaw_deg turn it about the X, Y or Z axis of the base "
+                "frame. Use it for short steps, such as lifting an object or stepping back."
             ),
             input_schema=tool_schema(
                 {
@@ -2007,7 +2006,7 @@ def control_tools() -> list[Tool]:
                         "boolean", "Keep the current orientation when no rotation delta is given.", default=True
                     ),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                 },
                 required=["dx", "dy", "dz"],
             ),
@@ -2020,14 +2019,17 @@ def control_tools() -> list[Tool]:
             name="set_gripper",
             category="control",
             destructive=True,
-            description="Set gripper opening: 0 = fully closed, 100 = fully open.",
+            description=(
+                "Open or close the gripper to a percentage: 0 is closed, 100 is open. It does not react to force, so use "
+                "grasp_object to close on an object. localize_object and get_robot_capabilities help to choose the opening."
+            ),
             input_schema=tool_schema(
                 {
                     "open_percent": prop(
                         "number", "Gripper opening percentage (0 closed .. 100 open).", minimum=0.0, maximum=100.0
                     ),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=20.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=20.0),
                 },
                 required=["open_percent"],
             ),
@@ -2068,7 +2070,7 @@ def control_tools() -> list[Tool]:
             input_schema=tool_schema(
                 {
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.8),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=1.0, maximum=40.0),
                 }
             ),
             handler=_move_home,
@@ -2083,7 +2085,7 @@ def control_tools() -> list[Tool]:
             input_schema=tool_schema(
                 {
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.5),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=1.0, maximum=40.0),
                 }
             ),
             handler=_move_ready,
@@ -2183,7 +2185,7 @@ def control_tools() -> list[Tool]:
                     "duration_s": prop(
                         "number", "Per-arm motion duration in seconds (omit for automatic).", minimum=0.02, maximum=30.0
                     ),
-                    "timeout_s": prop("number", "Per-arm wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time each arm may take (s).", minimum=0.5, maximum=60.0),
                     "check_inter_robot_collision": prop(
                         "boolean", "Validate inter-arm collision along path before moving.", default=True
                     ),

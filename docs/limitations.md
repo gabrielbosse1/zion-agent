@@ -77,6 +77,12 @@ If something is listed here, do not claim that it works.
   cannot have one. Setting the place was tested with calculated points, never with a real camera and arm.
 - Without depth, one picture does not show how tall an object is. Positions are estimates for upright objects on
   a level surface, checked in one simulated scene with perfect masks. Lens distortion is not corrected.
+- Tools were tried in simulation with depth on, off and full of holes, and with cameras moved, badly measured or
+  of unknown place. Holes were random or everywhere, not those that a real camera shows on shiny parts.
+- No robot reports slip. `assess_grip_stability` notices a drop of force or jaw width; slow creep shows only to a
+  camera.
+- `check_collision` in simulation knows every fixed obstacle exactly. On a real robot there is no such model.
+- Force in simulation comes from contact sensors on both fingers. The real B601 only estimates it from motor torque.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 - **Emergency stop was never tried on a real motor.** Stopping several arms at once, a motor that does not
   answer, a lost connection and a stop during connecting were tested with stand-ins. Software cannot stop a

@@ -668,7 +668,7 @@ def manipulation_tools() -> list[Tool]:
                         maximum=95.0,
                         default=0.0,
                     ),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=1.0, maximum=60.0),
                 }
             ),
             handler=_grasp_object,
@@ -679,10 +679,11 @@ def manipulation_tools() -> list[Tool]:
         Tool(
             name="verify_grasp",
             category="control",
+            destructive=True,
             description=(
                 "Look before confirming a grasp: reads force + opening, and when object_prompt is given, localises the "
-                "object with localize_object, lifts the TCP by lift_m, localises it again and checks "
-                "that the object rose with the gripper (without depth: that it followed in the picture, which needs a "
+                "object with localize_object, MOVES the arm up by lift_m, localises it again and checks "
+                "that the object rose with the gripper (without depth on the object: that it followed in the picture, which needs a "
                 "camera that sees the lift from the side). Returns confirmed=true only when the evidence agrees "
                 "(visual + force/opening, or force/opening when looking is unavailable/inconclusive)."
             ),
