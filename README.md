@@ -45,7 +45,7 @@ results are rebuilt from them when training starts.
 |---|---|
 | Using the application | [User guide](docs/USER_GUIDE.md), [desktop UI](docs/ui.md), [troubleshooting](docs/DIAGNOSTICS.md) |
 | Design | [Architecture](docs/architecture.md), [configuration](docs/configuration.md), [tools](docs/tools.md) |
-| Simulation | [Simulation](docs/simulation.md), [robots and RL environments](docs/robot_agnostic_rl.md), [two arms](docs/multi_robot.md), [robot models and IK](docs/robot_models.md), [asset library](docs/asset_library/README.md), [task library](docs/task_library/README.md) |
+| Simulation | [Simulation](docs/simulation.md), [robots and RL environments](docs/robot_agnostic_rl.md), [two arms](docs/multi_robot.md), [robot models and IK](docs/robot_models.md), [LeRobot robots](docs/lerobot.md), [asset library](docs/asset_library/README.md), [task library](docs/task_library/README.md) |
 | Perception | [SAM 3.1 and other models](docs/models.md), [cameras and edge cases](docs/requirements_and_edge_cases.md) |
 | Training | [Training and recovery](docs/training.md), [trajectories and datasets](docs/datasets.md) |
 | Quality | [Tests](docs/testing.md), [CI](docs/ci.md), [known limitations](docs/limitations.md) |

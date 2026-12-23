@@ -29,12 +29,14 @@ from .config import AppConfig, save_config
 from .context import ContextManager
 from .dataset import DatasetRecorder
 from .events import Event, EventBus, EventLogPipeline, EventStore
+from .lerobot_bridge.client import close_shared_workers
 from .llm.base import LLMError
 from .llm.manager import LLMManager
 from .perception.manager import PerceptionManager
 from .perception.tracker import ObjectTracker
 from .resources import MemoryMonitor, detect_capabilities
 from .robots.base import RobotError
+from .robots.calibration import B601_KIND, CalibrationManager, lerobot_type
 from .robots.registry import RobotRegistry
 from .robots.system import RobotSystem
 from .rocm import configure_rocm_env
@@ -126,7 +128,8 @@ class HarnessApp:
 
         # --- robot / simulation / cameras -------------------------------------
         self.robot: Any = None  # primary arm (backwards compatible)
-        self.robot_system: Any = None  # RobotSystem with 1..2 named arms
+        self.robot_system: Any = None  # RobotSystem of named arms
+        self.calibrations = CalibrationManager(self.config, lambda: self.robots)
         self.robots: dict[str, Any] = {}  # arm_id -> RobotInterface
         self.engine: Any = None
         self.robot_error: str = ""
@@ -216,6 +219,8 @@ class HarnessApp:
             self._shutdown_vla,
             self._shutdown_perception,
             self._shutdown_robot,
+            self.calibrations.close,
+            close_shared_workers,
             self._shutdown_managers,
         ):
             try:
@@ -540,7 +545,7 @@ class HarnessApp:
             source: ``"simulation"`` or ``"usb"``.
             simulation_id: Unified ``sim://...`` id for the Simulation path.
             usb_robot_id: Base hardware URI for the USB path.
-            usb_robots: 1 or 2 robot slot rows/dataclasses with ``arm_id``/robot id,
+            usb_robots: Robot slot rows/dataclasses with ``arm_id``/robot id,
                 ``port``, optional ``name``, ``device_id``, ``kind``.  Stored in
                 the shared ``hardware.usb_robots`` schema used by the
                 simulation-realism branch.
@@ -611,11 +616,12 @@ class HarnessApp:
                         "kind": "rebot_b601_rs",
                     }
                 ]
-            if not raw_slots or len(raw_slots) > 2:
+            limit = self.config.hardware.max_robots
+            if not raw_slots or len(raw_slots) > limit:
                 return {
                     "ok": False,
                     "source": src,
-                    "error": f"Connected Robot (USB) supports 1 or 2 robots; got {len(raw_slots)}.",
+                    "error": f"Set up between 1 and {limit} robots; got {len(raw_slots)}.",
                 }
             slots: list[RobotSlotConfig] = []
             seen_arms: set[str] = set()
@@ -641,26 +647,20 @@ class HarnessApp:
                 seen_ports.add(port)
                 prev = existing_by_arm.get(arm_id)
                 slot_kind = str(data.get("kind") or (prev.kind if prev else "rebot_b601_rs") or "rebot_b601_rs")
-                if slot_kind != "rebot_b601_rs":
-                    return {
-                        "ok": False,
-                        "source": src,
-                        "error": f"Robot kind {slot_kind!r} is unsupported/removed under strict "
-                        "real-model/LeRobot parity; only 'rebot_b601_rs' is supported.",
-                    }
-                slots.append(
-                    RobotSlotConfig(
-                        arm_id=arm_id,
-                        kind=slot_kind,
-                        port=port,
-                        device_id=str(data.get("device_id") or (prev.device_id if prev else "")),
-                        camera_ids=[],
-                        calibration=dict(data.get("calibration") or (prev.calibration if prev else {}) or {}),
-                        safety=dict(data.get("safety") or (prev.safety if prev else {}) or {}),
-                        limits_deg=dict(data.get("limits_deg") or (prev.limits_deg if prev else {}) or {}),
-                        name=str(data.get("name") or (prev.name if prev else "") or arm_id),
-                    )
+                if slot_kind != B601_KIND and not lerobot_type(slot_kind):
+                    return {"ok": False, "source": src, "error": f"Unknown robot kind {slot_kind!r}."}
+                # Fields the caller leaves out keep their configured value.
+                known = {f.name for f in dc_fields(RobotSlotConfig)}
+                merged = {**(prev.to_dict() if prev else {}), **{k: v for k, v in data.items() if k in known and v}}
+                merged.update(
+                    arm_id=arm_id, kind=slot_kind, port=port, camera_ids=[], name=str(merged.get("name") or arm_id)
                 )
+                if prev is not None and prev.kind != slot_kind:
+                    # Limits, calibration and model belong to the previous kind of robot.
+                    for name in ("calibration", "limits_deg", "options", "urdf_path", "urdf_tip", "model_confirmed"):
+                        if not data.get(name):
+                            merged.pop(name, None)
+                slots.append(RobotSlotConfig(**merged))
             canonical_by_slot = {sl.arm_id: RobotRegistry._slot_robot_id(sl, multi=len(slots) > 1) for sl in slots}
 
             def _resolve_slot(token: Any) -> RobotSlotConfig | None:
@@ -855,7 +855,7 @@ class HarnessApp:
         return [s]
 
     def select_robots(self, robot_ids: str | list[str]) -> dict[str, Any]:
-        """Build and connect a 1- or 2-robot system.
+        """Build and connect one or more robots.
 
         Args:
             robot_ids: A single URI (``sim://rebot_b601_rs/...``,
@@ -868,8 +868,9 @@ class HarnessApp:
         ids = self._compose_robot_list(robot_ids)
         if not ids:
             raise RobotError("invalid_robot_count", "No robot id supplied.")
-        if len(ids) > 2:
-            raise RobotError("invalid_robot_count", f"At most 2 robots are supported, got {len(ids)}.")
+        limit = self.config.hardware.max_robots
+        if len(ids) > limit:
+            raise RobotError("invalid_robot_count", f"At most {limit} robots are allowed, got {len(ids)}.")
         with self._lock:
             old_system = self.robot_system
             old_robot = self.robot
@@ -912,18 +913,23 @@ class HarnessApp:
                         info = RobotRegistry.parse(uri)
                         if info.get("kind") == "simulation":
                             raise RobotError(
-                                "invalid_robot_count", "Two simulation arms must be configured inside one scene."
+                                "invalid_robot_count",
+                                "Simulated arms must share one scene; they cannot be combined with other robots.",
                             )
                         sub, _sub_engine = RobotRegistry.create_system(uri, self.config)
                         aid = sub.primary_name
                         if aid in arms:
                             raise RobotError(
-                                "duplicate_arm", f"Both robots resolved to arm id {aid!r}; use distinct port/arm names."
+                                "duplicate_arm", f"Two robots resolved to arm id {aid!r}; use distinct port/arm names."
                             )
                         arms[aid] = sub.primary
                         slots_meta.extend(sub.hardware_slots)
                     system = RobotSystem(
-                        arms, engine=None, robot_id=",".join(ids), label="Two-robot system", hardware_slots=slots_meta
+                        arms,
+                        engine=None,
+                        robot_id=",".join(ids),
+                        label=f"{len(arms)} connected robots",
+                        hardware_slots=slots_meta,
                     )
                     engine = None
             except Exception as exc:

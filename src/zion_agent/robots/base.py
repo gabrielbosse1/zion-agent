@@ -303,6 +303,13 @@ class RobotInterface(abc.ABC):
     def connect(self) -> None:
         """Connect to the robot/simulation; raise :class:`RobotError` on failure."""
 
+    def check_ready(self) -> None:
+        """Raise :class:`RobotError` when the robot must not be connected yet, such as uncalibrated.
+
+        A system calls it on every arm before connecting any, because undoing a partial connection
+        would remove torque from the arms already connected.
+        """
+
     @abc.abstractmethod
     def disconnect(self) -> None:
         """Stop motion, release resources and disconnect (idempotent)."""
@@ -450,8 +457,8 @@ class RobotInterface(abc.ABC):
         try:
             state = self.get_state()
             out["opening_percent"] = float(state.gripper_open_percent)
-            out["width_m"] = gripper_gap_m(state.gripper_open_percent)
             out["gripper_torque_nm"] = state.torques_nm.get("gripper")
+            out["width_m"] = self.gripper_gap_m(state.gripper_open_percent)
         except Exception:  # pragma: no cover - effort queries must not raise
             pass
         return out

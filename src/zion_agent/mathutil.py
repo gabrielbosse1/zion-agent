@@ -11,8 +11,11 @@ from typing import Sequence
 
 import numpy as np
 
+Vector = Sequence[float] | np.ndarray
+Matrix = Sequence[Sequence[float]] | np.ndarray
 
-def quat_normalize(q: Sequence[float]) -> np.ndarray:
+
+def quat_normalize(q: Vector) -> np.ndarray:
     """Return a unit quaternion (falls back to identity for zero length)."""
     arr = np.asarray(q, dtype=float).reshape(4)
     n = float(np.linalg.norm(arr))
@@ -21,13 +24,13 @@ def quat_normalize(q: Sequence[float]) -> np.ndarray:
     return arr / n
 
 
-def quat_conj(q: Sequence[float]) -> np.ndarray:
+def quat_conj(q: Vector) -> np.ndarray:
     """Quaternion conjugate (inverse for unit quaternions)."""
     w, x, y, z = quat_normalize(q)
     return np.array([w, -x, -y, -z])
 
 
-def quat_mul(a: Sequence[float], b: Sequence[float]) -> np.ndarray:
+def quat_mul(a: Vector, b: Vector) -> np.ndarray:
     """Hamilton product ``a * b`` (apply ``b`` first, then ``a``)."""
     aw, ax, ay, az = quat_normalize(a)
     bw, bx, by, bz = quat_normalize(b)
@@ -41,7 +44,7 @@ def quat_mul(a: Sequence[float], b: Sequence[float]) -> np.ndarray:
     )
 
 
-def quat_to_mat(q: Sequence[float]) -> np.ndarray:
+def quat_to_mat(q: Vector) -> np.ndarray:
     """Rotation matrix (3x3) for quaternion ``q``."""
     w, x, y, z = quat_normalize(q)
     return np.array(
@@ -53,7 +56,7 @@ def quat_to_mat(q: Sequence[float]) -> np.ndarray:
     )
 
 
-def mat_to_quat(R: Sequence[Sequence[float]]) -> np.ndarray:
+def mat_to_quat(R: Matrix) -> np.ndarray:
     """Quaternion ``[w, x, y, z]`` from a rotation matrix (Shepperd's method)."""
     m = np.asarray(R, dtype=float).reshape(3, 3)
     tr = m[0, 0] + m[1, 1] + m[2, 2]
@@ -84,12 +87,12 @@ def mat_to_quat(R: Sequence[Sequence[float]]) -> np.ndarray:
     return quat_normalize([w, x, y, z])
 
 
-def quat_rotate(q: Sequence[float], v: Sequence[float]) -> np.ndarray:
+def quat_rotate(q: Vector, v: Vector) -> np.ndarray:
     """Rotate vector ``v`` by quaternion ``q``."""
     return quat_to_mat(q) @ np.asarray(v, dtype=float).reshape(3)
 
 
-def quat_error_rotvec(q_target: Sequence[float], q_current: Sequence[float]) -> np.ndarray:
+def quat_error_rotvec(q_target: Vector, q_current: Vector) -> np.ndarray:
     """Rotation vector (axis * angle, radians, world frame) taking current to target."""
     qe = quat_mul(q_target, quat_conj(q_current))
     if qe[0] < 0:
@@ -102,12 +105,12 @@ def quat_error_rotvec(q_target: Sequence[float], q_current: Sequence[float]) -> 
     return v / vn * angle
 
 
-def quat_angle_between(a: Sequence[float], b: Sequence[float]) -> float:
+def quat_angle_between(a: Vector, b: Vector) -> float:
     """Smallest rotation angle in radians between two orientations."""
     return float(np.linalg.norm(quat_error_rotvec(a, b)))
 
 
-def quat_slerp(q0: Sequence[float], q1: Sequence[float], t: float) -> np.ndarray:
+def quat_slerp(q0: Vector, q1: Vector, t: float) -> np.ndarray:
     """Spherical linear interpolation between two unit quaternions (shortest arc)."""
     a = quat_normalize(q0)
     b = quat_normalize(q1)
@@ -161,7 +164,7 @@ def approach_direction(pitch_from_up_deg: float, yaw_deg: float = 0.0) -> np.nda
     return np.array([math.sin(p) * math.cos(y), math.sin(p) * math.sin(y), math.cos(p)])
 
 
-def approach_angles_from_direction(direction: Sequence[float]) -> tuple[float, float]:
+def approach_angles_from_direction(direction: Vector) -> tuple[float, float]:
     """Inverse of :func:`approach_direction`: ``(pitch_from_up_deg, yaw_deg)`` for a direction vector.
 
     Raises ``ValueError`` for a zero or non-finite vector.
@@ -212,7 +215,7 @@ def downward_approach_quat(tilt_deg: float = 0.0) -> np.ndarray:
     return approach_quat(180.0 - float(tilt_deg), 0.0, 0.0)
 
 
-def look_at_quat(eye: Sequence[float], target: Sequence[float], up: Sequence[float] = (0.0, 0.0, 1.0)) -> np.ndarray:
+def look_at_quat(eye: Vector, target: Vector, up: Vector = (0.0, 0.0, 1.0)) -> np.ndarray:
     """Quaternion for a camera-style frame at ``eye`` looking at ``target`` (OpenGL axes: -Z forward)."""
     eye_v = np.asarray(eye, dtype=float)
     f = np.asarray(target, dtype=float) - eye_v

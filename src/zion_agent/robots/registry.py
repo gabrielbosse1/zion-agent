@@ -6,24 +6,14 @@ Robot ids (used by the unified selector, config and tools):
   in a scene, e.g. ``sim://rebot_b601_rs/pick_place``.
 * ``sim://rebot_b601_rs/<scene>?robots=2`` – a dual-arm simulation when the
   scene defines two mounts (``left``/``right`` namespaces sharing one engine).
-* ``hardware://rebot_b601_rs``    – physical ReBot Arm B601-RS over SocketCAN,
-  sharing the exact LeRobot RS configuration/model/limit parity with simulation.
-  Query parameters ``?port=can1&arm=right`` select a specific USB-CAN/slot.
+* ``hardware://rebot_b601_rs`` – the connected robots listed in ``HardwareConfig.usb_robots``, or one
+  ReBot Arm B601-RS over SocketCAN when that list is empty. The name is historical: the list may hold
+  any mix of ReBot and LeRobot arms, each with its own port, calibration and limits.
+  ``?port=can1&arm=right`` selects one.
+* ``hardware://lerobot/<type>``  – one LeRobot arm, such as ``so101_follower``.
 
-Removed/unsupported ids are still discoverable for honest UI status but are
-never selectable/constructible:
-
-* ``sim://so101_approx/<scene>`` – removed placeholder model without real
-  repository robot model files.
-* ``hardware://lerobot/<type>``  – removed generic LeRobot platform adapters
-  that lacked real model files and strict LeRobot config parity.
-* ``mock://rebot_b601_rs``       – removed from supported robots (test double
-  only; the class remains importable by unit tests).
-
-When ``HardwareConfig.usb_robots`` lists 1-2 slots, selecting
-``hardware://rebot_b601_rs`` builds a :class:`RobotSystem` containing all
-configured robots (distinct ports/device IDs, independent calibration/safety
-limits and camera mappings).
+Kept in the list but never selectable: ``sim://so101_approx/<scene>`` (a removed placeholder model) and
+``mock://rebot_b601_rs`` (a test double).
 """
 
 from __future__ import annotations
@@ -38,9 +28,11 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..config import AppConfig, HardwareConfig, RobotSlotConfig
 from .base import RobotDescriptor, RobotError
+from .calibration import B601_KIND, LEROBOT_KIND, CalibrationStore, lerobot_type, resolve_port
+from .lerobot_adapter import LEROBOT_ROBOTS, LeRobotAdapter, LeRobotAdapterConfig, LeRobotRobotSpec
 from .rebot_b601 import REBOT_RS_CANONICAL_LIMITS, ReBotB601Config, ReBotB601RSAdapter
 from .simulation import SimRobot
-from .system import MAX_ROBOTS, RobotSystem
+from .system import RobotSystem
 
 SIM_PREFIX = "sim://rebot_b601_rs/"
 HARDWARE_ID = "hardware://rebot_b601_rs"
@@ -182,7 +174,7 @@ def _hardware_config_from_slot(
         except Exception:
             continue
     cfg = ReBotB601Config(
-        port=slot.port or hw.rebot_port,
+        port=resolve_port(slot) or hw.rebot_port,
         command_rate_hz=float(hw.rebot_command_rate_hz),
         max_velocity_deg_s=max_v,
         max_gripper_velocity_deg_s=max_gv,
@@ -303,49 +295,33 @@ class RobotRegistry:
             slots = list(hw.usb_robots or [])
             present_paths = {d.path for d in discover_usb_devices(hw.usb_discovery_paths)}
             multi_slots = len(slots) > 1
-            # A single explicit usb_robots slot is a single robot: it uses the
-            # plain hardware id/descriptor already listed above (not a dual or
-            # per-arm query id). Only 2-slot rosters need per-slot descriptors.
-            for i, slot in enumerate(slots[:MAX_ROBOTS] if multi_slots else []):
-                kind = str(slot.kind or "rebot_b601_rs")
-                rid = RobotRegistry._slot_robot_id(slot, multi=multi_slots)
-                if kind != "rebot_b601_rs":
-                    reason = (
-                        f"REMOVED / unsupported robot kind {kind!r}: generic LeRobot adapters "
-                        "and non-B601 models were removed under the strict real-model/LeRobot-parity rule."
-                    )
-                    out.append(
-                        RobotDescriptor(
-                            robot_id=rid,
-                            label=f"REMOVED / unsupported USB robot kind {kind!r} ('{slot.arm_id}')",
-                            kind="hardware",
-                            available=False,
-                            reason=reason,
-                            description=f"Configured USB/CAN slot {i + 1}/{len(slots)}; retained in config only as unsupported.",
-                        )
-                    )
-                    continue
-                drv_ok = _has_module("motorbridge")
-                reason = "" if drv_ok else "motorbridge is not installed (pip install motorbridge)"
-                label = (
-                    f"ReBot B601-RS — USB/CAN robot '{slot.arm_id}' ({slot.port})"
-                    if multi_slots
-                    else "ReBot B601-RS — Physical (CAN, single configured robot)"
-                )
-                if not slot.port:
-                    reason = "no port/device configured for this robot slot"
-                elif slot.port not in present_paths and not slot.port.startswith("can"):
-                    reason = f"device path {slot.port!r} not currently present (configuration retained)"
+            store = CalibrationStore(config.data_path("calibration"))
+            # A single configured robot uses the plain hardware id listed above.
+            for i, slot in enumerate(slots if multi_slots else []):
+                rtype = lerobot_type(slot.kind)
+                label = LEROBOT_ROBOTS.get(rtype, LeRobotRobotSpec(rtype)).label if rtype else "ReBot B601-RS"
+                port = resolve_port(slot)
+                usable, reason = True, ""
+                if slot.kind == B601_KIND and not _has_module("motorbridge"):
+                    usable, reason = False, "motorbridge is not installed (pip install motorbridge)"
+                elif slot.kind != B601_KIND and not rtype:
+                    usable, reason = False, f"Unknown robot kind {slot.kind!r}."
+                elif not port:
+                    usable, reason = False, "no port configured for this robot"
+                elif port not in present_paths and "/" in port and not Path(port).exists():
+                    reason = f"{port} is not plugged in"
+                else:
+                    reason = store.status(slot)["message"]
                 out.append(
                     RobotDescriptor(
-                        robot_id=rid,
-                        label=label,
+                        robot_id=RobotRegistry._slot_robot_id(slot, multi=True),
+                        label=f"{label} '{slot.name or slot.arm_id}' ({port})",
                         kind="hardware",
-                        available=bool(drv_ok and slot.port),
+                        available=usable,
                         reason=reason,
                         description=(
-                            f"Configured USB/CAN slot {i + 1}/{len(slots)}; arm_id={slot.arm_id!r}, "
-                            f"device_id={slot.device_id!r}, cameras={slot.camera_ids}."
+                            f"Configured robot {i + 1} of {len(slots)}; arm_id={slot.arm_id!r}, "
+                            f"cameras={slot.camera_ids}."
                         ),
                     )
                 )
@@ -362,33 +338,15 @@ class RobotRegistry:
                 description="Removed placeholder/mock robot; not selectable. Tests may instantiate MockReBot directly.",
             )
         )
-        from .lerobot_adapter import LEROBOT_ROBOTS, REMOVED_ROBOT_REASON
-
         for rtype, rspec in LEROBOT_ROBOTS.items():
-            if not rspec.arm:
-                out.append(
-                    RobotDescriptor(
-                        robot_id=LEROBOT_PREFIX + rtype,
-                        label=f"{rspec.label} — unsupported (not a single-arm manipulator)",
-                        kind="hardware",
-                        available=False,
-                        reason=" ".join(rspec.notes) or "Not a single-arm manipulator.",
-                        description=f"{rspec.family} platform ({rspec.motors}, {rspec.transport}).",
-                    )
-                )
-                continue
             out.append(
                 RobotDescriptor(
                     robot_id=LEROBOT_PREFIX + rtype,
-                    label=f"{rspec.label} — REMOVED / unsupported (no real model files)",
+                    label=f"{rspec.label} — Physical (LeRobot)",
                     kind="hardware",
                     available=False,
-                    reason=REMOVED_ROBOT_REASON,
-                    description=(
-                        f"Generic LeRobot adapter for {rspec.label} ({rspec.motors} over {rspec.transport}) "
-                        "was disabled: no real URDF/MJCF/meshes in the repository and no strict LeRobot "
-                        "sim==real configuration parity."
-                    ),
+                    reason=rspec.note if not rspec.supported else "Add it under Robots, with its port, to use it.",
+                    description=f"LeRobot type {rtype}.",
                 )
             )
         return out
@@ -402,17 +360,12 @@ class RobotRegistry:
         ``supported``; removed/unsupported entries are listed explicitly.
         """
         from ..sim.models import REMOVED_ROBOT_MODELS, ROBOT_MODELS
-        from .lerobot_adapter import REMOVED_ROBOT_REASON, REMOVED_ROBOT_TYPES
         from .rebot_b601_config import parity_report as _b601_parity
 
         report = _b601_parity()
         removed = [
             {"kind": "simulation_model", "id": f"sim://{name}/<scene>", "reason": reason}
             for name, reason in REMOVED_ROBOT_MODELS.items()
-        ]
-        removed += [
-            {"kind": "hardware_adapter", "id": LEROBOT_PREFIX + rtype, "reason": REMOVED_ROBOT_REASON}
-            for rtype in REMOVED_ROBOT_TYPES
         ]
         removed.append({"kind": "mock", "id": MOCK_ID, "reason": "test double only; removed from supported robots"})
         supported = []
@@ -534,19 +487,28 @@ class RobotRegistry:
         multi: bool,
         controller_factory: Any = None,
         mode_enum: Any = None,
-        lerobot_factory: Any = None,
+        lerobot_worker: Any = None,
+        config: AppConfig | None = None,
     ) -> tuple[Any, dict[str, Any]]:
-        kind = str(slot.kind or "rebot_b601_rs")
-        if kind != "rebot_b601_rs":
-            from .lerobot_adapter import REMOVED_ROBOT_REASON
-
-            raise RobotError(
-                "unsupported_robot",
-                f"Robot slot kind {kind!r} is not supported: {REMOVED_ROBOT_REASON}",
-            )
-        cfg, meta = _hardware_config_from_slot(slot, hw)
+        config = config or AppConfig(hardware=hw)
+        store = CalibrationStore(config.data_path("calibration"))
         rid = RobotRegistry._slot_robot_id(slot, multi=multi)
-        adapter = ReBotB601RSAdapter(cfg, controller_factory=controller_factory, mode_enum=mode_enum, robot_id=rid)
+        rtype = lerobot_type(slot.kind)
+        if rtype:
+            return RobotRegistry._build_lerobot(slot, config, rid, store, lerobot_worker)
+        if slot.kind != B601_KIND:
+            raise RobotError("unsupported_robot", f"Unknown robot kind {slot.kind!r}.")
+        record = store.load(slot)
+        if record is not None and record.joint_offsets_deg:
+            slot = RobotSlotConfig(**{**slot.to_dict(), "calibration": {"joint_offsets_deg": record.joint_offsets_deg}})
+        cfg, meta = _hardware_config_from_slot(slot, hw)
+        adapter = ReBotB601RSAdapter(
+            cfg,
+            controller_factory=controller_factory,
+            mode_enum=mode_enum,
+            robot_id=rid,
+            require_calibration=lambda: store.require(slot),
+        )
         # Per-arm post-construction parity gate: joint order/directions/frame
         # must match the canonical model or the arm is quarantined.
         info = adapter.get_info()
@@ -564,6 +526,40 @@ class RobotRegistry:
         return adapter, meta
 
     @staticmethod
+    def _build_lerobot(
+        slot: RobotSlotConfig, config: AppConfig, robot_id: str, store: CalibrationStore, worker: Any
+    ) -> tuple[Any, dict[str, Any]]:
+        hw = config.hardware
+        if worker is None:
+            from ..lerobot_bridge.client import shared_worker
+
+            worker = shared_worker(config)
+        configured = float((slot.safety or {}).get("max_velocity_deg_s") or hw.lerobot_max_velocity_deg_s)
+        rtype = lerobot_type(slot.kind)
+        spec = LEROBOT_ROBOTS.get(rtype, LeRobotRobotSpec(rtype))
+        cfg = LeRobotAdapterConfig(
+            robot_type=rtype,
+            calibration_id=store.robot_id(slot),
+            calibration_dir=str(store.folder(slot)),
+            port=resolve_port(slot),
+            arm_id=slot.arm_id,
+            label=f"{spec.label} ({slot.name or slot.arm_id})",
+            options=dict(slot.options),
+            command_rate_hz=hw.lerobot_command_rate_hz,
+            max_velocity_deg_s=min(hw.lerobot_max_velocity_deg_s, configured),
+            max_gripper_velocity_percent_s=hw.lerobot_max_gripper_velocity_percent_s,
+            joint_limits_deg={k: (float(v[0]), float(v[1])) for k, v in slot.limits_deg.items()},
+            urdf_cache_dir=str(config.data_path("robot_models")),
+            urdf_path=slot.urdf_path,
+            urdf_tip=slot.urdf_tip,
+            tool_offset_m=(slot.tool_offset_m[0], slot.tool_offset_m[1], slot.tool_offset_m[2]),
+            model_confirmed=slot.model_confirmed,
+            gripper_max_width_m=slot.gripper_max_width_m,
+        )
+        adapter = LeRobotAdapter(cfg, worker, robot_id=robot_id, require_calibration=lambda: store.require(slot))
+        return adapter, {**slot.to_dict(), "port": cfg.port, "robot_id": robot_id}
+
+    @staticmethod
     def create_system(
         robot_id: str,
         config: AppConfig,
@@ -571,12 +567,12 @@ class RobotRegistry:
         hardware_config: HardwareConfig | None = None,
         controller_factory: Any = None,
         mode_enum: Any = None,
-        lerobot_factory: Any = None,
+        lerobot_worker: Any = None,
     ) -> tuple[RobotSystem, Any | None]:
-        """Build a 1- or 2-robot :class:`RobotSystem` plus optional shared engine.
+        """Build a :class:`RobotSystem` plus optional shared engine.
 
         For ``hardware://rebot_b601_rs`` the roster comes from
-        ``config.hardware.usb_robots`` (1 or 2 slots with distinct arm ids and
+        ``config.hardware.usb_robots`` (slots with distinct arm ids and
         ports; empty preserves the legacy single-port behaviour).  A single
         simulation robot shares the one ``MuJoCoEngine`` exactly as before.
         """
@@ -668,7 +664,11 @@ class RobotRegistry:
             robot = SimRobot(engine, sim_robot_id(model, scene), engine.scene_spec.label, arm_id=arm_name)
             system = RobotSystem([(arm_name, robot)], engine=engine, robot_id=sim_robot_id(model, scene))
             return system, engine
-        if kind == "hardware":
+        if kind == "lerobot":
+            # One LeRobot arm, addressed directly; its settings come from the configured robot if there is one.
+            params["kind"] = LEROBOT_KIND + str(info["model"])
+            params.setdefault("arm", "main")
+        if kind in ("hardware", "lerobot"):
             hw = hardware_config or config.hardware
             slots = list(hw.usb_robots or [])
             selected_arm = params.get("arm")
@@ -681,7 +681,7 @@ class RobotRegistry:
                     slots = [
                         RobotSlotConfig(
                             arm_id=selected_arm,
-                            port=selected_port or hw.rebot_port,
+                            port=selected_port or ("" if kind == "lerobot" else hw.rebot_port),
                             kind=params.get("kind", "rebot_b601_rs"),
                             camera_ids=list(hw.main_camera_ids or []),
                         )
@@ -695,23 +695,14 @@ class RobotRegistry:
                         camera_ids=list(hw.main_camera_ids or []),
                     )
                 ]
-            if len(slots) > MAX_ROBOTS:
-                raise ValueError(f"At most {MAX_ROBOTS} hardware robots are supported; got {len(slots)} slots.")
+            if len(slots) > hw.max_robots:
+                raise ValueError(f"At most {hw.max_robots} robots are allowed (hardware.max_robots); got {len(slots)}.")
             arm_ids = [str(s.arm_id or f"arm{i + 1}") for i, s in enumerate(slots)]
             if len(set(arm_ids)) != len(arm_ids):
                 raise ValueError(f"Duplicate arm_id in hardware robot roster: {arm_ids}")
-            ports = [str(s.port or "") for s in slots]
+            ports = [resolve_port(s) for s in slots]
             if len(set(ports)) != len(ports) or any(not p for p in ports):
                 raise ValueError(f"Each hardware robot needs a distinct non-empty port; got {ports}")
-            bad_kinds = [
-                str(s.kind or "rebot_b601_rs") for s in slots if str(s.kind or "rebot_b601_rs") != "rebot_b601_rs"
-            ]
-            if bad_kinds:
-                from .lerobot_adapter import REMOVED_ROBOT_REASON
-
-                raise RobotError(
-                    "unsupported_robot", f"Unsupported/removed robot slot kind(s) {bad_kinds}: {REMOVED_ROBOT_REASON}"
-                )
             multi = len(slots) > 1
             robots: list[tuple[str, Any]] = []
             metas: list[dict[str, Any]] = []
@@ -723,25 +714,19 @@ class RobotRegistry:
                     multi=multi,
                     controller_factory=controller_factory,
                     mode_enum=mode_enum,
-                    lerobot_factory=lerobot_factory,
+                    lerobot_worker=lerobot_worker,
+                    config=config,
                 )
                 robots.append((arm, adapter))
                 metas.append(meta)
             system = RobotSystem(
                 robots,
                 engine=None,
-                robot_id=("hardware://rebot_b601_rs?robots=2" if multi else HARDWARE_ID),
-                label=("Dual USB/CAN robot system" if multi else "Single hardware robot"),
+                robot_id=(f"{HARDWARE_ID}?robots={len(slots)}" if multi else HARDWARE_ID),
+                label=(f"{len(slots)} connected robots" if multi else metas[0].get("name") or "Single hardware robot"),
                 hardware_slots=metas,
             )
             return system, None
-        if kind == "lerobot":
-            from .lerobot_adapter import REMOVED_ROBOT_REASON
-
-            raise RobotError(
-                "unsupported_robot",
-                f"LeRobot platform {info.get('model')!r} support was removed: {REMOVED_ROBOT_REASON}",
-            )
         if kind == "mock":
             raise RobotError(
                 "unsupported_robot",
@@ -764,14 +749,14 @@ class RobotRegistry:
         hardware_config: HardwareConfig | None = None,
         controller_factory: Any = None,
         mode_enum: Any = None,
-        lerobot_factory: Any = None,
+        lerobot_worker: Any = None,
     ) -> tuple[Any, Any | None]:
         """Instantiate the primary adapter for ``robot_id`` without connecting.
 
         Returns:
             ``(robot, engine)`` where ``engine`` is the shared
             :class:`MuJoCoEngine` for simulation robots and ``None`` otherwise.
-            Use :meth:`create_system` to obtain the full 1-2 arm system.
+            Use :meth:`create_system` to obtain every arm.
         """
         system, engine = RobotRegistry.create_system(
             robot_id,
@@ -779,6 +764,6 @@ class RobotRegistry:
             hardware_config=hardware_config,
             controller_factory=controller_factory,
             mode_enum=mode_enum,
-            lerobot_factory=lerobot_factory,
+            lerobot_worker=lerobot_worker,
         )
         return system.primary, engine

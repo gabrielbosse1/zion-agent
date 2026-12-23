@@ -1,4 +1,4 @@
-"""Single- or two-robot coordination wrapper with arm namespaces.
+"""Coordination of any number of named robot arms.
 
 The harness historically assumed exactly one ``RobotInterface`` per process.
 This module provides the multi-robot facade used by :class:`HarnessApp` while
@@ -10,7 +10,7 @@ Conventions
 * Each arm has a stable ``arm_id`` (e.g. ``"left"``/``"right"`` or ``"main"``).
   Tool calls can select an arm with ``robot="<arm_id>"`` (or the robot's full
   id).  Omitting the selector uses the system's primary/first arm.
-* A :class:`RobotSystem` holds 1..2 adapters.  It never synthesises joint
+* A :class:`RobotSystem` holds one or more adapters.  It never synthesises joint
   state; every per-arm method delegates to that adapter.
 * Dual simulation systems share one MuJoCo engine so inter-robot collisions and
   contacts are evaluated in the same physics world.
@@ -27,11 +27,9 @@ from .base import RobotError
 
 logger = logging.getLogger(__name__)
 
-MAX_ROBOTS = 2
-
 
 class RobotSystem:
-    """Coordinate one or two named robot adapters.
+    """Coordinate one or more named robot adapters.
 
     Args:
         robots: Ordered mapping/list of ``(arm_id, RobotInterface)`` pairs.
@@ -43,7 +41,7 @@ class RobotSystem:
 
     Raises:
         RobotError: ``invalid_robot_count`` / ``duplicate_arm`` when the roster
-            is empty, exceeds two robots, or reuses an arm id.
+            is empty or reuses an arm id.
     """
 
     def __init__(
@@ -56,11 +54,8 @@ class RobotSystem:
         hardware_slots: list[dict[str, Any]] | None = None,
     ):
         items = list(robots.items()) if isinstance(robots, OrderedDict) else list(robots)
-        if not items or len(items) > MAX_ROBOTS:
-            raise RobotError(
-                "invalid_robot_count",
-                f"A RobotSystem requires 1..{MAX_ROBOTS} robots, got {len(items)}.",
-            )
+        if not items:
+            raise RobotError("invalid_robot_count", "A RobotSystem requires at least one robot.")
         arms: "OrderedDict[str, Any]" = OrderedDict()
         for arm_id, robot in items:
             key = str(arm_id or "").strip()
@@ -77,7 +72,7 @@ class RobotSystem:
         self.label = label or (
             f"Single robot ({self.primary_name})"
             if len(arms) == 1
-            else "Dual robot (" + " + ".join(self.arm_names) + ")"
+            else f"{len(arms)} robots (" + ", ".join(self.arm_names) + ")"
         )
         self.hardware_slots = list(hardware_slots or [])
         self._lock = threading.RLock()
@@ -103,14 +98,20 @@ class RobotSystem:
         return self._robots[self.primary_name]
 
     @property
+    def is_multi(self) -> bool:
+        """More than one arm."""
+        return len(self._robots) > 1
+
+    @property
     def is_dual(self) -> bool:
+        """Exactly two arms, as in the dual-arm simulations."""
         return len(self._robots) == 2
 
     @property
     def kind(self) -> str:
         kinds = {getattr(r, "kind", "") for r in self._robots.values()}
         if len(kinds) == 1:
-            return f"multi_{next(iter(kinds))}" if self.is_dual else str(next(iter(kinds)))
+            return f"multi_{next(iter(kinds))}" if self.is_multi else str(next(iter(kinds)))
         return "multi_robot"
 
     @property
@@ -157,6 +158,8 @@ class RobotSystem:
         results: dict[str, dict[str, Any]] = {}
         connected: list[Any] = []
         with self._lock:
+            for robot in self._robots.values():
+                robot.check_ready()
             try:
                 for arm_id, robot in self._robots.items():
                     robot.connect()
@@ -257,7 +260,7 @@ class RobotSystem:
         *,
         margin_m: float = 0.005,
     ) -> dict[str, Any]:
-        """Check collisions/clearance between arms of a dual system.
+        """Check collisions/clearance between the arms.
 
         Args:
             configurations: Optional ``{arm_id: joint_positions_deg}`` override
@@ -269,7 +272,7 @@ class RobotSystem:
             Structured collision report.  Single-arm systems return
             ``supported=False, collision_free=True``.
         """
-        if not self.is_dual:
+        if not self.is_multi:
             return {
                 "supported": False,
                 "collision_free": True,

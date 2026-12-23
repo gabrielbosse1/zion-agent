@@ -10,6 +10,7 @@ import pytest
 
 from zion_agent.app import HarnessApp
 from zion_agent.config import AppConfig, RobotSlotConfig
+from zion_agent.robots.calibration import CalibrationStore
 from zion_agent.robots.registry import RobotRegistry
 from zion_agent.sim.force_monitor import ForceMonitor
 
@@ -85,10 +86,11 @@ def test_dual_simulation_app_tools_namespaces_collision_and_force(tmp_path):
         app.shutdown()
 
 
-def test_dual_hardware_usb_roster_ports_calibration_safety_and_cameras():
+def test_dual_hardware_usb_roster_ports_calibration_safety_and_cameras(tmp_path):
     from test_rebot_adapter import FakeController, FakeMode
 
     cfg = AppConfig()
+    cfg.storage.data_dir = str(tmp_path)
     cfg.hardware.usb_robots = [
         RobotSlotConfig(
             arm_id="left",
@@ -110,6 +112,9 @@ def test_dual_hardware_usb_roster_ports_calibration_safety_and_cameras():
             safety={"max_velocity_deg_s": 30.0, "max_gripper_velocity_deg_s": 110.0},
         ),
     ]
+    store = CalibrationStore(cfg.data_path("calibration"))
+    for slot in cfg.hardware.usb_robots:
+        store.save(slot, "zero_pose")
     # Discovery lists both configured USB/CAN robots with distinct namespaces.
     desc = [d for d in RobotRegistry.discover(cfg) if d.robot_id.startswith("hardware://rebot_b601_rs?")]
     assert {d.robot_id for d in desc} == {
@@ -160,8 +165,11 @@ def test_dual_hardware_config_rejects_duplicate_ports_and_too_many_robots():
     ]
     with pytest.raises(ValueError, match="distinct"):
         RobotRegistry.create_system("hardware://rebot_b601_rs", cfg)
-    cfg.hardware.usb_robots = [RobotSlotConfig(arm_id=f"a{i}", port=f"can{i}") for i in range(3)]
-    with pytest.raises(ValueError, match="At most 2"):
+    cfg.hardware.usb_robots = [RobotSlotConfig(arm_id=f"a{i}", port=f"can{i}") for i in range(6)]
+    system, _ = RobotRegistry.create_system("hardware://rebot_b601_rs", cfg)
+    assert len(system) == 6 and system.is_multi and not system.is_dual
+    cfg.hardware.max_robots = 5
+    with pytest.raises(ValueError, match="At most 5"):
         RobotRegistry.create_system("hardware://rebot_b601_rs", cfg)
     # Config dataclass round-trips nested usb_robots slots.
     cfg.hardware.usb_robots = [
@@ -340,6 +348,7 @@ def test_single_explicit_usb_slot_is_single_not_dual(tmp_path, monkeypatch):
     try:
         app._rs_module = make_fake_rs()
         FakeController.instances.clear()
+        app.calibrations.store.save(RobotSlotConfig(arm_id="left", port="can0", device_id="usb-can-0"), "zero_pose")
         res = app.apply_source_setup(
             "usb",
             usb_robots=[{"arm_id": "left", "name": "Single bench arm", "port": "can0", "device_id": "usb-can-0"}],
@@ -361,7 +370,7 @@ def test_single_explicit_usb_slot_is_single_not_dual(tmp_path, monkeypatch):
         assert res["robot"]["arm_names"] == ["left"]
         assert res["robot"]["robot_id"] == "hardware://rebot_b601_rs"
         assert res["robot"]["kind"] == "hardware"
-        assert res["robot"]["name"] == "Single hardware robot"
+        assert res["robot"]["name"] == "Single bench arm"
         assert app.robot_system.is_dual is False and len(app.robot_system) == 1
         assert app.robot.robot_id == "hardware://rebot_b601_rs"
         snap = app.simulation_snapshot()
@@ -384,13 +393,15 @@ def test_single_explicit_usb_slot_is_single_not_dual(tmp_path, monkeypatch):
         app.shutdown()
 
 
-def test_single_explicit_usb_slot_registry_via_configured_roster(monkeypatch):
+def test_single_explicit_usb_slot_registry_via_configured_roster(monkeypatch, tmp_path):
     from test_rebot_adapter import FakeController, FakeMode
     from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
 
     monkeypatch.setattr(ReBotB601RSAdapter, "_resolve_driver", lambda self: (FakeController, FakeMode))
     cfg = AppConfig()
+    cfg.storage.data_dir = str(tmp_path)
     cfg.hardware.usb_robots = [RobotSlotConfig(arm_id="left", port="can0", device_id="usb-can-0")]
+    CalibrationStore(cfg.data_path("calibration")).save(cfg.hardware.usb_robots[0], "zero_pose")
     FakeController.instances.clear()
     system, engine = RobotRegistry.create_system("hardware://rebot_b601_rs", cfg)
     assert engine is None and system.is_dual is False

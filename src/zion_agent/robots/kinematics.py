@@ -233,7 +233,7 @@ class ChainKinematics:
     def solve_ik(
         self,
         target_position_m: Sequence[float] | np.ndarray,
-        target_quaternion_wxyz: Sequence[float] | None = None,
+        target_quaternion_wxyz: Sequence[float] | np.ndarray | None = None,
         *,
         q_init_deg: Mapping[str, float] | Sequence[float] | None = None,
         max_iterations: int = 120,
@@ -310,7 +310,7 @@ class ChainKinematics:
             e_pos = target_pos - p
             pos_err, rot_err, yaw = float(np.linalg.norm(e_pos)), 0.0, 0.0
             j, err = jp, e_pos
-            if target_rot is not None:
+            if target_rot is not None and target_quat is not None:
                 goal = target_quat
                 if self.free_yaw:
                     yaw = _nearest_yaw(target_rot, quat_to_mat(cur_quat))

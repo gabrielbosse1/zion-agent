@@ -31,8 +31,6 @@ from ..robots.base import (
     GRIPPER_GAP_CLOSED_M,
     GRIPPER_GAP_TRAVEL_M,
     RobotError,
-    gripper_gap_m,
-    gripper_percent_for_gap_m,
 )
 from ..robots.end_effector import current_config
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
@@ -116,7 +114,11 @@ def _grasp_object(
     if expected_width_m is not None:
         if not (0.0 < float(expected_width_m) <= 0.25):
             raise ToolError("invalid_arguments", "expected_width_m must be in (0, 0.25] metres.")
-        exp_pct = gripper_percent_for_gap_m(float(expected_width_m))
+        try:
+            exp_pct = robot.gripper_percent_for_gap_m(float(expected_width_m))
+        except RobotError as exc:
+            _robot_error(exc)
+            raise AssertionError("unreachable")
         prediction = {
             "expected_width_m": round(float(expected_width_m), 4),
             "predicted_opening_percent": round(exp_pct, 1),
@@ -185,7 +187,7 @@ def _grasp_object(
         # Stop commanding further closing as soon as the force target is reached; the last
         # commanded opening (slightly inside the object) holds the measured contact force.
         final_open = float(eff.get("opening_percent") or 0.0)
-        final_width = float(eff.get("width_m") or gripper_gap_m(final_open))
+        final_width = float(eff.get("width_m") or robot.gripper_gap_m(final_open))
         final_force = float(eff.get("contact_force_n") or 0.0)
         force_torque = eff.get("gripper_torque_nm")
         closing_percent = start_open - final_open
@@ -455,6 +457,10 @@ def _verify_grasp(
         confirmed = bool(fingers_holding and (force_ok if force_ok is not None else True))
         basis = "force+opening" if force_available else "opening"
 
+    try:
+        width = eff.get("width_m") or robot.gripper_gap_m(opening)
+    except RobotError:
+        width = None  # the jaw geometry of this robot is unknown
     result = {
         "confirmed": confirmed,
         "basis": basis,
@@ -466,7 +472,7 @@ def _verify_grasp(
         "force_ok": force_ok,
         "min_force_n": float(min_force_n),
         "opening_percent": round(opening, 2),
-        "width_m": round(float(eff.get("width_m") or gripper_gap_m(opening)), 4),
+        "width_m": round(float(width), 4) if width is not None else None,
         "fingers_holding": fingers_holding,
         "visual": visual,
         "lift": lift_info,

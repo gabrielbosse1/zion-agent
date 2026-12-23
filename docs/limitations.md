@@ -46,6 +46,12 @@ If something is listed here, do not claim that it works.
   were tested against doubles.
 - Inverse kinematics from the published URDFs was checked by solving poses in software, never on a real
   SO-101, OpenArm, YAM, Metal, OMX or Koch. See [robot_models.md](robot_models.md).
+- **No LeRobot arm has been connected.** The bridge was tested against a stand-in for LeRobot, and the
+  real package only for robot types, joint names and refusing an uncalibrated arm. Calibration, motion
+  and emergency stop with real motors are untested. So is the zero-pose calibration of the reBot.
+- LeRobot robots without arm joints (Unitree G1, Asimov, Earth Rover) are not supported, and LeKiwi's
+  wheels do not move. Two-arm types are set up as two robots.
+- Arms that are not in one simulation are not checked for collisions with each other.
 - Real cameras have no calibration to the robot, so they give camera coordinates only.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 

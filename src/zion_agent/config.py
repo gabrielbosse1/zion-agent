@@ -160,15 +160,13 @@ class SimConfig:
 
 @dataclass
 class RobotSlotConfig:
-    """One physical robot/USB adapter slot for single- or dual-robot setups.
+    """One physical robot of the setup, with its own port, calibration and limits.
 
     Attributes:
         arm_id: Stable namespace used in tool selectors (``robot="right"``);
             must be unique within the hardware roster.
-        kind: Adapter kind: ``rebot_b601_rs`` (SocketCAN/USB-CAN, the only
-            supported real-model robot). Generic ``lerobot/<type>`` kinds were
-            removed/unsupported under strict real-model/LeRobot parity and are
-            rejected at runtime while old config files can still be parsed.
+        kind: ``rebot_b601_rs`` (driven directly over CAN) or ``lerobot/<type>``
+            for any robot type of LeRobot, such as ``lerobot/so101_follower``.
         port: Device port (``can0`` for SocketCAN, ``/dev/ttyACM0`` or a
             ``/dev/serial/by-id/...`` path for USB serial adapters).
         device_id: Optional USB serial/by-id or CAN adapter serial used for
@@ -181,6 +179,13 @@ class RobotSlotConfig:
             the global adapter limits (``max_velocity_deg_s``,
             ``max_gripper_velocity_deg_s``, ``fault_temperature_c``,
             ``warn_temperature_c``). Attempts to loosen are clamped.
+        options: Extra LeRobot options of this robot, such as ``side`` for an OpenArm.
+        urdf_path: URDF to use instead of the one in the catalogue.
+        urdf_tip: Link of that URDF that carries the tool.
+        tool_offset_m: Tool point relative to the tool frame of the model, in metres.
+        model_confirmed: A person compared the model with the real arm. Needed for Cartesian motion
+            when no source documents that they match.
+        gripper_max_width_m: Jaw gap when fully open; 0 when unknown.
         name: Optional human-readable label.
         max_velocity_deg_s: Alias for safety["max_velocity_deg_s"].
     """
@@ -193,6 +198,12 @@ class RobotSlotConfig:
     calibration: dict[str, float] = field(default_factory=dict)
     safety: dict[str, float] = field(default_factory=dict)
     limits_deg: dict[str, list[float]] = field(default_factory=dict)
+    options: dict[str, Any] = field(default_factory=dict)
+    urdf_path: str = ""
+    urdf_tip: str = ""
+    tool_offset_m: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
+    model_confirmed: bool = False
+    gripper_max_width_m: float = 0.0
     name: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -201,7 +212,9 @@ class RobotSlotConfig:
 
 @dataclass
 class HardwareConfig:
-    """Physical robot adapter settings (single or up to two USB/CAN robots)."""
+    """Physical robot adapter settings and the list of connected robots."""
+
+    max_robots: int = 16
 
     rebot_port: str = "can0"
     rebot_command_rate_hz: float = 100.0
@@ -209,19 +222,35 @@ class HardwareConfig:
     rebot_max_gripper_velocity_deg_s: float = 120.0
     rebot_disable_torque_on_disconnect: bool = True
     rebot_fault_temperature_c: float = 95.0
-    # Legacy generic LeRobot fields (kept for old config parsing only; generic
-    # LeRobot adapters are removed/unsupported under strict parity).
-    lerobot_port: str = ""
-    lerobot_use_degrees: bool = True
     lerobot_command_rate_hz: float = 50.0
     lerobot_max_velocity_deg_s: float = 40.0
-    # Optional explicit multi-robot roster (1 or 2 USB/CAN robots).  When empty,
+    lerobot_max_gripper_velocity_percent_s: float = 100.0
+    # Connected robots.  When empty,
     # hardware://rebot_b601_rs uses the legacy single-port fields above.
     usb_robots: list[RobotSlotConfig] = field(default_factory=list)
     # Cameras associated with the legacy single hardware robot.
     main_camera_ids: list[str] = field(default_factory=list)
     # Enumerate serial/CAN/USB devices for diagnostics/discovery (injectable in tests).
     usb_discovery_paths: list[str] = field(default_factory=list)
+
+
+@dataclass
+class LeRobotConfig:
+    """The separate Python environment LeRobot runs in.
+
+    Attributes:
+        python: Python of that environment; empty looks for ``.venv-lerobot``.
+        min_free_memory_mb: Refuse to start LeRobot with less memory available.
+        start_timeout_s: Time allowed for LeRobot to load.
+        call_timeout_s: Time allowed for one robot command.
+        idle_stop_s: Stop LeRobot after this long without robots, to free memory; 0 keeps it.
+    """
+
+    python: str = ""
+    min_free_memory_mb: int = 1000
+    start_timeout_s: float = 60.0
+    call_timeout_s: float = 10.0
+    idle_stop_s: float = 300.0
 
 
 @dataclass
@@ -500,6 +529,7 @@ class AppConfig:
     storage: StorageConfig = field(default_factory=StorageConfig)
     sim: SimConfig = field(default_factory=SimConfig)
     hardware: HardwareConfig = field(default_factory=HardwareConfig)
+    lerobot: LeRobotConfig = field(default_factory=LeRobotConfig)
     safety: SafetyConfig = field(default_factory=SafetyConfig)
     cameras: CamerasConfig = field(default_factory=CamerasConfig)
     source_setup: SourceSetupConfig = field(default_factory=SourceSetupConfig)

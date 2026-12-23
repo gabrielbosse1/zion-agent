@@ -95,8 +95,8 @@ def test_registry_discovery_unified_entries():
     assert mock.available is False and "removed" in (mock.label + " " + mock.reason).lower()
     removed_sim = next(e for e in entries if e.robot_id == "sim://so101_approx/pick_place")
     assert removed_sim.available is False and "removed" in (removed_sim.label + " " + removed_sim.reason).lower()
-    removed_lr = next(e for e in entries if e.robot_id == "hardware://lerobot/so101")
-    assert removed_lr.available is False and "removed" in (removed_lr.label + " " + removed_lr.reason).lower()
+    so101 = next(e for e in entries if e.robot_id == "hardware://lerobot/so101_follower")
+    assert "SO-101" in so101.label and "port" in so101.reason
     hw = next(e for e in entries if e.robot_id == HARDWARE_ID)
     assert hw.kind == "hardware"
     # In this environment there is no CAN interface, so hardware is unavailable with a reason.

@@ -1651,8 +1651,8 @@ def _move_dual_arms(
     """
     app = getattr(ctx.services, "app", None)
     system = getattr(app, "robot_system", None) if app is not None else None
-    if system is None or not getattr(system, "is_dual", False):
-        raise ToolError("unsupported", "move_dual_arms requires a dual-robot system (2 arms).")
+    if system is None or not system.is_multi:
+        raise ToolError("unsupported", "move_dual_arms requires at least two connected arms.")
     if not isinstance(targets, dict) or len(targets) < 2:
         raise ToolError(
             "invalid_arguments", "targets must map both arm ids to joint targets, e.g. {'left': {...}, 'right': {...}}."

@@ -1,689 +1,422 @@
-"""Disabled generic adapter for LeRobot arms (removed under strict parity rule).
+"""Any LeRobot arm as a standard robot of this application.
 
-The previous generic adapter guessed conservative joint limits and relied on
-LeRobot's dynamic feature discovery without a real robot model (URDF/MJCF/
-meshes) in this repository.  That cannot guarantee the required strict
-simulation == real LeRobot configuration parity (joint names/order, limits,
-scaling, zero/home offsets and calibration fields).
-
-Therefore **support for all generic LeRobot platforms (SO-101, SO-100, Koch,
-OpenArm, OMX, HopeJR Arm, YAM and the mobile/humanoid platforms) is removed**:
-:class:`~zion_agent.robots.registry.RobotRegistry` reports them as
-unsupported/removed in the selector/UI and construction raises
-``RobotError("unsupported")``.  Only the real vendored reBot Arm B601-RS
-simulation/hardware pair is supported, sharing one canonical LeRobot RS
-configuration (:mod:`zion_agent.robots.rebot_b601_config`).
-
-The metadata and class skeleton are kept solely so callers get explicit,
-honest "removed/unsupported" errors (and so historical configs can be
-inspected) — never as a selectable hardware adapter.
+LeRobot runs in its own process (:mod:`zion_agent.lerobot_bridge`). The adapter sends it small steps
+towards each target, so a stop request takes effect within one step. Arm joints are degrees, in
+LeRobot's own joint names. IK comes from the arm's URDF (:mod:`.urdf_catalog`, or a file from the user).
 """
 
 from __future__ import annotations
 
-import importlib
 import math
 import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
-from .base import (
-    JOINT_NAMES,
-    CommandResult,
-    RobotError,
-    RobotInterface,
-    RobotState,
-    normalize_joint_name,
-)
+from ..lerobot_bridge.client import WorkerError
+from .base import CommandResult, HealthStatus, Pose, RobotError, RobotState, normalize_joint_name
 from .capabilities import RobotCapabilities
+from .cartesian import ChainCartesianMixin
+from .kinematics import ChainKinematics
+from .urdf import UrdfError, build_kinematics, load_urdf
+from .urdf_catalog import VENDORED_B601, arm_model, load_arm
 
-REMOVED_ROBOT_REASON = (
-    "removed under strict sim==real parity: no real URDF/MJCF/meshes for this platform are "
-    "present in the repository and the previous generic LeRobot adapter could not match the "
-    "LeRobot configuration identically in simulation and real hardware"
-)
-REMOVED_ROBOT_TYPES: tuple[str, ...] = (
-    "so101",
-    "so100",
-    "koch",
-    "openarm",
-    "omx",
-    "hope_jr_arm",
-    "yam",
-    "lekiwi",
-    "reachy2",
-    "unitree_g1",
-    "earthrover_mini",
-)
+POSITION_TOLERANCE_DEG = 3.0
 
 
 @dataclass(frozen=True)
 class LeRobotRobotSpec:
-    """Known LeRobot arm platform metadata (documented facts, not guesses)."""
+    """What is known about a LeRobot robot type before connecting to it."""
 
-    robot_type: str
     label: str
-    family: str
-    motors: str
-    transport: str
-    class_candidates: tuple[tuple[str, str, str], ...] = ()  # (module, class, config class)
-    default_joints: tuple[str, ...] = ()
-    arm_dof: int | None = None
-    gripper: bool = True
-    calibration_required: bool = True
-    arm: bool = True
-    mobile: bool = False
-    humanoid: bool = False
-    notes: tuple[str, ...] = ()
+    transport: str = "USB"  # what the port field means: "USB", "CAN" or "network"
+    supported: bool = True
+    note: str = ""
 
 
-_SO_JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")
-
+# Only for labels and advice: other types, including plugins, work when they have arm joints.
 LEROBOT_ROBOTS: dict[str, LeRobotRobotSpec] = {
-    "so101": LeRobotRobotSpec(
-        robot_type="so101",
-        label="LeRobot SO-101 Follower",
-        family="SO-10X",
-        motors="Feetech STS3215",
-        transport="USB serial (Feetech bus)",
-        class_candidates=(
-            ("lerobot.robots.so101_follower.so101_follower", "SO101Follower", "SO101FollowerConfig"),
-            ("lerobot.robots.so_follower.so_follower", "SO101Follower", "SO101FollowerConfig"),
-            ("lerobot.robots.so_follower", "SOFollower", "SOFollowerConfig"),
-        ),
-        default_joints=_SO_JOINTS,
-        arm_dof=5,
-    ),
-    "so100": LeRobotRobotSpec(
-        robot_type="so100",
-        label="LeRobot SO-100 Follower",
-        family="SO-10X",
-        motors="Feetech STS3215",
-        transport="USB serial (Feetech bus)",
-        class_candidates=(
-            ("lerobot.robots.so100_follower.so100_follower", "SO100Follower", "SO100FollowerConfig"),
-            ("lerobot.robots.so_follower.so_follower", "SO100Follower", "SO100FollowerConfig"),
-            ("lerobot.robots.so_follower", "SOFollower", "SOFollowerConfig"),
-        ),
-        default_joints=_SO_JOINTS,
-        arm_dof=5,
-    ),
-    "koch": LeRobotRobotSpec(
-        robot_type="koch",
-        label="LeRobot Koch v1.1 Follower",
-        family="Koch",
-        motors="Dynamixel",
-        transport="USB serial (Dynamixel bus)",
-        class_candidates=(
-            ("lerobot.robots.koch_follower.koch_follower", "KochFollower", "KochFollowerConfig"),
-            ("lerobot.robots.koch_follower", "KochFollower", "KochFollowerConfig"),
-        ),
-        default_joints=_SO_JOINTS,
-        arm_dof=5,
-    ),
-    "openarm": LeRobotRobotSpec(
-        robot_type="openarm",
-        label="LeRobot OpenArm",
-        family="OpenArm",
-        motors="Damiao (CAN-FD)",
-        transport="CAN-FD (python-can)",
-        class_candidates=(
-            ("lerobot.robots.openarm_follower.openarm_follower", "OpenArmFollower", "OpenArmFollowerConfig"),
-            ("lerobot.robots.openarm_follower", "OpenArmFollower", "OpenArmFollowerConfig"),
-        ),
-        default_joints=(),
-        arm_dof=7,
-        notes=("Joint keys are discovered from observation features at connect; bimanual prefixes are kept.",),
-    ),
-    "omx": LeRobotRobotSpec(
-        robot_type="omx",
-        label="LeRobot OMX",
-        family="OMX",
-        motors="Dynamixel",
-        transport="USB serial (Dynamixel bus)",
-        class_candidates=(
-            ("lerobot.robots.omx_follower.omx_follower", "OMXFollower", "OMXFollowerConfig"),
-            ("lerobot.robots.omx_follower", "OMXFollower", "OMXFollowerConfig"),
-        ),
-        default_joints=(),
-        notes=("Joint keys are discovered from observation features at connect.",),
-    ),
-    "hope_jr_arm": LeRobotRobotSpec(
-        robot_type="hope_jr_arm",
-        label="LeRobot HopeJR Arm",
-        family="HopeJR",
-        motors="Feetech",
-        transport="USB serial (Feetech bus)",
-        class_candidates=(
-            ("lerobot.robots.hope_jr.hope_jr_arm", "HopeJRArm", "HopeJRArmConfig"),
-            ("lerobot.robots.hope_jr", "HopeJRArm", "HopeJRArmConfig"),
-        ),
-        default_joints=(),
-        arm_dof=7,
-        notes=("Arm only; the HopeJR dexterous hand is not exposed by this adapter.",),
-    ),
-    "yam": LeRobotRobotSpec(
-        robot_type="yam",
-        label="LeRobot YAM",
-        family="YAM",
-        motors="vendor",
-        transport="LeRobot Robot API",
-        class_candidates=(
-            ("lerobot.robots.yam_follower.yam_follower", "YAMFollower", "YAMFollowerConfig"),
-            ("lerobot.robots.yam_follower", "YAMFollower", "YAMFollowerConfig"),
-        ),
-        default_joints=(),
-        notes=("Joint keys are discovered from observation features at connect.",),
-    ),
-    # Non-single-arm platforms: listed honestly as not supported by the arm adapter.
-    "lekiwi": LeRobotRobotSpec(
-        robot_type="lekiwi",
-        label="LeRobot LeKiwi (mobile manipulator)",
-        family="LeKiwi",
-        motors="Feetech + omni base",
-        transport="USB serial",
-        arm=False,
-        mobile=True,
-        notes=(
-            "Mobile base + 6-joint SO follower arm (9 DoF). Base control is not implemented in "
-            "this harness; not selectable as an arm.",
-        ),
-    ),
-    "reachy2": LeRobotRobotSpec(
-        robot_type="reachy2",
-        label="LeRobot Reachy 2 (humanoid)",
-        family="Reachy",
-        motors="Dynamixel",
-        transport="vendor SDK",
-        arm=False,
-        humanoid=True,
-        notes=("Humanoid (dual arm + head + mobile base); no adapter implemented.",),
-    ),
-    "unitree_g1": LeRobotRobotSpec(
-        robot_type="unitree_g1",
-        label="LeRobot Unitree G1 (humanoid)",
-        family="Unitree",
-        motors="Unitree",
-        transport="vendor SDK",
-        arm=False,
-        humanoid=True,
-        notes=("Full-body humanoid with locomotion; no adapter implemented.",),
-    ),
-    "earthrover_mini": LeRobotRobotSpec(
-        robot_type="earthrover_mini",
-        label="LeRobot Earth Rover Mini (mobile)",
-        family="EarthRover",
-        motors="Frodobots SDK",
-        transport="cloud SDK",
-        arm=False,
-        mobile=True,
-        notes=("Mobile rover without arm; no adapter implemented.",),
-    ),
+    "so101_follower": LeRobotRobotSpec("SO-101"),
+    "so100_follower": LeRobotRobotSpec("SO-100"),
+    "koch_follower": LeRobotRobotSpec("Koch v1.1"),
+    "omx_follower": LeRobotRobotSpec("ROBOTIS OMX"),
+    "openarm_follower": LeRobotRobotSpec("OpenArm", "CAN", note="Set the option 'side' to left or right."),
+    "yam_follower": LeRobotRobotSpec("I2RT YAM", "CAN", note="Start with the arm in its rest pose."),
+    "metal_follower": LeRobotRobotSpec("Metal", "CAN", note="Start with the arm folded in its rest pose."),
+    "rebot_b601_follower": LeRobotRobotSpec("reBot B601 (through LeRobot)", "CAN"),
+    "hope_jr_arm": LeRobotRobotSpec("HopeJR arm", note="LeRobot opens its own calibration window for this arm."),
+    "lekiwi": LeRobotRobotSpec("LeKiwi", note="The arm can be moved; the wheels stay still."),
+    **{
+        f"bi_{name}_follower": LeRobotRobotSpec(
+            f"Two {label} arms",
+            supported=False,
+            note=f"Add two {label} robots instead, so that each arm has its own port and calibration.",
+        )
+        for name, label in (
+            ("so", "SO-101"),
+            ("openarm", "OpenArm"),
+            ("yam", "YAM"),
+            ("metal", "Metal"),
+            ("rebot_b601", "reBot B601"),
+        )
+    },
+    "hope_jr_hand": LeRobotRobotSpec("HopeJR hand", supported=False, note="A hand without an arm."),
+    "unitree_g1": LeRobotRobotSpec("Unitree G1", "network", False, "Walking robots are not supported."),
+    "asimov": LeRobotRobotSpec("Asimov", "network", False, "Walking robots are not supported."),
+    "earthrover_mini_plus": LeRobotRobotSpec("Earth Rover Mini+", "network", False, "It has no arm."),
 }
-
-ARM_TYPES: tuple[str, ...] = ()  # all generic LeRobot arm platforms removed/unsupported
 
 
 @dataclass
 class LeRobotAdapterConfig:
-    """Settings for :class:`LeRobotAdapter`.
+    """Settings of one LeRobot arm.
 
-    Attributes:
-        port: Serial port / CAN interface passed to the LeRobot config.
-        use_degrees: When True the robot's values are degrees (LeRobot
-            ``use_degrees=True``); otherwise values in ``norm_range`` are mapped
-            linearly onto the declared joint limits.
-        norm_range: Normalized value range used when ``use_degrees`` is False
-            (LeRobot's default is ``(-100, 100)``).
-        command_rate_hz: Control loop rate while streaming joint commands.
-        max_velocity_deg_s: Default velocity when motion duration is omitted.
-        robot_config_kwargs: Extra keyword arguments for the LeRobot config class.
+    ``max_velocity_deg_s`` and ``joint_limits_deg`` are safety limits: a command can only be slower and a
+    configured range can only be narrower than what the robot reports.
     """
 
+    robot_type: str
+    calibration_id: str
+    calibration_dir: str
     port: str = ""
-    use_degrees: bool = True
-    norm_range: tuple[float, float] = (-100.0, 100.0)
+    arm_id: str = "main"
+    label: str = ""
+    options: dict[str, Any] = field(default_factory=dict)
     command_rate_hz: float = 50.0
     max_velocity_deg_s: float = 40.0
-    robot_config_kwargs: dict[str, Any] = field(default_factory=dict)
-    arm_id: str = "main"
-    joint_offsets_deg: dict[str, float] = field(default_factory=dict)
+    max_gripper_velocity_percent_s: float = 100.0
     joint_limits_deg: dict[str, tuple[float, float]] = field(default_factory=dict)
+    urdf_cache_dir: str = "data/robot_models"
+    urdf_path: str = ""
+    urdf_tip: str = ""
+    tool_offset_m: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    model_confirmed: bool = False
+    gripper_max_width_m: float = 0.0
 
 
-def _key_to_joint(key: str) -> str:
-    """Map a LeRobot feature key (``shoulder_pan.pos`` / ``left_shoulder_pan.pos``) to a joint name."""
-    base = key
-    if base.endswith(".pos"):
-        base = base[:-4]
-    return base.strip()
-
-
-class LeRobotAdapter(RobotInterface):
-    """Standardised :class:`RobotInterface` around a LeRobot ``Robot`` instance.
+class LeRobotAdapter(ChainCartesianMixin):
+    """One LeRobot arm.
 
     Args:
-        robot_type: Key in :data:`LEROBOT_ROBOTS` (e.g. ``"so101"``).
         config: :class:`LeRobotAdapterConfig`.
-        robot_factory: Optional callable ``(spec, config) -> Robot`` used by tests
-            or for a custom LeRobot configuration.  When omitted the adapter
-            imports the LeRobot class lazily.
-        robot_id: Registry id (default ``hardware://lerobot/<type>``).
+        worker: :class:`~zion_agent.lerobot_bridge.client.LeRobotWorker`, or an object with its methods.
+        robot_id: Registry id.
+        require_calibration: Raises ``calibration_required`` until this arm is calibrated.
     """
 
     def __init__(
         self,
-        robot_type: str = "so101",
-        config: LeRobotAdapterConfig | None = None,
+        config: LeRobotAdapterConfig,
+        worker: Any,
         *,
-        robot_factory: Callable[[LeRobotRobotSpec, LeRobotAdapterConfig], Any] | None = None,
-        robot_id: str | None = None,
+        robot_id: str = "",
+        require_calibration: Callable[[], None] | None = None,
     ):
         super().__init__()
-        if robot_type not in LEROBOT_ROBOTS:
-            raise RobotError(
-                "unsupported", f"Unknown LeRobot robot type {robot_type!r}. Known: {', '.join(LEROBOT_ROBOTS)}"
-            )
-        spec = LEROBOT_ROBOTS[robot_type]
-        raise RobotError(
-            "unsupported",
-            f"{spec.label} support was removed: {REMOVED_ROBOT_REASON}. "
-            "Supported robot: reBot Arm B601-RS (simulation and hardware).",
-        )
-        # Unreachable legacy initialiser below kept only for API reference.
-        self.spec = spec
-        self.config = config or LeRobotAdapterConfig()
-        self._factory = robot_factory
-        self.robot_id = robot_id or f"hardware://lerobot/{spec.robot_type}"
-        self.arm_id = str(self.config.arm_id or "main")
-        suffix = f" [{self.arm_id}]" if self.arm_id not in ("", "main") else ""
-        self.name = f"{spec.label} @ {self.config.port or 'unconfigured port'}{suffix}"
+        self.config = config
+        self.spec = LEROBOT_ROBOTS.get(config.robot_type, LeRobotRobotSpec(config.robot_type))
+        self.arm_id = config.arm_id
+        self.robot_id = robot_id or f"hardware://lerobot/{config.robot_type}"
+        self.name = config.label or f"{self.spec.label} ({config.arm_id})"
         self.kind = "hardware"
-        self._robot: Any = None
-        self._io_lock = threading.RLock()
-        self._joints: tuple[str, ...] = tuple(spec.default_joints)
-        self._arm_joints: tuple[str, ...] = tuple(j for j in self._joints if j != "gripper")
-        self._action_keys: dict[str, str] = {j: f"{j}.pos" for j in self._joints}
+        self._worker = worker
+        self._require_calibration = require_calibration
+        self._motion = threading.RLock()
+        self._joints: tuple[str, ...] = ()
         self._limits: dict[str, tuple[float, float]] = {}
-        self._last_feedback_ts = 0.0
-        self._last_error = ""
+        self._last_command: dict[str, float] = {}
+        self._chain: ChainKinematics | None = None
+        self._chain_reason = "Connect the robot to load its model."
 
     # -- lifecycle ---------------------------------------------------------- #
 
-    def _default_limits(self, joints: tuple[str, ...]) -> dict[str, tuple[float, float]]:
-        limits: dict[str, tuple[float, float]] = {}
-        for j in joints:
-            canon = j.split("_")[-1] if j.startswith(("left_", "right_")) else j
-            if canon == "gripper":
-                limits[j] = (0.0, 100.0 if self.config.use_degrees else 100.0)
-            else:
-                limits[j] = (-180.0, 180.0)
-        return limits
+    def check_ready(self) -> None:
+        if self._require_calibration is not None:
+            self._require_calibration()
 
-    def _build_robot(self) -> Any:
-        if self._factory is not None:
-            return self._factory(self.spec, self.config)
-        last_exc: Exception | None = None
-        for mod_name, cls_name, cfg_name in self.spec.class_candidates:
-            try:
-                mod = importlib.import_module(mod_name)
-            except Exception as exc:  # pragma: no cover - requires optional lerobot
-                last_exc = exc
-                continue
-            cls = getattr(mod, cls_name, None)
-            cfg_cls = getattr(mod, cfg_name, None)
-            if cls is None or cfg_cls is None:
-                continue
-            kwargs = dict(self.config.robot_config_kwargs)
-            if self.config.port:
-                kwargs.setdefault("port", self.config.port)
-            # Prefer use_degrees when the LeRobot config supports it.
-            try:
-                cfg = cfg_cls(**kwargs)
-            except TypeError:
-                kwargs.pop("use_degrees", None)
-                cfg = cfg_cls(**kwargs)
-            if hasattr(cfg, "use_degrees"):
-                try:
-                    cfg.use_degrees = bool(self.config.use_degrees)
-                except Exception:
-                    pass
-            return cls(cfg)
-        raise RobotError(
-            "not_installed",
-            f"Could not import the LeRobot class for {self.spec.label} (tried: "
-            f"{[f'{m}.{c}' for m, c, _ in self.spec.class_candidates]}). "
-            f"Install LeRobot (pip install lerobot) or inject a robot_factory. Last error: {last_exc}",
-        )
-
-    def _discover_joints(self, robot: Any) -> None:
-        """Read observation/action feature keys from the connected LeRobot robot."""
-        features: dict[str, Any] = {}
-        for attr in ("observation_features", "action_features"):
-            f = getattr(robot, attr, None)
-            if isinstance(f, dict):
-                features.update(f)
-        obs_fn = getattr(robot, "get_observation", None)
-        if not features and callable(obs_fn):
-            try:
-                obs = obs_fn()
-                if isinstance(obs, dict):
-                    features.update({k: None for k in obs})
-            except Exception:
-                pass
-        keys = [k for k in features if str(k).endswith(".pos")]
-        if not keys:
-            # Fall back to the documented default joint layout.
-            if self._joints:
-                return
-            raise RobotError(
-                "hardware_error",
-                f"Could not discover joint features for {self.spec.label} "
-                "(no '*.pos' keys in observation/action features).",
-            )
-        joints = tuple(_key_to_joint(k) for k in keys)
-        # Canonicalize the standard single-arm names to the harness's canonical order.
-        order = {j: i for i, j in enumerate(JOINT_NAMES)}
-        prefixed = any(j.startswith(("left_", "right_")) for j in joints)
-        if not prefixed:
-            canon: list[str] = []
-            for j in joints:
-                try:
-                    c = normalize_joint_name(j)
-                except RobotError:
-                    c = j
-                canon.append(c)
-            joints = tuple(sorted(dict.fromkeys(canon), key=lambda x: order.get(x, 99)))
-        self._joints = joints
-        self._arm_joints = tuple(j for j in joints if not j.endswith("gripper"))
-        self._action_keys = {j: f"{j}.pos" for j in joints}
-        # Use robot-provided global limits/calibration when available, else conservative defaults.
-        self._limits = self._default_limits(joints)
-        motors = getattr(getattr(robot, "config", None), "motors", None)
-        if isinstance(motors, dict):
-            for j in joints:
-                m = motors.get(j) or motors.get(j.split("_")[-1] if j.startswith(("left_", "right_")) else j)
-                if isinstance(m, dict):
-                    rng = m.get("range") or m.get("limits")
-                    if isinstance(rng, (list, tuple)) and len(rng) == 2:
-                        try:
-                            self._limits[j] = (float(rng[0]), float(rng[1]))
-                        except Exception:
-                            pass
+    def _call(self, op: str, **args: Any) -> Any:
+        try:
+            return self._worker.call(op, key=self.arm_id, **args)
+        except WorkerError as exc:
+            self._last_error = exc.message
+            if exc.code in ("worker_lost", "not_connected"):
+                self._connected = False
+            code = "hardware_error" if exc.code in ("lerobot_error", "worker_lost") else exc.code
+            details = {"arm_id": self.arm_id, "state": "mismatch"} if exc.code == "calibration_mismatch" else {}
+            raise RobotError(code, f"{self.name}: {exc.message}", details) from exc
 
     def connect(self) -> None:
-        """Connect through LeRobot and discover joint features."""
-        with self._io_lock:
+        """Connect through LeRobot. The arm holds its position; it does not move to a pose."""
+        with self._motion:
             if self._connected:
                 return
-            robot = self._build_robot()
+            if not self.spec.supported:
+                raise RobotError("unsupported_robot", f"{self.spec.label} is not supported. {self.spec.note}")
+            self.check_ready()
+            self._worker.retain(self.robot_id)
+            options = dict(self.config.options)
+            if self.config.port:
+                options["port"] = self.config.port
             try:
-                robot.connect()
-                self._discover_joints(robot)
-                if not self._joints:
-                    robot.disconnect()
-                    raise RobotError("hardware_error", f"No joints discovered for {self.spec.label}.")
-                self._robot = robot
+                result = self._call(
+                    "robot_connect",
+                    timeout_s=self._worker.start_timeout_s,
+                    robot_type=self.config.robot_type,
+                    robot_id=self.config.calibration_id,
+                    calibration_dir=str(Path(self.config.calibration_dir).resolve()),
+                    options=options,
+                )
+                self._joints = tuple(result["joints"])
+                self._load_model()
+                self._limits = self._merge_limits(result["limits"])
+                self._last_command = {}
                 self._connected = True
-                self._last_error = ""
-                # Verify feedback is readable before reporting success.
-                self.get_state()
-            except RobotError:
-                self._safe_close(robot)
+                self.get_state()  # feedback must work before the robot counts as connected
+            except BaseException:
+                self._close()
                 raise
-            except Exception as exc:
-                self._safe_close(robot)
-                raise RobotError("hardware_error", f"Failed to connect {self.spec.label}: {exc}") from exc
+            self._estop.clear()
 
-    def _safe_close(self, robot: Any) -> None:
+    def _close(self) -> None:
+        self._connected = False
         try:
-            robot.disconnect()
-        except Exception:  # pragma: no cover - best effort
-            pass
+            self._call("robot_disconnect", start=False, timeout_s=30.0)
+        except RobotError:
+            pass  # the worker is gone, and with it the connection
+        finally:
+            self._worker.release(self.robot_id)
 
     def disconnect(self) -> None:
-        """Disconnect the LeRobot robot (best effort)."""
-        with self._io_lock:
-            if self._robot is not None:
-                self._safe_close(self._robot)
-            self._robot = None
-            self._connected = False
-            self._stop.set()
+        """Disconnect. Most arms lose torque and fall; some fold to a rest pose first."""
+        self._stop.set()
+        with self._motion:
+            if self._connected:
+                self._close()
 
-    def health_check(self) -> Any:
-        from .base import HealthStatus
+    def health_check(self) -> HealthStatus:
+        status = super().health_check()
+        if status.ok and self._estop.is_set():
+            status.ok, status.message = False, "emergency stop latched"
+        return status
 
-        t0 = time.perf_counter()
-        if not self._connected:
-            return HealthStatus(ok=False, connected=False, message="not connected", last_error=self._last_error)
+    # -- model -------------------------------------------------------------- #
+
+    @property
+    def arm_joints(self) -> tuple[str, ...]:
+        return tuple(j for j in self._joints if j != self._gripper)
+
+    @property
+    def _gripper(self) -> str | None:
+        return next((j for j in self._joints if j == "gripper" or j.endswith("_gripper")), None)
+
+    def _load_model(self) -> None:
+        """Load the kinematic model, or remember why there is none. Joint control works either way."""
+        self._chain, model, c = None, None, self.config
         try:
-            self.get_state()
-        except Exception as exc:
-            self._last_error = str(exc)
-            return HealthStatus(ok=False, connected=True, message="state read failed", last_error=str(exc))
-        lat = round((time.perf_counter() - t0) * 1000.0, 2)
-        if self._estop.is_set():
-            return HealthStatus(
-                ok=False,
-                connected=True,
-                message="emergency stop latched",
-                latency_ms=lat,
-                details={"estop_latched": True},
+            if c.urdf_path:
+                if not c.urdf_tip:
+                    raise UrdfError("unknown_frame", "Choose the link that carries the tool in the robot's settings.")
+                chain = build_kinematics(load_urdf(c.urdf_path), tip=c.urdf_tip, tool_xyz_m=c.tool_offset_m)
+            elif c.robot_type == "rebot_b601_follower":
+                chain = self._rebot_chain()
+            else:
+                model = arm_model(c.robot_type, str(c.options.get("side") or ""))
+                if model is None:
+                    raise UrdfError("no_model", "There is no model of this robot. Choose a URDF in its settings.")
+                chain = load_arm(model, c.urdf_cache_dir, tool_offset_m=c.tool_offset_m)
+        except UrdfError as exc:
+            self._chain_reason = exc.message
+            return
+        missing = sorted(set(chain.joint_names) - set(self._joints))
+        if missing:
+            self._chain_reason = f"The model has joints this robot does not have: {', '.join(missing)}."
+            return
+        documented = c.robot_type == "rebot_b601_follower" or (model is not None and model.confirmed)
+        if not (documented or c.model_confirmed):
+            self._chain_reason = (
+                "Nothing documents that this model's joint zeros match the robot's calibration. Compare them and "
+                "confirm the model in the robot's settings."
             )
-        return HealthStatus(
-            ok=True,
-            connected=True,
-            message="ok",
-            latency_ms=lat,
-            details={"estop_latched": False, "calibration_required": self.spec.calibration_required},
-        )
+            return
+        self._chain, self._chain_reason = chain, ""
+
+    def _rebot_chain(self) -> ChainKinematics:
+        """The vendored model in LeRobot's joint direction, which depends on the motor family."""
+        from .b601_kinematics import default_b601_kinematics
+        from .urdf import JointMap
+
+        sign = -1.0 if str(self.config.options.get("motor_family") or "dm").lower() == "rs" else 1.0
+        reference = default_b601_kinematics()
+        model = load_urdf(VENDORED_B601)
+        moving = [j for j in model.joints if j.moves][: len(reference.joint_names)]
+        joints = [JointMap(name, j.name, sign) for name, j in zip(reference.joint_names, moving)]
+        flange = build_kinematics(model, tip=moving[-1].child, joints=joints)
+        zeros = [0.0] * len(joints)
+        import numpy as np
+
+        # The URDF has no tool frame; the simulation's model, which describes the same arm, has one.
+        flange.tool = flange.tool @ np.linalg.inv(flange.forward_matrix(zeros)) @ reference.forward_matrix(zeros)
+        return flange
+
+    def _merge_limits(self, reported: dict[str, list[float]]) -> dict[str, tuple[float, float]]:
+        """The narrowest of LeRobot's, the model's and the configured ranges."""
+        model = self._chain.get_joint_limits_deg() if self._chain is not None else {}
+        out = {}
+        for joint in self._joints:
+            lo, hi = (0.0, 100.0) if joint == self._gripper else (-180.0, 180.0)
+            if joint == self._gripper and joint in reported:
+                lo, hi = reported[joint]
+            for source in (reported, model, self.config.joint_limits_deg):
+                if joint in source:
+                    lo, hi = max(lo, float(source[joint][0])), min(hi, float(source[joint][1]))
+            if lo >= hi:
+                raise RobotError("invalid_limits", f"{self.name}: joint {joint} has no allowed range.")
+            out[joint] = (lo, hi)
+        return out
+
+    def _kin(self) -> ChainKinematics:
+        if self._chain is None:
+            raise RobotError("unsupported", f"{self.name} has no inverse kinematics. {self._chain_reason}")
+        return self._chain
+
+    def _arm_soft_limits(self) -> dict[str, tuple[float, float]]:
+        return {j: self._limits[j] for j in self._kin().joint_names}
+
+    @property
+    def supports_cartesian(self) -> bool:
+        return self._chain is not None
+
+    def forward_kinematics(self, positions_deg: dict[str, float]) -> dict[str, Any]:
+        if self._chain is None:
+            return {"supported": False, "reason": self._chain_reason}
+        joints = {self.normalize_joint_name(k): float(v) for k, v in positions_deg.items()}
+        pos, quat = self._chain.forward(joints)
+        return {"supported": True, "tcp_pose": Pose(pos.tolist(), quat.tolist()).to_dict()}
 
     # -- introspection ------------------------------------------------------ #
 
     def get_info(self) -> dict[str, Any]:
         return {
             "robot_id": self.robot_id,
+            "arm_id": self.arm_id,
             "name": self.name,
             "kind": self.kind,
-            "arm_id": self.arm_id,
             "port": self.config.port,
-            "calibration": {
-                "joint_offsets_deg": {str(k): float(v) for k, v in (self.config.joint_offsets_deg or {}).items()}
-            },
-            "safety_overrides": {"max_velocity_deg_s": float(self.config.max_velocity_deg_s)},
-            "model": self.spec.robot_type,
+            "model": self.config.robot_type,
             "model_label": self.spec.label,
-            "manufacturer": self.spec.family,
-            "dof": len(self._joints) or ((self.spec.arm_dof + 1) if self.spec.arm_dof else None),
-            "arm_dof": len(self._arm_joints) or self.spec.arm_dof,
+            "manufacturer": "LeRobot",
+            "dof": len(self._joints),
+            "arm_dof": len(self.arm_joints),
             "joints": list(self._joints),
-            "transport": self.spec.transport,
-            "motors": self.spec.motors,
-            "supports_cartesian": False,
-            "supports_ik": False,
-            "supports_collision_checking": False,
+            "arm_joints": list(self.arm_joints),
+            "transport": f"LeRobot, {self.spec.transport}",
+            "supports_cartesian": self.supports_cartesian,
+            "cartesian_reason": self._chain_reason,
+            "free_yaw": bool(self._chain is not None and self._chain.free_yaw),
             "force_source": "none",
-            "calibration_required": self.spec.calibration_required,
-            "approximation": False,
-            "notes": " ".join(self.spec.notes),
-            "notes_list": list(self.spec.notes)
-            + [
-                "Generic LeRobot adapter: tested with a fake LeRobot robot, not on physical hardware.",
-                "No inverse kinematics / collision model for arbitrary LeRobot arms: use move_to_joints and "
-                "keep conservative speeds. Force feedback is unavailable unless the adapter is extended.",
-            ],
+            "calibration_required": True,
+            "safety": {
+                "max_velocity_deg_s": self.config.max_velocity_deg_s,
+                "estop_behavior": "removes torque where LeRobot can; the arm falls",
+            },
+            "notes": self.spec.note,
         }
 
     def get_joint_limits(self) -> dict[str, tuple[float, float]]:
-        if self._limits:
-            limits = dict(self._limits)
-        else:
-            joints = self._joints or self.spec.default_joints
-            limits = self._default_limits(joints)
-        for raw_j, rng in (self.config.joint_limits_deg or {}).items():
-            # Accept either exact discovered joint name or canonical suffix.
-            key = raw_j if raw_j in limits else next((j for j in limits if j.endswith(f"_{raw_j}") or j == raw_j), None)
-            if key is None:
-                continue
-            try:
-                lo1, hi1 = float(rng[0]), float(rng[1])
-                lo0, hi0 = limits[key]
-                limits[key] = (max(lo0, lo1), min(hi0, hi1))
-            except Exception:
-                continue
-        return limits
-
-    def get_gripper_limits_percent(self) -> tuple[float, float]:
-        return (0.0, 100.0)
+        return dict(self._limits)
 
     def normalize_joint_name(self, name: str) -> str:
         raw = str(name).strip()
-        if raw in self.get_joint_limits():
-            return raw
+        for joint in self._joints:
+            if raw.lower().replace("_", "") == joint.lower().replace("_", ""):
+                return joint
         try:
             canonical = normalize_joint_name(raw)
         except RobotError:
-            canonical = raw
-        if canonical in self.get_joint_limits():
+            canonical = ""
+        if canonical in self._joints:
             return canonical
-        raise RobotError("invalid_joint", f"Unknown joint {name!r}. Available: {', '.join(self.get_joint_limits())}")
+        raise RobotError("invalid_joint", f"Unknown joint {name!r}. Available: {', '.join(self._joints)}")
 
     def get_capabilities(self) -> RobotCapabilities:
-        info = self.get_info()
-        limits = self.get_joint_limits()
-        joints = {k: {"limit_deg": [float(lo), float(hi)], "units": "degrees"} for k, (lo, hi) in limits.items()}
-        joints_out = list(self._joints or self.spec.default_joints)
-        arm = list(self._arm_joints) if self._arm_joints else [j for j in joints_out if j != "gripper"]
-        grip = next((j for j in joints_out if j == "gripper" or j.endswith("_gripper")), None)
-        return RobotCapabilities(
-            robot_id=self.robot_id,
-            name=self.name,
-            kind=self.kind,
-            model=self.spec.robot_type,
-            manufacturer=self.spec.family,
-            arm_dof=len(arm),
-            dof=len(joints_out),
-            joint_names=joints_out,
-            arm_joint_names=arm,
-            gripper_joint=grip,
-            gripper_type="parallel_jaw" if grip else "none",
-            joints=joints,
-            control_modes=["joint_position"] + (["gripper"] if grip else []),
-            transport=f"{self.spec.transport} ({self.spec.motors})",
-            supports_cartesian=False,
-            supports_ik=False,
-            supports_linear_cartesian=False,
-            supports_trajectory=True,
-            supports_collision_checking=False,
-            force_source="none",
-            has_force_feedback=False,
-            workspace={"notes": "not modelled for generic LeRobot arms; keep within observed joint ranges"},
-            safety={
-                "max_velocity_deg_s": float(self.config.max_velocity_deg_s),
-                "estop_behavior": "best effort: stops streaming commands and disconnects; not safety-rated",
-            },
-            end_effector={
-                "type": "parallel_jaw" if grip else "none",
-                "tcp_frame": "not modelled (no kinematics)",
-                "jaw_gap_closed_m": None,
-                "jaw_gap_travel_m": None,
-                "max_width_m": None,
-            },
-            cameras=[],
-            calibration_required=bool(self.spec.calibration_required),
-            mobile=bool(self.spec.mobile),
-            humanoid=bool(self.spec.humanoid),
-            approximation=False,
-            notes=info["notes_list"],
+        caps = super().get_capabilities()
+        gripper = self._gripper
+        width = self.config.gripper_max_width_m or None
+        caps.arm_joint_names = list(self.arm_joints)
+        caps.arm_dof = len(self.arm_joints)
+        caps.gripper_joint = gripper
+        caps.gripper_type = "parallel_jaw" if gripper else "none"
+        caps.end_effector.update(
+            type=caps.gripper_type,
+            jaw_gap_closed_m=0.0 if width else None,
+            jaw_gap_travel_m=width,
+            max_width_m=width,
         )
+        notes = [self.spec.note, self._chain_reason]
+        if self._chain is not None and self._chain.free_yaw:
+            notes.append("This arm cannot choose its approach yaw: turning towards the target fixes it.")
+        caps.notes = [n for n in notes if n]
+        return caps
 
-    # -- unit conversion ---------------------------------------------------- #
+    # -- gripper ------------------------------------------------------------ #
 
-    def _offset_for(self, joint: str) -> float:
-        offs = self.config.joint_offsets_deg or {}
-        return float(
-            offs.get(joint, offs.get(joint.split("_")[-1] if joint.startswith(("left_", "right_")) else joint, 0.0))
-            or 0.0
-        )
-
-    def _to_robot_value(self, joint: str, deg: float) -> float:
-        deg = float(deg) + self._offset_for(joint)
-        if self.config.use_degrees:
-            return float(deg)
-        lo, hi = self.get_joint_limits()[joint]
-        nlo, nhi = self.config.norm_range
-        span = (hi - lo) or 1.0
-        frac = (float(deg) - lo) / span
-        return nlo + frac * (nhi - nlo)
-
-    def _from_robot_value(self, joint: str, value: float) -> float:
-        raw = float(value)
-        if not self.config.use_degrees:
-            lo, hi = self.get_joint_limits()[joint]
-            nlo, nhi = self.config.norm_range
-            nspan = (nhi - nlo) or 1.0
-            frac = (raw - nlo) / nspan
-            raw = lo + frac * (hi - lo)
-        return raw - self._offset_for(joint)
+    def _gripper_ends(self) -> tuple[float, float]:
+        """Raw value when closed and when open. LeRobot arms are closed at the end nearest zero."""
+        gripper = self._gripper
+        if gripper is None:
+            raise RobotError("unsupported", f"{self.name} has no gripper.")
+        lo, hi = self._limits[gripper]
+        return (lo, hi) if abs(lo) <= abs(hi) else (hi, lo)
 
     def gripper_percent_to_raw(self, open_percent: float) -> float:
-        joint = next((j for j in self.get_joint_limits() if j == "gripper" or j.endswith("_gripper")), None)
-        lo, hi = self.get_joint_limits().get(joint, (0.0, 100.0)) if joint else (0.0, 100.0)
-        pct = min(100.0, max(0.0, float(open_percent))) / 100.0
-        return lo + pct * (hi - lo)
+        closed, opened = self._gripper_ends()
+        return closed + (opened - closed) * min(100.0, max(0.0, float(open_percent))) / 100.0
 
     def gripper_raw_to_percent(self, raw_deg: float) -> float:
-        joint = next((j for j in self.get_joint_limits() if j == "gripper" or j.endswith("_gripper")), None)
-        lo, hi = self.get_joint_limits().get(joint, (0.0, 100.0)) if joint else (0.0, 100.0)
-        span = (hi - lo) or 1.0
-        return min(100.0, max(0.0, (float(raw_deg) - lo) / span * 100.0))
+        closed, opened = self._gripper_ends()
+        return min(100.0, max(0.0, (float(raw_deg) - closed) / (opened - closed) * 100.0))
+
+    def _gripper_width(self) -> float:
+        if self.config.gripper_max_width_m <= 0:
+            raise RobotError(
+                "unsupported", f"The gripper width of {self.name} is unknown. Enter it in the robot's settings."
+            )
+        return self.config.gripper_max_width_m
+
+    def gripper_gap_m(self, open_percent: float) -> float:
+        return self._gripper_width() * min(100.0, max(0.0, float(open_percent))) / 100.0
+
+    def gripper_percent_for_gap_m(self, gap_m: float) -> float:
+        return min(100.0, max(0.0, float(gap_m) / self._gripper_width() * 100.0))
 
     # -- state -------------------------------------------------------------- #
 
     def get_state(self) -> RobotState:
-        with self._io_lock:
-            if not self._connected or self._robot is None:
-                raise RobotError("not_connected", f"{self.name} is not connected.")
-            try:
-                obs = self._robot.get_observation()
-            except Exception as exc:
-                raise RobotError("hardware_error", f"Reading observation failed: {exc}") from exc
-            if not isinstance(obs, dict):
-                raise RobotError("hardware_error", "LeRobot get_observation() did not return a dict.")
-            positions: dict[str, float] = {}
-            for j in self._joints:
-                key = f"{j}.pos"
-                if key not in obs:
-                    raise RobotError("hardware_error", f"Observation is missing {key!r}.")
-                positions[j] = self._from_robot_value(j, float(obs[key]))
-            grip_joint = next((j for j in self._joints if j == "gripper" or j.endswith("_gripper")), None)
-            grip_pct = self.gripper_raw_to_percent(positions[grip_joint]) if grip_joint else 0.0
-            self._last_feedback_ts = time.time()
-            return RobotState(
-                ts=self._last_feedback_ts,
-                joint_positions_deg=positions,
-                joint_velocities_deg_s={},
-                gripper_open_percent=grip_pct,
-                tcp_pose=None,
-                estop_latched=self._estop.is_set(),
-                extra={
-                    "robot_type": self.spec.robot_type,
-                    "units": "degrees" if self.config.use_degrees else "normalized",
-                },
-            )
+        if not self._connected:
+            raise RobotError("not_connected", f"{self.name} is not connected.")
+        obs = self._call("robot_observe")
+        values = obs["values"]
+        missing = [j for j in self._joints if f"{j}.pos" not in values]
+        if missing:
+            raise RobotError("hardware_error", f"{self.name} did not report: {', '.join(missing)}")
+        joints = {j: float(values[f"{j}.pos"]) for j in self._joints}
+        if not all(math.isfinite(v) for v in joints.values()):
+            raise RobotError("hardware_error", f"{self.name} reported an invalid joint position.")
+        pose = None
+        if self._chain is not None:
+            pos, quat = self._chain.forward(joints)
+            pose = Pose(pos.tolist(), quat.tolist())
+        gripper = self._gripper
+        return RobotState(
+            ts=float(obs["ts"]),
+            joint_positions_deg=joints,
+            gripper_open_percent=self.gripper_raw_to_percent(joints[gripper]) if gripper else 0.0,
+            tcp_pose=pose,
+            estop_latched=self._estop.is_set(),
+        )
 
     # -- motion ------------------------------------------------------------- #
-
-    def _send_positions(self, targets_deg: dict[str, float]) -> None:
-        action: dict[str, float] = {}
-        for j, deg in targets_deg.items():
-            key = self._action_keys.get(j, f"{j}.pos")
-            action[key] = self._to_robot_value(j, deg)
-        try:
-            self._robot.send_action(action)
-        except Exception as exc:
-            raise RobotError("hardware_error", f"send_action failed: {exc}") from exc
 
     def command_joints(
         self,
@@ -693,117 +426,118 @@ class LeRobotAdapter(RobotInterface):
         timeout_s: float = 10.0,
         max_velocity_deg_s: float | None = None,
     ) -> CommandResult:
-        t0 = time.perf_counter()
-        self._begin_motion()
-        targets, clipped = self._clip_to_limits(positions_deg)
-        with self._io_lock:
-            if not self._connected:
-                raise RobotError("not_connected", f"{self.name} is not connected.")
-            try:
-                state = self.get_state()
-            except RobotError:
-                state = None
-            current = state.joint_positions_deg if state else {}
-            start: dict[str, float] = {}
-            for j in self.get_joint_limits():
-                if j in targets:
-                    start[j] = float(current.get(j, targets[j]))
-                else:
-                    start[j] = float(current.get(j, 0.0))
-            max_delta = max((abs(targets.get(j, start[j]) - start[j]) for j in start), default=0.0)
-            vmax = float(max_velocity_deg_s or self.config.max_velocity_deg_s)
-            dur = float(duration_s) if duration_s is not None else min(8.0, max(0.05, max_delta / max(vmax, 1.0)))
-            deadline = time.monotonic() + max(0.1, float(timeout_s))
-            rate = max(1.0, float(self.config.command_rate_hz))
-            n = max(1, int(round(dur * rate)))
-            aborted: str | None = None
-            try:
-                for k in range(1, n + 1):
-                    if self._estop.is_set():
-                        aborted = "estop"
+        started = time.perf_counter()
+        with self._motion:
+            self._begin_motion()
+            targets, clipped = self._clip_to_limits(positions_deg)
+            state = self.get_state()
+            # Joints that are not commanded keep their last target, so a held object is not released.
+            start = {j: state.joint_positions_deg[j] for j in self._joints}
+            goal = {j: targets.get(j, self._last_command.get(j, start[j])) for j in self._joints}
+            limit = float(self.config.max_velocity_deg_s)
+            arm_speed = max(1e-6, min(limit, float(max_velocity_deg_s or limit)))
+            gripper = self._gripper
+            times = [0.05]
+            for j in self._joints:
+                speed = arm_speed
+                if j == gripper:
+                    lo, hi = self._limits[j]
+                    speed = max(1e-6, self.config.max_gripper_velocity_percent_s * (hi - lo) / 100.0)
+                # The cosine profile peaks at pi/2 times its mean speed; the peak must obey the limit.
+                times.append(abs(goal[j] - start[j]) / speed * math.pi / 2.0)
+            duration = max(max(times), float(duration_s or 0.0))
+            period = 1.0 / max(1.0, float(self.config.command_rate_hz))
+            deadline = time.monotonic() + float(timeout_s)
+            begin = time.monotonic()
+            aborted = ""
+            while True:
+                if self._estop.is_set():
+                    aborted = "estop_latched"
+                elif self._stop.is_set():
+                    aborted = "stopped"
+                elif time.monotonic() > deadline:
+                    aborted = "timeout"
+                if aborted:
+                    break
+                s = min(1.0, (time.monotonic() - begin) / duration)
+                blend = 0.5 - 0.5 * math.cos(math.pi * s)
+                step = {j: start[j] + (goal[j] - start[j]) * blend for j in self._joints}
+                try:
+                    self._call("robot_act", positions=step)
+                except RobotError as exc:
+                    if exc.code == "estop_latched":
+                        aborted = exc.code
                         break
-                    if self._stop.is_set():
-                        aborted = "stopped"
-                        break
-                    if time.monotonic() > deadline:
-                        aborted = "timeout"
-                        break
-                    s = 0.5 - 0.5 * math.cos(math.pi * k / n)
-                    cmd = {j: start[j] + (targets.get(j, start[j]) - start[j]) * s for j in start}
-                    # Only send joints that are being commanded or held.
-                    self._send_positions(cmd)
-                    time.sleep(1.0 / rate)
-            except RobotError as exc:
-                return CommandResult(ok=False, message=exc.message, error=exc.to_dict())
-            if aborted == "estop":
-                return CommandResult(
-                    ok=False,
-                    reached=False,
-                    message="Emergency stop latched during motion.",
-                    error={"code": "estop", "message": "Emergency stop latched during motion."},
-                )
-            if aborted == "stopped":
-                return CommandResult(ok=True, reached=False, message="Motion stopped by request; holding current pose.")
-            if aborted == "timeout":
-                return CommandResult(
-                    ok=False,
-                    reached=False,
-                    message=f"Motion timed out after {timeout_s:g} s.",
-                    error={"code": "timeout", "message": "Motion timed out."},
-                )
-            try:
+                    return CommandResult(ok=False, message=exc.message, error=exc.to_dict(), clipped=clipped)
+                self._last_command = step
+                if s >= 1.0:
+                    break
+                time.sleep(period)
+            final = self._settle(targets) if not aborted else None
+            if final is None and aborted != "estop_latched":
                 final = self.get_state()
-            except RobotError:
-                final = None
-            reached = False
-            if final is not None:
-                errs = [abs(final.joint_positions_deg.get(j, targets[j]) - v) for j, v in targets.items()]
-                reached = max(errs, default=0.0) <= 3.0
-            return CommandResult(
-                ok=True,
-                reached=reached,
-                final_state=final,
-                message="reached target" if reached else "commands streamed",
-                clipped=clipped,
-                duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+            error = (
+                max((abs(final.joint_positions_deg[j] - v) for j, v in targets.items() if j != gripper), default=0.0)
+                if final
+                else 0.0
             )
+            reached = not aborted and error <= POSITION_TOLERANCE_DEG
+            messages = {
+                "estop_latched": "Emergency stop latched during motion.",
+                "stopped": "Motion stopped by request; holding the current pose.",
+                "timeout": f"Motion timed out after {timeout_s:g} s; holding the current pose.",
+                "": "reached target" if reached else f"holding near the target (largest arm error {error:.1f} deg)",
+            }
+            ok = aborted in ("", "stopped")
+            return CommandResult(
+                ok=ok,
+                message=messages[aborted],
+                reached=reached,
+                clipped=clipped,
+                final_state=final,
+                error=None if ok else {"code": aborted, "message": messages[aborted]},
+                duration_ms=round((time.perf_counter() - started) * 1000.0, 2),
+            )
+
+    def _settle(self, targets: dict[str, float], wait_s: float = 0.5) -> RobotState:
+        """Wait briefly for the arm to catch up with the last command."""
+        until = time.monotonic() + wait_s
+        while True:
+            state = self.get_state()
+            behind = any(
+                abs(state.joint_positions_deg[j] - v) > POSITION_TOLERANCE_DEG
+                for j, v in targets.items()
+                if j != self._gripper
+            )
+            if not behind or time.monotonic() > until or self._stop.is_set():
+                return state
+            time.sleep(0.05)
 
     def set_gripper(
         self, open_percent: float, *, duration_s: float | None = None, timeout_s: float = 5.0
     ) -> CommandResult:
-        grip = next((j for j in self.get_joint_limits() if j == "gripper" or j.endswith("_gripper")), None)
-        if grip is None:
-            raise RobotError("unsupported", f"{self.name} has no gripper joint.")
-        return self.command_joints(
-            {grip: self.gripper_percent_to_raw(open_percent)}, duration_s=duration_s, timeout_s=timeout_s
-        )
+        raw = self.gripper_percent_to_raw(open_percent)
+        return self.command_joints({str(self._gripper): raw}, duration_s=duration_s, timeout_s=timeout_s)
 
-    def move_cartesian(
-        self,
-        position_m: list[float],
-        quaternion_wxyz: list[float] | None = None,
-        *,
-        duration_s: float | None = None,
-        timeout_s: float = 10.0,
-        ik_options: dict[str, Any] | None = None,
-    ) -> CommandResult:
-        return CommandResult(
-            ok=False,
-            message=f"{self.name} has no kinematics/Cartesian control implemented.",
-            error={"code": "unsupported", "message": "Use move_to_joints with conservative moves."},
-        )
+    def move_cartesian(self, position_m: list[float], quaternion_wxyz: list[float] | None = None, **kw: Any) -> Any:
+        self._kin()  # explains why there is no Cartesian motion before anything else is checked
+        return super().move_cartesian(position_m, quaternion_wxyz, **kw)
 
     def emergency_stop(self) -> None:
+        """Latch the stop, then remove torque. The arm falls; keep the space below it clear."""
         self._estop.set()
         self._stop.set()
-        # Best effort: stop streaming and disconnect the robot so no further commands are sent.
-        with self._io_lock:
-            if self._robot is not None:
-                self._safe_close(self._robot)
+        if self._connected:
+            result = self._call("robot_stop", timeout_s=3.0)
+            if result["torque"] != "off":
+                self._last_error = f"Torque could not be removed ({result['torque']}). Cut the power of {self.name}."
+                raise RobotError("estop_incomplete", self._last_error)
 
     def release_emergency_stop(self) -> None:
-        self._estop.clear()
-        self._stop.clear()
-        self._last_error = (
-            "Emergency stop released; reconnect the LeRobot robot before sending commands if it was disconnected."
-        )
+        """Clear the stop and reconnect, which turns torque on where the arm now is."""
+        with self._motion:
+            if self._connected:
+                self._close()
+                self.connect()
+            self._estop.clear()
+            self._stop.clear()

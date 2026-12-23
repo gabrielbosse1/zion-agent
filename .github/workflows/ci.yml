@@ -67,6 +67,24 @@ jobs:
           files=$(ls tests/test_*.py | grep -vE "test_(training_stages|rl_environments)" | awk -v s="$SHARD" 'NR % 8 == s % 8')
           python -m pytest -q -rs --timeout 600 --durations 5 $files
 
+  lerobot:
+    name: LeRobot bridge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install LeRobot in its own environment
+        run: |
+          uv venv --python 3.12 "$RUNNER_TEMP/lerobot"
+          uv pip install --python "$RUNNER_TEMP/lerobot" --torch-backend cpu \
+            "lerobot[feetech,dynamixel,damiao]==0.7.1"
+      - run: python -m pytest -q -rs --timeout 300 tests/test_lerobot_real.py
+        env:
+          ZION_LEROBOT_PYTHON: ${{ runner.temp }}/lerobot/bin/python
+
   training:
     name: Training stages and resume
     runs-on: ubuntu-24.04
@@ -135,7 +153,7 @@ jobs:
   required:
     name: All checks
     if: always()
-    needs: [quality, security, tests, training, rl, plan, simulation]
+    needs: [quality, security, tests, lerobot, training, rl, plan, simulation]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

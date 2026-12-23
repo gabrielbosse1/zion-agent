@@ -57,8 +57,8 @@ motor position [rad] = radians(-canonical_deg)        canonical_deg = -degrees(m
   (`id/drive_mode/homing_offset/range_min/range_max`). `get_info()` exposes the
   same `lerobot_config` and `calibration` records as the simulation adapter;
   `scripts/validate_robot_parity.py` and `tests/test_robot_parity.py` verify
-  them. Generic LeRobot platform adapters and the SO-101 placeholder simulation
-  model were removed/disabled under the strict real-model/parity rule.
+  them. Other arms run through LeRobot: see [lerobot.md](lerobot.md).
+* The first connection needs a zero-pose calibration: `python scripts/calibrate_robot.py <arm>`.
 * `gripper_open_percent` 0..100 ↔ raw 0..270°.
 * `connect()`: `Controller(port)` → `disable_all()` → for every joint
   `add_robstride_motor(id, 0xFD, "rs-06"|"rs-00")` + `ensure_mode(Mode.MIT)` →
