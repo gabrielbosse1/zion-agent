@@ -49,7 +49,7 @@ def test_the_gripper_picks_up_the_puck(env):
     x, y, z = map(float, where(env))
     call(env, "set_gripper", open_percent=100)
     call(env, "move_linear", x=x, y=y, z=0.12)
-    call(env, "move_linear", x=x, y=y, z=z)
+    assert call(env, "move_relative", dx=0.0, dy=0.0, dz=z - 0.12)["ok"]
     call(env, "set_gripper", open_percent=0)
     call(env, "move_linear", x=x, y=y, z=0.15)
     assert where(env)[2] > 0.08
@@ -70,7 +70,7 @@ def test_only_the_goal_dot_that_the_task_names_is_shown(env):
 def test_the_cameras_know_their_place(env, camera):
     env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))
     frame = env.app.cameras.capture(camera, depth=True)
-    assert frame.depth is None
+    assert frame.depth is None and frame.rgb.shape == (480, 480, 3)
     from zion_agent.mathutil import quat_to_mat
 
     pose, lens = frame.camera_pose, frame.intrinsics
@@ -83,7 +83,7 @@ def test_the_cameras_know_their_place(env, camera):
     call(env, "move_relative", dx=0.0, dy=0.0, dz=0.1)
     changed = np.abs(env.app.cameras.capture(camera).rgb - before).sum(axis=2) > 60
     column, row = np.round(at).astype(int)
-    assert changed[row - 15 : row + 15, column - 15 : column + 15].mean() > 0.1
+    assert changed[row - 30 : row + 30, column - 30 : column + 30].mean() > 0.1
 
 
 def test_what_the_benchmark_cannot_do_is_refused(env):

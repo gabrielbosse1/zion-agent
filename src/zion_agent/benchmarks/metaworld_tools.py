@@ -304,6 +304,8 @@ class MetaWorldToolEnvironment(BenchmarkToolEnvironment):
     """
 
     name = "Meta-World"
+    picture_px = PICTURE
+    lowest_m = 0.0  # the table; the app's own limit is for a higher one
     episode: MetaWorldEpisode
 
     def __init__(self, data_dir: str | Path, sam: Any = None, *, second_camera: bool = False):
