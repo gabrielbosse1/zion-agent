@@ -5,7 +5,8 @@
 
 "base" is the model without an adapter. Run it again to continue an interrupted test.
 With --server the models of a running scripts/model_server.py answer, so that several tests share them.
-With --benchmark metaworld the tasks are LeRobot's 50 Meta-World tasks, played with the same tools.
+With --benchmark the tasks are LeRobot's, played with the same tools: the 50 of Meta-World, or tasks on the
+worktop of RoboCasa's kitchens, which needs --benchmark-python.
 """
 
 from __future__ import annotations
@@ -24,8 +25,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", default=str(ROOT / "configs/training.yaml"))
     parser.add_argument("--models", nargs="+", required=True, help='"base" or checkpoints such as sft/step_000100')
-    parser.add_argument("--benchmark", choices=["metaworld"], help="LeRobot's tasks instead of this project's")
-    parser.add_argument("--second-camera", action="store_true", help="benchmark: also a camera LeRobot does not give")
+    parser.add_argument(
+        "--benchmark", choices=["metaworld", "robocasa"], help="LeRobot's tasks instead of this project's"
+    )
+    parser.add_argument("--second-camera", action="store_true", help="metaworld: also a camera LeRobot does not give")
+    parser.add_argument("--benchmark-python", default="", help="robocasa: Python that has LeRobot and RoboCasa")
     parser.add_argument("--server", default="", help="address of scripts/model_server.py; load nothing here")
     parser.add_argument("--tasks", nargs="+", help="default: the tasks of the GRPO stage, or the whole benchmark")
     parser.add_argument("--attempts", type=int, default=2, help="per task")
@@ -73,15 +77,15 @@ def main() -> int:
     env: Any
     options: dict[str, Any] = {}
     if args.benchmark:
-        from zion_agent.benchmarks.metaworld_tools import (
-            MetaWorldToolEnvironment,
-            benchmark_seed,
-            benchmark_tasks,
-            by_difficulty,
-        )
+        from zion_agent.benchmarks import metaworld_tools, robocasa_tools
+        from zion_agent.benchmarks.tool_play import benchmark_seed
 
-        tasks = args.tasks or [name for names in benchmark_tasks().values() for name in names]
-        env = MetaWorldToolEnvironment(out / "env", sam=sam, second_camera=args.second_camera)
+        if args.benchmark == "metaworld":
+            tasks = args.tasks or [name for names in metaworld_tools.benchmark_tasks().values() for name in names]
+            env = metaworld_tools.MetaWorldToolEnvironment(out / "env", sam=sam, second_camera=args.second_camera)
+        else:
+            tasks = args.tasks or list(robocasa_tools.TASKS)
+            env = robocasa_tools.RoboCasaToolEnvironment(out / "env", sam=sam, python=args.benchmark_python)
         options = {"seeds": benchmark_seed}
     else:
         tasks = args.tasks or config.tasks
@@ -106,8 +110,8 @@ def main() -> int:
             summaries[model] = evaluate_tasks(
                 env, loaded, config, out / model, tasks=tasks, attempts=args.attempts, film=args.film, **options
             )
-            if args.benchmark:
-                summaries[model]["difficulty"] = by_difficulty(summaries[model])
+            if args.benchmark == "metaworld":
+                summaries[model]["difficulty"] = metaworld_tools.by_difficulty(summaries[model])
     finally:
         env.close()
         sam.release()

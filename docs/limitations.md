@@ -117,11 +117,14 @@ If something is listed here, do not claim that it works.
   physical robot through this application, and the other policy types were not loaded.
 - LeRobot benchmarks were run for a few steps with an untrained policy: PushT, ALOHA, Meta-World, LIBERO and
   RoboCerebra in LeRobot's environment, and Meta-World, LIBERO-plus and VLABench on a simulation server, all on
-  a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboCasa, RoboMME,
+  a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboMME,
   RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. In LeRobot's simulations the language model can
-  act only in Meta-World, where the normal tools move the arm, and no model has been scored that way yet. That arm
-  has no joint commands and no force, and its hand cannot turn, so many tools are refused there. The adapters were
-  checked by hand, because LeRobot is not installed in the tests.
+  act only in Meta-World and RoboCasa, where the normal tools move the arm, and no model has been scored that way
+  yet. Neither arm has joint commands or force, and Meta-World's hand cannot turn, so many tools are refused there.
+- In RoboCasa, calls written by hand solved two tasks: the lever of a toaster and a pizza cutter put into the sink.
+  How well SAM 3.1 finds things in these kitchens was not measured. The driven base is not used, so most of
+  RoboCasa's tasks are left out. The tests use a stand-in for RoboCasa, because it needs its own environment,
+  and those for Meta-World are skipped where LeRobot is not installed. Both were run by hand.
 - Replay was tested with doubles, not on a physical robot.
 - The Datasets and Benchmarks screens were tested with stand-ins for LeRobot. How smoothly large videos play on a
   slow computer was not measured.

@@ -105,6 +105,15 @@ come from the episode's seed, so a resumed run sees the same episodes. Tests use
   seven tasks whose goal is only such a dot. The task text then names its colour. Policies see all dots.
   This needs the `metaworld` extra and LeRobot, which asks for other library versions: install it with
   `pip install --no-deps lerobot==0.7.1` and add `draccus`.
+- `--benchmark robocasa --benchmark-python <python>` plays tasks on the worktop of RoboCasa's kitchens in the same way
+  (`benchmarks/robocasa_tools.py`). Kitchens, start states, step limits (200 to 400 here) and the success tests are
+  LeRobot's. The model gets LeRobot's three cameras, which have no depth, the state of the arm and the height of the
+  worktop. The pictures are 512 pixels wide, where LeRobot asks for 256 unless `--env.observation_width` says more, so
+  say so next to the score. The arm stands on a mobile base that is not driven. `TASKS` therefore lists tasks within
+  reach, and only those that start with the objects of LeRobot's setup. RoboCasa needs MuJoCo 3.3.1, so it has its own
+  environment: the `robocasa_native` stage of LeRobot's `docker/Dockerfile.sim` shows what goes into it. One kitchen
+  takes about 5 GB of memory, and the first start about half a minute. `ZION_ROBOCASA_PYTHON=<python> pytest
+  tests/test_robocasa_tools.py` checks the setup in a real kitchen.
 
 ## Unattended jobs on Colab
 

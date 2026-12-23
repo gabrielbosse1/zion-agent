@@ -30,6 +30,7 @@ from typing import Any, Callable
 
 import zion_dataset
 import zion_policy
+import zion_robocasa
 import zion_wire
 
 _TABLE_ROW = re.compile(r"^(\S+)\s*\|\s*(-?[\d.]+)\s*\|\s*(-?[\d.]+)\s*\|\s*(-?[\d.]+)\s*$")
@@ -869,6 +870,41 @@ def calibration_cancel(key: str) -> dict[str, Any]:
     session.cancelled.set()
     session.thread.join(10.0)
     return session.state()
+
+
+# -- RoboCasa, played with the application's tools ------------------------------- #
+
+
+@op
+def robocasa_reset(task: str, seed: int) -> dict[str, Any]:
+    return zion_robocasa.reset(task, seed)
+
+
+@op
+def robocasa_step(action: Any) -> dict[str, Any]:
+    return zion_robocasa.step(action)
+
+
+@op
+def robocasa_solve(
+    position: Any, rotation: Any, start_deg: Any, tolerance: list[float], iterations: int
+) -> dict[str, Any]:
+    return zion_robocasa.solve(position, rotation, start_deg, tolerance, iterations)
+
+
+@op
+def robocasa_camera(name: str) -> dict[str, Any]:
+    return zion_robocasa.camera(name)
+
+
+@op
+def robocasa_picture(name: str, width: int, height: int) -> Any:
+    return zion_robocasa.picture(name, width, height)
+
+
+@op
+def robocasa_close() -> None:
+    zion_robocasa.close()
 
 
 # -- server ----------------------------------------------------------------- #
