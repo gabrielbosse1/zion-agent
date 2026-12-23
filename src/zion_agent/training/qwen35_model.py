@@ -212,7 +212,7 @@ def load_qwen35_model(
         if device_map and str(device_map) != "none":
             kwargs["device_map"] = device_map
     if not use_kernels:
-        gated_delta.install()
+        gated_delta.install(small_card=chunked_attention.needed())
     try:
         model = _AutoModel.from_pretrained(model_id, **kwargs)
     except TypeError:

@@ -89,7 +89,7 @@ def _forward_batch(model: Any, batch: dict[str, Any]) -> Any:
         raise SFTTrainingError("forward_failed", f"Model forward rejected batch keys: {exc}") from exc
 
 
-LOSS_CHUNK = 256
+LOSS_CHUNK = 64
 
 
 def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:

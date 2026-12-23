@@ -150,6 +150,45 @@ class StageTrainer:
         print(f"[{self.stage}] WARNING at step {self.global_step}: replay skipped, {problem}")
         return 0.0
 
+    def _out_of_memory(self, task: str) -> None:
+        """Give back what a step that ran out of GPU memory still holds, and go on without it.
+
+        Call it after the ``except`` block: until then the error itself keeps the tensors alive.
+        """
+        self._optimizer.zero_grad(set_to_none=True)
+        release_memory()
+        self.skipped_updates += 1
+        self._warn(f"out of GPU memory during {task}, update skipped", self.skipped_updates)
+
+    def _add_replay_gradient(self, collator: Any, sample: dict[str, Any]) -> float:
+        """Add the gradient of one Stage-1 sample so learning from rewards does not erase the tool format.
+
+        Replay is a help, not the goal: a sample that cannot be used is left out with a warning.
+        """
+        import torch
+
+        from .stage_sft import SFTTrainingError, _forward_loss
+
+        device = next(self.loaded.model.parameters()).device
+        problem = ""
+        try:
+            batch = {
+                k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
+            }
+            loss, _, _ = _forward_loss(self.loaded.model, batch)
+            if torch.isfinite(loss):
+                self._scaler.scale(self.config.replay_weight * loss).backward()
+                return float(loss.detach())
+            problem = "its loss is not finite"
+        except (SequenceTooLongError, SFTTrainingError) as exc:
+            problem = str(exc)
+        except torch.OutOfMemoryError:
+            problem = "out of GPU memory"
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        print(f"[{self.stage}] WARNING at step {self.global_step}: replay skipped, {problem}")
+        return 0.0
+
     # -- checkpoints -------------------------------------------------------- #
 
     def _extra_state(self) -> dict[str, Any]:
