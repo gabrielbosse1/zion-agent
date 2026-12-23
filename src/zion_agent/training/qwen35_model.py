@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import gated_delta
 from .lora_adapter import count_trainable, inject_lora, load_adapter_state_dict, unfreeze_all
 from .settings import QWEN35_MODEL_ID, QWEN35_REVISION
 
@@ -210,6 +211,8 @@ def load_qwen35_model(
         kwargs["dtype"] = dt
         if device_map and str(device_map) != "none":
             kwargs["device_map"] = device_map
+    if not use_kernels:
+        gated_delta.install()
     try:
         model = _AutoModel.from_pretrained(model_id, **kwargs)
     except TypeError:

@@ -424,3 +424,23 @@ def test_the_action_heads_train_only_the_chosen_layers(loader):
     assert learned == {"1", "2"}
     assert all(torch.isfinite(p.grad).all() for p in policy.state_encoder.parameters())
     assert len(loaded.model.model.language_model.layers) == 4, "the model itself stays complete"
+
+
+def test_the_fast_gated_delta_rule_equals_the_one_in_transformers():
+    from transformers.models.qwen3_5.modeling_qwen3_5 import torch_chunk_gated_delta_rule as reference
+
+    from zion_agent.training.gated_delta import chunk_gated_delta_rule
+
+    torch.manual_seed(0)
+    if reference is chunk_gated_delta_rule:
+        pytest.skip("an earlier test installed the fast version")
+    for length, state in ((1, None), (150, None), (192, torch.randn(2, 4, 16, 16))):
+        inputs = [torch.randn(2, length, heads, 16) for heads in (2, 2, 4)]
+        inputs += [-torch.rand(2, length, 4), torch.rand(2, length, 4)]
+        inputs = [x.requires_grad_() for x in inputs]
+        results = []
+        for rule in (reference, chunk_gated_delta_rule):
+            out, last = rule(*inputs, initial_state=state, output_final_state=True, use_qk_l2norm_in_kernel=True)
+            results.append([out, last, *torch.autograd.grad(out.sin().sum() + last.cos().sum(), inputs)])
+        for expected, found in zip(*results, strict=True):
+            torch.testing.assert_close(found, expected, rtol=1e-3, atol=1e-4)

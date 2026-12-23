@@ -47,6 +47,10 @@ arguments it is not shown.
 The closing message is never a training target, so SFT does not teach the model when to
 stop. GRPO does, because it rewards finishing with a verified result.
 
+A whole trajectory has 6,500 to 20,000 tokens. In `transformers`, the time of a training step on Qwen3.5's linear
+attention grows with the square of the length (110 s per trajectory on a T4), so `training/gated_delta.py`
+replaces that function with one that computes the same values in linear time.
+
 ## Speed and reward
 
 Among successful runs the faster one earns more. A failed run gets nothing for speed: its penalty
