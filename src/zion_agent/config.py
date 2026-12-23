@@ -584,6 +584,7 @@ class UIConfig:
         viewer_fps / viewer_width: Most pictures per second and width in pixels of the simulation view.
             It draws less often by itself when the computer is slow.
         camera_fps / camera_width: The same for each camera picture beside it.
+        dataset_width: Width in pixels of each camera when a dataset is played. Smaller plays more smoothly.
         camera_parallel: Cameras read at the same time. More uses more USB bandwidth and memory.
         picture_history / step_history: How many of the agent's pictures and steps stay on the screen.
     """
@@ -595,6 +596,7 @@ class UIConfig:
     viewer_width: int = 800
     camera_fps: float = 4.0
     camera_width: int = 320
+    dataset_width: int = 480
     camera_parallel: int = 2
     picture_history: int = 60
     step_history: int = 400
@@ -604,8 +606,10 @@ class UIConfig:
             raise ValueError("ui.theme must be system, light or dark")
         if not (0 < self.viewer_fps <= 60 and 0 < self.camera_fps <= 60):
             raise ValueError("Pictures per second must be above 0 and at most 60")
-        if not (160 <= self.viewer_width <= 1920 and 80 <= self.camera_width <= 1920):
-            raise ValueError("Picture widths must be 160 (viewer) or 80 (cameras) to 1920 pixels")
+        if not 160 <= self.viewer_width <= 1920 or not all(
+            80 <= width <= 1920 for width in (self.camera_width, self.dataset_width)
+        ):
+            raise ValueError("Picture widths must be 160 (viewer) or 80 (others) to 1920 pixels")
         if min(self.camera_parallel, self.picture_history, self.step_history) < 1:
             raise ValueError("camera_parallel, picture_history and step_history must be at least 1")
 

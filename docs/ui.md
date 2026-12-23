@@ -67,6 +67,19 @@ Choose where policies run, then **Add policy** from the Hugging Face Hub or a fo
 the language model reads to choose one. **Run** starts the policy by hand and shows its steps and warnings.
 A finished policy has not necessarily done its task. See [policies.md](policies.md).
 
+## Datasets
+
+LeRobot datasets on this computer, or found on the Hub. Choose an episode to play its cameras side by side
+with the recorded and commanded position of a joint. An episode from the Hub is downloaded only after
+**Load episode**. Fewer cameras and a smaller `ui.dataset_width` play more smoothly. **Repeat on the robot**
+moves the robot through the recorded motion; with a real robot the window asks first. See
+[lerobot_datasets.md](lerobot_datasets.md).
+
+## Benchmarks
+
+Runs a policy in one of LeRobot's simulations. The result gives the range in which the true success rate
+probably lies, and the videos of the run play in the window.
+
 ## Agent view
 
 * Objective input + **Set objective** (persisted via the TODO manager).
@@ -146,4 +159,5 @@ context compaction settings, simulation solver/gravity options. **Save & apply**
   mask.
 * UI tests (`tests/test_ui.py`, `tests/test_operate_view.py`, `tests/test_live_view.py`,
   `tests/test_robots_view.py`, `tests/test_cameras_view.py`, `tests/test_policies_view.py`,
+  `tests/test_datasets_view.py`,
   `tests/test_source_setup_and_sam_cleanup.py`) drive the window on the offscreen platform.

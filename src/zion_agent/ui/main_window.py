@@ -27,9 +27,11 @@ from PyQt6.QtWidgets import (
 from ..version_info import VERSION
 from . import theme
 from .agent_view import AgentView
+from .benchmarks_view import BenchmarksView
 from .cameras_view import CamerasView
 from .config_view import ConfigView
 from .data_view import DataView
+from .datasets_view import DatasetsView
 from .icons import icon
 from .operate_view import OperateView
 from .policies_view import PoliciesView
@@ -39,7 +41,19 @@ from .usage_view import UsageView
 from .widgets import TaskRunner, elide, muted, pill, set_pill
 
 NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
-_PAGES = ["Operate", "Robots", "Cameras", "Policies", "Agent", "Data", "Testing", "Usage", "Configuration"]
+_PAGES = [
+    "Operate",
+    "Robots",
+    "Cameras",
+    "Policies",
+    "Datasets",
+    "Benchmarks",
+    "Agent",
+    "Data",
+    "Testing",
+    "Usage",
+    "Configuration",
+]
 
 
 class _EventBridge(QObject):
@@ -97,6 +111,8 @@ class MainWindow(QMainWindow):
         self.cameras_view = CamerasView(app, self.runner)
         self.cameras_view.notice.connect(self._show_notice)
         self.policies_view = PoliciesView(app, self.runner)
+        self.datasets_view = DatasetsView(app, self.runner)
+        self.benchmarks_view = BenchmarksView(app, self.runner)
         self.usage_view = UsageView(app)
         self.config_view = ConfigView(app, self.runner)
         self.data_view = DataView(app, self.runner)
@@ -107,6 +123,8 @@ class MainWindow(QMainWindow):
             "Robots": self.robots_view,
             "Cameras": self.cameras_view,
             "Policies": self.policies_view,
+            "Datasets": self.datasets_view,
+            "Benchmarks": self.benchmarks_view,
             "Usage": self.usage_view,
             "Configuration": self.config_view,
             "Data": self.data_view,
@@ -147,7 +165,14 @@ class MainWindow(QMainWindow):
 
     def refresh_views(self) -> None:
         """Show the robots, cameras and models in use now on every screen that lists them."""
-        for view in (self.operate_view, self.robots_view, self.cameras_view, self.policies_view, self.agent_view):
+        for view in (
+            self.operate_view,
+            self.robots_view,
+            self.cameras_view,
+            self.policies_view,
+            self.datasets_view,
+            self.agent_view,
+        ):
             view.refresh()
 
     # ------------------------------------------------------------------ #
@@ -419,6 +444,10 @@ class MainWindow(QMainWindow):
             self._mem_timer.stop()
             self._usage_timer.stop()
             self.policies_view.timer.stop()
+            self.datasets_view.timer.stop()
+            self.datasets_view.player.timer.stop()
+            self.benchmarks_view.timer.stop()
+            self.benchmarks_view.player.close_video()
             self.cameras_view.timer.stop()
             self.robots_view.control.timer.stop()
             self.robots_view.calibration.timer.stop()
