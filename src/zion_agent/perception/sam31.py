@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import atexit
 import gc
+import hashlib
 import importlib.util
 import logging
 import os
@@ -161,6 +162,7 @@ class Sam31LocalProvider(SegmentationProvider):
         self._model: Any = None
         self._processor: Any = None
         self._torch: Any = None
+        self._seen: tuple[bytes, Any] | None = None  # the last picture and what the image encoder made of it
         self._loaded = False
         self._load_error = ""
         self._last_latency_ms: float | None = None
@@ -300,6 +302,7 @@ class Sam31LocalProvider(SegmentationProvider):
             self._model = None
             self._processor = None
             self._torch = None
+            self._seen = None
             self._loaded = False
             gc.collect()
 
@@ -335,15 +338,17 @@ class Sam31LocalProvider(SegmentationProvider):
         instances: list[SegmentationInstance] = []
         try:
             with torch.inference_mode():
+                # Most of the time goes into the picture, so more phrases about the same one cost little.
+                picture = hashlib.sha256(f"{w}x{h}".encode() + img.tobytes()).digest()
+                seen = self._seen
+                if seen is None or seen[0] != picture:
+                    pixels = processor(images=pil, return_tensors="pt")["pixel_values"]
+                    self._seen = seen = None  # frees the last one first
+                    seen = picture, model.get_vision_features(pixels.to(dtype=dtype).to(device=self.device))
+                    self._seen = seen
                 for prompt in prompt_list:
-                    inputs = processor(images=pil, text=prompt, return_tensors="pt")
-                    for key, val in list(inputs.items()):
-                        if hasattr(val, "is_floating_point") and val.is_floating_point():
-                            inputs[key] = val.to(dtype=dtype)
-                        elif hasattr(val, "dtype") and val.dtype in (torch.int32, torch.int16, torch.int8):
-                            inputs[key] = val.long()
-                    inputs = inputs.to(device=self.device)
-                    outputs = model(**inputs)
+                    words = processor(text=prompt, return_tensors="pt").to(device=self.device)
+                    outputs = model(vision_embeds=seen[1], **words)
                     results = processor.post_process_instance_segmentation(
                         outputs,
                         threshold=float(box_threshold),

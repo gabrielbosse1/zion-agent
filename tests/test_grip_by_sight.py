@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import dataclasses
 import time
+import types
 
 import numpy as np
 import pytest
 
 from zion_agent.llm.providers import MockLLMProvider
 from zion_agent.mathutil import approach_quat, quat_to_mat
+from zion_agent.perception.base import rle_encode
 from zion_agent.perception.grip_watch import GripWatch, VisionModel, close_up
 from zion_agent.perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand, narrow_side
 from zion_agent.perception.wrist_eye import Look, WristEye
 from zion_agent.robots.base import RobotError
 from zion_agent.robots.closing import FIRMNESS, close_until_held
 from zion_agent.robots.mock import MockReBot
+from zion_agent.tools.visual_grasp import Grip
 
 # -- stopping the fingers ------------------------------------------------------------------------------ #
 
@@ -403,3 +406,41 @@ def test_a_robot_without_a_gripper_is_refused_before_it_moves(cameras, monkeypat
     monkeypatch.setattr(app.robot, "get_capabilities", lambda: can)
     result = grip(app, "red cube")
     assert not result.ok and result.error["code"] == "unsupported"
+
+
+# -- words that SAM doubts ----------------------------------------------------------------------------- #
+
+
+def outlines_of(answers, prompt="yellow cylinder"):
+    """What the tool takes for the object when SAM answers a phrase with (score, left edge of a square) pairs."""
+    asked = []
+
+    def segment_rgb(rgb, words, box_threshold=0.5):
+        asked.append(words)
+        found = []
+        for score, left in answers.get(words, []):
+            mask = np.zeros((40, 80), bool)
+            mask[10:20, left : left + 10] = True
+            if score >= box_threshold:
+                found.append(types.SimpleNamespace(score=score, mask_rle=rle_encode(mask)))
+        return types.SimpleNamespace(instances=found)
+
+    tool = object.__new__(Grip)
+    tool.prompt, tool.vague, tool.notes = prompt, False, []
+    tool.perception = types.SimpleNamespace(cfg=types.SimpleNamespace(box_threshold=0.5), segment_rgb=segment_rgb)
+    return [i.score for i in tool.outlines(None)], asked
+
+
+def test_words_that_sam_knows_are_asked_once():
+    assert outlines_of({"yellow cylinder": [(0.9, 5), (0.2, 40)]}) == ([0.9], ["yellow cylinder"])
+
+
+def test_a_doubted_object_counts_when_more_general_words_show_the_same_thing():
+    seen, asked = outlines_of({"yellow cylinder": [(0.2, 5), (0.15, 40)], "yellow object": [(0.95, 60), (0.9, 41)]})
+    assert seen == [0.15] and asked == ["yellow cylinder", "yellow object"]
+
+
+def test_general_words_alone_do_not_make_an_object():
+    assert outlines_of({"yellow banana": [], "yellow object": [(0.9, 5)]}, "yellow banana")[0] == []
+    assert outlines_of({"yellow banana": [(0.2, 60)], "yellow object": [(0.9, 5)]}, "yellow banana")[0] == []
+    assert outlines_of({"cup": [(0.2, 5)]}, "cup") == ([], ["cup"])

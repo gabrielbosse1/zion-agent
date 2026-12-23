@@ -40,6 +40,7 @@ from __future__ import annotations
 import argparse
 import base64
 import gc
+import hashlib
 import io
 import json
 import os
@@ -113,6 +114,7 @@ class Sam31Engine:
         self.model: Any = None
         self.processor: Any = None
         self.torch: Any = None
+        self.seen: tuple[bytes, Any] | None = None  # the last picture and what the image encoder made of it
         self.lock = threading.Lock()
         self.load_error = ""
         self.load_seconds: float | None = None
@@ -176,6 +178,7 @@ class Sam31Engine:
         with self.lock:
             self.model = None
             self.processor = None
+            self.seen = None
             gc.collect()
             try:
                 if self.torch is not None and self.device == "cuda":
@@ -202,15 +205,17 @@ class Sam31Engine:
         instances: list[dict[str, Any]] = []
         dtype = {"bfloat16": torch.bfloat16, "float32": torch.float32, "float16": torch.float16}[self.dtype_name]
         with torch.inference_mode():
+            # Most of the time goes into the picture, so more phrases about the same one cost little.
+            picture = hashlib.sha256(f"{width}x{height}".encode() + image.tobytes()).digest()
+            seen = self.seen
+            if seen is None or seen[0] != picture:
+                pixels = processor(images=image, return_tensors="pt")["pixel_values"]
+                self.seen = seen = None  # frees the last one first
+                seen = picture, model.get_vision_features(pixels.to(dtype=dtype).to(device=self.device))
+                self.seen = seen
             for prompt in prompts:
-                inputs = processor(images=image, text=prompt, return_tensors="pt")
-                inputs = inputs.to(device=self.device)
-                for key, val in list(inputs.items()):
-                    if hasattr(val, "is_floating_point") and val.is_floating_point():
-                        inputs[key] = val.to(dtype=dtype)
-                    elif hasattr(val, "dtype") and val.dtype in (torch.int32, torch.int16, torch.int8):
-                        inputs[key] = val.long()
-                outputs = model(**inputs)
+                words = processor(text=prompt, return_tensors="pt").to(device=self.device)
+                outputs = model(vision_embeds=seen[1], **words)
                 target_sizes = (
                     [(height, width)] * int(outputs.pred_logits.shape[0])
                     if hasattr(outputs, "pred_logits")
