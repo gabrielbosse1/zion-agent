@@ -49,7 +49,8 @@ and says which ones run on this computer. Name one or more to check only those.
 | `pusht`, `aloha` | `lerobot[pusht,aloha]` | not needed |
 | `metaworld` | `lerobot[metaworld]` together with `"mujoco<3.17"` | not needed |
 | `libero`, `robocerebra` | `lerobot[libero]`; the first run downloads the scenes from the Hub | not needed |
-| `robocasa`, `vlabench`, `libero_plus` | a simulation server | any with OpenGL, but LeRobot's Docker images expect NVIDIA |
+| `vlabench`, `libero_plus` | a simulation server | not needed, but LeRobot's Docker images expect NVIDIA |
+| `robocasa` | a simulation server | any with OpenGL; LeRobot's Docker image expects NVIDIA |
 | `robomme` | a simulation server | one with Vulkan; LeRobot's Docker image expects NVIDIA |
 | `robotwin` | a simulation server | NVIDIA only (CUDA) |
 | `robolab`, `robowild`, `isaaclab_arena` | a simulation server, for Isaac Lab Arena LeRobot's environment | NVIDIA only (Isaac Sim) |
@@ -69,7 +70,11 @@ lerobot-env-server --config_path=docker/sim/configs/robocasa.yaml --docker=true
 python scripts/check_lerobot_benchmarks.py robocasa --server robocasa=tcp/127.0.0.1:7448
 ```
 
-The server must run the same simulation and task as the form says. Without `--docker=true` it runs in the
-environment it was started from, which is the way on an AMD card.
+The server must run the same simulation and task as the form says. It also decides which tasks of a suite run:
+**Task ids** in the form has no effect on it, `--sim.kwargs='{gym_kwargs: {task_ids: [0]}}'` on the server has.
+
+Without `--docker=true` the server runs in the environment it was started from, which is the way without an
+NVIDIA card. Make that environment as the simulation's part of LeRobot's `docker/Dockerfile.sim` does, and add
+`docker/sim/requirements.txt` and `lerobot` with `--no-deps`. LIBERO-plus also needs `torch` there.
 
 These simulations run inside LeRobot. The robot tools and the language model do not act in them.
