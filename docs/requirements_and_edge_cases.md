@@ -38,12 +38,11 @@ Three different capabilities are often conflated:
    pixel centroids.
 2. **Depth / RGB-D camera** — adds metric depth (`get_depth_map`) and enables `localize_object`
    to compute 3D camera-frame coordinates, object extent, surface normal, grasp point and
-   grasp orientation suggestion (`probe_geometry` also requires depth).
+   grasp orientation suggestion.
 3. **Calibrated camera (intrinsics + extrinsics)** — needed to convert pixel + depth to
    **world/robot-base** coordinates. Simulation cameras provide intrinsics and extrinsics
-   automatically; physical RealSense currently provides colour/depth streams but **no
-   camera-to-robot extrinsics calibration**, so physical-camera spatial output is
-   camera-frame only until extrinsics are added.
+   automatically; for a fixed real camera a person sets them once on the Cameras screen
+   ([ui.md](ui.md#the-place-of-a-camera)).
 
 In simulation, “no 3D camera” therefore means **depth disabled/missing** (or no camera at
 all); the renderer itself always has a metric depth path when enabled.
@@ -105,21 +104,19 @@ returns no depth:
 | `get_image` | Works normally; returns RGB JPEG path + intrinsics; `has_depth` is `false`. |
 | `get_camera_list` / `get_camera_intrinsics` | Still report hardware `supports_depth`/`depth_supported`, plus effective `depth_enabled=false` and `enabled` state. |
 | `get_depth_map` | Structured error code `unsupported`, message explains depth is disabled/unsupported and suggests RGB-only tools or enabling depth. |
-| `probe_geometry` | Structured error code `unsupported` (requires a depth frame). |
-| `localize_object` (`compute_spatial=true`, default) | **Still succeeds with RGB segmentation** if the perception provider works. Returns 2D instances (label, score, bbox, centroid, RLE mask, overlay); `depth_available=false`, `spatial_available=false`, `world_spatial_available=false`, `spatial`/`pose`/`grasp_suggestion` absent, and a `spatial_note` explaining that only 2D output is available. |
+| `probe_geometry` | Where the pixel meets the table or `surface_z_m`, marked as an estimate. `unsupported` when the place of the camera is not known. |
+| `localize_object`, place of the camera known | Estimated positions, size and grasp point with `position_error_m` ([tools.md](tools.md)). `depth_available=false`. |
+| `localize_object`, place not known | 2D instances only. `spatial_note` says that there are no metres in the picture and to move in small steps. |
+| `verify_grasp` | Compares the object in two pictures instead of its height. |
+| `plan_regrasp` | Works on the estimates. Without a position it returns `position_unknown`. |
 | `localize_object` (`compute_spatial=false`) | Same 2D result without attempting a depth capture; avoids the note. |
 | `get_tracked_objects` | Works on 2D/previous tracks as available; lost-track recovery hints still returned. |
 
-What still works without depth: RGB viewing, 2D segmentation/overlay, robot state/TCP/
-joint control/IK/collision tools, force telemetry, and any task whose target coordinates
-come from robot state or external planning.
+What an ordinary camera cannot do: measure the height of an object from one view, surface normals, clearance
+inside containers, or anything in metres before its place is set. There is **no silent ground-truth coordinate
+injection** to compensate. Tasks that need millimetres, such as inserting a connector, need depth.
 
-What is blocked: metric 3D object positions, object extent/surface normal, grasp point/
-width prediction from vision, world-frame localization and vision-only pick/insert tasks.
-There is **no silent ground-truth coordinate injection** to compensate; the agent must
-enable a depth-capable camera or fail/report inability.
-
-Status: **handled explicitly** (structured error + 2D degradation with explicit flags/note).
+Status: **handled explicitly**. Tests: `tests/test_colour_only.py`.
 
 ### 3.5 Missing camera intrinsics or extrinsics
 
@@ -131,11 +128,9 @@ Status: **handled explicitly** (structured error + 2D degradation with explicit 
   `median_depth_m`), sets `spatial_available=true` but `world_spatial_available=false`, and
   adds a note that world/base-frame coordinates, extent, normals and grasp poses are
   unavailable.
-- Physical RealSense currently lacks extrinsic calibration; expect this camera-frame-only
-  behaviour on real hardware until extrinsics are provided.
+- Setting the place of the camera on the Cameras screen supplies what is missing, for RealSense too.
 
-Status: **handled explicitly**; physical extrinsics calibration remains a documented
-limitation (`docs/limitations.md`).
+Status: **handled explicitly**.
 
 ### 3.6 No RealSense driver / no device
 
@@ -248,13 +243,11 @@ Handled well (tested):
 
 Remaining limitations / not claimed:
 
-- Physical RealSense capture and RealSense extrinsics calibration are untested/unimplemented
-  on real hardware; physical spatial output is camera-frame only.
+- Physical RealSense capture and setting the place of a real camera are untested on real hardware.
 - No humanoid/floating-base/quadruped support (including Unitree G1).
 - No generic UI path for importing an arbitrary local non-Menagerie MJCF without adding a
   catalog/spec entry; new hardware robots require a `RobotInterface` adapter.
 - Simulation depth is ideal renderer depth (no sensor noise/dropout model); physical sensor
   degradation beyond missing streams is not simulated.
 - Stage 3 default config does not automatically sweep all 175 arm/task combinations.
-- No silent recovery from missing depth: 3D/grasp tasks require a depth-capable camera or
-  external coordinates; the harness reports the limitation instead of inventing values.
+- Without depth, positions are estimates and marked as such. Without the place of the camera there are none.

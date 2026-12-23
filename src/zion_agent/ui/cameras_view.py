@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ..cameras.placement import MIN_POINTS
 from ..cameras.video import VIDEO_TYPES
 from . import theme
 from .camera_wall import WAIT_AFTER_FAILURE_S, arm_of, read_preview
@@ -47,10 +48,10 @@ def _where(instance: dict[str, Any]) -> tuple[str, str]:
     """Distance and position of a found object, or empty texts when the camera cannot tell."""
     spatial = instance.get("spatial") or {}
     depth, world = spatial.get("median_depth_m"), spatial.get("centroid_world_m")
-    return (
-        f"{depth:.3f} m" if depth is not None else "",
-        ", ".join(f"{float(v):.3f}" for v in world) if world else "",
-    )
+    place = ", ".join(f"{float(v):.3f}" for v in world) if world else ""
+    if place and spatial.get("estimated"):
+        place += f" (within {max(spatial['position_error_m']) * 100:.0f} cm)"
+    return f"{depth:.3f} m" if depth is not None else "", place
 
 
 class CamerasView(QWidget):
@@ -71,6 +72,7 @@ class CamerasView(QWidget):
         self._failures = 0
         self._overlay = False  # the picture shows found objects until the live view is asked for again
         self._form_for = ""
+        self._points: dict[str, list[dict[str, Any]]] = {}  # marks of each camera, until its place is saved
         self._build()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
@@ -115,6 +117,7 @@ class CamerasView(QWidget):
         right.addWidget(self.tabs, 1)
         self.tabs.addTab(self._build_picture(), "Picture")
         self.tabs.addTab(self._build_setup(), "Setup")
+        self.tabs.addTab(self._build_place(), "Place")
         self.empty = muted(
             "Search for connected cameras, or start a simulation: its cameras appear here by themselves."
         )
@@ -227,6 +230,58 @@ class CamerasView(QWidget):
         box.addStretch(1)
         return page
 
+    def _build_place(self) -> QWidget:
+        page = QWidget()
+        box = QVBoxLayout(page)
+        box.setContentsMargins(0, 12, 0, 0)
+        box.setSpacing(8)
+        box.addWidget(
+            muted(
+                "The robot needs to know where this camera stands to turn a picture into positions. Close the gripper, "
+                "move it to a spot the camera sees, click where the fingertips meet and add the point. Repeat at "
+                f"{MIN_POINTS + 2} or more spots all over the table, some of them 10 cm higher. The camera must not "
+                "move afterwards, so this does not work for a camera on the arm."
+            )
+        )
+        self.place_text = QLabel("")
+        self.place_text.setWordWrap(True)
+        box.addWidget(self.place_text)
+        self.place_picture = Picture(message="Waiting for the first picture")
+        self.place_picture.setMinimumHeight(240)
+        self.place_picture.setAccessibleName("Camera picture for marking the fingertips")
+        self.place_picture.pointed.connect(self._point_at)
+        box.addWidget(self.place_picture, 1)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Fingertips"))
+        self.point = []
+        for name in ("From the left", "From the top"):
+            spin = QDoubleSpinBox()
+            spin.setRange(0.0, 100.0)
+            spin.setSuffix(" %")
+            spin.setDecimals(1)
+            spin.setSingleStep(0.2)
+            spin.setAccessibleName(name)
+            spin.setToolTip(f"{name} of the picture")
+            spin.valueChanged.connect(self._show_mark)
+            self.point.append(spin)
+            row.addWidget(spin)
+        self.point_button = QPushButton("Add point")
+        self.point_button.clicked.connect(self.add_point)
+        row.addWidget(self.point_button)
+        self.undo_button = QPushButton("Remove last point")
+        self.undo_button.clicked.connect(self._remove_point)
+        row.addWidget(self.undo_button)
+        row.addStretch(1)
+        self.place_button = QPushButton("Work out the place")
+        self.place_button.setObjectName("primary")
+        self.place_button.clicked.connect(self.place)
+        row.addWidget(self.place_button)
+        self.forget_button = QPushButton("Forget the place")
+        self.forget_button.clicked.connect(self.forget_place)
+        row.addWidget(self.forget_button)
+        box.addLayout(row)
+        return page
+
     # -- content ----------------------------------------------------------------- #
 
     @property
@@ -278,7 +333,9 @@ class CamerasView(QWidget):
             return
         self.table.hide()
         self.find_text.setText("")
-        self.picture.show_message("Waiting for the first picture")
+        for picture in (self.picture, self.place_picture):
+            picture.show_message("Waiting for the first picture")
+        self.place_picture.mark = None
         self._show_camera()
         self.show_live()
 
@@ -291,6 +348,7 @@ class CamerasView(QWidget):
         physical = meta.get("kind") != "simulation"
         self.tabs.setTabVisible(0, not adding)
         self.tabs.setTabVisible(1, adding or physical)
+        self.tabs.setTabVisible(2, not adding and physical)
         if adding:
             self.title.setText("New camera")
             self.subtitle.setText("")
@@ -307,6 +365,8 @@ class CamerasView(QWidget):
         self.record_button.setVisible(bool(self.app.recorder.is_recording))
         row = next((r for r in self._rows() if r["camera_id"] == camera), None)
         self.tabs.setTabVisible(1, row is not None)
+        self.tabs.setTabVisible(2, row is not None)
+        self._show_place()
         if row is not None and self._form_for != repr(row):
             self._form_for = repr(row)
             self._fill(row)
@@ -331,7 +391,7 @@ class CamerasView(QWidget):
     def _tick(self) -> None:
         if self._wait > 0:
             self._wait -= 1
-        elif not (self._reading or self._overlay or self._adding is not None or self.tabs.currentIndex() != 0):
+        elif not (self._reading or self._overlay or self._adding is not None or self.tabs.currentIndex() == 1):
             self._read()
 
     def _read(self) -> None:
@@ -347,7 +407,7 @@ class CamerasView(QWidget):
             self._reading = False
             if turn == self._turn:
                 self._failures = 0
-                self.picture.show_image(image)
+                self._live_picture().show_image(image)
 
         def failed(message: str) -> None:
             self._reading = False
@@ -355,10 +415,13 @@ class CamerasView(QWidget):
                 seconds = WAIT_AFTER_FAILURE_S[min(self._failures, len(WAIT_AFTER_FAILURE_S) - 1)]
                 self._failures += 1
                 self._wait = round(seconds * self.app.config.ui.camera_fps)
-                self.picture.show_message(f"No picture. {message.split(': ', 1)[-1]}")
+                self._live_picture().show_message(f"No picture. {message.split(': ', 1)[-1]}")
 
         width = self.app.config.camera_settings(camera)["width"]
         self.runner.submit(lambda: read_preview(self.app.cameras, camera, width, depth=depth), done, failed)
+
+    def _live_picture(self) -> Picture:
+        return self.place_picture if self.tabs.currentIndex() == 2 else self.picture
 
     def _record(self) -> None:
         camera, depth = self.camera, bool(self.app.config.recording.record_depth)
@@ -409,6 +472,94 @@ class CamerasView(QWidget):
             lambda: self.app.segment(camera, phrases, save_overlay=True, save_source=True, include_rle=False),
             done,
             failed,
+        )
+
+    # -- place -------------------------------------------------------------------------- #
+
+    def _point_at(self, x: float, y: float) -> None:
+        for spin, value in zip(self.point, (x, y)):
+            spin.setValue(100 * value)
+        self._show_mark()  # the numbers stay the same when the same spot is clicked again
+
+    def _show_mark(self, *_args: Any) -> None:
+        self.place_picture.mark = (self.point[0].value() / 100, self.point[1].value() / 100)
+        self.place_picture.update()
+
+    def _show_place(self, problem: str = "") -> None:
+        count = len(self._points.get(self.camera, []))
+        placement = self.app.config.camera_settings(self.camera)["placement"]
+        self.undo_button.setEnabled(count > 0)
+        self.place_button.setEnabled(count >= MIN_POINTS)
+        self.forget_button.setVisible(bool(placement))
+        texts = [problem] if problem else []
+        if placement:
+            texts.append(f"The place is known to about {max(1, round(placement['error_m'] * 1000))} mm.")
+        else:
+            texts.append("The place is not known yet.")
+        if count:
+            texts.append(f"{count} points marked." if count > 1 else "1 point marked.")
+        self.place_text.setText(" ".join(texts))
+
+    def add_point(self) -> None:
+        """Pair the mark in the picture with where the robot says its fingertips are."""
+        camera, image = self.camera, self.place_picture.image
+        if image is None or self.place_picture.mark is None:
+            self._show_place("Click where the fingertips meet in the picture first.")
+            return
+        # A share of the picture, because its size can change between two marks.
+        share = self.place_picture.mark
+        arms = {c: s.arm_id for s in self.app.config.hardware.usb_robots for c in s.camera_ids}
+        arguments = {"robot": arms[camera]} if camera in arms else {}
+        self.point_button.setEnabled(False)
+
+        def done(result: Any) -> None:
+            self.point_button.setEnabled(True)
+            if not result.ok:
+                self._show_place(f"The point was not added. {result.error['message']}")
+                return
+            self._points.setdefault(camera, []).append({"share": share, "position_m": result.data["position_m"]})
+            self.place_picture.mark = None
+            self.place_picture.update()
+            self._show_place()
+
+        def failed(message: str) -> None:
+            self.point_button.setEnabled(True)
+            self._show_place(f"The point was not added. {message.split(': ', 1)[-1]}")
+
+        self.runner.submit(lambda: self.app.call_tool("get_tcp_pose", arguments, origin="ui"), done, failed)
+
+    def _remove_point(self) -> None:
+        self._points[self.camera].pop()
+        self._show_place()
+
+    def place(self) -> None:
+        """Work out where the camera stands from the marked points, and save it."""
+        image = self.place_picture.image
+        if image is None:
+            self._show_place("Wait for a picture first.")
+            return
+        size = (image.width(), image.height())
+        points = [
+            {"pixel": [p["share"][0] * size[0], p["share"][1] * size[1]], "position_m": p["position_m"]}
+            for p in self._points[self.camera]
+        ]
+        self._set_place(points, size)
+
+    def forget_place(self) -> None:
+        self._set_place([], (1, 1))
+
+    def _set_place(self, points: list[dict[str, Any]], size: tuple[int, int]) -> None:
+        camera = self.camera
+        self.place_button.setEnabled(False)
+
+        def done(_placement: dict[str, Any]) -> None:
+            self._points.pop(camera, None)
+            self._show_place()
+
+        self.runner.submit(
+            lambda: self.app.place_camera(camera, points, size),
+            done,
+            lambda message: self._show_place(message.split(": ", 1)[-1]),
         )
 
     # -- setup -------------------------------------------------------------------------- #

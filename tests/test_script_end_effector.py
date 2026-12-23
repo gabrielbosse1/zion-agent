@@ -542,7 +542,6 @@ def test_prompt_tool_schema_consistency_and_tool_inventory():
         "move_to_joints",
         "grasp_object",
         "verify_grasp",
-        "wam_act",
         "inspect_multiview",
         "assess_grip_stability",
         "rotate_tcp",

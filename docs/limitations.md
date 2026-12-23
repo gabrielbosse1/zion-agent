@@ -57,7 +57,10 @@ If something is listed here, do not claim that it works.
 - LeRobot robots without arm joints (Unitree G1, Asimov, Earth Rover) are not supported, and LeKiwi's
   wheels do not move. Two-arm types are set up as two robots.
 - Arms that are not in one simulation are not checked for collisions with each other.
-- Real cameras have no calibration to the robot, so they give camera coordinates only.
+- A real camera gives positions only after a person set its place, and a camera on the arm of a real robot
+  cannot have one. Setting the place was tested with calculated points, never with a real camera and arm.
+- Without depth, one picture does not show how tall an object is. Positions are estimates for upright objects on
+  a level surface, checked in one simulated scene with perfect masks. Lens distortion is not corrected.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 - **Emergency stop was never tried on a real motor.** Stopping several arms at once, a motor that does not
   answer, a lost connection and a stop during connecting were tested with stand-ins. Software cannot stop a

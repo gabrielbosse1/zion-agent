@@ -29,6 +29,8 @@ import numpy as np
 from .base import SegmentationInstance, rle_decode
 
 _MAX_SAMPLES = 4000
+LOWEST_GRASP_Z_M = 0.106  # just above the default lowest gripper height
+LOW_GRASP_M = 0.02  # above the surface, for an object whose height is not known
 
 
 def compute_spatial(
@@ -39,6 +41,7 @@ def compute_spatial(
     *,
     min_depth_m: float = 0.03,
     max_depth_m: float = 10.0,
+    lowest_grasp_z_m: float = LOWEST_GRASP_Z_M,
 ) -> list[SegmentationInstance]:
     """Attach ``.spatial`` dictionaries to ``instances`` in place and return them.
 
@@ -182,36 +185,35 @@ def compute_spatial(
                     )
                 except Exception:  # pragma: no cover - degenerate point sets
                     pass
-            # 2-D principal axis of the visible surface in the world XY plane.
-            xy = p_world[:, :2] - np.mean(p_world[:, :2], axis=0)
-            if len(xy) >= 5:
-                try:
-                    cov = np.cov(xy.T)
-                    vals, vecs = np.linalg.eigh(cov)
-                    major = vecs[:, int(np.argmax(vals))]
-                    if major[0] < 0 or (abs(major[0]) < 1e-9 and major[1] < 0):
-                        major = -major
-                    minor = np.array([-major[1], major[0]])
-                    proj_major = p_world[:, :2] @ major
-                    proj_minor = p_world[:, :2] @ minor
-                    len_major = float(np.percentile(proj_major, 98) - np.percentile(proj_major, 2))
-                    len_minor = float(np.percentile(proj_minor, 98) - np.percentile(proj_minor, 2))
-                    yaw = math.degrees(math.atan2(float(major[1]), float(major[0])))
-                    spatial.update(
-                        {
-                            "principal_axis_world_xy": [round(float(major[0]), 4), round(float(major[1]), 4)],
-                            "yaw_deg": round(yaw, 2),
-                            "footprint_m": [round(len_minor, 4), round(len_major, 4)],
-                        }
-                    )
-                except Exception:  # pragma: no cover - degenerate point sets
-                    pass
+            spatial.update(flat_shape(p_world[:, :2]))
         inst.spatial = spatial
-        inst.pose = build_pose_and_grasp(spatial)
+        inst.pose = build_pose_and_grasp(spatial, lowest_grasp_z_m)
     return instances
 
 
-def build_pose_and_grasp(spatial: dict[str, Any] | None) -> dict[str, Any] | None:
+def flat_shape(xy: np.ndarray) -> dict[str, Any]:
+    """Direction, width and length of points seen from above, or nothing for too few points."""
+    if len(xy) < 5:
+        return {}
+    try:
+        vals, vecs = np.linalg.eigh(np.cov((xy - np.mean(xy, axis=0)).T))
+    except np.linalg.LinAlgError:  # pragma: no cover - degenerate point sets
+        return {}
+    major = vecs[:, int(np.argmax(vals))]
+    if major[0] < 0 or (abs(major[0]) < 1e-9 and major[1] < 0):
+        major = -major
+    minor = np.array([-major[1], major[0]])
+    length, width = (float(np.percentile(xy @ axis, 98) - np.percentile(xy @ axis, 2)) for axis in (major, minor))
+    return {
+        "principal_axis_world_xy": [round(float(major[0]), 4), round(float(major[1]), 4)],
+        "yaw_deg": round(math.degrees(math.atan2(float(major[1]), float(major[0]))), 2),
+        "footprint_m": [round(width, 4), round(length, 4)],
+    }
+
+
+def build_pose_and_grasp(
+    spatial: dict[str, Any] | None, lowest_grasp_z_m: float = LOWEST_GRASP_Z_M
+) -> dict[str, Any] | None:
     """Turn spatial info into a compact pose estimate and a grasp suggestion.
 
     The suggestion is what the reasoning agent uses to *predict* before grasping:
@@ -238,7 +240,11 @@ def build_pose_and_grasp(spatial: dict[str, Any] | None) -> dict[str, Any] | Non
     zmin = float(spatial.get("bbox_3d_min_m", [0, 0, top_z])[2])
     zmid = 0.5 * (zmin + top_z)
     # Also stay a little below the visible top when zmid is unavailable/noisy.
-    grasp_z = max(0.106, min(max(zmid, top_z - 0.022), top_z - 0.002))
+    grasp_z = min(max(zmid, top_z - 0.022), top_z - 0.002)
+    if spatial.get("height_known") is False:
+        # Everything that stands on the surface can be held low. Higher, the fingers may close above it.
+        grasp_z = min(zmid, zmin + LOW_GRASP_M)
+    grasp_z = max(lowest_grasp_z_m, grasp_z)
     grasp_point = [round(float(gp[0]), 4), round(float(gp[1]), 4), round(grasp_z, 4)]
     candidates = [
         {
@@ -291,6 +297,8 @@ def build_pose_and_grasp(spatial: dict[str, Any] | None) -> dict[str, Any] | Non
             "compare it with grasp_object's measured final_width_m / opening at contact."
         ),
     }
+    if spatial.get("estimated"):
+        _describe_estimate(suggestion, spatial)
     return {
         "estimate_type": "2.5D (top-surface centroid, footprint, yaw); not a full 6-DoF mesh pose",
         "top_z_m": round(top_z, 4),
@@ -302,6 +310,29 @@ def build_pose_and_grasp(spatial: dict[str, Any] | None) -> dict[str, Any] | Non
         "grasp_point_world_m": [round(float(gp[0]), 4), round(float(gp[1]), 4), round(float(gp[2]), 4)],
         "grasp_suggestion": suggestion,
     }
+
+
+def _describe_estimate(suggestion: dict[str, Any], spatial: dict[str, Any]) -> None:
+    """Replace the texts that assume a measured distance."""
+    known = spatial.get("height_known")
+    suggestion["position_error_m"] = spatial["position_error_m"]
+    suggestion["width_error_m"] = spatial["width_error_m"]
+    suggestion["grasp_point_source"] = "middle of the outline, seen without depth"
+    suggestion["steps"] = [
+        "open the gripper wider than expected_width_m + 2 * the sideways position_error_m",
+        "move_to_pose above the grasp point with the same orientation, "
+        + ("0.10 m higher" if known else "0.15 m higher because the height of the object is not known"),
+        "take a new image and check that the gripper is above the object; correct sideways with move_relative",
+        "go down with servo_contact_move, or with move_linear in steps of 0.02 m when there is no force feedback, "
+        "and stop at contact or at the height of grasp_point_world_m",
+        "grasp_object; without force feedback pass expected_width_m - width_error_m",
+        "verify_grasp, with a camera that looks from the side when there is one",
+    ]
+    suggestion["note"] = "An estimate without depth. " + (
+        "Two cameras measured the position and the height."
+        if known
+        else "The height is not known, so the grasp is low, near the surface. A second_camera measures it."
+    )
 
 
 def _percent_for_gap(gap_m: float) -> float:

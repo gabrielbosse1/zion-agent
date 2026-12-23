@@ -36,6 +36,7 @@ from .base import (
     SegmentationProvider,
     SegmentationResponse,
 )
+from .colour_only import estimate_on_surface
 from .fallback import FallbackColorSegmenter
 from .mock import MockSegmentationProvider, UnavailableSegmentationProvider
 from .overlay import render_overlay
@@ -379,6 +380,7 @@ class PerceptionManager:
         save_source: bool = True,
         timeout_s: float | None = None,
         include_rle: bool = True,
+        surface_z_m: float | None = None,
     ) -> dict[str, Any]:
         """Capture a camera frame, segment it, compute spatial info and save images.
 
@@ -391,6 +393,8 @@ class PerceptionManager:
             save_overlay / save_source: Save JPEGs under ``data/observations``.
             timeout_s: Request timeout passed to the provider.
             include_rle: Include RLE masks in the returned dict.
+            surface_z_m: Height of the surface the objects stand on, for a camera without depth.
+                Default is the height of the table.
 
         Returns:
             JSON-serialisable result dict with provider metadata, instances,
@@ -431,11 +435,26 @@ class PerceptionManager:
             depth_available = frame.depth is not None
             pose_available = bool(frame.camera_pose)
             spatial_note = ""
+            view: dict[str, Any] | None = None
+            lowest_grasp = self.config.safety.table_safety_z_m + 0.001
             if compute_spatial_info:
-                if not depth_available:
+                if not depth_available and frame.intrinsics and pose_available:
+                    view = frame.view()
+                    surface = self.cfg.table_height_m if surface_z_m is None else float(surface_z_m)
+                    estimate_on_surface(response.instances, view, surface, lowest_grasp)
+                    spatial_available = True
                     spatial_note = (
-                        "Depth is disabled or unavailable for this camera; returning 2D masks, bboxes and pixel "
-                        "centroids only (no 3D spatial info, world coordinates or grasp suggestion)."
+                        "This camera has no depth. Positions are estimates for objects that stand on a surface at "
+                        f"z = {surface:.3f} m; position_error_m says how far off they can be. The height of an "
+                        "object is not measured: pass second_camera to measure it, or surface_z_m when the object "
+                        "stands on something else. They are wrong for an object in the gripper."
+                    )
+                elif not depth_available:
+                    spatial_note = (
+                        "This camera has no depth and its place is not known, so there are only 2D masks and pixels: "
+                        "no position, size or distance in metres. Do not guess them. Use another camera, or ask the "
+                        "person to set the place of this one on the Cameras screen. Until then move in steps of at "
+                        "most 0.02 m and take a new image after each one."
                     )
                 elif not frame.intrinsics:
                     spatial_note = (
@@ -443,7 +462,13 @@ class PerceptionManager:
                         "(no 3D spatial info or grasp suggestion)."
                     )
                 else:
-                    compute_spatial(response.instances, frame.depth, frame.intrinsics, frame.camera_pose)
+                    compute_spatial(
+                        response.instances,
+                        frame.depth,
+                        frame.intrinsics,
+                        frame.camera_pose,
+                        lowest_grasp_z_m=lowest_grasp,
+                    )
                     spatial_available = True
                     if not pose_available:
                         spatial_note = (
@@ -480,6 +505,8 @@ class PerceptionManager:
                     "sim_scene": frame.extra.get("sim_scene"),
                 }
             )
+            if view is not None:
+                result.update(view=view, surface_z_m=surface)
             kept = response.to_dict(include_rle=False, include_spatial=True)
             kept.update(
                 {

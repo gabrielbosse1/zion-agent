@@ -141,6 +141,7 @@ class AgentSession:
                         ctx_text,
                         max_context_chars=h.config.context.max_prompt_chars,
                         robot_capabilities_summary=robot_summary,
+                        policies=h.vla.enabled,
                     ),
                 ),
                 LLMMessage(role="user", content=user_msg),

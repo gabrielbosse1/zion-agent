@@ -30,11 +30,13 @@ class Picture(QWidget):
     """Shows an image without stretching it, or a sentence saying why there is none."""
 
     clicked = pyqtSignal()
+    pointed = pyqtSignal(float, float)  # where in the image, each from 0 to 1
 
     def __init__(self, parent: QWidget | None = None, *, message: str = "", fill: bool = False):
         super().__init__(parent)
         self.image: QImage | None = None
         self.message = message
+        self.mark: tuple[float, float] | None = None  # a cross over the image, each from 0 to 1
         self.fill = fill  # cut the edges off instead of leaving bars
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
@@ -60,6 +62,7 @@ class Picture(QWidget):
         p.fillRect(self.rect(), QColor(theme.WELL))
         if self.image is not None:
             p.drawImage(self.image_rect(), self.image)
+            self._draw_mark(p)
         elif self.message:
             p.setPen(QColor(theme.MUTED))
             flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
@@ -72,6 +75,21 @@ class Picture(QWidget):
     def mouseReleaseEvent(self, event: Any) -> None:
         if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
             self.clicked.emit()
+            area = self.image_rect()
+            if area.contains(event.position().toPoint()):
+                at = event.position() - area.topLeft().toPointF()
+                self.pointed.emit(at.x() / area.width(), at.y() / area.height())
+
+    def _draw_mark(self, p: QPainter) -> None:
+        if self.mark is None:
+            return
+        area = self.image_rect()
+        x = area.left() + round(self.mark[0] * area.width())
+        y = area.top() + round(self.mark[1] * area.height())
+        for colour, width in ((theme.WELL, 4), (theme.FOCUS, 2)):
+            p.setPen(QPen(QColor(colour), width))
+            p.drawLine(x - 12, y, x + 12, y)
+            p.drawLine(x, y - 12, x, y + 12)
 
     def sizeHint(self) -> QSize:
         return QSize(320, 240)

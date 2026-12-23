@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from zion_agent.agent.prompts import SYSTEM_PROMPT, build_observation_message
+from zion_agent.agent.prompts import POLICY_PROMPT, SYSTEM_PROMPT, build_observation_message
 from zion_agent.sim2real import (
     audit_model_text,
     audit_payload,
@@ -62,7 +62,7 @@ def test_sanitizer_strips_simulator_and_privileged_fields_and_masks():
     assert [r["path"] for r in out["llm_images"]] == ["a_overlay.jpg", "b_camera.jpg"]
     assert audit_payload(out) == []
     assert audit_payload(data)  # raw payload detected
-    assert audit_model_text(SYSTEM_PROMPT) == []
+    assert audit_model_text(SYSTEM_PROMPT + POLICY_PROMPT) == []
     assert sanitize_model_payload({"kind": "multi_simulation", "message": "multi_simulation"}) == {
         "message": "multi-arm"
     }
@@ -143,9 +143,9 @@ def test_sim_robot_direct_cartesian_move_uses_collision_gate(sim_app):
 
 
 def test_prompt_has_no_vla_steering_and_keeps_adaptive_force_dual_arm_guidance():
-    assert "You are never\n  required to use them" in SYSTEM_PROMPT or "You are never" in SYSTEM_PROMPT
+    assert "You are never required to use them" in " ".join(POLICY_PROMPT.split())
     # No imperative "delegate to WAM/VLA" / "use wam_act" steering.
-    low = SYSTEM_PROMPT.lower()
+    low = (SYSTEM_PROMPT + POLICY_PROMPT).lower()
     assert "delegate to wam" not in low and "delegate a\nmanipulation" not in low
     for phrase in ("off-nominal", "dual-arm", "closed loop", "slip", "latch", "back off", "roll", "force limit"):
         assert phrase in low, phrase

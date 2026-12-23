@@ -58,7 +58,7 @@ without power falls. The name of a robot cannot change later: its calibration be
 
 **Search for cameras** lists what is connected and not added yet. Choose one, give it a name that says what
 it sees, and save it. A simulation brings its own cameras. **Picture** shows the camera live, or its depth,
-and **Find objects** marks what SAM 3.1 finds, with distance and position when the camera has depth. Saving a
+and **Find objects** marks what SAM 3.1 finds, with their position when the place of the camera is known. Saving a
 camera does not disconnect the robots.
 
 | Type | For | Setup |
@@ -69,7 +69,20 @@ camera does not disconnect the robots.
 | Through LeRobot | Its other camera types | Needs LeRobot: see [lerobot.md](lerobot.md#cameras). |
 
 A USB or network camera opens when somebody looks and closes after 30 seconds without use. It gives no depth,
-so SAM 3.1 marks objects in its picture without a 3D position.
+so positions are estimates: the table shows how far off each can be.
+
+### The place of a camera
+
+A real camera does not know where it stands, so it cannot say where an object is until you tell it. This works
+for cameras that do not move, with and without depth. Open **Place**, then:
+
+1. Close the gripper and move it to a spot that the camera sees.
+2. Click where the fingertips meet, or type the numbers, and choose **Add point**.
+3. Repeat at 8 or more spots spread over the table, some of them about 10 cm higher.
+4. Choose **Work out the place**. It shows how exact the result is, tested on points it did not use.
+
+Set **Height of the table** in the settings too when the table is not 10 cm above the base of the robot. Repeat
+the steps when the camera was moved. Marks that do not agree are refused, and the worst one is named.
 
 ## Policies
 

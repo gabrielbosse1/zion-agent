@@ -86,6 +86,8 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "instances.*.spatial.centroid_world_m",
         "instances.*.spatial.extent_m",
         "instances.*.spatial.yaw_deg",
+        "instances.*.spatial.method",
+        "instances.*.spatial.position_error_m",
         "instances.*.grasp_suggestion.grasp_point_world_m",
         "instances.*.grasp_suggestion.expected_width_m",
         "spatial_note",

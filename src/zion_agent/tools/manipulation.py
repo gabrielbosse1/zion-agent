@@ -27,6 +27,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from ..perception.colour_only import distance_from_ray, moved_with_gripper
 from ..robots.base import (
     GRIPPER_GAP_CLOSED_M,
     GRIPPER_GAP_TRAVEL_M,
@@ -40,6 +41,7 @@ _CONTACT_EPS_N = 0.05
 
 # How much tighter than the object a gripper without force feedback closes. The motors press that much.
 _WIDTH_SQUEEZE_M = 0.004
+_HELD_WITHIN_M = 0.06  # an object in the gripper is seen this close to the fingertips
 
 
 def _robot_error(exc: RobotError) -> None:
@@ -365,7 +367,7 @@ def _verify_grasp(
     tcp_after = tcp_before
     visual_ok: bool | None = None
 
-    def _localise() -> dict[str, Any] | None:
+    def _localise(tcp: list[float]) -> dict[str, Any] | None:
         cameras = ctx.services.cameras
         perception = ctx.services.perception
         if cameras is None or perception is None:
@@ -382,6 +384,18 @@ def _verify_grasp(
             save_source=False,
             include_rle=False,
         )
+        view = res.get("view")
+        if view and res.get("instances"):  # no depth: compare where the object is in the two pictures
+            near = min(res["instances"], key=lambda i: distance_from_ray(view, i["centroid_px"], tcp))
+            return {
+                "centroid_px": near["centroid_px"],
+                "view": view,
+                "from_gripper_m": round(distance_from_ray(view, near["centroid_px"], tcp), 4),
+                **{k: near.get(k) for k in ("score", "label")},
+                **{k: res.get(k) for k in ("provider", "model_id")},
+            }
+        if res.get("instances") and not res.get("world_spatial_available"):
+            notes.append("The object is seen, but this camera cannot tell its position in metres.")
         valid = [
             i
             for i in res.get("instances", [])
@@ -405,7 +419,7 @@ def _verify_grasp(
     if object_prompt:
         before = None
         try:
-            before = _localise()
+            before = _localise(tcp_before)
         except Exception as exc:  # perception failures must not crash verification
             notes.append(f"Segmentation before lift failed: {exc}")
         visual["before"] = before
@@ -467,11 +481,26 @@ def _verify_grasp(
                 pass
             after = None
             try:
-                after = _localise()
+                after = _localise(tcp_after)
             except Exception as exc:
                 notes.append(f"Segmentation after lift failed: {exc}")
             visual["after"] = after
-            if after is not None:
+            if after is not None and "view" in before and "view" in after:
+                views = before.pop("view"), after.pop("view")
+                seen = moved_with_gripper(before["centroid_px"], after["centroid_px"], *views, tcp_before, tcp_after)
+                followed = seen["followed"]
+                near = after["from_gripper_m"] <= _HELD_WITHIN_M + views[1]["error_m"]
+                if followed is not None:
+                    visual_ok = followed >= 0.5 and near and seen["beside_px"] <= max(6.0, seen["seen_px"])
+                visual.update(seen, visual_ok=visual_ok, method="two_pictures_without_depth")
+                if visual_ok is None:
+                    notes.append(
+                        "This camera has no depth and sees too little of the lift to tell whether the object "
+                        "followed. Use a camera that looks from the side, or a larger lift_m."
+                    )
+                elif not visual_ok:
+                    notes.append("The object did not follow the gripper in the pictures: grasp failed.")
+            elif after is not None and "view" not in before and "view" not in after:
                 dz = after["centroid_world_m"][2] - before["centroid_world_m"][2]
                 dxy = (
                     (after["centroid_world_m"][0] - before["centroid_world_m"][0]) ** 2
@@ -504,6 +533,8 @@ def _verify_grasp(
             "No object_prompt given: confirmation uses force and opening evidence only; pass object_prompt to look."
         )
 
+    for record in (visual.get("before"), visual.get("after")):
+        (record or {}).pop("view", None)
     if visual_ok is not None:
         confirmed = bool(visual_ok and (force_ok is not False) and (fingers_holding is not False or lift_m <= 0))
     else:
@@ -640,8 +671,9 @@ def manipulation_tools() -> list[Tool]:
             category="control",
             description=(
                 "Look before confirming a grasp: reads force + opening, and when object_prompt is given, localises the "
-                "object with localize_object (camera + depth), lifts the TCP by lift_m, localises it again and checks "
-                "that the object rose with the gripper. Returns confirmed=true only when the evidence agrees "
+                "object with localize_object, lifts the TCP by lift_m, localises it again and checks "
+                "that the object rose with the gripper (without depth: that it followed in the picture, which needs a "
+                "camera that sees the lift from the side). Returns confirmed=true only when the evidence agrees "
                 "(visual + force/opening, or force/opening when looking is unavailable/inconclusive)."
             ),
             input_schema=tool_schema(

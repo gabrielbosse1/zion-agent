@@ -4,6 +4,9 @@ A learned policy looks at the cameras and joints and moves the robot by itself. 
 can be used: ACT, diffusion, SmolVLA, pi0, GR00T and the others that your LeRobot offers. The language model
 starts one with `wam_act`, and a person does it on the **Policies** screen, which also searches the Hub and edits the list below.
 
+While policies are off, the language model does not know that they exist: the tools are missing from its list,
+its prompt and its scripts.
+
 ## Set up
 
 Install LeRobot as described in [lerobot.md](lerobot.md), with the extra of your policy, such as

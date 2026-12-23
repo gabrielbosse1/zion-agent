@@ -7,6 +7,7 @@ from typing import Any
 
 from ..cameras.base import CameraError
 from ..perception.base import PerceptionError
+from ..perception.colour_only import combine_views, pixel_on_surface
 from ..perception.spatial import probe_pixel_geometry
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
 
@@ -23,6 +24,8 @@ def _localize_object(
     include_masks: bool = True,
     timeout_s: float | None = None,
     auto_relax_threshold: bool = True,
+    second_camera: str | None = None,
+    surface_z_m: float | None = None,
 ) -> dict[str, Any]:
     cams = ctx.require_cameras()
     perception = ctx.require_perception()
@@ -48,6 +51,7 @@ def _localize_object(
             save_source=True,
             timeout_s=timeout_s,
             include_rle=bool(include_masks),
+            surface_z_m=surface_z_m,
         )
         # General-purpose small-object recovery: SAM 3.1 confidence for small
         # connectors/ports is often 0.3-0.45, so a strict default threshold can
@@ -67,6 +71,7 @@ def _localize_object(
                 save_source=True,
                 timeout_s=timeout_s,
                 include_rle=bool(include_masks),
+                surface_z_m=surface_z_m,
             )
             if retried.get("instances"):
                 result = retried
@@ -98,6 +103,8 @@ def _localize_object(
                 str(result.get("note") or "") + " Threshold relaxed automatically from "
                 f"{relax_meta['from']} to {relax_meta['to']} after an empty strict pass."
             ).strip()
+    if second_camera and result.get("instances") and compute_spatial:
+        result["second_view"] = _measure_with_second_camera(ctx, result, second_camera, box_threshold, timeout_s)
     # Record the source image with robot state if an episode is being recorded.
     rec = getattr(ctx.services, "recorder", None)
     if rec is not None and rec.is_recording and result.get("source_image_path"):
@@ -184,6 +191,45 @@ def _localize_object(
     return result
 
 
+def _measure_with_second_camera(
+    ctx: ToolContext, result: dict[str, Any], camera: str, box_threshold: float | None, timeout_s: float | None
+) -> dict[str, Any]:
+    """Improve the estimates in ``result`` with a second picture, and say what came of it."""
+    if result.get("depth_available"):
+        return {"measured": 0, "note": "Not used: the first camera has depth."}
+    first = result.get("view")
+    if not first:
+        return {"measured": 0, "note": "Not used: the place of the first camera is not known."}
+    surface = result["surface_z_m"]
+    try:
+        other = ctx.require_perception().segment(
+            ctx.require_cameras(),
+            camera,
+            result["prompts"],
+            box_threshold=(result.get("thresholds") or {}).get("box_threshold", box_threshold),
+            compute_spatial_info=True,
+            save_overlay=False,
+            save_source=False,
+            timeout_s=timeout_s,
+            include_rle=False,
+            surface_z_m=surface,
+        )
+    except (PerceptionError, CameraError) as exc:
+        return {"measured": 0, "error": {"code": exc.code, "message": exc.message}}
+    if other["camera"] == result["camera"]:
+        raise ToolError("invalid_arguments", "second_camera must be another camera than camera.")
+    if not other.get("view"):
+        return {"measured": 0, "note": "Not used: use a second camera without depth whose place is known."}
+    config = getattr(ctx.services, "config", None)
+    lowest = (config.safety.table_safety_z_m if config is not None else 0.105) + 0.001
+    count = combine_views(result["instances"], other["instances"], first, other["view"], surface, lowest)
+    note = "" if count == len(result["instances"]) else (
+        "Objects with method one_view_on_surface were not matched: not found in the second picture, too close to "
+        "another object with the same name, or seen from almost the same direction."
+    )  # fmt: skip
+    return {"camera": camera, "found": len(other["instances"]), "measured": count, "note": note}
+
+
 def _get_perception_status(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     perception = ctx.require_perception()
     status = perception.status()
@@ -217,8 +263,12 @@ def _probe_geometry(
     u: float = 0.0,
     v: float = 0.0,
     radius_px: int = 4,
+    surface_z_m: float | None = None,
 ) -> dict[str, Any]:
-    """Deproject a pixel neighbourhood from a depth frame and fit its local surface."""
+    """Deproject a pixel neighbourhood from a depth frame and fit its local surface.
+
+    Without depth the pixel is taken to lie on a level surface of known height.
+    """
     cams = ctx.require_cameras()
     try:
         frame = cams.capture(camera, rgb=False, depth=True)
@@ -226,7 +276,20 @@ def _probe_geometry(
         raise ToolError(exc.code, exc.message, exc.details) from exc
     try:
         if frame.depth is None:
-            raise ToolError("unsupported", f"Camera {frame.camera} did not provide a depth map.")
+            if not (frame.intrinsics and frame.camera_pose):
+                raise ToolError(
+                    "unsupported",
+                    f"Camera {frame.camera} did not provide a depth map and its place is not known, so a pixel has "
+                    "no position in metres. Use another camera, or ask the person to set the place of this one.",
+                )
+            config = getattr(ctx.services, "config", None)
+            table = config.perception.table_height_m if config is not None else 0.10
+            surface = table if surface_z_m is None else float(surface_z_m)
+            return pixel_on_surface(frame.view(), float(u), float(v), surface) | {
+                "camera": frame.camera,
+                "camera_name": camera,
+                "note": "No depth: right only if this pixel shows a point at the height surface_z_m.",
+            }
         if not frame.intrinsics:
             raise ToolError("unsupported", f"Camera {frame.camera} did not provide intrinsics.")
         dh, dw = frame.depth.shape[:2]
@@ -270,6 +333,15 @@ def _get_tracked_objects(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     return tracker.snapshot()
 
 
+SURFACE_Z = prop(
+    "number",
+    "Only for a camera without depth: height in metres (base frame) of the level surface the object or pixel is on. "
+    "Default is the table.",
+    minimum=-1.0,
+    maximum=2.0,
+)
+
+
 def perception_tools() -> list[Tool]:
     """Build perception tool definitions."""
     return [
@@ -284,6 +356,8 @@ def perception_tools() -> list[Tool]:
                 "approach_pitch_deg/approach_yaw_deg orientations) when depth is available. Saves source and an "
                 "annotated overlay JPEG under data/observations; the overlay is attached as llm_images so a "
                 "vision-capable model sees the masks with '#index label score' labels, centroids (x,y) and a pixel grid. "
+                "A camera without depth gives estimates instead: spatial.estimated is true, method says how they were "
+                "made and position_error_m how far off they can be. "
                 "If the strict threshold returns no instances, automatically retries once at a lower box_threshold and reports "
                 "threshold_relaxation; empty results include tracking recovery hints from previously tracked objects."
             ),
@@ -315,6 +389,12 @@ def perception_tools() -> list[Tool]:
                         "Retry once at a lower box_threshold when the requested threshold returns no instances (reported in threshold_relaxation).",
                         default=True,
                     ),
+                    "second_camera": prop(
+                        "string",
+                        "Only for cameras without depth: another camera that sees the object from a different side. "
+                        "Both views together measure its position and height.",
+                    ),
+                    "surface_z_m": SURFACE_Z,
                 },
                 required=["prompts"],
             ),
@@ -346,7 +426,8 @@ def perception_tools() -> list[Tool]:
                 "Probe a pixel in a depth camera image: deprojects its local neighbourhood to 3-D, fits the local "
                 "surface plane and returns the world point, surface normal/tilt, planarity, local extent and depth "
                 "uncertainty. Use it to inspect table height, a flat object's top surface/clearance, container walls "
-                "or a narrow opening around a pixel (pixels match get_image / overlay coordinates)."
+                "or a narrow opening around a pixel (pixels match get_image / overlay coordinates). A camera without "
+                "depth returns where the pixel meets a level surface at surface_z_m, with position_error_m."
             ),
             input_schema=tool_schema(
                 {
@@ -356,6 +437,7 @@ def perception_tools() -> list[Tool]:
                     "radius_px": prop(
                         "integer", "Half-size of the sampled pixel window.", minimum=0, maximum=25, default=4
                     ),
+                    "surface_z_m": SURFACE_Z,
                 },
                 required=["u", "v"],
             ),

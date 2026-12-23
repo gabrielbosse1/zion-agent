@@ -27,6 +27,7 @@ from ..events import Event, EventBus
 from ..lerobot_bridge.client import LeRobotWorker, WorkerError, shared_worker
 from .base import CameraError, CameraFrame, CameraSource
 from .lerobot import LeRobotCameraSource
+from .placement import fit_to_size, place_camera
 from .realsense import RealSenseCameraSource, discover_realsense
 from .sim import SimCameraSource
 from .video import VIDEO_TYPES, VideoCameraSource, find_usb_cameras
@@ -51,6 +52,7 @@ class CameraManager:
         self.cv2_module: Any = None  # replaced in tests
         self._sources: dict[str, CameraSource] = {}
         self._errors: dict[str, str] = {}
+        self._opened_with: dict[str, tuple[str, dict[str, Any]]] = {}
         self._lock = threading.RLock()
         self._last_discovery: dict[str, Any] = {"realsense": [], "error": "", "ts": 0.0}
 
@@ -105,6 +107,10 @@ class CameraManager:
             ov.width, ov.height, ov.fps = int(row.width or 0), int(row.height or 0), float(row.fps or 0.0)
             ov.robot_id = robot_id or ov.robot_id
             settings = self.config.camera_settings(cid)
+            turned = (row.type, row.options)
+            if self._opened_with.setdefault(cid, turned) != turned:
+                ov.placement = {}  # another device, or the picture is turned
+                self._opened_with[cid] = turned
             source: Any
             if row.type == "realsense":
                 serial = row.serial
@@ -372,6 +378,14 @@ class CameraManager:
                 "enabled": settings["enabled"],
             }
             meta["enabled"] = bool(settings["enabled"])
+            placement = settings["placement"]
+            if placement and not meta.get("camera_pose"):
+                w, h = meta.get("width") or 0, meta.get("height") or 0
+                lens = fit_to_size(placement, w, h) if w and h else placement["intrinsics"]
+                if lens is not None:
+                    meta["intrinsics"] = meta.get("intrinsics") or lens
+                    meta["camera_pose"] = placement["camera_pose"]
+                    meta["placement_error_m"] = placement["error_m"]
             if settings["alias"]:
                 meta["alias"] = settings["alias"]
                 meta["display_name"] = settings["alias"]
@@ -480,6 +494,7 @@ class CameraManager:
             raise
         except Exception as exc:
             raise CameraError("capture_failed", f"Capture from {cid} failed: {exc}") from exc
+        self._apply_placement(frame, settings["placement"])
         if not include_pose:
             frame.camera_pose = None
         try:
@@ -491,6 +506,26 @@ class CameraManager:
             meta.pop("extra", None)
             self._emit("camera.captured", {"camera": cid, "name": camera, **meta})
         return frame
+
+    @staticmethod
+    def _apply_placement(frame: CameraFrame, placement: dict[str, Any]) -> None:
+        """Add the place that the person set to a picture of a camera that does not know it."""
+        if not placement or frame.camera_pose:
+            return
+        lens = fit_to_size(placement, frame.width, frame.height)
+        if lens is None:
+            return
+        frame.intrinsics = frame.intrinsics or lens
+        frame.camera_pose = dict(placement["camera_pose"])
+        frame.extra["placement_error_m"] = placement["error_m"]
+
+    def set_placement(self, camera: str, points: list[dict[str, Any]], size: tuple[int, int]) -> dict[str, Any]:
+        """Work out and keep where a camera stands. No points forget it. See :func:`place_camera`."""
+        cid = self.resolve(camera)
+        ov = self.config.cameras.overrides.setdefault(cid, CameraOverride())
+        lens = self.get_meta(cid).get("intrinsics") if points else None
+        ov.placement = place_camera(points, *size, intrinsics=lens) if points else {}
+        return ov.placement
 
     # -- configuration ------------------------------------------------------ #
 

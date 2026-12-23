@@ -10,10 +10,13 @@ from .base import Tool, ToolContext, ToolError, prop, tool_schema
 
 def _list_tools(ctx: ToolContext, category: str | None = None) -> dict[str, Any]:
     registry = _registry(ctx)
+    categories = registry.categories()
+    if category is not None and category not in categories:
+        raise ToolError("invalid_arguments", f"Unknown category {category!r}.", {"available": sorted(categories)})
     tools = registry.list(category=category)
     return {
         "count": len(tools),
-        "categories": registry.categories(),
+        "categories": categories,
         "tools": [
             {
                 "name": t.name,
@@ -39,7 +42,7 @@ def _registry(ctx: ToolContext) -> Any:
 def _get_tool_schema(ctx: ToolContext, name: str) -> dict[str, Any]:
     registry = _registry(ctx)
     tool = registry.get(name)
-    if tool is None:
+    if tool is None or not registry.visible(tool):
         raise ToolError("unknown_tool", f"Tool {name!r} is not registered.", {"available": registry.names()})
     return tool.to_dict()
 
@@ -88,13 +91,7 @@ def meta_tools() -> list[Tool]:
             category="meta",
             description="List registered tools with categories, descriptions, side effects and parameter names.",
             input_schema=tool_schema(
-                {
-                    "category": prop(
-                        "string",
-                        "Optional category filter.",
-                        enum=["observation", "control", "perception", "vla", "task", "code", "meta"],
-                    )
-                }
+                {"category": prop("string", "Optional filter: one of the categories in the result.")}
             ),
             handler=_list_tools,
             returns="count, categories, tools[]",
