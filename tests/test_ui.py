@@ -393,3 +393,13 @@ def test_window_close_shuts_down_harness(make_config, qtbot):
     win.close()
     qtbot.waitUntil(lambda: app._shutdown_done, timeout=5000)
     assert app.robot is None and app.engine is None
+
+
+def test_routine_refresh_does_not_replace_a_result_message(ui, monkeypatch):
+    win = ui[0]
+    win._show_notice("Setup saved")
+    win._periodic_refresh()
+    assert win.statusBar().currentMessage() == "Setup saved"
+    monkeypatch.setattr(win, "_notice_until", 0.0)
+    win._periodic_refresh()
+    assert win.statusBar().currentMessage() == win._status_text()
