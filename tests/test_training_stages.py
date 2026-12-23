@@ -261,3 +261,140 @@ def test_prompt_and_tools_fit_the_grpo_budget(tokenizer):
     used = len(tokenizer(text)["input_ids"])
     print("prompt + tools tokens:", used)
     assert used < TrainingConfig().grpo.max_prompt_tokens // 2
+
+
+# -- when training stops ---------------------------------------------------- #
+
+
+def scores(accuracy=0.8, cases=20, **extra):
+    return {"overall_accuracy": accuracy, "metric_cases": {"overall_accuracy": cases}, **extra}
+
+
+def gated_trainer(tmp_path, monkeypatch, stage="sft", baseline=None):
+    from zion_agent.training.trainer_base import StageTrainer
+
+    trainer = StageTrainer(config(tmp_path).stage(stage), baseline_metrics=baseline or scores())
+    trainer.stage = stage
+    saved = []
+
+    def save(*, complete=False, best=False):
+        saved.append({"complete": complete, "best": best})
+        if best:
+            trainer.best_checkpoint = "best"
+        return tmp_path
+
+    monkeypatch.setattr(trainer, "_save_checkpoint", save)
+    return trainer, saved
+
+
+def test_healthy_sft_with_falling_entropy_runs_to_the_end(tmp_path, loader, monkeypatch):
+    from zion_agent.training import stage_sft
+
+    real, entropy = stage_sft._forward_loss, iter([2.0, 1.0, 0.5] + [0.001] * 100)
+
+    def certain(model, batch):
+        loss, _, logits = real(model, batch)
+        return loss, torch.tensor(next(entropy)), logits
+
+    monkeypatch.setattr(stage_sft, "_forward_loss", certain)
+    monkeypatch.setattr(pipeline, "_baseline", lambda *a: scores())
+    cfg = config(tmp_path, sft__eval_every=1, eval__baseline=True)
+    cfg.stages = ["sft"]
+    data = pipeline.TrainingData(
+        [sample(i) for i in range(6)], build_evaluation_suite([])[:1], None, cfg.output_dir, "dataset-1", {}
+    )
+    options = {"sft": {"eval_fn": lambda *a: scores()}}
+    result = pipeline.run_pipeline(cfg, data, model_loader=loader, trainer_options=options)
+    assert result["stopped"] == "" and result["stages"]["sft"]["global_step"] == 4
+
+
+def test_one_bad_evaluation_continues_and_two_in_a_row_stop(tmp_path, monkeypatch):
+    trainer, _ = gated_trainer(tmp_path, monkeypatch)
+    for accuracy in (0.5, 0.8, 0.5):
+        trainer._apply_gate({}, scores(accuracy), accuracy)
+        assert not trainer.stopped_early
+    trainer._apply_gate({}, scores(0.5), 0.5)
+    assert trainer.stopped_early and trainer.stop_reason == "overall_accuracy"
+
+
+@pytest.mark.parametrize("kl", [0.9, float("nan"), float("inf")])
+def test_kl_spike_stops_at_once(tmp_path, monkeypatch, kl):
+    trainer, _ = gated_trainer(tmp_path, monkeypatch, "grpo")
+    trainer._apply_gate({}, scores(), 0.8, kl=0.1)
+    assert not trainer.stopped_early
+    trainer._apply_gate({}, scores(), 0.8, kl=kl)
+    assert trainer.stopped_early and trainer.stop_reason == "kl"
+
+
+def test_non_finite_metric_stops_at_once(tmp_path, monkeypatch):
+    trainer, _ = gated_trainer(tmp_path, monkeypatch)
+    trainer._apply_gate({}, scores(float("nan")), 0.0)
+    assert trainer.stopped_early
+
+
+def test_failed_last_evaluation_never_hands_over_the_worse_weights(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    trainer, saved = gated_trainer(tmp_path, monkeypatch)
+    trainer._apply_gate({}, scores(0.5), 0.5)
+    trainer._finish()
+    assert trainer.stopped_early and saved[-1]["complete"] is False
+
+    trainer, saved = gated_trainer(tmp_path, monkeypatch)
+    restored = []
+    monkeypatch.setattr(trainer.checkpoints, "load", lambda ref: SimpleNamespace(path=ref))
+    monkeypatch.setattr(trainer, "_load_weights", restored.append)
+    trainer._apply_gate({}, scores(0.8), 0.8)
+    trainer._apply_gate({}, scores(0.5), 0.5)
+    trainer._finish()
+    assert restored == ["best"] and saved[-1]["complete"] is True
+
+
+def test_entropy_collapse_is_judged_only_when_learning_from_rewards():
+    from zion_agent.training.evaluation import training_stability_metrics as stability
+
+    falling = [1.0, 1.0, 1.0, 0.01]
+    assert not stability(entropy_values=falling)["entropy_collapsed"]
+    assert stability(entropy_values=falling, reward_values=[0.1])["entropy_collapsed"]
+    # Low from the start is what a well trained SFT model looks like, not a collapse.
+    assert not stability(entropy_values=[0.04, 0.03, 0.04, 0.03], reward_values=[0.1])["entropy_collapsed"]
+
+
+def test_one_changed_answer_in_a_small_group_is_not_a_regression():
+    from zion_agent.training.evaluation import regression_gate
+
+    before = {"portuguese_accuracy": 1.0}
+    after = {"metric_cases": {"portuguese_accuracy": 7}}
+    assert regression_gate(before, {**after, "portuguese_accuracy": 0.8571})["ok"]
+    assert not regression_gate(before, {**after, "portuguese_accuracy": 0.7143})["ok"]
+
+
+def test_non_finite_grpo_loss_fails_before_the_weights_change(tmp_path, loader, monkeypatch):
+    from zion_agent.training import stage_grpo
+    from zion_agent.training.trainer_base import TrainingDivergedError
+
+    real = stage_grpo._forward_logprobs
+
+    def broken(*args, **kwargs):
+        logp, entropy = real(*args, **kwargs)
+        return logp * float("nan"), entropy
+
+    monkeypatch.setattr(stage_grpo, "_forward_logprobs", broken)
+    with pytest.raises(TrainingDivergedError):
+        run(config(tmp_path), loader)
+
+
+@pytest.mark.parametrize("stage", ["sft", "grpo", "rl"])
+def test_non_finite_gradient_fails_in_every_stage(tmp_path, loader, monkeypatch, stage):
+    from zion_agent.training.trainer_base import StageTrainer, TrainingDivergedError
+
+    real = StageTrainer._check_finite
+    monkeypatch.setattr(
+        StageTrainer,
+        "_check_finite",
+        lambda self, name, value: real(
+            self, name, float("nan") if (self.stage, name) == (stage, "gradient") else value
+        ),
+    )
+    with pytest.raises(TrainingDivergedError, match=f"{stage}: the gradient"):
+        run(config(tmp_path), loader)

@@ -61,6 +61,7 @@ jobs:
       - name: Run every eighth test file
         env:
           SHARD: ${{ matrix.shard }}
+          GITHUB_TOKEN: ${{ github.token }}  # read-only; anonymous downloads of robot models are rate limited
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_(training_stages|rl_environments)" | awk -v s="$SHARD" 'NR % 8 == s % 8')
           python -m pytest -q -rs --timeout 600 --durations 5 $files
@@ -91,6 +92,8 @@ jobs:
         with:
           groups: sim dev rl
       - run: python -m pytest -q -rs --timeout 300 --durations 10 tests/test_rl_environments.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # read-only; anonymous downloads of robot models are rate limited
 
   plan:
     name: List simulations

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,6 +13,19 @@ from ..rng import capture_rng_state, restore_rng_state
 from .checkpointing import CheckpointError, CheckpointStore, verify
 from .evaluation import EvalCase, evaluate_suite, regression_gate
 from .lora_adapter import adapter_state_dict, load_adapter_state_dict, lora_modules
+
+
+class TrainingDivergedError(Exception):
+    """The loss or gradient became NaN or infinite; the last checkpoint is still good."""
+
+    code = "training_diverged"
+
+    def __init__(self, stage: str, name: str, step: int):
+        super().__init__(
+            f"{stage}: the {name} is not finite after step {step}. Lower the learning rate and "
+            "resume from the last checkpoint."
+        )
+
 
 EvalFn = Callable[[Any, list[EvalCase], int | None], dict[str, Any]]
 
@@ -72,6 +86,7 @@ class StageTrainer:
         self.best_checkpoint = ""
         self.stopped_early = False
         self.stop_reason = ""
+        self.failed_evaluations = 0
 
     # -- checkpoints -------------------------------------------------------- #
 
@@ -105,6 +120,7 @@ class StageTrainer:
                 "best_metric": self.best_metric,
                 "best_checkpoint": self.best_checkpoint,
                 "stop_reason": self.stop_reason,
+                "failed_evaluations": self.failed_evaluations,
                 "learning_rate": self._optimizer.param_groups[0]["lr"],
                 "grad_scaler": None,  # training runs in float32 or bfloat16, which need no loss scaling
                 "history": self.history[-200:],
@@ -140,15 +156,25 @@ class StageTrainer:
         self.global_step = int(state["global_step"])
         self.best_metric = float(state["best_metric"])
         self.best_checkpoint = str(state["best_checkpoint"])
+        self.failed_evaluations = int(state.get("failed_evaluations", 0))
         self.history = list(state["history"])
         restore_rng_state(rng, **self.rng_streams)
         print(f"[{self.stage}] resumed at step {self.global_step} from {path}")
 
     def _finish(self) -> Path:
         """Write the final checkpoint; a gated run first returns to its best weights."""
-        if self.stopped_early and self.best_checkpoint:
+        if self.failed_evaluations and not self.stopped_early and not self.best_checkpoint:
+            # The last evaluation failed and there are no better weights to hand to the next stage.
+            self.stopped_early, self.stop_reason = True, "last_evaluation_failed"
+        if (self.stopped_early or self.failed_evaluations) and self.best_checkpoint:
+            print(f"[{self.stage}] using the best weights, {self.best_checkpoint}")
             self._load_weights(self.checkpoints.load(self.best_checkpoint).path)
         return self._save_checkpoint(complete=not self.stopped_early)
+
+    def _check_finite(self, name: str, value: float) -> None:
+        """Fail before the optimizer writes a NaN or infinity into the weights."""
+        if not math.isfinite(value):
+            raise TrainingDivergedError(self.stage, name, self.global_step)
 
     # -- evaluation --------------------------------------------------------- #
 
@@ -168,12 +194,16 @@ class StageTrainer:
     def _apply_gate(
         self, entry: dict[str, Any], metrics: dict[str, Any], score: float, kl: float | None = None
     ) -> None:
-        """Keep the best checkpoint and stop the stage when a metric regresses."""
+        """Keep the best checkpoint and stop the stage when training goes wrong.
+
+        Non-finite values and KL spikes stop at once. Everything else is measured on few cases
+        or rollouts, so it must fail ``gate_patience`` evaluations in a row.
+        """
         cfg = self.config
         gate: dict[str, Any] = {"ok": True, "regressions": []}
         if cfg.regression_gate and self.baseline_metrics:
             gate = regression_gate(self.baseline_metrics, metrics, thresholds=cfg.regression_thresholds)
-        if kl is not None and cfg.stop_on_kl_spike and kl > cfg.max_kl_spike:
+        if kl is not None and cfg.stop_on_kl_spike and not kl <= cfg.max_kl_spike:  # also true for NaN
             gate["ok"] = False
             gate.setdefault("regressions", []).append(
                 {"metric": "kl", "value": kl, "threshold": cfg.max_kl_spike, "reason": "kl_spike"}
@@ -181,9 +211,18 @@ class StageTrainer:
         entry["eval"] = {k: v for k, v in metrics.items() if k not in ("per_case", "simulation")}
         entry["regression_gate"] = gate
         if not gate["ok"]:
+            self.failed_evaluations += 1
+            failed = gate["regressions"]
+            if self.failed_evaluations < cfg.gate_patience and not any(
+                r["reason"] in ("non_finite", "kl_spike") for r in failed
+            ):
+                print(f"[{self.stage}] evaluation failed at step {self.global_step}, continuing: {failed}")
+                return
             self.stopped_early = True
-            self.stop_reason = "regression_or_kl_gate"
-            print(f"[{self.stage}] stopping at step {self.global_step}: {gate['regressions']}")
-        elif score > self.best_metric:
+            self.stop_reason = ", ".join(str(r["metric"]) for r in failed)
+            print(f"[{self.stage}] stopping at step {self.global_step}: {failed}")
+            return
+        self.failed_evaluations = 0
+        if score > self.best_metric:
             self.best_metric = score
             self._save_checkpoint(best=True)

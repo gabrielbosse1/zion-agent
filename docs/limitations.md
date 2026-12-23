@@ -32,6 +32,8 @@ If something is listed here, do not claim that it works.
 - Rendering is rasterised, without physically based light.
 - A straight-down grasp is out of reach in most of the workspace because the wrist is limited to
   about 90 degrees.
+- `rj45_latch_unplug` and `upgrade_mech_valve` have an expert that does not solve them yet: the
+  second gripper hits the server housing, and the valve tips over when it is set down.
 - Most of the task library (`library/task_scenes`) is checked only for structure and loading. Only
   the tasks in `trajectories/` are solved and verified.
 

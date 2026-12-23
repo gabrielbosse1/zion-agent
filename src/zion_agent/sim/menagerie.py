@@ -493,7 +493,7 @@ def fetch_tree(ref: str | None = None, *, timeout_s: float = 30.0) -> list[dict[
     for attempt in range(3):
         try:
             resp = sess.get(url, timeout=timeout_s)
-            if resp.status_code == 403 and "rate limit" in resp.text.lower():
+            if resp.status_code == 429 or (resp.status_code == 403 and "rate limit" in resp.text.lower()):
                 raise MenagerieError(
                     "rate_limited",
                     "GitHub API rate limit reached while listing MuJoCo Menagerie. "

@@ -633,6 +633,7 @@ class GRPOTrainer(StageTrainer):
                     kl_val = kl_tokens.mean()
                 ent_val = entropy.mean()
                 loss = pg_loss + self.config.kl_coef * kl_val - self.config.entropy_coef * ent_val
+                self._check_finite("loss", float(loss.detach()))
                 (loss / n).backward()
                 total_loss += float(loss.detach().cpu().item())
                 total_kl += float(kl_val.detach().cpu().item())
@@ -646,6 +647,7 @@ class GRPOTrainer(StageTrainer):
             ):
                 replay_loss_val = self._add_replay_gradient(collator, replay_samples[step_idx % len(replay_samples)])
             norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
+            self._check_finite("gradient", float(norm))
             grad_norm = max(grad_norm, float(norm))
             optim.step()
         optim.zero_grad(set_to_none=True)
@@ -785,7 +787,8 @@ class GRPOTrainer(StageTrainer):
                 rewards_hist.append(mean_r)
                 losses_hist.append(float(update.get("loss", 0.0)))
                 kl_hist.append(float(update.get("kl", 0.0)))
-                entropy_hist.append(float(update.get("entropy", 0.0)))
+                if not update.get("skipped"):  # no tokens means no entropy, not zero entropy
+                    entropy_hist.append(float(update.get("entropy", 0.0)))
                 grad_hist.append(float(update.get("grad_norm", 0.0)))
                 lr_hist.append(float(self.config.learning_rate))
                 entry = {

@@ -304,6 +304,7 @@ class SFTTrainer(StageTrainer):
             if micro % accum != 0:
                 continue
             grad_norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
+            self._check_finite("gradient", float(grad_norm))
             self.global_step += 1
             lr = self._set_lr(self.global_step, total_steps, warmup_steps)
             self._optimizer.step()

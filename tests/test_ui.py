@@ -396,7 +396,7 @@ def test_window_close_shuts_down_harness(make_config, qtbot):
 
 
 def test_routine_refresh_does_not_replace_a_result_message(ui, monkeypatch):
-    win = ui[0]
+    _, win = ui
     win._show_notice("Setup saved")
     win._periodic_refresh()
     assert win.statusBar().currentMessage() == "Setup saved"

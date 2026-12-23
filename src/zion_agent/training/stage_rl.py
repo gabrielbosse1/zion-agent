@@ -724,6 +724,7 @@ class GeneralRLTrainer(StageTrainer):
                                 + self.config.kl_coef * kl_val
                                 - self.config.entropy_coef * ent
                             )
+                            self._check_finite("loss", float(loss_i.detach()))
                             (loss_i / len(idxs)).backward()
                             total_loss += float(loss_i.detach().cpu().item())
                             total_kl += float(kl_val.detach().cpu().item())
@@ -734,6 +735,7 @@ class GeneralRLTrainer(StageTrainer):
                             sample = self.replay_samples[self._update % len(self.replay_samples)]
                             replay_loss_val = self._add_replay_gradient(collator, sample, device)
                         norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
+                        self._check_finite("gradient", float(norm))
                         grad_norm = max(grad_norm, float(norm))
                         self._optimizer.step()
                 self._optimizer.zero_grad(set_to_none=True)
@@ -780,7 +782,8 @@ class GeneralRLTrainer(StageTrainer):
                         lr_values=lr_hist,
                     )
                     if self.eval_cases:
-                        text = self._evaluate_text(48, 64)
+                        # The same cases and length as the baseline it is compared with.
+                        text = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
                         # Top level, so the gate notices when PPO damages language or tool calls.
                         metrics = {**{k: v for k, v in text.items() if k not in metrics}, **metrics}
                     self._apply_gate(entry, metrics, float(metrics.get("success_rate", 0.0)), kl=mean_kl)

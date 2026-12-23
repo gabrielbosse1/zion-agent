@@ -114,6 +114,7 @@ class SFTConfig(_Settings):
     eval_every: int = 25
     log_every: int = 5
     regression_gate: bool = True
+    gate_patience: int = developer(2)
     adapter_mode: str = developer("lora")  # lora | qlora | full
     quantization: str = developer("none")
     gradient_checkpointing: bool = developer(True)
@@ -166,6 +167,7 @@ class GRPOConfig(_Settings):
     log_every: int = 1
     randomize_objects: bool = True
     regression_gate: bool = True
+    gate_patience: int = developer(2)
     clip_eps: float = developer(0.2)
     kl_coef: float = developer(0.02)
     entropy_coef: float = developer(0.005)
@@ -224,6 +226,7 @@ class GeneralRLConfig(_Settings):
     eval_every: int = 32
     log_every: int = 8
     regression_gate: bool = True
+    gate_patience: int = developer(2)
     gamma: float = developer(0.99)
     gae_lambda: float = developer(0.95)
     clip_eps: float = developer(0.2)
@@ -246,6 +249,8 @@ class GeneralRLConfig(_Settings):
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)
     train_linear_attention: bool = internal(True)
+    max_eval_cases: int = internal(64)
+    eval_max_new_tokens: int = internal(64)
     regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
 
     def __post_init__(self) -> None:
@@ -273,6 +278,7 @@ class TrainingConfig(_Settings):
     checkpoint: CheckpointSettings = field(default_factory=CheckpointSettings)
 
     def __post_init__(self) -> None:
+        _require(all(c.gate_patience >= 1 for c in (self.sft, self.grpo, self.rl)), "gate_patience must be at least 1")
         order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
         _require(
             bool(self.stages) and self.stages == order,
