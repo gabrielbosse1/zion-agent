@@ -36,7 +36,7 @@ decides success. Results, videos and the log stay in `lerobot_eval/` in the data
   `{"observation.image": "observation.images.camera1"}`, the simulation's name first. For LeRobot's own
   `lerobot/smolvla_<simulation>` policies this is filled in.
 - A few episodes give a wide interval. Look at `success_interval` before comparing two policies.
-- Simulations that are program code from the Hub (`envhub`, Isaac Lab Arena, Unitree G1) are refused until
+- Simulations that are program code from the Hub (`envhub`, Isaac Lab Arena) are refused until
   you set `lerobot.trust_simulation_code`. Read that code first.
 
 ### Setting up each simulation
@@ -54,9 +54,13 @@ and says which ones run on this computer. Name one or more to check only those.
 | `robomme` | a simulation server | one with Vulkan; LeRobot's Docker image expects NVIDIA |
 | `robotwin` | a simulation server | NVIDIA only (CUDA) |
 | `robolab`, `robowild`, `isaaclab_arena` | a simulation server, for Isaac Lab Arena LeRobot's environment | NVIDIA only (Isaac Sim) |
-| `unitree_g1_mujoco`, `envhub` | code from the Hub, see above | depends on the simulation |
+| `envhub` | code from the Hub, see above | depends on the simulation |
 
 - Without the MuJoCo limit, `lerobot[metaworld]` 0.7.1 installs a MuJoCo in which Meta-World 3.0.0 cannot start.
+- For `envhub`, write the repository with the commit you read, `<owner>/<repository>@<commit>`. LeRobot's
+  `lerobot/so101-tabletop-mujoco`, an SO-101 that puts cubes in a box, needs no graphics card.
+- LeRobot's `unitree_g1_mujoco` is not offered. It simulates the G1 for LeRobot's own controllers and has no task,
+  so a policy could never succeed in it.
 - `robowild` is newer than LeRobot 0.7.1. It appears once your LeRobot has it.
 - LIBERO-plus replaces the package of LIBERO. With the original installed, LeRobot would run that and call the
   result LIBERO-plus, so the application refuses it.

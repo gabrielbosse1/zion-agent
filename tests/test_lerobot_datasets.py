@@ -162,15 +162,16 @@ class PlainLibero:
     """LeRobot's environment with a real robot among the simulations, and the original LIBERO."""
 
     def call(self, op, *, timeout_s=None):
-        types = {"gym_manipulator": {"options": []}, "pusht": {"options": []}}
+        types = {name: {"options": []} for name in ("gym_manipulator", "pusht", "unitree_g1_mujoco")}
         return {"env_types": {"types": types, "unavailable": {}}, "libero_plus_installed": False}[op]
 
 
 def test_what_is_not_the_named_simulation_is_refused(runner):
     runner.worker = PlainLibero()
     assert list(runner.environments()["types"]) == ["pusht"]
-    with pytest.raises(WorkerError, match="real robot"):
-        runner.start("a/policy", "gym_manipulator")
+    for name, why in (("gym_manipulator", "real robot"), ("unitree_g1_mujoco", "without a task")):
+        with pytest.raises(WorkerError, match=why):
+            runner.start("a/policy", name)
     with pytest.raises(WorkerError) as err:  # LeRobot would run the original and call it LIBERO-plus
         runner.start("a/policy", "libero_plus")
     assert err.value.code == "wrong_simulation" and runner.list() == []

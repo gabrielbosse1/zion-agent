@@ -27,8 +27,11 @@ logger = logging.getLogger(__name__)
 
 # LeRobot also counts the steps of each episode; only this bar counts episodes. It starts again for every task.
 _PROGRESS = re.compile(r"Stepping through eval batches:[^|\r\n]*\|[^|\r\n]*\|\s*(\d+)/(\d+)")
-# Registered as a simulation, but it moves a real robot and lerobot-eval refuses it.
-_NOT_SIMULATIONS = {"gym_manipulator"}
+# LeRobot registers these as simulations, but lerobot-eval cannot test a policy in them.
+_NOT_BENCHMARKS = {
+    "gym_manipulator": "it moves a real robot",
+    "unitree_g1_mujoco": "it simulates the robot for LeRobot's own controllers, without a task that can succeed",
+}
 
 
 def _cameras(**names: str) -> dict[str, str]:
@@ -76,7 +79,7 @@ class BenchmarkRunner:
         """Every simulation type of this LeRobot with its options (``types``)."""
         worker = self.worker or shared_worker(self.config, role="data")
         found: dict[str, Any] = worker.call("env_types", timeout_s=120.0)
-        return {**found, "types": {k: v for k, v in found["types"].items() if k not in _NOT_SIMULATIONS}}
+        return {**found, "types": {k: v for k, v in found["types"].items() if k not in _NOT_BENCHMARKS}}
 
     def start(
         self,
@@ -115,8 +118,8 @@ class BenchmarkRunner:
                 raise WorkerError("invalid_option", f"{name!r} is not a valid name.")
         if not policy or episodes < 1:
             raise WorkerError("invalid_option", "Choose a policy and at least one episode.")
-        if env_type in _NOT_SIMULATIONS:
-            raise WorkerError("invalid_option", f"{env_type} moves a real robot. It is not a benchmark.")
+        if env_type in _NOT_BENCHMARKS:
+            raise WorkerError("invalid_option", f"{env_type} is not a benchmark: {_NOT_BENCHMARKS[env_type]}.")
         if options.get("trust_remote_code") and not self.config.lerobot.trust_simulation_code:
             raise WorkerError(
                 "untrusted_code",
