@@ -1,6 +1,6 @@
 """Videos that show how the RL stage got better: the same episodes, played by its checkpoints.
 
-Every checkpoint gets the same start states and always takes its likeliest action, so a difference
+Every checkpoint gets the same start states and the same random numbers, so a difference
 between two parts of a video comes from training and from nothing else.
 """
 
@@ -110,7 +110,9 @@ def record_progress(
                 done: list[HudStep] = []
                 clock = 0.0
                 for number in range(episodes):
-                    obs, info = env.reset(seed=derive_seed(int(cfg.seed), "rl", "eval", name, number))
+                    seed = derive_seed(int(cfg.seed), "rl", "eval", name, number)
+                    obs, info = env.reset(seed=seed)
+                    chance = torch.Generator().manual_seed(seed)
                     ended = False
                     while True:
                         hud = HudState(
@@ -127,7 +129,7 @@ def record_progress(
                             break
                         with torch.no_grad():
                             logits, _ = trainer._forward(trainer._prompts([task], [obs]))
-                        bins = _choose(logits, deterministic=True)[0].tolist()
+                        bins = _choose(logits, chance)[0].tolist()
                         obs, _, term, trunc, info = env.step(trainer.codec.decode_bins(bins, action_dim=env_dim))
                         clock += step_s
                         if term or trunc:

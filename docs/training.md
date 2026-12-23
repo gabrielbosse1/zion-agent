@@ -88,7 +88,9 @@ their weights are stored in `extra.pt`.
   on a T4 changed the policy completely (KL 16) and it stopped trying new actions.
 - `rl.action_mode: tcp_delta` moves the tool point. `joint_delta` moves joints and needs far more practice.
 - Every `rl.eval_every` steps, and once before training, each task is played `rl.eval_episodes` times with
-  the same start states. Those scores are the learning curve, in `stage3_metrics.json`.
+  the same start states. Those scores are the learning curve, in `stage3_metrics.json`. Actions are drawn by
+  their probability, as in practice, with fixed random numbers. Always taking the likeliest action often
+  scored 0 on tasks that the policy solved in practice.
 - `python scripts/record_rl_progress.py --steps 0 16384 81920` films these checkpoints on the same episodes.
   Raise `checkpoint.keep_last` first, or older checkpoints are deleted.
 

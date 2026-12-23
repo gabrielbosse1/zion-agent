@@ -273,11 +273,9 @@ def env_name(cfg: dict[str, Any]) -> str:
     return task if _brings_own_robot(cfg) else f"{task}/{_robot_name(cfg)}"
 
 
-def _choose(logits: Any, *, deterministic: bool, generator: Any = None) -> Any:
-    """Pick one bin per action dimension: the likeliest, or a random one by its probability."""
+def _choose(logits: Any, generator: Any) -> Any:
+    """Draw one bin per action dimension by its probability."""
     torch, _ = _torch()
-    if deterministic:
-        return logits.argmax(dim=-1).cpu()
     # Sampled on the CPU so the action stream does not depend on the GPU model.
     probs = torch.softmax(logits.float(), dim=-1).reshape(-1, logits.shape[-1]).cpu()
     return torch.multinomial(probs, 1, generator=generator).view(logits.shape[:-1])
@@ -569,7 +567,10 @@ class GeneralRLTrainer(StageTrainer):
         *,
         seed_of: Callable[[str, int], int] | None = None,
     ) -> dict[str, Any]:
-        """Play the same held-out episodes with the likeliest actions and report every task.
+        """Play the same held-out episodes and report every task.
+
+        Actions are drawn as in practice, but always from the same random numbers. Taking the
+        likeliest action instead tests a policy that never practised, and it can get stuck.
 
         ``names`` gives the task that each environment of ``envs`` belongs to. An episode is a
         success when it ends in the goal state. ``seed_of`` maps a task and an episode number to
@@ -584,6 +585,7 @@ class GeneralRLTrainer(StageTrainer):
         results: dict[str, list[tuple[float, bool, int]]] = {name: [] for name in waiting}
         observations: dict[int, dict[str, Any]] = {}
         progress: dict[int, list[float]] = {}
+        chance = torch.Generator().manual_seed(derive_seed(int(self.config.seed), "rl", "eval"))
 
         def start(indices: list[int]) -> None:
             seeds = {}
@@ -603,7 +605,7 @@ class GeneralRLTrainer(StageTrainer):
                 active = sorted(observations)
                 prompts = self._prompts([configs[i] for i in active], [observations[i] for i in active])
                 with torch.no_grad():
-                    bins = _choose(self._forward(prompts)[0], deterministic=True).tolist()
+                    bins = _choose(self._forward(prompts)[0], chance).tolist()
                 moves = {
                     i: self.codec.decode_bins(b, action_dim=envs.action_dims[i])
                     for i, b in zip(active, bins, strict=True)
@@ -813,7 +815,7 @@ class GeneralRLTrainer(StageTrainer):
                 batch = self._prompts(train_configs, [obs[i] for i in range(count)])
                 with torch.no_grad():
                     logits, value = self._forward(batch)
-                    bins = _choose(logits, deterministic=False, generator=sampler)
+                    bins = _choose(logits, sampler)
                     logp, _ = _log_prob_and_entropy(logits, bins.to(device), used)
                 chosen = bins.tolist()
                 steps = envs.step(
