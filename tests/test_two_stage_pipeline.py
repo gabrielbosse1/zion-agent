@@ -90,8 +90,8 @@ class FakeQwenXMLTokenizer:
 
 def test_prompt_variation_bilingual_semantics_and_splits():
     data = build_prompt_variation_set()
-    assert data["tasks"] == 66
-    assert data["count"] == 1254
+    assert data["tasks"] == 67
+    assert data["count"] == 1273
     store = PromptVariationStore(data)
     for task_id in store.tasks()[:5]:
         variants = store.variants_for(task_id)
