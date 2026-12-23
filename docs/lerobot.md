@@ -10,8 +10,8 @@ uv venv --python 3.12 .venv-lerobot
 uv pip install --python .venv-lerobot "lerobot[feetech]==0.7.1"
 ```
 
-Choose the extra for your motors: `feetech` (SO-100, SO-101), `dynamixel` (Koch, OMX) or `damiao`
-(OpenArm). For another location, set `lerobot.python`. The process starts with the first LeRobot robot
+Choose the extra for your motors: `feetech` (SO-100, SO-101), `dynamixel` (Koch, OMX), `damiao`
+(OpenArm) or `yam`. Metal is not in the 0.7.1 package yet and needs LeRobot from its repository. For another location, set `lerobot.python`. The process starts with the first LeRobot robot
 and stops five minutes after the last one, so it takes no memory when unused.
 
 Add each arm to `hardware.usb_robots`:

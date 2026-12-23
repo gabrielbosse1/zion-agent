@@ -6,7 +6,9 @@ file. Nothing here has run on a physical robot.
 
 from __future__ import annotations
 
+import fcntl
 import json
+import os
 import sys
 import threading
 import time
@@ -66,8 +68,12 @@ class Setup:
 
     def write(self, arm, **values):
         path = self.root / f"{arm}.json"
-        old = json.loads(path.read_text()) if path.exists() else {}
-        path.write_text(json.dumps({**old, **values}))
+        with open(f"{path}.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            old = json.loads(path.read_text()) if path.exists() else {}
+            new = path.with_suffix(".new")
+            new.write_text(json.dumps({**old, **values}))
+            os.replace(new, path)
 
     def device(self, arm):
         return json.loads((self.root / f"{arm}.json").read_text())

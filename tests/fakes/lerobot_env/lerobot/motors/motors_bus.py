@@ -1,6 +1,8 @@
 """Follows LeRobot 0.7: calibration in the motors, prompts through input() and enter_pressed()."""
 
+import fcntl
 import json
+import os
 import time
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -19,6 +21,16 @@ class MotorCalibration:
     range_max: int
 
 
+def update_device(path, change):
+    """Change the device file. The test and the worker both write it, so it is locked and never half written."""
+    with open(f"{path}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        device = json.loads(Path(path).read_text())
+        new = Path(f"{path}.new")
+        new.write_text(json.dumps({**device, **change(device)}))
+        os.replace(new, path)
+
+
 class SerialMotorsBus:
     def __init__(self, port, motors, calibration):
         self.port, self.calibration, self.is_connected = Path(port), calibration, False
@@ -31,10 +43,10 @@ class SerialMotorsBus:
         return json.loads(self.port.read_text())
 
     def _write(self, **values):
-        self.port.write_text(json.dumps({**self._device(), **values}))
+        update_device(self.port, lambda device: values)
 
     def _log(self, event):
-        self._write(log=[*self._device()["log"], event])
+        update_device(self.port, lambda device: {"log": [*device["log"], event]})
 
     def connect(self):
         self._device()
