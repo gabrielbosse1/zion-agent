@@ -7,12 +7,14 @@ file. Nothing here has run on a physical robot.
 from __future__ import annotations
 
 import fcntl
+import importlib
 import json
 import os
 import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -388,6 +390,67 @@ def test_streamed_steps_join_and_obey_the_speed_limit(setup):
         arm.stream_joints({"elbow_flex": 0.0}, 0.05)
 
 
+def net_arm(s, tmp_path):
+    """An arm with an address and no port, beside the arms on a port."""
+    s.config.hardware.usb_robots.append(
+        RobotSlotConfig(
+            arm_id="cart", kind="lerobot/lekiwi_client", port="", options={"remote_ip": str(tmp_path / "ip")}
+        )
+    )
+    s.manager.start("cart")
+    assert s.wait("cart", lambda state: state["status"] != "running")["status"] == "done"
+    return s.system()
+
+
+def test_a_robot_on_the_network_has_no_port_and_leaves_the_webcams_alone(setup, tmp_path):
+    s = setup()
+    robot = net_arm(s, tmp_path).robots["cart"]
+    robot.connect()  # fails when LeRobot opens the webcams that LeKiwi has by default
+    assert robot.arm_joints == ("arm_shoulder_pan", "arm_elbow_flex")
+    assert robot.set_gripper(50).ok
+    assert json.loads((tmp_path / "ip").read_text())["x.vel"] == 0.0  # the wheels stay still
+    robot.disconnect()
+
+
+def test_a_slow_robot_arrives_although_the_caller_allowed_less_time(setup, tmp_path):
+    robot = net_arm(setup(), tmp_path).robots["cart"]
+    robot.connect()
+    assert robot.get_info()["safety"]["max_velocity_deg_s"] == 30.0  # its own limit, below the configured one
+    result = robot.command_joints({"arm_elbow_flex": 30.0}, timeout_s=0.5)
+    assert result.ok and result.reached, result.message
+    robot.disconnect()
+
+
+def test_a_robot_on_a_port_still_needs_one(setup):
+    s = setup("left")
+    s.config.hardware.usb_robots[0].port = ""
+    with pytest.raises(ValueError, match="port"):
+        s.system()
+
+
+def test_home_and_ready_are_only_for_robots_that_define_them(setup, tmp_path):
+    from zion_agent.robots.mock import MockReBot
+    from zion_agent.tools.base import ToolError
+    from zion_agent.tools.control import _pose_from_robot
+
+    robot = net_arm(setup(), tmp_path).robots["cart"]
+    for key in ("home_pose_deg", "ready_pose_deg"):
+        assert "elbow_flex" in _pose_from_robot(MockReBot(), key)
+        with pytest.raises(ToolError, match="has no") as err:
+            _pose_from_robot(robot, key)
+        assert err.value.code == "unsupported"
+
+
+def test_a_scale_without_degrees_has_its_own_limits(monkeypatch):
+    folder = Path(bridge.__file__).parent / "worker"
+    monkeypatch.syspath_prepend(str(folder))
+    module = importlib.import_module("zion_worker")
+    motor = SimpleNamespace(norm_mode="range_m100_100", model="sm8512bl")
+    monkeypatch.setattr(module, "_serial_bus", lambda robot: SimpleNamespace(motors={"elbow": motor}))
+    robot = SimpleNamespace(config=SimpleNamespace(), calibration={"elbow": object()})
+    assert module._limits(robot, ["elbow"]) == {"elbow": [-100.0, 100.0]}
+
+
 def test_without_a_model_joints_work_and_cartesian_says_why(setup):
     s = setup("left")
     s.calibrate("left")
@@ -447,6 +510,24 @@ def test_missing_lerobot_and_low_memory_are_explained(tmp_path, monkeypatch):
     with pytest.raises(WorkerError) as err:
         LeRobotWorker(log_path=tmp_path / "a.log", min_free_memory_mb=10**9).call("info")
     assert err.value.code == "low_memory"
+
+
+def test_the_first_robot_starts_lerobot(tmp_path):
+    """Connecting and calibrating keep the process alive before their first call, which has to start it."""
+    w = LeRobotWorker(
+        sys.executable, log_path=tmp_path / "w.log", min_free_memory_mb=0, idle_stop_s=0, env={"PYTHONPATH": str(FAKE)}
+    )
+    try:
+        w.retain("left")
+        assert not w.running and w.call("robot_types")["types"]
+        os.kill(w.pid, 9)
+        w._process.wait(5)
+        with pytest.raises(WorkerError, match="unexpectedly"):
+            w.call("robot_types")
+        w.retain("left")  # the person connects again
+        assert w.call("robot_types")["types"]
+    finally:
+        w.close()
 
 
 def test_worker_stops_when_idle_and_reports_a_crash(tmp_path):

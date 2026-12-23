@@ -7,6 +7,10 @@ def make_robot_from_config(config):
         from lerobot.robots.pwm_arm import PwmArm
 
         return PwmArm(config)
+    if config.type == "lekiwi_client":
+        from lerobot.robots.net_arm import NetArm
+
+        return NetArm(config)
     from lerobot.robots.so_follower import SOFollower
 
     return SOFollower(config)

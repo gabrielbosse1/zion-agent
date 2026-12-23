@@ -138,7 +138,7 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `reset_end_effector_config` | – | **script-scoped only**: restore robot defaults for the running script |
 | `set_gripper` | `open_percent` 0..100 | |
 | `open_gripper`, `close_gripper` | `duration_s?` | predefined safe actions |
-| `move_home`, `move_ready` | `duration_s?` | predefined safe poses (home = zeros; ready = [0,45,60,-15,0,0] deg) |
+| `move_home`, `move_ready` | `duration_s?` | predefined safe poses (home = zeros; ready = [0,45,60,-15,0,0] deg on the reBot); robots without such poses refuse with `unsupported` |
 | `stop_motion` | – | cooperative stop, hold pose |
 | `emergency_stop` | – | latches e-stop; simulation holds, hardware disables torque (arm falls) |
 | `release_emergency_stop` | – | clears latch, does not move; a model can only release its own stop (`release_needs_person`) |

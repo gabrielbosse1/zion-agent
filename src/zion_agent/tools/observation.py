@@ -160,7 +160,7 @@ def _has_depth(meta: dict[str, Any]) -> bool:
 
 def _positions(meta: dict[str, Any]) -> str:
     """How well a camera tells where things are: ``measured``, ``estimated`` or ``none``."""
-    if not (meta.get("intrinsics") and meta.get("camera_pose")):
+    if not (meta.get("intrinsics") and (meta.get("camera_pose") or meta.get("mount") == "arm")):
         return "none"
     return "measured" if _has_depth(meta) else "estimated"
 
@@ -206,6 +206,7 @@ def _get_camera_intrinsics(ctx: ToolContext, camera: str = "") -> dict[str, Any]
         "kind": meta.get("kind"),
         "intrinsics": meta.get("intrinsics"),
         "camera_pose": meta.get("camera_pose"),
+        "mounted_on": meta.get("mount") or None,
         "positions": _positions(meta),
         "depth_supported": meta.get("supports_depth", False),
         "depth_enabled": _has_depth(meta),

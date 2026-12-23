@@ -127,6 +127,8 @@ Investigation summary (RealSense D4xx family; the harness does not assume any fi
   profile (prefers resolution ≤ requested, then closest, then fps ≤ requested, then closest,
   then RGB8 over BGR8). Negotiated streams, USB type descriptor and a bandwidth note are
   reported in camera metadata and shown in `get_camera_list`.
+* Depth is aligned to the colour picture, because the two lenses do not see the same part of the scene.
+* A camera that was unplugged is opened again by the next capture.
 * Depth is converted to `float32` metres immediately (`Z16 × depth_scale`); colour is copied
   to owned RGB `uint8`; frames go into a bounded `FrameBuffer` (default 2, oldest dropped,
   drop counter exposed). Intrinsics come from the active profile.
@@ -134,6 +136,7 @@ Investigation summary (RealSense D4xx family; the harness does not assume any fi
   empty list plus a reason and never raise. `CameraManager.discover_realsense(add=True)` is
   triggered from the Settings screen.
 * **Status:** exercised with a fake `pyrealsense2` module (USB 2.0 profile negotiation,
-  discovery, RGB-D capture, depth scaling, buffer drop accounting, missing device); **not
+  discovery, RGB-D capture, depth scaling, buffer drop accounting, missing device) and with the software
+  device of the real library (alignment, depth unit, reconnecting); **not
   tested with a physical camera.** Prefer USB 3.0 ports/cables. Webcams and network cameras have their
   own reader; see [ui.md](ui.md#cameras).

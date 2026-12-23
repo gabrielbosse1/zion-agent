@@ -16,7 +16,7 @@ from zion_agent.config import AppConfig
 from zion_agent.lerobot_bridge.benchmarks import BenchmarkRunner
 from zion_agent.lerobot_bridge.client import WORKER, LeRobotWorker, WorkerError
 from zion_agent.lerobot_bridge.datasets import DatasetBrowser
-from zion_agent.robots.lerobot_adapter import LEROBOT_ROBOTS
+from zion_agent.robots.lerobot_adapter import LEROBOT_ROBOTS, needs_port
 from zion_agent.robots.urdf_catalog import ARM_MODELS
 
 PYTHON = os.environ.get("ZION_LEROBOT_PYTHON", "")
@@ -102,6 +102,18 @@ def test_catalogue_joints_are_lerobots_joints(worker, types, name):
     options = {"port": "/dev/null", **({"side": side} if side else {})}
     joints = worker.call("robot_describe", timeout_s=60, robot_type=robot_type, options=options)["joints"]
     assert [j.robot for j in ARM_MODELS[name].joints] == [j for j in joints if j != "gripper"]
+
+
+def test_every_supported_robot_can_be_described(worker, types):
+    """With only its address, or its port when the interface asks for one. LeKiwi must not claim a webcam."""
+    for name, spec in LEROBOT_ROBOTS.items():
+        if not spec.supported or name not in types["types"]:
+            continue
+        declared = {o["name"] for o in types["types"][name]["options"]}
+        assert needs_port(name) == ("port" in declared), name
+        options = {"port": "/dev/null"} if needs_port(name) else {"remote_ip": "192.0.2.1"}
+        options |= {"side": "left"} if name == "openarm_follower" else {}
+        assert worker.call("robot_describe", timeout_s=60, robot_type=name, options=options)["joints"], name
 
 
 @pytest.mark.parametrize("robot_type", ["so101_follower", "koch_follower", "omx_follower", "yam_follower"])

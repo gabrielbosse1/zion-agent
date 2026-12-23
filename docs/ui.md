@@ -63,7 +63,7 @@ camera does not disconnect the robots.
 
 | Type | For | Setup |
 |---|---|---|
-| USB camera (`usb`) | Webcams and capture cards | Found by the search. Set a size, a pixel format such as `MJPG` or a rotation only when needed. |
+| USB camera (`usb`) | Webcams and capture cards | Found by the search. Set a size, a pixel format such as `MJPG` or a rotation only when needed. For a stereo camera that sends two pictures side by side, set the view to `left` or `right`. |
 | Network camera (`stream`) | `rtsp://` and `http://` cameras | Type the address. Put a login as `user:password` in an environment variable and name the variable. |
 | RealSense (`realsense`) | Colour and depth | Found by the search. |
 | Through LeRobot | Its other camera types | Needs LeRobot: see [lerobot.md](lerobot.md#cameras). |
@@ -74,12 +74,22 @@ so positions are estimates: the table shows how far off each can be.
 ### The place of a camera
 
 A real camera does not know where it stands, so it cannot say where an object is until you tell it. This works
-for cameras that do not move, with and without depth. Open **Place**, then:
+with and without depth. For a camera that does not move, open **Place**, then:
 
 1. Close the gripper and move it to a spot that the camera sees.
 2. Click where the fingertips meet, or type the numbers, and choose **Add point**.
 3. Repeat at 8 or more spots spread over the table, some of them about 10 cm higher.
 4. Choose **Work out the place**. It shows how exact the result is, tested on points it did not use.
+
+For a camera on the arm, the robot needs a model, because the camera moves with the hand:
+
+1. Turn on **This camera is mounted on the arm**.
+2. Put a small mark on the table, touch it with the closed fingertips and choose **The fingertips touch the mark**.
+3. Move the arm so that the camera sees the mark. Click the mark and choose **Add point**.
+4. Repeat from 8 or more places: higher, lower, from other sides and at other angles.
+5. Choose **Work out the place**.
+
+A picture taken while the arm moves gives no positions.
 
 Set **Height of the table** in the settings too when the table is not 10 cm above the base of the robot. Repeat
 the steps when the camera was moved. Marks that do not agree are refused, and the worst one is named.

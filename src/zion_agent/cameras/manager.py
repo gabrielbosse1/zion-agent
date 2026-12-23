@@ -20,14 +20,14 @@ import re
 import threading
 import time
 from dataclasses import fields as dc_fields
-from typing import Any
+from typing import Any, Callable
 
 from ..config import AppConfig, CameraOverride, CameraSetupEntry
 from ..events import Event, EventBus
 from ..lerobot_bridge.client import LeRobotWorker, WorkerError, shared_worker
 from .base import CameraError, CameraFrame, CameraSource
 from .lerobot import LeRobotCameraSource
-from .placement import fit_to_size, place_camera
+from .placement import fit_to_size, hand_moved, place_camera, pose_on_hand
 from .realsense import RealSenseCameraSource, discover_realsense
 from .sim import SimCameraSource
 from .video import VIDEO_TYPES, VideoCameraSource, find_usb_cameras
@@ -50,6 +50,8 @@ class CameraManager:
         self.session_id = session_id
         self.lerobot_worker: LeRobotWorker | None = None  # replaced in tests
         self.cv2_module: Any = None  # replaced in tests
+        #: Gives the pose of the hand that carries a camera, or None when nothing measured it.
+        self.hand_pose: Callable[[str], dict[str, Any] | None] = lambda camera_id: None
         self._sources: dict[str, CameraSource] = {}
         self._errors: dict[str, str] = {}
         self._opened_with: dict[str, tuple[str, dict[str, Any]]] = {}
@@ -85,6 +87,8 @@ class CameraManager:
         added = [self._add_physical(row, rs_module) for row in rows if row.camera_id]
         errors = []
         for source in added:
+            if not self.config.camera_settings(source.camera_id)["enabled"]:
+                continue  # turned off: leave the device to other programs
             # Opening takes seconds, so the lock is free and the interface keeps running.
             error = self._open(source)
             if error:
@@ -107,7 +111,10 @@ class CameraManager:
             ov.width, ov.height, ov.fps = int(row.width or 0), int(row.height or 0), float(row.fps or 0.0)
             ov.robot_id = robot_id or ov.robot_id
             settings = self.config.camera_settings(cid)
-            turned = (row.type, row.options)
+            options = dict(row.options)
+            if row.type == "intelrealsense" or "use_depth" in options:
+                options["use_depth"] = bool(row.depth)  # one switch, whatever the camera type calls it
+            turned = (row.type, {**options, "serial": row.serial})
             if self._opened_with.setdefault(cid, turned) != turned:
                 ov.placement = {}  # another device, or the picture is turned
                 self._opened_with[cid] = turned
@@ -146,7 +153,7 @@ class CameraManager:
                 source = LeRobotCameraSource(
                     cid,
                     camera_type=row.type,
-                    options={**{k: v for k, v in size.items() if v}, **row.options},
+                    options={**{k: v for k, v in size.items() if v}, **options},
                     worker=self._lerobot(),
                     idle_close_s=self.config.cameras.idle_close_s,
                     open_timeout_s=self.config.cameras.open_timeout_s,
@@ -384,7 +391,10 @@ class CameraManager:
                 lens = fit_to_size(placement, w, h) if w and h else placement["intrinsics"]
                 if lens is not None:
                     meta["intrinsics"] = meta.get("intrinsics") or lens
-                    meta["camera_pose"] = placement["camera_pose"]
+                    if placement.get("mount") == "arm":
+                        meta["mount"] = "arm"  # it moves, so only a picture has a place
+                    else:
+                        meta["camera_pose"] = placement["camera_pose"]
                     meta["placement_error_m"] = placement["error_m"]
             if settings["alias"]:
                 meta["alias"] = settings["alias"]
@@ -501,13 +511,22 @@ class CameraManager:
             raise CameraError("disabled", f"Camera {cid} is disabled in configuration.")
         want_depth = bool(depth and src.supports_depth and settings["depth"])
         wait_s = self.config.cameras.capture_timeout_s if timeout_s is None else timeout_s
+        placement = settings["placement"]
+        on_arm = include_pose and placement.get("mount") == "arm"
+        before = self.hand_pose(cid) if on_arm else None
         try:
             frame = src.capture(width=w, height=h, rgb=rgb, depth=want_depth, timeout_s=wait_s)
         except CameraError:
             raise
         except Exception as exc:
             raise CameraError("capture_failed", f"Capture from {cid} failed: {exc}") from exc
-        self._apply_placement(frame, settings["placement"])
+        if on_arm:
+            after = self.hand_pose(cid) if before else None
+            hand = after if before and after and not hand_moved(before, after) else None
+            # Without a place, a picture gives no positions. A wrong place would give wrong ones.
+            place = pose_on_hand(placement["camera_pose"], hand) if hand else None
+            placement = {**placement, "camera_pose": place}
+        self._apply_placement(frame, placement)
         if not include_pose:
             frame.camera_pose = None
         try:
@@ -529,15 +548,19 @@ class CameraManager:
         if lens is None:
             return
         frame.intrinsics = frame.intrinsics or lens
+        if placement["camera_pose"] is None:
+            return
         frame.camera_pose = dict(placement["camera_pose"])
         frame.extra["placement_error_m"] = placement["error_m"]
 
-    def set_placement(self, camera: str, points: list[dict[str, Any]], size: tuple[int, int]) -> dict[str, Any]:
+    def set_placement(
+        self, camera: str, points: list[dict[str, Any]], size: tuple[int, int], *, on_arm: bool = False
+    ) -> dict[str, Any]:
         """Work out and keep where a camera stands. No points forget it. See :func:`place_camera`."""
         cid = self.resolve(camera)
         ov = self.config.cameras.overrides.setdefault(cid, CameraOverride())
         lens = self.get_meta(cid).get("intrinsics") if points else None
-        ov.placement = place_camera(points, *size, intrinsics=lens) if points else {}
+        ov.placement = place_camera(points, *size, intrinsics=lens, on_arm=on_arm) if points else {}
         return ov.placement
 
     # -- configuration ------------------------------------------------------ #
@@ -580,6 +603,8 @@ class CameraManager:
                 src.alias = settings["alias"] or getattr(src, "_default_alias", src.alias)
                 if settings["robot_id"]:
                     src.robot_id = settings["robot_id"]
+        if fields.get("enabled") and src is not None and not src.connected:
+            self._open(src)  # it was left closed while it was turned off
         return self.get_meta(cid)
 
     def associate_robot(self, camera: str, robot_id: str) -> dict[str, Any]:

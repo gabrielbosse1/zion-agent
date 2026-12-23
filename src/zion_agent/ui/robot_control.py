@@ -230,11 +230,13 @@ class RobotControl(QWidget):
             self.result.setText("")
             self._placed = False
             self.copy_current()
-        for button in self.preset_buttons[2:]:
-            button.setVisible(bool(self.gripper))
+        info = robot.get_info()
+        has = (info.get("home_pose_deg"), info.get("ready_pose_deg"), self.gripper, self.gripper)
+        for button, available in zip(self.preset_buttons, has):
+            button.setVisible(bool(available))
         self.tool_box.setVisible(caps.supports_cartesian)
         self.no_tool.setVisible(not caps.supports_cartesian)
-        reason = robot.get_info().get("cartesian_reason") or "The robot has no model."
+        reason = info.get("cartesian_reason") or "The robot has no model."
         self.no_tool.setText(f"Moving the tool point is not available. {reason}")
         self._set_enabled()
 

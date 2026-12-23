@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Callable
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage
@@ -26,7 +26,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..cameras.placement import MIN_POINTS
+from ..cameras.placement import MIN_POINTS, from_hand
 from ..cameras.video import VIDEO_TYPES
 from . import theme
 from .camera_wall import WAIT_AFTER_FAILURE_S, arm_of, read_preview
@@ -41,6 +41,7 @@ TYPE_NAMES = {
     "realsense": "RealSense",
     "opencv": "USB camera through LeRobot",
     "zmq": "Network camera through LeRobot",
+    "intelrealsense": "RealSense through LeRobot",
 }
 
 
@@ -52,6 +53,10 @@ def _where(instance: dict[str, Any]) -> tuple[str, str]:
     if place and spatial.get("estimated"):
         place += f" (within {max(spatial['position_error_m']) * 100:.0f} cm)"
     return f"{depth:.3f} m" if depth is not None else "", place
+
+
+# Options of LeRobot types that have their own field above the options.
+_OWN_FIELDS = ("width", "height", "fps", "use_depth", "use_rgb")
 
 
 class CamerasView(QWidget):
@@ -73,6 +78,7 @@ class CamerasView(QWidget):
         self._overlay = False  # the picture shows found objects until the live view is asked for again
         self._form_for = ""
         self._points: dict[str, list[dict[str, Any]]] = {}  # marks of each camera, until its place is saved
+        self._touched: dict[str, list[float]] = {}  # the mark that a camera on the arm looks at
         self._build()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
@@ -92,6 +98,7 @@ class CamerasView(QWidget):
         side.addWidget(section_title("Cameras"))
         self.list = QListWidget()
         self.list.setAccessibleName("Cameras")
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # long names are shortened
         self.list.currentItemChanged.connect(self._chosen)
         side.addWidget(self.list, 1)
         self.search_button = QPushButton("Search for cameras")
@@ -235,14 +242,11 @@ class CamerasView(QWidget):
         box = QVBoxLayout(page)
         box.setContentsMargins(0, 12, 0, 0)
         box.setSpacing(8)
-        box.addWidget(
-            muted(
-                "The robot needs to know where this camera stands to turn a picture into positions. Close the gripper, "
-                "move it to a spot the camera sees, click where the fingertips meet and add the point. Repeat at "
-                f"{MIN_POINTS + 2} or more spots all over the table, some of them 10 cm higher. The camera must not "
-                "move afterwards, so this does not work for a camera on the arm."
-            )
-        )
+        self.on_arm = QCheckBox("This camera is mounted on the arm")
+        self.on_arm.clicked.connect(self._mount_changed)
+        box.addWidget(self.on_arm)
+        self.place_help = muted("")
+        box.addWidget(self.place_help)
         self.place_text = QLabel("")
         self.place_text.setWordWrap(True)
         box.addWidget(self.place_text)
@@ -251,8 +255,15 @@ class CamerasView(QWidget):
         self.place_picture.setAccessibleName("Camera picture for marking the fingertips")
         self.place_picture.pointed.connect(self._point_at)
         box.addWidget(self.place_picture, 1)
+        self.touch_button = QPushButton("The fingertips touch the mark")
+        self.touch_button.clicked.connect(self.touch)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Fingertips"))
+        row.addWidget(self.touch_button)
+        row.addStretch(1)
+        box.addLayout(row)
+        row = QHBoxLayout()
+        self.point_label = QLabel("Fingertips")
+        row.addWidget(self.point_label)
         self.point = []
         for name in ("From the left", "From the top"):
             spin = QDoubleSpinBox()
@@ -322,7 +333,7 @@ class CamerasView(QWidget):
     def _add_item(self, camera: str, text: str, shape: str, colour: str) -> None:
         item = QListWidgetItem(icon(shape, colour), text)
         item.setData(Qt.ItemDataRole.UserRole, camera)
-        item.setToolTip(camera)
+        item.setToolTip(f"{text.partition(chr(10))[0]}\n{camera}")
         self.list.addItem(item)
 
     def _chosen(self, *_args: Any) -> None:
@@ -336,6 +347,8 @@ class CamerasView(QWidget):
         for picture in (self.picture, self.place_picture):
             picture.show_message("Waiting for the first picture")
         self.place_picture.mark = None
+        mount = self.app.config.camera_settings(camera)["placement"].get("mount")
+        self.on_arm.setChecked(camera in self._touched or mount == "arm")
         self._show_camera()
         self.show_live()
 
@@ -485,7 +498,28 @@ class CamerasView(QWidget):
         self.place_picture.mark = (self.point[0].value() / 100, self.point[1].value() / 100)
         self.place_picture.update()
 
+    def _mount_changed(self, *_args: Any) -> None:
+        # Points of a camera that stands still say nothing about one that moves.
+        self._points.pop(self.camera, None)
+        self._touched.pop(self.camera, None)
+        self._show_place()
+
     def _show_place(self, problem: str = "") -> None:
+        arm = self.on_arm.isChecked()
+        self.touch_button.setVisible(arm)
+        self.point_label.setText("Mark" if arm else "Fingertips")
+        self.point_button.setEnabled(not arm or self.camera in self._touched)
+        self.place_help.setText(
+            "The robot needs to know how this camera sits on the hand to turn a picture into positions. Put a small "
+            "mark on the table and touch it with the closed fingertips. Then move the arm so that the camera sees the "
+            f"mark, click it and add the point. Repeat from {MIN_POINTS + 2} or more places: higher, lower, from other "
+            "sides and at other angles. The mark must stay where it is."
+            if arm
+            else "The robot needs to know where this camera stands to turn a picture into positions. Close the gripper, "
+            "move it to a spot the camera sees, click where the fingertips meet and add the point. Repeat at "
+            f"{MIN_POINTS + 2} or more spots all over the table, some of them 10 cm higher. The camera must not "
+            "move afterwards."
+        )
         count = len(self._points.get(self.camera, []))
         placement = self.app.config.camera_settings(self.camera)["placement"]
         self.undo_button.setEnabled(count > 0)
@@ -496,6 +530,8 @@ class CamerasView(QWidget):
             texts.append(f"The place is known to about {max(1, round(placement['error_m'] * 1000))} mm.")
         else:
             texts.append("The place is not known yet.")
+        if arm and self.camera in self._touched:
+            texts.append("The robot knows where the mark is.")
         if count:
             texts.append(f"{count} points marked." if count > 1 else "1 point marked.")
         self.place_text.setText(" ".join(texts))
@@ -504,27 +540,49 @@ class CamerasView(QWidget):
         """Pair the mark in the picture with where the robot says its fingertips are."""
         camera, image = self.camera, self.place_picture.image
         if image is None or self.place_picture.mark is None:
-            self._show_place("Click where the fingertips meet in the picture first.")
+            what = "the mark" if self.on_arm.isChecked() else "where the fingertips meet"
+            self._show_place(f"Click {what} in the picture first.")
             return
         # A share of the picture, because its size can change between two marks.
-        share = self.place_picture.mark
-        arms = {c: s.arm_id for s in self.app.config.hardware.usb_robots for c in s.camera_ids}
-        arguments = {"robot": arms[camera]} if camera in arms else {}
-        self.point_button.setEnabled(False)
+        share, touched = self.place_picture.mark, self._touched.get(camera)
 
-        def done(result: Any) -> None:
-            self.point_button.setEnabled(True)
-            if not result.ok:
-                self._show_place(f"The point was not added. {result.error['message']}")
-                return
-            self._points.setdefault(camera, []).append({"share": share, "position_m": result.data["position_m"]})
+        def add(hand: dict[str, Any]) -> None:
+            position = hand["position_m"]
+            if touched is not None:
+                # The camera sits on the robot's own tool point, whatever tool a script describes.
+                position = from_hand(touched, hand.get("default_tcp_pose") or hand)
+            self._points.setdefault(camera, []).append({"share": share, "position_m": position})
             self.place_picture.mark = None
             self.place_picture.update()
-            self._show_place()
+
+        self._read_hand(add, "The point was not added.")
+
+    def touch(self) -> None:
+        """Remember where the mark is that the fingertips touch now."""
+        camera = self.camera
+
+        def keep(hand: dict[str, Any]) -> None:
+            self._touched[camera] = hand["position_m"]
+            self._points.pop(camera, None)  # they belong to the mark before
+
+        self._read_hand(keep, "The mark was not saved.")
+
+    def _read_hand(self, use: Callable[[dict[str, Any]], None], problem: str) -> None:
+        """Ask the robot of this camera where its fingertips are."""
+        arms = {c: s.arm_id for s in self.app.config.hardware.usb_robots for c in s.camera_ids}
+        arguments = {"robot": arms[self.camera]} if self.camera in arms else {}
+        for button in (self.point_button, self.touch_button):
+            button.setEnabled(False)
+
+        def done(result: Any) -> None:
+            self.touch_button.setEnabled(True)
+            if result.ok:
+                use(result.data)
+            self._show_place("" if result.ok else f"{problem} {result.error['message']}")
 
         def failed(message: str) -> None:
-            self.point_button.setEnabled(True)
-            self._show_place(f"The point was not added. {message.split(': ', 1)[-1]}")
+            self.touch_button.setEnabled(True)
+            self._show_place(f"{problem} {message.split(': ', 1)[-1]}")
 
         self.runner.submit(lambda: self.app.call_tool("get_tcp_pose", arguments, origin="ui"), done, failed)
 
@@ -549,15 +607,16 @@ class CamerasView(QWidget):
         self._set_place([], (1, 1))
 
     def _set_place(self, points: list[dict[str, Any]], size: tuple[int, int]) -> None:
-        camera = self.camera
+        camera, on_arm = self.camera, self.on_arm.isChecked()
         self.place_button.setEnabled(False)
 
         def done(_placement: dict[str, Any]) -> None:
             self._points.pop(camera, None)
+            self._touched.pop(camera, None)
             self._show_place()
 
         self.runner.submit(
-            lambda: self.app.place_camera(camera, points, size),
+            lambda: self.app.place_camera(camera, points, size, on_arm=on_arm),
             done,
             lambda message: self._show_place(message.split(": ", 1)[-1]),
         )
@@ -627,10 +686,16 @@ class CamerasView(QWidget):
             self.kind.addItem(text, kind)
         self.kind.setCurrentIndex(self.kind.findData(chosen))
 
+    def _has_depth(self, kind: str) -> bool:
+        """Whether this type can measure distance. Types that nobody described yet might."""
+        if kind in self._types:
+            return any(o["name"] == "use_depth" for o in self._types[kind]["options"])
+        return kind not in VIDEO_TYPES
+
     def _show_options(self, values: dict[str, Any]) -> None:
         self._values = values
         kind = self.kind.currentData()
-        self.use_depth.setVisible(kind not in VIDEO_TYPES)
+        self.use_depth.setVisible(self._has_depth(kind))
         self.options.set_options([], {})
         self.options_hint.setText("")
         if kind == "realsense":
@@ -640,7 +705,7 @@ class CamerasView(QWidget):
             self.options.set_options(VIDEO_TYPES[kind]["options"], values)
             return
         if kind in self._types:
-            self.options.set_options(self._types[kind]["options"], values, skip=("width", "height", "fps"))
+            self.options.set_options(self._types[kind]["options"], values, skip=_OWN_FIELDS)
             return
         if self._types:
             self.options_hint.setText(f"The installed LeRobot has no camera type {kind}.")
@@ -670,6 +735,9 @@ class CamerasView(QWidget):
         if old is None:
             old = next(r for r in self._rows() if r["camera_id"] == self.camera)
         options = self.options.values() if kind in self._types or kind in VIDEO_TYPES else self._values
+        depth = self.use_depth.isChecked() and self._has_depth(kind)
+        if kind in self._types and self._has_depth(kind):
+            options = {**options, "use_depth": depth}
         return {
             "camera_id": old.get("camera_id") or f"{kind}:{name.lower().replace(' ', '_')}",
             "name": name,
@@ -678,7 +746,7 @@ class CamerasView(QWidget):
             "robot_id": self.robot.currentData() or "",
             "options": options,
             "enabled": self.enabled.isChecked(),
-            "depth": self.use_depth.isChecked() and kind not in VIDEO_TYPES,
+            "depth": depth,
             "width": self.size[0].value(),
             "height": self.size[1].value(),
             "fps": self.fps.value(),

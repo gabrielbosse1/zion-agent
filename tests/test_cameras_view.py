@@ -73,11 +73,13 @@ class App:
     def call_tool(self, name, arguments, origin):
         assert name == "get_tcp_pose" and origin == "ui"
         self.arms.append(arguments.get("robot"))
-        return SimpleNamespace(ok=True, data={"position_m": [0.3, 0.01 * len(self.arms), 0.15]}, error=None)
+        position = [0.3, 0.01 * len(self.arms), 0.15]
+        hand = {"position_m": position, "quaternion_wxyz": [0.0, 0.0, 0.0, 1.0]}  # half a turn around z
+        return SimpleNamespace(ok=True, data={**hand, "default_tcp_pose": hand}, error=None)
 
-    def place_camera(self, camera, points, size):
+    def place_camera(self, camera, points, size, *, on_arm=False):
         self.placed = (camera, points, size)
-        placement = {"error_m": 0.006} if points else {}
+        placement = {"error_m": 0.006, "mount": "arm" if on_arm else ""} if points else {}
         self.config.cameras.overrides[camera] = CameraOverride(placement=placement)
         return placement
 
@@ -161,6 +163,52 @@ def test_the_place_of_a_camera_is_set_by_marking_the_fingertips(view, qtbot):
     assert points[0]["pixel"] == pytest.approx([width / 2, height / 2], rel=0.03)
     view.forget_button.click()
     qtbot.waitUntil(lambda: "not known" in view.place_text.text(), timeout=3000)
+
+
+def test_a_camera_on_the_arm_looks_at_a_mark_that_the_fingertips_touched(view, qtbot):
+    view.app.save_cameras([{"camera_id": "usb:1", "name": "wrist", "type": "usb", "robot_id": "right"}])
+    view.refresh()
+    view.list.setCurrentRow(1)
+    view.tabs.setCurrentIndex(2)
+    qtbot.waitUntil(lambda: view.place_picture.image is not None, timeout=3000)
+    assert not view.touch_button.isVisible() and "Close the gripper" in view.place_help.text()
+    view.on_arm.click()
+    assert view.touch_button.isVisible() and "touch it" in view.place_help.text()
+    assert not view.point_button.isEnabled()  # nobody touched the mark yet
+    view.touch_button.click()
+    qtbot.waitUntil(lambda: "knows where the mark is" in view.place_text.text(), timeout=3000)
+    for n in range(1, 7):
+        view._point_at(0.5, 0.5)
+        view.point_button.click()
+        qtbot.waitUntil(lambda n=n: f"{n} point" in view.place_text.text(), timeout=3000)
+    view.place_button.click()
+    qtbot.waitUntil(lambda: "about 6 mm" in view.place_text.text(), timeout=3000)
+    _camera, points, _size = view.app.placed
+    assert set(view.app.arms) == {"right"}
+    # The mark was at y = 0.01 and the hand at 0.02, then 0.03. The hand is turned, so the mark is ahead of it.
+    assert [p["position_m"][1] for p in points[:2]] == pytest.approx([0.01, 0.02])
+    view.list.setCurrentRow(0)
+    view.list.setCurrentRow(1)
+    assert view.on_arm.isChecked()  # saved with the place
+
+
+def test_one_switch_decides_about_depth(view, qtbot):
+    option = {"type": "bool", "required": False, "default": False}
+    serial = {"name": "serial_number_or_name", "type": "str", "required": True, "default": None}
+    depth = [serial, {**option, "name": "use_depth"}, {**option, "name": "use_rgb", "default": True}]
+    view._types = {"intelrealsense": {"options": depth}, "zmq": {"options": []}}
+    view.add({"type": "intelrealsense"})
+    view.name.setText("bench")
+    assert "RealSense" in view.kind.currentText() and view.use_depth.isVisibleTo(view)
+    assert list(view.options._rows) == ["serial_number_or_name"]
+    view.options._rows["serial_number_or_name"][1].setText("777")
+    for wanted in (True, False):
+        view.use_depth.setChecked(wanted)
+        values = view.values()
+        assert values["depth"] is wanted and values["options"]["use_depth"] is wanted
+    view.add({"type": "zmq", "depth": True})
+    view.name.setText("net")
+    assert not view.use_depth.isVisibleTo(view) and view.values()["depth"] is False
 
 
 def test_objects_are_listed_and_an_unknown_position_stays_empty(view, qtbot):

@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, urlsplit
 from ..config import AppConfig, HardwareConfig, RobotSlotConfig
 from .base import RobotDescriptor, RobotError
 from .calibration import B601_KIND, LEROBOT_KIND, CalibrationStore, lerobot_type, resolve_port
-from .lerobot_adapter import LEROBOT_ROBOTS, LeRobotAdapter, LeRobotAdapterConfig, LeRobotRobotSpec
+from .lerobot_adapter import LEROBOT_ROBOTS, LeRobotAdapter, LeRobotAdapterConfig, LeRobotRobotSpec, needs_port
 from .rebot_b601 import REBOT_RS_CANONICAL_LIMITS, ReBotB601Config, ReBotB601RSAdapter
 from .simulation import SimRobot
 from .system import RobotSystem
@@ -306,7 +306,7 @@ class RobotRegistry:
                     usable, reason = False, "motorbridge is not installed (pip install motorbridge)"
                 elif slot.kind != B601_KIND and not rtype:
                     usable, reason = False, f"Unknown robot kind {slot.kind!r}."
-                elif not port:
+                elif not port and (not rtype or needs_port(rtype)):
                     usable, reason = False, "no port configured for this robot"
                 elif port not in present_paths and "/" in port and not Path(port).exists():
                     reason = f"{port} is not plugged in"
@@ -315,7 +315,7 @@ class RobotRegistry:
                 out.append(
                     RobotDescriptor(
                         robot_id=RobotRegistry._slot_robot_id(slot, multi=True),
-                        label=f"{label} '{slot.name or slot.arm_id}' ({port})",
+                        label=f"{label} '{slot.name or slot.arm_id}' ({port or 'network'})",
                         kind="hardware",
                         available=usable,
                         reason=reason,
@@ -345,7 +345,9 @@ class RobotRegistry:
                     label=f"{rspec.label} — Physical (LeRobot)",
                     kind="hardware",
                     available=False,
-                    reason=rspec.note if not rspec.supported else "Add it under Robots, with its port, to use it.",
+                    reason=rspec.note
+                    if not rspec.supported
+                    else "Add it under Robots, with its port or address, to use it.",
                     description=f"LeRobot type {rtype}.",
                 )
             )
@@ -703,7 +705,10 @@ class RobotRegistry:
             if len(set(arm_ids)) != len(arm_ids):
                 raise ValueError(f"Duplicate arm_id in hardware robot roster: {arm_ids}")
             ports = [resolve_port(s) for s in slots]
-            if len(set(ports)) != len(ports) or any(not p for p in ports):
+            on_port = [
+                p for p, s in zip(ports, slots) if p or not lerobot_type(s.kind) or needs_port(lerobot_type(s.kind))
+            ]
+            if len(set(on_port)) != len(on_port) or any(not p for p in on_port):
                 raise ValueError(f"Each hardware robot needs a distinct non-empty port; got {ports}")
             multi = len(slots) > 1
             robots: list[tuple[str, Any]] = []
