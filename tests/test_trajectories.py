@@ -30,6 +30,10 @@ def test_committed_trajectory(record):
     assert not unknown, "the model is not given these tools"
     used = {a for t in record["turns"] for c in t["calls"] for a in c["arguments"]}
     assert not used & POLICY_HIDDEN_ARGUMENTS, "the model is not shown these arguments"
+    for turn in record["turns"]:
+        for call in turn["calls"]:
+            views = call["arguments"].get("cameras") or []
+            assert len(views) == len(set(views)), "the same camera twice shows nothing new"
     said = json.dumps([record["turns"], record["final_text"]])
     assert task["target_body"] not in said or task["target_body"] in record["objective"]
     assert "scene_object_" not in said and "/home/" not in said

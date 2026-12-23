@@ -902,13 +902,13 @@ class TaskRunner:
                         "final_depression_m": round(final_dz, 5) if final_dz is not None else None,
                     }
             # 5. Fresh post-action verification observations and telemetry.
-            alt_cam = next((c for c in task.get("cameras", []) if c != camera), camera)
+            views = [camera, *(c for c in task.get("cameras", []) if c != camera)][:2]
             res = self._turn(
                 session,
                 [
                     (
                         "inspect_multiview",
-                        {**arm_args, "cameras": [camera, alt_cam], "width": 320, "height": 240, "max_views": 2},
+                        {**arm_args, "cameras": views, "width": 320, "height": 240, "max_views": 2},
                     ),
                     ("get_tcp_pose", dict(arm_args)),
                     ("get_force_telemetry", dict(arm_args)),
