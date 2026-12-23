@@ -14,9 +14,8 @@ body/colliders and fixture geometry/contacts.
 from __future__ import annotations
 
 import json
+import logging
 import math
-import os
-import sys
 from typing import Any
 
 import numpy as np
@@ -24,6 +23,8 @@ from PIL import Image
 
 from zion_agent.mathutil import quat_mul, quat_normalize, quat_rotate, quat_to_mat
 from zion_agent.training import goals_v2 as G
+
+log = logging.getLogger("zion_agent.training.task_plugins.audio_35mm_insert")
 
 # Asset geometry (library/objects/headphone_plug_35mm + audio_interface_usb),
 # expressed in the observed fixture/plug frames.  These are physical object
@@ -439,8 +440,7 @@ def _observe_fixture_and_jack(d: G.GoalPolicy, camera: str = "cam_overhead") -> 
 
 
 def _dbg(*args: Any) -> None:
-    if os.environ.get("AUDIO_DEBUG"):
-        print("ADBG", *args, file=sys.stderr)
+    log.debug("%s", args)
 
 
 def _observe_plug_best(d: G.GoalPolicy) -> dict[str, Any] | None:

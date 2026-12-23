@@ -14,6 +14,7 @@ is seated in the matching coloured port, alongside trajectory/safety checks.
 
 from __future__ import annotations
 
+import logging
 import math
 from pathlib import Path
 from typing import Any
@@ -23,14 +24,11 @@ from PIL import Image, ImageFilter
 
 from zion_agent.mathutil import approach_quat, mat_to_quat, quat_slerp, quat_to_mat
 
-DEBUG = bool(__import__("os").environ.get("DEBUG_CABLE_ROUTE"))
+log = logging.getLogger("zion_agent.training.task_plugins.cable_routing_a")
 
 
 def _dbg(*args: Any) -> None:
-    if DEBUG:
-        import sys
-
-        print("CABLEDBG", *args, file=sys.stderr)
+    log.debug("%s", args)
 
 
 # --------------------------------------------------------------------------- #

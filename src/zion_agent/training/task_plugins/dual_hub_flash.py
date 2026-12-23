@@ -11,9 +11,8 @@ grips): ``usb_hub_tight_4port`` port frame / hollow housing and
 
 from __future__ import annotations
 
+import logging
 import math
-import os
-import sys
 from typing import Any
 
 import numpy as np
@@ -21,6 +20,8 @@ from PIL import Image
 
 from zion_agent.mathutil import approach_direction, quat_to_mat
 from zion_agent.training.dataset_v2 import analyze_depth_grid
+
+log = logging.getLogger("zion_agent.training.task_plugins.dual_hub_flash")
 
 # --- real library asset geometry (metres, asset-local frames) -------------- #
 # usb_hub_tight_4port: visible top/body box centre is local (0.0017, 0.00125);
@@ -37,12 +38,9 @@ FLASH_SHELL_TIP_LOCAL = (-0.03825, 0.0, 0.00525)
 FLASH_NOSE_LOCAL = (-1.0, 0.0, 0.0)
 FLASH_BOTTOM_LOCAL_Z = 0.00025
 
-DEBUG = bool(os.environ.get("DEBUG_DUAL_HUB_FLASH"))
-
 
 def _dbg(*args: Any) -> None:
-    if DEBUG:
-        print("DHFDBG", *args, file=sys.stderr)
+    log.debug("%s", args)
 
 
 # --------------------------------------------------------------------------- #
@@ -309,7 +307,7 @@ def _linear(d: Any, arm: str, xyz: np.ndarray, *, max_step_m: float, duration_s:
         },
         text="Translate the held object along the planned collision-checked straight path.",
     )
-    if not d.ok(res) and DEBUG:
+    if not d.ok(res):
         _dbg("linear failed", xyz.round(4), res.get("error"))
     return res
 

@@ -20,7 +20,7 @@ socket and supported by charger contact.
 
 from __future__ import annotations
 
-import os
+import logging
 from typing import Any
 
 import numpy as np
@@ -31,6 +31,8 @@ from zion_agent.training.goals_v2 import (
     _color_world_points,
     _geom_world_position,
 )
+
+log = logging.getLogger("zion_agent.training.task_plugins.usb_charger_insert")
 
 # Real asset geometry (library/objects/usb_charger_brick/object.xml and the
 # generated hollow collision bricks in the task scene).  Dimensions in metres
@@ -60,10 +62,7 @@ RELEASE_OPEN_PERCENT = 60.0
 
 
 def _debug(tag: str, **vals: Any) -> None:
-    if os.environ.get("DEBUG_USB_CHARGER"):
-        import sys
-
-        print("USBDDBG", tag, vals, file=sys.stderr)
+    log.debug("%s %s", tag, vals)
 
 
 def _cluster_points(points: np.ndarray, link: float, min_points: int = 3) -> list[np.ndarray]:

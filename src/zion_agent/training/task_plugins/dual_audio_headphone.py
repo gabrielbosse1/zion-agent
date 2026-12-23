@@ -287,11 +287,17 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     # front-face jack and leaves the right-arm insertion corridor clear.
     left_xy = iface["center_xy"] + R2 @ np.array([0.0, 0.0105])
     left_z = float(iface["plane"]) + 0.0080
-    left_ori = {"approach_pitch_deg": 180.0, "approach_yaw_deg": round(yaw + 90.0, 2), "roll_deg": 0.0}
+    # Straight down is often outside the wrist range, so tilted approaches follow; all of
+    # them keep the fingers on the side faces.
+    left_candidates = [
+        {"approach_pitch_deg": pitch, "approach_yaw_deg": round(yaw + side, 2), "roll_deg": 0.0}
+        for pitch in (180.0, 165.0, 150.0, 135.0)
+        for side in (90.0, -90.0)
+    ]
     ok_l, det_l = d.grasp_at(
         "left",
         [float(left_xy[0]), float(left_xy[1]), left_z],
-        [left_ori],
+        left_candidates,
         force_n=4.0,
         expected_width_m=0.058,
         hover_dz=0.012,

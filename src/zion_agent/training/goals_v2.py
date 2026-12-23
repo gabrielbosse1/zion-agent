@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import logging
 import math
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,8 @@ import numpy as np
 from PIL import Image
 
 from ..mathutil import quat_rotate
+
+log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
 # Observation helpers (model-facing data only)
@@ -528,12 +531,7 @@ class GoalPolicy:
             timeout_s=18.0,
         )
         if not self.ok(mv_h):
-            import os as _os
-
-            if _os.environ.get("DEBUG_ROUTE"):
-                import sys as _sys
-
-                print("ROUTEDBG hover fail detail", mv_h, file=_sys.stderr)
+            log.debug("hover failed: %s", mv_h)
             return False, {"ok": False, "stage": "hover", "detail": mv_h}
         if mid_hover_hook is not None:
             hook_res = mid_hover_hook()
@@ -1878,69 +1876,7 @@ def _move_linear_exact(
         cur_res = d.call("get_tcp_pose", d.arm_args(arm), text="Measure the TCP position for closed-loop placement.")
         cur = np.asarray((cur_res.get("data") or {}).get("position_m") or cmd, dtype=float)
         err = goal - cur
-        import os as _os
-        import sys as _sys
-
-        if _os.environ.get("DEBUG_ROUTE"):
-            rd = res.get("data") or {}
-            eng = d.runner.app.engine
-            cs = []
-            for ci in range(int(eng.data.ncon)):
-                ct = eng.data.contact[ci]
-                n1 = eng._geom_body_name(ct.geom1)
-                n2 = eng._geom_body_name(ct.geom2)
-                pair = (n1 or "") + "|" + (n2 or "")
-                if (
-                    any(k in pair for k in ("link", "gripper", "base_link", "panel", "shelf", "cradle", "cable"))
-                    and not ("plug" in pair and "gripper" in pair)
-                    and "task_table" not in pair
-                ):
-                    cs.append((n1, n2, round(float(ct.dist), 4)))
-            dbg_extra = ""
-            if float(np.linalg.norm(err)) > float(tol_m):
-                try:
-                    rb = d.runner.app.robot
-                    sol = rb.solve_ik([float(v) for v in cmd], [float(v) for v in quat] if quat is not None else None)
-                    st = rb.get_state()
-                    eng = d.runner.app.engine
-                    tgt_deg = {
-                        nm: round(float(np.degrees(eng._target_arm_rad[i])), 3) for i, nm in enumerate(eng.arm_joints)
-                    }
-                    st_deg = {k: round(v, 3) for k, v in st.joint_positions_deg.items() if k != "gripper"}
-                    sol_deg = {
-                        k: round(v, 3) for k, v in getattr(sol, "joint_positions_deg", {}).items() if k != "gripper"
-                    }
-                    dbg_extra = (
-                        " state_j="
-                        + str(st_deg)
-                        + " target_j="
-                        + str(tgt_deg)
-                        + " sol="
-                        + str((getattr(sol, "converged", None), getattr(sol, "position_error_m", None), sol_deg))
-                    )
-                except Exception as exc:
-                    dbg_extra = f" solerr={exc}"
-            print(
-                "ROUTEDBG exact_move",
-                "cmd",
-                np.round(cmd, 4).tolist(),
-                "cur",
-                np.round(cur, 4).tolist(),
-                "err",
-                round(float(np.linalg.norm(err)), 4),
-                "raw_ok",
-                res.get("ok"),
-                "reached",
-                rd.get("reached"),
-                "pos_err",
-                rd.get("final_tcp_position_error_m"),
-                "msg",
-                rd.get("message"),
-                dbg_extra,
-                "cs",
-                cs[:20],
-                file=_sys.stderr,
-            )
+        log.debug("exact move: command %s, error %s m", np.round(cmd, 4), np.round(err, 4))
         if not res.get("ok") or (res.get("data") or {}).get("converged") is False:
             return False
         if float(np.linalg.norm(err)) <= float(tol_m):

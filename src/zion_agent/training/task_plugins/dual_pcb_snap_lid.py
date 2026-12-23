@@ -11,9 +11,8 @@ independent verifier.
 
 from __future__ import annotations
 
+import logging
 import math
-import os
-import sys
 from typing import Any
 
 import numpy as np
@@ -22,10 +21,11 @@ from PIL import Image
 from zion_agent.mathutil import approach_quat, quat_conj, quat_mul, quat_normalize, quat_rotate, quat_to_mat
 from zion_agent.training.dataset_v2 import analyze_depth_grid
 
+log = logging.getLogger("zion_agent.training.task_plugins.dual_pcb_snap_lid")
+
 
 def _dbg(tag: str, payload: Any) -> None:
-    if os.environ.get("DEBUG_PCB"):
-        print("PCBFIX", tag, payload, file=sys.stderr)
+    log.debug("%s %s", tag, payload)
 
 
 # --------------------------------------------------------------------------- #

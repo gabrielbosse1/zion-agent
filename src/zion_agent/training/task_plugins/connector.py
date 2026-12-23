@@ -9,9 +9,12 @@ housing and inserts its nose into the nearest observed port.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import numpy as np
+
+log = logging.getLogger("zion_agent.training.task_plugins.connector")
 
 PLUGIN_META = {
     "task_id": "connector",
@@ -244,12 +247,7 @@ def _observe_plug(d: Any) -> dict[str, Any] | None:
 
 
 def _dbg(tag: str, **kw: Any) -> None:
-    import os as _os
-    import sys as _sys
-
-    if not _os.environ.get("DEBUG_CONN"):
-        return
-    print("CONNDBG", tag, kw, file=_sys.stderr)
+    log.debug("%s %s", tag, kw)
 
 
 def policy_connector_insert(d: Any) -> tuple[bool, str]:

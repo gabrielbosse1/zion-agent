@@ -6,13 +6,19 @@ simulation jobs in CI. These tests cover the judging itself on states set by han
 
 from __future__ import annotations
 
+import ast
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from zion_agent.training import goals_v2
 from zion_agent.training.goals_v2 import TASK_POLICIES, TASK_VERIFIERS, verify_goal
 from zion_agent.training.tasks_v2 import TASKS_V2
+
+TRAINING = Path(goals_v2.__file__).parent
+POLICY_SOURCES = [TRAINING / "goals_v2.py", *sorted((TRAINING / "task_plugins").glob("[!_]*.py"))]
 
 
 class Scene:
@@ -101,3 +107,28 @@ def test_button_press(violation):
 def test_an_error_in_a_verifier_is_a_rejection():
     verdict = judge("pick_place", Scene())  # no bodies in this scene
     assert verdict["ok"] is False
+
+
+def names_in(node):
+    return {getattr(n, "id", None) or getattr(n, "attr", None) for n in ast.walk(node)}
+
+
+@pytest.mark.parametrize("source", POLICY_SOURCES, ids=lambda p: p.stem)
+def test_policies_act_on_observations_only(source):
+    """Follow every function a policy can call and require that none reads the simulator."""
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    functions = {n.name: names_in(n) for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+    aliases = {ast.unparse(n.value) for n in tree.body if isinstance(n, ast.Assign) and "POLICY" in names_in(n)}
+    methods = {
+        m.name for c in tree.body if isinstance(c, ast.ClassDef) for m in c.body if isinstance(m, ast.FunctionDef)
+    }
+    todo = [n for n in functions if n == "POLICY" or n.startswith("policy_") or n in aliases | methods]
+    assert todo
+    reachable = set()
+    while todo:
+        name = todo.pop()
+        if name in functions and name not in reachable:
+            reachable.add(name)
+            todo += functions[name]
+    truth = {"engine", "body_pose", "_body_pose", "_body_final_pose", "_contact_with_target"}
+    assert {n: functions[n] & truth for n in reachable if functions[n] & truth} == {}
