@@ -94,9 +94,11 @@ If something is listed here, do not claim that it works.
 - `check_collision` in simulation knows every fixed obstacle exactly. On a real robot there is no such model.
 - Force in simulation comes from contact sensors on both fingers. The real B601 only estimates it from motor torque.
 - `grip_by_sight` was tested in one simulated scene with three objects and perfect masks. SAM 3.1 and a real vision
-  model have not watched a grip through it, and no real camera or arm was used. In the last test all 49
+  model have not watched a grip through it, and no real camera or arm was used. In the last test all 54
   grips held the object: a fixed camera, a wrist camera or both, with and without depth, each time in a new place or
   mounted anew (5 objects lay on top of another one).
+  With a fixed camera without depth the hand came down up to 13 mm to one side of the object, so one finger
+  touched first and dragged the arm a little.
   It cannot use a fixed camera that does not see the fingers, unless that camera measures depth and its place is
   set. A fixed depth camera whose place is not set is used for its colour only. Without depth, the height of the table
   must be known. Nothing else may move in the picture, and lens distortion is not corrected.

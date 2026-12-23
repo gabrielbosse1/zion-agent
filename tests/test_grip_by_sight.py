@@ -333,7 +333,7 @@ def test_an_object_is_picked_up_with_any_cameras(cameras, names, depth, mounts):
     data = result.data
     assert data["held"] and data["stopped_by"] == "motor" and data["sam_followed"] > 0.5
     assert height(app, "yellow_cylinder") > before + 0.04
-    assert data["width_m"] == pytest.approx(0.040, abs=0.008) and data["vision_model"]["watching"]
+    assert data["width_m"] == pytest.approx(0.040, abs=0.005) and data["vision_model"]["watching"]
     assert sorted(c["mount"] for c in data["cameras"]) == mounts
     assert all(c["depth"] is depth for c in data["cameras"])
 
