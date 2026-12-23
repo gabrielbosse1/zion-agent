@@ -7,11 +7,15 @@ Reward components are computed from recorded evidence only:
 * ``independent_verification`` – verifier was actually independent/verified,
 * ``safety`` – grip/force safety: reward no damage/overload and forces within
   per-body limits; penalise overload/fracture/unsafe motion,
-* ``concise_thinking`` – short, direct reasoning (bounded), never long CoT,
+* ``speed`` – how quickly a *successful* rollout finished; always 0 for a failure,
+* ``concise_thinking`` – short, direct reasoning (bounded), never long CoT; 0 for a
+  failure, because the text grows with the rollout and would favour failing early,
 * ``recovery_adaptation`` – credit for detecting a failure/perturbation and
   recovering (more weight for ``recovery`` episodes),
 * ``multiview_verification`` – credit for POV -> External View checks or
   inspect_multiview / multi-camera evidence.
+
+A rollout that is not a verified success also pays ``FAILURE_PENALTY``, the same at any speed.
 
 Prompts, goals and tool responses are never training targets/rewarded text.
 """
@@ -26,12 +30,15 @@ from ..config import SafetyConfig
 DEFAULT_REWARD_WEIGHTS: dict[str, float] = {
     "tool_schema_validity": 0.15,
     "task_success": 0.35,
+    "speed": 0.15,
     "independent_verification": 0.10,
     "safety": 0.15,
     "concise_thinking": 0.05,
     "recovery_adaptation": 0.10,
     "multiview_verification": 0.10,
 }
+
+FAILURE_PENALTY = 0.25
 
 _SAFETY_FAIL_CODES = {
     "unsafe_motion",
@@ -157,6 +164,16 @@ def _multiview_score(trace: list[dict[str, Any]]) -> float:
     return 0.0
 
 
+def speed_score(*, turns: int, max_turns: int, robot_time_s: float, time_scale_s: float) -> float:
+    """Speed from 0 to 1: half from unused decisions, half from robot time.
+
+    Wall time is not used: it depends on the computer and would make runs unrepeatable.
+    The time half has no limit to miss; it is 0.5 at ``time_scale_s`` and keeps falling.
+    """
+    decisions = 1.0 - min(max(turns, 0) / max(1, max_turns), 1.0)
+    return 0.5 * decisions + 0.5 * time_scale_s / (time_scale_s + max(0.0, robot_time_s))
+
+
 def compute_grpo_rewards(
     *,
     tool_trace: Any = None,
@@ -164,6 +181,7 @@ def compute_grpo_rewards(
     verification: dict[str, Any] | None = None,
     telemetry: dict[str, Any] | None = None,
     thinking_text: Any = None,
+    speed: float = 0.0,
     label: str | None = None,
     weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -171,7 +189,8 @@ def compute_grpo_rewards(
 
     Returns a dict with each component (``rewards``) and the scalar ``total``;
     invalid tool calls reduce schema validity; a model claim without independent
-    verification gets zero task/verification reward.
+    verification gets zero task/verification reward. ``speed`` (see :func:`speed_score`)
+    counts only for a verified success.
     """
     trace = _tool_trace_from_args(tool_trace, session_record)
     ver = dict(verification or {})
@@ -187,12 +206,13 @@ def compute_grpo_rewards(
     success = bool(ver.get("verified")) and str(ver.get("outcome") or "").lower() == "success"
     independent = bool(ver.get("verified")) and bool(ver.get("independent", True))
     safety, safety_details = _safety_score(trace, telemetry)
-    concise = _thinking_quality(thinking_text)
+    concise = _thinking_quality(thinking_text) if success else 0.0
     recovery = _recovery_credit(trace, label)
     multiview = _multiview_score(trace)
     components = {
         "tool_schema_validity": round(schema_validity, 4),
         "task_success": 1.0 if success else 0.0,
+        "speed": round(float(speed), 4) if success else 0.0,
         "independent_verification": 1.0 if (success and independent) else 0.0,
         "safety": round(float(safety), 4),
         "concise_thinking": round(concise, 4),
@@ -204,8 +224,7 @@ def compute_grpo_rewards(
         w.update({k: float(v) for k, v in weights.items()})
     total = sum(float(w.get(k, 0.0)) * v for k, v in components.items())
     if not success:
-        # Independent task success is the dominant gate; partial credit remains small/negative-safe.
-        total -= 0.25 * (1.0 if not independent else 0.0)
+        total -= FAILURE_PENALTY
     if not math.isfinite(total):
         total = -1.0
     return {

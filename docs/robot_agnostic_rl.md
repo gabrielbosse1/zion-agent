@@ -120,8 +120,9 @@ env.close()
 * **Tasks (`tasks.py`):** `reach`, `reach_sorting`, `pick_place`,
   `pick_place_blue`, `pick_place_yellow`, `sorting`, `connector_insert`.  All
   tasks reuse existing simulation scenes and are robot-independent.
-* **Reward/termination:** dense shaping (reach/grasp/transport/success/penalty)
-  computed from evaluation-side task state, plus task success termination and
+* **Reward/termination:** progress made in the step (reach/grasp/transport), a success
+  bonus that grows with the time left, and a fixed failure penalty
+  ([details](training.md#speed-and-reward)), computed from evaluation-side task state, plus task success termination and
   out-of-bounds termination; truncation at `max_episode_steps`.  No scripted
   solutions, demonstrations, predefined action sequences or task-solving agents
   are implemented.

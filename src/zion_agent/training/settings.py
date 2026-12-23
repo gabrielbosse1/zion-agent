@@ -185,6 +185,8 @@ class GRPOConfig(_Settings):
     render_height: int = developer(240)
     max_kl_spike: float = developer(0.5)
     reward_weights: dict[str, float] = field(default_factory=dict, metadata={"level": "developer"})
+    # Robot time at which the time half of the speed reward has fallen to 0.5 (an estimate).
+    speed_time_scale_s: float = developer(60.0)
     output_dir: str = internal("outputs/training/grpo")
     resume_from: str = internal("")
     seed: int = internal(3407)
@@ -198,6 +200,7 @@ class GRPOConfig(_Settings):
 
     def __post_init__(self) -> None:
         _require(self.group_size >= 2, "grpo.group_size must be at least 2")
+        _require(self.speed_time_scale_s > 0, "grpo.speed_time_scale_s must be above 0")
 
 
 def _default_rl_envs() -> list[dict[str, Any]]:

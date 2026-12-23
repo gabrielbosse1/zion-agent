@@ -123,6 +123,7 @@ class ToolTaskEnvironment:
         self.language = "en"
         self.variant_id = ""
         self.turn_index = 0
+        self._robot_time_s = 0.0
 
     def _ensure_app(self) -> Any:
         if self.app is not None:
@@ -264,6 +265,7 @@ class ToolTaskEnvironment:
             self._cap_peak = {"init_z": z, "peak_z": z, "final_z": z}
         self.session = runner._new_session(obj, self.seeds)
         self.turn_index = 0
+        self._robot_time_s = 0.0
         snap = self.session.model_snapshot()
         mf = snap["model_facing"]
         return {
@@ -289,7 +291,11 @@ class ToolTaskEnvironment:
         if not tool_calls:
             # Allow ending/empty turn without invoking the registry.
             return {"status": "active", "results": [], "turn_index": self.turn_index}
+        before = float(self.app.engine.data.time)
         out = self.session.submit_tool_calls(tool_calls, assistant_text=assistant_text, metadata=metadata or {})
+        after = float(self.app.engine.data.time)
+        # The clock restarts when the scene is reset; the time already spent still counts.
+        self._robot_time_s += after - before if after >= before else after
         self.turn_index += 1
         try:
             contact = self.runner._contact_with_target() if self.runner is not None else {}
@@ -357,6 +363,7 @@ class ToolTaskEnvironment:
             else ("partial_success" if outcome == "partial_success" else "failure"),
             "session_record": record,
             "telemetry": telemetry,
+            "robot_time_s": round(self._robot_time_s, 4),
             "language": self.language,
             "variant_id": self.variant_id,
         }

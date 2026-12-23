@@ -28,8 +28,8 @@ class RewardConfig:
     grasp_weight: float = 0.8
     transport_weight: float = 1.2
     success_bonus: float = 5.0
-    step_penalty: float = 0.005
-    action_penalty: float = 0.0
+    speed_bonus: float = 2.0  # added to a success, scaled by the unused fraction of the episode
+    failure_penalty: float = 1.0  # the same at any step
 
 
 @dataclass(frozen=True)
@@ -86,9 +86,7 @@ TASKS: dict[str, TaskSpec] = {
         object_names=(),
         success_tolerance_m=0.045,
         max_episode_steps=120,
-        reward=RewardConfig(
-            reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0, success_bonus=5.0, step_penalty=0.002
-        ),
+        reward=RewardConfig(reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0),
         randomization={"joint_noise_deg": 2.0},
         include_goal_observation=True,
     ),
@@ -100,9 +98,7 @@ TASKS: dict[str, TaskSpec] = {
         object_names=(),
         success_tolerance_m=0.045,
         max_episode_steps=120,
-        reward=RewardConfig(
-            reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0, success_bonus=5.0, step_penalty=0.002
-        ),
+        reward=RewardConfig(reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0),
         randomization={"joint_noise_deg": 2.0},
         include_goal_observation=True,
     ),
@@ -243,68 +239,71 @@ def _norm_reach(dist: float, scale: float = 0.35) -> float:
     return float(np.exp(-max(0.0, dist) / max(scale, 1e-6)))
 
 
-def compute_reward(
+def task_progress(
     task: TaskSpec,
     *,
     tcp_position: np.ndarray,
-    tcp_quaternion: np.ndarray | None,
     object_positions_now: dict[str, np.ndarray],
     initial_object_positions: dict[str, np.ndarray],
     targets: dict[str, np.ndarray],
-    action: np.ndarray | None = None,
-    success: bool = False,
     reach_target: np.ndarray | None = None,
-) -> tuple[float, dict[str, float]]:
-    """Compute the dense scalar reward and its component terms.
+) -> dict[str, float]:
+    """How far the task has come in this state, as weighted reach, grasp and transport terms.
 
     This is a pure function over privileged evaluation state; it is never
-    exposed as a model-facing observation.  The reward encourages approaching
-    the object, lifting/grasping it, transporting it to the target, and
-    completing the task, without encoding a scripted solution.
+    exposed as a model-facing observation.
     """
     rw = task.reward
-    terms: dict[str, float] = {
-        "reach": 0.0,
-        "grasp": 0.0,
-        "transport": 0.0,
-        "success": 0.0,
-        "penalty": 0.0,
-    }
+    terms = {"reach": 0.0, "grasp": 0.0, "transport": 0.0}
     if task.kind == "reach":
         target = reach_target if reach_target is not None else next(iter(targets.values()), None)
         if target is None:
             target = np.asarray([0.3, 0.0, 0.3], dtype=float)
         dist = float(np.linalg.norm(tcp_position - np.asarray(target, dtype=float)))
-        terms["reach"] = rw.reach_weight * (_norm_reach(dist, 0.25) - 0.5)
-        terms["success"] = rw.success_bonus if success else 0.0
-    else:
-        reach_sum = grasp_sum = transport_sum = 0.0
-        n = max(1, len(task.object_names))
-        for name in task.object_names:
-            obj_now = object_positions_now.get(name)
-            target = targets.get(name)
-            if obj_now is None:
-                continue
-            dist_tcp = float(np.linalg.norm(tcp_position - obj_now))
-            reach_sum += _norm_reach(dist_tcp, 0.22)
-            init = initial_object_positions.get(name, obj_now)
-            lift = float(obj_now[2] - init[2])
-            grasp_sum += float(np.clip(lift / 0.10, 0.0, 1.0))
-            if target is not None:
-                dist_target = float(np.linalg.norm(obj_now - np.asarray(target, dtype=float)))
-                transport_sum += _norm_reach(dist_target, 0.25)
-        terms["reach"] = rw.reach_weight * (reach_sum / n - 0.5)
-        terms["grasp"] = rw.grasp_weight * (grasp_sum / n)
-        terms["transport"] = rw.transport_weight * (transport_sum / n)
-        terms["success"] = rw.success_bonus if success else 0.0
-    penalty = rw.step_penalty
-    if action is not None and rw.action_penalty:
-        penalty += rw.action_penalty * float(np.mean(np.square(np.asarray(action, dtype=float))))
-    terms["penalty"] = -penalty
-    total = float(sum(terms.values()))
-    if not np.isfinite(total):
-        total = -penalty
-    return total, terms
+        terms["reach"] = rw.reach_weight * _norm_reach(dist, 0.25)
+        return terms
+    reach_sum = grasp_sum = transport_sum = 0.0
+    n = max(1, len(task.object_names))
+    for name in task.object_names:
+        obj_now = object_positions_now.get(name)
+        target = targets.get(name)
+        if obj_now is None:
+            continue
+        dist_tcp = float(np.linalg.norm(tcp_position - obj_now))
+        reach_sum += _norm_reach(dist_tcp, 0.22)
+        init = initial_object_positions.get(name, obj_now)
+        lift = float(obj_now[2] - init[2])
+        grasp_sum += float(np.clip(lift / 0.10, 0.0, 1.0))
+        if target is not None:
+            dist_target = float(np.linalg.norm(obj_now - np.asarray(target, dtype=float)))
+            transport_sum += _norm_reach(dist_target, 0.25)
+    terms["reach"] = rw.reach_weight * (reach_sum / n)
+    terms["grasp"] = rw.grasp_weight * (grasp_sum / n)
+    terms["transport"] = rw.transport_weight * (transport_sum / n)
+    return terms
+
+
+def compute_reward(
+    task: TaskSpec,
+    *,
+    progress: dict[str, float],
+    previous_progress: dict[str, float],
+    success: bool = False,
+    failed: bool = False,
+    time_left: float = 0.0,
+) -> tuple[float, dict[str, float]]:
+    """Reward of one step and its terms.
+
+    Progress is paid once, when it is made, so waiting in a good state earns nothing. Only a
+    success earns the speed bonus, scaled by ``time_left`` (the unused fraction of the episode).
+    A failure costs the same at any step, so failing early never costs less.
+    """
+    rw = task.reward
+    terms = {name: progress[name] - previous_progress[name] for name in progress}
+    terms["success"] = rw.success_bonus if success else 0.0
+    terms["speed"] = rw.speed_bonus * float(np.clip(time_left, 0.0, 1.0)) if success else 0.0
+    terms["failure"] = -rw.failure_penalty if failed and not success else 0.0
+    return float(sum(terms.values())), terms
 
 
 def check_success(
