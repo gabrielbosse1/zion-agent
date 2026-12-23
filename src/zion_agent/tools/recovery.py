@@ -427,7 +427,15 @@ def _servo_contact_move(
         raise ToolError(
             "invalid_arguments", "max_distance_m is limited to 0.15 m per guarded move; split longer moves."
         )
-    deadline = time.monotonic() + float(timeout_s or ctx_timeout(ctx))
+    limit_s = float(timeout_s or ctx_timeout(ctx))
+    sim_start, wall_start = getattr(robot.get_state(), "sim_time", None), time.monotonic()
+
+    def _remaining() -> float:
+        """Time left. A simulation counts its own time, so a slow computer gives the same result."""
+        if sim_start is None:
+            return limit_s - (time.monotonic() - wall_start)
+        return limit_s - (float(robot.get_state().sim_time) - sim_start)
+
     try:
         eff0 = robot.get_effort()
     except RobotError as exc:
@@ -483,7 +491,7 @@ def _servo_contact_move(
         if getattr(robot, "estop_latched", False):
             reason = "estop"
             break
-        if time.monotonic() > deadline:
+        if _remaining() < 0:
             reason = "timeout"
             break
         d = min(step_m, max_distance_m - travelled)
@@ -492,7 +500,7 @@ def _servo_contact_move(
         # Guarded incremental linear motion through the shared move_linear
         # handler (same safety preflight / collision checks).
         try:
-            res = _step(vec * d, step_duration_s, max(1.0, deadline - time.monotonic()))
+            res = _step(vec * d, step_duration_s, max(1.0, _remaining()))
         except ToolError as exc:
             reason = f"motion_refused:{exc.code}"
             trace.append({"step": k, "error": exc.to_dict()})
@@ -529,7 +537,7 @@ def _servo_contact_move(
             )
             backed_off = True
             try:
-                _step(vec * (-d), step_duration_s, max(1.0, min(2.0, deadline - time.monotonic())))
+                _step(vec * (-d), step_duration_s, max(1.0, min(2.0, _remaining())))
             except Exception:
                 pass
             break

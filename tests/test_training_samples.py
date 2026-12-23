@@ -7,7 +7,9 @@ import zlib
 
 import pytest
 
+from zion_agent.tools import recovery
 from zion_agent.training import trajectories as store
+from zion_agent.training.dataset_v2 import replay_turns
 from zion_agent.training.physical_reasoning import generate_physical_reasoning_rows
 from zion_agent.training.prompt_variation import PromptVariationStore, build_prompt_variation_set
 from zion_agent.training.qwen35_chat import (
@@ -108,3 +110,13 @@ def test_new_perception_code_makes_rebuilt_rows_stale(tmp_path, monkeypatch):
         monkeypatch.setattr(store, "_code_digest", edited)
         verdict = store.assess(before, fingerprints())
     assert (verdict.trajectory, verdict.observation, verdict.sample) == (store.VALID, store.STALE, store.STALE)
+
+
+@pytest.mark.integration
+def test_a_slow_computer_replays_a_guarded_push_the_same_way(tmp_path, monkeypatch):
+    clock = iter(range(0, 10**9, 5))  # every look at the clock finds five seconds gone
+    monkeypatch.setattr(recovery, "time", type("Slow", (), {"monotonic": staticmethod(lambda: float(next(clock)))}))
+    record = store.load("table_button_press")
+    with task_runner(record["task_id"], tmp_path) as runner:
+        replay = replay_turns(runner, record["turns"], record["seeds"], final_text=record["final_text"])
+    assert replay.success, replay.failure_reason
