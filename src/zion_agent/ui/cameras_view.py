@@ -349,7 +349,7 @@ class CamerasView(QWidget):
                 self._wait = round(seconds * self.app.config.ui.camera_fps)
                 self.picture.show_message(f"No picture. {message.split(': ', 1)[-1]}")
 
-        width = self.app.config.ui.viewer_width
+        width = self.app.config.camera_settings(camera)["width"]
         self.runner.submit(lambda: read_preview(self.app.cameras, camera, width, depth=depth), done, failed)
 
     def _record(self) -> None:
