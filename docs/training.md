@@ -70,7 +70,8 @@ is the same whether it failed early or late.
 - DeepMind Control Suite tasks keep their own rewards, which already pay more for staying at the goal longer.
 
 The weights are estimates; no long training run has tuned them. Only the weight for getting closer in `reach`
-was compared: at 5 a small stand-in network reached 82% of the targets after 30,000 steps, at 1 it reached 2%. `grpo.speed_time_scale_s` sets the
+was compared, with a small stand-in network. After 17,000 steps it reached 68% of the targets at 12, 35% at 5
+and 3% at 1. `grpo.speed_time_scale_s` sets the
 robot time at which the time half of the speed score has dropped to 0.5.
 
 ## The RL stage
@@ -87,7 +88,8 @@ their weights are stored in `extra.pt`.
   therefore shows what the first layers and the heads learn, not the whole model.
 - The heads also read the encoded state directly, as in vision-language-action models. A part of the skill can
   sit in them and not in the language model.
-- The default tasks are reaching with the reBot and five Meta-World tasks. Meta-World gives the policy the
+- The default tasks are reaching with the reBot, which gets three of every eight simulations, and five
+  Meta-World tasks. Meta-World gives the policy the
   positions of hand, object and goal, so a score says nothing about seeing. Practice and test use different
   start states (`goal_set`).
 - Before practice, random actions show how the model's state varies, and the heads read it standardised. An

@@ -206,18 +206,19 @@ class GRPOConfig(_Settings):
         _require(self.speed_time_scale_s > 0, "grpo.speed_time_scale_s must be above 0")
 
 
-def _default_rl_envs(goal_set: int = 0) -> list[dict[str, Any]]:
+def _default_rl_envs(goal_set: int = 0, rebot_share: int = 3) -> list[dict[str, Any]]:
+    # Reaching with the reBot needs several times more practice than the other tasks.
     # An untrained policy already closes the drawer, so that task would show nothing.
     suite = ("reach-v3", "coffee-button-v3", "handle-press-v3", "window-open-v3", "button-press-topdown-v3")
     return [
-        {"task": "reach", "robot_model": "rebot_b601_rs"},
+        *({"task": "reach", "robot_model": "rebot_b601_rs"} for _ in range(rebot_share)),
         *({"task": f"metaworld/{name}", "goal_set": goal_set} for name in suite),
     ]
 
 
 def _default_rl_eval_envs() -> list[dict[str, Any]]:
     """The same tasks with other start states and goals than in practice."""
-    return _default_rl_envs(goal_set=1)
+    return _default_rl_envs(goal_set=1, rebot_share=1)
 
 
 @dataclass
