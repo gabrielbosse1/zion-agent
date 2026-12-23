@@ -70,7 +70,7 @@ class DatasetBrowser:
             "dataset_frames",
             path=path,
             episode=episode,
-            start=start,
+            first=start,  # `start` is a parameter of the call itself
             count=min(count, FRAMES_PER_CALL),
             cameras=cameras,
             revision=revision,

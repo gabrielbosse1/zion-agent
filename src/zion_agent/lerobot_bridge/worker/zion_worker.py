@@ -354,12 +354,12 @@ def dataset_episode(path: str, episode: int, revision: str = "") -> dict[str, An
 
 @op
 def dataset_frames(
-    path: str, episode: int, start: int, count: int, cameras: list, revision: str = "", width: int = 0
+    path: str, episode: int, first: int, count: int, cameras: list, revision: str = "", width: int = 0
 ) -> dict[str, Any]:
     """Pictures of each camera, scaled down to ``width``."""
     import numpy as np
 
-    pictures = zion_dataset.frames(path, episode, start, count, cameras, revision)
+    pictures = zion_dataset.frames(path, episode, first, count, cameras, revision)
     return {k: np.stack([_shrink(image, width, 0) for image in v]) for k, v in pictures.items()}
 
 
