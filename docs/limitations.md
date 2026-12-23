@@ -90,7 +90,8 @@ If something is listed here, do not claim that it works.
   physical robot through this application, and the other policy types were not loaded.
 - LeRobot benchmarks were run for a few steps with an untrained policy: PushT, ALOHA, Meta-World, LIBERO and
   RoboCerebra in LeRobot's environment, and Meta-World, LIBERO-plus and VLABench on a simulation server, all on
-  a processor. RoboCasa, RoboMME, RoboTwin, RoboLab, RoboWild, Isaac Lab Arena and Unitree G1 were not run. The language model cannot act inside LeRobot's simulations;
+  a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboCasa, RoboMME,
+  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. The language model cannot act inside LeRobot's simulations;
   only the RL stage's action heads can, in Meta-World and from state instead of pictures. The adapter was
   checked by hand, because LeRobot is not installed in the tests.
 - Replay was tested with doubles, not on a physical robot.
