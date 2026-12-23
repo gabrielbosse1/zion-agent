@@ -17,15 +17,12 @@ from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QImage, QPixmap
 from PyQt6.QtWidgets import (
     QFrame,
-    QHBoxLayout,
+    QGridLayout,
     QLabel,
     QPlainTextEdit,
     QVBoxLayout,
     QWidget,
 )
-
-from ..events import json_dumps
-from . import theme
 
 
 class TaskRunner(QObject):
@@ -183,94 +180,25 @@ def frame_to_pixmap(rgb: Any, max_width: int | None = None) -> QPixmap:
     return pix
 
 
-def event_color(kind: str) -> str:
-    """Colour hint for an event kind in the execution trace."""
-    if (
-        kind in ("tool.result",)
-        or kind.endswith(".error")
-        or "failed" in kind
-        or kind in ("vla.failed", "vla.timed_out", "robot.emergency_stop")
-    ):
-        return theme.DANGER
-    if kind in ("tool.call", "agent.llm_response", "python.executed"):
-        return theme.TEXT
-    if kind.startswith("vla."):
-        return theme.WARN
-    if kind.startswith("todo."):
-        return theme.OK
-    return theme.MUTED
-
-
-def format_event_line(event: Any) -> str:
-    """One-line human readable representation of an event for the trace view."""
-    d = event.data if hasattr(event, "data") else event.get("data") or {}
-    kind = event.kind if hasattr(event, "kind") else event.get("kind", "")
-    ts = event.ts if hasattr(event, "ts") else event.get("ts")
-    text = ""
-    if kind == "tool.call":
-        text = f"{d.get('tool')}({json.dumps(d.get('arguments', {}), default=str)[:220]})  [{d.get('origin', '')}]"
-    elif kind == "tool.result":
-        if d.get("ok"):
-            text = f"{d.get('tool')} ok ({d.get('duration_ms', 0):.0f} ms)"
-        else:
-            err = d.get("error") or {}
-            text = f"{d.get('tool')} FAILED [{err.get('code')}]: {err.get('message')}"
-    elif kind == "python.executed":
-        text = (
-            f"python {'ok' if d.get('ok') else 'FAILED'} ({d.get('duration_ms', 0):.0f} ms) tools={d.get('tool_calls')}"
-        )
-    elif kind.startswith("robot."):
-        text = json.dumps(
-            {k: v for k, v in d.items() if k in ("tool", "ok", "reached", "message", "error", "targets", "warning")},
-            default=str,
-        )[:260]
-    elif kind.startswith("perception."):
-        text = json.dumps(
-            {
-                k: v
-                for k, v in d.items()
-                if k in ("prompts", "provider", "model_id", "instance_count", "latency_ms", "error", "reason")
-            },
-            default=str,
-        )[:260]
-    elif kind.startswith("vla."):
-        text = json.dumps(
-            {
-                k: v
-                for k, v in d.items()
-                if k in ("execution_id", "task", "state", "needs_verification", "message", "error", "backend")
-            },
-            default=str,
-        )[:260]
-    elif kind.startswith("todo."):
-        task = d.get("task") if isinstance(d.get("task"), dict) else {}
-        text = f"{d.get('action', '')} {task.get('id', '')} {task.get('title', d.get('objective', ''))}".strip()
-    else:
-        text = json.dumps(d, default=str)[:240]
-    return f"{fmt_ts(ts)}  {kind:<26} {text}"
-
-
 def elide(text: str, n: int) -> str:
     text = str(text)
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
-def label_row(text: str, parent: QWidget | None = None) -> tuple[QWidget, QLabel, QHBoxLayout]:
-    """Horizontal 'name: value' row returning (widget, value_label, layout)."""
-    w = QWidget(parent)
-    lay = QHBoxLayout(w)
-    lay.setContentsMargins(0, 0, 0, 0)
-    name = QLabel(text, w)
-    name.setObjectName("muted")
-    name.setMinimumWidth(150)
-    value = QLabel("-", w)
-    value.setObjectName("mono")
-    value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-    value.setWordWrap(True)
-    lay.addWidget(name)
-    lay.addWidget(value, 1)
-    return w, value, lay
-
-
-def copyable_text(text: str) -> str:
-    return json_dumps({"text": text})
+def facts(rows: list[tuple[str, QLabel]]) -> QWidget:
+    """Names on the left and values on the right."""
+    box = QWidget()
+    grid = QGridLayout(box)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setHorizontalSpacing(16)
+    grid.setVerticalSpacing(8)
+    grid.setColumnMinimumWidth(0, 200)
+    grid.setColumnStretch(1, 1)
+    for row, (name, value) in enumerate(rows):
+        label = muted(name, wrap=False)
+        grid.addWidget(label, row, 0, Qt.AlignmentFlag.AlignTop)
+        value.setWordWrap(True)
+        value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        value.setAccessibleName(name)
+        grid.addWidget(value, row, 1)
+    return box

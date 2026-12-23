@@ -15,7 +15,7 @@ and how the harness keeps them optional. Nothing here is downloaded or loaded au
 | Mock segmenter (tests only) | yes | – | – | – | tests only |
 | Learned policies — `lerobot` (own process) and `remote` (`scripts/vla_server.py`) | yes | yes | yes (tiny ACT and diffusion models) | see section 5 for SmolVLA with an earlier server | see [policies.md](policies.md) |
 | Demonstration backend ("scripted pick-and-place", perception + IK) | yes | – | – | yes (simulation) | works for simple pick-and-place; **NOT SmolVLA** |
-| LLM providers (OpenAI-compatible, Anthropic, mock) | yes | yes (mocked HTTP) | – | no (not required in Stage 1) | depends on provider; remote recommended |
+| LLM providers (OpenAI-compatible, Anthropic, mock) | yes | yes (mocked HTTP) | – | no (optional) | depends on provider; remote recommended |
 | Voice (openWakeWord/Porcupine, faster-whisper) | yes | – | – | no (packages not installed) | optional; faster-whisper tiny/base int8 is plausible, wake-word model for "Dum-E" must be trained/provided |
 
 ## 2. SAM 3.1 — investigation and measurements
@@ -141,7 +141,7 @@ The LLM layer normalises tool schemas (OpenAI, Anthropic, Gemini, generic), tool
 (dict / JSON string / fenced / double-encoded), finish reasons, token usage (OpenAI,
 Anthropic, Ollama, Gemini) and structured JSON output; reasoning text is only surfaced when
 the API returns it. For this hardware a remote API or a small model served elsewhere is
-recommended; nothing is required in Stage 1.
+recommended; none is required.
 
 ## 5. Voice models
 

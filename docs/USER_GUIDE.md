@@ -74,30 +74,31 @@ The top of the window shows the state of the robots and the **Emergency stop**. 
 
 | Page | What you do there |
 |---|---|
-| **Agent** | Set the persisted objective; manage the TODO plan (add/start/complete/verify/fail/reopen/delete); watch the live execution trace; run single tools from the **Tools** tab; run sandboxed Python from **Python**; inspect/compact context in **Context**. |
 | **Operate** | Watch the simulation and all cameras, ask the agent a question or give it a task, and follow what it sees and does. Record a video of an attempt. |
 | **Robots** | Start a simulation, or add, calibrate and connect real robots. Move joints, the gripper and the tool point. |
 | **Cameras** | Search for cameras and set them up, see their pictures and depth, and find objects with SAM 3.1. |
 | **Policies** | Add learned policies from the Hub or a folder, say what each does, and run one. |
 | **Datasets** | Find LeRobot datasets, play their episodes, and repeat one on the robot. |
 | **Benchmarks** | Test a policy in one of LeRobot's simulations and watch its videos. |
-| **Usage** | Monitor process/system CPU and memory against budgets; inspect model status (SAM 3.1 vs fallback, VLA, voice); see reasoning-LLM tokens/context only when reported (otherwise *Unavailable*). |
+| **Recordings** | Record episodes, play the videos of attempts, and export episodes as a dataset. |
+| **Activity** | See and change the plan, read what happened, and see the summary the model gets. |
+| **Testing** | Test the language model on a task, do its work by hand, review training samples, and let a test program connect. |
+| **Console** | Run one tool or a script by hand. |
+| **System** | Memory, processor, tokens, and which models are loaded. |
 | **Settings** | Every setting with its explanation, and a search over all of them. |
-| **Data** | Record dataset episodes, browse/query the SQLite event log, export LeRobot-style and derived datasets. |
-| **Testing** | **LLM POV** (system prompt, model-facing messages, tools/schemas, request/usage, inspection-only context); **Manual Tool Calls**; **Observations / Multimodal**; **Code as Policy**; **Evaluation & Dataset**; start the localhost **OpenCode API**. |
 
 ### Typical GUI workflow (simulation)
 
 1. In **Robots**, choose **Simulation**, a robot and a scene, then **Start simulation**.
 2. In **Cameras**, look at the pictures and use **Find objects** to locate something. In **Robots**, move
    the joints or the tool point; **Check without moving** says whether a pose can be reached.
-3. Use **Agent → Tools** or **Python** to call the same tools programmatically; watch the
-   execution trace and telemetry. For force tasks, use `grasp_object` then `verify_grasp`
+3. Use **Console** to run the same tools or a script by hand, and read what happened in **Activity**.
+   For force tasks, use `grasp_object` then `verify_grasp`
    (never assume a finished move is a successful task).
-4. Record evidence in **Data → Start recording** (or **Operate → Record video** for a
-   video), then stop recording and inspect/export from **Data**.
-5. For model-in-the-loop testing, open **Testing → LLM POV**, submit tool calls, review
-   observations, and optionally start the OpenCode API for external automation.
+4. Record evidence in **Recordings → Record an episode** (or **Operate → Record video** for a
+   video), then stop recording and look at it or export it in **Recordings**.
+5. For model-in-the-loop testing, open **Testing → Be the model**, submit tool calls, review
+   observations, and optionally start **Test program** for external automation.
 
 ### Typical GUI workflow (connected USB robot)
 

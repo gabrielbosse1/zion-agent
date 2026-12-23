@@ -46,46 +46,29 @@ def test_every_screen_opens(ui, qtbot):
         assert win.stack.currentWidget() is win.views[page]
 
 
-def test_tool_runner_and_python_runner_in_ui(ui, qtbot):
+def test_a_script_moves_the_robot_and_the_log_shows_it(ui, qtbot):
     app, win = ui
-    win.select_page("Agent")
-    av = win.agent_view
-    av.select_tool("get_robot_state")
-    assert '"robot_id"' not in av.tool_args.toPlainText()
-    av.run_tool()
-    qtbot.waitUntil(lambda: '"ok": true' in av.tool_result.toPlainText(), timeout=5000)
-    assert "get_robot_state" in av.tool_result.toPlainText()
-    # Invalid arguments are reported, not executed.
-    av.select_tool("move_joint")
-    av.tool_args.setPlainText('{"joint": "nope", "position": 5}')
-    av.run_tool()
-    qtbot.waitUntil(lambda: "invalid_joint" in av.tool_result.toPlainText(), timeout=5000)
-    # Python runner
-    av.python_edit.setPlainText(
-        "s = get_robot_state()\nprint('hello from sandbox')\n{'joints': len(s['joint_positions_deg'])}"
-    )
-    av.python_run_btn.click()
-    qtbot.waitUntil(lambda: "── result ──" in av.python_output.toPlainText(), timeout=8000)
-    out = av.python_output.toPlainText()
-    assert "hello from sandbox" in out and '"joints": 7' in out
-    # Trace view recorded the tool calls
-    assert "tool.call" in av.trace_view.toPlainText() and "python.executed" in av.trace_view.toPlainText()
+    console = win.console_view
+    console.choose_tool("get_robot_state")
+    console.run_tool()
+    qtbot.waitUntil(lambda: console.tool_state.text().startswith("Finished"), timeout=5000)
+    assert "joint_positions_deg" in console.tool_result.toPlainText()
+    console.choose_tool("move_joint")
+    console.arguments.setPlainText('{"joint": "nope", "position": 5}')
+    console.run_tool()
+    qtbot.waitUntil(lambda: "invalid_joint" in console.tool_result.toPlainText(), timeout=5000)
+    console.script.setPlainText("s = get_robot_state()\n{'joints': len(s['joint_positions_deg'])}")
+    console.run_script()
+    qtbot.waitUntil(console.script_button.isEnabled, timeout=8000)
+    assert '"joints": 7' in console.script_result.toPlainText()
+    win.select_page("Activity")
+    table = win.activity_view.table
 
+    def said():
+        return [table.item(r, 1).text() for r in range(table.rowCount())]
 
-def test_objective_todo_and_context_panel(ui, qtbot):
-    app, win = ui
-    av = win.agent_view
-    av.objective_edit.setText("Put the red cube into the green bin")
-    av.objective_btn.click()
-    qtbot.waitUntil(lambda: "Put the red cube into the green bin" in av.objective_label.text(), timeout=3000)
-    app.todo_manager.add_task("Locate the red cube", verification_required=True)
-    app.todo_manager.add_task("Place it in the bin")
-    av.refresh_todos()
-    assert av.todo_tree.topLevelItemCount() == 2
-    assert "2" in av.todo_counts_label.text()
-    av.compact_context()
-    qtbot.waitUntil(lambda: "Execution History Digest" in av.context_view.toPlainText(), timeout=3000)
-    assert "Put the red cube into the green bin" in av.context_view.toPlainText()
+    qtbot.waitUntil(lambda: any(t.startswith("Move joint failed") for t in said()), timeout=5000)
+    assert any(t.startswith("Script: Get robot state") for t in said())
 
 
 def test_a_simulated_camera_shows_its_picture_and_finds_objects(ui, qtbot):
@@ -157,47 +140,25 @@ def test_mode_and_simulation_can_be_changed(ui, qtbot):
     assert app.robot.kind == "simulation" and app.robot.is_connected
 
 
-def test_usage_and_data_views(ui, qtbot):
+def test_recording_an_episode_in_the_simulation(ui, qtbot):
     app, win = ui
-    # Usage view: memory reported, LLM tokens unavailable
-    win.select_page("Usage")
-    uv = win.usage_view
-    uv.refresh()
-    assert "MiB" in uv.rss_val.text() and "MiB" in uv.peak_val.text()
-    assert uv.llm_input_val.text() == "Unavailable" and uv.llm_total_val.text() == "Unavailable"
-    assert "Unavailable" in uv.llm_window_val.text() or "tokens" in uv.llm_window_val.text()
-    assert "No LLM connected" in uv.llm_pill.text()
-    assert "Segmentation" in uv.perception_status.text() and "NOT SAM 3.1" in uv.perception_status.text()
-    # Data view: record an episode with an observation, stop, inspect and export
-    win.select_page("Data")
-    dv = win.data_view
-    dv.record_edit.setText("UI recording test")
-    dv.start_btn.click()
-    qtbot.waitUntil(lambda: app.recorder.is_recording, timeout=4000)
-    app.call_tool("get_robot_state", {}, origin="ui")
-    dv.refresh_episodes()
-    dv.stop_btn.click()
-    qtbot.waitUntil(lambda: not app.recorder.is_recording, timeout=5000)
-    dv.refresh_episodes()
-    assert dv.episodes_table.rowCount() == 1
-    assert dv.episodes_table.item(0, 1).text() == "UI recording test"
-    assert dv.episodes_table.item(0, 2).text() == "completed"
-    assert int(dv.episodes_table.item(0, 6).text()) >= 1  # frames stored
-    dv.limit_spin.setValue(50)
-    dv.refresh_events()
-    assert dv.events_table.rowCount() >= 5
-    assert dv.events_table.item(0, 0).text() != ""
-    dv.events_table.selectRow(0)
-    qtbot.waitUntil(lambda: '"kind"' in dv.event_detail.toPlainText(), timeout=3000)
-    dv.export_all()
-    qtbot.waitUntil(lambda: "Export complete" in dv.export_label.text(), timeout=15000)
-    exports = list((app.data_dir / "exports").glob("export_*"))
-    assert (
-        exports and (exports[0] / "manifest.json").exists() and (exports[0] / "lerobot" / "meta" / "info.json").exists()
-    )
-    assert "not been validated" in dv.export_label.text()
-    uv.refresh()
-    assert uv.wam_status.text()
+    win.select_page("Recordings")
+    view = win.recordings_view
+    view.task.setText("UI recording test")
+    view.toggle_recording()
+    qtbot.waitUntil(lambda: app.recorder.is_recording and view.record_button.isEnabled(), timeout=5000)
+    app.call_tool("get_image", {"camera": "overhead"}, origin="ui")
+    view.toggle_recording()
+    qtbot.waitUntil(lambda: not app.recorder.is_recording and view.list.count() == 1, timeout=10000)
+    view.list.setCurrentRow(0)
+    qtbot.waitUntil(lambda: view.values["State"].text() == "Finished", timeout=5000)
+    assert view.title.text() == "UI recording test"
+    assert int(view.values["Contents"].text().split()[0]) >= 1  # pictures
+    view.export()
+    qtbot.waitUntil(lambda: "exported to" in view.note.text(), timeout=15000)
+    assert "not tested" in view.note.text()
+    export = next((app.data_dir / "exports").glob("export_*"))
+    assert (export / "manifest.json").exists() and (export / "lerobot" / "meta" / "info.json").exists()
 
 
 def test_tool_point_moves_and_the_agent_runs(ui, qtbot):

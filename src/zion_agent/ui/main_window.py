@@ -25,18 +25,19 @@ from PyQt6.QtWidgets import (
 
 from ..version_info import VERSION
 from . import theme
-from .agent_view import AgentView
+from .activity_view import ActivityView
 from .benchmarks_view import BenchmarksView
 from .cameras_view import CamerasView
-from .data_view import DataView
+from .console_view import ConsoleView
 from .datasets_view import DatasetsView
 from .icons import icon
 from .operate_view import OperateView
 from .policies_view import PoliciesView
+from .recordings_view import RecordingsView
 from .robots_view import RobotsView
 from .settings_view import SettingsView
+from .system_view import SystemView
 from .testing_view import TestingView
-from .usage_view import UsageView
 from .widgets import TaskRunner, elide, muted, pill, set_pill
 
 NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
@@ -46,11 +47,12 @@ _PAGES = [
     "Cameras",
     "Policies",
     "Datasets",
+    "Recordings",
     "Benchmarks",
-    "Agent",
-    "Data",
+    "Activity",
     "Testing",
-    "Usage",
+    "Console",
+    "System",
     "Settings",
 ]
 
@@ -103,7 +105,7 @@ class MainWindow(QMainWindow):
         self.operate_view = OperateView(app, self.runner)
         self.operate_view.notice.connect(self._show_notice)
         self.operate_view.settingsRequested.connect(lambda: self.select_page("Settings"))
-        self.agent_view = AgentView(app, self.runner)
+        self.activity_view = ActivityView(app, self.runner)
         self.robots_view = RobotsView(app, self.runner)
         self.robots_view.notice.connect(self._show_notice)
         self.robots_view.setupApplied.connect(self._on_setup_applied)
@@ -112,21 +114,23 @@ class MainWindow(QMainWindow):
         self.policies_view = PoliciesView(app, self.runner)
         self.datasets_view = DatasetsView(app, self.runner)
         self.benchmarks_view = BenchmarksView(app, self.runner)
-        self.usage_view = UsageView(app)
+        self.system_view = SystemView(app, self.runner)
+        self.console_view = ConsoleView(app, self.runner)
         self.settings_view = SettingsView(app, self.runner)
-        self.data_view = DataView(app, self.runner)
+        self.recordings_view = RecordingsView(app, self.runner)
         self.testing_view = TestingView(app, self.runner)
         self.views = {
             "Operate": self.operate_view,
-            "Agent": self.agent_view,
+            "Activity": self.activity_view,
             "Robots": self.robots_view,
             "Cameras": self.cameras_view,
             "Policies": self.policies_view,
             "Datasets": self.datasets_view,
             "Benchmarks": self.benchmarks_view,
-            "Usage": self.usage_view,
+            "Console": self.console_view,
+            "System": self.system_view,
             "Settings": self.settings_view,
-            "Data": self.data_view,
+            "Recordings": self.recordings_view,
             "Testing": self.testing_view,
         }
         for name in _PAGES:
@@ -169,7 +173,7 @@ class MainWindow(QMainWindow):
             self.cameras_view,
             self.policies_view,
             self.datasets_view,
-            self.agent_view,
+            self.activity_view,
         ):
             view.refresh()
 
@@ -314,7 +318,7 @@ class MainWindow(QMainWindow):
         name = _PAGES[row]
         self.stack.setCurrentIndex(row)
         view = self.views[name]
-        if name != "Usage":
+        if name != "Console":
             view.refresh()
 
     def select_page(self, name: str) -> None:
@@ -328,7 +332,7 @@ class MainWindow(QMainWindow):
     def _on_event(self, event: Any) -> None:
         self._pending_events += 1
         try:
-            self.agent_view.append_event(event)
+            self.activity_view.on_event(event)
         except Exception:  # pragma: no cover
             pass
         kind = event.kind
@@ -336,13 +340,7 @@ class MainWindow(QMainWindow):
             self.operate_view.on_event(event)
         except Exception:  # pragma: no cover
             pass
-        if kind.startswith("todo.") or kind == "agent.finish":
-            try:
-                self.agent_view.refresh_todos()
-                self.agent_view.refresh_objective()
-            except Exception:  # pragma: no cover
-                pass
-        elif kind in (
+        if kind in (
             "vla.finished",
             "vla.failed",
             "vla.timed_out",
@@ -369,12 +367,7 @@ class MainWindow(QMainWindow):
         elif kind in ("recording.started", "recording.stopped"):
             self._refresh_memory_label()
             try:
-                self.data_view.refresh_episodes()
-            except Exception:  # pragma: no cover
-                pass
-        elif kind == "todo.objective_set":
-            try:
-                self.agent_view.refresh_objective()
+                self.recordings_view.refresh()
             except Exception:  # pragma: no cover
                 pass
         if self._pending_events % 25 == 0:
@@ -412,7 +405,9 @@ class MainWindow(QMainWindow):
             self.robots_view.calibration.timer.stop()
             self.operate_view.close_view()
             self._safety_timer.stop()
-            self.usage_view._timer.stop()
+            self.system_view.timer.stop()
+            self.activity_view.timer.stop()
+            self.recordings_view.player.close_video()
             if self._unsub is not None:
                 self._unsub()
         except Exception:  # pragma: no cover

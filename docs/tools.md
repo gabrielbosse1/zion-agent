@@ -269,7 +269,7 @@ the context (`robot_changed`).
 
 ## Python execution sandbox
 
-`execute_python` (and the UI Python tab, and `HarnessApp.run_python`) runs code in
+`execute_python` (and the Console screen, and `HarnessApp.run_python`) runs code in
 `sandbox_worker.py` as a **separate interpreter process** (`python -I -u`).
 
 1. **Static AST validation** before spawning: no imports except `math, cmath, statistics,

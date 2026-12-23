@@ -21,7 +21,7 @@ sandboxed code and a future LLM can do goes through **one tool registry**.
 | VLA | `vla/base.py`, `policy.py`, `binding.py`, `demonstration.py`, `manager.py` | Delegation state machine (queued/running/succeeded/failed/timed_out/cancelled), verification notices, control loop for every LeRobot policy (own process or remote server), matching of policy values with joints and cameras, scripted demonstration. See [policies.md](policies.md). |
 | Voice | `voice/vocabulary.py`, `voice/controller.py` | Pronunciation aliases, fuzzy wake-word matching, optional openWakeWord/Porcupine + faster-whisper backends, microphone loop. |
 | Resources | `resources.py` | psutil-based memory/CPU monitor, bounded history, admission checks, capability detection, model footprint registry. |
-| UI | `ui/main_window.py`, `operate_view.py`, `robots_view.py`, `cameras_view.py`, `policies_view.py`, `agent_view.py`, `usage_view.py`, `settings_view.py`, `data_view.py`, `widgets.py`, `theme.py` | PyQt6 desktop app, one screen per subject; worker threads via `TaskRunner`; events marshalled to the Qt thread. |
+| UI | `ui/main_window.py`, `operate_view.py`, `robots_view.py`, `cameras_view.py`, `policies_view.py`, `datasets_view.py`, `recordings_view.py`, `benchmarks_view.py`, `activity_view.py`, `testing_view.py`, `model_view.py`, `console_view.py`, `system_view.py`, `settings_view.py`, `widgets.py`, `theme.py` | PyQt6 desktop app, one screen per subject; worker threads via `TaskRunner`; events marshalled to the Qt thread. |
 | Testing / POV | `testing/manager.py`, `interaction.py`, `observations.py`, `scenarios.py`, `evaluation.py`, `training_data.py`, `opencode_api.py`, `versioning.py`; `agent/model_interface.py`; `ui/testing_view.py` | Manual model-POV sessions with exact production prompt/tools/execution, multimodal observation inspection, Code-as-Policy traces, autonomous evaluation + independent verification + diagnosis + guarded fixes, reviewed training dataset/exports, localhost HTTP API for OpenCode. |
 | Training | `training/` | Trajectories, reconstruction with SAM 3.1, verifiers, SFT, GRPO, PPO, checkpoints. See [training.md](training.md) and [datasets.md](datasets.md). |
 | Reinforcement learning | `rl/` | Gymnasium environments for the arm, Menagerie robots and the DeepMind Control Suite. See [robot_agnostic_rl.md](robot_agnostic_rl.md). |
@@ -134,5 +134,5 @@ the agent loop are identical.
 * Frame memory: pull-based simulation cameras (no cached pixels), bounded `FrameBuffer` for
   threaded sources (oldest frame dropped and counted), smaller UI preview resolution,
   dataset frames streamed to disk, events bounded in RAM, tool payloads/events summarised.
-* The benchmark and `UsageView` expose RSS, peak, system free RAM, CPU and per-subsystem
+* The benchmark and the System screen show RSS, peak, free RAM and CPU; the benchmark adds per-subsystem
   budgets.

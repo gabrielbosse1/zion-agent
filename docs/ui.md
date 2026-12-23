@@ -11,7 +11,7 @@ simulation, cameras and fallback segmentation running (~1.2 GiB RSS measured).
   its policy and the agent. A real arm can fall when it is pressed, because the motors lose power.
   **Release emergency stop** is a separate button, so pressing the stop twice does not undo it.
 * **Left**: the screens.
-* **Bottom**: the result of the last action, the memory in use and the performance mode.
+* **Bottom**: the result of the last action, and the memory in use.
 
 The interface follows the light or dark theme of the computer. Set `ui.theme` to `light` or `dark` to
 choose one.
@@ -80,39 +80,39 @@ moves the robot through the recorded motion; with a real robot the window asks f
 Runs a policy in one of LeRobot's simulations. The result gives the range in which the true success rate
 probably lies, and the videos of the run play in the window.
 
-## Agent view
+## Recordings
 
-* Objective input + **Set objective** (persisted via the TODO manager).
-* **TODO plan** – tree of persistent tasks (status, verification, id, failures) with buttons
-  Add (optionally as subtask of the selection), Start, Complete (asks whether the outcome was
-  *verified with fresh evidence*; otherwise completes as *unverified*), Fail, Reopen, Verify,
-  move up/down, Delete (recursive). Changes persist immediately in SQLite and survive restart.
-* **Execution trace** – chronological event log (tool calls with arguments, results, errors,
-  robot commands, perception results, VLA lifecycle, TODO transitions, Python runs, context
-  compactions) with colour coding and a filter (All / Tool calls / Robot / VLA / Perception /
-  TODO / Python / Errors). Bounded to the last 600 lines in the widget.
-* **Tools tab** – dropdown of all registered tools grouped by category, description, side
-  effects, JSON arguments prefilled from the schema, **Run tool**, formatted result. Long
-  calls run on worker threads.
-* **Python tab** – sandboxed code editor with template, timeout spin box, **Run code**,
-  output showing stdout, JSON result, error/traceback, duration and tool calls made.
-* **Context tab** – heuristic token estimate, recent/compacted event counts, buttons
-  **Compact now** / Refresh, and the deterministic Markdown context summary (objective,
-  current/completed/remaining tasks, observations, environment, tool outputs, failures,
-  decisions, history digest, recent events).
+What Zion Agent recorded itself. **Record an episode** saves camera pictures, robot states and tool calls
+until **Stop recording**, or **Stop, the task failed**. **Record video** on the Operate screen saves a video
+of an attempt, which plays here with its checked result. **Export all episodes** writes them in LeRobot's
+layout; the export has not been tested with LeRobot's loader.
 
-## Usage view
+## Activity
 
-* Live process RSS / peak / baseline, system RAM available/total and used %, process/system
-  CPU %, threads/open files, events published/stored, progress bars, mode/robot/session.
-* Memory budgets table (simulation, camera pipeline, perception, VLA, UI) with budget vs
-  documented model estimate vs live status, warning when a loaded model exceeds its budget.
-* Reasoning LLM panel: status pill ("No LLM connected (Stage 1 does not require one)"),
-  provider/model/status, input/output/total tokens (or **Unavailable** when not reported),
-  context window capacity, context utilisation bar (reported or estimated), heuristic
-  context estimate, calls/failures, session duration.
-* AI model status for segmentation (provider, model, backend kind, SAM 3.1 or NOT SAM 3.1,
-  availability, loaded, last latency, reason), VLA and voice.
+* **Plan**: the task and its steps, as the agent sees them. A person can add, order, finish or delete steps.
+  A finished step says whether somebody checked it.
+* **Log**: every event as a sentence, newest first, with a filter and a search. Choose one to see all of it.
+  The table does not move while an event is chosen.
+* **What the model remembers**: the summary that replaces older events in a long task.
+
+## Testing
+
+* **Test the model**: the language model tries a task in the simulation, and the state of the simulation
+  decides whether it is done. The result lists each check and the first problem.
+* **Be the model**: read exactly what a model gets and do its next step by hand: call a tool, call several,
+  or answer. **Pictures** shows what it saw, with the objects found and the depth.
+* **Training samples**: approve or reject what the tests produced. Only tests that were done can be approved.
+* **Test program**: lets a program on this computer use the same functions, see [testing_pov.md](testing_pov.md).
+
+## Console
+
+Runs one tool, or a script that uses the tools, by hand. The tools do what they do for the agent, so they can
+move the robot. A script runs in the sandbox.
+
+## System
+
+Memory and processor in use, the tokens of the language model, and which models are loaded. A value that the
+service does not report is named as unknown.
 
 ## Settings
 
@@ -122,15 +122,6 @@ saved. **Save** writes `<data_dir>/config.yaml` and applies the changes; a group
 only used later, such as the next time a robot connects. Developer settings are hidden until
 **Show developer settings** is ticked. The screen is built from the descriptions in the configuration, see
 [configuration.md](configuration.md).
-
-## Data view
-
-* Dataset episodes table (id, objective, status, start time, duration, events, frames,
-  verified) with objective field, **Start recording**, **Stop recording (completed)**,
-  **Stop (failed)**, Refresh, Delete selected, **Export all** (LeRobot-style + derived
-  datasets; shows counts and the "not validated against the LeRobot loader" note).
-* Structured execution log browser: query SQLite events by kind prefix, payload text and
-  limit; table (seq, time, kind, source, summary) + full JSON detail pane.
 
 ## Implementation notes
 
@@ -155,5 +146,5 @@ only used later, such as the next time a robot connects. Developer settings are 
   mask.
 * UI tests (`tests/test_ui.py`, `tests/test_operate_view.py`, `tests/test_live_view.py`,
   `tests/test_robots_view.py`, `tests/test_cameras_view.py`, `tests/test_policies_view.py`,
-  `tests/test_datasets_view.py`,
+  `tests/test_datasets_view.py`, `tests/test_activity_views.py`, `tests/test_testing_ui.py`,
   `tests/test_source_setup_and_sam_cleanup.py`) drive the window on the offscreen platform.

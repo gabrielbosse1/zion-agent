@@ -56,6 +56,7 @@ PAGES: dict[str, list[tuple[str, str, str]]] = {
     "Cameras": [("Cameras", "cameras", "Each camera also has settings of its own on the Cameras screen.")],
     "Simulation": [("Simulation", "sim", "Used the next time a simulation starts.")],
     "Recording": [("Episodes and videos", "recording", ""), ("Files", "storage", "")],
+    "Testing": [("Testing models", "testing", "")],
     "Voice": [("Voice", "voice", "")],
     "Training": [
         ("Training run", "training", "Used by the notebook and the next training run."),

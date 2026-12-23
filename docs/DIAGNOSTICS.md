@@ -22,9 +22,8 @@ and the fastest checks to identify the cause. For normal usage see
    - `data/dataset.db`, `data/training_dataset.db` — recorded episodes/training data.
    - `data/observations/`, `data/episodes/`, `data/exports/`, `data/testing/` —
      images/episodes/exports/attempt bundles.
-3. If the GUI opens but a page looks stale, check the top-bar **Source status** pill
-   (`Simulation · <scene>` or `Connected Robot (USB)`), generation resets and the
-   **Usage** page for errors/status. Scene switches/reset invalidate old previews; a
+3. If the GUI opens but a page looks stale, check the state of the robots at the top, generation resets and the
+   **Activity** screen for errors. Scene switches/reset invalidate old previews; a
    cleared preview is expected rather than showing a stale frame.
 
 ## 2. GUI startup / display problems
@@ -68,11 +67,11 @@ and the fastest checks to identify the cause. For normal usage see
   **NOT SmolVLA**; a real SmolVLA server is optional and separate.
 - **LLM "not configured"/unavailable**: The base app works LLM-free. Configure a
   provider only if needed; check provider/base URL/API key environment variable name and
-  model availability. Prompt/tool schemas are in `docs/tools.md` and Testing → LLM POV.
-  Token/context numbers show **Unavailable** unless the provider reports them.
+  model availability. Prompt/tool schemas are in `docs/tools.md` and Testing → Be the model.
+  Token/context numbers are named as unknown unless the provider reports them.
 - **Voice/wake-word/STT**: Optional; turn it on in Settings and check model paths/input
   device; missing engines report unavailable without breaking the workspace.
-- **Memory pressure / slow model loading**: Check **Usage** budgets; local AI loading requires resource admission (free RAM +
+- **Memory pressure / slow model loading**: Check the free memory on **System**; local AI loading requires resource admission (free RAM +
   reserve) and `allow_low_memory` is an explicit override. Never run parallel model loads
   or inference on a small computer; use the separate `.venv-ai` or remote host.
 
@@ -80,8 +79,8 @@ and the fastest checks to identify the cause. For normal usage see
 
 - **Live/Testing POV**: Each session stores histories and observations under
   `data/testing/sessions/`, `data/testing/observations/` and related folders. Use
-  Testing → **LLM POV** to compare system prompt/messages/tools with what the model
-  receives; **Observations / Multimodal** shows actual recorded assets/depth/overlay
+  Testing → **Be the model** to compare system prompt/messages/tools with what the model
+  receives; **Pictures** shows actual recorded assets/depth/overlay
   previews (missing data is reported, never fabricated).
 - **Per-attempt video**: **Record video** (Operate) or Testing **Record attempt** writes
   `data/testing/attempts/<task_id>/attempt_NN/` containing metadata, trace/context,
