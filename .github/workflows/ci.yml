@@ -1,52 +1,23 @@
 name: CI
+# Every long check. Started by hand only: `gh workflow run ci.yml --ref <branch>`. When a job fails, repeat only that
+# one with `gh run rerun <run id> --failed`. basic.yml checks each pull request by itself.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      scope:
+        description: What to run. The simulations replay every recording with SAM 3.1 and take longest.
+        type: choice
+        options: [all, tests, simulations]
+        default: all
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ci-${{ github.ref }}-${{ inputs.scope }}
+  cancel-in-progress: true
 jobs:
-  quality:
-    name: Lint, types and docs
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: ruff check src scripts tests
-      - run: ruff format --check src scripts tests
-      - run: mypy
-      - name: Artifacts, credentials, notebook outputs and links
-        run: python scripts/check_repository.py
-
-  security:
-    name: Security
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Known vulnerabilities in locked dependencies
-        run: |
-          uv export --locked --all-extras --no-emit-project --no-hashes -q | sed 's/+cpu//' > "$RUNNER_TEMP/requirements.txt"
-          # CVE-2026-137940 is a crash in Pillow's ImageMath, which this project never calls;
-          # no fixed release exists yet.
-          uvx pip-audit@2.10.0 --no-deps --disable-pip -r "$RUNNER_TEMP/requirements.txt" \
-            --ignore-vuln CVE-2026-137940
-      - name: Workflow security
-        run: uvx zizmor@1.16.3 --offline .github
-
   tests:
     name: Tests (${{ matrix.shard }}/8)
+    if: inputs.scope != 'simulations'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -78,6 +49,7 @@ jobs:
 
   lerobot:
     name: LeRobot bridge
+    if: inputs.scope != 'simulations'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -96,6 +68,7 @@ jobs:
 
   training:
     name: Training stages and resume
+    if: inputs.scope != 'simulations'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -106,10 +79,11 @@ jobs:
         with:
           groups: sim dev ai
       - run: python -c "import torch, transformers"  # a missing dependency must fail, not skip
-      - run: python -m pytest -q -rs --timeout 900 --durations 10 tests/test_training_stages.py
+      - run: python -m pytest -q -rs --timeout 900 --durations 10 tests/test_training_stages.py tests/test_training_robustness.py
 
   rl:
     name: RL environments
+    if: inputs.scope != 'simulations'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -125,6 +99,7 @@ jobs:
 
   plan:
     name: List simulations
+    if: inputs.scope != 'tests'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -169,13 +144,17 @@ jobs:
   required:
     name: All checks
     if: always()
-    needs: [quality, security, tests, lerobot, training, rl, plan, simulation]
+    needs: [tests, lerobot, training, rl, plan, simulation]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Every job must have succeeded
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          SCOPE: ${{ inputs.scope }}
         run: |
           echo "$RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          # Jobs outside the chosen scope are skipped; with "all", nothing may be.
+          for r in $RESULTS; do
+            [ "$r" = success ] || { [ "$r" = skipped ] && [ "$SCOPE" != all ]; } || exit 1
+          done

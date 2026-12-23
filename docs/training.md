@@ -140,7 +140,7 @@ training itself.
 
 ## Data from GitHub
 
-Each run of the checks on GitHub rebuilds every trajectory with SAM 3.1 and keeps the result for 14 days as
+Each full run of the CI workflow, which is started by hand, rebuilds every trajectory with SAM 3.1 and keeps the result for 14 days as
 `dataset-<task>`. To train on it without rebuilding, unpack them into one folder and join them:
 
 ```bash

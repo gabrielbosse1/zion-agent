@@ -59,8 +59,8 @@ should localise the object it is moving to.
 
 ## Repeatable, within limits
 
-The same machine type gives the same result every time; CI replays every trajectory on every
-change. Another CPU or graphics driver can change the last digits of contact forces and rendered
+The same machine type gives the same result every time; the CI workflow, started by hand, replays
+every trajectory. Another CPU or graphics driver can change the last digits of contact forces and rendered
 pixels. Tasks with tight contacts, such as plugs, can then end differently. The verifier
 decides, never the recorded numbers.
 

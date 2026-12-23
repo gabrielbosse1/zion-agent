@@ -6,7 +6,7 @@ step guides live in `.claude/skills/`.
 
 ## Before a task is done
 
-Do this every time you change something. A change is not finished while CI is running.
+Do this every time you change something. A change is not finished while checks are running.
 
 1. Run the local checks:
    ```bash
@@ -19,11 +19,13 @@ Do this every time you change something. A change is not finished while CI is ru
 4. Wait for them: `gh run watch <run id> --exit-status`.
 5. If a job failed, read its log: `gh run view <run id> --log-failed`.
 6. Fix the cause, not the check. Do not skip, loosen or delete a test to make it pass.
-7. Push and repeat from step 3 until **All checks** is green.
-8. Report what ran and what it showed. Say so when something was not run.
+7. Push and repeat from step 3 until the basic checks are green.
+8. Once the change is finished, start the long checks one time: `gh workflow run ci.yml --ref <branch>`. They never
+   start by themselves. After a failure repeat only what failed (`gh run rerun <run id> --failed`).
+9. Report what ran and what it showed. Say so when something was not run.
 
 The complete suite needs MuJoCo, SAM 3.1 and about 8 GB of free memory. On a small computer
-run only the files you touched and let GitHub Actions run the rest. See [docs/ci.md](docs/ci.md).
+run only the files you touched and let the long checks on GitHub run the rest. See [docs/ci.md](docs/ci.md).
 
 ## Where things are
 

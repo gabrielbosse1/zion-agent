@@ -5,7 +5,7 @@ scripts/run_tests.sh tests/test_tools.py      # one file
 scripts/run_tests.sh -k ik                    # by name
 ```
 
-The complete suite needs about 8 GB of free memory. CI runs all of it; see [ci.md](ci.md).
+The complete suite needs about 8 GB of free memory. The CI workflow, started by hand, runs all of it; see [ci.md](ci.md).
 
 | Marker | Needs |
 |---|---|
