@@ -148,7 +148,7 @@ estimates, marked `estimated: true`:
 | `method` | How | Height of the object |
 |---|---|---|
 | `one_view_on_surface` | The object stands on a level surface: the table (`perception.table_height_m`) or `surface_z_m` | Not known. The grasp point is low, at most 2 cm above the surface. |
-| `two_views` | `second_camera` sees the same object from another side | Measured |
+| `two_views` | `second_camera` sees the same object from another side, at least about 35 degrees apart | Measured to 2 cm or better, else the estimate from one view stays |
 
 `position_error_m` and `width_error_m` say how far off an estimate can be. An estimate from one view is wrong
 for an object that is not on that surface, such as one in the gripper. `verify_grasp` therefore compares where

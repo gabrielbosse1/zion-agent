@@ -19,6 +19,7 @@ from .spatial import build_pose_and_grasp, flat_shape, world_to_camera_pixel
 EDGE_PX = 1.5  # how far the outline of an object is usually off
 MIN_ANGLE_DEG = 10.0  # two views from nearly the same side do not measure distance
 MIN_DOWNWARD = 0.05
+MAX_HEIGHT_ERROR_M = 0.02
 
 
 def _rounded(values: Any) -> list[float]:
@@ -117,7 +118,7 @@ def pixel_on_surface(view: dict[str, Any], u: float, v: float, surface_z: float)
 
 
 def _meet(a: dict[str, Any], b: dict[str, Any], view_a: dict[str, Any], view_b: dict[str, Any]) -> Any:
-    """Where the rays to the middle of two outlines pass closest: (point, gap, angle in radians)."""
+    """Where the rays to the middle of two outlines pass closest: (point, gap, angle, direction halfway)."""
     (oa, ra), (ob, rb) = (
         pixel_rays(np.array([i["centroid_px"]]) + 0.5, v["intrinsics"], v["camera_pose"])
         for i, v in ((a, view_a), (b, view_b))
@@ -130,7 +131,7 @@ def _meet(a: dict[str, Any], b: dict[str, Any], view_a: dict[str, Any], view_b: 
     if ta <= 0 or tb <= 0:
         return None
     pa, pb = oa + ta * da, ob + tb * db
-    return (pa + pb) / 2, float(np.linalg.norm(pa - pb)), angle
+    return (pa + pb) / 2, float(np.linalg.norm(pa - pb)), angle, (da + db) / np.linalg.norm(da + db)
 
 
 def combine_views(
@@ -157,7 +158,7 @@ def combine_views(
             if met and met[1] <= allowed and met[0][2] > surface_z - allowed:
                 pairs.append((i, j, met))
     count = 0
-    for i, j, (centre, gap, angle) in pairs:
+    for i, j, (centre, gap, angle, along) in pairs:
         if sum(p[0] == i for p in pairs) > 1 or sum(p[1] == j for p in pairs) > 1:
             continue
         inst, old = first[i], first[i].get("spatial") or {}
@@ -169,8 +170,12 @@ def combine_views(
         height = max(0.004, 2 * (float(centre[2]) - surface_z))
         width = old["footprint_m"][0] * scale
         pixel = EDGE_PX * float(np.linalg.norm(centre - origin)) / view_a["intrinsics"]["fx"]
-        # The middle of an outline is not exactly the middle of the object.
-        error = math.hypot(gap / 2, view_a["error_m"], view_b["error_m"], 0.15 * width) + pixel / math.sin(angle)
+        # The middle of an outline is not exactly the middle of the object. Away from the cameras, that
+        # counts more the closer together the two directions are.
+        error = math.hypot(gap / 2, view_a["error_m"], view_b["error_m"], 0.15 * width) + pixel
+        errors = error * (1 + np.abs(along) * max(0.0, 1 / math.tan(angle / 2) - 1))
+        if errors[2] > MAX_HEIGHT_ERROR_M:
+            continue  # a wrong height is worse than none: the fingers would close above the object
         half = np.asarray(old["extent_m"], float) * scale / 2
         half[2] = height / 2
         middle = np.array([centre[0], centre[1], surface_z + height / 2])
@@ -180,7 +185,7 @@ def combine_views(
             "height_known": True,
             "centroid_world_m": _rounded(centre),
             "grasp_point_world_m": _rounded(centre),
-            "position_error_m": _rounded([error] * 3),
+            "position_error_m": _rounded(errors),
             "width_error_m": round(2 * pixel + error * width / float(np.linalg.norm(centre - origin)), 4),
             "bbox_3d_min_m": _rounded(middle - half),
             "bbox_3d_max_m": _rounded(middle + half),

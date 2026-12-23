@@ -167,7 +167,7 @@ def colour_app(sim_app):
 
 def call(app, tool, **arguments):
     result = app.call_tool(tool, arguments, origin="llm")
-    assert result.ok, (tool, result.error)
+    assert result.ok and result.data.get("ok", True) is not False, (tool, result.error or result.data)
     return result.data
 
 
@@ -219,7 +219,7 @@ def test_a_camera_whose_place_is_unknown_gives_no_metres(colour_app, monkeypatch
     assert found["instances"] and not found["spatial_available"] and "0.02 m" in found["spatial_note"]
     assert all(not i.get("spatial") and not i.get("grasp_suggestion") for i in found["instances"])
     assert not app.call_tool("probe_geometry", {"u": 80, "v": 60}, origin="llm").ok
-    plan = call(app, "plan_regrasp", object_prompt="red cube")
+    plan = app.call_tool("plan_regrasp", {"object_prompt": "red cube"}, origin="llm").data
     assert not plan["ok"] and plan["reason"] == "position_unknown"
 
     # The person marks the fingertips, and the same camera gives positions.
@@ -231,3 +231,31 @@ def test_a_camera_whose_place_is_unknown_gives_no_metres(colour_app, monkeypatch
     (cube,) = call(app, "localize_object", prompts=["red cube"])["instances"]
     truth = app.engine.data.body("red_cube").xpos
     assert np.abs(np.subtract(cube["spatial"]["centroid_world_m"], truth))[:2].max() < 0.01
+
+
+def test_a_second_camera_measures_the_height_through_the_tool(colour_app, monkeypatch):
+    app = colour_app
+    provider, capture = app.perception._provider, app.cameras.capture
+
+    def look(camera, **arguments):  # the test segmenter has to look through the same camera
+        provider.camera = app.cameras.resolve(camera).split(":")[-1]
+        return capture(camera, **arguments)
+
+    monkeypatch.setattr(app.cameras, "capture", look)
+    x, y, z = app.engine.data.body("blue_block").xpos.copy()
+    # Both cameras look down here, which does not measure a height, so the estimate stays as it was.
+    call(app, "move_to_pose", x=x, y=y, z=z + 0.15, approach_pitch_deg=135, approach_yaw_deg=0)
+    found = call(app, "localize_object", prompts=["blue block"], second_camera="wrist")
+    assert found["second_view"]["measured"] == 0 and "same direction" in found["second_view"]["note"]
+    assert found["instances"][0]["spatial"]["method"] == "one_view_on_surface"
+
+    call(app, "move_to_pose", x=x - 0.16, y=y, z=z + 0.12, approach_pitch_deg=110, approach_yaw_deg=0)
+    found = call(app, "localize_object", prompts=["blue block"], second_camera="wrist", include_masks=False)
+    assert found["second_view"]["measured"] == 1, found["second_view"]
+    spatial = found["instances"][0]["spatial"]
+    assert spatial["method"] == "two_views" and spatial["height_known"]
+    assert (np.abs(np.subtract(spatial["centroid_world_m"], (x, y, z))) <= spatial["position_error_m"]).all()
+    same = app.call_tool("localize_object", {"prompts": ["red cube"], "second_camera": "overhead"}, origin="llm")
+    assert same.error["code"] == "invalid_arguments"
+    lost = call(app, "localize_object", prompts=["red cube"], second_camera="nowhere")
+    assert lost["second_view"]["error"]["code"] == "unknown_camera" and lost["instances"][0]["spatial"]["valid"]
