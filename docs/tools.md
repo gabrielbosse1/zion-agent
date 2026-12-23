@@ -69,9 +69,9 @@ close_gripper()
 move_linear(x=0.27, y=-0.22, z=0.26, approach_pitch_deg=135)   # lift, keeping orientation
 ```
 
-## Tools (79)
+## Tools (87)
 
-A model gets 77 of them. `reset_simulation` and `set_simulation_robot` belong to the interface and the
+A model gets 85 of them. `reset_simulation` and `set_simulation_robot` belong to the interface and the
 tests: a model or script that calls them gets `unknown_tool`.
 
 ### Observation (19 tools) — read-only except saving observation files
@@ -114,7 +114,7 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `move_linear` | `x`, `y`, `z`, orientation args (default keep current), `duration_s?`, `timeout_s?`, `max_step_m?`, IK tolerances | straight-line TCP path: position linear, orientation slerp, IK at every ≤ `max_step_m` waypoint (≤ 80), planned fully before moving; returns `waypoints`, `path_length_m`, final TCP errors |
 | `move_relative` | `dx`, `dy`, `dz`, `droll_deg?`, `dpitch_deg?`, `dyaw_deg?`, `keep_orientation?` (default true), duration/timeout | relative TCP offset; keeps orientation unless deltas given; refuses below table safety height; IK tolerance scales down for small guarded steps (min 0.5 mm) |
 | `rotate_tcp` | `angle_deg`, `axis?` (`approach`/`tcp_x..z`/`world_x..z`), duration/timeout | in-place wrist/tool reorientation with the same IK/collision/safety preflight |
-| `servo_contact_move` | `direction`, `max_distance_m?`, `target_force_n?`, `max_force_n?`, `step_m?`, `step_duration_s?`, `timeout_s?` | guarded incremental linear contact motion; stops at target force/max distance, backs off one step on spike/overload; refuses force_source `none` |
+| `servo_contact_move` | `direction`, `max_distance_m?`, `target_force_n?`, `max_force_n?`, `step_m?`, `step_duration_s?`, `timeout_s?` | guarded incremental linear contact motion towards a surface; stops at target force/max distance. The force is what pushes against the motion (`force_basis`); the squeeze on a held object is `grip_force_n`. It backs off one step on spike/overload; refuses force_source `none` |
 | `plan_regrasp` | `object_prompt`, `camera?`, `second_camera?`, `surface_z_m?`, `max_candidates?`, `slip_detected?`, `current_force_n?`, `max_force_n?` | re-localises and ranks regrasp orientations/points with IK/collision checks + bounded force plan; never moves the robot |
 | `plan_trajectory` | `joint_positions_deg?` or Cartesian pose + orientation args, `max_step_deg?`, `max_velocity_deg_s?`, `max_acceleration_deg_s2?`, `check_collisions?` | validates joint limits/margin/travel, timing, collision along waypoints (incl. script tool geometry); no motion |
 | `move_trajectory` | `joint_positions_deg?` / `waypoints?` / Cartesian pose, same limits | validates then executes a joint trajectory; refuses `unsafe_motion` before moving |
@@ -132,6 +132,33 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `verify_grasp` | `object_prompt?`, `camera?` (`overhead`), `lift_m?` (0.02), `min_force_n?`, `min_opening_percent?`, `lift_duration_s?`, `timeout_s?` | looks before confirming: force + opening evidence, and with `object_prompt` localises the object, lifts the TCP, localises again and checks it rose with the gripper; returns `confirmed`, `basis`, `force_ok`, `visual`, `lift` |
 | `reset_simulation` | – | interface only, unknown to models and scripts (home pose, objects reset, clears e-stop and force-damage state) |
 | `move_dual_arms` | `targets` (`{arm: joint_degrees}`), `duration_s?`, `timeout_s?`, `check_inter_robot_collision?` | concurrent dual-arm move after inter-robot path collision validation; returns per-arm results |
+
+### Force skills (8 tools)
+One call covers a whole phase of contact. A loop at 100 Hz regulates the force, gives way sideways and stops by
+itself, so the model chooses only what to touch, the direction and how hard. Directions are `[x, y, z]` in the base
+frame, forces are newtons. All of them return `ok`, `result` (one word), `next_step` (one sentence), `moved_m`,
+`side_moved_m`, `turned_deg`, `push_n`, `side_force_n`, `torque_nm`, `peak_force_n` and `tcp_position_m`.
+
+| Tool | Key inputs | Notes |
+|---|---|---|
+| `plug_in` | `direction`, `distance_m`, `push_n?`, `search_radius_m?` (0.005) | puts a held part into its opening: straight, then a spiral search when blocked, then a push with a small wiggle; `steps` lists what it did |
+| `search_hole` | `direction`, `radius_m?`, `press_n?`, `max_distance_m?` | presses lightly and spirals until the part drops in |
+| `insert_part` | `direction`, `distance_m`, `push_n?` | the push alone, for a part that is already in line |
+| `press_part` | `direction`, `force_n?` (5), `max_distance_m?`, `hold_s?` | button, latch, clip or lid; ends at the force or at a click |
+| `pull_part` | `direction`, `distance_m`, `force_n?` (8) | plug, handle or drawer; follows sideways |
+| `pull_test` | `direction`, `force_n?` (3) | tugs on a part that should have locked. A loose part comes out by about 2 mm |
+| `turn_part` | `axis`, `angle_deg`, `max_torque_nm?`, `point?`, `press_n?` | knob, valve, key or screwdriver, up to a torque |
+| `slide_contact` | `move`, `normal`, `press_n?`, `speed_m_s?` | wipes or feels along a surface with a constant push |
+
+* `push_n` is 0.3 times the grip force when it is left out. More than 0.6 times is refused with `grip_too_weak`,
+  because the part would slide in the fingers.
+* `safety.max_contact_force_n` is the ceiling for every skill (`force_too_high`).
+* They need the force on the hand (`supports_force_skills` in the capabilities). Without it they fail with
+  `force_unavailable`. Today only the simulated arm has it.
+* `ok` says how the motion ended, not that the task is done. Look afterwards.
+
+The loop is `robots/contact_skills.py`. It knows nothing about MuJoCo: a robot takes part by implementing
+`ContactArm`, as `sim/contact_arm.py` does.
 
 ### Perception (4 tools)
 | Tool | Key inputs | Notes |

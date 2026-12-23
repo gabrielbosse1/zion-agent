@@ -25,6 +25,7 @@ from PIL import Image
 
 from ..mathutil import quat_to_mat
 from ..perception.fallback import _connected_components
+from ..robots.contact_skills import CONTACT_SKILLS
 
 MOTION_TOOLS = {
     "move_to_pose",
@@ -35,6 +36,7 @@ MOTION_TOOLS = {
     "move_trajectory",
     "rotate_tcp",
     "servo_contact_move",
+    *CONTACT_SKILLS,
     "grasp_object",
     "set_gripper",
     "open_gripper",

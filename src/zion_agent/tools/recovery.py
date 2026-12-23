@@ -437,12 +437,22 @@ def _servo_contact_move(
         raise ToolError(
             "force_unavailable", "Guarded contact move needs force feedback (or use short move_linear steps)."
         )
+    grip_at_start = float(eff0.get("contact_force_n") or 0.0)
+    felt = robot.get_hand_force() is not None
+
+    def _contact_force(eff: dict[str, Any]) -> float:
+        """Force against the motion. The squeeze on a held object is not contact with the world."""
+        hand = robot.get_hand_force() if felt else None
+        if hand is not None:
+            return max(0.0, -float(np.dot(hand, vec)))
+        return max(0.0, float(eff.get("contact_force_n") or 0.0) - grip_at_start)
+
     trace: list[dict[str, Any]] = []
     travelled = 0.0
     backed_off = False
     reason = "max_distance"
     steps = int(math.ceil(max_distance_m / step_m))
-    last_force = float(eff0.get("contact_force_n") or 0.0)
+    last_force = _contact_force(eff0)
 
     def _step(delta_vec: np.ndarray, duration: float, timeout: float) -> dict[str, Any]:
         # Compute the target from the current EFFECTIVE TCP so script-scoped
@@ -495,9 +505,9 @@ def _servo_contact_move(
         try:
             eff = robot.get_effort()
             tel = robot.get_force_telemetry() if hasattr(robot, "get_force_telemetry") else {}
-        except Exception:
-            eff, tel = {}, {}
-        force_now = float(eff.get("contact_force_n") or 0.0)
+        except RobotError as exc:
+            _robot_error(exc)
+        force_now = _contact_force(eff)
         overload = bool(isinstance(tel, dict) and tel.get("overload"))
         trace.append(
             {
@@ -532,15 +542,18 @@ def _servo_contact_move(
         final_state = robot.get_state()
         final_tcp = final_state.tcp_pose.to_dict() if final_state.tcp_pose else None
         eff_final = robot.get_effort()
-    except Exception:
-        final_tcp, eff_final = None, {}
+        last_force = _contact_force(eff_final)
+    except RobotError as exc:
+        _robot_error(exc)
     return {
         "ok": reason in ("contact_force_reached", "max_distance") and not backed_off,
         "reason": reason,
         "contact_reached": reason == "contact_force_reached",
         "backed_off": backed_off,
         "distance_moved_m": round(travelled, 4),
-        "contact_force_n": eff_final.get("contact_force_n", last_force),
+        "contact_force_n": round(last_force, 4),
+        "grip_force_n": eff_final.get("contact_force_n"),
+        "force_basis": "force_on_hand" if felt else "change_of_grip_force",
         "target_force_n": float(target_force_n),
         "max_force_n": float(max_force_n),
         "force_source": eff_final.get("force_source", eff0.get("force_source")),
@@ -834,8 +847,9 @@ def recovery_tools() -> list[Tool]:
             description=(
                 "Guarded incremental linear motion along a world/base-frame direction until contact force reaches "
                 "target_force_n, max_distance_m is travelled, a force spike/overload occurs (back off one step) or "
-                "motion is refused. Use for latch/clip depression, connector seating or clip actuation in short "
-                "controlled steps while watching force."
+                "motion is refused. Use it to approach a surface you cannot place exactly. The force is what pushes "
+                "against the motion, not the grip on a held object. To press, insert, pull or turn, use the force "
+                "skills (press_part, plug_in, pull_part, turn_part)."
             ),
             input_schema=tool_schema(
                 {

@@ -13,6 +13,7 @@ from .base import (
     tool_schema,
     validate_schema,
 )
+from .contact_tools import contact_tools
 from .control import control_tools
 from .end_effector_tools import end_effector_tools
 from .geometry import geometry_tools
@@ -40,6 +41,7 @@ def register_builtin_tools(registry: ToolRegistry) -> ToolRegistry:
         manipulation_tools,
         perception_tools,
         recovery_tools,
+        contact_tools,
         vla_tools,
         todo_tools,
         script_tools,

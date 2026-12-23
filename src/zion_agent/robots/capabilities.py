@@ -46,6 +46,9 @@ class RobotCapabilities:
             (robot geoms + environment) can be queried.  Never fake this.
         force_source: ``sim_contact`` | ``motor_torque`` | ``none``.
         has_force_feedback: True when ``force_source`` is not ``none``.
+        supports_force_skills: True when the robot feels the force on its hand while it moves, which
+            ``plug_in``, ``press_part`` and the other force skills need. The squeeze of the gripper alone
+            is not enough.
         position_feedback: ``measured`` | ``partial`` | ``none``. Without it a reported position is
             the last command, so arrival is never confirmed by the robot itself.
         unmeasured_joints: Joints whose motors report no position.
@@ -82,6 +85,7 @@ class RobotCapabilities:
     supports_collision_checking: bool = False
     force_source: str = "none"
     has_force_feedback: bool = False
+    supports_force_skills: bool = False
     position_feedback: str = "measured"
     unmeasured_joints: list[str] = field(default_factory=list)
     workspace: dict[str, Any] = field(default_factory=dict)
@@ -111,6 +115,7 @@ class RobotCapabilities:
             ),
             f"Control modes: {modes}; cartesian={self.supports_cartesian}; "
             f"collision_checking={self.supports_collision_checking}; force={self.force_source}; "
+            f"force_skills={self.supports_force_skills}; "
             f"position_feedback={self.position_feedback}",
         ]
         if self.workspace:

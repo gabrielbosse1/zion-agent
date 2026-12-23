@@ -411,52 +411,6 @@ def _measure_held_plug(
     }
 
 
-def _move_exact_closed_loop(
-    d: GoalPolicy,
-    arm: str,
-    xyz: np.ndarray | list[float],
-    quat: list[float],
-    *,
-    tol_m: float = 0.0022,
-    max_iter: int = 6,
-    max_step_m: float = 0.0015,
-    duration_s: float = 0.9,
-    text: str = "Move precisely.",
-) -> bool:
-    """Closed-loop Cartesian move with bounded overdrive for PD steady-state lag."""
-    goal = np.asarray(xyz, dtype=float)
-    cmd = goal.copy()
-    for attempt in range(int(max_iter)):
-        args: dict[str, Any] = {
-            **d.arm_args(arm),
-            "x": round(float(cmd[0]), 4),
-            "y": round(float(cmd[1]), 4),
-            "z": round(float(cmd[2]), 4),
-            "duration_s": float(duration_s),
-            "timeout_s": 12.0,
-            "max_step_m": float(max_step_m),
-            "position_tolerance_m": 0.0008,
-            "rotation_tolerance_rad": 0.006,
-            "quaternion": [float(v) for v in quat],
-        }
-        res = d.call("move_linear", args, text=text)
-        cur_res = d.call("get_tcp_pose", d.arm_args(arm), text="Measure the TCP position for closed-loop placement.")
-        cur = np.asarray((cur_res.get("data") or {}).get("position_m") or cmd, dtype=float)
-        err = goal - cur
-        d.result.privileged.setdefault("insertion_evidence", []).append(
-            {"step": text, "error_mm": [round(1000 * float(v), 2) for v in err], "move_error": res.get("error")}
-        )
-        if not res.get("ok") or (res.get("data") or {}).get("converged") is False:
-            return False
-        if float(np.linalg.norm(err)) <= float(tol_m):
-            return True
-        # Repeat the goal first: a short first move is usually lag, and correcting it at once
-        # overshoots. After that, integrate half of the remaining error.
-        if attempt:
-            cmd = np.clip(cmd + 0.5 * err, goal - 0.03, goal + 0.03)
-    return False
-
-
 def _insert_observed_plug(
     d: GoalPolicy, color: str, port: dict[str, Any], overhead_obs: dict[str, Any], plane_z: float
 ) -> tuple[bool, str]:
@@ -602,17 +556,18 @@ def _insert_observed_plug(
         p_des_ins = p_tcp_target
     else:
         p_des_ins = p_tcp_des
-    if not _move_exact_closed_loop(
-        d,
-        d.arm,
-        p_des_ins,
-        q_des,
-        tol_m=0.0022,
-        max_iter=6,
-        max_step_m=0.0015,
-        duration_s=2.5,
-        text="Insert the aligned plug straight into the observed matching port.",
-    ):
+    here = d.call("get_tcp_pose", d.arm_args(), text="Read the aligned TCP pose to know how far the port is.")
+    x_now = float(((here.get("data") or {}).get("position_m") or hover)[0])
+    inserted = d.call(
+        "plug_in",
+        {
+            **d.arm_args(),
+            "direction": [1.0, 0.0, 0.0],
+            "distance_m": round(float(np.clip(p_des_ins[0] - x_now, 0.002, 0.1)), 4),
+        },
+        text="Push the aligned plug gently into the observed matching port and search when it is blocked.",
+    )
+    if not d.ok(inserted):
         return False, f"usb_insert_failed:{color}"
     if not d.set_gripper(d.arm, 100.0, duration_s=0.55):
         return False, f"usb_release_failed:{color}"

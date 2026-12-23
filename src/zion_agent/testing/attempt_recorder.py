@@ -37,6 +37,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from ..robots.contact_skills import CONTACT_SKILLS
 from ..wording import tool_title
 from .hud import HudState, HudStep, camera_title, draw_frame, layout
 
@@ -71,6 +72,8 @@ _MOTION_TOOLS = {
     "move_home",
     "move_ready",
     "grasp_object",
+    "servo_contact_move",
+    *CONTACT_SKILLS,
     "set_gripper",
 }
 

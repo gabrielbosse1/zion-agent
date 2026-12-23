@@ -61,6 +61,7 @@ class SimRobot(RobotInterface):
         )
         self.name = f"{engine.robot_model.label} (Simulation: {self.scene_label}){suffix}"
         self.kind = "simulation"
+        self._hand_bias: Any = None  # force in free air since the last gripper command
 
     def _use(self):
         """Context manager selecting this arm on the shared engine."""
@@ -74,6 +75,7 @@ class SimRobot(RobotInterface):
 
     def connect(self) -> None:
         """Reset the scene to a known initial state and mark connected."""
+        self._hand_bias = None
         self.engine.reset()
         self.engine.settle(0.1)
         self._estop.clear()
@@ -278,6 +280,7 @@ class SimRobot(RobotInterface):
             supports_collision_checking=True,
             force_source="sim_contact",
             has_force_feedback=True,
+            supports_force_skills=True,
             workspace=dict(spec.workspace),
             safety=dict(spec.safety),
             end_effector=end_effector,
@@ -365,6 +368,7 @@ class SimRobot(RobotInterface):
         self, open_percent: float, *, duration_s: float | None = None, timeout_s: float = 5.0
     ) -> CommandResult:
         t0 = time.perf_counter()
+        self._hand_bias = None  # the hand may hold something else afterwards
         self._begin_motion()
         try:
             with self._use():
@@ -400,6 +404,32 @@ class SimRobot(RobotInterface):
             raise RobotError("not_connected", f"{self.name} is not connected.")
         with self._use():
             return self.engine.get_gripper_effort()
+
+    def get_hand_force(self) -> list[float] | None:
+        """Force on the hand in newtons, base frame, without the weight of a held object."""
+        if not self._connected:
+            raise RobotError("not_connected", f"{self.name} is not connected.")
+        with self._use(), self.engine.lock:
+            force = self.engine.get_hand_wrench()[0]
+            if self._hand_bias is None:
+                self._hand_bias = force.copy()
+            return [float(v) for v in force - self._hand_bias]
+
+    def run_contact_skill(self, skill: Any, *, timeout_s: float, max_joint_speed_deg_s: float) -> dict[str, Any]:
+        """Run a skill of :mod:`zion_agent.robots.contact_skills` on this arm."""
+        from ..sim.contact_arm import SimContactArm
+
+        self._begin_motion()
+        self.get_hand_force()  # weighs a newly grasped object
+        with self._use(), self.engine.lock:
+            arm = SimContactArm(
+                self.engine,
+                stop=self._stop,
+                estop=self._estop,
+                timeout_s=timeout_s,
+                max_joint_speed_deg_s=max_joint_speed_deg_s,
+            )
+            return skill(arm, self._hand_bias)
 
     def get_force_telemetry(self) -> dict[str, Any]:
         """Force/torque/impulse/grip-strength and overload/damage telemetry for this arm."""
@@ -730,6 +760,7 @@ class SimRobot(RobotInterface):
 
     def reset_simulation(self) -> None:
         """Reset the scene (arm home, objects initial).  Clears the e-stop latch."""
+        self._hand_bias = None
         self._estop.clear()
         self._stop.clear()
         self.engine.reset()
