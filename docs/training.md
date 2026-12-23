@@ -91,6 +91,10 @@ come from the episode's seed, so a resumed run sees the same episodes. Tests use
 - `python scripts/evaluate_tasks.py --models base sft/step_000100 --film` lets the untrained model and
   checkpoints attempt whole tasks with the real tools, on the same scenes. The independent verifier decides.
   `--film` keeps a video of every attempt. Run it again to continue an interrupted test.
+- `python scripts/model_server.py --vram-gb 6.8` loads one Qwen3.5 and one SAM 3.1 for all tests on a computer. With
+  `--server http://127.0.0.1:8770` the tests above ask it instead of loading their own, so several can run side by
+  side on a small graphics card. It swaps the checkpoint that a request names into the same model, refuses
+  checkpoints that did not learn to use tools, and ends by itself after 30 minutes without a request.
 - `python scripts/evaluate_tasks.py --models base sft/step_000100 --benchmark metaworld --film` plays LeRobot's 50
   Meta-World tasks the way the agent works everywhere else: the model looks, finds objects and calls movement
   tools, and `benchmarks/metaworld_tools.py` turns the calls into the benchmark's own actions. Tasks, start states,

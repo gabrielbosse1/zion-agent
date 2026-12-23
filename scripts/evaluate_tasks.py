@@ -4,6 +4,7 @@
     python scripts/evaluate_tasks.py --config configs/training.yaml --models base sft/step_000100 --film
 
 "base" is the model without an adapter. Run it again to continue an interrupted test.
+With --server the models of a running scripts/model_server.py answer, so that several tests share them.
 With --benchmark metaworld the tasks are LeRobot's 50 Meta-World tasks, played with the same tools.
 """
 
@@ -25,6 +26,7 @@ def main() -> int:
     parser.add_argument("--models", nargs="+", required=True, help='"base" or checkpoints such as sft/step_000100')
     parser.add_argument("--benchmark", choices=["metaworld"], help="LeRobot's tasks instead of this project's")
     parser.add_argument("--second-camera", action="store_true", help="benchmark: also a camera LeRobot does not give")
+    parser.add_argument("--server", default="", help="address of scripts/model_server.py; load nothing here")
     parser.add_argument("--tasks", nargs="+", help="default: the tasks of the GRPO stage, or the whole benchmark")
     parser.add_argument("--attempts", type=int, default=2, help="per task")
     parser.add_argument("--film", action="store_true", help="record every attempt")
@@ -39,6 +41,7 @@ def main() -> int:
     from zion_agent.training.lora_adapter import adapter_state_dict, load_adapter_state_dict
     from zion_agent.training.qwen35_model import load_qwen35_model
     from zion_agent.training.reconstruct import SharedSam
+    from zion_agent.training.served import ServedQwen, ServedSam
     from zion_agent.training.task_eval import FilmedEnvironment, evaluate_tasks
 
     cfg = load_config(args.config).training
@@ -46,21 +49,26 @@ def main() -> int:
     folders = {m: Path(cfg.output_dir) / "checkpoints" / m for m in args.models if m != "base"}
     for folder in folders.values():
         verify(folder)
-    loaded = load_qwen35_model(
-        cfg.model.model_id,
-        cfg.model.revision,
-        adapter_mode="lora",
-        lora_rank=cfg.model.lora_rank,
-        lora_alpha=cfg.model.lora_alpha,
-        lora_dropout=0.0,
-        include_vision=cfg.model.include_vision,
-        train_linear_attention=cfg.model.train_linear_attention,
-        dtype=cfg.model.dtype,
-        gradient_checkpointing=False,
-    )
-    loaded.model.eval()
-    untrained = adapter_state_dict(loaded.model)  # a new adapter changes nothing
-    sam = SharedSam(ensure_weights(ROOT / "models/sam3.1"))
+    loaded: Any
+    sam: Any
+    if args.server:
+        sam = ServedSam(args.server)
+    else:
+        loaded = load_qwen35_model(
+            cfg.model.model_id,
+            cfg.model.revision,
+            adapter_mode="lora",
+            lora_rank=cfg.model.lora_rank,
+            lora_alpha=cfg.model.lora_alpha,
+            lora_dropout=0.0,
+            include_vision=cfg.model.include_vision,
+            train_linear_attention=cfg.model.train_linear_attention,
+            dtype=cfg.model.dtype,
+            gradient_checkpointing=False,
+        )
+        loaded.model.eval()
+        untrained = adapter_state_dict(loaded.model)  # a new adapter changes nothing
+        sam = SharedSam(ensure_weights(ROOT / "models/sam3.1"))
     out = Path(args.out)
     env: Any
     options: dict[str, Any] = {}
@@ -88,10 +96,13 @@ def main() -> int:
     summaries = {}
     try:
         for model in args.models:
-            state = untrained
-            if model != "base":
-                state = torch.load(folders[model] / "adapter_state.pt", map_location="cpu", weights_only=True)
-            load_adapter_state_dict(loaded.model, state)
+            if args.server:
+                loaded = ServedQwen(args.server, folders.get(model, ""))
+            else:
+                state = untrained
+                if model != "base":
+                    state = torch.load(folders[model] / "adapter_state.pt", map_location="cpu", weights_only=True)
+                load_adapter_state_dict(loaded.model, state)
             summaries[model] = evaluate_tasks(
                 env, loaded, config, out / model, tasks=tasks, attempts=args.attempts, film=args.film, **options
             )

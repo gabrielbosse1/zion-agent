@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import gated_delta
+from . import chunked_attention, gated_delta
 from .lora_adapter import count_trainable, inject_lora, load_adapter_state_dict, unfreeze_all
 from .settings import QWEN35_MODEL_ID, QWEN35_REVISION
 
@@ -234,6 +234,8 @@ def load_qwen35_model(
             f"Loaded model is {model_type!r} ({archs}); expected Qwen3.5 architecture. "
             "This pipeline verifies architecture compatibility instead of assuming generic support.",
         )
+    if chunked_attention.needed():
+        chunked_attention.install(model)
     try:
         processor = AutoProcessor.from_pretrained(
             model_id,

@@ -34,6 +34,7 @@ from .qwen35_chat import parse_qwen35_tool_calls_with_errors, policy_tools, rend
 from .qwen35_collator import Qwen35LossMaskedCollator
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .rewards import compute_grpo_rewards, group_advantages, speed_score
+from .served import ServedQwen
 from .settings import GRPOConfig
 from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
 from .tool_env import ToolTaskEnvironment
@@ -226,7 +227,7 @@ def _prompt_messages(reset_info: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _generate_text(
-    loaded: LoadedQwen35,
+    loaded: LoadedQwen35 | ServedQwen,
     prompt_text: str,
     *,
     max_new_tokens: int,
@@ -234,6 +235,10 @@ def _generate_text(
     top_p: float,
     seed: int | None = None,
 ) -> tuple[str, list[int], list[int]]:
+    if isinstance(loaded, ServedQwen):
+        return loaded.generate_text(
+            prompt_text, max_new_tokens=max_new_tokens, temperature=temperature, top_p=top_p, seed=seed
+        )
     import torch
 
     tok = loaded.tokenizer
@@ -322,7 +327,7 @@ def _render_with_budget(
 
 def collect_grpo_rollout(
     env: ToolTaskEnvironment,
-    loaded: LoadedQwen35,
+    loaded: LoadedQwen35 | ServedQwen,
     *,
     task_id: str,
     robot_model: str = "rebot_b601_rs",
