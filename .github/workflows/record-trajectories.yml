@@ -7,6 +7,9 @@ on:
       tasks:
         description: JSON list of task ids, or "all"
         default: all
+      phrases:
+        description: JSON list of SAM 3.1 phrases. If given, measure them on each task instead of recording.
+        default: "[]"
 permissions:
   contents: read
 jobs:
@@ -41,12 +44,22 @@ jobs:
         with:
           groups: sim dev ai
           sam: "true"
-      - run: python scripts/trajectories.py record --tasks "$TASK" --out out
+      - if: inputs.phrases == '[]'
+        run: python scripts/trajectories.py record --tasks "$TASK" --out out
         env:
           TASK: ${{ matrix.task }}
+      - if: inputs.phrases != '[]'
+        shell: bash # with pipefail
+        run: |
+          mkdir -p out
+          mapfile -t words < <(jq -r '.[]' <<< "$PHRASES")
+          python scripts/trajectories.py phrases --tasks "$TASK" --phrases "${words[@]}" --frames out | tee out/phrases.jsonl
+        env:
+          TASK: ${{ matrix.task }}
+          PHRASES: ${{ inputs.phrases }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trajectory-${{ matrix.task }}
-          path: out/*.json
+          path: out/
           if-no-files-found: error
