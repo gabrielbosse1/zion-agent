@@ -38,6 +38,10 @@ results, and the next call as the target. Only that call and its one-line plan a
 fields: the model invents any value it needs but cannot see. A sample longer than
 `sft.max_length` stops the run instead of losing its beginning.
 
+The prompt and the tools must stay below half of `grpo.max_prompt_tokens`. `POLICY_TOOLS` in
+`training/qwen35_chat.py` lists the tools the model sees, and `POLICY_HIDDEN_ARGUMENTS` the optional
+arguments it is not shown.
+
 The closing message is never a training target, so SFT does not teach the model when to
 stop. GRPO does, because it rewards finishing with a verified result.
 

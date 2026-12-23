@@ -11,7 +11,7 @@ import pytest
 from zion_agent import rng
 from zion_agent.training import trajectories as store
 from zion_agent.training.dataset_v2 import carrying_calls
-from zion_agent.training.qwen35_chat import POLICY_TOOLS
+from zion_agent.training.qwen35_chat import POLICY_HIDDEN_ARGUMENTS, POLICY_TOOLS
 from zion_agent.training.reconstruct import grounding
 from zion_agent.training.tasks_v2 import TASKS_V2
 
@@ -27,6 +27,8 @@ def test_committed_trajectory(record):
     assert {"observation_only", "stopped_half_way"} <= set(record["verification"]["rejected_variants"])
     unknown = {c["name"] for t in record["turns"] for c in t["calls"]} - set(POLICY_TOOLS)
     assert not unknown, "the model is not given these tools"
+    used = {a for t in record["turns"] for c in t["calls"] for a in c["arguments"]}
+    assert not used & POLICY_HIDDEN_ARGUMENTS, "the model is not shown these arguments"
     said = json.dumps([record["turns"], record["final_text"]])
     assert task["target_body"] not in said or task["target_body"] in record["objective"]
     assert "scene_object_" not in said and "/home/" not in said

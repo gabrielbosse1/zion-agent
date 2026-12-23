@@ -197,6 +197,39 @@ POLICY_TOOLS = (
     "assess_grip_stability",
 )
 
+# Optional arguments the policy is not shown. Their defaults are right for it, or another argument
+# or tool says the same (an orientation needs one form, not four). They would take a tenth of its prompt.
+POLICY_HIDDEN_ARGUMENTS = frozenset(
+    {
+        "all_arms",
+        "approach_direction",
+        "auto_relax_threshold",
+        "box_threshold",
+        "check_collisions",
+        "compute_spatial",
+        "dpitch_deg",
+        "droll_deg",
+        "dyaw_deg",
+        "euler_rpy_deg",
+        "hold_s",
+        "include_masks",
+        "lift_duration_s",
+        "mask_threshold",
+        "max_acceleration_deg_s2",
+        "max_step_deg",
+        "max_velocity_deg_s",
+        "min_force_n",
+        "min_open_percent",
+        "min_opening_percent",
+        "orientation_weight",
+        "proposed_increment_n",
+        "quality",
+        "search_radius_m",
+        "speed_m_s",
+        "try_restarts",
+    }
+)
+
 
 def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return the compact schemas of :data:`POLICY_TOOLS`, in their fixed order.
@@ -210,6 +243,10 @@ def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     missing = [n for n in POLICY_TOOLS if n not in by_name]
     if missing:
         raise ValueError(f"the tool registry does not provide {missing}")
+    for name in POLICY_TOOLS:
+        schema = by_name[name]["function"]["parameters"]
+        hidden = POLICY_HIDDEN_ARGUMENTS - set(schema.get("required", ()))
+        schema["properties"] = {k: v for k, v in schema.get("properties", {}).items() if k not in hidden}
     return [by_name[n] for n in POLICY_TOOLS]
 
 

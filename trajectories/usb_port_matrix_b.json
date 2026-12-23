@@ -1,0 +1,548 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "a91b2d9d88035d69083b",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "6c0df041c446969a911e",
+   "prompt": "5ccd56472d02a741d8da",
+   "rendering": "f4a2abf5ebbee468a861",
+   "sample_format": "1",
+   "task": "08eefef094ba8fa3a139",
+   "tool_schema": "0da4ece2ef438b271603",
+   "tool_text": "57e747dbc5745897568b",
+   "verifier": "2d45e0dd37d088731bc9"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "usb_port_matrix_b",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 109412,
+  "numpy_seed": 351260639,
+  "random_seed": 9409,
+  "scene_seed": 9409,
+  "task_variant_seed": 9409
+ },
+ "source": "scripted_expert",
+ "task_id": "usb_port_matrix_b",
+ "trajectory_id": "usb_port_matrix_b__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "yellow plug"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": 0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": 0.0,
+       "wrist_yaw": -0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 0.0,
+      "x": 0.462,
+      "y": -0.1659,
+      "z": 0.2108
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 0.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.0035,
+      "timeout_s": 12.0,
+      "x": 0.462,
+      "y": -0.1659,
+      "z": 0.1058
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.0167,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 14.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 0.0,
+      "x": 0.4622,
+      "y": -0.1664,
+      "z": 0.28
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.0,
+      "positions": {
+       "elbow_flex": 117.86,
+       "shoulder_lift": 106.93,
+       "shoulder_pan": 27.51,
+       "wrist_flex": -59.144,
+       "wrist_roll": 20.145,
+       "wrist_yaw": 19.059
+      },
+      "timeout_s": 24.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.8659147955432535,
+       0.0014799996505477039,
+       0.5001878818974019,
+       -0.0012079997147713692
+      ],
+      "x": 0.4777,
+      "y": -0.1103,
+      "z": 0.2126
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.4,
+      "positions": {
+       "elbow_flex": 127.9,
+       "shoulder_lift": 118.56,
+       "shoulder_pan": 16.29,
+       "wrist_flex": -70.114,
+       "wrist_roll": 13.955,
+       "wrist_yaw": 8.023
+      },
+      "timeout_s": 28.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.7,
+      "max_step_m": 0.003,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.8659147955432535,
+       0.0014799996505477039,
+       0.5001878818974019,
+       -0.0012079997147713692
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.4777,
+      "y": -0.1103,
+      "z": 0.2126
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move to the observed matching port entrance with closed-loop alignment."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "direction": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "distance_m": 0.0246
+     },
+     "name": "plug_in"
+    }
+   ],
+   "text": "Plan: Push the aligned plug gently into the observed matching port and search when it is blocked."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.65,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.4537,
+      "y": -0.1103,
+      "z": 0.2126
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 0.0,
+      "x": 0.4517,
+      "y": -0.0261,
+      "z": 0.2108
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 0.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.0035,
+      "timeout_s": 12.0,
+      "x": 0.4517,
+      "y": -0.0261,
+      "z": 0.1058
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.0154,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 14.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 0.0,
+      "x": 0.4518,
+      "y": -0.0262,
+      "z": 0.28
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.0,
+      "positions": {
+       "elbow_flex": 100.191,
+       "shoulder_lift": 92.544,
+       "shoulder_pan": 4.845,
+       "wrist_flex": -52.636,
+       "wrist_roll": 3.423,
+       "wrist_yaw": 3.423
+      },
+      "timeout_s": 24.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.865845888511526,
+       0.0014519998130368857,
+       0.5003079355791036,
+       -0.000870999887847884
+      ],
+      "x": 0.4714,
+      "y": -0.0387,
+      "z": 0.2128
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.4,
+      "positions": {
+       "elbow_flex": 118.796,
+       "shoulder_lift": 112.144,
+       "shoulder_pan": 5.959,
+       "wrist_flex": -66.702,
+       "wrist_roll": 4.967,
+       "wrist_yaw": 2.969
+      },
+      "timeout_s": 28.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.7,
+      "max_step_m": 0.003,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.865845888511526,
+       0.0014519998130368857,
+       0.5003079355791036,
+       -0.000870999887847884
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.4714,
+      "y": -0.0387,
+      "z": 0.2128
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move to the observed matching port entrance with closed-loop alignment."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "direction": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "distance_m": 0.0247
+     },
+     "name": "plug_in"
+    }
+   ],
+   "text": "Plan: Push the aligned plug gently into the observed matching port and search when it is blocked."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.65,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.4474,
+      "y": -0.0387,
+      "z": 0.2128
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "all_usb_plugs_seated_in_matching_real_ports",
+   "all_calls_valid_and_safe",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "all_plugs_ok": true,
+   "damage": false,
+   "force_limit_n": null,
+   "overload": false,
+   "peak_force_n": 14.8834,
+   "plug_axis_dots": [
+    1.0,
+    1.0
+   ],
+   "plug_distances_m": [
+    0.002,
+    0.005
+   ],
+   "routed_plugs": 2,
+   "slip_history": true,
+   "total_calls": 31,
+   "valid_calls": 31
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}
