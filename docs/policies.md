@@ -43,9 +43,21 @@ a time. It loads on first use, which can include a download.
 
 A policy whose actions are not joints, such as end-effector positions, is refused.
 
+## Who gives the raw movements
+
+- The language model never writes motor commands. It calls tools, and `solve_ik`, `move_to_joints`,
+  `move_to_pose`, `set_gripper` and the skills turn a call into joint targets for the arm.
+- A learned policy gives joint positions many times per second. They go to the arm with `stream_joints`.
+- Both ways end at the same robot adapter: the simulation, the reBot's own or a LeRobot arm.
+  `tests/test_raw_movement.py` sends the same commands to all three, with stand-ins for the real motors.
+- On a physical arm, tools that move to a position in space are refused until a person switches off
+  `safety.require_collision_model_for_cartesian`, because the arm does not know what it could hit.
+  Joint moves work without it.
+
 ## Safety
 
-- Every action goes through the robot's joint and speed limits. A step that is too fast is shortened.
+- Every action goes through the robot's joint and speed limits. A step that is too fast is shortened. The
+  simulation allows 60°/s, and a real arm what its settings say.
 - `stop_motion`, `stop_wam` and the emergency stop end the execution.
 - Finished means that the steps are used up. It never means that the task was done.
 - Start with a low `max_steps` and a person watching.

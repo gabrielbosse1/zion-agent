@@ -342,7 +342,7 @@ class LeRobotAdapter(ChainCartesianMixin):
             return {"supported": False, "reason": self._chain_reason}
         joints = {self.normalize_joint_name(k): float(v) for k, v in positions_deg.items()}
         pos, quat = self._chain.forward(joints)
-        return {"supported": True, "tcp_pose": Pose(pos.tolist(), quat.tolist()).to_dict()}
+        return {"supported": True, "position_m": pos.tolist(), "quaternion_wxyz": quat.tolist()}
 
     # -- introspection ------------------------------------------------------ #
 

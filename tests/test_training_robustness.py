@@ -131,6 +131,35 @@ def test_the_tool_environment_varies_scenes_and_forgets_old_attempts(tmp_path):
         env.close()
 
 
+def test_a_finished_task_counts_although_a_call_failed_on_the_way(tmp_path):
+    from zion_agent.training.tool_env import ToolTaskEnvironment
+
+    def call(name, **arguments):
+        return env.step([{"id": name, "name": name, "arguments": arguments}])["results"][0]
+
+    def go(x, y, z):
+        found = call("solve_ik", x=x, y=y, z=z, approach_pitch_deg=135.0, approach_yaw_deg=0.0)
+        return call("move_to_joints", positions=found["data"]["joint_positions_deg"])["ok"]
+
+    env = ToolTaskEnvironment("reach_cube", data_dir=tmp_path, render_width=64, render_height=48)
+    try:
+        env.reset(seed=1)
+        x, y, z = env.init_pose["position_m"]
+        nothing = env.verify()
+        assert nothing["progress"] == 0.0 and not nothing["success"]
+        assert not call("move_to_joints", positions={"no_such_joint": 5.0})["ok"]
+        assert go(x, y + 0.05, z + 0.08)
+        near = env.verify()
+        assert not near["success"] and 0.0 < near["progress"] < 1.0
+        assert go(x, y, z + 0.08)
+        done = env.verify()
+        assert done["success"] and done["progress"] == 1.0
+        failed = [c["id"] for c in done["verification"]["checks"] if not c["passed"]]
+        assert failed == ["all_calls_valid"], "the failed call stays on record"
+    finally:
+        env.close()
+
+
 # -- GRPO rollouts ------------------------------------------------------------ #
 
 
