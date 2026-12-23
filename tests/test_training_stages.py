@@ -408,6 +408,89 @@ def test_real_nan_loss_leaves_the_weights_alone_and_stops_only_at_the_limit(tmp_
     assert all(torch.isfinite(value).all() for value in state.values())
 
 
+def test_full_gpu_memory_costs_updates_and_not_the_run(tmp_path, loader, monkeypatch, capsys):
+    from zion_agent.training import stage_grpo, stage_rl, stage_sft
+
+    def full_once(module, name):
+        real, calls = getattr(module, name), []
+
+        def call(*args, **options):
+            calls.append(1)
+            if len(calls) == 2:
+                raise torch.OutOfMemoryError("CUDA out of memory")
+            return real(*args, **options)
+
+        monkeypatch.setattr(module, name, call)
+
+    full_once(stage_sft, "_forward_loss")
+    full_once(stage_grpo, "_forward_logprobs")
+    forward, seen = stage_rl.GeneralRLTrainer._forward, []
+
+    def rl_forward(self, prompts):
+        if torch.is_grad_enabled() and not seen:
+            seen.append(1)
+            raise torch.OutOfMemoryError("CUDA out of memory")
+        return forward(self, prompts)
+
+    monkeypatch.setattr(stage_rl.GeneralRLTrainer, "_forward", rl_forward)
+    result = run(config(tmp_path), loader)
+    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "rl"}
+    assert capsys.readouterr().out.count("out of GPU memory during") == 3
+    assert all(torch.isfinite(value).all() for value in tensors(result).values())
+
+
+def test_a_sample_that_is_too_long_is_left_out(tmp_path, loader):
+    cfg = config(tmp_path, sft__max_length=400)
+    cfg.stages = ["sft"]
+    long = sample(9)
+    long["messages"][1]["content"] = "word " * 2000
+    data = pipeline.TrainingData([sample(0), long, sample(1)], [], None, cfg.output_dir, "dataset-1", {})
+    result = pipeline.run_pipeline(cfg, data, model_loader=loader)
+    assert result["stages"]["sft"]["global_step"] == 4 and list(result["stages"]["sft"]["left_out"]) == ["s9"]
+    data.sft_samples[:] = [long]
+    cfg.checkpoint.resume = "none"
+    with pytest.raises(Exception, match="No sample can be trained on"):
+        pipeline.run_pipeline(cfg, data, model_loader=loader)
+
+
+def test_a_full_disk_does_not_end_the_run(tmp_path, loader, monkeypatch, capsys):
+    from zion_agent.training.checkpointing import CheckpointStore
+
+    real = CheckpointStore.save
+
+    def save(self, stage, step, write, *, complete=False, best=""):
+        if not complete:
+            raise OSError(28, "No space left on device")
+        return real(self, stage, step, write, complete=complete, best=best)
+
+    monkeypatch.setattr(CheckpointStore, "save", save)
+    result = run(config(tmp_path), loader)
+    assert set(result["stages"]) == {"sft", "grpo", "rl"} and "checkpoint not saved" in capsys.readouterr().out
+
+
+def test_only_offered_tools_are_executed(loader, monkeypatch):
+    """The registry also holds the emergency stop, which would block every later episode."""
+    from zion_agent.training import stage_grpo
+
+    answers = iter(
+        [
+            "<tool_call>\n<function=emergency_stop>\n</function>\n</tool_call>\n"
+            "<tool_call>\n<function=get_robot_state>\n</function>\n</tool_call>",
+            "Done.",
+        ]
+    )
+    monkeypatch.setattr(stage_grpo, "_generate_text", lambda *a, **k: (next(answers), [1], [2]))
+    env, executed = ToyToolEnv(), []
+    real = env.step
+    env.step = lambda calls, assistant_text="": executed.extend(c["name"] for c in calls) or real(calls)
+    result = stage_grpo.collect_grpo_rollout(env, loader("m", None), task_id="pick_place", max_prompt_tokens=100000)
+    assert executed == ["get_robot_state"]
+    assert [(t["name"], t["ok"]) for t in result["tool_trace"]] == [
+        ("emergency_stop", False),
+        ("get_robot_state", True),
+    ]
+
+
 def test_the_action_heads_train_only_the_chosen_layers(loader):
     import torch
 

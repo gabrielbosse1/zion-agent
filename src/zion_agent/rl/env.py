@@ -67,6 +67,9 @@ class RobotAgnosticRLEnv:
         max_episode_steps: Override task truncation horizon.
         randomize: Enable domain randomization on reset.
         seed: Optional initial RNG seed.
+        position_error_m: How wrong the observed goal is, like a position measured by a camera: a
+            constant error per episode and a third of it again at every step.
+        start_noise_deg: Overrides how far each joint starts from its usual angle.
     """
 
     def __init__(
@@ -92,6 +95,8 @@ class RobotAgnosticRLEnv:
         randomize: bool = True,
         seed: int | None = None,
         fail_on_out_of_bounds: bool = True,
+        position_error_m: float = 0.0,
+        start_noise_deg: float | None = None,
     ):
         if action_mode not in ("joint_delta", "joint_target", "tcp_delta"):
             raise ValueError("action_mode must be 'joint_delta', 'joint_target' or 'tcp_delta'")
@@ -110,6 +115,8 @@ class RobotAgnosticRLEnv:
         self.max_episode_steps = int(max_episode_steps or self.task_spec.max_episode_steps)
         self.width = int(width)
         self.height = int(height)
+        self.position_error_m, self.start_noise_deg = float(position_error_m), start_noise_deg
+        self._error = np.zeros(3)
         self._rng = np.random.RandomState(int(seed) if seed is not None else 0)
         self._seed_value = seed
         self._closed = False
@@ -288,9 +295,14 @@ class RobotAgnosticRLEnv:
                 if target is None:
                     target = tcp_pos
                 scale = max(float(getattr(self.engine.robot_model, "reach_m", 0.5) or 0.5), 0.2)
-                goal = (np.asarray(target, dtype=float) - tcp_pos) / scale
+                goal = (np.asarray(target, dtype=float) + self._measuring_error() - tcp_pos) / scale
                 out[self._obs_key(arm, "goal")] = np.asarray(np.clip(goal, -9.9, 9.9), dtype=np.float32)
             return out
+
+    def _measuring_error(self) -> np.ndarray:
+        if self.position_error_m <= 0:
+            return np.zeros(3)
+        return self._error + self._rng.normal(0.0, self.position_error_m / 3, 3)
 
     def _build_obs(self) -> dict[str, Any]:
         obs: dict[str, Any] = {}
@@ -373,6 +385,8 @@ class RobotAgnosticRLEnv:
         if do_randomize:
             cfg_rand = dict(self.task_spec.randomization)
             joint_noise = float(cfg_rand.get("joint_noise_deg", 0.0) or 0.0)
+            if self.start_noise_deg is not None:
+                joint_noise = float(self.start_noise_deg)
             self._apply_model_randomization(self._rng, cfg_rand)
         explicit_joints = opts.get("joint_positions_deg")
         for spec in self._arm_specs:
@@ -441,6 +455,7 @@ class RobotAgnosticRLEnv:
             self._reach_target = sample_reach_target(self.engine, self._rng)
         else:
             self._reach_target = None
+        self._error = self._rng.normal(0.0, self.position_error_m, 3) if self.position_error_m > 0 else np.zeros(3)
         self._initial_object_positions = object_positions(self.engine)
         _, self._progress = self._evaluate(self._initial_object_positions)
         obs = self._build_obs()

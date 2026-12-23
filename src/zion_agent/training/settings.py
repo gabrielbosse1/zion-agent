@@ -151,6 +151,8 @@ class GRPOConfig(_Settings):
             "upgrade_eu_plug",
             "upgrade_net_patch",
             "flat_phone_grasp",
+            "cable_slip_oily",
+            "bench_plug",
         ]
     )
     robots: list[str] = field(default_factory=lambda: ["rebot_b601_rs"])
@@ -179,10 +181,20 @@ class GRPOConfig(_Settings):
     replay_max_length: int = developer(24576)
     enable_thinking: bool = developer(False)
     randomization_m: float = developer(0.015)
+    # What differs between episodes, see training/variation.py. Shares of all episodes come first:
+    # as recorded, no camera with depth, only some cameras with depth.
+    clean_episodes: float = developer(0.25)
+    no_depth_episodes: float = developer(0.15)
+    some_depth_episodes: float = developer(0.25)
+    cable_bend_deg: float = developer(6.0)
+    start_noise_deg: float = developer(3.0)
+    camera_shift_m: float = developer(0.02)
+    camera_turn_deg: float = developer(1.5)
+    camera_place_error_m: float = developer(0.003)
     # Simulated depth sensor error (see cameras/depth_error.py); 0 keeps rendered depth exact.
-    depth_noise_m: float = developer(0.0)
-    depth_scale_error: float = developer(0.0)
-    depth_dropout: float = developer(0.0)
+    depth_noise_m: float = developer(0.002)
+    depth_scale_error: float = developer(0.005)
+    depth_dropout: float = developer(0.02)
     render_width: int = developer(320)
     render_height: int = developer(240)
     max_kl_spike: float = developer(0.5)
@@ -204,6 +216,11 @@ class GRPOConfig(_Settings):
     def __post_init__(self) -> None:
         _require(self.group_size >= 2, "grpo.group_size must be at least 2")
         _require(self.speed_time_scale_s > 0, "grpo.speed_time_scale_s must be above 0")
+        shares = (self.clean_episodes, self.no_depth_episodes, self.some_depth_episodes)
+        _require(
+            min(shares) >= 0 and self.clean_episodes <= 1 and sum(shares[1:]) <= 1,
+            "grpo.clean_episodes, no_depth_episodes and some_depth_episodes are shares between 0 and 1",
+        )
 
 
 def _default_rl_envs(goal_set: int = 0, rebot_share: int = 3) -> list[dict[str, Any]]:
@@ -270,6 +287,10 @@ class GeneralRLConfig(_Settings):
     control_dt: float = developer(0.1)
     action_scale_deg: float = developer(8.0)
     env_processes: bool = developer(True)
+    # Only in practice; the tests stay comparable. Goals and objects are seen this much out of place, as
+    # a camera would measure them, and the reBot's joints start this far from their usual angles.
+    position_error_m: float = developer(0.005)
+    start_noise_deg: float = developer(5.0)
     max_kl_spike: float = developer(0.5)
     output_dir: str = internal("outputs/training/rl")
     resume_from: str = internal("")

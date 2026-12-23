@@ -36,12 +36,23 @@ class MetaWorldEnv:
 
     ``goal_set`` chooses which 50 start states and goals are used, so that a policy can be tested
     on others than it practised on.
+
+    ``position_error_m`` makes the observed places of object and goal wrong, as if a camera had
+    measured them: a constant error per episode and a third of it again at every step. Tests leave
+    it at zero, because the benchmark's own observation is exact.
     """
 
     robot_model = "sawyer"
 
     def __init__(
-        self, name: str, *, seed: int = 0, action_repeat: int = 5, max_episode_steps: int = 40, goal_set: int = 0
+        self,
+        name: str,
+        *,
+        seed: int = 0,
+        action_repeat: int = 5,
+        max_episode_steps: int = 40,
+        goal_set: int = 0,
+        position_error_m: float = 0.0,
     ):
         ok, reason = is_available()
         if not ok:
@@ -59,6 +70,7 @@ class MetaWorldEnv:
         self._goals = benchmark.train_tasks
         self._env = benchmark.train_classes[self.name]()
         self._rng = np.random.RandomState(int(seed) % 2**32)
+        self.position_error_m, self._error = float(position_error_m), np.zeros((2, 3))
         self._steps = 0
         self._renderer: Any = None
         self.step_dt = float(self._env.dt) * action_repeat
@@ -68,9 +80,10 @@ class MetaWorldEnv:
             {k: Box(-np.inf, np.inf, shape=v.shape) for k, v in self._observation(np.zeros(39)).items()}
         )
 
-    @staticmethod
-    def _observation(raw: np.ndarray) -> dict[str, np.ndarray]:
+    def _observation(self, raw: np.ndarray) -> dict[str, np.ndarray]:
         hand, item, goal = raw[:3], raw[4:7], raw[36:39]
+        if self.position_error_m > 0:
+            item, goal = (item, goal) + self._error + self._rng.normal(0.0, self.position_error_m / 3, (2, 3))
         values = {
             "hand": hand,
             "gripper": raw[3:4],
@@ -97,6 +110,8 @@ class MetaWorldEnv:
         self._env.set_task(self._goals[self._rng.randint(len(self._goals))])
         self._env._partially_observable = False  # as in Meta-World's multi-task benchmark
         self._steps = 0
+        if self.position_error_m > 0:
+            self._error = self._rng.normal(0.0, self.position_error_m, (2, 3))
         return self._observation(self._env.reset()[0]), self._info(False, "")
 
     def step(self, action: Any) -> tuple[dict[str, np.ndarray], float, bool, bool, dict[str, Any]]:

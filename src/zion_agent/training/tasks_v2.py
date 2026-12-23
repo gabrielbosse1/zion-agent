@@ -22,6 +22,8 @@ camera image + metric depth grid):
   cannot be used as a negative test.
 * ``phrase_cameras``: the cameras on which that phrase works, when not all of them do.
 * ``variant_of``: the task whose policy, verifier and wording this one uses in another layout.
+* ``starts_in_place``: the target sits in another part, such as a plug in its port, so the start
+  position cannot be varied without solving or breaking the task.
 * ``held_out``: only for evaluation. No trajectory of this task may be recorded or trained on.
 * ``pitch_candidates`` / ``yaw_candidates``: deterministic orientation strategy
   candidates; each attempt uses one candidate and checks it with IK/collision.
@@ -618,6 +620,7 @@ TASKS_V2: dict[str, dict] = {
         "pitch_candidates": [135, 150, 120],
         "yaw_candidates": [90, 0, -90, 180],
         "clearance_m": 0.09,
+        "starts_in_place": True,
         "scene_seed": 1030,
     },
     "cable_slip_oily": {

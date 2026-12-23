@@ -259,9 +259,10 @@ def run_pipeline(
             break
         if cfg.sft.adapter_mode != "full":
             adapter = _adapter_of(final)
-    store.flush()
     result["final_checkpoint"] = str(final or "")
+    # Before the upload, which can fail: hours of results must not depend on the network.
     save_metrics(Path(cfg.output_dir) / "pipeline_result.json", result)
+    store.flush()
     return result
 
 

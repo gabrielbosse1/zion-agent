@@ -1644,7 +1644,7 @@ def policy_oily_plug_grasp(d: GoalPolicy) -> tuple[bool, str]:
     ok, detail, obs, sel = res
     if not ok:
         return False, f"oily_initial_pick_failed:{detail.get('stage')}"
-    tel1 = d.call("get_force_telemetry", dict(d.arm_args()), text="Read force/slip telemetry after the low-force lift.")
+    tel1 = d.call("get_force_telemetry", dict(d.arm_args()), text="Read the force after the low-force lift.")
     assess = d.call(
         "assess_grip_stability",
         {**d.arm_args(), "regrasp": True},
@@ -1669,19 +1669,19 @@ def policy_oily_plug_grasp(d: GoalPolicy) -> tuple[bool, str]:
     ok2, detail2, obs2, sel2 = res2
     if not ok2:
         return False, f"oily_adapted_pick_failed:{detail2.get('stage')}"
-    tel2 = d.call("get_force_telemetry", dict(d.arm_args()), text="Read force/slip telemetry after the adapted lift.")
+    tel2 = d.call("get_force_telemetry", dict(d.arm_args()), text="Read the force after the adapted lift.")
     final_assess = d.call(
         "assess_grip_stability", dict(d.arm_args()), text="Confirm the adapted grip is stable without overload."
     )
     d.result.privileged["goal_evidence"] = {
         "initial_force_target_n": 1.5,
-        "initial_telemetry": {k: (tel1.get("data") or {}).get(k) for k in ("slip", "active_slip", "contact_force_n")},
+        "initial_telemetry": {"contact_force_n": (tel1.get("data") or {}).get("contact_force_n")},
         "assessment": {
             k: ad.get(k)
             for k in ("recommended_action", "suggested_target_force_n", "safe_max_force_n", "slip_detected")
         },
         "adapted_force_target_n": target,
-        "final_telemetry": {k: (tel2.get("data") or {}).get(k) for k in ("slip", "active_slip", "contact_force_n")},
+        "final_telemetry": {"contact_force_n": (tel2.get("data") or {}).get("contact_force_n")},
         "final_assessment": (final_assess.get("data") or {}),
     }
     return True, ""

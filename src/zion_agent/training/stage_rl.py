@@ -284,11 +284,20 @@ def env_name(cfg: dict[str, Any]) -> str:
     return task if _brings_own_robot(cfg) else f"{task}/{_robot_name(cfg)}"
 
 
+def _finite(values: Any) -> Any:
+    """Zero in place of NaN and infinity, which a float16 overflow gives now and then.
+
+    While acting, one odd action costs little, but an error would end the run.
+    """
+    torch, _ = _torch()
+    return torch.nan_to_num(values.float(), nan=0.0, posinf=0.0, neginf=0.0)
+
+
 def _choose(logits: Any, generator: Any) -> Any:
     """Draw one bin per action dimension by its probability."""
     torch, _ = _torch()
     # Sampled on the CPU so the action stream does not depend on the GPU model.
-    probs = torch.softmax(logits.float(), dim=-1).reshape(-1, logits.shape[-1]).cpu()
+    probs = torch.softmax(_finite(logits), dim=-1).reshape(-1, logits.shape[-1]).cpu()
     return torch.multinomial(probs, 1, generator=generator).view(logits.shape[:-1])
 
 
@@ -434,6 +443,15 @@ class GeneralRLTrainer(StageTrainer):
         }
         return {"max_episode_steps": self.config.max_episode_steps, **({} if _brings_own_robot(cfg) else own), **cfg}
 
+    def _varied(self, cfg: dict[str, Any]) -> dict[str, Any]:
+        """A practice environment that measures and starts a little differently every time."""
+        if self.env_factory is not None or str(cfg.get("task", "")).startswith("dm_control/"):
+            return cfg
+        extra: dict[str, Any] = {"position_error_m": self.config.position_error_m}
+        if not _brings_own_robot(cfg):
+            extra["start_noise_deg"] = self.config.start_noise_deg
+        return {**extra, **cfg}
+
     def _open(self, configs: list[dict[str, Any]], purpose: str) -> VectorEnvs:
         """Start the given environments, each complete with this stage's settings."""
         seeds = [derive_seed(int(self.config.seed), "rl", purpose, i) for i in range(len(configs))]
@@ -513,26 +531,13 @@ class GeneralRLTrainer(StageTrainer):
         with torch.no_grad():
             self.actor_critic.calibrate(torch.cat([self._encode(seen[k : k + 32]) for k in range(0, len(seen), 32)]))
 
-    def _add_replay_gradient(self, collator: Any, sample: dict[str, Any], device: Any) -> float:
-        """Add the gradient of one Stage-1 sample so PPO does not erase the tool format."""
-        import torch
-
-        from .stage_sft import _forward_loss
-
-        batch = {
-            k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
-        }
-        # These samples are long, unlike the control prompts, so memory matters more than speed.
+    def _add_replay_gradient(self, collator: Any, sample: dict[str, Any]) -> float:
+        """See the base class. These samples are long, unlike the control prompts, so memory matters more than speed."""
         self.loaded.model.gradient_checkpointing_enable()
         try:
-            loss, _, _ = _forward_loss(self.loaded.model, batch)
-            if not torch.isfinite(loss):
-                print(f"[{self.stage}] WARNING at step {self.global_step}: replay loss is not finite, replay skipped")
-                return 0.0
-            self._scaler.scale(self.config.replay_weight * loss).backward()
+            return super()._add_replay_gradient(collator, sample)
         finally:
             self.loaded.model.gradient_checkpointing_disable()
-        return float(loss.detach())
 
     def _policy(self, action_dim: int) -> QwenDiscreteActorCritic:
         cfg = self.config
@@ -596,6 +601,7 @@ class GeneralRLTrainer(StageTrainer):
         results: dict[str, list[tuple[float, bool, int]]] = {name: [] for name in waiting}
         observations: dict[int, dict[str, Any]] = {}
         progress: dict[int, list[float]] = {}
+        playing: dict[int, int] = {}
         chance = torch.Generator().manual_seed(derive_seed(int(self.config.seed), "rl", "eval"))
 
         def start(indices: list[int]) -> None:
@@ -603,7 +609,7 @@ class GeneralRLTrainer(StageTrainer):
             for i in indices:
                 observations.pop(i, None)
                 if waiting[names[i]]:
-                    number = waiting[names[i]].pop(0)
+                    number = playing[i] = waiting[names[i]].pop(0)
                     seeds[i] = seed_of(names[i], number)
                     progress[i] = [0.0, 0]
             observations.update(envs.reset(seeds))
@@ -623,6 +629,10 @@ class GeneralRLTrainer(StageTrainer):
                 }
                 finished = []
                 for i, (obs, reward, term, trunc, info) in envs.step(moves).items():
+                    if info.get("lost"):  # the simulation broke, not the policy: play this episode again
+                        waiting[names[i]].append(playing[i])
+                        finished.append(i)
+                        continue
                     observations[i] = obs
                     progress[i][0] += float(reward)
                     progress[i][1] += 1
@@ -675,7 +685,7 @@ class GeneralRLTrainer(StageTrainer):
         eval_dims = tests.action_dims
         examples = list(tests.reset({i: 0 for i in range(len(tests))}).values())
         tests.close()
-        envs = self._open(train_configs, "env")
+        envs = self._open([self._varied(c) for c in train_configs], "env")
         try:
             examples += envs.reset({i: 0 for i in range(len(envs))}).values()
             self._lay_out(examples)
@@ -785,12 +795,22 @@ class GeneralRLTrainer(StageTrainer):
         grad_hist: list[float] = []
         started = time.time()
 
-        def evaluate(entry: dict[str, Any], kl: float | None, last: bool) -> None:
+        def play_tests() -> dict[str, Any]:
             tests = self._open(eval_configs, "eval_env")
             try:
-                metrics = self.evaluate_policy(tests, eval_configs, eval_names)
+                return self.evaluate_policy(tests, eval_configs, eval_names)
             finally:
                 tests.close()
+
+        def evaluate(entry: dict[str, Any], kl: float | None, last: bool) -> None:
+            try:
+                metrics = play_tests()
+            except RuntimeError as exc:  # also when the GPU memory is full
+                if self.global_step == 0:
+                    raise  # a mistake in the configuration shows itself before the training
+                entry["eval_error"] = f"{type(exc).__name__}: {exc}"
+                print(f"[RL] WARNING at step {self.global_step}: evaluation left out: {exc}", flush=True)
+                return
             if losses_hist:
                 metrics["training_stability"] = training_stability_metrics(
                     losses=losses_hist,
@@ -825,7 +845,7 @@ class GeneralRLTrainer(StageTrainer):
             for _ in range(horizon):
                 batch = self._prompts(train_configs, [obs[i] for i in range(count)])
                 with torch.no_grad():
-                    logits, value = self._forward(batch)
+                    logits, value = map(_finite, self._forward(batch))
                     bins = _choose(logits, sampler)
                     logp, _ = _log_prob_and_entropy(logits, bins.to(device), used)
                 chosen = bins.tolist()
@@ -834,6 +854,11 @@ class GeneralRLTrainer(StageTrainer):
                 )
                 rewards, done, cut = np.zeros(count, np.float32), np.zeros(count, bool), []
                 for i, (next_obs, reward, term, trunc, info) in steps.items():
+                    if info.get("lost"):
+                        done[i] = True  # ends here; its result does not count as a failure of the policy
+                        rewards[i] = float(value[i])  # exactly what the critic expected, so nothing is learned
+                        obs[i] = next_obs
+                        continue
                     raw_rewards.append(float(reward))
                     ep_reward[i] += float(reward)
                     ep_return[i] = ep_return[i] * cfg.gamma + float(reward)
@@ -849,7 +874,7 @@ class GeneralRLTrainer(StageTrainer):
                     # Where running out of time is a failure, its penalty is final instead.
                     with torch.no_grad():
                         after = self._forward(self._prompts([train_configs[i] for i in cut], [obs[i] for i in cut]))[1]
-                    rewards[cut] += cfg.gamma * after.float().cpu().numpy()
+                    rewards[cut] += cfg.gamma * _finite(after).cpu().numpy()
                 prompts += batch
                 all_bins.append(bins)
                 all_logp.append(logp.cpu())
@@ -866,7 +891,7 @@ class GeneralRLTrainer(StageTrainer):
                     obs.update(envs.reset(fresh))
             with torch.no_grad():
                 following = self._forward(self._prompts(train_configs, [obs[i] for i in range(count)]))[1]
-            next_value, last_gae = following.float().cpu().numpy(), np.zeros(count, np.float32)
+            next_value, last_gae = _finite(following).cpu().numpy(), np.zeros(count, np.float32)
             advantages: list[Any] = [None] * horizon
             for t in reversed(range(horizon)):
                 going = 1.0 - all_done[t].astype(np.float32)
@@ -898,13 +923,17 @@ class GeneralRLTrainer(StageTrainer):
             replay_due = bool(
                 collator is not None and cfg.replay_weight > 0 and self._update % max(1, cfg.replay_every) == 0
             )
-            too_far = False
+            too_far = no_memory = False
             for _ in range(max(1, int(cfg.epochs))):
-                if too_far:
+                if too_far or no_memory:
                     break
                 for idx in torch.randperm(n_steps, generator=shuffler).split(size):
                     self._optimizer.zero_grad(set_to_none=True)
-                    logits, value = self._forward([prompts[k] for k in idx.tolist()])
+                    try:
+                        logits, value = self._forward([prompts[k] for k in idx.tolist()])
+                    except torch.OutOfMemoryError:
+                        no_memory = True
+                        break
                     if not self._usable("policy output", float(logits.detach().abs().sum())):
                         continue
                     at = idx.to(device)
@@ -930,7 +959,11 @@ class GeneralRLTrainer(StageTrainer):
                         loss = loss + cfg.kl_coef * drift
                     if not self._usable("loss", float(loss.detach())):
                         continue
-                    self._scaler.scale(loss).backward()
+                    try:
+                        self._scaler.scale(loss).backward()
+                    except torch.OutOfMemoryError:
+                        no_memory = True
+                        break
                     n_batches += 1
                     sums["loss"] += float(loss.detach())
                     sums["kl"] += moved
@@ -939,12 +972,15 @@ class GeneralRLTrainer(StageTrainer):
                     if replay_due:
                         replay_due = False
                         sample = self.replay_samples[self._update % len(self.replay_samples)]
-                        replay_loss = self._add_replay_gradient(collator, sample, device)
+                        replay_loss = self._add_replay_gradient(collator, sample)
                     norm = self._clip_gradients(params)
                     if norm is not None:
                         grad_norm = max(grad_norm, norm)
                         self._apply_gradients()
             self._optimizer.zero_grad(set_to_none=True)
+            if no_memory:
+                logits = value = loss = value_loss = logp = entropy = ratio = clipped = change = None
+                self._out_of_memory("the update")
             self.global_step += n_steps
             mean = {k: v / max(1, n_batches) for k, v in sums.items()}
             losses_hist.append(mean["loss"])
@@ -954,7 +990,7 @@ class GeneralRLTrainer(StageTrainer):
             recent = {name: round(float(np.mean(rows[-50:])), 3) for name, rows in ended.items() if rows}
             entry = {
                 "step": self.global_step,
-                "mean_reward": round(float(np.mean(raw_rewards)), 4),
+                "mean_reward": round(float(np.mean(raw_rewards or [0.0])), 4),
                 "recent_success": recent,
                 "mean_kl": round(mean["kl"], 5),
                 "mean_entropy": round(mean["entropy"], 5),
@@ -964,6 +1000,7 @@ class GeneralRLTrainer(StageTrainer):
                 "grad_norm": grad_norm,
                 "minibatches": n_batches,
                 "overflows": self.overflows,
+                "restarted_simulations": envs.restarts,
                 "episodes_completed": len(rewards_hist),
                 "elapsed_s": round(time.time() - started, 2),
             }
@@ -978,7 +1015,7 @@ class GeneralRLTrainer(StageTrainer):
             if last or self.global_step % max(1, int(cfg.eval_every)) == 0:
                 evaluate(entry, mean["kl"], last)
             if self.global_step % max(1, int(cfg.save_every)) == 0 and not last:
-                self._save_checkpoint()
+                self._save_on_the_way()
         final_ckpt = self._finish()
         out = {
             "schema": "zion_agent.stage3_rl_result.v2",

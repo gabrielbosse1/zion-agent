@@ -25,7 +25,7 @@ from .evaluation import (
     training_stability_metrics,
 )
 from .lora_adapter import trainable_parameters
-from .qwen35_collator import Qwen35LossMaskedCollator
+from .qwen35_collator import Qwen35LossMaskedCollator, SequenceTooLongError
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .settings import SFTConfig
 from .sft_formatting import validate_sft_sample_basic
@@ -164,6 +164,7 @@ class SFTTrainer(StageTrainer):
         self.model_loader = model_loader or load_qwen35_model
         self._order: list[int] = []
         self._cursor = 0
+        self.left_out: dict[str, str] = {}
 
     def _extra_state(self) -> dict[str, Any]:
         return {"order": self._order, "cursor": self._cursor}
@@ -185,6 +186,23 @@ class SFTTrainer(StageTrainer):
             out.append(self._order[self._cursor])
             self._cursor += 1
         return out
+
+    def _next_batch(self, samples: list[dict[str, Any]], collator: Any, size: int) -> dict[str, Any]:
+        """The next batch to learn from. Samples that are too long or have no target are left out."""
+        for _ in range(len(samples)):
+            chosen = [samples[i] for i in self._next_indices(size)]
+            try:
+                batch = collator(chosen)
+                if bool(batch["labels"][:, 1:].ne(-100).any()):
+                    return batch
+                problem = "it has no target tokens"
+            except SequenceTooLongError as exc:
+                problem = str(exc)
+            name = ", ".join(str(s.get("sample_id")) for s in chosen)
+            if name not in self.left_out:
+                self.left_out[name] = problem
+                print(f"[SFT] WARNING: {name} left out: {problem}")
+        raise SFTTrainingError("no_usable_samples", "No sample can be trained on.", {"left_out": self.left_out})
 
     def _set_lr(self, step: int, total_steps: int, warmup_steps: int) -> float:
         lr = cosine_lr(step, total_steps=total_steps, base_lr=self.config.learning_rate, warmup_steps=warmup_steps)
@@ -277,14 +295,25 @@ class SFTTrainer(StageTrainer):
 
         norm: float | None = None
         while self.global_step < total_steps and not self.stopped_early:
-            batch_samples = [samples[i] for i in self._next_indices(batch_size)]
-            batch = collator(batch_samples)
-            batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items() if k != "_unlocated"}
-            loss, ent_tensor, _logits = _forward_loss(model, batch)
-            usable = self._usable("loss", float(loss.detach()))
+            batch = self._next_batch(samples, collator, batch_size)
+            unlocated = len(batch.pop("_unlocated"))
+            batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items()}
+            ent_tensor, out_of_memory = None, False
+            try:
+                loss, ent_tensor, _logits = _forward_loss(model, batch)
+                value = float(loss.detach())
+                usable = self._usable("loss", value)
+                if usable:
+                    self._scaler.scale(loss / accum).backward()
+            except torch.OutOfMemoryError:
+                usable, out_of_memory = False, True
+            loss = _logits = None
+            if out_of_memory:
+                tokens = int(batch["input_ids"].numel())
+                batch = {}
+                self._out_of_memory(f"a sample of {tokens} tokens")
             if usable:
-                self._scaler.scale(loss / accum).backward()
-                losses.append(float(loss.detach()))
+                losses.append(value)
                 micro += 1
                 if micro % accum != 0:
                     continue
@@ -309,7 +338,7 @@ class SFTTrainer(StageTrainer):
                 "loss": round(sum(losses[-accum:]) / accum, 5) if usable else None,
                 "lr": lr,
                 "grad_norm": grad_norms[-1] if usable else None,
-                "unlocated_targets": len(batch.get("_unlocated") or []),
+                "unlocated_targets": unlocated,
                 "elapsed_s": round(time.time() - started, 2),
             }
             self.history.append(entry)
@@ -323,7 +352,7 @@ class SFTTrainer(StageTrainer):
                 )
                 self._apply_gate(entry, metrics, float(metrics.get("overall_accuracy", 0.0)))
             if self.global_step % max(1, int(self.config.save_every)) == 0 and self.global_step < total_steps:
-                self._save_checkpoint()
+                self._save_on_the_way()
 
         final_ckpt = self._finish()
         metrics_out = {
@@ -333,6 +362,7 @@ class SFTTrainer(StageTrainer):
             "model": self.loaded.summary(),
             "global_step": self.global_step,
             "samples": len(samples),
+            "left_out": self.left_out,
             "stopped_early": self.stopped_early,
             "stop_reason": self.stop_reason,
             "best_checkpoint": self.best_checkpoint,

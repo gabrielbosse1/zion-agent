@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import math
 from collections.abc import Callable, Iterator
@@ -13,6 +14,7 @@ from ..rng import capture_rng_state, restore_rng_state
 from .checkpointing import CheckpointError, CheckpointStore, verify
 from .evaluation import EvalCase, evaluate_suite, regression_gate
 from .lora_adapter import adapter_state_dict, load_adapter_state_dict, lora_modules
+from .qwen35_collator import SequenceTooLongError
 
 EvalFn = Callable[[Any, list[EvalCase], int | None], dict[str, Any]]
 
@@ -107,6 +109,49 @@ class StageTrainer:
         self._scaler.update()
         self.skipped_updates = 0
 
+    def _out_of_memory(self, task: str) -> None:
+        """Give back what a step that ran out of GPU memory still holds, and go on without it.
+
+        Call it after the ``except`` block: until then the error itself keeps the tensors alive.
+        """
+        import torch
+
+        self._optimizer.zero_grad(set_to_none=True)
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        self.skipped_updates += 1
+        self._warn(f"out of GPU memory during {task}, update skipped", self.skipped_updates)
+
+    def _add_replay_gradient(self, collator: Any, sample: dict[str, Any]) -> float:
+        """Add the gradient of one Stage-1 sample so learning from rewards does not erase the tool format.
+
+        Replay is a help, not the goal: a sample that cannot be used is left out with a warning.
+        """
+        import torch
+
+        from .stage_sft import SFTTrainingError, _forward_loss
+
+        device = next(self.loaded.model.parameters()).device
+        problem = ""
+        try:
+            batch = {
+                k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
+            }
+            loss, _, _ = _forward_loss(self.loaded.model, batch)
+            if torch.isfinite(loss):
+                self._scaler.scale(self.config.replay_weight * loss).backward()
+                return float(loss.detach())
+            problem = "its loss is not finite"
+        except (SequenceTooLongError, SFTTrainingError) as exc:
+            problem = str(exc)
+        except torch.OutOfMemoryError:
+            problem = "out of GPU memory"
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        print(f"[{self.stage}] WARNING at step {self.global_step}: replay skipped, {problem}")
+        return 0.0
+
     # -- checkpoints -------------------------------------------------------- #
 
     def _extra_state(self) -> dict[str, Any]:
@@ -149,6 +194,15 @@ class StageTrainer:
 
         return self.checkpoints.save(self.stage, self.global_step, write, complete=complete, best=self.best_checkpoint)
 
+    def _save_on_the_way(self, *, best: bool = False) -> None:
+        """Save a checkpoint without ending the run when that fails, for example on a full disk."""
+        previous = self.best_checkpoint
+        try:
+            self._save_checkpoint(best=best)
+        except (OSError, RuntimeError) as exc:  # torch.save reports a full disk as RuntimeError
+            self.best_checkpoint = previous
+            print(f"[{self.stage}] WARNING at step {self.global_step}: checkpoint not saved: {exc}")
+
     def _load_weights(self, path: Path) -> None:
         import torch
 
@@ -186,8 +240,11 @@ class StageTrainer:
     def _finish(self) -> Path:
         """Write the final checkpoint; after a failed last check, with the best weights."""
         if (self.stopped_early or self.failed_evaluations) and self.best_checkpoint:
-            print(f"[{self.stage}] using the best weights, {self.best_checkpoint}")
-            self._load_weights(self.checkpoints.load(self.best_checkpoint).path)
+            try:
+                self._load_weights(self.checkpoints.load(self.best_checkpoint).path)
+                print(f"[{self.stage}] using the best weights, {self.best_checkpoint}")
+            except CheckpointError as exc:  # the last weights are better than none
+                print(f"[{self.stage}] WARNING: keeping the last weights, the best ones cannot be read: {exc}")
         return self._save_checkpoint(complete=not self.stopped_early)
 
     def _warn(self, problem: str, bad_checks: int) -> None:
@@ -245,4 +302,4 @@ class StageTrainer:
         self.failed_evaluations = 0
         if score > self.best_metric:
             self.best_metric = score
-            self._save_checkpoint(best=True)
+            self._save_on_the_way(best=True)

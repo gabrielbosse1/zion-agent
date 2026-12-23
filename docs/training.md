@@ -103,6 +103,24 @@ their weights are stored in `extra.pt`.
 - `python scripts/record_rl_progress.py --steps 0 16384 81920` films these checkpoints on the same episodes.
   Raise `checkpoint.keep_last` first, or older checkpoints are deleted.
 
+## Variation between episodes
+
+Practice differs a little from episode to episode, so the policy cannot learn one scene by heart. The numbers
+come from the episode's seed, so a resumed run sees the same episodes. Tests use the unchanged scenes.
+
+| Stage | What changes | Settings |
+|---|---|---|
+| GRPO | Objects and mounted parts move, cables bend, and the arm starts elsewhere | `grpo.cable_bend_deg`, `start_noise_deg` |
+| GRPO | Cameras sit and look a little to one side, and their measured place is a little wrong | `grpo.camera_shift_m`, `camera_turn_deg`, `camera_place_error_m` |
+| GRPO | Some or all cameras have no 3D, and the others have errors and holes | `grpo.some_depth_episodes`, `no_depth_episodes`, `depth_noise_m`, `depth_scale_error`, `depth_dropout` |
+| RL | The start position differs, and measured positions are a little wrong | `rl.start_noise_deg`, `position_error_m` |
+
+- `grpo.clean_episodes` is the share of episodes without any change.
+- A part that has to sit in its slot is not moved (`starts_in_place` in the task). A move that would press things
+  together is halved until it fits, or left out.
+- The reward always uses the true positions. The policy gets the measured ones.
+- With a small stand-in model, 24,576 RL steps gave about the same success with and without this noise.
+
 ## Testing a trained model
 
 - `python scripts/evaluate_tasks.py --models base sft/step_000100 --film` lets the untrained model and
@@ -159,6 +177,19 @@ from zero by surprise. A different dataset revision or setting only warns.
 weights as an uninterrupted run. That holds on CPU. On a GPU some operations are not
 deterministic, so expect close but not identical values.
 
+## What does not end a run
+
+| Problem | What happens |
+|---|---|
+| The GPU memory is full | That update is skipped and the memory is released |
+| A training sample is too long or has no target | It is left out and listed in the metrics (`left_out`) |
+| A simulation crashes, hangs for 10 minutes or gives numbers that are not finite | It is restarted, and its episode does not count |
+| A GRPO rollout breaks, or SAM 3.1 does not answer | It is repeated once in a new environment, then left out |
+| The disk is full or the Hub does not answer while saving | Warning; the next save tries again |
+
+A run does end when nothing can work: no usable sample, a failure before the first rollout, simulations that keep
+breaking, or a last checkpoint that cannot be written.
+
 ## Evaluation and stopping
 
 The untrained model is measured first (`eval.baseline`). Each stage then runs the held-out cases
@@ -190,5 +221,5 @@ as `stop_reason`. To go on anyway, set `checkpoint.resume` to a checkpoint or ch
 |---|---|
 | `No reconstructed dataset` | Run `scripts/trajectories.py rebuild` first |
 | `SAM 3.1 is required` | The data came from the colour segmenter; rebuild with SAM 3.1 |
-| `A sample has N tokens` | Raise `sft.max_length` or shorten that tool's fields |
+| `No sample can be trained on` | Raise `sft.max_length` or shorten the tools' fields |
 | Out of memory | Lower `grpo.max_prompt_tokens` and `grpo.group_size`; keep `sft.gradient_checkpointing` on |

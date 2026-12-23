@@ -330,7 +330,16 @@ class CheckpointStore:
         if not _REF.match(ref):
             raise CheckpointError(f"{ref!r} is not a checkpoint; expected e.g. sft/step_000025")
         path = self.root / ref
-        remote = self._remote().get(ref)
+        try:
+            remote = self._remote().get(ref)
+        except Exception as exc:  # a good local copy does not need the Hub
+            try:
+                verify(path)
+            except CheckpointError:
+                raise CheckpointError(f"{ref} is not stored here and the Hub does not answer: {exc}") from exc
+            self.warnings.append(f"the Hub does not answer, using the local {ref}: {exc}")
+            print(f"[checkpoint] {self.warnings[-1]}")
+            remote = None
         try:
             manifest = verify(path)
             stale = remote is not None and remote["created"] > manifest["created"]

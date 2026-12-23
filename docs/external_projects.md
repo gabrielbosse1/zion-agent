@@ -34,7 +34,7 @@ GPU with CUDA 13.
 
 | Part | Decision |
 |---|---|
-| ARISE harness (MIT) | **Adapted**: the depth error model, off by default (`grpo.depth_noise_m`, `depth_scale_error`, `depth_dropout`) |
+| ARISE harness (MIT) | **Adapted**: the depth error model, used in GRPO practice (`grpo.depth_noise_m`, `depth_scale_error`, `depth_dropout`) |
 | Graph as Policy, Open Robot Skills, Agentic Self-Learning, VABAR (Apache-2.0) | Not used: other robots and planners, tied to their own GPU runtime; tools and Python policies already fill this role |
 | Agentic Data Curation (MIT) | Not used: it selects from large recorded datasets, and ours is small and verified one by one |
 

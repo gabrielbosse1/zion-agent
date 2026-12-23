@@ -9,15 +9,16 @@ runs the scripted dataset-generation policy.
 
 from __future__ import annotations
 
+import ctypes
+import gc
 import json
+import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
-from ..cameras.depth_error import DepthError
-from ..cameras.sim import SimCameraSource
 from ..perception.base import SegmentationProvider
-from ..rng import python_random
 from .dataset_v2 import (
     AttemptResult,
     TaskRunner,
@@ -26,6 +27,7 @@ from .dataset_v2 import (
 )
 from .prompt_variation import PromptVariant, PromptVariationStore
 from .tasks_v2 import TASKS_V2
+from .variation import SceneVariation, Variation, VariationSettings, draw, set_cameras
 
 DEFAULT_GRPO_TASKS = [
     "pick_place",
@@ -39,6 +41,20 @@ DEFAULT_GRPO_TASKS = [
     "nvme_awkward_insert",
     "din_terminal_screw",
 ]
+
+
+def _release_memory() -> None:
+    """Give the memory of a closed simulation back to the system.
+
+    A simulation is a web of objects that point at each other, and the C library keeps what they
+    free. Without this, changing the scene for every GRPO step held over 1 GB more.
+    """
+    gc.collect()
+    if sys.platform == "linux":
+        try:
+            ctypes.CDLL("libc.so.6").malloc_trim(0)
+        except (OSError, AttributeError):  # another C library
+            pass
 
 
 def _turns_from_session(session_record: dict[str, Any]) -> list[dict[str, Any]]:
@@ -124,6 +140,9 @@ class ToolTaskEnvironment:
         self.variant_id = ""
         self.turn_index = 0
         self._robot_time_s = 0.0
+        self._started = time.time()
+        self._scene: SceneVariation | None = None
+        self.variation: Variation | None = None
 
     def _ensure_app(self) -> Any:
         if self.app is not None:
@@ -148,6 +167,7 @@ class ToolTaskEnvironment:
                 f"Could not start scene {self.task_id!r} with robot {self.robot_model!r}: "
                 f"{getattr(self.app, 'robot_error', '')}"
             )
+        self._scene = SceneVariation(self.app.engine)
         self.runner = TaskRunner(self.app, self.task_id, dict(TASKS_V2[self.task_id]), self.data_dir)
         return self.app
 
@@ -168,6 +188,16 @@ class ToolTaskEnvironment:
         except Exception:
             return None
 
+    def _forget_last_attempt(self) -> None:
+        """Drop the last attempt's messages and pictures. Thousands of them would fill memory and disk."""
+        if self.session is None:
+            return
+        self.app.testing.forget_session(self.session.session_id)
+        self.session = None
+        for file in (Path(self.data_dir) / "observations").glob("*"):
+            if file.is_file() and file.stat().st_mtime >= self._started - 1.0:
+                file.unlink(missing_ok=True)
+
     def reset(
         self,
         *,
@@ -178,13 +208,16 @@ class ToolTaskEnvironment:
         objective: str | None = None,
         randomize_objects: bool = False,
         randomization_m: float = 0.015,
-        depth_noise_m: float = 0.0,
-        depth_scale_error: float = 0.0,
-        depth_dropout: float = 0.0,
         task_id: str | None = None,
         robot_model: str | None = None,
+        **variation: float,
     ) -> dict[str, Any]:
-        """Reset the task/session and return the model-facing prompt package."""
+        """Reset the task/session and return the model-facing prompt package.
+
+        ``variation`` takes the fields of :class:`~zion_agent.training.variation.VariationSettings`.
+        ``randomize_objects`` moves the target by up to ``randomization_m`` and is its ``move_m``.
+        """
+        settings = VariationSettings(move_m=randomization_m if randomize_objects else 0.0, **variation)
         if task_id is not None and str(task_id) != self.task_id:
             self.close()
             self.__init__(
@@ -210,8 +243,10 @@ class ToolTaskEnvironment:
                 vla_backend=self.vla_backend,
             )
         app = self._ensure_app()
-        runner = self.runner
-        assert runner is not None
+        runner, scene = self.runner, self._scene
+        assert runner is not None and scene is not None
+        self._forget_last_attempt()
+        scene.restore()
         s = int(seed if seed is not None else 1000)
         self.seeds = {
             "scene_seed": s,
@@ -239,25 +274,18 @@ class ToolTaskEnvironment:
         self._objective = obj
         self._contact_seen = False
         self._cap_peak = {}
-        # Optional object-pose randomization (environment-side; verifier uses new init pose).
-        if randomize_objects:
-            eng = app.engine
-            body = str(self.task.get("target_body") or "")
-            pose = _body_pose(app, body) if body else None
-            if pose and eng is not None and hasattr(eng, "set_body_pose"):
-                rng = python_random(int(self.seeds["random_seed"]), self.task_id, "object_pose")
-                pos = list(pose["position_m"])
-                pos[0] += rng.uniform(-randomization_m, randomization_m)
-                pos[1] += rng.uniform(-randomization_m, randomization_m)
-                quat = pose.get("quaternion_wxyz") or [1, 0, 0, 0]
-                eng.set_body_pose(body, pos, quat)
-                eng.settle(0.08)
-        error = DepthError(int(self.seeds["random_seed"]), depth_noise_m, depth_scale_error, depth_dropout)
-        active = depth_noise_m or depth_scale_error or depth_dropout
-        for camera in app.cameras.list_cameras():
-            source = app.cameras.get_source(camera["camera_id"])
-            if isinstance(source, SimCameraSource):
-                source.set_depth_error(error if active else None)
+        cameras = [c["camera_id"] for c in app.cameras.list_cameras()]
+        self.variation = draw(int(self.seeds["random_seed"]), cameras, settings)
+        if settings != VariationSettings():
+            target = str(self.task.get("target_body") or "")
+            if not self.task.get("starts_in_place") and not scene.move(target, self.variation):
+                # It did not come to rest near its place, for example a plug fell off the table.
+                scene.restore()
+                runner.reset_and_seed(self.seeds)
+            scene.move_arms(self.variation)
+            app.engine.settle(0.1)
+        set_cameras(app, self.variation if settings != VariationSettings() else None)
+        # After the movement: the verifier measures from here.
         self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
         cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
         if cap:
@@ -303,6 +331,9 @@ class ToolTaskEnvironment:
                 self._contact_seen = True
         except Exception:
             pass
+        # The verifier must know about damage also when the policy never asked for the force.
+        engine = self.app.engine
+        engine.note_force_read(float(engine.get_force_telemetry().get("peak_force_n") or 0.0))
         # Track fixture cap depression if configured.
         cap_body = str(self.task.get("fixture_cap") or "")
         pose = _body_pose(self.app, cap_body) if self._cap_peak else None
@@ -348,10 +379,9 @@ class ToolTaskEnvironment:
         outcome = str(ver.get("outcome") or "failure")
         verified = bool(ver.get("verified"))
         success = bool(verified and outcome == "success")
-        try:
-            telemetry = self.app.robot.get_force_telemetry() if self.app.robot is not None else {}
-        except Exception:
-            telemetry = {}
+        # From the simulation, not from a tool: a reward may know more than the policy.
+        telemetry = self.app.engine.get_force_telemetry()
+        telemetry["overload"] = bool(telemetry.get("overload")) or self.app.engine.force_record()["overload"]
         return {
             "task_id": self.task_id,
             "verification": ver,
@@ -366,6 +396,7 @@ class ToolTaskEnvironment:
             "robot_time_s": round(self._robot_time_s, 4),
             "language": self.language,
             "variant_id": self.variant_id,
+            "variation": self.variation.summary() if self.variation else {},
         }
 
     def close(self) -> None:
@@ -377,6 +408,8 @@ class ToolTaskEnvironment:
             self.app = None
         self.runner = None
         self.session = None
+        self._scene = None
+        _release_memory()
 
     def __enter__(self) -> "ToolTaskEnvironment":
         self._ensure_app()

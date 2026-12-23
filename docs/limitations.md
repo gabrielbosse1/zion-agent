@@ -20,6 +20,10 @@ If something is listed here, do not claim that it works.
 - The reward for faster successes was tested on made-up runs. Its weights are estimates, and whether it makes a
   trained model faster was not measured.
 - GPU runs are not bit for bit repeatable.
+- Recovery from full GPU memory, a full disk and an unreachable Hub was tested by simulating the error, not on a GPU.
+- The sizes of the variation between episodes are estimates. Scripted runs solved 8 of 12 varied scenes and all of the
+  unchanged ones. Whether the real model learns better with the variation was not measured.
+- With `data.include_images`, a training sample keeps only the last picture of its trajectory.
 
 ## Perception
 

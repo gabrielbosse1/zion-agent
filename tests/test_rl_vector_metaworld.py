@@ -45,12 +45,13 @@ def test_environments_are_independent(processes):
         envs.close()
 
 
-def test_an_error_in_a_worker_is_reported():
-    envs = VectorEnvs(Counter, [{"limit": 5}], [0])
+def test_an_error_that_does_not_go_away_is_reported():
+    envs = VectorEnvs(Counter, [{"limit": -1}], [0], processes=1)
     try:
         envs.reset({0: 9})
         with pytest.raises(RuntimeError, match="over the limit"):
-            envs.step({0: np.ones(2)})
+            for _ in range(10):
+                envs.step({0: np.ones(2)})
     finally:
         envs.close()
 

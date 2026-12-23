@@ -97,7 +97,7 @@ class _VisionCapability:
         return self._Info()
 
     def close(self) -> None:
-        """Nothing to let go of."""
+        """Nothing to stop; the application closes every provider."""
 
 
 def _result_ok(res: dict[str, Any]) -> bool:
@@ -1213,7 +1213,9 @@ def verify_attempt(
             ok = False
         if c.get("name") == "grasp_object" and data.get("state") not in (None, "force_reached"):
             ok = False
-        if ok and not err:
+        # Asking a camera without depth for depth is how one finds out. It costs a turn, not the task.
+        asked = c.get("name") == "get_depth_map" and isinstance(err, dict) and err.get("code") == "unsupported"
+        if (ok and not err) or asked:
             valid_calls += 1
     all_calls_valid = bool(calls) and valid_calls == len(calls)
     checks.append(
