@@ -85,8 +85,10 @@ class LoRALinear:
                 out = self.base_layer(x)
                 if self.merged:
                     return out
-                delta = (self.lora_B @ self.lora_A).to(device=out.device, dtype=out.dtype)
-                return out + (self.lora_dropout(x).to(device=delta.device, dtype=delta.dtype) @ delta.T) * self.scaling
+                # The two small matrices one after the other: their product is as large as the weight itself.
+                down, up = (m.to(device=out.device, dtype=out.dtype) for m in (self.lora_A, self.lora_B))
+                x = self.lora_dropout(x).to(device=out.device, dtype=out.dtype)
+                return out + ((x @ down.T) @ up.T) * self.scaling
 
             def merge(self) -> None:
                 if self.merged:
