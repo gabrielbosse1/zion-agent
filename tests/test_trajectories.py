@@ -11,7 +11,7 @@ import pytest
 from zion_agent import rng
 from zion_agent.training import trajectories as store
 from zion_agent.training.dataset_v2 import carrying_calls
-from zion_agent.training.qwen35_chat import POLICY_HIDDEN_ARGUMENTS, POLICY_TOOLS
+from zion_agent.training.qwen35_chat import POLICY_HIDDEN_ARGUMENTS, POLICY_JOINTS_ONLY, POLICY_TOOLS, POSE_ARGUMENTS
 from zion_agent.training.reconstruct import grounding
 from zion_agent.training.tasks_v2 import TASKS_V2
 
@@ -30,6 +30,14 @@ def test_committed_trajectory(record):
     assert not unknown, "the model is not given these tools"
     used = {a for t in record["turns"] for c in t["calls"] for a in c["arguments"]}
     assert not used & POLICY_HIDDEN_ARGUMENTS, "the model is not shown these arguments"
+    planned = {
+        a for t in record["turns"] for c in t["calls"] if c["name"] in POLICY_JOINTS_ONLY for a in c["arguments"]
+    }
+    assert not planned & POSE_ARGUMENTS, "these tools are shown with joint angles only"
+    for turn in record["turns"]:
+        for call in turn["calls"]:
+            views = call["arguments"].get("cameras") or []
+            assert len(views) == len(set(views)), "the same camera twice shows nothing new"
     said = json.dumps([record["turns"], record["final_text"]])
     assert task["target_body"] not in said or task["target_body"] in record["objective"]
     assert "scene_object_" not in said and "/home/" not in said
@@ -100,3 +108,12 @@ def test_motions_that_carry_an_object_are_never_shortened():
     calls = [{"name": n, "arguments": {"robot": "right"}} for n in names]
     other = {"name": "move_linear", "arguments": {"robot": "left"}}
     assert carrying_calls([*calls[:4], other, *calls[4:]]) == {1, 3, 5, 6, 7}
+
+
+def test_code_has_the_same_fingerprint_from_python_3_12_on(tmp_path):
+    """Data rebuilt with one Python version must stay valid in another. The value is from Python 3.12."""
+    source = tmp_path / "code.py"
+    source.write_text(
+        '"""Text."""\n\n\ndef f(a, *, b=()):\n    """More."""\n    return [a, {}, g()]\n\n\nclass C:\n    pass\n'
+    )
+    assert store._code_digest([source]) == "be18f5ed223617bbacdd"

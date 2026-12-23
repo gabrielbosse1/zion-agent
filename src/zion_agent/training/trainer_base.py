@@ -9,10 +9,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from ..resources import release_memory
 from ..rng import capture_rng_state, restore_rng_state
 from .checkpointing import CheckpointError, CheckpointStore, verify
 from .evaluation import EvalCase, evaluate_suite, regression_gate
 from .lora_adapter import adapter_state_dict, load_adapter_state_dict, lora_modules
+from .qwen35_collator import SequenceTooLongError
 
 EvalFn = Callable[[Any, list[EvalCase], int | None], dict[str, Any]]
 
@@ -66,6 +68,8 @@ class StageTrainer:
         self.eval_fn = eval_fn
         self.loaded: Any = None
         self._optimizer: Any = None
+        self._scaler: Any = None
+        self.overflows = 0
         self.rng_streams: dict[str, Any] = {}
         self.history: list[dict[str, Any]] = []
         self.global_step = 0
@@ -75,6 +79,76 @@ class StageTrainer:
         self.stop_reason = ""
         self.failed_evaluations = 0
         self.skipped_updates = 0
+        self.applied_updates = 0
+
+    # -- updates ------------------------------------------------------------- #
+
+    def _start_loss_scaling(self) -> None:
+        """Scale losses up when the model runs in float16, whose small gradients become zero."""
+        import torch
+
+        half = any(p.dtype == torch.float16 for p in self.loaded.model.parameters())
+        self._scaler = torch.amp.GradScaler("cuda", init_scale=4096.0, enabled=half)
+
+    def _clip_gradients(self, params: list[Any]) -> float | None:
+        """Undo the scaling and clip. None when the gradients cannot be used."""
+        import torch
+
+        self._scaler.unscale_(self._optimizer)
+        norm = float(torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip)))
+        if self._scaler.is_enabled() and not math.isfinite(norm):
+            # Expected now and then with float16: the scale is halved and training goes on.
+            self.overflows += 1
+        elif self._usable("gradient", norm):
+            return norm
+        self._scaler.update()
+        return None
+
+    def _apply_gradients(self) -> None:
+        """Take the optimizer step after :meth:`_clip_gradients` returned a norm."""
+        self._scaler.step(self._optimizer)
+        self._scaler.update()
+        self.skipped_updates = 0
+        self.applied_updates += 1
+
+    def _out_of_memory(self, task: str) -> None:
+        """Give back what a step that ran out of GPU memory still holds, and go on without it.
+
+        Call it after the ``except`` block: until then the error itself keeps the tensors alive.
+        """
+        self._optimizer.zero_grad(set_to_none=True)
+        release_memory()
+        self.skipped_updates += 1
+        self._warn(f"out of GPU memory during {task}, update skipped", self.skipped_updates)
+
+    def _add_replay_gradient(self, collator: Any, sample: dict[str, Any]) -> float:
+        """Add the gradient of one Stage-1 sample so learning from rewards does not erase the tool format.
+
+        Replay is a help, not the goal: a sample that cannot be used is left out with a warning.
+        """
+        import torch
+
+        from .stage_sft import SFTTrainingError, _forward_loss
+
+        device = next(self.loaded.model.parameters()).device
+        problem = ""
+        try:
+            batch = {
+                k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
+            }
+            loss, _, _ = _forward_loss(self.loaded.model, batch)
+            if torch.isfinite(loss):
+                self._scaler.scale(self.config.replay_weight * loss).backward()
+                return float(loss.detach())
+            problem = "its loss is not finite"
+        except (SequenceTooLongError, SFTTrainingError) as exc:
+            problem = str(exc)
+        except torch.OutOfMemoryError:
+            problem = "out of GPU memory"
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        print(f"[{self.stage}] WARNING at step {self.global_step}: replay skipped, {problem}")
+        return 0.0
 
     # -- checkpoints -------------------------------------------------------- #
 
@@ -110,13 +184,23 @@ class StageTrainer:
                 "stop_reason": self.stop_reason,
                 "failed_evaluations": self.failed_evaluations,
                 "skipped_updates": self.skipped_updates,
+                "applied_updates": self.applied_updates,
                 "learning_rate": self._optimizer.param_groups[0]["lr"],
-                "grad_scaler": None,  # training runs in float32 or bfloat16, which need no loss scaling
+                "grad_scaler": self._scaler.state_dict(),
                 "history": self.history[-200:],
             }
             (folder / "trainer_state.json").write_text(json.dumps(state, indent=1, default=str), encoding="utf-8")
 
         return self.checkpoints.save(self.stage, self.global_step, write, complete=complete, best=self.best_checkpoint)
+
+    def _save_on_the_way(self, *, best: bool = False) -> None:
+        """Save a checkpoint without ending the run when that fails, for example on a full disk."""
+        previous = self.best_checkpoint
+        try:
+            self._save_checkpoint(best=best)
+        except (OSError, RuntimeError) as exc:  # torch.save reports a full disk as RuntimeError
+            self.best_checkpoint = previous
+            print(f"[{self.stage}] WARNING at step {self.global_step}: checkpoint not saved: {exc}")
 
     def _load_weights(self, path: Path) -> None:
         import torch
@@ -141,21 +225,30 @@ class StageTrainer:
         # These two files hold Python tuples and NumPy arrays, which the safe loader rejects.
         # Resume only from a repository you control.
         self._load_extra_state(torch.load(path / "extra.pt", map_location="cpu", weights_only=False))
+        self._scaler.load_state_dict(state["grad_scaler"])
         rng = torch.load(path / "rng.pt", map_location="cpu", weights_only=False)
         self.global_step = int(state["global_step"])
         self.best_metric = float(state["best_metric"])
         self.best_checkpoint = str(state["best_checkpoint"])
         self.failed_evaluations = int(state.get("failed_evaluations", 0))
         self.skipped_updates = int(state.get("skipped_updates", 0))
+        self.applied_updates = int(state.get("applied_updates", 1))  # older checkpoints did not count
         self.history = list(state["history"])
         restore_rng_state(rng, **self.rng_streams)
         print(f"[{self.stage}] resumed at step {self.global_step} from {path}")
 
     def _finish(self) -> Path:
         """Write the final checkpoint; after a failed last check, with the best weights."""
+        if self.skipped_updates and not self.applied_updates and not self.stopped_early:
+            raise RuntimeError(
+                f"{self.stage} learned nothing: all {self.skipped_updates} updates were skipped; see the warnings above"
+            )
         if (self.stopped_early or self.failed_evaluations) and self.best_checkpoint:
-            print(f"[{self.stage}] using the best weights, {self.best_checkpoint}")
-            self._load_weights(self.checkpoints.load(self.best_checkpoint).path)
+            try:
+                self._load_weights(self.checkpoints.load(self.best_checkpoint).path)
+                print(f"[{self.stage}] using the best weights, {self.best_checkpoint}")
+            except CheckpointError as exc:  # the last weights are better than none
+                print(f"[{self.stage}] WARNING: keeping the last weights, the best ones cannot be read: {exc}")
         return self._save_checkpoint(complete=not self.stopped_early)
 
     def _warn(self, problem: str, bad_checks: int) -> None:
@@ -188,7 +281,9 @@ class StageTrainer:
                 with generation_mode(self.loaded.model):
                     return self.eval_fn(self.loaded, self.eval_cases, max_cases)
             generate = make_qwen35_generate_fn(self.loaded, max_new_tokens=max_new_tokens, temperature=0.0)
-            return evaluate_suite(self.eval_cases, generate, max_cases=max_cases)
+            metrics = evaluate_suite(self.eval_cases, generate, max_cases=max_cases)
+        release_memory()  # training needs the most right afterwards
+        return metrics
 
     def _apply_gate(
         self, entry: dict[str, Any], metrics: dict[str, Any], score: float, kl: float | None = None
@@ -213,4 +308,4 @@ class StageTrainer:
         self.failed_evaluations = 0
         if score > self.best_metric:
             self.best_metric = score
-            self._save_checkpoint(best=True)
+            self._save_on_the_way(best=True)

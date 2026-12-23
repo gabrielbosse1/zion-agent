@@ -38,6 +38,7 @@ MOTION_TOOLS = {
     "servo_contact_move",
     *CONTACT_SKILLS,
     "grasp_object",
+    "grip_by_sight",
     "set_gripper",
     "open_gripper",
     "close_gripper",
@@ -95,6 +96,9 @@ class _VisionCapability:
 
     def info(self) -> Any:
         return self._Info()
+
+    def close(self) -> None:
+        """Nothing to stop; the application closes every provider."""
 
 
 def _result_ok(res: dict[str, Any]) -> bool:
@@ -899,13 +903,13 @@ class TaskRunner:
                         "final_depression_m": round(final_dz, 5) if final_dz is not None else None,
                     }
             # 5. Fresh post-action verification observations and telemetry.
-            alt_cam = next((c for c in task.get("cameras", []) if c != camera), camera)
+            views = [camera, *(c for c in task.get("cameras", []) if c != camera)][:2]
             res = self._turn(
                 session,
                 [
                     (
                         "inspect_multiview",
-                        {**arm_args, "cameras": [camera, alt_cam], "width": 320, "height": 240, "max_views": 2},
+                        {**arm_args, "cameras": views, "width": 320, "height": 240, "max_views": 2},
                     ),
                     ("get_tcp_pose", dict(arm_args)),
                     ("get_force_telemetry", dict(arm_args)),
@@ -1094,12 +1098,11 @@ def replay_turns(
 
 
 def _extract_telemetry_values(result: AttemptResult) -> dict[str, Any]:
+    """Forces of the attempt: what tools reported, and what only the simulation recorded."""
     msgs = (result.session_record or {}).get("messages") or []
-    peak = 0.0
-    damage = False
-    overload = False
-    slip = False
-    active_slip = False
+    record = result.privileged.get("force_record") or {}
+    peak = float(record.get("peak_force_n", 0.0))
+    damage, overload, slip, active_slip = (bool(record.get(k)) for k in ("damage", "overload", "slip", "active_slip"))
     for m in msgs:
         if m.get("role") != "tool":
             continue
@@ -1168,6 +1171,7 @@ def verify_attempt(
     app: Any, task: dict[str, Any], result: AttemptResult, init_pose: dict[str, Any] | None
 ) -> dict[str, Any]:
     """Independent post-attempt verification using simulator state/contacts only here."""
+    result.privileged["force_record"] = app.engine.force_record()
     calls = _trace_call_records(result)
     tele = _extract_telemetry_values(result)
     force_limit = _force_limit(app, task)
@@ -1210,7 +1214,9 @@ def verify_attempt(
             ok = False
         if c.get("name") == "grasp_object" and data.get("state") not in (None, "force_reached"):
             ok = False
-        if ok and not err:
+        # Asking a camera without depth for depth is how one finds out. It costs a turn, not the task.
+        asked = c.get("name") == "get_depth_map" and isinstance(err, dict) and err.get("code") == "unsupported"
+        if (ok and not err) or asked:
             valid_calls += 1
     all_calls_valid = bool(calls) and valid_calls == len(calls)
     checks.append(

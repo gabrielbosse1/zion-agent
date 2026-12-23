@@ -13,6 +13,7 @@ import numpy as np
 
 from ..lerobot_bridge.client import LeRobotWorker, WorkerError
 from .base import CameraError, CameraFrame, CameraSource
+from .placement import fit_to_size
 
 
 class LeRobotCameraSource(CameraSource):
@@ -51,6 +52,7 @@ class LeRobotCameraSource(CameraSource):
         self._connected = False
         self._last_error = ""
         self._size = (0, 0)
+        self._lens: dict[str, float] | None = None
         self._frame_id = 0
 
     def connect(self) -> None:
@@ -82,7 +84,7 @@ class LeRobotCameraSource(CameraSource):
             "supports_depth": self.supports_depth,
             "width": self._size[0],
             "height": self._size[1],
-            "intrinsics": None,
+            "intrinsics": self._lens,
             "camera_pose": None,
             "last_error": self._last_error,
         }
@@ -118,15 +120,18 @@ class LeRobotCameraSource(CameraSource):
         self._frame_id += 1
         image: np.ndarray = reply["rgb"]
         self._size = (image.shape[1], image.shape[0])
-        depth_mm = reply.get("depth_mm")
+        lens = reply.get("lens")
+        self._lens = fit_to_size({"intrinsics": lens}, *self._size) if lens else None
+        distance = reply.get("depth")
         return CameraFrame(
             camera=self.camera_id,
             ts=time.time() - float(reply["age_s"]),
             frame_id=self._frame_id,
             rgb=image if rgb else None,
-            depth=None if depth_mm is None else depth_mm.astype(np.float32) / 1000.0,
+            depth=None if distance is None else distance.astype(np.float32) * np.float32(reply["depth_unit_m"]),
             width=image.shape[1],
             height=image.shape[0],
+            intrinsics=self._lens,
             source_kind=self.kind,
             extra={"type": self.camera_type, "device_size": reply["device_size"]},
         )

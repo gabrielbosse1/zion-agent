@@ -130,6 +130,9 @@ class FakeProfile:
     def fps(self):
         return float(self._fps)
 
+    def stream_index(self):
+        return 0
+
     def as_video_stream_profile(self):
         return self._vp
 
@@ -228,8 +231,16 @@ def make_fake_rs(profiles=None, usb_type="2.0", device_present=True, frame_size=
         def enable_device(self, serial):
             self.serial = serial
 
-        def enable_stream(self, profile):
-            self.selected.append(profile)
+        def enable_stream(self, stream, index, width, height, pixel_format, fps):
+            # The library takes the numbers of a mode, never the profile itself.
+            wanted = (str(stream), index, width, height, str(pixel_format), fps)
+            self.selected.append(
+                next(
+                    p
+                    for p in profiles
+                    if wanted == (str(p.stream_type()), p.stream_index(), p._w, p._h, str(p.format()), p.fps())
+                )
+            )
 
     class FakePipeline:
         def __init__(self, ctx):
@@ -282,6 +293,13 @@ def make_fake_rs(profiles=None, usb_type="2.0", device_present=True, frame_size=
             z16 = "z16"
             rgb8 = "rgb8"
             bgr8 = "bgr8"
+
+        class align:
+            def __init__(self, to):
+                assert to == "color"
+
+            def process(self, frames):
+                return frames
 
         def __init__(self):
             self._ctx = FakeContext()

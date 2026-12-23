@@ -25,7 +25,7 @@ from .evaluation import (
     training_stability_metrics,
 )
 from .lora_adapter import trainable_parameters
-from .qwen35_collator import Qwen35LossMaskedCollator
+from .qwen35_collator import Qwen35LossMaskedCollator, SequenceTooLongError
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .settings import SFTConfig
 from .sft_formatting import validate_sft_sample_basic
@@ -89,15 +89,15 @@ def _forward_batch(model: Any, batch: dict[str, Any]) -> Any:
         raise SFTTrainingError("forward_failed", f"Model forward rejected batch keys: {exc}") from exc
 
 
-def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
-    """Compute SFT loss projecting lm_head only on trainable target positions.
+LOSS_CHUNK = 256
 
-    Qwen3.5's vocabulary is ~248k tokens, so materialising logits for every
-    position and upcasting them to float32 for cross-entropy is both slow and
-    memory-heavy (it OOMed an 8 GB GPU at ~1.1k tokens).  ``logits_to_keep``
-    accepts a boolean mask and slices hidden states before the LM head; we use
-    it to compute the exact masked-target cross entropy with a fraction of the
-    logits memory.
+
+def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
+    """Exact cross entropy of the target tokens, and a sample of the entropy.
+
+    Qwen3.5's vocabulary has about 248k tokens: the scores of one long trajectory's 2,000 target
+    tokens alone take 2 GB, and several times that with gradients. The backbone therefore runs
+    once, and the scores are computed for :data:`LOSS_CHUNK` targets at a time and dropped again.
     """
     kwargs: dict[str, Any] = {}
     for key, value in batch.items():
@@ -122,6 +122,7 @@ def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
     try:
         import torch
         import torch.nn.functional as F
+        from torch.utils.checkpoint import checkpoint
     except Exception as exc:  # pragma: no cover
         raise SFTTrainingError("torch_missing", "PyTorch is required for SFT training.") from exc
     valid = labels.ne(-100)
@@ -131,38 +132,20 @@ def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
     if not bool(target_mask.any()):
         raise SFTTrainingError("no_target_tokens", "Batch contains no trainable target tokens.")
     keep = torch.zeros_like(valid, dtype=torch.bool)
-    if keep.shape[1] > 1:
-        keep[:, :-1] = target_mask[:, 1:]
+    keep[:, :-1] = target_mask[:, 1:]
     targets = labels[target_mask]
-    try:
-        out = model(**kwargs, logits_to_keep=keep)
-        logits = getattr(out, "logits", None)
-        if logits is None or logits.ndim != 2 or logits.shape[0] != targets.shape[0]:
-            raise TypeError("logits_to_keep boolean mask not supported by this model forward")
-        loss = F.cross_entropy(logits.float(), targets, reduction="mean")
-        entropy = None
-        try:
-            sel = logits[: min(16, logits.shape[0])].float()
-            logp = torch.log_softmax(sel, dim=-1)
-            entropy = -(logp.exp() * logp).sum(dim=-1).mean().detach()
-        except Exception:
-            entropy = None
-        return loss, entropy, logits
-    except (TypeError, ValueError):
-        # Fallback for models/wrappers that do not support boolean logits_to_keep.
-        kwargs["labels"] = labels
-        out = model(**kwargs)
-        loss = getattr(out, "loss", None)
-        if loss is None:
-            raise SFTTrainingError("missing_loss", "Model forward returned no loss.")
-        entropy = None
-        try:
-            logits = out.logits
-            probs = torch.softmax(logits[:, :-1, :].float(), dim=-1)
-            entropy = -(probs * torch.log(probs.clamp_min(1e-9))).sum(dim=-1).mean().detach()
-        except Exception:
-            entropy = None
-        return loss, entropy, getattr(out, "logits", None)
+    hidden = model.model(**kwargs).last_hidden_state[keep]
+
+    def chunk_loss(part: Any, wanted: Any) -> Any:
+        return F.cross_entropy(model.lm_head(part).float(), wanted, reduction="sum")
+
+    total = hidden.new_zeros((), dtype=torch.float32)
+    for part, wanted in zip(hidden.split(LOSS_CHUNK), targets.split(LOSS_CHUNK), strict=True):
+        total = total + checkpoint(chunk_loss, part, wanted, use_reentrant=False)
+    with torch.no_grad():
+        logp = torch.log_softmax(model.lm_head(hidden[:16]).float(), dim=-1)
+        entropy = -(logp.exp() * logp).sum(dim=-1).mean()
+    return total / len(targets), entropy, None
 
 
 class SFTTrainer(StageTrainer):
@@ -181,6 +164,7 @@ class SFTTrainer(StageTrainer):
         self.model_loader = model_loader or load_qwen35_model
         self._order: list[int] = []
         self._cursor = 0
+        self.left_out: dict[str, str] = {}
 
     def _extra_state(self) -> dict[str, Any]:
         return {"order": self._order, "cursor": self._cursor}
@@ -202,6 +186,23 @@ class SFTTrainer(StageTrainer):
             out.append(self._order[self._cursor])
             self._cursor += 1
         return out
+
+    def _next_batch(self, samples: list[dict[str, Any]], collator: Any, size: int) -> dict[str, Any]:
+        """The next batch to learn from. Samples that are too long or have no target are left out."""
+        for _ in range(len(samples)):
+            chosen = [samples[i] for i in self._next_indices(size)]
+            try:
+                batch = collator(chosen)
+                if bool(batch["labels"][:, 1:].ne(-100).any()):
+                    return batch
+                problem = "it has no target tokens"
+            except SequenceTooLongError as exc:
+                problem = str(exc)
+            name = ", ".join(str(s.get("sample_id")) for s in chosen)
+            if name not in self.left_out:
+                self.left_out[name] = problem
+                print(f"[SFT] WARNING: {name} left out: {problem}")
+        raise SFTTrainingError("no_usable_samples", "No sample can be trained on.", {"left_out": self.left_out})
 
     def _set_lr(self, step: int, total_steps: int, warmup_steps: int) -> float:
         lr = cosine_lr(step, total_steps=total_steps, base_lr=self.config.learning_rate, warmup_steps=warmup_steps)
@@ -268,6 +269,7 @@ class SFTTrainer(StageTrainer):
             weight_decay=float(self.config.weight_decay),
             betas=(0.9, 0.95),
         )
+        self._start_loss_scaling()
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
 
@@ -291,28 +293,39 @@ class SFTTrainer(StageTrainer):
         grad_norms: list[float] = []
         entropy_values: list[float] = []
 
+        norm: float | None = None
         while self.global_step < total_steps and not self.stopped_early:
-            batch_samples = [samples[i] for i in self._next_indices(batch_size)]
-            batch = collator(batch_samples)
-            batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items() if k != "_unlocated"}
-            loss, ent_tensor, _logits = _forward_loss(model, batch)
-            usable = self._usable("loss", float(loss.detach()))
+            batch = self._next_batch(samples, collator, batch_size)
+            unlocated = len(batch.pop("_unlocated"))
+            batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items()}
+            ent_tensor, out_of_memory = None, False
+            try:
+                loss, ent_tensor, _logits = _forward_loss(model, batch)
+                value = float(loss.detach())
+                usable = self._usable("loss", value)
+                if usable:
+                    self._scaler.scale(loss / accum).backward()
+            except torch.OutOfMemoryError:
+                usable, out_of_memory = False, True
+            loss = _logits = None
+            if out_of_memory:
+                tokens = int(batch["input_ids"].numel())
+                batch = {}
+                self._out_of_memory(f"a sample of {tokens} tokens")
             if usable:
-                (loss / accum).backward()
-                losses.append(float(loss.detach()))
+                losses.append(value)
                 micro += 1
                 if micro % accum != 0:
                     continue
-                grad_norm = float(torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip)))
-                usable = self._usable("gradient", grad_norm)
+                norm = self._clip_gradients(params)
+                usable = norm is not None
             else:
                 micro = 0  # drop the whole group of accumulated batches
             self.global_step += 1
             lr = self._set_lr(self.global_step, total_steps, warmup_steps)
-            if usable:
-                self._optimizer.step()
-                self.skipped_updates = 0
-                grad_norms.append(grad_norm)
+            if usable and norm is not None:
+                self._apply_gradients()
+                grad_norms.append(norm)
             self._optimizer.zero_grad(set_to_none=True)
             lrs.append(lr)
             if usable and ent_tensor is not None:
@@ -325,7 +338,7 @@ class SFTTrainer(StageTrainer):
                 "loss": round(sum(losses[-accum:]) / accum, 5) if usable else None,
                 "lr": lr,
                 "grad_norm": grad_norms[-1] if usable else None,
-                "unlocated_targets": len(batch.get("_unlocated") or []),
+                "unlocated_targets": unlocated,
                 "elapsed_s": round(time.time() - started, 2),
             }
             self.history.append(entry)
@@ -339,7 +352,7 @@ class SFTTrainer(StageTrainer):
                 )
                 self._apply_gate(entry, metrics, float(metrics.get("overall_accuracy", 0.0)))
             if self.global_step % max(1, int(self.config.save_every)) == 0 and self.global_step < total_steps:
-                self._save_checkpoint()
+                self._save_on_the_way()
 
         final_ckpt = self._finish()
         metrics_out = {
@@ -349,6 +362,7 @@ class SFTTrainer(StageTrainer):
             "model": self.loaded.summary(),
             "global_step": self.global_step,
             "samples": len(samples),
+            "left_out": self.left_out,
             "stopped_early": self.stopped_early,
             "stop_reason": self.stop_reason,
             "best_checkpoint": self.best_checkpoint,

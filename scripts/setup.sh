@@ -10,22 +10,15 @@ VENV="${ZION_AGENT_VENV:-.venv}"
 
 if command -v uv >/dev/null 2>&1; then
   uv venv "$VENV" --python "$PYTHON_BIN" --seed
-  PIP="$VENV/bin/python -m pip"
-  "$PIP" install --upgrade pip >/dev/null
-  "$PIP" install -e .
-  "$PIP" install "mujoco>=3.1" pytest pytest-qt
-  # Optional / best effort hardware drivers (skip cleanly if no wheel exists for this platform).
-  "$PIP" install motorbridge || echo "[setup] motorbridge not installed: physical ReBot adapter will report driver_missing"
-  "$PIP" install pyrealsense2 || echo "[setup] pyrealsense2 not installed: RealSense cameras will be unavailable"
 else
   "$PYTHON_BIN" -m venv "$VENV"
-  PIP="$VENV/bin/python -m pip"
-  "$PIP" install --upgrade pip >/dev/null
-  "$PIP" install -e .
-  "$PIP" install "mujoco>=3.1" pytest pytest-qt
-  "$PIP" install motorbridge || echo "[setup] motorbridge not installed"
-  "$PIP" install pyrealsense2 || echo "[setup] pyrealsense2 not installed"
 fi
+PIP=("$VENV/bin/python" -m pip)
+"${PIP[@]}" install --upgrade pip >/dev/null
+"${PIP[@]}" install -e ".[sim]" pytest pytest-qt pytest-timeout
+# Optional / best effort hardware drivers (skip cleanly if no wheel exists for this platform).
+"${PIP[@]}" install motorbridge || echo "[setup] motorbridge not installed: physical ReBot adapter will report driver_missing"
+"${PIP[@]}" install pyrealsense2 || echo "[setup] pyrealsense2 not installed: RealSense cameras will be unavailable"
 
 echo
 echo "Base environment ready in $VENV."

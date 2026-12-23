@@ -470,13 +470,13 @@ def generate_physical_reasoning_rows(
         expected = {"diagnosis": diagnosis, "recommended_action": action}
         q_en = (
             f"Robot {rid}: object force limit is {limit:.2f} N, measured contact force is {force:.2f} N, "
-            f"and slip flag is {str(bool(slip)).lower()}. Classify the grasp and recommend the next action. "
+            f"and the camera shows that the object {'moved' if slip else 'did not move'} in the fingers. Classify the grasp and recommend the next action. "
             f'Answer JSON {{"diagnosis":"over_limit|slip|no_contact|stable_contact",'
             f'"recommended_action":"..."}}.'
         )
         q_pt = (
             f"Robô {rid}: o limite de força do objeto é {limit:.2f} N, a força de contato medida é {force:.2f} N "
-            f"e o indicador de deslizamento é {str(bool(slip)).lower()}. Classifique a pegada e recomende a próxima ação. "
+            f"e a câmera mostra que o objeto {'se moveu' if slip else 'não se moveu'} entre os dedos. Classifique a pegada e recomende a próxima ação. "
             f'Responda em JSON {{"diagnosis":"over_limit|slip|no_contact|stable_contact",'
             f'"recommended_action":"..."}}.'
         )
@@ -542,8 +542,8 @@ def generate_physical_reasoning_rows(
             "need_force",
             "get_force_telemetry",
             {},
-            "you need measured contact force, torque and slip telemetry",
-            "você precisa da telemetria medida de força de contato, torque e deslizamento",
+            "you need the measured contact force and joint torques",
+            "você precisa da força de contato e dos torques das juntas medidos",
         ),
     ]
     for i in range(int(n_per_type)):

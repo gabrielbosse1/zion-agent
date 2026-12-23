@@ -920,10 +920,9 @@ def geometry_tools() -> list[Tool]:
             name="check_collision",
             category="observation",
             description=(
-                "Check collisions for the current configuration, an explicit joint configuration, or a Cartesian "
-                "TCP target pose. Reports robot-vs-static-environment and self collisions, contacts with movable "
-                "objects separately, and minimum clearance to static geometry. Robots without a geometric collision "
-                "model return supported=false (meaning unknown, not safe)."
+                "Check whether the present pose, given joints or a TCP pose would hit a fixed obstacle, the table or the robot "
+                "itself, without moving. Loose objects are not part of the check: find those with a camera. supported=false means "
+                "that this robot has no collision model, so nothing is known; it does not mean safe."
             ),
             input_schema=tool_schema(
                 {
@@ -967,7 +966,7 @@ def geometry_tools() -> list[Tool]:
                 }
             ),
             handler=_check_collision,
-            returns="supported, collision_free, collisions[], self_collisions[], object_contacts[], min_clearance_m, within_margin, margin_m, checked_joints_deg",
+            returns="supported, collision_free, collisions[], self_collisions[], within_margin, margin_m, checked_joints_deg",
         ),
         Tool(
             name="plan_trajectory",
@@ -1122,7 +1121,7 @@ def geometry_tools() -> list[Tool]:
                         "number", "Acceleration limit (deg/s^2).", minimum=10.0, maximum=5000.0
                     ),
                     "check_collisions": prop("boolean", "Validate collisions along the trajectory.", default=True),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                 }
             ),
             handler=_move_trajectory,

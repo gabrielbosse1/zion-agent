@@ -40,6 +40,7 @@ from .perception.tracker import ObjectTracker
 from .resources import MemoryMonitor, detect_capabilities
 from .robots.base import RobotError
 from .robots.calibration import B601_KIND, CalibrationManager, lerobot_type
+from .robots.lerobot_adapter import needs_port
 from .robots.registry import RobotRegistry
 from .robots.system import RobotSystem
 from .rocm import configure_rocm_env
@@ -141,6 +142,7 @@ class HarnessApp:
         self._agent_session: AgentSession | None = None
         self._agent_lock = threading.Lock()  # held while an agent runs: two would fight over the robot
         self.cameras = CameraManager(self.config, self.events, self.session_id)
+        self.cameras.hand_pose = self._hand_pose
         self.services.cameras = self.cameras
 
         # --- AI subsystems (lazy; nothing is loaded at start-up) -------------
@@ -660,11 +662,9 @@ class HarnessApp:
                 port = str(data.get("port") or data.get("can_port") or "").strip()
                 if not arm_id:
                     return {"ok": False, "source": src, "error": f"Robot row {i + 1} is missing an ID."}
-                if not port:
-                    return {"ok": False, "source": src, "error": f"Robot {arm_id!r} is missing a port."}
                 if arm_id in seen_arms:
                     return {"ok": False, "source": src, "error": f"Duplicate robot ID {arm_id!r}."}
-                if port in seen_ports:
+                if port and port in seen_ports:
                     return {"ok": False, "source": src, "error": f"Duplicate robot port {port!r}."}
                 seen_arms.add(arm_id)
                 seen_ports.add(port)
@@ -672,6 +672,8 @@ class HarnessApp:
                 slot_kind = str(data.get("kind") or (prev.kind if prev else "rebot_b601_rs") or "rebot_b601_rs")
                 if slot_kind != B601_KIND and not lerobot_type(slot_kind):
                     return {"ok": False, "source": src, "error": f"Unknown robot kind {slot_kind!r}."}
+                if not port and (slot_kind == B601_KIND or needs_port(lerobot_type(slot_kind))):
+                    return {"ok": False, "source": src, "error": f"Robot {arm_id!r} is missing a port."}
                 # Fields the caller leaves out keep their configured value.
                 known = {f.name for f in dc_fields(RobotSlotConfig)}
                 merged = {**(prev.to_dict() if prev else {}), **{k: v for k, v in data.items() if k in known}}
@@ -698,7 +700,8 @@ class HarnessApp:
             self.config.hardware.usb_robots = slots
             if len(slots) == 1:
                 self.config.hardware.main_camera_ids = list(slots[0].camera_ids)
-                self.config.hardware.rebot_port = slots[0].port
+                if slots[0].port:
+                    self.config.hardware.rebot_port = slots[0].port
             else:
                 self.config.hardware.main_camera_ids = []
             self.config.robot = base_rid
@@ -816,8 +819,13 @@ class HarnessApp:
             entries = self._camera_entries(rows, slots)
         except ValueError as exc:
             return {"ok": False, "error": str(exc), "warnings": []}
+        before = {c: s.arm_id for s in self.config.hardware.usb_robots for c in s.camera_ids}
         for slot, checked in zip(self.config.hardware.usb_robots, slots):
             slot.camera_ids = checked.camera_ids
+            for camera in checked.camera_ids:
+                override = self.config.cameras.overrides.get(camera)
+                if override is not None and before.get(camera, slot.arm_id) != slot.arm_id:
+                    override.placement = {}  # its place was measured from another robot
         self.config.hardware.main_camera_ids = list(slots[0].camera_ids) if len(slots) == 1 else []
         self.config.source_setup.usb_cameras = entries
         result = self.cameras.configure_usb_cameras(entries, rs_module=self._rs_module)
@@ -829,11 +837,27 @@ class HarnessApp:
         )
         return {"ok": True, "error": "", "warnings": list(result["errors"])}
 
-    def place_camera(self, camera: str, points: list[dict[str, Any]], size: tuple[int, int]) -> dict[str, Any]:
+    def _hand_pose(self, camera_id: str) -> dict[str, Any] | None:
+        """Pose of the hand that carries a camera. None when it is not known or only assumed."""
+        arm = next((s.arm_id for s in self.config.hardware.usb_robots if camera_id in s.camera_ids), "")
+        robot = self.robots.get(arm) if arm else self.robot if len(self.robots) == 1 else None
+        if robot is None or robot.kind != "hardware" or not robot.is_connected:
+            return None  # physical cameras stay open while a simulation runs
+        try:
+            state = robot.get_state()
+        except RobotError:
+            return None
+        if state.tcp_pose is None or state.extra.get("unmeasured_joints"):
+            return None
+        return state.tcp_pose.to_dict()
+
+    def place_camera(
+        self, camera: str, points: list[dict[str, Any]], size: tuple[int, int], *, on_arm: bool = False
+    ) -> dict[str, Any]:
         """Work out and save where a camera stands. No points forget it. See :func:`cameras.placement.place_camera`."""
         from .config import save_config
 
-        placement = self.cameras.set_placement(camera, points, size)
+        placement = self.cameras.set_placement(camera, points, size, on_arm=on_arm)
         save_config(self.config)
         return placement
 
@@ -1122,7 +1146,7 @@ class HarnessApp:
                 try:
                     st = r.get_state()
                     entry["joint_positions_deg"] = st.joint_positions_deg
-                    entry["force_telemetry"] = getattr(st, "force_telemetry", {}) or r.get_force_telemetry()
+                    entry["force_telemetry"] = r.get_force_telemetry()
                 except Exception:
                     pass
                 arm_entries.append(entry)
@@ -1477,7 +1501,7 @@ class HarnessApp:
                     entry["joint_positions_deg"] = {k: round(float(v), 2) for k, v in st.joint_positions_deg.items()}
                     entry["gripper_open_percent"] = round(float(st.gripper_open_percent), 1)
                     entry["tcp_pose"] = st.tcp_pose.to_dict() if st.tcp_pose else None
-                    tel = getattr(st, "force_telemetry", None) or robot.get_force_telemetry()
+                    tel = robot.get_force_telemetry()
                     entry["force_telemetry"] = {
                         k: tel.get(k)
                         for k in (

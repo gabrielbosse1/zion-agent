@@ -77,7 +77,7 @@ def ensure_weights(model_dir: str | Path) -> Path:
             SAM31_REPO_ID,
             revision=SAM31_REVISION,
             local_dir=str(target),
-            allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"],
+            allow_patterns=["*.json", "model.safetensors", "*.txt", "*.jinja"],
         )
         marker.write_text(SAM31_REVISION + "\n")
     return target

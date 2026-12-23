@@ -29,6 +29,8 @@ import numpy as np
 from .base import SegmentationInstance, rle_decode
 
 _MAX_SAMPLES = 4000
+NO_DEPTH_IN_MASK = "no_valid_depth_in_mask"
+NO_DEPTH_IN_WINDOW = "no_valid_depth_in_window"
 LOWEST_GRASP_Z_M = 0.106  # just above the default lowest gripper height
 LOW_GRASP_M = 0.02  # above the surface, for an object whose height is not known
 
@@ -97,7 +99,7 @@ def compute_spatial(
         n_valid = int(valid.sum())
         n_mask = int(mask_d.sum())
         if n_valid == 0:
-            inst.spatial = {"valid": False, "reason": "no_valid_depth_in_mask", "mask_pixels_at_depth_res": n_mask}
+            inst.spatial = {"valid": False, "reason": NO_DEPTH_IN_MASK, "mask_pixels_at_depth_res": n_mask}
             continue
         ys, xs = np.nonzero(valid)
         if len(ys) > _MAX_SAMPLES:
@@ -393,7 +395,7 @@ def probe_pixel_geometry(
     z = d[v0:v1, u0:u1]
     ok = np.isfinite(z) & (z >= min_depth_m) & (z <= max_depth_m)
     if int(ok.sum()) == 0:
-        return {"valid": False, "reason": "no_valid_depth_in_window"}
+        return {"valid": False, "reason": NO_DEPTH_IN_WINDOW}
     xs = xs[ok].astype(np.float64)
     ys = ys[ok].astype(np.float64)
     zz = z[ok].astype(np.float64)

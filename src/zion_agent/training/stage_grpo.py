@@ -14,9 +14,11 @@ from __future__ import annotations
 import json
 import math
 import time
+from dataclasses import fields
 from typing import Any, Callable
 
 from ..perception.base import SegmentationProvider
+from ..resources import release_memory
 from ..rng import derive_seed, seed_torch
 from ..robots.contact_skills import CONTACT_SKILLS
 from .checkpointing import CheckpointError
@@ -36,6 +38,7 @@ from .settings import GRPOConfig
 from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
 from .tool_env import ToolTaskEnvironment
 from .trainer_base import StageTrainer, generation_mode
+from .variation import VariationSettings
 
 
 class GRPOTrainingError(Exception):
@@ -90,6 +93,7 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
             "solve_ik",
             "check_collision",
             "grasp_object",
+            "grip_by_sight",
             "servo_contact_move",
             *CONTACT_SKILLS,
             "set_gripper",
@@ -116,6 +120,7 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
                 "move_joints",
                 "move_to_joints",
                 "grasp_object",
+                "grip_by_sight",
                 "servo_contact_move",
                 *CONTACT_SKILLS,
                 "set_gripper",
@@ -199,6 +204,10 @@ def compute_stage2_reward(
 # Rollout collection
 # --------------------------------------------------------------------------- #
 
+# Codes of ``localize_object`` that mean SAM 3.1 itself is broken, not that the policy did something wrong.
+_BROKEN_PERCEPTION = ("unavailable", "out_of_memory", "remote_error")
+EMPTY_UPDATE = {"skipped": True, "loss": 0.0, "kl": 0.0, "entropy": 0.0}
+
 
 def _prompt_messages(reset_info: dict[str, Any]) -> list[dict[str, Any]]:
     user_text = ""
@@ -238,6 +247,8 @@ def _generate_text(
         attention = attention.to(device)
     kwargs: dict[str, Any] = {
         "max_new_tokens": int(max_new_tokens),
+        # An overflow in float16 would otherwise end the whole process on a GPU.
+        "remove_invalid_values": True,
         "pad_token_id": tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id,
         "eos_token_id": tok.eos_token_id,
     }
@@ -343,19 +354,25 @@ def collect_grpo_rollout(
     )
     messages = _prompt_messages(reset)
     tools = policy_tools(reset["tools"])
+    offered = {t["function"]["name"] for t in tools}
     tool_trace: list[dict[str, Any]] = []
     segments: list[dict[str, Any]] = []
     generated_texts: list[str] = []
     total_calls = 0
     tok = loaded.tokenizer
     for turn in range(max(1, int(max_turns))):
-        prompt_text, prompt_ids, messages = _render_with_budget(
-            messages,
-            tok,
-            tools,
-            max_prompt_tokens=max_prompt_tokens,
-            enable_thinking=bool(enable_thinking),
-        )
+        try:
+            prompt_text, prompt_ids, messages = _render_with_budget(
+                messages,
+                tok,
+                tools,
+                max_prompt_tokens=max_prompt_tokens,
+                enable_thinking=bool(enable_thinking),
+            )
+        except GRPOTrainingError as exc:
+            if turn == 0 or exc.code != "prompt_too_long":
+                raise
+            break  # one huge tool result: judge what was done so far
         text, prompt_ids2, completion_ids = _generate_text(
             loaded,
             prompt_text,
@@ -387,8 +404,12 @@ def collect_grpo_rollout(
                 }
             )
         assistant_text = text
-        step_out = env.step(normalized_calls, assistant_text=assistant_text)
-        results = step_out.get("results") or []
+        # The registry also holds tools for people, such as the emergency stop or a reset of the scene.
+        allowed = [c for c in normalized_calls if c["name"] in offered]
+        step_out = env.step(allowed, assistant_text=assistant_text)
+        done = iter(step_out.get("results") or [])
+        unknown = {"ok": False, "data": {}, "error": {"code": "unknown_tool", "message": "There is no such tool."}}
+        results = [next(done, None) if c["name"] in offered else unknown for c in normalized_calls]
         messages.append(
             {
                 "role": "assistant",
@@ -397,7 +418,7 @@ def collect_grpo_rollout(
             }
         )
         for i, c in enumerate(normalized_calls):
-            res: dict[str, Any] = results[i] if i < len(results) else {"ok": False, "error": {"code": "missing_result"}}
+            res: dict[str, Any] = results[i] or {"ok": False, "error": {"code": "missing_result"}}
             ok = bool(res.get("ok")) if "ok" in res else bool((res.get("error") or {}).get("code") in (None, ""))
             err = res.get("error")
             tool_trace.append(
@@ -459,6 +480,7 @@ def collect_grpo_rollout(
         "reward_details": reward["details"],
         "completion": "\n".join(generated_texts),
         "tool_call_count": total_calls,
+        "variation": verification_bundle.get("variation") or {},
         "robot_time_s": robot_time_s,
     }
 
@@ -548,6 +570,9 @@ class GRPOTrainer(StageTrainer):
         self.env_factory = env_factory
         self.sam = sam
         self.reference: ReferenceAdapter | None = None
+        self.env: Any = None
+        self.collected = 0
+        self.failed_steps = 0
 
     def _extra_state(self) -> dict[str, Any]:
         return {"reference": self.reference.state if self.reference else None}
@@ -571,6 +596,41 @@ class GRPOTrainer(StageTrainer):
             sam=self.sam,
         )
 
+    def _rollout(self, variation_store: PromptVariationStore | None, **options: Any) -> dict[str, Any] | None:
+        """Collect one rollout; None when the simulation, SAM or the GPU memory failed twice.
+
+        Such a failure says nothing about the policy, so the rollout is thrown away and the
+        environment is built again. Before the first rollout has worked, a failure is a mistake
+        in the configuration and ends the run.
+        """
+
+        for _ in range(2):
+            error: Exception | None = None
+            try:
+                rollout = collect_grpo_rollout(self.env, self.loaded, **options)
+                broken = [
+                    t["error"]
+                    for t in rollout["tool_trace"]
+                    if t["name"] == "localize_object" and (t["error"] or {}).get("code") in _BROKEN_PERCEPTION
+                ]
+                if not broken:
+                    self.collected += 1
+                    return rollout
+                error = GRPOTrainingError("perception_failed", f"SAM 3.1 does not answer: {broken[0]}")
+            except Exception as exc:
+                error = exc
+            if not self.collected:
+                raise error
+            print(
+                f"[GRPO] WARNING at step {self.global_step + 1}: rollout of {options['task_id']} thrown away, "
+                f"{type(error).__name__}: {error}"
+            )
+            error = None  # it holds the tensors of the failed step
+            self.env.close()
+            release_memory()
+            self.env = self._make_env(variation_store)
+        return None
+
     def _grpo_update(
         self,
         rollouts: list[dict[str, Any]],
@@ -589,7 +649,7 @@ class GRPOTrainer(StageTrainer):
                 if seg.get("completion_ids"):
                     all_segments.append({"rollout": r, "segment": seg, "advantage": adv})
         if not all_segments:
-            return {"skipped": True, "reason": "no_generated_tokens", "loss": 0.0, "kl": 0.0, "entropy": 0.0}
+            return {**EMPTY_UPDATE, "reason": "no_generated_tokens"}
         # Old policy log-probs (collection policy).
         old = _recompute_logprobs(
             self.loaded, [x["segment"] for x in all_segments], temperature=self.config.temperature
@@ -639,15 +699,16 @@ class GRPOTrainer(StageTrainer):
                 if ref_logp is not None:
                     ref_lp = ref_logp[i].to(device)
                     # k3 unbiased KL estimator (non-negative, low variance)
-                    delta = ref_lp - token_lp
-                    kl_tokens = (delta.exp() - delta - 1.0).clamp(-10.0, 10.0)
+                    # Clamped before exp(): infinity would turn the gradient into NaN.
+                    delta = (ref_lp - token_lp).clamp(-20.0, 2.5)
+                    kl_tokens = delta.exp() - delta - 1.0
                     kl_val = kl_tokens.mean()
                 ent_val = entropy.mean()
                 loss = pg_loss + self.config.kl_coef * kl_val - self.config.entropy_coef * ent_val
                 usable = self._usable("loss", float(loss.detach()))
                 if not usable:
                     break
-                (loss / n).backward()
+                self._scaler.scale(loss / n).backward()
                 used += 1
                 total_loss += float(loss.detach().cpu().item())
                 total_kl += float(kl_val.detach().cpu().item())
@@ -662,11 +723,10 @@ class GRPOTrainer(StageTrainer):
                 and (step_idx % max(1, int(self.config.replay_every)) == 0)
             ):
                 replay_loss_val = self._add_replay_gradient(collator, replay_samples[step_idx % len(replay_samples)])
-            norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
-            if self._usable("gradient", float(norm)):
-                grad_norm = max(grad_norm, float(norm))
-                optim.step()
-                self.skipped_updates = 0
+            norm = self._clip_gradients(params)
+            if norm is not None:
+                grad_norm = max(grad_norm, norm)
+                self._apply_gradients()
         optim.zero_grad(set_to_none=True)
         n = used
         return {
@@ -679,23 +739,6 @@ class GRPOTrainer(StageTrainer):
             "grad_norm": grad_norm,
             "segments": len(all_segments),
         }
-
-    def _add_replay_gradient(self, collator: Qwen35LossMaskedCollator, sample: dict[str, Any]) -> float:
-        """Add the gradient of one Stage-1 sample so GRPO does not forget the tool format."""
-        import torch
-
-        from .stage_sft import _forward_loss
-
-        device = next(self.loaded.model.parameters()).device
-        batch = {
-            k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
-        }
-        loss, _, _ = _forward_loss(self.loaded.model, batch)
-        if not torch.isfinite(loss):
-            print(f"[{self.stage}] WARNING at step {self.global_step}: replay loss is not finite, replay skipped")
-            return 0.0
-        (self.config.replay_weight * loss).backward()
-        return float(loss.detach())
 
     def fit(
         self,
@@ -725,7 +768,7 @@ class GRPOTrainer(StageTrainer):
             lora_dropout=0.0,
             include_vision=self.config.include_vision,
             train_linear_attention=self.config.train_linear_attention,
-            dtype="auto",
+            dtype=self.config.dtype,
             local_files_only=bool(local_files_only),
             gradient_checkpointing=True,
             lora_seed=derive_seed(seed, "adapter_init"),
@@ -740,6 +783,7 @@ class GRPOTrainer(StageTrainer):
         self._optimizer = torch.optim.AdamW(
             params, lr=float(self.config.learning_rate), weight_decay=float(self.config.weight_decay), betas=(0.9, 0.95)
         )
+        self._start_loss_scaling()
         if self.config.kl_coef > 0:
             self.reference = ReferenceAdapter(model)
         if self.config.resume_from:
@@ -750,7 +794,7 @@ class GRPOTrainer(StageTrainer):
             max_length=self.config.replay_max_length,
             include_images=False,
         )
-        env = self._make_env(variation_store)
+        self.env = self._make_env(variation_store)
         replay = list(replay_samples or [])
         rewards_hist: list[float] = []
         losses_hist: list[float] = []
@@ -768,9 +812,8 @@ class GRPOTrainer(StageTrainer):
                 scene_seed = derive_seed(seed, "grpo", step_idx, "scene")
                 rollouts: list[dict[str, Any]] = []
                 for g in range(int(self.config.group_size)):
-                    rollout = collect_grpo_rollout(
-                        env,
-                        self.loaded,
+                    rollout = self._rollout(
+                        variation_store,
                         task_id=task_id,
                         robot_model=robot,
                         seed=scene_seed,
@@ -786,14 +829,24 @@ class GRPOTrainer(StageTrainer):
                         scene_options={
                             "randomize_objects": self.config.randomize_objects,
                             "randomization_m": self.config.randomization_m,
-                            "depth_noise_m": self.config.depth_noise_m,
-                            "depth_scale_error": self.config.depth_scale_error,
-                            "depth_dropout": self.config.depth_dropout,
+                            **{
+                                f.name: getattr(self.config, f.name)
+                                for f in fields(VariationSettings)
+                                if f.name != "move_m"
+                            },
                         },
                         reward_weights=self.config.reward_weights,
                         speed_time_scale_s=self.config.speed_time_scale_s,
                     )
-                    rollouts.append(rollout)
+                    if rollout is not None:
+                        rollouts.append(rollout)
+                if len(rollouts) < 2:  # nothing to compare
+                    self.global_step = step_idx
+                    self.failed_steps += 1
+                    self.history.append({"step": step_idx, "task": task_id, "update": {**EMPTY_UPDATE}})
+                    self._warn(f"no two rollouts of {task_id} could be collected", self.failed_steps)
+                    continue
+                self.failed_steps = 0
                 # Normalise rewards/advantages within the group.
                 vals = [float(r["reward"]) for r in rollouts]
                 mean_r = sum(vals) / len(vals)
@@ -802,7 +855,14 @@ class GRPOTrainer(StageTrainer):
                     r["advantage"] = round((v - mean_r) / (std_r + 1e-6), 6) if std_r > 1e-12 else 0.0
                     r["advantage_unclipped"] = r["advantage"]
                     r["advantage"] = max(-5.0, min(5.0, r["advantage"]))
-                update = self._grpo_update(rollouts, collator, replay, step_idx)
+                update = None
+                try:
+                    update = self._grpo_update(rollouts, collator, replay, step_idx)
+                except torch.OutOfMemoryError:
+                    pass
+                if update is None:
+                    self._out_of_memory("the update")
+                    update = {**EMPTY_UPDATE, "reason": "out_of_memory"}
                 self.global_step = step_idx
                 rewards_hist.append(mean_r)
                 losses_hist.append(float(update.get("loss", 0.0)))
@@ -816,6 +876,7 @@ class GRPOTrainer(StageTrainer):
                     "task": task_id,
                     "robot": robot,
                     "language": language,
+                    "variation": rollouts[0]["variation"],
                     "mean_reward": round(mean_r, 4),
                     "max_reward": round(max(vals), 4),
                     "min_reward": round(min(vals), 4),
@@ -851,9 +912,9 @@ class GRPOTrainer(StageTrainer):
                         entry, metrics, float(metrics.get("overall_accuracy", 0.0)), kl=float(update.get("kl", 0.0))
                     )
                 if step_idx % max(1, int(self.config.save_every)) == 0 and step_idx < int(self.config.max_steps):
-                    self._save_checkpoint()
+                    self._save_on_the_way()
         finally:
-            env.close()
+            self.env.close()
         final_ckpt = self._finish()
         out = {
             "schema": "zion_agent.stage2_grpo_result.v1",

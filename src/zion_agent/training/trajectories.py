@@ -23,6 +23,7 @@ import ast
 import hashlib
 import json
 import platform
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
@@ -33,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 TRAJECTORY_DIR = PROJECT_ROOT / "trajectories"
 TRAJECTORY_SCHEMA = "zion_agent.tool_trajectory.v1"
 # Bump when the layout of generated rows changes.
-SAMPLE_FORMAT_VERSION = 2
+SAMPLE_FORMAT_VERSION = 3
 
 VALID, NEEDS_REPLAY, STALE, INVALID = "valid", "needs_replay", "stale", "invalid"
 
@@ -51,6 +52,10 @@ _CONTROL_SOURCES = (
     "sim/contact_arm.py",
     "robots/simulation.py",
     "robots/contact_skills.py",
+    "robots/closing.py",
+    "perception/hand_eye.py",
+    "perception/grip_watch.py",
+    "perception/wrist_eye.py",
     "robots/end_effector.py",
     "robots/b601_kinematics.py",
     "robots/kinematics.py",
@@ -61,10 +66,30 @@ _CONTROL_SOURCES = (
     "tools/end_effector_tools.py",
     "tools/recovery.py",
     "tools/contact_tools.py",
+    "tools/visual_grasp.py",
+    "tools/grip_views.py",
 )
+# What turns a scene into the tool results the model reads.
+_OBSERVATION_SOURCES = (
+    "tools/observation.py",
+    "tools/perception_tools.py",
+    "perception/base.py",
+    "perception/colour_only.py",
+    "perception/manager.py",
+    "perception/overlay.py",
+    "perception/sam31.py",
+    "perception/spatial.py",
+    "perception/tracker.py",
+)
+# What turns an episode into a row.
+_SAMPLE_SOURCES = ("training/exporter_v2.py", "sim2real.py")
 _VERIFIER_SOURCES = ("training/dataset_v2.py", "training/goals_v2.py")
 # Wording-only task fields: changing them cannot affect whether the calls solve the task.
 _TASK_WORDING = {"prompt_variations", "prompt_variations_pt_br"}
+
+
+# Python 3.13 leaves empty fields out unless asked; the same code must have the same hash from 3.12 on.
+_DUMP: dict[str, Any] = {"show_empty": True} if sys.version_info >= (3, 13) else {}
 
 
 class TrajectoryError(Exception):
@@ -92,7 +117,7 @@ def _code_digest(paths: Iterable[Path]) -> str:
                 and isinstance(body[0].value.value, str)
             ):
                 node.body = body[1:] or [ast.Pass()]
-        h.update(path.name.encode() + ast.dump(tree).encode())
+        h.update(path.name.encode() + ast.dump(tree, **_DUMP).encode())
     return h.hexdigest()[:20]
 
 
@@ -248,11 +273,13 @@ def current_fingerprints(
         "control": _code_digest(_SRC / p for p in _CONTROL_SOURCES),
         "verifier": _code_digest(verifier_sources),
         "rendering": rendering_fingerprint(model),
-        "observation": digest([cfg.sim.render_width, cfg.sim.render_height]),
+        "observation": digest(
+            [cfg.sim.render_width, cfg.sim.render_height, _code_digest(_SRC / p for p in _OBSERVATION_SOURCES)]
+        ),
         "perception": digest(sam_fingerprint(cfg.perception, app.perception.status())),
         "prompt": digest(load_prompt("qwen35").text),
         "tool_text": digest(tools),
-        "sample_format": str(SAMPLE_FORMAT_VERSION),
+        "sample_format": digest([SAMPLE_FORMAT_VERSION, _code_digest(_SRC / p for p in _SAMPLE_SOURCES)]),
     }
 
 

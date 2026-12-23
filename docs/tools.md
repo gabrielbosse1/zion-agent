@@ -69,9 +69,24 @@ close_gripper()
 move_linear(x=0.27, y=-0.22, z=0.26, approach_pitch_deg=135)   # lift, keeping orientation
 ```
 
-## Tools (87)
+## What a tool may tell
 
-A model gets 85 of them. `reset_simulation` and `set_simulation_robot` belong to the interface and the
+A simulation knows more than a robot. Tools return only what a real setup can measure, so that a policy
+does not learn from something it will not have:
+
+- Slip, damage and the force limit of an object are not returned. The interface, rewards and verifiers read
+  them from the engine (`get_force_telemetry`, `force_record`).
+- `RobotInterface.get_measured_telemetry` is what tools show of forces and torques.
+- Depth and the place of a camera are there only if that camera has them. `CameraVariation`
+  (`cameras/sim.py`) takes them away, moves the camera or makes its reported place wrong, for tests and training.
+- `sim2real.py` removes such fields again before a model sees a result.
+
+Tools that take no `camera` use `overhead`, or another enabled camera where there is none with that name.
+Time limits count on the clock of the robot (`clock_s`): simulated time in a simulation, real time on an arm.
+
+## Tools (88)
+
+A model gets 86 of them. `reset_simulation` and `set_simulation_robot` belong to the interface and the
 tests: a model or script that calls them gets `unknown_tool`.
 
 ### Observation (19 tools) — read-only except saving observation files
@@ -81,7 +96,7 @@ tests: a model or script that calls them gets `unknown_tool`.
 | `get_robot_state` | optional `robot` | joints (deg), velocities, gripper %, TCP pose, e-stop, sim time, `effort` summary, `force_telemetry` |
 | `get_effort` | – | gripper force/effort feedback: `force_source` (`sim_contact` / `motor_torque` / `none`), `contact_force_n`, left/right forces, torque, opening %, jaw width `width_m`, TCP pose |
 | `inspect_multiview` | `cameras?`, `prompts?`, width/height/quality/max_views?, `auto_relax_threshold?` | capture up to 4 camera views and optional localisations/overlays in one call |
-| `assess_grip_stability` | `regrasp?`, `max_force_n?`, `min_force_n?`, `proposed_increment_n?` | slip/force-margin diagnosis and bounded recommended action (`increase_grip`/`hold`/`back_off`/`release_and_regrasp`/`no_force_feedback`) |
+| `assess_grip_stability` | `regrasp?`, `slip_seen?`, `max_force_n?`, `min_force_n?`, `proposed_increment_n?` | slip/force-margin diagnosis and bounded recommended action (`increase_grip`/`hold`/`back_off`/`release_and_regrasp`/`no_force_feedback`) |
 | `get_joint_positions` | – | joint positions + gripper % |
 | `get_tcp_pose` | – | position, quaternion, Euler RPY |
 | `get_camera_list` | – | cameras with aliases, association, resolution, depth support, intrinsics, RealSense discovery |
@@ -89,7 +104,7 @@ tests: a model or script that calls them gets `unknown_tool`.
 | `get_image` | `camera`, `width`, `height`, `format` (jpeg_file/jpeg_base64/png_base64), `quality` | saved JPEG path, dims, frame id; optional base64; `llm_images` attachment for vision models |
 | `get_depth_map` | `camera`, `width`, `height`, `format` (stats/npy_file/png_base64) | stats, depth resolution, `.npy` path, intrinsics, camera pose, alignment metadata; optional colourised PNG (derived preview) |
 | `get_environment_state` | – | robot, robots[], robot_system, cameras, perception, VLA, tasks, recording, memory, mode |
-| `get_force_telemetry` | `all_arms?` | per-arm applied/contact/grip force, joint torques, contact impulses, limits, overload/slip/damage+fault state |
+| `get_force_telemetry` | `all_arms?` | what the robot measures: grip force, joint torques, opening, `overload` where the torque limit is known |
 
 Additional observation / geometry tools:
 
@@ -98,13 +113,13 @@ Additional observation / geometry tools:
 | `get_end_effector_config` | – | script-scoped active effective TCP config, frame conventions and robot default end effector (fails `not_in_script` outside a script) |
 | `get_robot_capabilities` | – | live robot self-description: joints/limits, arm DOF, end effector + jaw curve, control modes, workspace, safety, force source, collision-model support, approximation notes |
 | `get_workspace` | `samples?`, `include_collision_check?` | declared workspace, joint limits, FK-sampled TCP reach envelope, safety limits |
-| `check_collision` | optional `joint_positions_deg` or pose (`x`,`y`,`z` + orientation args) | real robot-vs-static-environment + self collision query, `object_contacts`, min clearance, active tool geometry results; `supported=false` when no collision model exists (never a fake "safe") |
+| `check_collision` | optional `joint_positions_deg` or pose (`x`,`y`,`z` + orientation args) | fixed obstacles + self collision, without naming obstacles or loose objects, active tool geometry results; `supported=false` when no collision model exists (never a fake "safe") |
 | `get_tracked_objects` | – | persistent `track_id` tracks across `localize_object` calls (position, seen count, velocity, short history) |
 | `check_inter_robot_collision` | `configurations?`, `margin_m?` | dual-arm inter-robot contacts, collision_free, minimum link clearance, checked configurations; single-arm returns supported=false |
 
 Robot capabilities are also included in `get_robot_status` and `get_environment_state`.
 
-### Direct control (27 tools)
+### Direct control (28 tools)
 | Tool | Key inputs | Notes |
 |---|---|---|
 | `move_to_joints` | `positions` (object deg / gripper %), `duration_s?`, `max_velocity_deg_s?`, `timeout_s?` | smooth joint move, unlisted joints hold, clip to limits |
@@ -123,15 +138,55 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `reset_end_effector_config` | – | **script-scoped only**: restore robot defaults for the running script |
 | `set_gripper` | `open_percent` 0..100 | |
 | `open_gripper`, `close_gripper` | `duration_s?` | predefined safe actions |
-| `move_home`, `move_ready` | `duration_s?` | predefined safe poses (home = zeros; ready = [0,45,60,-15,0,0] deg) |
+| `move_home`, `move_ready` | `duration_s?` | predefined safe poses (home = zeros; ready = [0,45,60,-15,0,0] deg on the reBot); robots without such poses refuse with `unsupported` |
 | `stop_motion` | – | cooperative stop, hold pose |
 | `emergency_stop` | – | latches e-stop; simulation holds, hardware disables torque (arm falls) |
 | `release_emergency_stop` | – | clears latch, does not move; a model can only release its own stop (`release_needs_person`) |
 | `wait_until` | `joint`/metric, `operator`, `value`, `timeout_s`, `poll_s` | metrics: joints, `gripper_open_percent`, `tcp_x_m/y_m/z_m`, `gripper_force_n`, `gripper_width_m` |
 | `grasp_object` | `expected_width_m?`, `target_force_n?` (4 N), `open_first?`, `open_percent?`, `step_percent?`, `fine_step_percent?`, `step_duration_s?`, `min_open_percent?`, `timeout_s?` | closes in steps reading force feedback after each step; stops at `target_force_n`; reports `state` (`force_reached`/`closed`/`timeout`), `final_opening_percent`, `final_width_m`, `prediction`, `width_error_m`, `prediction_matches`, `samples`; `confirmed` is always false until `verify_grasp` |
 | `verify_grasp` | `object_prompt?`, `camera?` (`overhead`), `lift_m?` (0.02), `min_force_n?`, `min_opening_percent?`, `lift_duration_s?`, `timeout_s?` | looks before confirming: force + opening evidence, and with `object_prompt` localises the object, lifts the TCP, localises again and checks it rose with the gripper; returns `confirmed`, `basis`, `force_ok`, `visual`, `lift` |
+| `grip_by_sight` | `object_prompt`, `camera?`, `firmness?` (`soft`/`normal`/`firm`), `lift_m?` (0.06), `attempts?` (2), `surface_z_m?` | picks up an object with the fixed and wrist cameras there are, with or without depth ([below](#gripping-by-sight)); returns `held` (true/false/null), `state`, `stopped_by`, `grip_force_n`, `width_m`, `vision_model` |
 | `reset_simulation` | – | interface only, unknown to models and scripts (home pose, objects reset, clears e-stop and force-damage state) |
 | `move_dual_arms` | `targets` (`{arm: joint_degrees}`), `duration_s?`, `timeout_s?`, `check_inter_robot_collision?` | concurrent dual-arm move after inter-robot path collision validation; returns per-arm results |
+
+#### Gripping by sight
+
+`grip_by_sight` couples SAM 3.1, the vision model (the configured language model, when it reads images) and the
+gripper motor. Each does what it is fast enough for:
+
+| Step | Who | How |
+|---|---|---|
+| Which object | SAM 3.1, and the vision model when several match | outlines and numbers. The arm steps aside first when it may hide the object |
+| How far to move | the pictures | see the cameras below. Each camera is learned once and corrected with every look |
+| Which way to turn | SAM 3.1 | the fingers close on the narrow side of the outline |
+| When to stop closing | the motor | the fingers fall behind the command by 2 % of their travel. Position readings are enough; a force is used when there is one |
+| Watching while it closes | SAM 3.1 and the vision model | asked about the newest close-up, again and again. "Touching" slows the fingers down, "missed" twice in a row ends the attempt |
+| Did it work | SAM 3.1, then the vision model | the hand lifts and moves sideways, and the object has to move along in the picture |
+
+The motion never waits for a model. For a gripper that reports no position, "touching" is what stops it, and
+without a vision model it closes completely.
+
+The motor decides because it notices contact at once. In simulation, for three objects closed on at 10, 25 and
+50 mm/s, it stopped at 2.5 to 4.9 N. Perfect outlines with an answer after 0.1 s gave 1 to 9 N, after 0.3 s 3 to 20 N,
+and after 1 s 10 to more than 45 N.
+
+It uses every enabled camera of the robot that helps, or only `camera`. It finds out by itself which ones stand still
+and which ones move with the hand:
+
+| Camera | How it steers |
+|---|---|
+| Fixed, colour only | the fingers move a little, and two pictures show where the hand is. Three short moves show how the picture changes per centimetre |
+| Fixed, with depth and a known place | the object, its size and its height are measured. The fingers in the picture correct a small error of the camera's place. Without depth in the picture it falls back to colour |
+| On the wrist, colour only | four or more looks from places around the object show how the camera is mounted, its focal length and where the object is, all at once (`perception/wrist_eye.py`). It need not see the fingers |
+| On the wrist, with depth | the same with a distance per look, which also shows the height of the object |
+| Fixed and wrist | the fixed camera brings the hand over the object, and the wrist camera leads the last centimetres when it is sure to 6 mm. If one loses the object, the other goes on. If they disagree by more than 4.5 cm, the fixed one leads |
+
+With only a wrist camera that does not see the object, the hand looks around first. `cameras` in the result names the
+cameras that were used, and `notes` says why one was left out.
+
+Without depth, the height comes from the table (`perception.table_height_m` or `surface_z_m`). With depth, the fingers
+go down to 3 cm below the top of the object, so it may stand on something or be tall. On a real arm,
+moves of the tool point need `safety.require_collision_model_for_cartesian: false`, as for `move_linear`.
 
 ### Force skills (8 tools)
 One call covers a whole phase of contact. A loop at 100 Hz regulates the force, gives way sideways and stops by
@@ -176,6 +231,8 @@ estimates, marked `estimated: true`:
 |---|---|---|
 | `one_view_on_surface` | The object stands on a level surface: the table (`perception.table_height_m`) or `surface_z_m` | Not known. The grasp point is low, at most 2 cm above the surface. |
 | `two_views` | `second_camera` sees the same object from another side, at least about 35 degrees apart | Measured to 2 cm or better, else the estimate from one view stays |
+
+The same estimates fill in for objects on which a depth map has a hole, such as shiny ones.
 
 `position_error_m` and `width_error_m` say how far off an estimate can be. An estimate from one view is wrong
 for an object that is not on that surface, such as one in the gripper. `verify_grasp` therefore compares where

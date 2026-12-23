@@ -18,7 +18,6 @@ regression gate.
 
 from __future__ import annotations
 
-import json
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -26,6 +25,7 @@ from typing import Any, Callable
 
 import numpy as np
 
+from ..rl.vector import VectorEnvs
 from ..rng import derive_seed, seed_torch
 from .checkpointing import CheckpointError
 from .evaluation import (
@@ -101,44 +101,24 @@ class TokenizedActionCodec:
         return [self.bin_tokens[int(np.clip(b, 0, self.n_bins - 1))] for b in bins]
 
 
-def serialize_observation(obs: dict[str, Any], *, max_chars: int = 1400) -> str:
-    """Serialize a model-facing observation dict compactly and deterministically."""
-    parts: dict[str, Any] = {}
+Prompt = tuple[list[int], np.ndarray]
+
+
+def state_values(obs: dict[str, Any]) -> tuple[str, np.ndarray]:
+    """The observation as one row of numbers, and a name for how they are arranged."""
+    names, values = [], []
     for key in sorted(obs):
-        val = obs[key]
-        arr = np.asarray(val)
-        if arr.dtype == np.uint8 and arr.ndim >= 2:
-            # Camera images are represented by shape/statistics in the text prompt;
-            # Stage-3 PPO uses the lightweight discrete actor/critic head.
-            parts[key] = {"image_shape": list(arr.shape), "mean": round(float(arr.mean()), 2)}
-        elif arr.ndim == 0:
-            parts[key] = round(float(arr), 5)
-        else:
-            flat = arr.reshape(-1)
-            if flat.size <= 32:
-                parts[key] = [round(float(x), 5) for x in flat]
-            else:
-                parts[key] = {
-                    "shape": list(arr.shape),
-                    "mean": round(float(flat.mean()), 5),
-                    "std": round(float(flat.std()), 5),
-                }
-    text = json.dumps(parts, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-    if len(text) > max_chars:
-        text = text[: max_chars - 3] + "..."
-    return text
+        arr = np.asarray(obs[key], dtype=np.float32).reshape(-1)
+        if arr.size > 32:
+            arr = np.array([arr.mean(), arr.std()], dtype=np.float32)  # camera images: statistics only
+        names.append(f"{key}:{arr.size}")
+        values.append(arr)
+    return ",".join(names), np.concatenate(values)
 
 
-def build_stage3_prompt(*, task: str, robot_model: str, obs_text: str, action_dim: int, n_bins: int) -> str:
-    """Deterministic text prompt describing the robot-agnostic control step."""
-    return (
-        "You are a general robot-control policy. Select one discrete action bin per action "
-        f"dimension to maximize task reward across robots and tasks.\n"
-        f"Robot: {robot_model}\nTask: {task}\nAction dimensions: {action_dim}; bins per dimension: "
-        f"{n_bins} spanning normalized joint deltas/gripper command in [-1, 1].\n"
-        f"Observation: {obs_text}\n"
-        "Choose the action bins."
-    )
+def build_stage3_prompt(*, task: str, robot_model: str, action_dim: int, n_bins: int) -> str:
+    """The text in front of the state: which robot, which task, which kind of answer."""
+    return f"{robot_model} {task}\nChoose {action_dim} of {n_bins} levels. State:"
 
 
 def _torch():
@@ -155,22 +135,41 @@ def _robot_name(cfg: dict[str, Any]) -> str:
     task = str(cfg.get("task", ""))
     if task.startswith("dm_control/"):
         return task.removeprefix("dm_control/").split("-")[0]
+    if task.startswith("metaworld/"):
+        return "sawyer"
     return str(cfg.get("robot_model", "rebot_b601_rs"))
 
 
-def _config_key(cfg: dict[str, Any]) -> str:
-    return json.dumps(cfg, sort_keys=True, default=str)
+STATE_WIDTH = 256
+# Weights that are not part of the language model; the first holds measured scales, the rest learn.
+HEADS = ("features", "state_encoder", "state_token", "policy_head", "value_head")
 
 
 class QwenDiscreteActorCritic:
     """Qwen3.5 hidden-state policy head over discrete action bins + value head.
 
-    The base model is shared with the loaded Qwen3.5 backbone.  Heads are
-    ``nn.Linear(hidden_size, action_dim * n_bins)`` and ``nn.Linear(hidden_size, 1)``.
-    Only heads + LoRA adapter parameters are trainable.
+    The base model is shared with the loaded Qwen3.5 backbone. Only the LoRA adapters, the two
+    heads and the encoder of the state are trainable.
+
+    The encoder turns the robot's state into one more token behind the text. Written out as
+    digits, the same numbers were too hard to use: most tasks did not improve in 33,000 steps.
+    The heads are small networks that read the model's hidden state and the encoded state, as in
+    vision-language-action models, so exact positions need not survive the language layers.
+
+    With ``policy_layers`` the heads read the hidden state after that many layers, and only the
+    adapters of the last ``train_layers`` of them learn; the layers above stay as they are.
     """
 
-    def __init__(self, loaded: LoadedQwen35, action_dim: int, *, n_bins: int = 5):
+    def __init__(
+        self,
+        loaded: LoadedQwen35,
+        action_dim: int,
+        *,
+        state_dim: int,
+        n_bins: int = 5,
+        policy_layers: int = 0,
+        train_layers: int = 0,
+    ):
         torch, nn = _torch()
         self.loaded = loaded
         self.model = loaded.model
@@ -183,79 +182,158 @@ class QwenDiscreteActorCritic:
             hidden = int(getattr(text_cfg, "hidden_size", 0) or 0)
         if hidden <= 0:
             raise RLTrainingError("hidden_size_unknown", "Could not determine Qwen3.5 hidden size.")
-        self.hidden_size = hidden
-        self.policy_head = nn.Linear(hidden, self.action_dim * self.n_bins)
-        self.value_head = nn.Linear(hidden, 1)
-        device = next(self.model.parameters()).device
-        self.policy_head.to(device)
-        self.value_head.to(device)
+        self.text = self.model.model.language_model
+        count = len(self.text.layers)
+        self.policy_layers = min(policy_layers or count, count)
+        if policy_layers:
+            learning = {
+                id(p)
+                for layer in self.text.layers[max(0, self.policy_layers - train_layers) : self.policy_layers]
+                for p in trainable_parameters(layer)
+            }
+            for p in trainable_parameters(self.model):
+                p.requires_grad = id(p) in learning
+        width = hidden + STATE_WIDTH
+        # Every value of the hidden state has its own offset and scale, most of them the same for all
+        # observations. ``calibrate`` measures both; without it one step of the optimizer moves the
+        # action probabilities completely.
+        self.features = nn.Module()
+        self.features.register_buffer("mean", torch.zeros(width))
+        self.features.register_buffer("std", torch.ones(width))
+        self.features.register_buffer("state_mean", torch.zeros(state_dim))
+        self.features.register_buffer("state_std", torch.ones(state_dim))
+        self.state_encoder = nn.Sequential(nn.Linear(state_dim, STATE_WIDTH), nn.Tanh())
+        self.state_token = nn.Linear(STATE_WIDTH, hidden)
+        # The new token should be about as large as the word tokens beside it.
+        self.token_size = float(self.text.embed_tokens.weight.float().std())
+        self.policy_head, self.value_head = (
+            nn.Sequential(nn.Linear(width, STATE_WIDTH), nn.Tanh(), nn.Linear(STATE_WIDTH, out))
+            for out in (self.action_dim * self.n_bins, 1)
+        )
+        with torch.no_grad():  # start with nearly equal chances for every bin, so all are tried
+            self.policy_head[-1].weight.mul_(0.01)
+            self.policy_head[-1].bias.zero_()
+        self.to(next(self.model.parameters()).device)
 
     def parameters(self) -> list[Any]:
-        return [*self.policy_head.parameters(), *self.value_head.parameters(), *trainable_parameters(self.model)]
+        return [*self.new_parameters(), *trainable_parameters(self.model)]
+
+    def new_parameters(self) -> list[Any]:
+        """Weights that are not part of the language model."""
+        return [p for name in HEADS[1:] for p in getattr(self, name).parameters()]
 
     def to(self, device: Any) -> "QwenDiscreteActorCritic":
-        self.policy_head.to(device)
-        self.value_head.to(device)
+        for name in HEADS:
+            getattr(self, name).to(device)
         return self
 
-    def encode(self, prompt_ids: Any, attention_mask: Any | None = None) -> Any:
-        """Return last-token hidden state from the Qwen3.5 backbone."""
+    def calibrate_state(self, states: Any) -> None:
+        """Measure offset and scale of every state value; NaN marks values that a robot does not have."""
         torch, _ = _torch()
-        kwargs: dict[str, Any] = {"input_ids": prompt_ids, "output_hidden_states": True, "use_cache": False}
-        if attention_mask is not None:
-            kwargs["attention_mask"] = attention_mask
-        out = self.model(**kwargs)
-        hidden = getattr(out, "hidden_states", None)
-        if hidden is None or len(hidden) == 0:
-            # Some wrappers expose last_hidden_state on .model.
-            base = getattr(self.model, "model", None)
-            if base is None:
-                raise RLTrainingError("hidden_states_unavailable", "Model forward returned no hidden_states.")
-            hout = base(input_ids=prompt_ids, attention_mask=attention_mask, use_cache=False)
-            last = hout.last_hidden_state
-        else:
-            last = hidden[-1]
-        if attention_mask is not None:
-            lengths = attention_mask.sum(dim=1) - 1
-            gather_idx = lengths.clamp(min=0)
-            return last[torch.arange(last.shape[0], device=last.device), gather_idx]
-        return last[:, -1, :]
+        mean = states.nanmean(dim=0)
+        spread = ((states - mean) ** 2).nanmean(dim=0).sqrt()
+        self.features.state_mean.copy_(torch.nan_to_num(mean))
+        self.features.state_std.copy_(torch.nan_to_num(spread).clamp_min(1e-3))
+
+    def calibrate(self, hidden: Any) -> None:
+        """Measure offset and scale of the hidden state on a sample of observations."""
+        hidden = hidden.float()
+        self.features.mean.copy_(hidden.mean(dim=0))
+        spread = hidden.std(dim=0)
+        self.features.std.copy_(spread.clamp_min(1e-3 * float(spread.max()) + 1e-6))
+
+    def encode(self, prompt_ids: Any, attention_mask: Any, states: Any) -> Any:
+        """Return what the heads read: the hidden state of the state token, and the encoded state.
+
+        The state token stands at each prompt's last position.
+
+        Only the text layers run, up to the one that the heads read: the language head would
+        compute the whole vocabulary for every token.
+        """
+        torch, _ = _torch()
+        rows = torch.arange(prompt_ids.shape[0], device=prompt_ids.device)
+        last = attention_mask.sum(dim=1) - 1
+        known = (states - self.features.state_mean) / self.features.state_std
+        encoded = self.state_encoder(torch.nan_to_num(known).clamp(-5.0, 5.0))
+        token = self.state_token(encoded) * 3.0 * self.token_size
+        embeds = self.text.embed_tokens(prompt_ids)
+        embeds = embeds.index_put((rows, last), token.to(embeds.dtype))
+        layers = self.text.layers
+        self.text.layers = layers[: self.policy_layers]
+        try:
+            out = self.text(inputs_embeds=embeds, attention_mask=attention_mask, use_cache=False)
+        finally:
+            self.text.layers = layers
+        return torch.cat([out.last_hidden_state[rows, last].float(), encoded], dim=-1)
 
     def forward_heads(self, hidden: Any) -> tuple[Any, Any]:
-        hidden = hidden.float()
+        hidden = ((hidden.float() - self.features.mean) / self.features.std).clamp(-5.0, 5.0)
         logits = self.policy_head(hidden).view(-1, self.action_dim, self.n_bins)
         value = self.value_head(hidden).squeeze(-1)
         return logits, value
 
 
-def _policy_step(
-    model_wrapper: QwenDiscreteActorCritic,
-    prompt_ids: Any,
-    attention: Any | None,
-    *,
-    deterministic: bool = False,
-    generator: Any = None,
-) -> dict[str, Any]:
+def _brings_own_robot(cfg: dict[str, Any]) -> bool:
+    """Whether the task comes from another package, with its robot and its way of control."""
+    return str(cfg.get("task", "")).startswith(("dm_control/", "metaworld/"))
+
+
+def env_name(cfg: dict[str, Any]) -> str:
+    """The name of an environment in results."""
+    task = str(cfg.get("task", "reach"))
+    return task if _brings_own_robot(cfg) else f"{task}/{_robot_name(cfg)}"
+
+
+def _finite(values: Any) -> Any:
+    """Zero in place of NaN and infinity, which a float16 overflow gives now and then.
+
+    While acting, one odd action costs little, but an error would end the run.
+    """
     torch, _ = _torch()
-    hidden = model_wrapper.encode(prompt_ids, attention)
-    logits, value = model_wrapper.forward_heads(hidden)
+    return torch.nan_to_num(values.float(), nan=0.0, posinf=0.0, neginf=0.0)
+
+
+def _choose(logits: Any, generator: Any) -> Any:
+    """Draw one bin per action dimension by its probability."""
+    torch, _ = _torch()
+    # Sampled on the CPU so the action stream does not depend on the GPU model.
+    probs = torch.softmax(_finite(logits), dim=-1).reshape(-1, logits.shape[-1]).cpu()
+    return torch.multinomial(probs, 1, generator=generator).view(logits.shape[:-1])
+
+
+def _log_prob_and_entropy(logits: Any, bins: Any, used: Any) -> tuple[Any, Any]:
+    """Sums over the action dimensions the robot has; ``used`` is 1 for those and 0 for the rest."""
+    torch, _ = _torch()
     dist = torch.distributions.Categorical(logits=logits)
-    if deterministic:
-        bins = logits.argmax(dim=-1)
-    else:
-        probs = dist.probs.reshape(-1, dist.probs.shape[-1])
-        # Sampled on the CPU so the action stream does not depend on the GPU model.
-        bins = torch.multinomial(probs.float().cpu(), 1, generator=generator).view(logits.shape[:-1]).to(logits.device)
-    logp = dist.log_prob(bins).sum(dim=-1)
-    entropy = dist.entropy().sum(dim=-1)
-    return {
-        "bins": bins[0].detach().cpu().tolist(),
-        "logp": logp[0],
-        "value": value[0],
-        "entropy": entropy[0],
-        "logits": logits,
-        "dist": dist,
-    }
+    return (dist.log_prob(bins) * used).sum(dim=-1), (dist.entropy() * used).sum(dim=-1)
+
+
+def build_env(config: dict[str, Any], seed: int) -> Any:
+    """Create one environment from a complete configuration, also in another process."""
+    from ..rl.env import make_env
+
+    options = dict(config)
+    task = str(options.pop("task", "reach"))
+    if _brings_own_robot(config):
+        options.pop("robot_model", None)
+        return make_env(task, seed=seed, **options)
+    return make_env(task, str(options.pop("robot_model", "rebot_b601_rs")), seed=seed, **options)
+
+
+class ReturnScale:
+    """Divides a task's rewards by the spread of its returns, so no task dominates the updates."""
+
+    def __init__(self) -> None:
+        self.count, self.mean, self.square = 0, 0.0, 0.0
+
+    def add(self, value: float) -> float:
+        """Take in one discounted return and give the factor for its reward."""
+        self.count += 1
+        delta = value - self.mean
+        self.mean += delta / self.count
+        self.square += delta * (value - self.mean)
+        spread = (self.square / self.count) ** 0.5
+        return 1.0 / max(spread, 0.1)
 
 
 class GeneralRLTrainer(StageTrainer):
@@ -282,16 +360,19 @@ class GeneralRLTrainer(StageTrainer):
         self.env_factory = env_factory
         self.actor_critic: QwenDiscreteActorCritic = None  # type: ignore[assignment]  # built in fit()
         self.codec: TokenizedActionCodec = None  # type: ignore[assignment]  # built in fit()
-        self._action_dims: dict[str, int] = {}
         self.reference: ReferenceAdapter | None = None
         self.reference_heads: dict[str, Any] = {}
-        self._episode = 0
+        self._layouts: dict[str, tuple[int, int]] = {}  # where each kind of state stands in the input
+        self._episode = 0  # number of the next episode
+        self._live: list[int] = []  # the episode that each environment is in
+        self._scales: dict[str, ReturnScale] = {}
         self._update = 0
+        self._texts: dict[str, list[int]] = {}
 
     def _heads(self) -> dict[str, Any]:
         return {
             name: {k: v.detach().cpu().clone() for k, v in getattr(self.actor_critic, name).state_dict().items()}
-            for name in ("policy_head", "value_head")
+            for name in HEADS
         }
 
     def _load_heads(self, heads: dict[str, Any]) -> None:
@@ -301,7 +382,10 @@ class GeneralRLTrainer(StageTrainer):
     def _extra_state(self) -> dict[str, Any]:
         return {
             "heads": self._heads(),
+            "layouts": self._layouts,
             "episode": self._episode,
+            "live_episodes": list(self._live),
+            "return_scales": {k: vars(v).copy() for k, v in self._scales.items()},
             "update": self._update,
             "reference": self.reference.state if self.reference else None,
             "reference_heads": self.reference_heads,
@@ -310,6 +394,10 @@ class GeneralRLTrainer(StageTrainer):
     def _load_extra_state(self, state: dict[str, Any]) -> None:
         self._load_heads(state["heads"])
         self._episode, self._update = int(state["episode"]), int(state["update"])
+        self._live = list(state["live_episodes"])
+        for name, values in state["return_scales"].items():
+            self._scales[name] = ReturnScale()
+            vars(self._scales[name]).update(values)
         if self.reference is not None:
             if state["reference"] is None:
                 raise CheckpointError("checkpoint has no reference policy but kl_coef > 0")
@@ -321,182 +409,255 @@ class GeneralRLTrainer(StageTrainer):
         super()._load_weights(path)
         self._load_heads(torch.load(path / "extra.pt", map_location="cpu", weights_only=False)["heads"])
 
-    def _make_env(self, cfg: dict[str, Any], *, seed: int) -> Any:
-        if self.env_factory is not None:
-            return self.env_factory(cfg, seed=seed)
-        from ..rl.env import make_env
-        from ..sim.menagerie import is_model_available
-
-        c = dict(cfg)
-        task = str(c.pop("task", "reach"))
-        if task.startswith("dm_control/"):
-            c.pop("robot_model", None)
-            return make_env(task, seed=seed, max_episode_steps=self.config.max_episode_steps, **c)
-        robot_model = str(c.pop("robot_model", "rebot_b601_rs"))
-        if robot_model != "rebot_b601_rs":
-            ok, reason = is_model_available(robot_model)
-            if not ok:
-                raise RLTrainingError("robot_unavailable", f"Robot model {robot_model!r} is unavailable: {reason}")
-        c.setdefault("action_mode", self.config.action_mode)
-        c.setdefault("control_dt", self.config.control_dt)
-        c.setdefault("max_episode_steps", self.config.max_episode_steps)
-        c.setdefault("include_camera", False)
-        return make_env(task, robot_model, seed=seed, **c)
-
-    def _active_env_configs(self) -> tuple[list[dict[str, Any]], list[str]]:
-        """Filter configured train envs to those actually available (with reasons)."""
-        from ..rl.dm_control_env import is_available as dm_control_available
+    def _available(self, configs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
+        """Keep the environments that can run here; the rest come back with the reason."""
+        from ..rl import dm_control_env, metaworld_env
         from ..sim.menagerie import is_model_available
 
         usable: list[dict[str, Any]] = []
         skipped: list[str] = []
-        for cfg in self.config.train_envs:
-            if str(cfg.get("task", "")).startswith("dm_control/"):
-                ok, reason = dm_control_available()
-                if ok:
-                    usable.append(dict(cfg))
-                else:
-                    skipped.append(f"{cfg['task']}:{reason}")
-                continue
-            robot = _robot_name(cfg)
-            if robot != "rebot_b601_rs":
+        for cfg in configs:
+            task, robot = str(cfg.get("task", "reach")), _robot_name(cfg)
+            if self.env_factory or robot == "rebot_b601_rs":
+                ok, reason = True, ""
+            elif task.startswith("dm_control/"):
+                ok, reason = dm_control_env.is_available()
+            elif task.startswith("metaworld/"):
+                ok, reason = metaworld_env.is_available()
+            else:
                 ok, reason = is_model_available(robot)
-                if not ok:
-                    skipped.append(f"{robot}:{reason}")
-                    continue
-            usable.append(dict(cfg))
-        if not usable:
-            raise RLTrainingError(
-                "no_available_train_envs",
-                "No configured Stage-3 train environments are available.",
-                {"skipped": skipped},
-            )
+            if ok:
+                usable.append(dict(cfg))
+            else:
+                skipped.append(f"{task}/{robot}: {reason}")
         return usable, skipped
 
-    def _obs_prompt_ids(self, prompt: str, device: Any) -> tuple[Any, Any]:
-        import torch
-
-        enc = self.loaded.tokenizer(prompt, add_special_tokens=False, return_tensors="pt")
-        ids = enc["input_ids"]
-        if ids.shape[1] > int(self.config.max_prompt_tokens):
-            ids = ids[:, -int(self.config.max_prompt_tokens) :]
-        attn = torch.ones_like(ids)
-        return ids.to(device), attn.to(device)
-
-    def _state_value(self, obs: dict[str, Any], task: str, robot: str, device: Any) -> float:
-        """Critic estimate for one observation."""
-        import torch
-
-        prompt = build_stage3_prompt(
-            task=task,
-            robot_model=robot,
-            obs_text=serialize_observation(obs),
-            action_dim=self.codec.action_dim,
-            n_bins=self.codec.n_bins,
-        )
-        with torch.no_grad():
-            return float(
-                _policy_step(self.actor_critic, *self._obs_prompt_ids(prompt, device), deterministic=True)["value"]
-            )
-
-    def _add_replay_gradient(self, collator: Any, sample: dict[str, Any], device: Any) -> float:
-        """Add the gradient of one Stage-1 sample so PPO does not erase the tool format."""
-        import torch
-
-        from .stage_sft import _forward_loss
-
-        batch = {
-            k: (v.to(device) if hasattr(v, "to") else v) for k, v in collator([sample]).items() if k != "_unlocated"
+    def _complete(self, cfg: dict[str, Any]) -> dict[str, Any]:
+        """One environment's configuration with this stage's settings filled in."""
+        own = {
+            "action_mode": self.config.action_mode,
+            "action_scale_deg": self.config.action_scale_deg,
+            "action_scale_m": self.config.action_scale_m,
+            "control_dt": self.config.control_dt,
+            "include_camera": False,
         }
-        loss, _, _ = _forward_loss(self.loaded.model, batch)
-        if not torch.isfinite(loss):
-            print(f"[{self.stage}] WARNING at step {self.global_step}: replay loss is not finite, replay skipped")
-            return 0.0
-        (self.config.replay_weight * loss).backward()
-        return float(loss.detach())
+        return {"max_episode_steps": self.config.max_episode_steps, **({} if _brings_own_robot(cfg) else own), **cfg}
 
-    def _evaluate_envs(
-        self, env_configs: list[dict[str, Any]], *, episodes: int = 1, max_steps: int = 60, seed: int = 9000
-    ) -> dict[str, Any]:
+    def _varied(self, cfg: dict[str, Any]) -> dict[str, Any]:
+        """A practice environment that measures and starts a little differently every time."""
+        if self.env_factory is not None or str(cfg.get("task", "")).startswith("dm_control/"):
+            return cfg
+        extra: dict[str, Any] = {"position_error_m": self.config.position_error_m}
+        if not _brings_own_robot(cfg):
+            extra["start_noise_deg"] = self.config.start_noise_deg
+        return {**extra, **cfg}
+
+    def _open(self, configs: list[dict[str, Any]], purpose: str) -> VectorEnvs:
+        """Start the given environments, each complete with this stage's settings."""
+        seeds = [derive_seed(int(self.config.seed), "rl", purpose, i) for i in range(len(configs))]
+        if self.env_factory is not None:
+            factory = self.env_factory
+            return VectorEnvs(lambda c, s: factory(c, seed=s), configs, seeds, processes=0)
+        full = [self._complete(cfg) for cfg in configs]
+        return VectorEnvs(build_env, full, seeds, processes=None if self.config.env_processes else 0)
+
+    def _lay_out(self, observations: list[dict[str, Any]]) -> None:
+        """Give every kind of state, such as the reBot's or Meta-World's, its own place in the input."""
+        for name, values in sorted((state_values(o) for o in observations), key=lambda x: x[0]):
+            if name not in self._layouts:
+                self._layouts[name] = (sum(size for _, size in self._layouts.values()), len(values))
+
+    def _prompts(self, configs: list[dict[str, Any]], observations: list[dict[str, Any]]) -> list[Prompt]:
+        """What the model reads in each environment: the text as token ids, and the state."""
+        width = sum(size for _, size in self._layouts.values())
+        out = []
+        for cfg, obs in zip(configs, observations, strict=True):
+            text = build_stage3_prompt(
+                task=str(cfg.get("task", "reach")),
+                robot_model=_robot_name(cfg),
+                action_dim=self.codec.action_dim,
+                n_bins=self.codec.n_bins,
+            )
+            if text not in self._texts:
+                self._texts[text] = self.loaded.tokenizer(text, add_special_tokens=False)["input_ids"]
+            name, values = state_values(obs)
+            if name not in self._layouts:
+                raise RLTrainingError("unknown_state", f"The policy has not practised with a state of {name}.")
+            start, size = self._layouts[name]
+            state = np.full(width, np.nan, dtype=np.float32)
+            state[start : start + size] = values
+            out.append((self._texts[text], state))
+        return out
+
+    def _forward(self, prompts: list[Prompt]) -> tuple[Any, Any]:
+        """Action logits and values of a batch of prompts, filled up on the right."""
+        return self.actor_critic.forward_heads(self._encode(prompts))
+
+    def _encode(self, prompts: list[Prompt]) -> Any:
         import torch
 
-        assert self.actor_critic is not None and self.codec is not None
-        model = self.actor_critic
+        device = next(self.loaded.model.parameters()).device
+        longest = max(len(ids) for ids, _ in prompts) + 1
+        ids = torch.zeros((len(prompts), longest), dtype=torch.long)
+        mask = torch.zeros_like(ids)
+        for row, (text, _) in enumerate(prompts):
+            ids[row, : len(text)] = torch.tensor(text)
+            mask[row, : len(text) + 1] = 1  # one more for the state
+        states = torch.tensor(np.stack([state for _, state in prompts]))
+        return self.actor_critic.encode(ids.to(device), mask.to(device), states.to(device))
+
+    def _calibrate(self, envs: VectorEnvs, configs: list[dict[str, Any]]) -> None:
+        """Take random actions for one episode length and measure states and hidden states."""
+        import torch
+
+        seed = derive_seed(int(self.config.seed), "rl", "calibrate")
+        rng = np.random.default_rng(seed)
+        observations = envs.reset({i: derive_seed(seed, "episode", i) for i in range(len(envs))})
+        seen: list[Prompt] = []
+        for number in range(int(self.config.max_episode_steps)):
+            seen += self._prompts(configs, [observations[i] for i in range(len(envs))])
+            bins = rng.integers(self.codec.n_bins, size=(len(envs), self.codec.action_dim)).tolist()
+            done = {}
+            for i, (obs, _, term, trunc, _) in envs.step(
+                {i: self.codec.decode_bins(b, action_dim=envs.action_dims[i]) for i, b in enumerate(bins)}
+            ).items():
+                observations[i] = obs
+                if term or trunc:
+                    done[i] = derive_seed(seed, "episode", i, number)
+            if done:
+                observations.update(envs.reset(done))
+        device = next(self.loaded.model.parameters()).device
+        self.actor_critic.calibrate_state(torch.tensor(np.stack([state for _, state in seen])).to(device))
+        with torch.no_grad():
+            self.actor_critic.calibrate(torch.cat([self._encode(seen[k : k + 32]) for k in range(0, len(seen), 32)]))
+
+    def _add_replay_gradient(self, collator: Any, sample: dict[str, Any]) -> float:
+        """See the base class. These samples are long, unlike the control prompts, so memory matters more than speed."""
+        self.loaded.model.gradient_checkpointing_enable()
+        try:
+            return super()._add_replay_gradient(collator, sample)
+        finally:
+            self.loaded.model.gradient_checkpointing_disable()
+
+    def _policy(self, action_dim: int) -> QwenDiscreteActorCritic:
+        cfg = self.config
+        return QwenDiscreteActorCritic(
+            self.loaded,
+            action_dim,
+            state_dim=sum(size for _, size in self._layouts.values()),
+            n_bins=int(cfg.n_bins),
+            policy_layers=int(cfg.policy_layers),
+            train_layers=int(cfg.train_layers),
+        )
+
+    def open_policy(self, model_source: dict[str, Any], checkpoint: Path) -> None:
+        """Load the model with a checkpoint's action heads to let it act, without training it."""
+        import torch
+
+        cfg = self.config
+        extra = torch.load(checkpoint / "extra.pt", map_location="cpu", weights_only=False)
+        heads, self._layouts = extra["heads"], extra["layouts"]
+        action_dim = heads["policy_head"]["2.weight"].shape[0] // cfg.n_bins
+        self.codec = TokenizedActionCodec(action_dim, n_bins=cfg.n_bins)
+        self.loaded = self.model_loader(
+            model_source["model_id"],
+            model_source.get("revision"),
+            adapter_mode="lora",
+            lora_rank=cfg.lora_rank,
+            lora_alpha=cfg.lora_alpha,
+            lora_dropout=0.0,
+            include_vision=cfg.include_vision,
+            train_linear_attention=cfg.train_linear_attention,
+            dtype=self.config.dtype,
+            gradient_checkpointing=False,
+        )
+        self.loaded.model.eval()
+        self.actor_critic = self._policy(action_dim)
+        self._load_weights(checkpoint)
+
+    def evaluate_policy(
+        self,
+        envs: VectorEnvs,
+        configs: list[dict[str, Any]],
+        names: list[str],
+        *,
+        seed_of: Callable[[str, int], int] | None = None,
+    ) -> dict[str, Any]:
+        """Play the same held-out episodes and report every task.
+
+        Actions are drawn as in practice, but always from the same random numbers. Taking the
+        likeliest action instead tests a policy that never practised, and it can get stuck.
+
+        ``names`` gives the task that each environment of ``envs`` belongs to. An episode is a
+        success when it ends in the goal state. ``seed_of`` maps a task and an episode number to
+        a start state; by default these are the stage's own held-out ones.
+        """
+        import torch
+
+        if seed_of is None:
+            seed_of = lambda name, number: derive_seed(int(self.config.seed), "rl", "eval", name, number)  # noqa: E731
+        episodes = int(self.config.eval_episodes)
+        waiting = {name: list(range(episodes)) for name in dict.fromkeys(names)}
+        results: dict[str, list[tuple[float, bool, int]]] = {name: [] for name in waiting}
+        observations: dict[int, dict[str, Any]] = {}
+        progress: dict[int, list[float]] = {}
+        playing: dict[int, int] = {}
+        chance = torch.Generator().manual_seed(derive_seed(int(self.config.seed), "rl", "eval"))
+
+        def start(indices: list[int]) -> None:
+            seeds = {}
+            for i in indices:
+                observations.pop(i, None)
+                if waiting[names[i]]:
+                    number = playing[i] = waiting[names[i]].pop(0)
+                    seeds[i] = seed_of(names[i], number)
+                    progress[i] = [0.0, 0]
+            observations.update(envs.reset(seeds))
+
         was_training = self.loaded.model.training
         self.loaded.model.eval()
-        results = []
         try:
-            for ci, cfg in enumerate(env_configs):
-                try:
-                    env = self._make_env(cfg, seed=seed + ci)
-                except Exception as exc:
-                    results.append({"config": dict(cfg), "available": False, "error": str(exc)})
-                    continue
-                try:
-                    task = str(cfg.get("task", "reach"))
-                    robot = _robot_name(cfg)
-                    rewards, successes, lengths = [], [], []
-                    for ep in range(int(episodes)):
-                        obs, _ = env.reset(seed=seed + ci * 100 + ep)
-                        total = 0.0
-                        done = False
-                        steps = 0
-                        for _ in range(int(max_steps)):
-                            prompt = build_stage3_prompt(
-                                task=task,
-                                robot_model=robot,
-                                obs_text=serialize_observation(obs),
-                                action_dim=self.codec.action_dim,
-                                n_bins=self.codec.n_bins,
-                            )
-                            ids, attn = self._obs_prompt_ids(prompt, next(self.loaded.model.parameters()).device)
-                            with torch.no_grad():
-                                step_out = _policy_step(model, ids, attn, deterministic=True)
-                            env_dim = int(np.prod(env.action_space.shape))
-                            if env_dim > self.codec.action_dim:
-                                raise RLTrainingError(
-                                    "action_dim_exceeds_policy",
-                                    f"Env action dim {env_dim} exceeds policy action dim {self.codec.action_dim}.",
-                                )
-                            action = self.codec.decode_bins(step_out["bins"], action_dim=env_dim)
-                            obs, reward, term, trunc, info = env.step(action)
-                            total += float(reward)
-                            steps += 1
-                            if term or trunc:
-                                done = True
-                                successes.append(bool(info.get("success")))
-                                break
-                        rewards.append(total)
-                        lengths.append(steps)
-                        if not done:
-                            successes.append(False)
-                    results.append(
-                        {
-                            "config": dict(cfg),
-                            "available": True,
-                            "mean_reward": round(float(np.mean(rewards)), 4) if rewards else 0.0,
-                            "success_rate": round(sum(successes) / max(1, len(successes)), 4),
-                            "mean_length": round(float(np.mean(lengths)), 2) if lengths else 0.0,
-                            "episodes": int(episodes),
-                        }
-                    )
-                finally:
-                    try:
-                        env.close()
-                    except Exception:
-                        pass
+            start(list(range(len(envs))))
+            while observations:
+                active = sorted(observations)
+                prompts = self._prompts([configs[i] for i in active], [observations[i] for i in active])
+                with torch.no_grad():
+                    bins = _choose(self._forward(prompts)[0], chance).tolist()
+                moves = {
+                    i: self.codec.decode_bins(b, action_dim=envs.action_dims[i])
+                    for i, b in zip(active, bins, strict=True)
+                }
+                finished = []
+                for i, (obs, reward, term, trunc, info) in envs.step(moves).items():
+                    if info.get("lost"):  # the simulation broke, not the policy: play this episode again
+                        waiting[names[i]].append(playing[i])
+                        finished.append(i)
+                        continue
+                    observations[i] = obs
+                    progress[i][0] += float(reward)
+                    progress[i][1] += 1
+                    if term or trunc:
+                        results[names[i]].append((progress[i][0], bool(info.get("success")), int(progress[i][1])))
+                        finished.append(i)
+                start(finished)
         finally:
-            if was_training:
-                self.loaded.model.train()
-        usable = [r for r in results if r.get("available")]
-        success_rate = round(float(np.mean([r["success_rate"] for r in usable])), 4) if usable else 0.0
+            self.loaded.model.train(was_training)
+        tasks = [
+            {
+                "environment": name,
+                "mean_reward": round(float(np.mean([r for r, _, _ in rows])), 4),
+                "success_rate": round(float(np.mean([s for _, s, _ in rows])), 4),
+                "mean_length": round(float(np.mean([n for _, _, n in rows])), 2),
+                "episodes": len(rows),
+            }
+            for name, rows in results.items()
+        ]
+        success = round(float(np.mean([t["success_rate"] for t in tasks])), 4)
         return {
-            "environments": results,
-            "mean_reward": round(float(np.mean([r["mean_reward"] for r in usable])), 4) if usable else 0.0,
-            "success_rate": success_rate,
-            "task_success_rate": success_rate,
-            "available_envs": len(usable),
-            "requested_envs": len(env_configs),
+            "environments": tasks,
+            "mean_reward": round(float(np.mean([t["mean_reward"] for t in tasks])), 4),
+            "success_rate": success,
+            "task_success_rate": success,
         }
 
     def fit(
@@ -507,310 +668,359 @@ class GeneralRLTrainer(StageTrainer):
         existing_adapter_state: dict[str, Any] | None = None,
         local_files_only: bool = False,
     ) -> dict[str, Any]:
+        cfg = self.config
+        train_tasks, skipped = self._available(cfg.train_envs)
+        if not train_tasks:
+            raise RLTrainingError(
+                "no_available_train_envs",
+                "No configured Stage-3 train environments are available.",
+                {"skipped": skipped},
+            )
+        eval_tasks, eval_skipped = self._available(cfg.eval_envs or cfg.train_envs)
+        # Every task gets the same share of the environments, whatever its episodes' length.
+        train_configs = [train_tasks[i % len(train_tasks)] for i in range(cfg.num_envs)]
+        eval_configs = [t for t in eval_tasks for _ in range(min(2, cfg.eval_episodes))]
+        # Test environments exist only during a test, to leave the memory to practice.
+        tests = self._open(eval_configs, "eval_env")
+        eval_dims = tests.action_dims
+        examples = list(tests.reset({i: 0 for i in range(len(tests))}).values())
+        tests.close()
+        envs = self._open([self._varied(c) for c in train_configs], "env")
+        try:
+            examples += envs.reset({i: 0 for i in range(len(envs))}).values()
+            self._lay_out(examples)
+            return self._fit(
+                envs,
+                train_configs,
+                eval_configs,
+                eval_dims,
+                {"train": skipped, "eval": eval_skipped},
+                model_id=model_id,
+                revision=revision,
+                existing_adapter_state=existing_adapter_state,
+                local_files_only=local_files_only,
+            )
+        finally:
+            envs.close()
+
+    def _fit(
+        self,
+        envs: VectorEnvs,
+        train_configs: list[dict[str, Any]],
+        eval_configs: list[dict[str, Any]],
+        eval_dims: list[int],
+        skipped: dict[str, list[str]],
+        *,
+        model_id: str,
+        revision: str | None,
+        existing_adapter_state: dict[str, Any] | None,
+        local_files_only: bool,
+    ) -> dict[str, Any]:
         import torch
 
-        seed = int(self.config.seed)
-        train_configs, skipped = self._active_env_configs()
-        # Determine the maximum action dimension across train + available eval robots
-        # so one policy/codec can evaluate heterogeneous robots (e.g. 7-DoF B601 vs
-        # 8-DoF Franka Panda) by using the first env_dim bins.
-        action_dims: dict[str, int] = {}
-        for i, c in enumerate(list(train_configs) + list(self.config.eval_envs)):
-            key = _config_key(c)
-            if key in action_dims:
-                continue
-            try:
-                probe = self._make_env(c, seed=derive_seed(seed, "rl", "probe", i))
-                try:
-                    action_dims[key] = int(np.prod(probe.action_space.shape))
-                finally:
-                    probe.close()
-            except Exception:
-                # Train envs are required; unavailable eval robots are reported later.
-                if c in train_configs:
-                    raise
-        train_dims = [action_dims[_config_key(c)] for c in train_configs if _config_key(c) in action_dims]
-        if not train_dims:
-            raise RLTrainingError("no_action_dims", "Could not determine action dimensions for any train env.")
-        action_dim = int(max(action_dims.values()))
-        self._action_dims = action_dims
-        self.codec = TokenizedActionCodec(action_dim, n_bins=int(self.config.n_bins))
+        cfg = self.config
+        seed = int(cfg.seed)
+        # One policy serves robots with different numbers of joints: each uses the first dimensions.
+        action_dim = max(envs.action_dims + eval_dims)
+        self.codec = TokenizedActionCodec(action_dim, n_bins=int(cfg.n_bins))
         self.loaded = self.model_loader(
             model_id,
             revision,
             adapter_mode="lora",
             quantization="none",
             # No dropout: it would change the probability ratios between identical weights.
-            lora_rank=self.config.lora_rank,
-            lora_alpha=self.config.lora_alpha,
+            lora_rank=cfg.lora_rank,
+            lora_alpha=cfg.lora_alpha,
             lora_dropout=0.0,
-            include_vision=self.config.include_vision,
-            train_linear_attention=self.config.train_linear_attention,
-            dtype="auto",
+            include_vision=cfg.include_vision,
+            train_linear_attention=cfg.train_linear_attention,
+            dtype=self.config.dtype,
             local_files_only=bool(local_files_only),
-            gradient_checkpointing=True,
+            gradient_checkpointing=False,
             lora_seed=derive_seed(seed, "adapter_init"),
             existing_adapter_state=existing_adapter_state,
         )
         seed_torch(seed, "rl")
         self.loaded.model.train()
-        self.actor_critic = QwenDiscreteActorCritic(self.loaded, action_dim, n_bins=int(self.config.n_bins))
+        self.actor_critic = self._policy(action_dim)
         device = next(self.loaded.model.parameters()).device
         self.actor_critic.to(device)
+        heads = self.actor_critic.new_parameters()
         params = self.actor_critic.parameters()
         self._optimizer = torch.optim.AdamW(
-            params, lr=float(self.config.learning_rate), weight_decay=float(self.config.weight_decay)
+            [
+                {"params": heads, "lr": float(cfg.head_learning_rate)},
+                {"params": trainable_parameters(self.loaded.model), "lr": float(cfg.learning_rate)},
+            ],
+            weight_decay=float(cfg.weight_decay),
         )
-        if self.config.kl_coef > 0:
+        self._start_loss_scaling()
+        if cfg.kl_coef > 0:
             self.reference = ReferenceAdapter(self.loaded.model)
-            self.reference_heads = self._heads()
-        if self.config.resume_from:
-            self._load_checkpoint(self.config.resume_from)
+        self._live = list(range(len(envs)))
+        self._episode = len(envs)
+        if cfg.resume_from:
+            self._load_checkpoint(cfg.resume_from)
+            if len(self._live) != len(envs):
+                raise CheckpointError("rl.num_envs must stay the same when a run continues")
         collator = (
             Qwen35LossMaskedCollator(
                 self.loaded.processor,
                 tokenizer=self.loaded.tokenizer,
-                max_length=self.config.replay_max_length,
+                max_length=cfg.replay_max_length,
                 include_images=False,
             )
             if self.replay_samples
             else None
         )
-        envs = [self._make_env(c, seed=derive_seed(seed, "rl", "env", i)) for i, c in enumerate(train_configs)]
-        env_cfg_for = train_configs
 
-        def start_episode() -> tuple[int, Any]:
-            index = self._episode % len(envs)
-            first, _ = envs[index].reset(seed=derive_seed(seed, "rl", "episode", self._episode))
-            return index, first
-
-        env_idx, obs = start_episode()
-        env = envs[env_idx]
-        ep_reward = 0.0
-        total_steps = int(self.config.total_steps)
-        rollout_steps = max(1, int(self.config.rollout_steps))
-        rewards_hist, losses_hist, kl_hist, ent_hist, grad_hist, lr_hist = [], [], [], [], [], []
+        names = [env_name(c) for c in train_configs]
+        eval_names = [env_name(c) for c in eval_configs]
+        for name in names:
+            self._scales.setdefault(name, ReturnScale())
+        used = torch.tensor([[float(d < n) for d in range(action_dim)] for n in envs.action_dims], device=device)
+        count, horizon = len(envs), cfg.rollout_steps // len(envs)
+        episode_seed = lambda number: derive_seed(seed, "rl", "episode", number)  # noqa: E731
+        if self.global_step == 0:
+            self._calibrate(envs, train_configs)
+            if self.reference is not None:
+                self.reference_heads = self._heads()
+        obs = envs.reset({i: episode_seed(n) for i, n in enumerate(self._live)})
+        ep_reward, ep_return = np.zeros(count), np.zeros(count)
+        ended: dict[str, list[bool]] = {name: [] for name in dict.fromkeys(names)}
+        rewards_hist: list[float] = []
+        losses_hist: list[float] = []
+        kl_hist: list[float] = []
+        ent_hist: list[float] = []
+        grad_hist: list[float] = []
         started = time.time()
-        try:
-            while self.global_step < total_steps and not self.stopped_early:
-                n_steps = min(rollout_steps, total_steps - self.global_step)
-                self._update += 1
-                sampler = torch.Generator().manual_seed(derive_seed(seed, "rl", "actions", self._update))
-                shuffler = torch.Generator().manual_seed(derive_seed(seed, "rl", "minibatches", self._update))
-                obs_list, act_list, old_logp_list, val_list, rew_list, done_list, raw_rewards = (
-                    [],
-                    [],
-                    [],
-                    [],
-                    [],
-                    [],
-                    [],
+
+        def play_tests() -> dict[str, Any]:
+            tests = self._open(eval_configs, "eval_env")
+            try:
+                return self.evaluate_policy(tests, eval_configs, eval_names)
+            finally:
+                tests.close()
+
+        def evaluate(entry: dict[str, Any], kl: float | None, last: bool) -> None:
+            try:
+                metrics = play_tests()
+            except RuntimeError as exc:  # also when the GPU memory is full
+                if self.global_step == 0:
+                    raise  # a mistake in the configuration shows itself before the training
+                entry["eval_error"] = f"{type(exc).__name__}: {exc}"
+                print(f"[RL] WARNING at step {self.global_step}: evaluation left out: {exc}", flush=True)
+                return
+            if losses_hist:
+                metrics["training_stability"] = training_stability_metrics(
+                    losses=losses_hist,
+                    kl_values=kl_hist,
+                    entropy_values=ent_hist,
+                    reward_values=rewards_hist,
+                    grad_norms=grad_hist,
+                    lr_values=[float(cfg.learning_rate)] * len(losses_hist),
                 )
-                for _ in range(n_steps):
-                    cfg = env_cfg_for[env_idx]
-                    task = str(cfg.get("task", "reach"))
-                    robot = _robot_name(cfg)
-                    prompt = build_stage3_prompt(
-                        task=task,
-                        robot_model=robot,
-                        obs_text=serialize_observation(obs),
-                        action_dim=self.codec.action_dim,
-                        n_bins=self.codec.n_bins,
-                    )
-                    ids, attn = self._obs_prompt_ids(prompt, device)
-                    with torch.no_grad():
-                        step_out = _policy_step(self.actor_critic, ids, attn, generator=sampler)
-                    bins = step_out["bins"]
-                    env_dim = int(np.prod(env.action_space.shape))
-                    if env_dim > self.codec.action_dim:
-                        raise RLTrainingError(
-                            "action_dim_exceeds_policy",
-                            f"Env action dim {env_dim} exceeds policy action dim {self.codec.action_dim}.",
-                        )
-                    action = self.codec.decode_bins(bins, action_dim=env_dim)
-                    next_obs, reward, term, trunc, info = env.step(action)
-                    done = bool(term or trunc)
-                    ep_reward += float(reward)
+            if self.eval_cases and last:
+                # The same cases and length as the baseline it is compared with.
+                text = self._evaluate_text(cfg.max_eval_cases, cfg.eval_max_new_tokens)
+                # Top level, so the gate notices when PPO damages language or tool calls.
+                metrics = {**{k: v for k, v in text.items() if k not in metrics}, **metrics}
+            self._apply_gate(entry, metrics, float(metrics["success_rate"]), kl=kl)
+            print(
+                f"[RL] evaluation at step {self.global_step}: "
+                + ", ".join(f"{t['environment']} {t['success_rate']:.2f}" for t in metrics["environments"]),
+                flush=True,
+            )
+
+        if self.global_step == 0:
+            # Without the score of the untrained policy, nobody can tell what was learned.
+            self.history.append({"step": 0})
+            evaluate(self.history[-1], None, last=False)
+        while self.global_step < cfg.total_steps and not self.stopped_early:
+            self._update += 1
+            sampler = torch.Generator().manual_seed(derive_seed(seed, "rl", "actions", self._update))
+            shuffler = torch.Generator().manual_seed(derive_seed(seed, "rl", "minibatches", self._update))
+            prompts: list[Prompt] = []
+            all_bins, all_logp, all_values, all_rewards, all_done, raw_rewards = [], [], [], [], [], []
+            for _ in range(horizon):
+                batch = self._prompts(train_configs, [obs[i] for i in range(count)])
+                with torch.no_grad():
+                    logits, value = map(_finite, self._forward(batch))
+                    bins = _choose(logits, sampler)
+                    logp, _ = _log_prob_and_entropy(logits, bins.to(device), used)
+                chosen = bins.tolist()
+                steps = envs.step(
+                    {i: self.codec.decode_bins(chosen[i], action_dim=envs.action_dims[i]) for i in range(count)}
+                )
+                rewards, done, cut = np.zeros(count, np.float32), np.zeros(count, bool), []
+                for i, (next_obs, reward, term, trunc, info) in steps.items():
+                    if info.get("lost"):
+                        done[i] = True  # ends here; its result does not count as a failure of the policy
+                        rewards[i] = float(value[i])  # exactly what the critic expected, so nothing is learned
+                        obs[i] = next_obs
+                        continue
                     raw_rewards.append(float(reward))
+                    ep_reward[i] += float(reward)
+                    ep_return[i] = ep_return[i] * cfg.gamma + float(reward)
+                    rewards[i] = float(reward) * self._scales[names[i]].add(float(ep_return[i]))
+                    done[i] = term or trunc
                     if trunc and not term and not info.get("failed"):
-                        # The time limit is not a terminal state: credit the value of what follows.
-                        # Where running out of time is a failure, its penalty is final instead.
-                        reward = float(reward) + self.config.gamma * self._state_value(next_obs, task, robot, device)
-                    obs_list.append((ids.detach().cpu(), attn.detach().cpu()))
-                    act_list.append(list(bins))
-                    old_logp_list.append(float(step_out["logp"].detach().cpu().item()))
-                    val_list.append(float(step_out["value"].detach().cpu().item()))
-                    rew_list.append(float(reward))
-                    done_list.append(done)
-                    obs = next_obs
-                    if done:
-                        rewards_hist.append(ep_reward)
-                        ep_reward = 0.0
-                        self._episode += 1
-                        env_idx, obs = start_episode()
-                        env = envs[env_idx]
-                # Bootstrap value.
-                cfg = env_cfg_for[env_idx]
-                last_val = self._state_value(obs, str(cfg.get("task", "reach")), _robot_name(cfg), device)
-                # GAE
-                adv = np.zeros(n_steps, dtype=np.float32)
-                last_gae = 0.0
-                for t in reversed(range(n_steps)):
-                    next_val = last_val if t == n_steps - 1 else val_list[t + 1]
-                    nonterminal = 0.0 if done_list[t] else 1.0
-                    delta = rew_list[t] + self.config.gamma * next_val * nonterminal - val_list[t]
-                    last_gae = delta + self.config.gamma * self.config.gae_lambda * nonterminal * last_gae
-                    adv[t] = last_gae
-                ret = adv + np.asarray(val_list, dtype=np.float32)
-                adv_t = torch.as_tensor(adv, dtype=torch.float32, device=device)
-                if n_steps > 1 and float(adv_t.std().item()) > 1e-8:
-                    adv_t = (adv_t - adv_t.mean()) / (adv_t.std() + 1e-8)
-                else:
-                    adv_t = adv_t - adv_t.mean()
-                # Reference action distributions (frozen Stage-2 model + initial heads).
-                ref_logits_all: list[Any] = []
-                if self.reference is not None and self.config.kl_coef > 0:
-                    live = self.reference.swap_in()
-                    live_heads = self._heads()
-                    try:
-                        with torch.no_grad():
-                            self._load_heads(self.reference_heads)
-                            for ids_cpu, attn_cpu in obs_list:
-                                ids_d = ids_cpu.to(device)
-                                attn_d = attn_cpu.to(device)
-                                out = _policy_step(self.actor_critic, ids_d, attn_d, deterministic=True)
-                                ref_logits_all.append(out["logits"][0].detach().cpu().clone())
-                    finally:
-                        self.reference.swap_out(live)
-                        self._load_heads(live_heads)
-                # PPO epochs
-                total_loss = 0.0
-                total_kl = 0.0
-                total_ent = 0.0
-                grad_norm = 0.0
-                n_batches = 0
-                replay_loss_val = 0.0
-                replay_due = bool(
-                    collator is not None
-                    and self.config.replay_weight > 0
-                    and self._update % max(1, self.config.replay_every) == 0
-                )
-                for epoch in range(max(1, int(self.config.epochs))):
-                    perm = torch.randperm(n_steps, generator=shuffler)
-                    for start in range(0, n_steps, max(1, int(self.config.minibatch_size))):
-                        idxs = perm[start : start + max(1, int(self.config.minibatch_size))].tolist()
-                        self._optimizer.zero_grad(set_to_none=True)
-                        usable = True
-                        for idx in idxs:
-                            ids_cpu, attn_cpu = obs_list[idx]
-                            ids_d = ids_cpu.to(device)
-                            attn_d = attn_cpu.to(device)
-                            hidden = self.actor_critic.encode(ids_d, attn_d)
-                            logits, value = self.actor_critic.forward_heads(hidden)
-                            usable = self._usable("policy output", float(logits.detach().abs().sum()))
-                            if not usable:
-                                break
-                            dist = torch.distributions.Categorical(logits=logits)
-                            bins_t = torch.tensor([act_list[idx]], dtype=torch.long, device=device)
-                            new_logp = dist.log_prob(bins_t).sum(dim=-1)[0]
-                            old_lp = torch.tensor(old_logp_list[idx], dtype=torch.float32, device=device)
-                            ratio = torch.exp((new_logp - old_lp).clamp(-20.0, 20.0))
-                            clipped = ratio.clamp(1.0 - self.config.clip_eps, 1.0 + self.config.clip_eps)
-                            pg_loss = -torch.min(ratio * adv_t[idx], clipped * adv_t[idx])
-                            value_loss = (value[0] - torch.tensor(ret[idx], dtype=torch.float32, device=device)) ** 2
-                            ent = dist.entropy().sum(dim=-1).mean()
-                            kl_val = torch.tensor(0.0, device=device)
-                            if ref_logits_all:
-                                ref_logits = ref_logits_all[idx].to(device)
-                                ref_dist = torch.distributions.Categorical(logits=ref_logits)
-                                kl_val = torch.distributions.kl_divergence(dist, ref_dist).sum()
-                            loss_i = (
-                                pg_loss
-                                + self.config.value_coef * value_loss
-                                + self.config.kl_coef * kl_val
-                                - self.config.entropy_coef * ent
-                            )
-                            usable = self._usable("loss", float(loss_i.detach()))
-                            if not usable:
-                                break
-                            (loss_i / len(idxs)).backward()
-                            n_batches += 1
-                            total_loss += float(loss_i.detach().cpu().item())
-                            total_kl += float(kl_val.detach().cpu().item())
-                            total_ent += float(ent.detach().cpu().item())
-                        if not usable:
-                            continue
-                        if replay_due:
-                            replay_due = False
-                            sample = self.replay_samples[self._update % len(self.replay_samples)]
-                            replay_loss_val = self._add_replay_gradient(collator, sample, device)
-                        norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
-                        if self._usable("gradient", float(norm)):
-                            grad_norm = max(grad_norm, float(norm))
-                            self._optimizer.step()
-                            self.skipped_updates = 0
-                self._optimizer.zero_grad(set_to_none=True)
-                self.global_step += n_steps
-                mean_reward = float(np.mean(raw_rewards))
-                mean_kl = total_kl / max(1, n_batches)
-                mean_ent = total_ent / max(1, n_batches)
-                losses_hist.append(total_loss / max(1, n_batches))
-                kl_hist.append(mean_kl)
-                ent_hist.append(mean_ent)
-                grad_hist.append(grad_norm)
-                lr_hist.append(float(self.config.learning_rate))
-                entry = {
-                    "step": self.global_step,
-                    "mean_reward": round(mean_reward, 4),
-                    "mean_kl": round(mean_kl, 5),
-                    "mean_entropy": round(mean_ent, 5),
-                    "loss": round(total_loss / max(1, n_batches), 5),
-                    "replay_loss": round(replay_loss_val, 5),
-                    "grad_norm": grad_norm,
-                    "episodes_completed": len(rewards_hist),
-                    "elapsed_s": round(time.time() - started, 2),
-                }
-                self.history.append(entry)
-                if self.global_step % max(1, int(self.config.log_every)) == 0:
-                    print(
-                        f"[RL] step {self.global_step}/{total_steps} reward={mean_reward:.3f} "
-                        f"kl={mean_kl:.4f} ent={mean_ent:.3f}"
-                    )
-                if self.global_step % max(1, int(self.config.eval_every)) == 0:
-                    eval_envs = list(self.config.eval_envs or train_configs)
-                    metrics = self._evaluate_envs(
-                        eval_envs,
-                        episodes=1,
-                        max_steps=self.config.max_episode_steps,
-                        seed=derive_seed(seed, "rl", "eval"),
-                    )
-                    metrics["training_stability"] = training_stability_metrics(
-                        losses=losses_hist,
-                        kl_values=kl_hist,
-                        entropy_values=ent_hist,
-                        reward_values=rewards_hist,
-                        grad_norms=grad_hist,
-                        lr_values=lr_hist,
-                    )
-                    if self.eval_cases:
-                        # The same cases and length as the baseline it is compared with.
-                        text = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
-                        # Top level, so the gate notices when PPO damages language or tool calls.
-                        metrics = {**{k: v for k, v in text.items() if k not in metrics}, **metrics}
-                    self._apply_gate(entry, metrics, float(metrics.get("success_rate", 0.0)), kl=mean_kl)
-                if self.global_step % max(1, int(self.config.save_every)) == 0 and self.global_step < total_steps:
-                    self._save_checkpoint()
-        finally:
-            for e in envs:
+                        cut.append(i)
+                    if done[i]:
+                        ended[names[i]].append(bool(info.get("success")))
+                    obs[i] = next_obs
+                if cut:
+                    # The time limit is not a terminal state: credit the value of what follows.
+                    # Where running out of time is a failure, its penalty is final instead.
+                    with torch.no_grad():
+                        after = self._forward(self._prompts([train_configs[i] for i in cut], [obs[i] for i in cut]))[1]
+                    rewards[cut] += cfg.gamma * _finite(after).cpu().numpy()
+                prompts += batch
+                all_bins.append(bins)
+                all_logp.append(logp.cpu())
+                all_values.append(value.float().cpu().numpy())
+                all_rewards.append(rewards)
+                all_done.append(done)
+                fresh = {}
+                for i in np.flatnonzero(done).tolist():
+                    rewards_hist.append(float(ep_reward[i]))
+                    ep_reward[i] = ep_return[i] = 0.0
+                    self._live[i], self._episode = self._episode, self._episode + 1
+                    fresh[i] = episode_seed(self._live[i])
+                if fresh:
+                    obs.update(envs.reset(fresh))
+            with torch.no_grad():
+                following = self._forward(self._prompts(train_configs, [obs[i] for i in range(count)]))[1]
+            next_value, last_gae = _finite(following).cpu().numpy(), np.zeros(count, np.float32)
+            advantages: list[Any] = [None] * horizon
+            for t in reversed(range(horizon)):
+                going = 1.0 - all_done[t].astype(np.float32)
+                delta = all_rewards[t] + cfg.gamma * next_value * going - all_values[t]
+                last_gae = delta + cfg.gamma * cfg.gae_lambda * going * last_gae
+                advantages[t], next_value = last_gae, all_values[t]
+            adv = torch.as_tensor(np.concatenate(advantages), dtype=torch.float32, device=device)
+            ret = adv + torch.as_tensor(np.concatenate(all_values), dtype=torch.float32, device=device)
+            adv = (adv - adv.mean()) / (adv.std() + 1e-8) if len(adv) > 1 else adv - adv.mean()
+            bins_t, old_logp = torch.cat(all_bins).to(device), torch.cat(all_logp).to(device)
+            used_t = used.repeat(horizon, 1)
+            size, n_steps = int(cfg.minibatch_size), count * horizon
+
+            ref_logits = None
+            if self.reference is not None:
+                live, live_heads = self.reference.swap_in(), self._heads()
                 try:
-                    e.close()
-                except Exception:
-                    pass
+                    self._load_heads(self.reference_heads)
+                    with torch.no_grad():
+                        ref_logits = torch.cat(
+                            [self._forward(prompts[k : k + size])[0] for k in range(0, n_steps, size)]
+                        )
+                finally:
+                    self.reference.swap_out(live)
+                    self._load_heads(live_heads)
+
+            sums = {"loss": 0.0, "kl": 0.0, "entropy": 0.0, "value_loss": 0.0}
+            n_batches, grad_norm, replay_loss = 0, 0.0, 0.0
+            replay_due = bool(
+                collator is not None and cfg.replay_weight > 0 and self._update % max(1, cfg.replay_every) == 0
+            )
+            too_far = no_memory = False
+            for _ in range(max(1, int(cfg.epochs))):
+                if too_far or no_memory:
+                    break
+                for idx in torch.randperm(n_steps, generator=shuffler).split(size):
+                    self._optimizer.zero_grad(set_to_none=True)
+                    try:
+                        logits, value = self._forward([prompts[k] for k in idx.tolist()])
+                    except torch.OutOfMemoryError:
+                        no_memory = True
+                        break
+                    if not self._usable("policy output", float(logits.detach().abs().sum())):
+                        continue
+                    at = idx.to(device)
+                    logp, entropy = _log_prob_and_entropy(logits, bins_t[at], used_t[at])
+                    change = (logp - old_logp[at]).clamp(-20.0, 20.0)
+                    ratio = change.exp()
+                    # How far this update has moved from the policy that collected the data.
+                    moved = float((ratio - 1.0 - change).mean().detach())
+                    if moved > cfg.target_kl:
+                        too_far = True  # what was collected says too little about the policy by now
+                        break
+                    clipped = ratio.clamp(1.0 - cfg.clip_eps, 1.0 + cfg.clip_eps)
+                    value_loss = ((value - ret[at]) ** 2).mean()
+                    loss = (
+                        -torch.min(ratio * adv[at], clipped * adv[at]).mean()
+                        + cfg.value_coef * value_loss
+                        - cfg.entropy_coef * entropy.mean()
+                    )
+                    if ref_logits is not None:
+                        now = torch.distributions.Categorical(logits=logits)
+                        then = torch.distributions.Categorical(logits=ref_logits[at])
+                        drift = (torch.distributions.kl_divergence(now, then) * used_t[at]).sum(dim=-1).mean()
+                        loss = loss + cfg.kl_coef * drift
+                    if not self._usable("loss", float(loss.detach())):
+                        continue
+                    try:
+                        self._scaler.scale(loss).backward()
+                    except torch.OutOfMemoryError:
+                        no_memory = True
+                        break
+                    n_batches += 1
+                    sums["loss"] += float(loss.detach())
+                    sums["kl"] += moved
+                    sums["entropy"] += float(entropy.mean().detach())
+                    sums["value_loss"] += float(value_loss.detach())
+                    if replay_due:
+                        replay_due = False
+                        sample = self.replay_samples[self._update % len(self.replay_samples)]
+                        replay_loss = self._add_replay_gradient(collator, sample)
+                    norm = self._clip_gradients(params)
+                    if norm is not None:
+                        grad_norm = max(grad_norm, norm)
+                        self._apply_gradients()
+            self._optimizer.zero_grad(set_to_none=True)
+            if no_memory:
+                logits = value = loss = value_loss = logp = entropy = ratio = clipped = change = None
+                self._out_of_memory("the update")
+            self.global_step += n_steps
+            mean = {k: v / max(1, n_batches) for k, v in sums.items()}
+            losses_hist.append(mean["loss"])
+            kl_hist.append(mean["kl"])
+            ent_hist.append(mean["entropy"])
+            grad_hist.append(grad_norm)
+            recent = {name: round(float(np.mean(rows[-50:])), 3) for name, rows in ended.items() if rows}
+            entry = {
+                "step": self.global_step,
+                "mean_reward": round(float(np.mean(raw_rewards or [0.0])), 4),
+                "recent_success": recent,
+                "mean_kl": round(mean["kl"], 5),
+                "mean_entropy": round(mean["entropy"], 5),
+                "loss": round(mean["loss"], 5),
+                "value_loss": round(mean["value_loss"], 5),
+                "replay_loss": round(replay_loss, 5),
+                "grad_norm": grad_norm,
+                "minibatches": n_batches,
+                "overflows": self.overflows,
+                "restarted_simulations": envs.restarts,
+                "episodes_completed": len(rewards_hist),
+                "elapsed_s": round(time.time() - started, 2),
+            }
+            self.history.append(entry)
+            if self.global_step % max(1, int(cfg.log_every)) == 0:
+                print(
+                    f"[RL] step {self.global_step}/{cfg.total_steps} reward={entry['mean_reward']:.3f} "
+                    f"kl={mean['kl']:.4f} in {n_batches} batches ent={mean['entropy']:.3f} success={recent} {entry['elapsed_s']:.0f}s",
+                    flush=True,
+                )
+            last = self.global_step >= cfg.total_steps
+            if last or self.global_step % max(1, int(cfg.eval_every)) == 0:
+                evaluate(entry, mean["kl"], last)
+            if self.global_step % max(1, int(cfg.save_every)) == 0 and not last:
+                self._save_on_the_way()
         final_ckpt = self._finish()
         out = {
-            "schema": "zion_agent.stage3_rl_result.v1",
-            "config": self.config.to_dict(),
-            "experiment_fingerprint": experiment_fingerprint(self.config.to_dict()),
+            "schema": "zion_agent.stage3_rl_result.v2",
+            "config": cfg.to_dict(),
+            "experiment_fingerprint": experiment_fingerprint(cfg.to_dict()),
             "model": self.loaded.summary(),
             "action_codec": {
                 "action_dim": self.codec.action_dim,
@@ -818,20 +1028,12 @@ class GeneralRLTrainer(StageTrainer):
                 "bin_tokens": self.codec.bin_tokens,
                 "centers": [float(x) for x in self.codec.centers],
             },
-            "skipped_train_envs": skipped,
+            "skipped_envs": skipped,
             "global_step": self.global_step,
             "stopped_early": self.stopped_early,
             "stop_reason": self.stop_reason,
             "best_metric": self.best_metric,
             "final_checkpoint": str(final_ckpt),
-            "stability": training_stability_metrics(
-                losses=losses_hist,
-                kl_values=kl_hist,
-                entropy_values=ent_hist,
-                reward_values=rewards_hist,
-                grad_norms=grad_hist,
-                lr_values=lr_hist,
-            ),
             "history": self.history,
             "elapsed_s": round(time.time() - started, 2),
         }

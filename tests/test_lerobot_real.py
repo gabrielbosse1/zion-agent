@@ -14,9 +14,9 @@ import pytest
 
 from zion_agent.config import AppConfig
 from zion_agent.lerobot_bridge.benchmarks import BenchmarkRunner
-from zion_agent.lerobot_bridge.client import LeRobotWorker, WorkerError
+from zion_agent.lerobot_bridge.client import WORKER, LeRobotWorker, WorkerError
 from zion_agent.lerobot_bridge.datasets import DatasetBrowser
-from zion_agent.robots.lerobot_adapter import LEROBOT_ROBOTS
+from zion_agent.robots.lerobot_adapter import LEROBOT_ROBOTS, needs_port
 from zion_agent.robots.urdf_catalog import ARM_MODELS
 
 PYTHON = os.environ.get("ZION_LEROBOT_PYTHON", "")
@@ -54,19 +54,6 @@ for name, options in small.items():
     get_policy_class(name)(config).save_pretrained(folder)
     for processor in make_pre_post_processors(config, dataset_stats=stats):
         processor.save_pretrained(folder)
-"""
-MAKE_PUSHT_POLICY = """
-import sys
-from lerobot.configs.types import FeatureType, PolicyFeature
-from lerobot.policies.factory import get_policy_class, make_policy_config, make_pre_post_processors
-config = make_policy_config("act", device="cpu", pretrained_backbone_weights=None, dim_model=32, n_heads=2,
-    dim_feedforward=32, n_encoder_layers=1, n_vae_encoder_layers=1, latent_dim=4, chunk_size=8, n_action_steps=8,
-    input_features={"observation.state": PolicyFeature(type=FeatureType.STATE, shape=(2,)),
-                    "observation.image": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 96, 96))},
-    output_features={"action": PolicyFeature(type=FeatureType.ACTION, shape=(2,))})
-get_policy_class("act")(config).save_pretrained(sys.argv[1])
-for processor in make_pre_post_processors(config):
-    processor.save_pretrained(sys.argv[1])
 """
 # Two episodes of different length and colour, recorded the way LeRobot records.
 MAKE_DATASET = """
@@ -115,6 +102,18 @@ def test_catalogue_joints_are_lerobots_joints(worker, types, name):
     options = {"port": "/dev/null", **({"side": side} if side else {})}
     joints = worker.call("robot_describe", timeout_s=60, robot_type=robot_type, options=options)["joints"]
     assert [j.robot for j in ARM_MODELS[name].joints] == [j for j in joints if j != "gripper"]
+
+
+def test_every_supported_robot_can_be_described(worker, types):
+    """With only its address, or its port when the interface asks for one. LeKiwi must not claim a webcam."""
+    for name, spec in LEROBOT_ROBOTS.items():
+        if not spec.supported or name not in types["types"]:
+            continue
+        declared = {o["name"] for o in types["types"][name]["options"]}
+        assert needs_port(name) == ("port" in declared), name
+        options = {"port": "/dev/null"} if needs_port(name) else {"remote_ip": "192.0.2.1"}
+        options |= {"side": "left"} if name == "openarm_follower" else {}
+        assert worker.call("robot_describe", timeout_s=60, robot_type=name, options=options)["joints"], name
 
 
 @pytest.mark.parametrize("robot_type", ["so101_follower", "koch_follower", "omx_follower", "yam_follower"])
@@ -209,16 +208,19 @@ def test_dataset_pictures_belong_to_the_episode(worker, dataset):
         assert top[..., channel].min() > 150 and np.delete(top, channel, axis=3).max() < 60
 
 
-def test_simulations_are_listed_and_a_benchmark_runs(worker, tmp_path):
+@pytest.mark.parametrize("name", ["pusht", "aloha", "metaworld"])
+def test_simulations_are_listed_and_a_benchmark_runs(worker, tmp_path, name):
     config = AppConfig()
     config.storage.data_dir = str(tmp_path)
     config.lerobot.python = PYTHON
     runner = BenchmarkRunner(config, worker)
     types = runner.environments()["types"]
-    assert {"pusht", "aloha", "libero", "metaworld"} <= set(types)
+    assert {"pusht", "aloha", "libero", "metaworld"} <= set(types) and "gym_manipulator" not in types
     policy = tmp_path / "policy"
-    subprocess.run([PYTHON, "-c", MAKE_PUSHT_POLICY, str(policy)], check=True, timeout=240)
-    run = runner.start(str(policy), "pusht", device="cpu", episodes=1, options={"episode_length": 10})
+    subprocess.run(
+        [PYTHON, str(WORKER.with_name("zion_untrained.py")), str(policy), name, "{}"], check=True, timeout=240
+    )
+    run = runner.start(str(policy), name, device="cpu", episodes=1, max_steps=10)
     deadline = time.monotonic() + 240
     while (record := runner.get(run["id"]))["state"] == "running" and time.monotonic() < deadline:
         time.sleep(1.0)

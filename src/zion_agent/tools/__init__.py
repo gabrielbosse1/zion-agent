@@ -24,6 +24,7 @@ from .perception_tools import perception_tools
 from .recovery import recovery_tools
 from .script_tools import script_tools
 from .todo_tools import todo_tools
+from .visual_grasp import visual_grasp_tools
 from .vla_tools import vla_tools
 
 
@@ -39,6 +40,7 @@ def register_builtin_tools(registry: ToolRegistry) -> ToolRegistry:
         end_effector_tools,
         geometry_tools,
         manipulation_tools,
+        visual_grasp_tools,
         perception_tools,
         recovery_tools,
         contact_tools,

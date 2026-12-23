@@ -184,6 +184,37 @@ class RobotDescriptor:
         return asdict(self)
 
 
+MEASURED_TELEMETRY = (
+    "arm_id",
+    "robot_id",
+    "force_source",
+    "applied_force_n",
+    "contact_force_n",
+    "grip_strength_n",
+    "left_force_n",
+    "right_force_n",
+    "torque_nm",
+    "per_joint_torque_nm",
+    "gripper_torque_nm",
+    "torque_limit_nm",
+    "opening_percent",
+    "width_m",
+)
+
+
+def measured_telemetry(telemetry: dict[str, Any]) -> dict[str, Any]:
+    """Keep what sensors or motors of a real robot report.
+
+    A simulation also knows the force limit of each object, whether it slips and whether it broke. A policy
+    that learns from those has nothing to go by on a real robot. ``overload`` stays only where it compares
+    joint torques with a known limit.
+    """
+    out = {k: telemetry[k] for k in MEASURED_TELEMETRY if k in telemetry}
+    if telemetry.get("torque_limit_nm") is not None:
+        out["overload"] = bool(telemetry.get("overload"))
+    return out
+
+
 @dataclass
 class RobotState:
     """One coherent snapshot of robot state.
@@ -290,12 +321,24 @@ class RobotInterface(abc.ABC):
     robot_id: str = "robot"
     name: str = "robot"
     kind: str = "generic"
+    # What the gripper felt when grasp_object stopped: force_n, target_force_n, width_m, opening_percent.
+    last_grasp: dict[str, float] | None = None
 
     def __init__(self) -> None:
         self._connected = False
         self._estop = threading.Event()
         self._stop = threading.Event()
         self._last_error = ""
+
+    # -- time ---------------------------------------------------------------- #
+
+    def clock_s(self) -> float:
+        """Seconds on the clock that this robot moves by. Only differences mean something."""
+        return time.monotonic()
+
+    def advance(self, seconds: float) -> None:
+        """Let time pass while the robot holds still."""
+        time.sleep(seconds)
 
     # -- lifecycle ---------------------------------------------------------- #
 
@@ -323,6 +366,11 @@ class RobotInterface(abc.ABC):
     def estop_latched(self) -> bool:
         """Whether the emergency stop is currently latched."""
         return self._estop.is_set()
+
+    @property
+    def stop_requested(self) -> bool:
+        """Whether someone stopped the robot since the last motion began. The next motion clears it."""
+        return self._stop.is_set() or self._estop.is_set()
 
     # -- introspection ------------------------------------------------------ #
 
@@ -492,7 +540,8 @@ class RobotInterface(abc.ABC):
             Dict with ``arm_id``, ``force_source``, ``applied_force_n``,
             ``contact_force_n``, ``grip_strength_n``, ``torque_nm`` (mapping),
             ``contact_impulses_ns``, ``opening_percent``, ``width_m``,
-            ``limits``/``overload``/``slip``/``damage`` state when available.
+            ``overload`` where a joint torque limit is known. Whether an object slips or breaks is not
+            measured by any robot, so it is left out; a simulation adds it for the interface and verifiers.
         """
         out: dict[str, Any] = {
             "arm_id": str(getattr(self, "arm_id", "main")),
@@ -504,9 +553,6 @@ class RobotInterface(abc.ABC):
             "contact_impulses_ns": [],
             "opening_percent": None,
             "width_m": None,
-            "overload": False,
-            "slip": False,
-            "damage": {"damaged": False, "fault_code": None, "events": []},
         }
         try:
             effort = self.get_effort()
@@ -551,6 +597,10 @@ class RobotInterface(abc.ABC):
         except Exception:
             pass
         return out
+
+    def get_measured_telemetry(self) -> dict[str, Any]:
+        """The part of :meth:`get_force_telemetry` that a real robot can measure. Tools use only this."""
+        return measured_telemetry(self.get_force_telemetry())
 
     def check_inter_robot_collision(self, **_: Any) -> dict[str, Any]:
         """Check collisions against other robots in a multi-robot system.
@@ -666,6 +716,25 @@ class RobotInterface(abc.ABC):
         """
         return self.command_joints(positions_deg, duration_s=duration_s, timeout_s=duration_s + 2.0)
 
+    def stream_gripper(self, open_percent: float, duration_s: float) -> CommandResult:
+        """Follow one step of a continuous gripper motion and return after ``duration_s``.
+
+        Consecutive steps join into one motion. The fingers may lag behind or be blocked by an object, which
+        is not an error: read the state to find out.
+        """
+        joint = self.get_capabilities().gripper_joint
+        if joint is None:
+            raise RobotError("unsupported", f"{self.name} has no gripper.")
+        return self.stream_joints({joint: self.gripper_percent_to_raw(open_percent)}, duration_s)
+
+    def _streamed(self) -> CommandResult:
+        """The result of a step that ended early only when a stop was asked for."""
+        if self.stop_requested:
+            code = "estop_latched" if self._estop.is_set() else "stopped"
+            message = "Emergency stop latched during motion." if self._estop.is_set() else "Motion was stopped."
+            return CommandResult(ok=False, message=message, error={"code": code, "message": message})
+        return CommandResult(ok=True, reached=True, message="step sent")
+
     def _stream(
         self,
         start: dict[str, float],
@@ -681,10 +750,8 @@ class RobotInterface(abc.ABC):
         steps = max(1, round(duration_s * rate_hz))
         begin = time.monotonic()
         for i in range(1, steps + 1):
-            if self._estop.is_set() or self._stop.is_set():
-                code = "estop_latched" if self._estop.is_set() else "stopped"
-                message = "Emergency stop latched during motion." if self._estop.is_set() else "Motion was stopped."
-                return CommandResult(ok=False, message=message, error={"code": code, "message": message})
+            if not (streamed := self._streamed()).ok:
+                return streamed
             send({j: start[j] + (goal.get(j, start[j]) - start[j]) * i / steps for j in start})
             time.sleep(max(0.0, begin + duration_s * i / steps - time.monotonic()))
         reached = all(abs(goal[j] - v) < 1e-6 for j, v in targets.items())

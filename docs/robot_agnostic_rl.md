@@ -110,7 +110,7 @@ env.close()
   `sample`, `contains`, `seed`; no `gymnasium` dependency required.
 * **Action space:** normalized `[-1, 1]` per arm joint plus optional gripper
   scalar, automatically sized to the selected robot (`n_arm + has_gripper`).
-  `action_mode="joint_delta"` (default) or `"joint_target"`; the gripper action
+  `action_mode="joint_delta"` (default), `"joint_target"` or `"tcp_delta"` (the tool point); the gripper action
   maps to 0–100 % opening.  Works with position-servo and torque robots.
 * **Observation space:** per-arm normalized joint positions/velocities, TCP
   pose (7), TCP velocity (3), optional task goal (3, reach tasks), optional

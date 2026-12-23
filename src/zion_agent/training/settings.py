@@ -44,6 +44,7 @@ class ModelSettings(_Settings):
 
     model_id: str = QWEN35_MODEL_ID
     revision: str = QWEN35_REVISION
+    # "auto" is bfloat16 on the CPU and where the GPU has it, float16 on others such as the T4.
     dtype: str = "auto"
     lora_rank: int = 16
     lora_alpha: float = 32.0
@@ -65,7 +66,7 @@ class DataSettings(_Settings):
     require_sam31: bool = True
     include_images: bool = False
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
-    variants_per_task: int = 2
+    variants_per_task: int = 4
     auxiliary_ratio: float = 0.15
     max_auxiliary: int = 400
     physical_rows_per_type: int = 12
@@ -102,17 +103,18 @@ class CheckpointSettings(_Settings):
 class SFTConfig(_Settings):
     """Stage 1: supervised fine-tuning on tool-call decisions."""
 
-    max_steps: int = 100
+    max_steps: int = 60
     per_device_batch_size: int = 1
     gradient_accumulation_steps: int = 4
     learning_rate: float = 2e-4
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     warmup_ratio: float = 0.05
-    max_length: int = 8192
-    save_every: int = 25
-    eval_every: int = 25
-    log_every: int = 5
+    # The longest of the 28 recorded trajectories has 20,211 tokens.
+    max_length: int = 24576
+    save_every: int = 15
+    eval_every: int = 15
+    log_every: int = 1
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
     stop_after_bad_checks: int = 20
@@ -149,13 +151,15 @@ class GRPOConfig(_Settings):
             "upgrade_eu_plug",
             "upgrade_net_patch",
             "flat_phone_grasp",
+            "cable_slip_oily",
+            "bench_plug",
         ]
     )
     robots: list[str] = field(default_factory=lambda: ["rebot_b601_rs"])
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     max_turns: int = 24
     max_new_tokens: int = 192
-    max_prompt_tokens: int = 8192
+    max_prompt_tokens: int = 24576
     learning_rate: float = 2e-5
     weight_decay: float = 0.01
     grad_clip: float = 1.0
@@ -174,13 +178,23 @@ class GRPOConfig(_Settings):
     epochs_per_group: int = developer(2)
     replay_weight: float = developer(0.1)
     replay_every: int = developer(1)
-    replay_max_length: int = developer(8192)
+    replay_max_length: int = developer(24576)
     enable_thinking: bool = developer(False)
     randomization_m: float = developer(0.015)
+    # What differs between episodes, see training/variation.py. Shares of all episodes come first:
+    # as recorded, no camera with depth, only some cameras with depth.
+    clean_episodes: float = developer(0.25)
+    no_depth_episodes: float = developer(0.15)
+    some_depth_episodes: float = developer(0.25)
+    cable_bend_deg: float = developer(6.0)
+    start_noise_deg: float = developer(3.0)
+    camera_shift_m: float = developer(0.02)
+    camera_turn_deg: float = developer(1.5)
+    camera_place_error_m: float = developer(0.003)
     # Simulated depth sensor error (see cameras/depth_error.py); 0 keeps rendered depth exact.
-    depth_noise_m: float = developer(0.0)
-    depth_scale_error: float = developer(0.0)
-    depth_dropout: float = developer(0.0)
+    depth_noise_m: float = developer(0.002)
+    depth_scale_error: float = developer(0.005)
+    depth_dropout: float = developer(0.02)
     render_width: int = developer(320)
     render_height: int = developer(240)
     max_kl_spike: float = developer(0.5)
@@ -190,6 +204,7 @@ class GRPOConfig(_Settings):
     output_dir: str = internal("outputs/training/grpo")
     resume_from: str = internal("")
     seed: int = internal(3407)
+    dtype: str = internal("auto")
     lora_rank: int = internal(16)
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)
@@ -201,52 +216,86 @@ class GRPOConfig(_Settings):
     def __post_init__(self) -> None:
         _require(self.group_size >= 2, "grpo.group_size must be at least 2")
         _require(self.speed_time_scale_s > 0, "grpo.speed_time_scale_s must be above 0")
+        shares = (self.clean_episodes, self.no_depth_episodes, self.some_depth_episodes)
+        _require(
+            min(shares) >= 0 and self.clean_episodes <= 1 and sum(shares[1:]) <= 1,
+            "grpo.clean_episodes, no_depth_episodes and some_depth_episodes are shares between 0 and 1",
+        )
 
 
-def _default_rl_envs() -> list[dict[str, Any]]:
+def _default_rl_envs(goal_set: int = 0, rebot_share: int = 3) -> list[dict[str, Any]]:
+    # Reaching with the reBot needs several times more practice than the other tasks.
+    # An untrained policy already closes the drawer, so that task would show nothing.
+    suite = ("reach-v3", "coffee-button-v3", "handle-press-v3", "window-open-v3", "button-press-topdown-v3")
     return [
-        {"task": "reach", "robot_model": "rebot_b601_rs"},
-        {"task": "reach_sorting", "robot_model": "rebot_b601_rs"},
+        *({"task": "reach", "robot_model": "rebot_b601_rs"} for _ in range(rebot_share)),
+        *({"task": f"metaworld/{name}", "goal_set": goal_set} for name in suite),
     ]
+
+
+def _default_rl_eval_envs() -> list[dict[str, Any]]:
+    """The same tasks with other start states and goals than in practice."""
+    return _default_rl_envs(goal_set=1, rebot_share=1)
 
 
 @dataclass
 class GeneralRLConfig(_Settings):
     """Stage 3: PPO with discrete action bins in the RL environments."""
 
-    total_steps: int = 128
-    rollout_steps: int = 32
-    epochs: int = 3
-    minibatch_size: int = 16
+    total_steps: int = 81920
+    # Transitions per update, over all environments together.
+    rollout_steps: int = 512
+    num_envs: int = 16
+    epochs: int = 2
+    minibatch_size: int = 32
     learning_rate: float = 1e-4
+    head_learning_rate: float = 2.5e-4
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     max_episode_steps: int = 40
     train_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
-    eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
-    save_every: int = 32
-    eval_every: int = 32
-    log_every: int = 8
+    eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_eval_envs)
+    save_every: int = 8192
+    eval_every: int = 8192
+    # Per task, always the same ones.
+    eval_episodes: int = 20
+    log_every: int = 512
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
     stop_after_bad_checks: int = 20
-    gamma: float = developer(0.99)
+    gamma: float = developer(0.97)
     gae_lambda: float = developer(0.95)
     clip_eps: float = developer(0.2)
     entropy_coef: float = developer(0.01)
+    # An update ends early once the policy has moved this far from the one that collected the data.
+    target_kl: float = developer(0.05)
     value_coef: float = developer(0.5)
-    kl_coef: float = developer(0.02)
+    # Pull towards the untrained action heads; 0 saves a pass through the model per update.
+    kl_coef: float = developer(0.0)
     replay_weight: float = developer(0.05)
     replay_every: int = developer(2)
-    replay_max_length: int = developer(8192)
+    replay_max_length: int = developer(24576)
+    # The heads read the state after this many of the model's layers (0: all), and only the last
+    # ``train_layers`` of those learn. On a T4, 4 layers learned as well as 12 in half the time.
+    policy_layers: int = developer(4)
+    train_layers: int = developer(4)
     n_bins: int = developer(5)
-    action_mode: str = developer("joint_delta")
-    control_dt: float = developer(0.02)
-    max_prompt_tokens: int = developer(1024)
+    # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
+    action_mode: str = developer("tcp_delta")
+    action_scale_m: float = developer(0.05)
+    # At 0.02 s and 40 steps even a near-ideal controller reached only 7 of 20 targets in time.
+    control_dt: float = developer(0.1)
+    action_scale_deg: float = developer(8.0)
+    env_processes: bool = developer(True)
+    # Only in practice; the tests stay comparable. Goals and objects are seen this much out of place, as
+    # a camera would measure them, and the reBot's joints start this far from their usual angles.
+    position_error_m: float = developer(0.005)
+    start_noise_deg: float = developer(5.0)
     max_kl_spike: float = developer(0.5)
     output_dir: str = internal("outputs/training/rl")
     resume_from: str = internal("")
     seed: int = internal(3407)
+    dtype: str = internal("auto")
     lora_rank: int = internal(16)
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)
@@ -261,6 +310,11 @@ class GeneralRLConfig(_Settings):
                 getattr(self, name) % self.rollout_steps == 0,
                 f"rl.{name} must be a multiple of rl.rollout_steps, or it never triggers",
             )
+        _require(
+            self.num_envs >= 1 and self.rollout_steps % self.num_envs == 0,
+            "rl.rollout_steps must be a multiple of rl.num_envs",
+        )
+        _require(self.policy_layers >= 0 and self.train_layers >= 1, "rl.train_layers must be positive")
 
 
 @dataclass

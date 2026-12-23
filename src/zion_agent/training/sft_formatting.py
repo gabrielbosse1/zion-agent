@@ -46,18 +46,14 @@ _MOTION = (
     *(f"final_state.{k}" for k in _STATE),
     "final_state.force_telemetry.contact_force_n",
     "final_state.force_telemetry.overload",
-    "final_state.force_telemetry.slip",
 )
 _FORCE = (
     "contact_force_n",
     "left_force_n",
     "right_force_n",
-    "peak_force_n",
     "opening_percent",
     "width_m",
-    "slip",
     "overload",
-    "damage.damaged",
 )
 _CONTACT = (
     "result",
@@ -113,7 +109,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "near_singularity",
         "position_error_m",
     ),
-    "check_collision": ("collision_free", "collisions", "self_collisions", "object_contacts", "min_clearance_m"),
+    "check_collision": ("collision_free", "collisions", "self_collisions", "within_margin"),
     "move_to_pose": _MOTION,
     "move_linear": _MOTION,
     "move_relative": _MOTION,
@@ -141,6 +137,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "confirmed",
         "message",
     ),
+    "grip_by_sight": ("held", "state", "stopped_by", "grip_force_n", "width_m", "attempts", "message"),
 }
 # Keys that only serve people or files; used for tools without an entry above.
 _DROP_KEYS = {
@@ -255,12 +252,8 @@ def _collect_image_refs(
         p = Path(raw_path)
         if not p.is_absolute() and root is not None:
             p = root / p
-        if not p.is_file():
-            continue
-        try:
-            im = Image.open(str(p)).convert("RGB")
-        except Exception:
-            continue
+        # A sample that lost its picture would teach the model to act without looking.
+        im = Image.open(str(p)).convert("RGB")
         by_msg.setdefault(mi, []).append(im)
         refs.append(
             {
@@ -273,7 +266,7 @@ def _collect_image_refs(
     return by_msg, refs
 
 
-def build_decision_point_samples(
+def build_trajectory_samples(
     row: dict[str, Any],
     *,
     variations: list[PromptVariant] | None = None,
@@ -282,98 +275,93 @@ def build_decision_point_samples(
     max_plan_chars: int = ALLOWED_THINK_MAX_CHARS,
     train_tool_call_tags: bool = True,
 ) -> list[dict[str, Any]]:
-    """Convert one full trajectory row into compact decision-point SFT samples."""
+    """Convert one trajectory into one sample per wording of its objective.
+
+    Every decision of the trajectory is a target of the same sample. The model sees only what
+    comes before a token, so each decision is learned from exactly the prompt it gets in a
+    rollout, and the long shared beginning is computed once instead of once per decision.
+    """
     messages = list(row.get("messages") or [])
-    if not messages:
-        return []
+    metadata = row.get("metadata") or {}
     row_id = str(
         row.get("sample_id")
-        or row.get("metadata", {}).get("sample_id")
+        or metadata.get("sample_id")
         or hashlib.sha1(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:10]
     )
-    label = str((row.get("metadata") or {}).get("label") or row.get("label") or "one_shot")
-    masked_ids = list((row.get("metadata") or {}).get("masked_tool_call_ids") or [])
-    variations = list(variations or [])
-    samples: list[dict[str, Any]] = []
-    assistant_indices = [
-        i for i, m in enumerate(messages) if str(m.get("role")) == "assistant" and (m.get("tool_calls") or [])
-    ]
-    tools = policy_tools(row["tools"])
-    for order, idx in enumerate(assistant_indices):
-        target = messages[idx]
-        calls = [c for c in (target.get("tool_calls") or []) if isinstance(c, dict)]
-        if not calls:
+    targets: list[int] = []
+    names: list[str] = []
+    for i, m in enumerate(messages):
+        if str(m.get("role")) != "assistant":
             continue
-        # Skip turns whose calls are all masked/invalid for this contract.
-        valid_calls = [c for c in calls if not c.get("parse_error") and c.get("name")]
-        if not valid_calls:
-            continue
-        # Build compact context: system + user objective + selected prior messages.
-        context: list[dict[str, Any]] = []
-        for mi in range(0, idx + 1):
-            m = messages[mi]
-            role = str(m.get("role") or "")
-            rec = copy.deepcopy(m)
-            if role == "system":
-                rec["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
-            elif role == "user":
-                rec["content"] = compact_user_message(str(m.get("content") or ""))
-                rec.pop("images", None)
-            elif role == "tool":
-                rec["content"] = compact_tool_result(m.get("content"))
-                rec.pop("images", None)
-            elif role == "assistant":
-                content = str(m.get("content") or "")
-                if len(content) > max_plan_chars:
-                    rec["content"] = ""
-                if mi < idx:
-                    # Prior assistant calls are context, not targets (masked by builder).
-                    pass
-            context.append(rec)
-        # Apply prompt variation to user objective only.
-        sample_meta: dict[str, Any] = {
+        # A turn whose calls are all invalid is context, not something to learn.
+        called = [
+            str(c["name"])
+            for c in m.get("tool_calls") or []
+            if isinstance(c, dict) and c.get("name") and not c.get("parse_error")
+        ]
+        if called:
+            targets.append(i)
+            names += called
+    if not targets:
+        return []
+    closing = messages[-1]
+    if str(closing.get("role")) == "assistant" and not closing.get("tool_calls") and closing.get("content"):
+        targets.append(len(messages) - 1)  # the model stops by answering without a call
+    unknown = set(names) - set(POLICY_TOOLS)
+    if unknown:
+        raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")
+    context: list[dict[str, Any]] = []
+    for m in messages[: targets[-1] + 1]:
+        rec = copy.deepcopy(m)
+        role = str(m.get("role") or "")
+        if role == "system":
+            rec["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
+        elif role == "user":
+            rec["content"] = compact_user_message(str(m.get("content") or ""))
+            rec.pop("images", None)
+        elif role == "tool":
+            rec["content"] = compact_tool_result(m.get("content"))
+            rec.pop("images", None)
+        elif role == "assistant" and len(str(m.get("content") or "")) > max_plan_chars:
+            rec["content"] = ""
+        context.append(rec)
+    images_by_msg: dict[int, list[Any]] = {}
+    image_refs: list[dict[str, Any]] = []
+    if include_images:
+        image_msgs = {i for i, m in enumerate(context) if str(m.get("role")) in ("user", "tool")}
+        images_by_msg, image_refs = _collect_image_refs(row, image_msgs, base_dir=base_dir, max_images=1)
+    base = {
+        "messages": context,
+        "tools": row.get("tools") or [],
+        "metadata": {
             "source_sample_id": row_id,
-            "task_id": str((row.get("metadata") or {}).get("task_id") or row.get("objective") or row_id),
-            "scene_id": str((row.get("metadata") or {}).get("scene_id") or ""),
-            "label": label,
-            "masked_tool_call_ids": masked_ids,
+            "task_id": str(metadata.get("task_id") or row.get("objective") or row_id),
+            "scene_id": str(metadata.get("scene_id") or ""),
+            "label": str(metadata.get("label") or row.get("label") or "one_shot"),
+            "masked_tool_call_ids": list(metadata.get("masked_tool_call_ids") or []),
             "allow_short_think": True,
             "auxiliary_target": False,
             "train_tool_call_tags": bool(train_tool_call_tags),
-            "decision_index": int(idx),
-            "target_tool_names": [str(c.get("name")) for c in valid_calls],
-            "source_kind": "trajectory_decision_point",
-            "train_assistant_indices": [len(context) - 1],
-        }
-        variant = None
-        if variations:
-            variant = variations[order % len(variations)]
-            sample_row = {
-                "messages": context,
-                "tools": row.get("tools") or [],
-                "metadata": sample_meta,
+            "target_tool_names": names,
+            "source_kind": "trajectory",
+            "train_assistant_indices": targets,
+        },
+    }
+    tools = policy_tools(row["tools"])
+    samples = []
+    for number, variant in enumerate(variations or [None]):  # type: ignore[list-item]
+        worded = apply_prompt_variation(base, variant) if variant is not None else base
+        samples.append(
+            {
+                "schema": SFT_SAMPLE_SCHEMA,
+                "sample_id": f"{row_id}__w{number}",
+                "messages": worded["messages"],
+                "tools": tools,
+                "images": image_refs,
+                "images_by_message": images_by_msg,
+                "metadata": worded["metadata"],
             }
-            sample_row = apply_prompt_variation(sample_row, variant)
-            context = sample_row["messages"]
-            sample_meta = sample_row["metadata"]
-        unknown = {str(c["name"]) for c in valid_calls} - set(POLICY_TOOLS)
-        if unknown:
-            raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")
-        images_by_msg: dict[int, list[Any]] = {}
-        image_refs: list[dict[str, Any]] = []
-        if include_images:
-            image_msgs = {i for i, m in enumerate(context) if str(m.get("role")) in ("user", "tool")}
-            images_by_msg, image_refs = _collect_image_refs(row, image_msgs, base_dir=base_dir, max_images=1)
-        sample = {
-            "schema": SFT_SAMPLE_SCHEMA,
-            "sample_id": f"{row_id}__dp{idx}",
-            "messages": context,
-            "tools": tools,
-            "images": image_refs,
-            "images_by_message": images_by_msg,
-            "metadata": sample_meta,
-        }
-        samples.append(sample)
+        )
     return samples
 
 
@@ -425,6 +413,34 @@ def build_auxiliary_sft_samples(
     return out
 
 
+def _pick_wordings(
+    candidates: list[PromptVariant], languages: tuple[str, ...], count: int, key: str
+) -> list[PromptVariant]:
+    """Choose ``count`` different wordings, taking the languages in turn."""
+    start = hashlib.sha256(key.encode()).digest()
+    pools = []
+    for language in languages:
+        # The "concise" wording repeats the canonical one.
+        pool = list({v.text: v for v in reversed(candidates) if v.language == language}.values())
+        if pool:
+            offset = start[0] % len(pool)
+            pools.append(pool[offset:] + pool[:offset])
+    if pools:
+        first = start[1] % len(pools)
+        pools = pools[first:] + pools[:first]
+    turns = [pool[i] for i in range(max(map(len, pools), default=0)) for pool in pools if i < len(pool)]
+    return turns[:count]
+
+
+def _mixed_kinds(rows: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:
+    """Order rows so that any first part of them holds every kind of question about equally."""
+    kinds: dict[str, list[dict[str, Any]]] = {}
+    for row in sorted(rows, key=lambda r: hashlib.sha256(f"{seed}:{r.get('id')}".encode()).hexdigest()):
+        kinds.setdefault(str(row.get("task_type")), []).append(row)
+    longest = max(map(len, kinds.values()), default=0)
+    return [rows_[i] for i in range(longest) for _, rows_ in sorted(kinds.items()) if i < len(rows_)]
+
+
 def build_sft_sample_set(
     rows: list[dict[str, Any]],
     *,
@@ -438,8 +454,8 @@ def build_sft_sample_set(
     max_auxiliary: int = 400,
     seed: int = 3407,
 ) -> dict[str, Any]:
-    """Build the complete compact SFT sample set (decision points + variations + auxiliary)."""
-    decision_samples: list[dict[str, Any]] = []
+    """Build the complete SFT sample set: trajectories in several wordings, and auxiliary answers."""
+    main: list[dict[str, Any]] = []
     for r in rows:
         row_variants: list[PromptVariant] = []
         if variation_store is not None:
@@ -451,17 +467,9 @@ def build_sft_sample_set(
                     candidates = variation_store.variants_for(key, split="train")
                     if candidates:
                         break
-            candidates = [v for v in candidates if v.language in languages]
-            if candidates:
-                # Select deterministic subset of variants (train wording).
-                rng = hashlib.sha256(f"{seed}:{task_id}".encode()).digest()
-                off = rng[0] % len(candidates)
-                row_variants = [
-                    candidates[(off + k) % len(candidates)]
-                    for k in range(min(max(1, int(variants_per_task)), len(candidates)))
-                ]
-        decision_samples.extend(
-            build_decision_point_samples(
+            row_variants = _pick_wordings(candidates, languages, max(1, int(variants_per_task)), f"{seed}:{task_id}")
+        main.extend(
+            build_trajectory_samples(
                 r,
                 variations=row_variants,
                 base_dir=base_dir,
@@ -470,10 +478,10 @@ def build_sft_sample_set(
         )
     aux: list[dict[str, Any]] = []
     if physical_rows:
-        train_phys = [p for p in physical_rows if p.get("split") == "train"]
+        train_phys = _mixed_kinds([p for p in physical_rows if p.get("split") == "train"], seed)
         aux = build_auxiliary_sft_samples(train_phys, max_samples=max_auxiliary)
     # Mix auxiliary examples proportionally (deterministic interleave).
-    n_main = len(decision_samples)
+    n_main = len(main)
     n_aux_target = (
         int(round(n_main * max(0.0, float(auxiliary_ratio)) / max(1e-6, 1.0 - float(auxiliary_ratio)))) if n_main else 0
     )
@@ -482,13 +490,13 @@ def build_sft_sample_set(
         for i in range(n_aux_target):
             aux_mix.append(copy.deepcopy(aux[i % len(aux)]))
             aux_mix[-1]["sample_id"] = f"{aux_mix[-1]['sample_id']}__mix{i}"
-    combined = decision_samples + aux_mix
+    combined = main + aux_mix
     # Deterministic shuffle for trainer batching.
     combined.sort(key=lambda s: hashlib.sha256(f"{seed}:{s['sample_id']}".encode()).hexdigest())
     return {
         "schema": "zion_agent.qwen35_sft_dataset.v1",
         "counts": {
-            "decision_points": len(decision_samples),
+            "decision_points": sum(len(s["metadata"]["train_assistant_indices"]) for s in main),
             "auxiliary": len(aux_mix),
             "total": len(combined),
         },
@@ -514,6 +522,6 @@ def validate_sft_sample_basic(sample: dict[str, Any]) -> list[str]:
             errors.append("missing_auxiliary_answer")
     else:
         target = msgs[-1]
-        if str(target.get("role")) != "assistant" or not target.get("tool_calls"):
-            errors.append("last_message_not_tool_call_target")
+        if str(target.get("role")) != "assistant" or not (target.get("tool_calls") or target.get("content")):
+            errors.append("last_message_not_a_target")
     return errors

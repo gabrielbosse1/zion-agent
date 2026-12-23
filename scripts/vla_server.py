@@ -6,7 +6,7 @@ The policy only suggests actions. The computer with the robot applies its limits
 Needs LeRobot's environment, not the application's::
 
     uv venv --python 3.12 .venv-lerobot
-    uv pip install --python .venv-lerobot "lerobot[smolvla]==0.7.1"
+    uv pip install --no-config --python .venv-lerobot "lerobot[smolvla]==0.7.1"
     .venv-lerobot/bin/python scripts/vla_server.py --host 0.0.0.0 --token "$ZION_AGENT_VLA_TOKEN"
 
 Endpoints, all JSON: ``GET /health``, ``POST /load`` (``path``, ``revision``, ``device``), ``/predict``

@@ -16,13 +16,21 @@ def _tcp(app):
 
 
 def test_orientation_convention_is_documented_in_tool_descriptions(sim_app):
-    for name in ("solve_ik", "move_to_pose", "move_linear", "move_relative"):
+    for name in ("solve_ik", "move_to_pose", "move_linear"):
         tool = sim_app.tool_registry.get(name)
         assert tool is not None
         desc = tool.description.lower()
         assert "0 = pointing up" in desc or "0 = up" in desc
         assert "135 = 45" in desc and "180 = straight down" in desc
         assert "+x forward" in desc and "+y left" in desc
+    # move_relative turns by deltas and takes no approach angles, so it only explains its axes.
+    relative = sim_app.tool_registry.get("move_relative")
+    desc = relative.description
+    assert "X points forward, Y left and Z up in the base frame" in desc
+    assert all(
+        key in desc and key in relative.input_schema["properties"] for key in ("droll_deg", "dpitch_deg", "dyaw_deg")
+    )
+    assert not any(key.startswith("approach") for key in relative.input_schema["properties"])
     props = sim_app.tool_registry.get("move_to_pose").input_schema["properties"]
     for key in (
         "approach_pitch_deg",

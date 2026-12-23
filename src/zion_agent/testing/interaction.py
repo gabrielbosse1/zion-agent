@@ -64,6 +64,7 @@ _INSPECTABLE_TOOLS = {
     "check_collision",
     "plan_trajectory",
     "grasp_object",
+    "grip_by_sight",
     "verify_grasp",
     "configure_end_effector",
     "get_environment_state",

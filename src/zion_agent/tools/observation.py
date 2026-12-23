@@ -17,7 +17,7 @@ from typing import Any
 from ..cameras.base import CameraError
 from ..robots.base import RobotError
 from ..robots.end_effector import current_config, effective_pose_from_default
-from .base import Services, Tool, ToolContext, ToolError, prop, tool_schema
+from .base import CAMERA, Services, Tool, ToolContext, ToolError, prop, tool_schema
 
 
 def _observations_dir(ctx: ToolContext) -> Path:
@@ -100,8 +100,7 @@ def _get_robot_state(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     except Exception:  # pragma: no cover - effort is optional extra information
         payload["effort"] = {"force_source": "none"}
     try:
-        telemetry = getattr(robot, "get_force_telemetry", None)
-        payload["force_telemetry"] = telemetry() if callable(telemetry) else robot.get_effort()
+        payload["force_telemetry"] = robot.get_measured_telemetry()
     except Exception:  # pragma: no cover
         payload["force_telemetry"] = {"force_source": "none"}
     ctx.emit("robot.state", {"robot_id": robot.robot_id, "arm_id": getattr(robot, "arm_id", "main"), **state.to_dict()})
@@ -153,12 +152,17 @@ def _get_tcp_pose(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     return out
 
 
+def _has_depth(meta: dict[str, Any]) -> bool:
+    """Whether a picture of this camera comes with depth now, not only whether the device could."""
+    configured = meta.get("configured") or {}
+    return bool(meta.get("supports_depth") and meta.get("enabled", True) and configured.get("depth", True))
+
+
 def _positions(meta: dict[str, Any]) -> str:
     """How well a camera tells where things are: ``measured``, ``estimated`` or ``none``."""
-    if not (meta.get("intrinsics") and meta.get("camera_pose")):
+    if not (meta.get("intrinsics") and (meta.get("camera_pose") or meta.get("mount") == "arm")):
         return "none"
-    depth = meta.get("supports_depth") and (meta.get("configured") or {}).get("depth", True)
-    return "measured" if depth else "estimated"
+    return "measured" if _has_depth(meta) else "estimated"
 
 
 def _get_camera_list(ctx: ToolContext, **_: Any) -> dict[str, Any]:
@@ -176,11 +180,7 @@ def _get_camera_list(ctx: ToolContext, **_: Any) -> dict[str, Any]:
                 "connected": meta.get("connected", False),
                 "enabled": meta.get("enabled", True),
                 "supports_depth": meta.get("supports_depth", False),
-                "depth_enabled": bool(
-                    meta.get("supports_depth", False)
-                    and meta.get("enabled", True)
-                    and (meta.get("configured") or {}).get("depth", True)
-                ),
+                "depth_enabled": _has_depth(meta),
                 "positions": _positions(meta),
                 "configured": meta.get("configured"),
                 "resolution": [meta.get("width"), meta.get("height")],
@@ -193,8 +193,9 @@ def _get_camera_list(ctx: ToolContext, **_: Any) -> dict[str, Any]:
     return {"count": len(items), "cameras": items, "realsense_discovery": cams.last_discovery}
 
 
-def _get_camera_intrinsics(ctx: ToolContext, camera: str = "overhead") -> dict[str, Any]:
+def _get_camera_intrinsics(ctx: ToolContext, camera: str = "") -> dict[str, Any]:
     cams = ctx.require_cameras()
+    camera = ctx.camera_or_default(camera)
     try:
         meta = cams.get_meta(camera)
     except CameraError as exc:
@@ -205,13 +206,10 @@ def _get_camera_intrinsics(ctx: ToolContext, camera: str = "overhead") -> dict[s
         "kind": meta.get("kind"),
         "intrinsics": meta.get("intrinsics"),
         "camera_pose": meta.get("camera_pose"),
+        "mounted_on": meta.get("mount") or None,
         "positions": _positions(meta),
         "depth_supported": meta.get("supports_depth", False),
-        "depth_enabled": bool(
-            meta.get("supports_depth", False)
-            and meta.get("enabled", True)
-            and (meta.get("configured") or {}).get("depth", True)
-        ),
+        "depth_enabled": _has_depth(meta),
         "enabled": bool(meta.get("enabled", True)),
         "frame_convention": meta.get("frame_convention", ""),
     }
@@ -219,13 +217,14 @@ def _get_camera_intrinsics(ctx: ToolContext, camera: str = "overhead") -> dict[s
 
 def _get_image(
     ctx: ToolContext,
-    camera: str = "overhead",
+    camera: str = "",
     width: int = 0,
     height: int = 0,
     format: str = "jpeg_file",
     quality: int = 85,
 ) -> dict[str, Any]:
     cams = ctx.require_cameras()
+    camera = ctx.camera_or_default(camera)
     try:
         frame = cams.capture(camera, width=width or None, height=height or None, rgb=True, depth=False)
     except CameraError as exc:
@@ -297,7 +296,7 @@ def _get_image(
 
 def _get_depth_map(
     ctx: ToolContext,
-    camera: str = "overhead",
+    camera: str = "",
     width: int = 0,
     height: int = 0,
     format: str = "stats",
@@ -305,6 +304,7 @@ def _get_depth_map(
     grid_rows: int = 0,
 ) -> dict[str, Any]:
     cams = ctx.require_cameras()
+    camera = ctx.camera_or_default(camera)
     try:
         frame = cams.capture(camera, width=width or None, height=height or None, rgb=False, depth=True)
     except CameraError as exc:
@@ -431,6 +431,8 @@ def _get_environment_state(ctx: ToolContext, **_: Any) -> dict[str, Any]:
                     "connected": c.get("connected"),
                     "enabled": c.get("enabled"),
                     "supports_depth": c.get("supports_depth"),
+                    "depth_enabled": _has_depth(c),
+                    "positions": _positions(c),
                 }
                 for c in svc.cameras.list_cameras()
             ]
@@ -486,7 +488,7 @@ def _get_environment_state(ctx: ToolContext, **_: Any) -> dict[str, Any]:
 
 
 def _get_force_telemetry(ctx: ToolContext, all_arms: bool = False, **_: Any) -> dict[str, Any]:
-    """Return applied force/torque/impulses/grip strength and overload/damage state."""
+    """Return the forces and torques that the robot measures."""
     if all_arms:
         app = getattr(ctx.services, "app", None)
         system = getattr(app, "robot_system", None) if app is not None else None
@@ -494,15 +496,11 @@ def _get_force_telemetry(ctx: ToolContext, all_arms: bool = False, **_: Any) -> 
             return {
                 "ok": True,
                 "robot_system_id": system.robot_id,
-                "arms": system.get_force_telemetry(),
-                "note": ("Per-arm force telemetry; thresholds and damage state are engineering estimates."),
+                "arms": {arm: {"arm_id": arm, **r.get_measured_telemetry()} for arm, r in system.items()},
             }
     robot = ctx.require_robot()
     try:
-        if hasattr(robot, "get_force_telemetry"):
-            tel = robot.get_force_telemetry()
-        else:
-            tel = robot.get_effort()
+        tel = robot.get_measured_telemetry()
     except RobotError as exc:
         raise ToolError(exc.code, exc.message, exc.details) from exc
     except Exception as exc:
@@ -586,34 +584,36 @@ def observation_tools() -> list[Tool]:
             name="get_camera_list",
             category="observation",
             description=(
-                "List available cameras with aliases, association, resolution, depth support and intrinsics. "
-                "'positions' says whether a camera gives positions in the base frame: measured with depth, estimated "
-                "from colour, or none."
+                "List the cameras. Read 'positions' before you plan: 'measured' means depth gives positions in metres, 'estimated' "
+                "means that they are worked out from colour with an error, 'none' means pixels only. depth_enabled says whether "
+                "get_depth_map works now. Names and aliases listed here are what every camera argument accepts."
             ),
             input_schema=no_args,
             handler=_get_camera_list,
-            returns="count, cameras[], realsense_discovery",
+            returns="count, cameras[{alias, positions, depth_enabled, resolution, intrinsics, connected, enabled}], realsense_discovery",
         ),
         Tool(
             name="get_camera_intrinsics",
             category="observation",
-            description="Get pinhole intrinsics and world pose (extrinsics) of a camera.",
-            input_schema=tool_schema(
-                {"camera": prop("string", "Camera id or alias (e.g. 'overhead', 'wrist').", default="overhead")}
+            description=(
+                "Get the lens (focal length and centre in pixels) and the place of a camera in the base frame. Both are null for a "
+                "camera whose place nobody has set; then no pixel can be turned into metres."
             ),
+            input_schema=tool_schema({"camera": CAMERA}),
             handler=_get_camera_intrinsics,
-            returns="camera, intrinsics, camera_pose, depth_supported",
+            returns="camera, intrinsics, camera_pose, positions, depth_supported, depth_enabled",
         ),
         Tool(
             name="get_image",
             category="observation",
             description=(
-                "Capture an RGB image from a camera. Saves a JPEG to data/observations and returns its path; "
-                "format='jpeg_base64' or 'png_base64' also embeds the encoded image."
+                "Take a colour picture. Works with every camera. width and height of 0 use the configured size; a camera may give a "
+                "smaller picture than asked, so read the returned size before you use pixels. format='jpeg_base64' or 'png_base64' "
+                "also embeds the picture."
             ),
             input_schema=tool_schema(
                 {
-                    "camera": prop("string", "Camera id or alias.", default="overhead"),
+                    "camera": CAMERA,
                     "width": prop(
                         "integer",
                         "Optional capture width in pixels (0 = configured).",
@@ -646,12 +646,14 @@ def observation_tools() -> list[Tool]:
             name="get_depth_map",
             category="observation",
             description=(
-                "Capture a metric depth map (metres). Returns statistics and saves a .npy file; "
-                "format='png_base64' also returns a colourised preview."
+                "Take a depth map in metres. Only for a camera with depth_enabled in get_camera_list; others return 'unsupported'. "
+                "Shiny, black, transparent or very close surfaces leave holes, see valid_fraction. grid_cols and grid_rows return "
+                "a small table of distances, null where nothing was measured. To find an object use localize_object, which also "
+                "works without depth."
             ),
             input_schema=tool_schema(
                 {
-                    "camera": prop("string", "Camera id or alias.", default="overhead"),
+                    "camera": CAMERA,
                     "width": prop(
                         "integer", "Optional capture width (0 = configured).", minimum=0, maximum=2048, default=0
                     ),
@@ -689,10 +691,10 @@ def observation_tools() -> list[Tool]:
             name="get_force_telemetry",
             category="observation",
             description=(
-                "Get per-arm applied force (N), joint torques (N*m), grip strength, overload/slip flags and "
-                "damage/fault state. Use robot='left'/'right' for multi-arm systems or all_arms=true for every arm. "
-                "Read force_source to see whether force is measured ('contact_sensor'), estimated from motor "
-                "torque ('motor_torque') or unavailable ('none')."
+                "Read the forces that the robot measures: force on the fingers (N) and joint torques (N*m). force_source says "
+                "whether force is measured ('contact_sensor'), worked out from motor torque ('motor_torque') or missing ('none'). "
+                "overload appears only on robots that know their torque limit. No robot reports slip or damage: look for those. "
+                "With two arms use robot='left' or 'right', or all_arms=true."
             ),
             input_schema=tool_schema(
                 {
@@ -702,7 +704,7 @@ def observation_tools() -> list[Tool]:
                 }
             ),
             handler=_get_force_telemetry,
-            returns="force_source, applied_force_n, contact_force_n, grip_strength_n, torque_nm, opening_percent, width_m, overload, slip, damage{damaged, fault_code}",
+            returns="force_source, applied_force_n, contact_force_n, grip_strength_n, torque_nm, opening_percent, width_m, overload?",
         ),
         Tool(
             name="check_inter_robot_collision",

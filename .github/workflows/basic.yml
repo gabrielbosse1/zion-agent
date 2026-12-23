@@ -1,0 +1,66 @@
+name: Basic checks
+# The only workflow that starts by itself, so it stays quick. ci.yml has the long checks.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: basic-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    name: Lint, types and docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: ruff check src scripts tests
+      - run: ruff format --check src scripts tests
+      - run: mypy
+      - name: Artifacts, credentials, notebook outputs and links
+        run: python scripts/check_repository.py
+
+  security:
+    name: Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Known vulnerabilities in locked dependencies
+        run: |
+          uv export --locked --all-extras --no-emit-project --no-hashes -q | sed 's/+cpu//' > "$RUNNER_TEMP/requirements.txt"
+          # CVE-2026-137940 is a crash in Pillow's ImageMath, which this project never calls;
+          # no fixed release exists yet.
+          uvx pip-audit@2.10.0 --no-deps --disable-pip -r "$RUNNER_TEMP/requirements.txt" \
+            --ignore-vuln CVE-2026-137940
+      - name: Workflow security
+        run: uvx zizmor@1.16.3 --offline .github
+
+  quick:
+    name: Quick tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Tests without long simulations
+        env:
+          # Files that take more than about 15 seconds. ci.yml runs them.
+          SLOW: "any_setup|asset_library|attempt_feedback|autonomous_evaluation|cable_scenarios|cameras|\
+            campaign_simulation_tasks|colour_only|contact_skills|edge_cases|integration|live_view|\
+            policy_workflow|pov_session|safety_gates|script_end_effector|sim2real_contract|\
+            source_setup_and_sam_cleanup|task_eval|testing_ui|vla"
+        run: |
+          files=$(ls tests/test_*.py | grep -vE "test_($SLOW)\.py")
+          python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" $files

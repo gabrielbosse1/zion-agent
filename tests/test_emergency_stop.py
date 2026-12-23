@@ -150,6 +150,9 @@ class Gripper(Arm):
         super().__init__("left")
         self.sent, self.lock = [], threading.Lock()
 
+    def clock_s(self):
+        return time.monotonic()
+
     def get_effort(self):
         return {"force_source": "none", "contact_force_n": None, "opening_percent": self.sent[-1] if self.sent else 0}
 

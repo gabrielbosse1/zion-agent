@@ -33,6 +33,7 @@ def load_sam(args: argparse.Namespace) -> Any:
 def rebuild_dataset(args: argparse.Namespace) -> int:
     """Replay trajectories with SAM 3.1 and write training samples."""
     from zion_agent.training import trajectories as store
+    from zion_agent.training.exporter_v2 import DatasetV2Error
     from zion_agent.training.reconstruct import ReconstructionError, merge_parts, rebuild_task
     from zion_agent.training.recording import RecordingError
 
@@ -46,7 +47,7 @@ def rebuild_dataset(args: argparse.Namespace) -> int:
         try:
             result = rebuild_task(record, parts, sam=sam, check_negatives=args.check_negatives)
             print(json.dumps({**result, "seconds": round(time.time() - started)}), flush=True)
-        except (ReconstructionError, RecordingError) as exc:
+        except (ReconstructionError, RecordingError, DatasetV2Error) as exc:
             failed += 1
             print(f"FAILED {record['task_id']}: {exc}", file=sys.stderr, flush=True)
     sam.release()

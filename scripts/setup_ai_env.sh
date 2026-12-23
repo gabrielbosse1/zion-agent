@@ -28,16 +28,15 @@ for arg in "$@"; do
 done
 
 if command -v uv >/dev/null 2>&1; then
-  uv venv "$VENV" --python "$PYTHON_BIN"
-  PIP="$VENV/bin/python -m pip"
+  uv venv "$VENV" --python "$PYTHON_BIN" --seed
   uv pip install --python "$VENV/bin/python" --index-url "$TORCH_INDEX" torch torchvision
   uv pip install --python "$VENV/bin/python" "transformers>=5.0" safetensors huggingface_hub pillow numpy
 else
   "$PYTHON_BIN" -m venv "$VENV"
-  PIP="$VENV/bin/python -m pip"
-  "$PIP" install --upgrade pip >/dev/null
-  "$PIP" install torch torchvision --index-url "$TORCH_INDEX"
-  "$PIP" install "transformers>=5.0" safetensors huggingface_hub pillow numpy
+  PIP=("$VENV/bin/python" -m pip)
+  "${PIP[@]}" install --upgrade pip >/dev/null
+  "${PIP[@]}" install torch torchvision --index-url "$TORCH_INDEX"
+  "${PIP[@]}" install "transformers>=5.0" safetensors huggingface_hub pillow numpy
 fi
 
 if [ "$WITH_LEROBOT" = "1" ]; then

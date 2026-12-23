@@ -33,6 +33,8 @@ TYPES = {
         ]
     },
     "bi_so_follower": {"options": []},
+    "lekiwi_client": {"options": [{"name": "remote_ip", "type": "str", "required": True, "default": None}]},
+    "unitree_g1": {"options": []},
     "new_arm": {"options": [{"name": "side", "type": "str", "required": True, "default": None}]},
 }
 
@@ -74,6 +76,7 @@ class Robot:
         self.name, self.kind, self.arm_id, self.is_connected = f"Arm {arm}", kind, arm, True
         self.cartesian = cartesian
         self.answers = True
+        self.poses: dict[str, dict[str, float]] = {}
 
     def get_capabilities(self):
         return SimpleNamespace(arm_joint_names=list(JOINTS), gripper_joint="gripper", supports_cartesian=self.cartesian)
@@ -82,7 +85,7 @@ class Robot:
         return {"shoulder_pan": (-90.0, 90.0), "elbow_flex": (0.0, 120.0), "wrist_roll": (-150.0, 150.0)}
 
     def get_info(self):
-        return {"cartesian_reason": "No URDF is known for it."}
+        return {"cartesian_reason": "No URDF is known for it.", **self.poses}
 
     def get_state(self):
         if not self.answers:
@@ -294,3 +297,34 @@ def test_start_pose_is_read_back_and_mistakes_are_explained(screen, tmp_path):
         view.setup.start_pose.setText(wrong)
         with pytest.raises(ValueError, match="start pose"):
             view.setup.values()
+
+
+def test_a_network_robot_has_an_address_instead_of_a_port(screen, qtbot, tmp_path):
+    view = screen(App(tmp_path, [slot("left")]))
+    view.add_robot()
+    setup = view.setup
+    qtbot.waitUntil(lambda: setup.kind.findData("lerobot/lekiwi_client") >= 0, timeout=3000)
+    offered = [setup.kind.itemData(i) for i in range(setup.kind.count())]
+    assert "lerobot/unitree_g1" not in offered  # it would only fail when it connects
+    assert setup.port.isVisibleTo(setup)
+    setup.kind.setCurrentIndex(setup.kind.findData("lerobot/lekiwi_client"))
+    assert not setup.port.isVisibleTo(setup) and "host" in setup.options_hint.text()
+    setup.arm_edit.setText("cart")
+    setup.port.setCurrentText("/dev/ttyACM7")  # typed before the type was chosen
+    with pytest.raises(ValueError, match="required"):
+        setup.values()
+    setup.options._rows["remote_ip"][1].setText("192.0.2.20")
+    values = setup.values()
+    assert values["port"] == "" and values["options"] == {"remote_ip": "192.0.2.20"}
+
+
+def test_home_and_ready_are_shown_for_robots_that_have_them(screen, tmp_path):
+    app = App(tmp_path, [slot("left")])
+    app.select_robots("")
+    view = screen(app)
+    control = view.control
+    control.show_robot("left")
+    assert [b.isVisibleTo(control) for b in control.preset_buttons] == [False, False, True, True]
+    app.robots["left"].poses = {"home_pose_deg": {"elbow_flex": 0.0}, "ready_pose_deg": {"elbow_flex": 60.0}}
+    control.show_robot("left")
+    assert all(b.isVisibleTo(control) for b in control.preset_buttons)

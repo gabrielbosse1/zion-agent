@@ -12,7 +12,7 @@ import pytest
 
 from test_policies import SO101, Arm, Cameras
 from zion_agent.config import AppConfig
-from zion_agent.lerobot_bridge.benchmarks import BenchmarkRunner
+from zion_agent.lerobot_bridge.benchmarks import BenchmarkRunner, _progress
 from zion_agent.lerobot_bridge.client import WorkerError
 from zion_agent.robots.base import CommandResult
 from zion_agent.vla.base import VLAError
@@ -86,7 +86,8 @@ def test_replay_problems_are_explained(replay):
 EVAL = """
 import json, pathlib, sys, time
 args = dict(a[2:].split("=", 1) for a in sys.argv[1:])
-print("Running rollout: 1/3", flush=True)
+print("Stepping through eval batches:  33%|███       | 1/3 [00:09<00:18,  9.0s/it]", end="\\r", flush=True)
+print("Running rollout with at most 300 steps:  15%|█▌        | 45/300 [00:02<00:11]", end="\\r", flush=True)
 if args["env.type"] == "slow":
     time.sleep(60)
 if args["env.type"] == "broken":
@@ -126,6 +127,56 @@ def test_benchmark_reports_the_simulations_result(runner):
     assert args["policy.path"] == "a/policy" and args["policy.pretrained_revision"] == "abc"
     assert args["env.task"] == "PushT-v0" and args["eval.n_episodes"] == "3" and args["eval.use_async_envs"] == "false"
     assert [r["id"] for r in BenchmarkRunner(runner.config).list()] == [run["id"]]  # kept after a restart
+
+
+def test_a_simulation_server_and_camera_names_reach_lerobot(runner):
+    def arguments(*run, **settings):
+        record = wait(runner, runner.start(*run, **settings))
+        return record, json.loads((runner.folder / record["id"] / "output" / "eval_info.json").read_text())["overall"][
+            "args"
+        ]
+
+    names = {"observation.image": "observation.images.top"}
+    server = {"server.endpoint": "tcp/127.0.0.1:7448"}
+    record, args = arguments("a/policy", "metaworld", options=server, cameras=names, max_steps=5)
+    assert args["env.server.endpoint"] == "tcp/127.0.0.1:7448" and args["eval.max_episode_steps"] == "5"
+    assert json.loads(args["rename_map"]) == record["cameras"] == names
+    _, args = arguments("lerobot/smolvla_metaworld", "metaworld")  # LeRobot's own policy needs no typing
+    assert json.loads(args["rename_map"]) == {"observation.image": "observation.images.camera1"}
+    _, args = arguments("a/policy", "metaworld")
+    assert "rename_map" not in args and "eval.max_episode_steps" not in args
+
+
+def test_progress_counts_episodes_and_tasks_but_not_steps(tmp_path):
+    bar = "Stepping through eval batches:  50%|█████     | {}/2 [00:33<00:33, 33.58s/it, running_success_rate=0.0%]\r"
+    steps = "Running rollout with at most 520 steps:  40%|████      | 208/520 [00:03<00:05]\r"
+    log = tmp_path / "log.txt"
+    assert _progress(log) == {"progress": None, "task_number": 1}
+    log.write_text(bar.format(0) + steps, encoding="utf-8")
+    assert _progress(log) == {"progress": [0, 2], "task_number": 1}
+    log.write_text("".join(bar.format(n) + steps for n in (0, 1, 2, 2, 0, 1)), encoding="utf-8")
+    assert _progress(log) == {"progress": [1, 2], "task_number": 2}
+
+
+class PlainLibero:
+    """LeRobot's environment with a real robot among the simulations, and the original LIBERO."""
+
+    def call(self, op, *, timeout_s=None):
+        types = {name: {"options": []} for name in ("gym_manipulator", "pusht", "unitree_g1_mujoco")}
+        return {"env_types": {"types": types, "unavailable": {}}, "libero_plus_installed": False}[op]
+
+
+def test_what_is_not_the_named_simulation_is_refused(runner):
+    runner.worker = PlainLibero()
+    assert list(runner.environments()["types"]) == ["pusht"]
+    for name, why in (("gym_manipulator", "real robot"), ("unitree_g1_mujoco", "without a task")):
+        with pytest.raises(WorkerError, match=why):
+            runner.start("a/policy", name)
+    with pytest.raises(WorkerError) as err:  # LeRobot would run the original and call it LIBERO-plus
+        runner.start("a/policy", "libero_plus")
+    assert err.value.code == "wrong_simulation" and runner.list() == []
+    run = runner.start("a/policy", "libero_plus", options={"server.endpoint": "tcp/127.0.0.1:7448"})
+    assert wait(runner, run)["state"] == "finished"
 
 
 def test_failed_benchmark_says_why(runner):

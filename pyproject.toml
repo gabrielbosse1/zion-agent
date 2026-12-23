@@ -24,11 +24,15 @@ dependencies = [
 [project.optional-dependencies]
 sim = ["mujoco>=4.2,<5", "gymnasium>=1.0"]
 # DeepMind Control Suite tasks for the general RL stage.
-rl = ["dm_control>=1.0.54"]
+rl = ["dm_control>=1.0.54", "metaworld>=3.1.2"]
 hardware = ["motorbridge>=0.6.1", "pyrealsense2>=2.55"]
 dev = ["pytest>=8.0", "pytest-qt>=4.4", "pytest-timeout>=2.3", "ruff>=0.8", "mypy>=1.13", "types-PyYAML", "types-requests"]
 # SAM 3.1 and Qwen3.5. Kept out of the base install so the desktop app stays light.
 ai = ["torch>=2.5", "torchvision", "transformers>=5.27", "accelerate>=1.0", "safetensors", "huggingface_hub>=1.0"]
+
+[tool.uv]
+# Meta-World asks for MuJoCo 3.3.0 exactly; the simulator needs 4.2 or newer.
+override-dependencies = ["mujoco>=4.2,<5"]
 
 # The lockfile (CI) uses CPU wheels. Colab and GPU machines install their own CUDA/ROCm torch.
 [[tool.uv.index]]

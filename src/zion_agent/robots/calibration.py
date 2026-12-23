@@ -172,7 +172,9 @@ class LeRobotCalibration:
 
     def _start(self, restore: bool) -> None:
         options = dict(self._slot.options)
-        options["port"] = resolve_port(self._slot)
+        port = resolve_port(self._slot)
+        if port:  # robots on the network have none
+            options["port"] = port
         self._worker.call(
             "calibration_start",
             timeout_s=self._worker.start_timeout_s,

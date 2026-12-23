@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import gated_delta
 from .lora_adapter import count_trainable, inject_lora, load_adapter_state_dict, unfreeze_all
 from .settings import QWEN35_MODEL_ID, QWEN35_REVISION
 
@@ -51,10 +52,11 @@ class LoadedQwen35:
 def _resolve_dtype(torch: Any, name: str | None) -> Any:
     n = str(name or "auto").lower()
     if n in ("auto", ""):
-        # Without native bfloat16 (T4, CPU) use float32: 0.8B parameters fit, and float16
-        # gradients would need loss scaling.
-        native = torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False)
-        return torch.bfloat16 if native else torch.float32
+        # A T4 has no bfloat16; in float16, for which the trainers scale the loss, it is about
+        # twice as fast as in float32. On the CPU, float32 runs out of 12 GB in the first SFT step.
+        if not torch.cuda.is_available():
+            return torch.bfloat16
+        return torch.bfloat16 if torch.cuda.is_bf16_supported(including_emulation=False) else torch.float16
     if n in ("bf16", "bfloat16"):
         return torch.bfloat16
     if n in ("fp16", "float16"):
@@ -209,6 +211,8 @@ def load_qwen35_model(
         kwargs["dtype"] = dt
         if device_map and str(device_map) != "none":
             kwargs["device_map"] = device_map
+    if not use_kernels:
+        gated_delta.install()
     try:
         model = _AutoModel.from_pretrained(model_id, **kwargs)
     except TypeError:

@@ -42,7 +42,7 @@ from .mock import MockSegmentationProvider, UnavailableSegmentationProvider
 from .overlay import render_overlay
 from .remote import SAM31_MODEL_ID, RemoteSegmentationProvider
 from .sam31 import LocalSam31ServerProvider, Sam31LocalProvider, resolve_python_for_ai
-from .spatial import compute_spatial
+from .spatial import NO_DEPTH_IN_MASK, compute_spatial
 
 logger = logging.getLogger(__name__)
 
@@ -437,10 +437,11 @@ class PerceptionManager:
             spatial_note = ""
             view: dict[str, Any] | None = None
             lowest_grasp = self.config.safety.table_safety_z_m + 0.001
+            surface = self.cfg.table_height_m if surface_z_m is None else float(surface_z_m)
             if compute_spatial_info:
-                if not depth_available and frame.intrinsics and pose_available:
+                if frame.intrinsics and pose_available:
                     view = frame.view()
-                    surface = self.cfg.table_height_m if surface_z_m is None else float(surface_z_m)
+                if not depth_available and view is not None:
                     estimate_on_surface(response.instances, view, surface, lowest_grasp)
                     spatial_available = True
                     spatial_note = (
@@ -475,6 +476,21 @@ class PerceptionManager:
                             "Camera extrinsics (camera_pose) are unavailable; spatial info is in the camera optical "
                             "frame only (no world/base-frame coordinates, extent, surface normal or grasp pose)."
                         )
+                    # Shiny, black and very close objects are holes in a depth map.
+                    holes = [i for i in response.instances if (i.spatial or {}).get("reason") == NO_DEPTH_IN_MASK]
+                    if holes and view is not None:
+                        estimate_on_surface(holes, view, surface, lowest_grasp)
+                        spatial_note = (
+                            f"The camera measured no depth on {len(holes)} of {len(response.instances)} objects, for "
+                            "example because they shine or are too close. Those marked estimated are taken to stand on "
+                            f"a surface at z = {surface:.3f} m; position_error_m says how far off they can be. They "
+                            "are wrong for an object in the gripper. Look from another place to measure them."
+                        )
+                    elif holes:
+                        spatial_note += (
+                            f" No depth was measured on {len(holes)} of {len(response.instances)} objects, so they "
+                            "have no position. Look from another place."
+                        )
             self.observations_dir.mkdir(parents=True, exist_ok=True)
             overlay_path: str | None = None
             source_path: str | None = None
@@ -497,7 +513,7 @@ class PerceptionManager:
                     "spatial_available": spatial_available,
                     "world_spatial_available": bool(spatial_available and pose_available),
                     "depth_available": depth_available,
-                    "spatial_note": spatial_note,
+                    "spatial_note": spatial_note.strip(),
                     "thresholds": {"box_threshold": box_t, "mask_threshold": mask_t, "max_masks": max_m},
                     "timestamp": t0,
                     "duration_ms": round((time.time() - t0) * 1000.0, 2),

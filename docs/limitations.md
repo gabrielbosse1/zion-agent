@@ -8,9 +8,10 @@ If something is listed here, do not claim that it works.
   model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
   removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
   and PPO have not run with the real model.
+- The RL stage trains separate action heads on the state of the simulation. What they learn does not move the
+  robot through tools, and the policy sees no pictures there.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
-- SFT does not teach the model when to stop; see [training.md](training.md).
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
   the depth image, which the model receives only as an image. The rebuild reports this as
   `grounding`.
@@ -19,9 +20,15 @@ If something is listed here, do not claim that it works.
 - The reward for faster successes was tested on made-up runs. Its weights are estimates, and whether it makes a
   trained model faster was not measured.
 - GPU runs are not bit for bit repeatable.
+- Recovery from full GPU memory, a full disk and an unreachable Hub was tested by simulating the error, not on a GPU.
+- The sizes of the variation between episodes are estimates. Scripted runs solved 8 of 12 varied scenes and all of the
+  unchanged ones. Whether the real model learns better with the variation was not measured.
+- With `data.include_images`, a training sample keeps only the last picture of its trajectory.
 
 ## Perception
 
+- SAM 3.1 goes by the shape in the picture. In the pick-and-place scene seen from above it scored "yellow cylinder" 0.21, under
+  the limit of 0.35, and "yellow circle" 0.93. `localize_object` says so; whether a model then picks the better words is untested.
 - SAM 3.1 needs about 4 GB of memory and one to two minutes per phrase on a laptop CPU. Use a GPU
   or `scripts/sam_server.py`.
 - It does not know many technical parts by name. Phrases are measured per task, some match
@@ -66,15 +73,39 @@ If something is listed here, do not claim that it works.
   real package only for robot types, joint names and refusing an uncalibrated arm. Calibration, motion
   and emergency stop with real motors are untested. So is the zero-pose calibration of the reBot.
 - LeRobot cameras were tested with files, not with a webcam or a network camera.
+- Both ways to read a RealSense were tested with the software device of Intel's library. Its pipeline, which finds
+  and starts a camera on the cable, was replaced by a stand-in.
+- Depth comes only from RealSense cameras and from LeRobot camera plugins that offer `use_depth`. An Orbbec, ZED or
+  OAK-D without such a plugin gives its colour picture at most.
 - The built-in reader for webcams was tested with a stand-in device, and the one for network cameras with an
   HTTP stream on the same computer. No real webcam, capture card or RTSP camera was used.
 - LeRobot robots without arm joints (Unitree G1, Asimov, Earth Rover) are not supported, and LeKiwi's
-  wheels do not move. Two-arm types are set up as two robots.
+  wheels do not move. LeKiwi over the network has no way to switch its motors off from here: cut its power. Two-arm types are set up as two robots.
 - Arms that are not in one simulation are not checked for collisions with each other.
-- A real camera gives positions only after a person set its place, and a camera on the arm of a real robot
-  cannot have one. Setting the place was tested with calculated points, never with a real camera and arm.
+- A real camera gives positions only after a person set its place. Setting it, for a fixed camera and for one on
+  the arm, was tested with calculated points, never with a real camera and arm.
+- The place of a camera on the arm follows the arm. A network camera that sends its pictures late can show where the
+  arm was before it stopped, so let the arm rest before a picture counts. Set the place again after the tool offset
+  or the model of the robot changed.
 - Without depth, one picture does not show how tall an object is. Positions are estimates for upright objects on
   a level surface, checked in one simulated scene with perfect masks. Lens distortion is not corrected.
+- Tools were tried in simulation with depth on, off and full of holes, and with cameras moved, badly measured or
+  of unknown place. Holes were random or everywhere, not those that a real camera shows on shiny parts.
+- No robot reports slip. `assess_grip_stability` notices a drop of force or jaw width; slow creep shows only to a
+  camera.
+- `check_collision` in simulation knows every fixed obstacle exactly. On a real robot there is no such model.
+- Force in simulation comes from contact sensors on both fingers. The real B601 only estimates it from motor torque.
+- `grip_by_sight` was tested in one simulated scene with three objects and perfect masks. SAM 3.1 and a real vision
+  model have not watched a grip through it, and no real camera or arm was used. In the last test all 54
+  grips held the object: a fixed camera, a wrist camera or both, with and without depth, each time in a new place or
+  mounted anew (5 objects lay on top of another one).
+  With a fixed camera without depth the hand came down up to 13 mm to one side of the object, so one finger
+  touched first and dragged the arm a little.
+  It cannot use a fixed camera that does not see the fingers, unless that camera measures depth and its place is
+  set. A fixed depth camera whose place is not set is used for its colour only. Without depth, the height of the table
+  must be known. Nothing else may move in the picture, and lens distortion is not corrected.
+- With a wrist camera alone, `grip_by_sight` asks SAM 3.1 about 9 to 15 times for the first object and about 5 times
+  for later ones. That is slow on a computer without a fast graphics card.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 - **Emergency stop was never tried on a real motor.** Stopping several arms at once, a motor that does not
   answer, a lost connection and a stop during connecting were tested with stand-ins. Software cannot stop a
@@ -86,8 +117,13 @@ If something is listed here, do not claim that it works.
 
 - Learned policies were run with tiny ACT and diffusion models and with doubles. No trained policy has moved a
   physical robot through this application, and the other policy types were not loaded.
-- LeRobot benchmarks were run with PushT only. The language model cannot act inside LeRobot's simulations.
-  Replay was tested with doubles, not on a physical robot.
+- LeRobot benchmarks were run for a few steps with an untrained policy: PushT, ALOHA, Meta-World, LIBERO and
+  RoboCerebra in LeRobot's environment, and Meta-World, LIBERO-plus and VLABench on a simulation server, all on
+  a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboCasa, RoboMME,
+  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. The language model cannot act inside LeRobot's simulations;
+  only the RL stage's action heads can, in Meta-World and from state instead of pictures. The adapter was
+  checked by hand, because LeRobot is not installed in the tests.
+- Replay was tested with doubles, not on a physical robot.
 - The Datasets and Benchmarks screens were tested with stand-ins for LeRobot. How smoothly large videos play on a
   slow computer was not measured.
 - The Robots, Cameras and Policies screens were tested with stand-in robots, cameras and models. Guided

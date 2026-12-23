@@ -45,6 +45,11 @@ LEROBOT_ROBOTS: dict[str, LeRobotRobotSpec] = {
     "rebot_b601_follower": LeRobotRobotSpec("reBot B601 (through LeRobot)", "CAN"),
     "hope_jr_arm": LeRobotRobotSpec("HopeJR arm", note="LeRobot opens its own calibration window for this arm."),
     "lekiwi": LeRobotRobotSpec("LeKiwi", note="The arm can be moved; the wheels stay still."),
+    "lekiwi_client": LeRobotRobotSpec(
+        "LeKiwi over the network",
+        "network",
+        note="Start LeRobot's LeKiwi host on the robot first. The arm can be moved; the wheels stay still.",
+    ),
     **{
         f"bi_{name}_follower": LeRobotRobotSpec(
             f"Two {label} arms",
@@ -63,7 +68,16 @@ LEROBOT_ROBOTS: dict[str, LeRobotRobotSpec] = {
     "unitree_g1": LeRobotRobotSpec("Unitree G1", "network", False, "Walking robots are not supported."),
     "asimov": LeRobotRobotSpec("Asimov", "network", False, "Walking robots are not supported."),
     "earthrover_mini_plus": LeRobotRobotSpec("Earth Rover Mini+", "network", False, "It has no arm."),
+    "sim": LeRobotRobotSpec(
+        "LeRobot simulation", "network", False, "Use the simulations of this application or the benchmarks instead."
+    ),
 }
+
+
+def needs_port(robot_type: str) -> bool:
+    """Whether a robot is on a USB or CAN port. For types nobody listed here, LeRobot itself checks its options."""
+    spec = LEROBOT_ROBOTS.get(robot_type)
+    return spec is not None and spec.transport != "network"
 
 
 @dataclass
@@ -128,6 +142,7 @@ class LeRobotAdapter(ChainCartesianMixin):
         self._unmeasured: tuple[str, ...] = ()  # joints whose motors report no position
         self._torque_on = False  # stays true until LeRobot confirmed that the motors are off
         self._limits: dict[str, tuple[float, float]] = {}
+        self._own_speed = math.inf  # the speed at which the robot's own driver follows a target
         self._calibrated: dict[str, tuple[float, float]] = {}
         self._last_command: dict[str, float] = {}
         self._chain: ChainKinematics | None = None
@@ -178,6 +193,7 @@ class LeRobotAdapter(ChainCartesianMixin):
                 self._require_start_pose()
                 self._load_model()
                 self._limits = self._merge_limits(result["limits"])
+                self._own_speed = float(result.get("max_speed_deg_s") or math.inf)
                 measured = {j: (float(v[0]), float(v[1])) for j, v in result["limits"].items()}
                 self._calibrated = {**self._limits, **measured}
                 self._last_command = {}
@@ -351,11 +367,15 @@ class LeRobotAdapter(ChainCartesianMixin):
             "force_source": "none",
             "calibration_required": True,
             "safety": {
-                "max_velocity_deg_s": self.config.max_velocity_deg_s,
+                "max_velocity_deg_s": self._max_speed(),
                 "estop_behavior": "removes torque where LeRobot can; the arm falls",
             },
             "notes": self.spec.note,
         }
+
+    def _max_speed(self) -> float:
+        """Targets that run ahead of what the robot follows would end the motion before it arrived."""
+        return min(float(self.config.max_velocity_deg_s), self._own_speed)
 
     def get_joint_limits(self) -> dict[str, tuple[float, float]]:
         return dict(self._limits)
@@ -479,7 +499,7 @@ class LeRobotAdapter(ChainCartesianMixin):
             # Joints that are not commanded keep their last target, so a held object is not released.
             start = {j: state.joint_positions_deg[j] for j in self._joints}
             goal = {j: targets.get(j, self._last_command.get(j, start[j])) for j in self._joints}
-            limit = float(self.config.max_velocity_deg_s)
+            limit = self._max_speed()
             arm_speed = max(1e-6, min(limit, float(max_velocity_deg_s or limit)))
             gripper = self._gripper
             times = [0.05]
@@ -492,7 +512,9 @@ class LeRobotAdapter(ChainCartesianMixin):
                 times.append(abs(goal[j] - start[j]) / speed * math.pi / 2.0)
             duration = max(max(times), float(duration_s or 0.0))
             period = 1.0 / max(1.0, float(self.config.command_rate_hz))
-            deadline = time.monotonic() + float(timeout_s)
+            # A speed limit can make the motion longer than the caller expected; that is not a fault.
+            timeout_s = max(float(timeout_s), duration + 1.0)
+            deadline = time.monotonic() + timeout_s
             begin = time.monotonic()
             aborted = ""
             while True:
@@ -558,7 +580,7 @@ class LeRobotAdapter(ChainCartesianMixin):
             self._begin_motion()
             targets, clipped = self._clip_to_limits(positions_deg)
             start = dict(self._last_command) or dict(self.get_state().joint_positions_deg)
-            speeds = dict.fromkeys(self._joints, float(self.config.max_velocity_deg_s))
+            speeds = dict.fromkeys(self._joints, self._max_speed())
             if self._gripper:
                 lo, hi = self._limits[self._gripper]
                 speeds[self._gripper] = self.config.max_gripper_velocity_percent_s * (hi - lo) / 100.0

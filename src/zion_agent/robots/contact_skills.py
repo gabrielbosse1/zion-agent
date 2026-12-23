@@ -56,7 +56,6 @@ class Reading:
     force: np.ndarray
     torque: np.ndarray  # about the TCP
     width_m: float | None = None
-    overload: bool = False
 
 
 class ContactArm(Protocol):
@@ -392,7 +391,7 @@ def run_skill(arm: ContactArm, skill: Skill, *, bias: np.ndarray | None = None) 
         stop = arm.interrupted()
         if stop:
             outcome = Outcome(False, stop, "The motion was interrupted.")
-        elif size > skill.max_force_n or (now.overload and not start.overload):
+        elif size > skill.max_force_n:
             outcome = Outcome(False, "force_limit", "Too much force. Back off, look again and correct the alignment.")
         elif start.width_m is not None and now.width_m is not None and start.width_m - now.width_m > WIDTH_LOST_M:
             outcome = Outcome(False, "slipped", "The part left the fingers. Look for it and grasp it again.")

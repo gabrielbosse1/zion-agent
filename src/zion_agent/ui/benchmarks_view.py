@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QProgressBar,
@@ -47,6 +49,27 @@ def result_text(run: dict[str, Any]) -> str:
     if interval:
         text += f" (the true rate is probably between {interval[0]:.0f} and {interval[1]:.0f} %)"
     return text + "."
+
+
+def _progress_text(run: dict[str, Any]) -> str:
+    done, total = run["progress"]
+    task = run.get("task_number", 1)
+    return (f"Task {task}: episode" if task > 1 else "Episode") + f" {done} of {total} is done."
+
+
+def read_cameras(text: str) -> dict[str, str]:
+    """Camera names a person typed, in LeRobot's own notation.
+
+    Raises:
+        ValueError: The text is not an object of names.
+    """
+    try:
+        names = json.loads(text) if text.strip() else {}
+    except ValueError:
+        names = None
+    if not isinstance(names, dict) or not all(isinstance(v, str) for v in names.values()):
+        raise ValueError('Camera names: write them as {"name in the simulation": "name in the policy"}.')
+    return names
 
 
 class BenchmarksView(QWidget):
@@ -124,7 +147,7 @@ class BenchmarksView(QWidget):
         self.episodes = QSpinBox()
         self.episodes.setRange(1, 10000)
         self.episodes.setValue(10)
-        self.episodes.setToolTip("More episodes give a more certain result")
+        self.episodes.setToolTip("For each task of the simulation. More episodes give a more certain result")
         form.addRow("Episodes", self.episodes)
         self.seed = QSpinBox()
         self.seed.setRange(0, 2**31 - 1)
@@ -135,6 +158,22 @@ class BenchmarksView(QWidget):
         for key, text in (("", "Automatic"), ("cuda", "Graphics card"), ("cpu", "Processor")):
             self.device.addItem(text, key)
         form.addRow("Runs on", self.device)
+        self.max_steps = QSpinBox()
+        self.max_steps.setRange(0, 100000)
+        self.max_steps.setSpecialValueText("The simulation decides")
+        self.max_steps.setToolTip("A few steps show quickly whether a benchmark runs. Its result then means nothing")
+        form.addRow("Longest episode in steps", self.max_steps)
+        self.cameras = QLineEdit()
+        self.cameras.setPlaceholderText('{"observation.image": "observation.images.camera1"}')
+        self.cameras.setToolTip(
+            "Needed when the policy was trained with other camera names: the simulation's name, then the policy's. "
+            "LeRobot's own smolvla policies need nothing here"
+        )
+        form.addRow("Camera names", self.cameras)
+        self.server = QLineEdit()
+        self.server.setPlaceholderText("Empty runs it in LeRobot's environment")
+        self.server.setToolTip("Address of lerobot-env-server, such as tcp/127.0.0.1:7448")
+        form.addRow("Simulation server", self.server)
         self.options_title = section_title("Options of the simulation")
         self.options_title.hide()
         box.addWidget(self.options_title)
@@ -266,9 +305,7 @@ class BenchmarksView(QWidget):
         self.subtitle.setText(f"{LOOKS[run['state']][0]}. Started {started}, random number {run['seed']}{options}.")
         running, progress = run["state"] == "running", run.get("progress")
         self.result.setText(
-            (f"Episode {progress[0]} of {progress[1]} is done." if progress else "Loading the policy and simulation.")
-            if running
-            else result_text(run)
+            (_progress_text(run) if progress else "Loading the policy and simulation.") if running else result_text(run)
         )
         self.progress.setVisible(running and bool(progress))
         if progress:
@@ -331,7 +368,8 @@ class BenchmarksView(QWidget):
 
     def _show_options(self, *_args: Any) -> None:
         options = self._types.get(self.environment.currentData() or "", {}).get("options", [])
-        self.options.set_options(options, {})
+        # The server has a field of its own, because its address is one of several values under one option.
+        self.options.set_options(options, {}, skip=("server",))
         self.options_title.setVisible(bool(options))
 
     def start(self) -> None:
@@ -343,9 +381,12 @@ class BenchmarksView(QWidget):
             if not environment:
                 raise ValueError("Choose a simulation.")
             options = self.options.values()
+            cameras = read_cameras(self.cameras.text())
         except ValueError as exc:
             self._show_problem(str(exc))
             return
+        if self.server.text().strip():
+            options["server.endpoint"] = self.server.text().strip()
         revision = next((p.revision for p in self.app.config.vla.policies if p.path == policy), "")
         settings = {
             "revision": revision,
@@ -353,6 +394,8 @@ class BenchmarksView(QWidget):
             "episodes": self.episodes.value(),
             "seed": self.seed.value(),
             "options": options,
+            "cameras": cameras,
+            "max_steps": self.max_steps.value(),
         }
         self.start_button.setEnabled(False)
 

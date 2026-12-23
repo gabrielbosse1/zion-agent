@@ -233,10 +233,11 @@ def test_confirmed_success_requires_human_review_and_exports_qwen_sft(tmp_path):
     rows = [json.loads(line) for line in (tmp_path / "qwen_export" / "qwen_sft.jsonl").read_text().splitlines()]
     row = rows[0]
     assert row["id"] == sample["id"]
-    assert row["messages"][0] == {"role": "user", "content": "Objective: grasp the red cube and verify."}
-    assert row["messages"][1]["tool_calls"][0]["type"] == "function"
-    assert row["messages"][1]["tool_calls"][0]["function"]["name"] == "execute_python"
-    assert json.loads(row["messages"][1]["tool_calls"][0]["function"]["arguments"])["code"].startswith(
+    assert row["messages"][0] == {"role": "system", "content": "SYSTEM PROMPT COPY"}
+    assert row["messages"][1] == {"role": "user", "content": "Objective: grasp the red cube and verify."}
+    assert row["messages"][2]["tool_calls"][0]["type"] == "function"
+    assert row["messages"][2]["tool_calls"][0]["function"]["name"] == "execute_python"
+    assert json.loads(row["messages"][2]["tool_calls"][0]["function"]["arguments"])["code"].startswith(
         "s = get_robot_state"
     )
     assert any(m["role"] == "tool" and m["tool_call_id"] == "p1" for m in row["messages"])

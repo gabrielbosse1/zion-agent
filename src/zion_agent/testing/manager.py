@@ -229,6 +229,13 @@ class TestingManager:
                     session.start(objective, take_over=take_over, include_environment=include_environment)
             return session
 
+    def forget_session(self, session_id: str) -> None:
+        """Drop a finished session from memory and disk. Training runs thousands of them."""
+        with self._lock:
+            session = self._sessions.pop(session_id, None)
+        if session is not None:
+            (self.sessions_dir / f"{session.session_id}.json").unlink(missing_ok=True)
+
     def get_live_session(self, session_id: str) -> POVSession:
         with self._lock:
             s = self._sessions.get(session_id)

@@ -24,7 +24,7 @@ only looking can confirm the grasp.
 
 from __future__ import annotations
 
-import time
+from math import dist
 from typing import Any
 
 from ..perception.colour_only import distance_from_ray, moved_with_gripper
@@ -34,7 +34,7 @@ from ..robots.base import (
     RobotError,
 )
 from ..robots.end_effector import current_config
-from .base import Tool, ToolContext, ToolError, prop, tool_schema
+from .base import CAMERA, Tool, ToolContext, ToolError, prop, tool_schema
 
 # Force below which the fingers are considered not yet touching an object (newtons, total).
 _CONTACT_EPS_N = 0.05
@@ -65,12 +65,16 @@ def _get_effort(ctx: ToolContext, **_: Any) -> dict[str, Any]:
         }
     except RobotError:
         pass
-    if hasattr(robot, "get_force_telemetry"):
-        try:
-            eff["force_telemetry"] = robot.get_force_telemetry()
-        except Exception:
-            pass
+    try:
+        eff["force_telemetry"] = robot.get_measured_telemetry()
+    except RobotError:
+        pass
     return {"robot_id": robot.robot_id, "arm_id": getattr(robot, "arm_id", "main"), **eff}
+
+
+def _need_gripper(robot: Any) -> None:
+    if not robot.get_capabilities().gripper_joint:
+        raise ToolError("unsupported", f"{robot.name} has no gripper, so it cannot hold an object.")
 
 
 def _grasp_object(
@@ -94,12 +98,13 @@ def _grasp_object(
     after closing.
     """
     robot = ctx.require_robot()
+    _need_gripper(robot)
     cfg = getattr(ctx.services, "config", None)
     timeout = float(
         timeout_s if timeout_s is not None else getattr(getattr(cfg, "execution", None), "robot_motion_timeout_s", 20.0)
     )
-    deadline = time.monotonic() + max(1.0, timeout)
-    t0 = time.monotonic()
+    deadline = robot.clock_s() + max(1.0, timeout)
+    t0 = robot.clock_s()
     if target_force_n <= 0:
         raise ToolError("invalid_arguments", "target_force_n must be > 0 (newtons, total force on both fingers).")
     if not (0.0 <= min_open_percent < 100.0):
@@ -131,7 +136,7 @@ def _grasp_object(
         }
     try:
         if open_first:
-            res_open = robot.set_gripper(float(open_percent), timeout_s=min(6.0, max(1.0, deadline - time.monotonic())))
+            res_open = robot.set_gripper(float(open_percent), timeout_s=min(6.0, max(1.0, deadline - robot.clock_s())))
             if not res_open.ok:
                 raise ToolError("gripper_error", f"Opening the gripper first failed: {res_open.message}")
         eff = robot.get_effort()
@@ -142,7 +147,7 @@ def _grasp_object(
         contact_seen = False
         eff = eff
         while True:
-            if time.monotonic() > deadline:
+            if robot.clock_s() > deadline:
                 reason = "timeout"
                 break
             if getattr(robot, "estop_latched", False):
@@ -166,7 +171,7 @@ def _grasp_object(
                 res = robot.set_gripper(
                     command,
                     duration_s=float(step_duration_s),
-                    timeout_s=min(4.0, max(0.3, deadline - time.monotonic())),
+                    timeout_s=min(4.0, max(0.3, deadline - robot.clock_s())),
                 )
             except RobotError as exc:
                 _robot_error(exc)
@@ -190,6 +195,12 @@ def _grasp_object(
         final_open = float(eff.get("opening_percent") or 0.0)
         final_width = float(eff.get("width_m") or robot.gripper_gap_m(final_open))
         final_force = float(eff.get("contact_force_n") or 0.0)
+        robot.last_grasp = {
+            "force_n": round(final_force, 4),
+            "target_force_n": float(target_force_n),
+            "opening_percent": final_open,
+            "width_m": round(final_width, 4),
+        }
         force_torque = eff.get("gripper_torque_nm")
         closing_percent = start_open - final_open
         width_error = (final_width - float(expected_width_m)) if expected_width_m is not None else None
@@ -213,7 +224,7 @@ def _grasp_object(
             "prediction_matches": (abs(width_error) <= 0.008) if width_error is not None else None,
             "steps": len(samples),
             "samples": samples[-20:],
-            "duration_s": round(time.monotonic() - t0, 3),
+            "duration_s": round(robot.clock_s() - t0, 3),
             "confirmed": False,
             "awaiting_verification": True,
             "message": (
@@ -276,12 +287,12 @@ def _grasp_by_width(
         )
     if not (0.0 < float(expected_width_m) <= 0.25):
         raise ToolError("invalid_arguments", "expected_width_m must be in (0, 0.25] metres.")
-    began = time.monotonic()
+    began = robot.clock_s()
     try:
         opening = robot.gripper_percent_for_gap_m(max(0.0, float(expected_width_m) - _WIDTH_SQUEEZE_M))
         opening = max(float(min_open_percent), opening)
         for target in ([float(open_percent)] if open_first else []) + [opening]:
-            res = robot.set_gripper(target, timeout_s=max(1.0, timeout_s - (time.monotonic() - began)))
+            res = robot.set_gripper(target, timeout_s=max(1.0, timeout_s - (robot.clock_s() - began)))
             if not res.ok:
                 raise ToolError((res.error or {}).get("code", "gripper_error"), f"Gripper motion failed: {res.message}")
         final = float(robot.get_state().gripper_open_percent)
@@ -297,7 +308,7 @@ def _grasp_by_width(
         "expected_width_m": round(float(expected_width_m), 4),
         "commanded_opening_percent": round(opening, 2),
         "final_opening_percent": round(final, 2),
-        "duration_s": round(time.monotonic() - began, 3),
+        "duration_s": round(robot.clock_s() - began, 3),
         "confirmed": False,
         "awaiting_verification": True,
         "message": (
@@ -312,7 +323,7 @@ def _grasp_by_width(
 def _verify_grasp(
     ctx: ToolContext,
     object_prompt: str | None = None,
-    camera: str = "overhead",
+    camera: str = "",
     lift_m: float = 0.02,
     min_force_n: float | None = None,
     min_opening_percent: float = 1.5,
@@ -333,11 +344,12 @@ def _verify_grasp(
     any TODO by itself.
     """
     robot = ctx.require_robot()
+    _need_gripper(robot)
     cfg = getattr(ctx.services, "config", None)
     timeout = float(
         timeout_s if timeout_s is not None else getattr(getattr(cfg, "execution", None), "robot_motion_timeout_s", 20.0)
     )
-    deadline = time.monotonic() + max(2.0, timeout)
+    deadline = robot.clock_s() + max(2.0, timeout)
     try:
         eff = robot.get_effort()
         state = robot.get_state()
@@ -384,36 +396,33 @@ def _verify_grasp(
             save_source=False,
             include_rle=False,
         )
+        instances = res.get("instances") or []
         view = res.get("view")
-        if view and res.get("instances"):  # no depth: compare where the object is in the two pictures
-            near = min(res["instances"], key=lambda i: distance_from_ray(view, i["centroid_px"], tcp))
-            return {
-                "centroid_px": near["centroid_px"],
-                "view": view,
-                "from_gripper_m": round(distance_from_ray(view, near["centroid_px"], tcp), 4),
-                **{k: near.get(k) for k in ("score", "label")},
-                **{k: res.get(k) for k in ("provider", "model_id")},
-            }
-        if res.get("instances") and not res.get("world_spatial_available"):
+        if instances and not view:
             notes.append("The object is seen, but this camera cannot tell its position in metres.")
-        valid = [
-            i
-            for i in res.get("instances", [])
-            if (i.get("spatial") or {}).get("valid") and (i.get("spatial") or {}).get("centroid_world_m")
-        ]
-        if not valid:
+        if not instances or not view:
             return None
-        best = max(valid, key=lambda i: i.get("score", 0.0))
-        sp = best["spatial"]
+
+        def measured(instance: dict[str, Any]) -> list[float] | None:
+            spatial = instance.get("spatial") or {}
+            # An estimate assumes that the object stands on the table, which a held one does not.
+            return None if spatial.get("estimated") else spatial.get("centroid_world_m")
+
+        def from_gripper(instance: dict[str, Any]) -> float:
+            place = measured(instance)
+            return dist(place, tcp) if place else distance_from_ray(view, instance["centroid_px"], tcp)
+
+        # Of several alike, the one at the gripper is the one to follow, not the one with the best score.
+        near = min(instances, key=from_gripper)
+        spatial = near.get("spatial") or {}
         return {
-            "centroid_world_m": [float(v) for v in sp["centroid_world_m"]],
-            "centroid_camera_m": [float(v) for v in sp.get("centroid_camera_m", [])] or None,
-            "median_depth_m": sp.get("median_depth_m"),
-            "score": best.get("score"),
-            "extent_m": sp.get("extent_m"),
-            "label": best.get("label"),
-            "provider": res.get("provider"),
-            "model_id": res.get("model_id"),
+            "centroid_world_m": measured(near),
+            "centroid_px": near["centroid_px"],
+            "view": view,
+            "from_gripper_m": round(from_gripper(near), 4),
+            "extent_m": spatial.get("extent_m") if measured(near) else None,
+            **{k: near.get(k) for k in ("score", "label")},
+            **{k: res.get(k) for k in ("provider", "model_id")},
         }
 
     if object_prompt:
@@ -449,7 +458,7 @@ def _verify_grasp(
                     if exc.code != "not_connected":
                         raise ToolError(exc.code, exc.message, exc.details) from exc
             try:
-                remaining = max(0.5, deadline - time.monotonic())
+                remaining = max(0.5, deadline - robot.clock_s())
                 res_lift = robot.move_linear_cartesian(
                     target,
                     None,
@@ -485,22 +494,7 @@ def _verify_grasp(
             except Exception as exc:
                 notes.append(f"Segmentation after lift failed: {exc}")
             visual["after"] = after
-            if after is not None and "view" in before and "view" in after:
-                views = before.pop("view"), after.pop("view")
-                seen = moved_with_gripper(before["centroid_px"], after["centroid_px"], *views, tcp_before, tcp_after)
-                followed = seen["followed"]
-                near = after["from_gripper_m"] <= _HELD_WITHIN_M + views[1]["error_m"]
-                if followed is not None:
-                    visual_ok = followed >= 0.5 and near and seen["beside_px"] <= max(6.0, seen["seen_px"])
-                visual.update(seen, visual_ok=visual_ok, method="two_pictures_without_depth")
-                if visual_ok is None:
-                    notes.append(
-                        "This camera has no depth and sees too little of the lift to tell whether the object "
-                        "followed. Use a camera that looks from the side, or a larger lift_m."
-                    )
-                elif not visual_ok:
-                    notes.append("The object did not follow the gripper in the pictures: grasp failed.")
-            elif after is not None and "view" not in before and "view" not in after:
+            if after is not None and before["centroid_world_m"] and after["centroid_world_m"]:
                 dz = after["centroid_world_m"][2] - before["centroid_world_m"][2]
                 dxy = (
                     (after["centroid_world_m"][0] - before["centroid_world_m"][0]) ** 2
@@ -512,6 +506,7 @@ def _verify_grasp(
                 visual_ok = bool(moved and away)
                 visual.update(
                     {
+                        "method": "depth",
                         "delta_z_m": round(dz, 4),
                         "delta_xy_m": round(dxy, 4),
                         "tcp_delta_z_m": round(tcp_dz, 4),
@@ -523,6 +518,21 @@ def _verify_grasp(
                     notes.append(
                         "The object did not rise with the gripper (it stayed on the table or moved away) — grasp failed."
                     )
+            elif after is not None:
+                views = before["view"], after["view"]
+                seen = moved_with_gripper(before["centroid_px"], after["centroid_px"], *views, tcp_before, tcp_after)
+                followed = seen["followed"]
+                near = after["from_gripper_m"] <= _HELD_WITHIN_M + views[1]["error_m"]
+                if followed is not None:
+                    visual_ok = followed >= 0.5 and near and seen["beside_px"] <= max(6.0, seen["seen_px"])
+                visual.update(seen, visual_ok=visual_ok, method="two_pictures_without_depth")
+                if visual_ok is None:
+                    notes.append(
+                        "Without depth on the object, this camera sees too little of the lift to tell whether it "
+                        "followed. Use a camera that looks from the side, or a larger lift_m."
+                    )
+                elif not visual_ok:
+                    notes.append("The object did not follow the gripper in the pictures: grasp failed.")
             else:
                 notes.append(
                     "Object was not visible after the lift (occluded by the gripper or lost); visual confirmation "
@@ -658,7 +668,7 @@ def manipulation_tools() -> list[Tool]:
                         maximum=95.0,
                         default=0.0,
                     ),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=1.0, maximum=60.0),
                 }
             ),
             handler=_grasp_object,
@@ -669,10 +679,11 @@ def manipulation_tools() -> list[Tool]:
         Tool(
             name="verify_grasp",
             category="control",
+            destructive=True,
             description=(
                 "Look before confirming a grasp: reads force + opening, and when object_prompt is given, localises the "
-                "object with localize_object, lifts the TCP by lift_m, localises it again and checks "
-                "that the object rose with the gripper (without depth: that it followed in the picture, which needs a "
+                "object with localize_object, MOVES the arm up by lift_m, localises it again and checks "
+                "that the object rose with the gripper (without depth on the object: that it followed in the picture, which needs a "
                 "camera that sees the lift from the side). Returns confirmed=true only when the evidence agrees "
                 "(visual + force/opening, or force/opening when looking is unavailable/inconclusive)."
             ),
@@ -683,7 +694,7 @@ def manipulation_tools() -> list[Tool]:
                         "Prompt identifying the grasped object (e.g. 'red cube'). Omit for force/opening-only confirmation.",
                         maxLength=200,
                     ),
-                    "camera": prop("string", "Camera used for looking.", default="overhead"),
+                    "camera": CAMERA,
                     "lift_m": prop(
                         "number",
                         "Small upward lift used to test the grasp, in metres (0 disables the lift).",

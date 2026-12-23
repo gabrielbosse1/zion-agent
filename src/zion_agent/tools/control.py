@@ -38,7 +38,6 @@ from __future__ import annotations
 
 import logging
 import math
-import time
 from typing import Any
 
 from ..mathutil import (
@@ -52,8 +51,6 @@ from ..mathutil import (
 from ..robots.base import (
     ARM_JOINT_NAMES,
     GRIPPER_RAW_DEG_MAX,
-    HOME_POSE_DEG,
-    READY_POSE_DEG,
     CommandResult,
     RobotError,
     normalize_joint_name,
@@ -1441,29 +1438,25 @@ def _move_pose_preset(
     )
 
 
-def _pose_from_robot(robot: Any, key: str, fallback: dict[str, float]) -> dict[str, float]:
-    try:
-        info = robot.get_info()
-        pose = info.get(key)
-        if isinstance(pose, dict) and pose:
-            return {str(k): float(v) for k, v in pose.items()}
-    except Exception:
-        pass
-    return dict(fallback)
+def _pose_from_robot(robot: Any, key: str) -> dict[str, float]:
+    """A pose the robot itself defines. The angles of one arm mean another pose on every other arm."""
+    pose = robot.get_info().get(key)
+    if not pose:
+        raise ToolError(
+            "unsupported",
+            f"{robot.name} has no {key.split('_')[0]} pose. Move its joints with move_to_joints instead.",
+        )
+    return {str(k): float(v) for k, v in pose.items()}
 
 
 def _move_home(ctx: ToolContext, duration_s: float = 1.8, timeout_s: float | None = None) -> dict[str, Any]:
     robot = ctx.require_robot()
-    return _move_pose_preset(
-        ctx, "move_home", _pose_from_robot(robot, "home_pose_deg", HOME_POSE_DEG), duration_s, timeout_s
-    )
+    return _move_pose_preset(ctx, "move_home", _pose_from_robot(robot, "home_pose_deg"), duration_s, timeout_s)
 
 
 def _move_ready(ctx: ToolContext, duration_s: float = 1.5, timeout_s: float | None = None) -> dict[str, Any]:
     robot = ctx.require_robot()
-    return _move_pose_preset(
-        ctx, "move_ready", _pose_from_robot(robot, "ready_pose_deg", READY_POSE_DEG), duration_s, timeout_s
-    )
+    return _move_pose_preset(ctx, "move_ready", _pose_from_robot(robot, "ready_pose_deg"), duration_s, timeout_s)
 
 
 def _system_or_robot(ctx: ToolContext, *, every: bool = False) -> list[tuple[str, Any]]:
@@ -1616,7 +1609,7 @@ def _wait_until(
             "abs_lt": abs(val) < abs(value),
         }[operator]
 
-    t0 = time.monotonic()
+    t0 = robot.clock_s()
     deadline = t0 + float(timeout_s)
     samples = 0
     last_val = float("nan")
@@ -1637,21 +1630,21 @@ def _wait_until(
                 "operator": operator,
                 "value": float(value),
                 "actual": round(last_val, 4),
-                "elapsed_s": round(time.monotonic() - t0, 3),
+                "elapsed_s": round(robot.clock_s() - t0, 3),
                 "samples": samples,
             }
-        if time.monotonic() >= deadline:
+        if robot.clock_s() >= deadline:
             return {
                 "satisfied": False,
                 "metric": metric,
                 "operator": operator,
                 "value": float(value),
                 "actual": round(last_val, 4),
-                "elapsed_s": round(time.monotonic() - t0, 3),
+                "elapsed_s": round(robot.clock_s() - t0, 3),
                 "samples": samples,
                 "message": f"Condition not satisfied within {timeout_s:g} s.",
             }
-        time.sleep(max(0.01, min(float(poll_s), max(0.0, deadline - time.monotonic()))))
+        robot.advance(max(0.01, min(float(poll_s), deadline - robot.clock_s())))
 
 
 def _reset_simulation(ctx: ToolContext, **_: Any) -> dict[str, Any]:
@@ -1826,7 +1819,7 @@ def control_tools() -> list[Tool]:
                     "joint": prop("string", "Joint name from the joint_names reported by get_robot_capabilities."),
                     "position": prop("number", "Target value (degrees for arm joints, open percent for gripper)."),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                 },
                 required=["joint", "position"],
             ),
@@ -1905,7 +1898,7 @@ def control_tools() -> list[Tool]:
                     ),
                     **_orientation_props(),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                     "position_tolerance_m": prop(
                         "number", "IK position tolerance in metres (default 0.004).", minimum=0.0005, maximum=0.05
                     ),
@@ -1952,7 +1945,7 @@ def control_tools() -> list[Tool]:
                         minimum=0.05,
                         maximum=30.0,
                     ),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                     "max_step_m": prop(
                         "number",
                         "Maximum TCP translation between IK waypoints in metres.",
@@ -1985,10 +1978,9 @@ def control_tools() -> list[Tool]:
             category="control",
             destructive=True,
             description=(
-                "Offset the TCP by (dx, dy, dz) metres from its current pose, keeping the current orientation "
-                "by default. Optional (droll_deg, dpitch_deg, dyaw_deg) rotate the orientation as well: "
-                "R_target = Rz(dyaw)·Ry(dpitch)·Rx(droll)·R_current in the world frame (applied at the start of the move). "
-                + ORIENTATION_CONVENTION
+                "Move the TCP by (dx, dy, dz) metres from where it is. X points forward, Y left and Z up in the base frame. "
+                "The orientation stays unless droll_deg, dpitch_deg or dyaw_deg turn it about the X, Y or Z axis of the base "
+                "frame. Use it for short steps, such as lifting an object or stepping back."
             ),
             input_schema=tool_schema(
                 {
@@ -2008,7 +2000,7 @@ def control_tools() -> list[Tool]:
                         "boolean", "Keep the current orientation when no rotation delta is given.", default=True
                     ),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=30.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=60.0),
                 },
                 required=["dx", "dy", "dz"],
             ),
@@ -2021,14 +2013,17 @@ def control_tools() -> list[Tool]:
             name="set_gripper",
             category="control",
             destructive=True,
-            description="Set gripper opening: 0 = fully closed, 100 = fully open.",
+            description=(
+                "Open or close the gripper to a percentage: 0 is closed, 100 is open. It does not react to force, so use "
+                "grasp_object to close on an object. localize_object and get_robot_capabilities help to choose the opening."
+            ),
             input_schema=tool_schema(
                 {
                     "open_percent": prop(
                         "number", "Gripper opening percentage (0 closed .. 100 open).", minimum=0.0, maximum=100.0
                     ),
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.02, maximum=10.0),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=0.5, maximum=20.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=0.5, maximum=20.0),
                 },
                 required=["open_percent"],
             ),
@@ -2069,7 +2064,7 @@ def control_tools() -> list[Tool]:
             input_schema=tool_schema(
                 {
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.8),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=1.0, maximum=40.0),
                 }
             ),
             handler=_move_home,
@@ -2084,7 +2079,7 @@ def control_tools() -> list[Tool]:
             input_schema=tool_schema(
                 {
                     "duration_s": prop("number", "Motion duration in seconds.", minimum=0.2, maximum=15.0, default=1.5),
-                    "timeout_s": prop("number", "Wall-clock timeout (s).", minimum=1.0, maximum=40.0),
+                    "timeout_s": prop("number", "Longest time the motion may take (s).", minimum=1.0, maximum=40.0),
                 }
             ),
             handler=_move_ready,
@@ -2184,7 +2179,7 @@ def control_tools() -> list[Tool]:
                     "duration_s": prop(
                         "number", "Per-arm motion duration in seconds (omit for automatic).", minimum=0.02, maximum=30.0
                     ),
-                    "timeout_s": prop("number", "Per-arm wall-clock timeout (s).", minimum=0.5, maximum=60.0),
+                    "timeout_s": prop("number", "Longest time each arm may take (s).", minimum=0.5, maximum=60.0),
                     "check_inter_robot_collision": prop(
                         "boolean", "Validate inter-arm collision along path before moving.", default=True
                     ),

@@ -8,6 +8,7 @@ What was reviewed, what is used, and why the rest is not. Reviewed in December 2
 |---|---|---|---|
 | [MuJoCo](https://github.com/google-deepmind/mujoco) | `uv.lock` | Apache-2.0 | Physics and rendering |
 | [DeepMind Control Suite](https://github.com/google-deepmind/dm_control) | 1.0.54 or newer, `uv.lock` | Apache-2.0 | Seven RL tasks, installed as the optional dependency group `rl` |
+| [Meta-World](https://github.com/Farama-Foundation/Metaworld) | 3.1.2 or newer, `uv.lock` | MIT | Manipulation tasks for the RL stage, installed as the optional dependency group `rl` |
 | [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) | file hashes in `sim/menagerie.py` | per robot, kept beside each model | Other robot arms |
 | [ARISE harness](https://github.com/BerkeleyAutomation/Berkeley-Agentic-Robotics-Toolkit) | commit `0ea9d87` | MIT | Depth sensor error model, reduced and seeded, in `cameras/depth_error.py` |
 | [SAM 3.1](https://huggingface.co/unsloth/sam3.1) | revision in `perception/sam31.py` | SAM License | Segmentation |
@@ -33,7 +34,7 @@ GPU with CUDA 13.
 
 | Part | Decision |
 |---|---|
-| ARISE harness (MIT) | **Adapted**: the depth error model, off by default (`grpo.depth_noise_m`, `depth_scale_error`, `depth_dropout`) |
+| ARISE harness (MIT) | **Adapted**: the depth error model, used in GRPO practice (`grpo.depth_noise_m`, `depth_scale_error`, `depth_dropout`) |
 | Graph as Policy, Open Robot Skills, Agentic Self-Learning, VABAR (Apache-2.0) | Not used: other robots and planners, tied to their own GPU runtime; tools and Python policies already fill this role |
 | Agentic Data Curation (MIT) | Not used: it selects from large recorded datasets, and ours is small and verified one by one |
 
