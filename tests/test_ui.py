@@ -134,6 +134,8 @@ def test_environment_camera_segmentation_and_robot_controls(ui, qtbot):
     # Preset button
     ev._run_control_tool("move_home", {})
     qtbot.waitUntil(lambda: abs(app.robot.get_state().joint_positions_deg["shoulder_lift"]) < 2.0, timeout=8000)
+    # The arm is within 2 degrees before the move ends; its late result would replace the next one.
+    qtbot.waitUntil(lambda: ev.motion_status.text().startswith("move_home:"), timeout=8000)
     # Cartesian move
     ev.pose_spins["x"].setValue(0.32)
     ev.pose_spins["y"].setValue(0.02)
