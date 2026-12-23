@@ -981,7 +981,11 @@ def replay_turns(
             bad = next((r for r in res if not _result_ok(r)), None)
             if bad is not None:
                 error, data = bad.get("error") or {}, bad.get("data") or {}
-                measured = {k: v for k, v in data.items() if "error" in k or k in ("reached", "converged", "confirmed")}
+                measured = {
+                    k: v
+                    for k, v in data.items()
+                    if "error" in k or k in ("reached", "converged", "confirmed", "force", "opening_percent", "basis")
+                }
                 result.failure_reason = f"replayed_call_failed:{bad.get('name')}:{error or measured}"
                 result.turns = runner._turn_records(session)
                 result.session_record = session.to_dict(include_image_data=True)

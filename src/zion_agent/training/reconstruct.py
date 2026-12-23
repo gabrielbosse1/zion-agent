@@ -260,7 +260,8 @@ def rebuild_task(
         model, start = app.engine.model, copy.copy(app.engine.data)
         attempt = replay_turns(runner, record["turns"], record["seeds"], final_text=record["final_text"])
         if not attempt.success:
-            raise ReconstructionError(f"replay rejected: {attempt.failure_reason}")
+            measured = (attempt.privileged.get("verification") or {}).get("metrics")
+            raise ReconstructionError(f"replay rejected: {attempt.failure_reason}; measured: {measured}")
         perception = check_perception(
             attempt, (lambda p: distance_to_body(model, start, target, p)) if target else None
         )

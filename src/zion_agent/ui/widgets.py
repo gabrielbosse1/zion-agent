@@ -28,13 +28,6 @@ from ..events import json_dumps
 from . import theme
 
 
-class _Relay(QObject):
-    """Internal signal relay; emitted from worker threads, received on the UI thread."""
-
-    finished = pyqtSignal(object)
-    failed = pyqtSignal(str)
-
-
 class TaskRunner(QObject):
     """Runs callables on daemon worker threads and invokes callbacks on the UI thread."""
 
@@ -45,7 +38,6 @@ class TaskRunner(QObject):
         super().__init__(parent)
         self._next = 0
         self._callbacks: dict[int, tuple[Callable[[Any], None] | None, Callable[[str], None] | None]] = {}
-        self._relays: dict[int, _Relay] = {}
         self._lock = threading.Lock()
         self._done.connect(self._on_done)
         self._error.connect(self._on_error)
@@ -61,19 +53,17 @@ class TaskRunner(QObject):
             self._next += 1
             tid = self._next
             self._callbacks[tid] = (on_done, on_error)
-            relay = _Relay()
-            self._relays[tid] = relay
-        relay.finished.connect(lambda res, t=tid: self._done.emit(t, res))
-        relay.failed.connect(lambda msg, t=tid: self._error.emit(t, msg))
 
         def _run() -> None:
             try:
                 result = fn()
             except Exception as exc:  # deliver error text to the UI
                 tb = f"{type(exc).__name__}: {exc}"
-                relay.failed.emit(tb)
+                outcome, value = self._error, tb
             else:
-                relay.finished.emit(result)
+                outcome, value = self._done, result
+            # Emitted from this thread, so Qt queues the call for the UI thread.
+            outcome.emit(tid, value)
 
         threading.Thread(target=_run, name=f"ui-task-{tid}", daemon=True).start()
         return tid
@@ -81,7 +71,6 @@ class TaskRunner(QObject):
     def _on_done(self, tid: int, result: Any) -> None:
         with self._lock:
             cb = self._callbacks.pop(tid, (None, None))
-            self._relays.pop(tid, None)
         if cb[0] is not None:
             try:
                 cb[0](result)
@@ -93,7 +82,6 @@ class TaskRunner(QObject):
     def _on_error(self, tid: int, message: str) -> None:
         with self._lock:
             cb = self._callbacks.pop(tid, (None, None))
-            self._relays.pop(tid, None)
         if cb[1] is not None:
             try:
                 cb[1](message)

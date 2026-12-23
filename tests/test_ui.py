@@ -403,3 +403,20 @@ def test_routine_refresh_does_not_replace_a_result_message(ui, monkeypatch):
     monkeypatch.setattr(win, "_notice_until", 0.0)
     win._periodic_refresh()
     assert win.statusBar().currentMessage() == win._status_text()
+
+
+def test_many_quick_background_tasks_all_report_on_the_ui_thread(qtbot):
+    import threading
+
+    from zion_agent.ui.widgets import TaskRunner
+
+    runner, done, failed, threads = TaskRunner(), [], [], set()
+
+    def fail(i):
+        raise ValueError(i)
+
+    for i in range(300):
+        runner.submit(lambda i=i: i, lambda r: (done.append(r), threads.add(threading.get_ident())))
+        runner.submit(lambda i=i: fail(i), None, failed.append)
+    qtbot.waitUntil(lambda: len(done) == len(failed) == 300, timeout=20000)
+    assert sorted(done) == list(range(300)) and threads == {threading.get_ident()}
