@@ -79,6 +79,8 @@ The top of the window shows the state of the robots and the **Emergency stop**. 
 | **Robots** | Start a simulation, or add, calibrate and connect real robots. Move joints, the gripper and the tool point. |
 | **Cameras** | Search for cameras and set them up, see their pictures and depth, and find objects with SAM 3.1. |
 | **Policies** | Add learned policies from the Hub or a folder, say what each does, and run one. |
+| **Datasets** | Find LeRobot datasets, play their episodes, and repeat one on the robot. |
+| **Benchmarks** | Test a policy in one of LeRobot's simulations and watch its videos. |
 | **Usage** | Monitor process/system CPU and memory against budgets; inspect model status (SAM 3.1 vs fallback, VLA, voice); see reasoning-LLM tokens/context only when reported (otherwise *Unavailable*). |
 | **Configuration** | Edit operating mode, reasoning LLM, SAM 3.1 provider/model/RAM admission, limits of policies and ReBot arms, voice, execution limits, recording/context and simulation options. **Save & apply** writes `<data_dir>/config.yaml` and applies live. |
 | **Data** | Record dataset episodes, browse/query the SQLite event log, export LeRobot-style and derived datasets. |

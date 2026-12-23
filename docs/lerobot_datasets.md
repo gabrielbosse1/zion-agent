@@ -5,7 +5,7 @@ Both need LeRobot's environment, see [lerobot.md](lerobot.md), with these extras
 
 ## Datasets
 
-`app.lerobot_datasets` finds datasets on the Hub and on this computer, lists their episodes, and returns joint
+The **Datasets** screen, or `app.lerobot_datasets`, finds datasets on the Hub and on this computer, lists their episodes, and returns joint
 values and pictures. Only the files that hold the chosen episode are downloaded. These files often hold
 many episodes, so expect some hundred megabytes. Reading runs in a process of its own that ends when idle.
 
@@ -26,7 +26,7 @@ what is around the arm now.
 
 ## Benchmarks
 
-`app.lerobot_benchmarks` runs `lerobot-eval`, LeRobot's own evaluation, with a policy in one of its
+The **Benchmarks** screen, or `app.lerobot_benchmarks`, runs `lerobot-eval`, LeRobot's own evaluation, with a policy in one of its
 simulations: PushT, ALOHA, LIBERO, Meta-World, RoboCasa and the others your LeRobot offers. The simulation
 decides success. Results, videos and the log stay in `lerobot_eval/` in the data folder.
 
