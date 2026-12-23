@@ -79,6 +79,7 @@ class StageTrainer:
         self.stop_reason = ""
         self.failed_evaluations = 0
         self.skipped_updates = 0
+        self.applied_updates = 0
 
     # -- updates ------------------------------------------------------------- #
 
@@ -108,6 +109,7 @@ class StageTrainer:
         self._scaler.step(self._optimizer)
         self._scaler.update()
         self.skipped_updates = 0
+        self.applied_updates += 1
 
     def _out_of_memory(self, task: str) -> None:
         """Give back what a step that ran out of GPU memory still holds, and go on without it.
@@ -182,6 +184,7 @@ class StageTrainer:
                 "stop_reason": self.stop_reason,
                 "failed_evaluations": self.failed_evaluations,
                 "skipped_updates": self.skipped_updates,
+                "applied_updates": self.applied_updates,
                 "learning_rate": self._optimizer.param_groups[0]["lr"],
                 "grad_scaler": self._scaler.state_dict(),
                 "history": self.history[-200:],
@@ -229,12 +232,17 @@ class StageTrainer:
         self.best_checkpoint = str(state["best_checkpoint"])
         self.failed_evaluations = int(state.get("failed_evaluations", 0))
         self.skipped_updates = int(state.get("skipped_updates", 0))
+        self.applied_updates = int(state.get("applied_updates", 1))  # older checkpoints did not count
         self.history = list(state["history"])
         restore_rng_state(rng, **self.rng_streams)
         print(f"[{self.stage}] resumed at step {self.global_step} from {path}")
 
     def _finish(self) -> Path:
         """Write the final checkpoint; after a failed last check, with the best weights."""
+        if self.skipped_updates and not self.applied_updates and not self.stopped_early:
+            raise RuntimeError(
+                f"{self.stage} learned nothing: all {self.skipped_updates} updates were skipped; see the warnings above"
+            )
         if (self.stopped_early or self.failed_evaluations) and self.best_checkpoint:
             try:
                 self._load_weights(self.checkpoints.load(self.best_checkpoint).path)

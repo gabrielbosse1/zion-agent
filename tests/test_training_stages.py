@@ -398,6 +398,19 @@ def test_full_gpu_memory_costs_updates_and_not_the_run(tmp_path, loader, monkeyp
     assert all(torch.isfinite(value).all() for value in tensors(result).values())
 
 
+def test_a_run_whose_updates_were_all_skipped_ends_with_an_error(tmp_path, loader, monkeypatch):
+    from zion_agent.training import stage_sft
+
+    def full(*args, **options):
+        raise torch.OutOfMemoryError("CUDA out of memory")
+
+    monkeypatch.setattr(stage_sft, "_forward_loss", full)
+    cfg = config(tmp_path)
+    cfg.stages = ["sft"]
+    with pytest.raises(RuntimeError, match="sft learned nothing: all 4 updates were skipped"):
+        run(cfg, loader)
+
+
 def test_a_sample_that_is_too_long_is_left_out(tmp_path, loader):
     cfg = config(tmp_path, sft__max_length=400)
     cfg.stages = ["sft"]

@@ -197,4 +197,5 @@ as `stop_reason`. To go on anyway, set `checkpoint.resume` to a checkpoint or ch
 | `No reconstructed dataset` | Run `scripts/trajectories.py rebuild` first |
 | `SAM 3.1 is required` | The data came from the colour segmenter; rebuild with SAM 3.1 |
 | `No sample can be trained on` | Raise `sft.max_length` or shorten the tools' fields |
+| `learned nothing` | Every update was skipped, for example because the graphics card is too small; the warnings above it say why |
 | Out of memory | Lower `grpo.max_prompt_tokens` and `grpo.group_size`; keep `sft.gradient_checkpointing` on. On a CPU keep `model.dtype` at `auto` (bfloat16) and set `MALLOC_ARENA_MAX=1` |
