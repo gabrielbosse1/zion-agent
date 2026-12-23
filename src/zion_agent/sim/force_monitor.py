@@ -113,6 +113,11 @@ class ForceMonitor:
             self._states[body] = st
         return st
 
+    @property
+    def overloaded(self) -> bool:
+        """Whether any contact has exceeded its limit since the last reset."""
+        return self._global_overload
+
     def reset(self) -> None:
         """Clear accumulated overload/slip/damage state (scene reset)."""
         self._states.clear()

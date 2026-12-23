@@ -1026,6 +1026,28 @@ class MuJoCoEngine:
                 "torque_nm": per_joint_torque,
             }
 
+    def get_hand_wrench(self) -> tuple[np.ndarray, np.ndarray]:
+        """Force (N) and torque about the TCP (N*m) that the world applies to the active arm, in world axes.
+
+        This is what a force sensor in the wrist feels: the squeeze of the two fingers cancels, and
+        the weight of a held object, a socket it touches or a handle it turns does not.
+        """
+        with self.lock:
+            self._ensure_open()
+            rt = self._rt()
+            mujoco.mj_rnePostConstraint(self.model, self.data)
+            tcp = np.asarray(self.data.site_xpos[rt.tcp_site], dtype=float)
+            force, torque = np.zeros(3), np.zeros(3)
+            for body in rt.robot_bodies:
+                bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, body)
+                if bid < 0:
+                    continue
+                wrench = self.data.cfrc_ext[bid]  # torque and force about the centre of mass of the arm
+                centre = self.data.subtree_com[int(self.model.body_rootid[bid])]
+                force += wrench[3:]
+                torque += wrench[:3] + np.cross(centre - tcp, wrench[3:])
+        return force, torque
+
     # ---- force / damage telemetry ---------------------------------------- #
 
     def _contact_samples_locked(self) -> list[dict[str, Any]]:

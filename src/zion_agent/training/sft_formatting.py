@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..agent.prompt_files import load_prompt
+from ..robots.contact_skills import CONTACT_SKILLS
 from .contracts import ALLOWED_THINK_MAX_CHARS
 from .physical_reasoning import PHYSICAL_SCHEMA, PHYSICAL_SYSTEM_PROMPT
 from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_variation
@@ -57,6 +58,16 @@ _FORCE = (
     "slip",
     "overload",
     "damage.damaged",
+)
+_CONTACT = (
+    "result",
+    "next_step",
+    "moved_m",
+    "side_moved_m",
+    "turned_deg",
+    "push_n",
+    "torque_nm",
+    "tcp_position_m",
 )
 # The fields of each tool's result that the policy reads. Everything the next decision
 # needs must be here: a value the model never sees is a value it learns to invent.
@@ -119,6 +130,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "contact_force_n",
         "final_tcp_pose.position_m",
     ),
+    **{name: _CONTACT for name in CONTACT_SKILLS},
     "grasp_object": (
         "state",
         "force_reached",

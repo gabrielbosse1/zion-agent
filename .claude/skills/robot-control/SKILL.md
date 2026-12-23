@@ -24,7 +24,9 @@ hardware), `tools/control.py`, `tools/manipulation.py`, `tools/recovery.py`.
 
 Approach to a hover point, move the last centimetres with `servo_contact_move` or `move_linear`,
 and stop at a force. Leave margin: controllers overshoot, so target at most 80 percent of the
-limit. `grasp_object` never confirms a grasp; `verify_grasp` lifts, looks and measures.
+limit. Once there is contact, use the force skills in `robots/contact_skills.py` (`plug_in`, `press_part`,
+`turn_part`, ...) instead of many small moves. The squeeze on a held object is not contact: read
+`get_hand_force`, not the grip force. `grasp_object` never confirms a grasp; `verify_grasp` lifts, looks and measures.
 Report where a force came from (`force_source`).
 
 ## When a move is refused
@@ -36,5 +38,5 @@ Report where a force came from (`force_source`).
 
 ## Test
 
-`tests/test_kinematics.py`, `test_end_effector.py`, `test_safety_gates.py`, `test_robot_parity.py`.
+`tests/test_kinematics.py`, `test_contact_skills.py`, `test_end_effector.py`, `test_safety_gates.py`, `test_robot_parity.py`.
 Changing control code makes trajectories "needs replay", so expect every simulation job to run.

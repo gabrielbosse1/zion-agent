@@ -350,6 +350,14 @@ class SafetyConfig:
         high=1.15,
         level="developer",
     )
+    max_contact_force_n: float = setting(
+        25.0,
+        "Strongest push of a force skill",
+        "Skills such as plug_in and press_part stop above this force. A call can only ask for less.",
+        low=1,
+        high=60,
+        unit="N",
+    )
 
 
 @dataclass

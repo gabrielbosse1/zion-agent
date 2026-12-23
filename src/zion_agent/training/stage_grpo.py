@@ -18,6 +18,7 @@ from typing import Any, Callable
 
 from ..perception.base import SegmentationProvider
 from ..rng import derive_seed, seed_torch
+from ..robots.contact_skills import CONTACT_SKILLS
 from .checkpointing import CheckpointError
 from .evaluation import (
     detect_reward_hacking,
@@ -89,6 +90,8 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
             "solve_ik",
             "check_collision",
             "grasp_object",
+            "servo_contact_move",
+            *CONTACT_SKILLS,
             "set_gripper",
             "open_gripper",
             "close_gripper",
@@ -113,6 +116,8 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
                 "move_joints",
                 "move_to_joints",
                 "grasp_object",
+                "servo_contact_move",
+                *CONTACT_SKILLS,
                 "set_gripper",
                 "open_gripper",
                 "close_gripper",

@@ -463,6 +463,23 @@ class RobotInterface(abc.ABC):
             pass
         return out
 
+    def get_hand_force(self) -> list[float] | None:
+        """Force the world applies to the hand, ``[x, y, z]`` in newtons in the base frame.
+
+        The weight of a held object and the squeeze of the fingers are not part of it, so it says
+        whether a held part touches something. ``None`` when the robot cannot feel this: the torque
+        of the gripper motor alone only shows how hard the fingers squeeze.
+        """
+        return None
+
+    def run_contact_skill(self, skill: Any, *, timeout_s: float, max_joint_speed_deg_s: float) -> dict[str, Any]:
+        """Run ``skill(arm, bias)`` with this robot as its ``ContactArm`` (see ``contact_skills``)."""
+        raise RobotError(
+            "force_unavailable",
+            f"{self.name} does not feel the force on its hand, so force skills cannot run on it. "
+            "Use short move_linear steps and look after each one.",
+        )
+
     def get_force_telemetry(self) -> dict[str, Any]:
         """Return structured force/torque/impulse telemetry for this robot/arm.
 

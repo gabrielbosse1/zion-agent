@@ -37,13 +37,22 @@ If something is listed here, do not claim that it works.
   about 90 degrees.
 - These tasks have an expert that does not solve them yet, so they have no trajectory:
   `rj45_latch_unplug` (the second gripper hits the server housing), `upgrade_mech_valve` (the
-  valve tips over when set down), `usb_port_matrix_b` (the second plug does not stay in its port),
-  `dual_audio_headphone` (the right arm cannot reach its hover position).
+  valve tips over when set down), `dual_audio_headphone` (the right arm cannot reach its hover position).
 - Most of the task library (`library/task_scenes`) is checked only for structure and loading. Only
   the tasks in `trajectories/` are solved and verified.
+- The force skills (`plug_in`, `press_part` and the others) were tried on a cube, a square peg and the USB
+  plugs. Doors, valves, screws and clips are untested.
+- `plug_in` seated a 10 mm square peg (0.5 mm of play on each side, up to 3 mm off) in 74 of 100 simulated
+  tries; one straight `move_linear` did in 30. In 7 of the 26 failures it said `inserted` although the peg had slid
+  up between the fingers, so a look afterwards is needed.
+- The USB ports of the simulation do not hold a plug, so `pull_test` finds it loose there.
+- No model has been trained on the force skills yet, and no trajectory apart from the USB task uses them.
 
 ## Hardware
 
+- **The force skills do not run on a real arm.** No hardware driver reports the force on the hand, so they refuse with
+  `force_unavailable`. On such arms `servo_contact_move` uses the change of the grip force, which is a weak sign of
+  contact.
 - **The physical ReBot arm, two real arms, CAN and RealSense cameras are untested.** The adapters
   were tested against doubles.
 - Inverse kinematics from the published URDFs was checked by solving poses in software, never on a real
