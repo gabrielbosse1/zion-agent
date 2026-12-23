@@ -15,7 +15,7 @@ ASSETS = Path(__file__).resolve().parents[2] / "src" / "zion_agent" / "sim" / "a
 TABLE_Z = 0.10
 
 MATERIALS = """
-    <material name="bench_body" rgba="0.42 0.45 0.50 1" specular="0.2" shininess="0.2" roughness="0.6" />
+    <material name="bench_body" rgba="0.30 0.24 0.17 1" specular="0.2" shininess="0.2" roughness="0.6" />
     <material name="bench_dark" rgba="0.13 0.14 0.16 1" specular="0.2" shininess="0.2" roughness="0.6" />
     <material name="bench_purple" rgba="0.42 0.10 0.80 1" specular="0.3" shininess="0.3" roughness="0.45" />
     <material name="bench_green" rgba="0.05 0.62 0.20 1" specular="0.3" shininess="0.3" roughness="0.45" />
