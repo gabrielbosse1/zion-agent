@@ -35,6 +35,7 @@ If something is listed here, do not claim that it works.
 - These tasks have an expert that does not solve them yet, so they have no trajectory:
   `rj45_latch_unplug` (the second gripper hits the server housing), `upgrade_mech_valve` (the
   valve tips over when set down), `usb_port_matrix_b` (the second plug does not stay in its port),
+  `dual_handoff_nvme` (the hand-off only works on some processors),
   `dual_audio_headphone` (the right arm cannot reach its hover position).
 - Most of the task library (`library/task_scenes`) is checked only for structure and loading. Only
   the tasks in `trajectories/` are solved and verified.
