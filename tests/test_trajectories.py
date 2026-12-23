@@ -10,6 +10,8 @@ import pytest
 
 from zion_agent import rng
 from zion_agent.training import trajectories as store
+from zion_agent.training.dataset_v2 import carrying_calls
+from zion_agent.training.qwen35_chat import POLICY_TOOLS
 from zion_agent.training.reconstruct import grounding
 from zion_agent.training.tasks_v2 import TASKS_V2
 
@@ -23,6 +25,8 @@ def test_committed_trajectory(record):
     assert record["objective"] == task["objective"]
     assert record["verification"]["outcome"] == "success"
     assert {"observation_only", "stopped_half_way"} <= set(record["verification"]["rejected_variants"])
+    unknown = {c["name"] for t in record["turns"] for c in t["calls"]} - set(POLICY_TOOLS)
+    assert not unknown, "the model is not given these tools"
     said = json.dumps([record["turns"], record["final_text"]])
     assert task["target_body"] not in said or task["target_body"] in record["objective"]
     assert "scene_object_" not in said and "/home/" not in said
@@ -77,3 +81,10 @@ def test_grounding_needs_the_position_to_be_seen_first():
     assert grounding([seen, call(0.41)]) == {"cartesian_targets": 1, "near_shown_position": 1}
     assert grounding([call(0.41), seen]) == {"cartesian_targets": 1, "near_shown_position": 0}
     assert grounding([seen, call(0.7)]) == {"cartesian_targets": 1, "near_shown_position": 0}
+
+
+def test_motions_that_carry_an_object_are_never_shortened():
+    names = ["move_linear", "grasp_object", "solve_ik", "move_linear", "move_linear", "set_gripper", "move_home"]
+    calls = [{"name": n, "arguments": {"robot": "right"}} for n in names]
+    other = {"name": "move_linear", "arguments": {"robot": "left"}}
+    assert carrying_calls([*calls[:4], other, *calls[4:]]) == {1, 3, 5, 6}

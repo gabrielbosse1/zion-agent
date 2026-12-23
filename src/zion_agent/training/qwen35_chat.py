@@ -182,6 +182,7 @@ POLICY_TOOLS = (
     "move_relative",
     "move_to_joints",
     "move_home",
+    "move_ready",
     "rotate_tcp",
     "servo_contact_move",
     "set_gripper",

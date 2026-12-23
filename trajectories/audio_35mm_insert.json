@@ -1,0 +1,334 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the headphone cable into the audio interface jack",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "0da5695f11e1cf6fe762",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "634fee5ae1442cb81d85",
+   "sample_format": "1",
+   "task": "cc035916884180d6c37c",
+   "tool_schema": "5a5204725b1cfdc2cd31",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "f6028991142caf0fcf8b"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "audio_35mm_insert",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 150419,
+  "numpy_seed": 1294896477,
+  "random_seed": 50416,
+  "scene_seed": 50416,
+  "task_variant_seed": 50416
+ },
+ "source": "scripted_expert",
+ "task_id": "audio_35mm_insert",
+ "trajectory_id": "audio_35mm_insert__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "wrist",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "wrist",
+      "max_masks": 8,
+      "prompts": [
+       "black connector"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 89.52,
+      "roll_deg": 0.0,
+      "x": 0.2305,
+      "y": -0.089,
+      "z": 0.8105
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "positions": {
+       "elbow_flex": 80.383,
+       "shoulder_lift": 90.82,
+       "shoulder_pan": 17.691,
+       "wrist_flex": -50.607,
+       "wrist_roll": 15.005,
+       "wrist_yaw": 8.508
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 150.0,
+      "approach_yaw_deg": 89.52,
+      "duration_s": 0.45,
+      "max_step_m": 0.003,
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": 0.2305,
+      "y": -0.089,
+      "z": 0.7505
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.006,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 3.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.6,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dz": 0.04,
+      "timeout_s": 10.0
+     },
+     "name": "move_relative"
+    }
+   ],
+   "text": "Plan: Make a small measured relative move while preserving safety."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.6129442177001659,
+       -0.35256118048919044,
+       0.3545549851805653,
+       0.6117930716211236
+      ],
+      "x": -0.187,
+      "y": -0.3808,
+      "z": 0.7819
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "keep_orientation": true,
+      "max_step_m": 0.0025,
+      "timeout_s": 12.0,
+      "x": -0.187,
+      "y": -0.3808,
+      "z": 0.7579
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
+      "keep_orientation": true,
+      "max_step_m": 0.0012,
+      "timeout_s": 12.0,
+      "x": -0.187,
+      "y": -0.3508,
+      "z": 0.7579
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance the held plug along the measured jack axis to the seated position."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "wrist",
+       "cam_robot_pov"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "audio_plug_seated_in_jack",
+   "audio_plug_held_by_real_connector_contact",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "axis_dot_inward": 1.0,
+   "collar_center_m": [
+    -0.18701,
+    -0.35234,
+    0.76065
+   ],
+   "collar_front_depth_m": -0.00162,
+   "damage": false,
+   "face_point_m": [
+    -0.18738,
+    -0.34673,
+    0.7608
+   ],
+   "fixture_body": "fixture_01",
+   "force_limit_n": 10.0,
+   "jack_center_m": [
+    -0.18738,
+    -0.34773,
+    0.7608
+   ],
+   "jack_inward_axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "lateral_error_collar_m": 0.0004,
+   "lateral_error_tip_m": 0.00044,
+   "moved_from_init_m": 0.4937,
+   "overload": false,
+   "peak_force_n": 4.679,
+   "plug_axis": [
+    -0.0057,
+    1.0,
+    0.0038
+   ],
+   "plug_axis_horizontal_z": 0.0038,
+   "plug_body": "scene_object_01",
+   "plug_contacts_fixture": 0,
+   "plug_contacts_gripper": 4,
+   "plug_contacts_total": 4,
+   "slip_history": true,
+   "tip_front_m": [
+    -0.18714,
+    -0.33154,
+    0.76043
+   ],
+   "tip_insertion_depth_m": 0.01518
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

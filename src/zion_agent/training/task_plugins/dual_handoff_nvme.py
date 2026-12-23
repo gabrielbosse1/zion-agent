@@ -377,7 +377,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
         "right",
         tcp_handoff_r,
         [ori_r],
-        force_n=7.0,
+        force_n=11.0,
         expected_width_m=0.040,
         hover_dz=0.060,
         lift_dz=0.0,

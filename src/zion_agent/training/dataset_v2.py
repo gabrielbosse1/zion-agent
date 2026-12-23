@@ -1401,6 +1401,25 @@ def _same_joints(a: dict[str, float], b: dict[str, float], tol_deg: float = 0.05
     return bool(shared) and all(abs(float(a[k]) - float(b[k])) <= tol_deg for k in shared)
 
 
+def carrying_calls(calls: list[dict[str, Any]]) -> set[int]:
+    """Indices of the motions made while a gripper holds something, and of the grasp itself.
+
+    Dropping one can still succeed by luck, for example when a lid falls into place instead of
+    being lowered, and then fails on a computer that rounds differently.
+    """
+    held: set[str] = set()
+    kept: set[int] = set()
+    for i, call in enumerate(calls):
+        arm = str(call["arguments"].get("robot") or "main")
+        if call["name"] == "grasp_object":
+            held.add(arm)
+        if arm in held and call["name"] in MOTION_TOOLS:
+            kept.add(i)
+        if call["name"] in ("set_gripper", "open_gripper"):
+            held.discard(arm)
+    return kept
+
+
 def minimize_trajectory(
     runner: TaskRunner, success: AttemptResult, seeds: dict[str, Any], *, log: list[dict[str, Any]] | None = None
 ) -> tuple[AttemptResult, dict[str, Any]]:
@@ -1417,7 +1436,7 @@ def minimize_trajectory(
     for i, item in enumerate(flat):
         item["uid"] = i
     before_calls = len(flat)
-    protected = grounding_calls(flat, _trace_call_records(success))
+    protected = grounding_calls(flat, _trace_call_records(success)) | carrying_calls(flat)
     current = [dict(x) for x in flat]
     removals: list[dict[str, Any]] = []
     best_attempt = success

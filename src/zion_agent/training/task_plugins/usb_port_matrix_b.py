@@ -610,7 +610,7 @@ def _insert_observed_plug(
         tol_m=0.0022,
         max_iter=6,
         max_step_m=0.0015,
-        duration_s=0.9,
+        duration_s=2.5,
         text="Insert the aligned plug straight into the observed matching port.",
     ):
         return False, f"usb_insert_failed:{color}"

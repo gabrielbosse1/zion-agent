@@ -106,6 +106,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
     "move_relative": _MOTION,
     "move_to_joints": _MOTION,
     "move_home": _MOTION,
+    "move_ready": _MOTION,
     "rotate_tcp": _MOTION,
     "set_gripper": _MOTION,
     "servo_contact_move": (
