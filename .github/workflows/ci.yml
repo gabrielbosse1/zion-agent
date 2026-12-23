@@ -126,17 +126,40 @@ jobs:
       - name: Replay, observe with SAM 3.1, verify, and reject incomplete runs
         env:
           TASK: ${{ matrix.task }}
-        run: python scripts/trajectories.py rebuild --tasks "$TASK" --out out --check-negatives
+        run: python scripts/trajectories.py rebuild --tasks "$TASK" --out out --parts-only --check-negatives
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sample-${{ matrix.task }}
           path: out/
           retention-days: 7
 
+  real-model:
+    name: Train the real model on the rebuilt samples
+    needs: simulation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          groups: sim dev ai
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sample-*
+          merge-multiple: true
+          path: runtime/dataset
+      - run: python scripts/trajectories.py merge --out runtime/dataset
+      - name: Two SFT steps with Qwen3.5-0.8B, then continue the finished run
+        run: |
+          python scripts/train.py --config configs/training_smoke.yaml --stages sft
+          python scripts/train.py --config configs/training_smoke.yaml --stages sft
+
   required:
     name: All checks
     if: always()
-    needs: [quality, security, tests, training, rl, plan, simulation]
+    needs: [quality, security, tests, training, rl, plan, simulation, real-model]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

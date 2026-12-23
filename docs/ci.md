@@ -11,6 +11,7 @@ demand.
 | Training stages and resume | SFT, GRPO and PPO start, save, stop and continue with equal weights |
 | RL environments | Spaces, control, reward, reset, termination, repeatability |
 | SFT/GRPO end to end, one per task | Replay in MuJoCo, real SAM 3.1, verifier, incomplete runs rejected, valid sample |
+| Train the real model on the rebuilt samples | Two SFT steps with Qwen3.5-0.8B on the samples of this run, a checkpoint, and a second start that continues it |
 | All checks | Every job above succeeded |
 
 The task list comes from `trajectories/`, so a new trajectory is tested without editing the

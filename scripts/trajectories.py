@@ -5,6 +5,7 @@ scripts/trajectories.py list                          # task ids as JSON (used b
 scripts/trajectories.py phrases --tasks pick_place --phrases "red cube" "red block"
 scripts/trajectories.py record --tasks pick_place     # scripted experts + SAM 3.1; no LLM
 scripts/trajectories.py rebuild --out runtime/dataset # MuJoCo + SAM 3.1 -> samples
+scripts/trajectories.py merge --out runtime/dataset   # combine parts rebuilt elsewhere
 """
 
 from __future__ import annotations
@@ -56,11 +57,21 @@ def rebuild_dataset(args: argparse.Namespace) -> int:
     return 0
 
 
+def merge_dataset(args: argparse.Namespace) -> int:
+    """Combine rebuilt parts, for example from several machines, into the training file."""
+    from zion_agent.training.reconstruct import merge_parts
+
+    print(json.dumps(merge_parts(Path(args.out) / "parts", Path(args.out) / "sft")))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     listing = sub.add_parser("list")
     listing.add_argument("--recorded", action="store_true", help="only tasks with a committed trajectory")
+    merge = sub.add_parser("merge")
+    merge.add_argument("--out", default="runtime/dataset", help="directory that contains parts/")
     record = sub.add_parser("record")
     record.add_argument("--tasks", nargs="+", required=True)
     record.add_argument("--out", default=str(ROOT / "trajectories"))
@@ -85,6 +96,8 @@ def main() -> int:
         recorded = {p.stem for p in (ROOT / "trajectories").glob("*.json")}
         print(json.dumps(sorted(recorded if args.recorded else TASKS_V2)))
         return 0
+    if args.command == "merge":
+        return merge_dataset(args)
     if args.command == "rebuild":
         return rebuild_dataset(args)
     sam = load_sam(args)
