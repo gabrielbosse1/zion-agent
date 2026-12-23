@@ -87,7 +87,7 @@ def main() -> int:
             print(f"[{name}] ok={res.get('ok')} {json.dumps(res.get('data') or res.get('error'), default=str)[:900]}")
             return res
 
-        call("reset_simulation", {}, thought="Reset the picked scene to the initial state.")
+        app.testing.reset_environment()
         call("move_home", {"duration_s": 0.6}, thought="Start from the robot home pose.")
         call("get_robot_capabilities", {}, thought="Read robot capabilities before delegating to SmolVLA.")
         pre_state = call("get_robot_state", {}, thought="Record initial joint/TCP state.")

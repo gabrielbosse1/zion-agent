@@ -69,7 +69,7 @@ def _first_localize_with_threshold(
 
 def run_baseline(att: POVAttempt) -> dict[str, Any]:
     att.thought("Reset the simulation, move to the ready pose, and inspect robot capabilities/state.")
-    att.call("reset_simulation", {}, thought="Reset the MuJoCo scene to the initial task state.")
+    att.app.testing.reset_environment()
     att.call("move_ready", {"duration_s": 0.6}, thought="Move the arm to its ready observation pose.")
     caps, state, cams, ws = att.multi(
         [
@@ -362,7 +362,7 @@ def _dedupe_by_xy(instances: list[dict[str, Any]], tol_m: float = 0.02) -> list[
 
 def run_postfix(att: POVAttempt) -> dict[str, Any]:
     att.thought("Reset the scene and observe from the robot's home POV before moving the arm.")
-    att.call("reset_simulation", {}, thought="Reset the MuJoCo scene to the initial task state.")
+    att.app.testing.reset_environment()
     caps, state, cams, ws = att.multi(
         [
             ("get_robot_capabilities", {}),
