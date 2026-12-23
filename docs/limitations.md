@@ -44,6 +44,8 @@ If something is listed here, do not claim that it works.
 
 - **The physical ReBot arm, two real arms, CAN and RealSense cameras are untested.** The adapters
   were tested against doubles.
+- Inverse kinematics from the published URDFs was checked by solving poses in software, never on a real
+  SO-101, OpenArm, YAM, Metal, OMX or Koch. See [robot_models.md](robot_models.md).
 - Real cameras have no calibration to the robot, so they give camera coordinates only.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 

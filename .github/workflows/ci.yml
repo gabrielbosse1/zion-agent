@@ -62,6 +62,7 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           GITHUB_TOKEN: ${{ github.token }}  # read-only; anonymous downloads of robot models are rate limited
+          ZION_TEST_DOWNLOADS: "1"  # solve IK on the published URDF of every supported arm
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_(training_stages|rl_environments)" | awk -v s="$SHARD" 'NR % 8 == s % 8')
           python -m pytest -q -rs --timeout 600 --durations 5 $files
