@@ -84,7 +84,16 @@ def test_grounding_needs_the_position_to_be_seen_first():
 
 
 def test_motions_that_carry_an_object_are_never_shortened():
-    names = ["move_linear", "grasp_object", "solve_ik", "move_linear", "move_linear", "set_gripper", "move_home"]
+    names = [
+        "move_linear",
+        "grasp_object",
+        "solve_ik",
+        "move_linear",
+        "move_linear",
+        "set_gripper",
+        "move_home",
+        "move_ready",
+    ]
     calls = [{"name": n, "arguments": {"robot": "right"}} for n in names]
     other = {"name": "move_linear", "arguments": {"robot": "left"}}
-    assert carrying_calls([*calls[:4], other, *calls[4:]]) == {1, 3, 5, 6}
+    assert carrying_calls([*calls[:4], other, *calls[4:]]) == {1, 3, 5, 6, 7}

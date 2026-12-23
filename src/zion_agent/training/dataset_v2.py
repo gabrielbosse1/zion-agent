@@ -1402,21 +1402,27 @@ def _same_joints(a: dict[str, float], b: dict[str, float], tol_deg: float = 0.05
 
 
 def carrying_calls(calls: list[dict[str, Any]]) -> set[int]:
-    """Indices of the motions made while a gripper holds something, and of the grasp itself.
+    """Indices of the grasps, the motions while something is held, and the retreat after release.
 
     Dropping one can still succeed by luck, for example when a lid falls into place instead of
-    being lowered, and then fails on a computer that rounds differently.
+    being lowered, and then fails on a computer that rounds differently. The first motion after a
+    release takes the open fingers away from the placed object.
     """
     held: set[str] = set()
+    released: set[str] = set()
     kept: set[int] = set()
     for i, call in enumerate(calls):
         arm = str(call["arguments"].get("robot") or "main")
         if call["name"] == "grasp_object":
             held.add(arm)
-        if arm in held and call["name"] in MOTION_TOOLS:
+        if call["name"] not in MOTION_TOOLS:
+            continue
+        if arm in held or arm in released:
             kept.add(i)
-        if call["name"] in ("set_gripper", "open_gripper"):
+        released.discard(arm)
+        if arm in held and call["name"] in ("set_gripper", "open_gripper"):
             held.discard(arm)
+            released.add(arm)
     return kept
 
 
