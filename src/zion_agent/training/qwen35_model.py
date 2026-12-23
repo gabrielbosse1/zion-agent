@@ -53,9 +53,9 @@ def _resolve_dtype(torch: Any, name: str | None) -> Any:
     n = str(name or "auto").lower()
     if n in ("auto", ""):
         # A T4 has no bfloat16; in float16, for which the trainers scale the loss, it is about
-        # twice as fast as in float32.
+        # twice as fast as in float32. On the CPU, float32 runs out of 12 GB in the first SFT step.
         if not torch.cuda.is_available():
-            return torch.float32
+            return torch.bfloat16
         return torch.bfloat16 if torch.cuda.is_bf16_supported(including_emulation=False) else torch.float16
     if n in ("bf16", "bfloat16"):
         return torch.bfloat16

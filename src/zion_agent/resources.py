@@ -9,12 +9,15 @@ Key public API:
       CPU utilisation, plus optional bounded background sampling.
     * :func:`check_resources` – decide whether an optional subsystem (SAM 3.1,
       SmolVLA) may be loaded, producing a user-readable reason when it may not.
+    * :func:`release_memory` – give unused memory back after a model or scene is gone.
     * :func:`detect_capabilities` – hardware/software capability report shown in
       the UI and stored in benchmark output.
 """
 
 from __future__ import annotations
 
+import ctypes
+import gc
 import glob
 import importlib.util
 import logging
@@ -152,6 +155,23 @@ class ResourceCheck:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def release_memory() -> None:
+    """Give memory that nothing uses any more back to the system and to the GPU.
+
+    Models and simulations are webs of objects that point at each other, and the C library keeps what
+    they free. Without this, a second model or scene comes on top of the first one.
+    """
+    gc.collect()
+    if sys.platform == "linux":
+        try:
+            ctypes.CDLL("libc.so.6").malloc_trim(0)
+        except (OSError, AttributeError):  # another C library
+            pass
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
 
 class MemoryMonitor:
