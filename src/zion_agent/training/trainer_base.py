@@ -66,6 +66,8 @@ class StageTrainer:
         self.eval_fn = eval_fn
         self.loaded: Any = None
         self._optimizer: Any = None
+        self._scaler: Any = None
+        self.overflows = 0
         self.rng_streams: dict[str, Any] = {}
         self.history: list[dict[str, Any]] = []
         self.global_step = 0
@@ -74,6 +76,35 @@ class StageTrainer:
         self.stopped_early = False
         self.stop_reason = ""
         self.failed_evaluations = 0
+        self.skipped_updates = 0
+
+    # -- updates ------------------------------------------------------------- #
+
+    def _start_loss_scaling(self) -> None:
+        """Scale losses up when the model runs in float16, whose small gradients become zero."""
+        import torch
+
+        half = any(p.dtype == torch.float16 for p in self.loaded.model.parameters())
+        self._scaler = torch.amp.GradScaler("cuda", init_scale=4096.0, enabled=half)
+
+    def _clip_gradients(self, params: list[Any]) -> float | None:
+        """Undo the scaling and clip. None when the gradients cannot be used."""
+        import torch
+
+        self._scaler.unscale_(self._optimizer)
+        norm = float(torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip)))
+        if self._scaler.is_enabled() and not math.isfinite(norm):
+            # Expected now and then with float16: the scale is halved and training goes on.
+            self.overflows += 1
+        elif self._usable("gradient", norm):
+            return norm
+        self._scaler.update()
+        return None
+
+    def _apply_gradients(self) -> None:
+        """Take the optimizer step after :meth:`_clip_gradients` returned a norm."""
+        self._scaler.step(self._optimizer)
+        self._scaler.update()
         self.skipped_updates = 0
 
     # -- checkpoints -------------------------------------------------------- #
@@ -111,7 +142,7 @@ class StageTrainer:
                 "failed_evaluations": self.failed_evaluations,
                 "skipped_updates": self.skipped_updates,
                 "learning_rate": self._optimizer.param_groups[0]["lr"],
-                "grad_scaler": None,  # training runs in float32 or bfloat16, which need no loss scaling
+                "grad_scaler": self._scaler.state_dict(),
                 "history": self.history[-200:],
             }
             (folder / "trainer_state.json").write_text(json.dumps(state, indent=1, default=str), encoding="utf-8")
@@ -141,6 +172,7 @@ class StageTrainer:
         # These two files hold Python tuples and NumPy arrays, which the safe loader rejects.
         # Resume only from a repository you control.
         self._load_extra_state(torch.load(path / "extra.pt", map_location="cpu", weights_only=False))
+        self._scaler.load_state_dict(state["grad_scaler"])
         rng = torch.load(path / "rng.pt", map_location="cpu", weights_only=False)
         self.global_step = int(state["global_step"])
         self.best_metric = float(state["best_metric"])

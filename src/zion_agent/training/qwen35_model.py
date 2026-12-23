@@ -51,10 +51,11 @@ class LoadedQwen35:
 def _resolve_dtype(torch: Any, name: str | None) -> Any:
     n = str(name or "auto").lower()
     if n in ("auto", ""):
-        # Without native bfloat16 (T4, CPU) use float32: 0.8B parameters fit, and float16
-        # gradients would need loss scaling.
-        native = torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False)
-        return torch.bfloat16 if native else torch.float32
+        # A T4 has no bfloat16; in float16, for which the trainers scale the loss, it is about
+        # twice as fast as in float32.
+        if not torch.cuda.is_available():
+            return torch.float32
+        return torch.bfloat16 if torch.cuda.is_bf16_supported(including_emulation=False) else torch.float16
     if n in ("bf16", "bfloat16"):
         return torch.bfloat16
     if n in ("fp16", "float16"):

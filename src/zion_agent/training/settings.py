@@ -44,6 +44,7 @@ class ModelSettings(_Settings):
 
     model_id: str = QWEN35_MODEL_ID
     revision: str = QWEN35_REVISION
+    # "auto" is bfloat16 where the GPU has it, float16 on others such as the T4, float32 on the CPU.
     dtype: str = "auto"
     lora_rank: int = 16
     lora_alpha: float = 32.0
@@ -65,7 +66,7 @@ class DataSettings(_Settings):
     require_sam31: bool = True
     include_images: bool = False
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
-    variants_per_task: int = 2
+    variants_per_task: int = 4
     auxiliary_ratio: float = 0.15
     max_auxiliary: int = 400
     physical_rows_per_type: int = 12
@@ -102,7 +103,7 @@ class CheckpointSettings(_Settings):
 class SFTConfig(_Settings):
     """Stage 1: supervised fine-tuning on tool-call decisions."""
 
-    max_steps: int = 100
+    max_steps: int = 60
     per_device_batch_size: int = 1
     gradient_accumulation_steps: int = 4
     learning_rate: float = 2e-4
@@ -110,9 +111,9 @@ class SFTConfig(_Settings):
     grad_clip: float = 1.0
     warmup_ratio: float = 0.05
     max_length: int = 8192
-    save_every: int = 25
-    eval_every: int = 25
-    log_every: int = 5
+    save_every: int = 15
+    eval_every: int = 15
+    log_every: int = 1
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
     stop_after_bad_checks: int = 20
@@ -190,6 +191,7 @@ class GRPOConfig(_Settings):
     output_dir: str = internal("outputs/training/grpo")
     resume_from: str = internal("")
     seed: int = internal(3407)
+    dtype: str = internal("auto")
     lora_rank: int = internal(16)
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)
@@ -246,6 +248,8 @@ class GeneralRLConfig(_Settings):
     gae_lambda: float = developer(0.95)
     clip_eps: float = developer(0.2)
     entropy_coef: float = developer(0.01)
+    # An update ends early once the policy has moved this far from the one that collected the data.
+    target_kl: float = developer(0.05)
     value_coef: float = developer(0.5)
     # Pull towards the untrained action heads; 0 saves a pass through the model per update.
     kl_coef: float = developer(0.0)
@@ -256,8 +260,6 @@ class GeneralRLConfig(_Settings):
     # ``train_layers`` of those learn. On a T4 that makes practice about four times cheaper.
     policy_layers: int = developer(12)
     train_layers: int = developer(6)
-    # "auto" is bfloat16 where the GPU has it, float16 with loss scaling on others such as the T4.
-    dtype: str = developer("auto")
     n_bins: int = developer(5)
     # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
     action_mode: str = developer("tcp_delta")
@@ -271,6 +273,7 @@ class GeneralRLConfig(_Settings):
     output_dir: str = internal("outputs/training/rl")
     resume_from: str = internal("")
     seed: int = internal(3407)
+    dtype: str = internal("auto")
     lora_rank: int = internal(16)
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)

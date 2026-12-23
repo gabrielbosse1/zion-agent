@@ -30,8 +30,10 @@ Run the last command again to continue after an interruption.
 
 ## What SFT sees
 
-One sample is one decision: the system prompt, the objective, the calls so far with their
-results, and the next call as the target. Only that call and its one-line plan are trained.
+One sample is one whole trajectory: the system prompt, the objective, and every call with its
+result. Each call and its one-line plan are targets; the rest is only read. As the model never sees what
+comes later, every decision is learned from the prompt it gets in a rollout. `data.variants_per_task` sets
+in how many wordings each objective appears.
 
 `training/sft_formatting.py` shortens tool results with a fixed list of fields per tool
 (`RESULT_FIELDS`), and GRPO shows the model exactly the same text. When you add a tool, add its
@@ -79,6 +81,9 @@ their weights are stored in `extra.pt`.
 - The default tasks are reaching with the reBot and five Meta-World tasks. Meta-World gives the policy the
   positions of hand, object and goal, so a score says nothing about seeing. Practice and test use different
   start states (`goal_set`).
+- Before practice, random actions show how the model's state varies, and the heads read it standardised. An
+  update ends early when the policy has moved further than `rl.target_kl`. Without both, the first update
+  on a T4 changed the policy completely (KL 16) and it stopped trying new actions.
 - `rl.action_mode: tcp_delta` moves the tool point. `joint_delta` moves joints and needs far more practice.
 - Every `rl.eval_every` steps, and once before training, each task is played `rl.eval_episodes` times with
   the same start states. Those scores are the learning curve, in `stage3_metrics.json`.
@@ -156,8 +161,8 @@ A failed check only prints a warning and is stored in `trainer_state.json`; trai
 
 A stage stops only when the problem lasts `stop_after_bad_checks` checks in a row (20 by default,
 0 means never). Evaluations and updates are counted separately, and one good check starts the
-count again. With `eval_every: 25`, 20 failed evaluations are 500 SFT steps, so a default run of
-100 steps is never stopped by its evaluations.
+count again. With `eval_every: 15`, 20 failed evaluations are 300 SFT steps, so a default run of
+60 steps is never stopped by its evaluations.
 
 A drop of a single answer never counts, because some groups have only a few cases. Falling
 entropy is not a problem in SFT: becoming certain of the right tokens is what it teaches.

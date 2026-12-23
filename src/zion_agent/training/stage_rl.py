@@ -18,7 +18,6 @@ regression gate.
 
 from __future__ import annotations
 
-import math
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -182,22 +181,33 @@ class QwenDiscreteActorCritic:
             }
             for p in trainable_parameters(self.model):
                 p.requires_grad = id(p) in learning
+        # Every value of the hidden state has its own offset and scale, most of them the same for all
+        # observations. ``calibrate`` measures both; without it one step of the optimizer moves the
+        # action probabilities completely.
+        self.features = nn.Module()
+        self.features.register_buffer("mean", torch.zeros(hidden))
+        self.features.register_buffer("std", torch.ones(hidden))
         self.policy_head = nn.Linear(hidden, self.action_dim * self.n_bins)
         self.value_head = nn.Linear(hidden, 1)
         with torch.no_grad():  # start with nearly equal chances for every bin, so all are tried
             self.policy_head.weight.mul_(0.01)
             self.policy_head.bias.zero_()
-        device = next(self.model.parameters()).device
-        self.policy_head.to(device)
-        self.value_head.to(device)
+        self.to(next(self.model.parameters()).device)
 
     def parameters(self) -> list[Any]:
         return [*self.policy_head.parameters(), *self.value_head.parameters(), *trainable_parameters(self.model)]
 
     def to(self, device: Any) -> "QwenDiscreteActorCritic":
-        self.policy_head.to(device)
-        self.value_head.to(device)
+        for part in (self.features, self.policy_head, self.value_head):
+            part.to(device)
         return self
+
+    def calibrate(self, hidden: Any) -> None:
+        """Measure offset and scale of the hidden state on a sample of observations."""
+        hidden = hidden.float()
+        self.features.mean.copy_(hidden.mean(dim=0))
+        spread = hidden.std(dim=0)
+        self.features.std.copy_(spread.clamp_min(1e-3 * float(spread.max()) + 1e-6))
 
     def encode(self, prompt_ids: Any, attention_mask: Any | None = None) -> Any:
         """Return the hidden state of each prompt's last token.
@@ -218,7 +228,8 @@ class QwenDiscreteActorCritic:
         return last[torch.arange(last.shape[0], device=last.device), attention_mask.sum(dim=1) - 1]
 
     def forward_heads(self, hidden: Any) -> tuple[Any, Any]:
-        hidden = hidden.float()
+        hidden = ((hidden.float() - self.features.mean) / self.features.std).clamp(-5.0, 5.0)
+        hidden = hidden / self.hidden_size**0.5
         logits = self.policy_head(hidden).view(-1, self.action_dim, self.n_bins)
         value = self.value_head(hidden).squeeze(-1)
         return logits, value
@@ -309,13 +320,12 @@ class GeneralRLTrainer(StageTrainer):
         self._episode = 0  # number of the next episode
         self._live: list[int] = []  # the episode that each environment is in
         self._scales: dict[str, ReturnScale] = {}
-        self._scaler: Any = None  # built in fit()
         self._update = 0
 
     def _heads(self) -> dict[str, Any]:
         return {
             name: {k: v.detach().cpu().clone() for k, v in getattr(self.actor_critic, name).state_dict().items()}
-            for name in ("policy_head", "value_head")
+            for name in ("features", "policy_head", "value_head")
         }
 
     def _load_heads(self, heads: dict[str, Any]) -> None:
@@ -329,7 +339,6 @@ class GeneralRLTrainer(StageTrainer):
             "live_episodes": list(self._live),
             "return_scales": {k: vars(v).copy() for k, v in self._scales.items()},
             "update": self._update,
-            "loss_scale": self._scaler.state_dict(),
             "reference": self.reference.state if self.reference else None,
             "reference_heads": self.reference_heads,
         }
@@ -338,7 +347,6 @@ class GeneralRLTrainer(StageTrainer):
         self._load_heads(state["heads"])
         self._episode, self._update = int(state["episode"]), int(state["update"])
         self._live = list(state["live_episodes"])
-        self._scaler.load_state_dict(state["loss_scale"])
         for name, values in state["return_scales"].items():
             self._scales[name] = ReturnScale()
             vars(self._scales[name]).update(values)
@@ -413,6 +421,10 @@ class GeneralRLTrainer(StageTrainer):
 
     def _forward(self, prompts: list[list[int]]) -> tuple[Any, Any]:
         """Action logits and values of a batch of prompts, filled up on the right."""
+
+        return self.actor_critic.forward_heads(self._encode(prompts))
+
+    def _encode(self, prompts: list[list[int]]) -> Any:
         import torch
 
         device = next(self.loaded.model.parameters()).device
@@ -422,7 +434,31 @@ class GeneralRLTrainer(StageTrainer):
         for row, prompt in enumerate(prompts):
             ids[row, : len(prompt)] = torch.tensor(prompt)
             mask[row, : len(prompt)] = 1
-        return self.actor_critic.forward_heads(self.actor_critic.encode(ids.to(device), mask.to(device)))
+        return self.actor_critic.encode(ids.to(device), mask.to(device))
+
+    def _calibrate(self, envs: VectorEnvs, configs: list[dict[str, Any]]) -> None:
+        """Take random actions for one episode length and measure the hidden states on the way."""
+        import torch
+
+        seed = derive_seed(int(self.config.seed), "rl", "calibrate")
+        rng = np.random.default_rng(seed)
+        observations = envs.reset({i: derive_seed(seed, "episode", i) for i in range(len(envs))})
+        states = []
+        for number in range(int(self.config.max_episode_steps)):
+            with torch.no_grad():
+                order = sorted(observations)
+                states.append(self._encode(self._tokens([configs[i] for i in order], [observations[i] for i in order])))
+            bins = rng.integers(self.codec.n_bins, size=(len(envs), self.codec.action_dim)).tolist()
+            done = {}
+            for i, (obs, _, term, trunc, _) in envs.step(
+                {i: self.codec.decode_bins(b, action_dim=envs.action_dims[i]) for i, b in enumerate(bins)}
+            ).items():
+                observations[i] = obs
+                if term or trunc:
+                    done[i] = derive_seed(seed, "episode", i, number)
+            if done:
+                observations.update(envs.reset(done))
+        self.actor_critic.calibrate(torch.cat(states))
 
     def _add_replay_gradient(self, collator: Any, sample: dict[str, Any], device: Any) -> float:
         """Add the gradient of one Stage-1 sample so PPO does not erase the tool format."""
@@ -444,13 +480,6 @@ class GeneralRLTrainer(StageTrainer):
         finally:
             self.loaded.model.gradient_checkpointing_disable()
         return float(loss.detach())
-
-    def _dtype(self) -> str:
-        import torch
-
-        if self.config.dtype != "auto" or not torch.cuda.is_available():
-            return self.config.dtype
-        return "bf16" if torch.cuda.is_bf16_supported(including_emulation=False) else "fp16"
 
     def _policy(self, action_dim: int) -> QwenDiscreteActorCritic:
         cfg = self.config
@@ -479,7 +508,7 @@ class GeneralRLTrainer(StageTrainer):
             lora_dropout=0.0,
             include_vision=cfg.include_vision,
             train_linear_attention=cfg.train_linear_attention,
-            dtype=self._dtype(),
+            dtype=self.config.dtype,
             gradient_checkpointing=False,
         )
         self.loaded.model.eval()
@@ -633,7 +662,7 @@ class GeneralRLTrainer(StageTrainer):
             lora_dropout=0.0,
             include_vision=cfg.include_vision,
             train_linear_attention=cfg.train_linear_attention,
-            dtype=self._dtype(),
+            dtype=self.config.dtype,
             local_files_only=bool(local_files_only),
             gradient_checkpointing=False,
             lora_seed=derive_seed(seed, "adapter_init"),
@@ -653,10 +682,9 @@ class GeneralRLTrainer(StageTrainer):
             ],
             weight_decay=float(cfg.weight_decay),
         )
-        self._scaler = torch.amp.GradScaler("cuda", init_scale=4096.0, enabled=self._dtype() == "fp16")
+        self._start_loss_scaling()
         if cfg.kl_coef > 0:
             self.reference = ReferenceAdapter(self.loaded.model)
-            self.reference_heads = self._heads()
         self._live = list(range(len(envs)))
         self._episode = len(envs)
         if cfg.resume_from:
@@ -681,6 +709,10 @@ class GeneralRLTrainer(StageTrainer):
         used = torch.tensor([[float(d < n) for d in range(action_dim)] for n in envs.action_dims], device=device)
         count, horizon = len(envs), cfg.rollout_steps // len(envs)
         episode_seed = lambda number: derive_seed(seed, "rl", "episode", number)  # noqa: E731
+        if self.global_step == 0:
+            self._calibrate(envs, train_configs)
+            if self.reference is not None:
+                self.reference_heads = self._heads()
         obs = envs.reset({i: episode_seed(n) for i, n in enumerate(self._live)})
         ep_reward, ep_return = np.zeros(count), np.zeros(count)
         ended: dict[str, list[bool]] = {name: [] for name in dict.fromkeys(names)}
@@ -800,11 +832,14 @@ class GeneralRLTrainer(StageTrainer):
                     self._load_heads(live_heads)
 
             sums = {"loss": 0.0, "kl": 0.0, "entropy": 0.0, "value_loss": 0.0}
-            n_batches, grad_norm, replay_loss, overflows = 0, 0.0, 0.0, 0
+            n_batches, grad_norm, replay_loss = 0, 0.0, 0.0
             replay_due = bool(
                 collator is not None and cfg.replay_weight > 0 and self._update % max(1, cfg.replay_every) == 0
             )
+            too_far = False
             for _ in range(max(1, int(cfg.epochs))):
+                if too_far:
+                    break
                 for idx in torch.randperm(n_steps, generator=shuffler).split(size):
                     self._optimizer.zero_grad(set_to_none=True)
                     logits, value = self._forward([prompts[k] for k in idx.tolist()])
@@ -814,6 +849,11 @@ class GeneralRLTrainer(StageTrainer):
                     logp, entropy = _log_prob_and_entropy(logits, bins_t[at], used_t[at])
                     change = (logp - old_logp[at]).clamp(-20.0, 20.0)
                     ratio = change.exp()
+                    # How far this update has moved from the policy that collected the data.
+                    moved = float((ratio - 1.0 - change).mean().detach())
+                    if moved > cfg.target_kl:
+                        too_far = True  # what was collected says too little about the policy by now
+                        break
                     clipped = ratio.clamp(1.0 - cfg.clip_eps, 1.0 + cfg.clip_eps)
                     value_loss = ((value - ret[at]) ** 2).mean()
                     loss = (
@@ -831,24 +871,17 @@ class GeneralRLTrainer(StageTrainer):
                     self._scaler.scale(loss).backward()
                     n_batches += 1
                     sums["loss"] += float(loss.detach())
-                    # How far this update has moved from the policy that collected the data.
-                    sums["kl"] += float((ratio - 1.0 - change).mean().detach())
+                    sums["kl"] += moved
                     sums["entropy"] += float(entropy.mean().detach())
                     sums["value_loss"] += float(value_loss.detach())
                     if replay_due:
                         replay_due = False
                         sample = self.replay_samples[self._update % len(self.replay_samples)]
                         replay_loss = self._add_replay_gradient(collator, sample, device)
-                    self._scaler.unscale_(self._optimizer)
-                    norm = float(torch.nn.utils.clip_grad_norm_(params, float(cfg.grad_clip)))
-                    # With float16 an overflow is expected now and then: the scale is halved and practice goes on.
-                    if self._scaler.is_enabled() and not math.isfinite(norm):
-                        overflows += 1
-                    elif self._usable("gradient", norm):
+                    norm = self._clip_gradients(params)
+                    if norm is not None:
                         grad_norm = max(grad_norm, norm)
-                        self._scaler.step(self._optimizer)
-                        self.skipped_updates = 0
-                    self._scaler.update()
+                        self._apply_gradients()
             self._optimizer.zero_grad(set_to_none=True)
             self.global_step += n_steps
             mean = {k: v / max(1, n_batches) for k, v in sums.items()}
@@ -867,7 +900,8 @@ class GeneralRLTrainer(StageTrainer):
                 "value_loss": round(mean["value_loss"], 5),
                 "replay_loss": round(replay_loss, 5),
                 "grad_norm": grad_norm,
-                "overflows": overflows,
+                "minibatches": n_batches,
+                "overflows": self.overflows,
                 "episodes_completed": len(rewards_hist),
                 "elapsed_s": round(time.time() - started, 2),
             }
@@ -875,7 +909,7 @@ class GeneralRLTrainer(StageTrainer):
             if self.global_step % max(1, int(cfg.log_every)) == 0:
                 print(
                     f"[RL] step {self.global_step}/{cfg.total_steps} reward={entry['mean_reward']:.3f} "
-                    f"kl={mean['kl']:.4f} ent={mean['entropy']:.3f} success={recent} {entry['elapsed_s']:.0f}s",
+                    f"kl={mean['kl']:.4f} in {n_batches} batches ent={mean['entropy']:.3f} success={recent} {entry['elapsed_s']:.0f}s",
                     flush=True,
                 )
             last = self.global_step >= cfg.total_steps

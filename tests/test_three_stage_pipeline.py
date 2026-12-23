@@ -37,7 +37,7 @@ from zion_agent.training.qwen35_chat import (
 from zion_agent.training.settings import TrainingConfig
 from zion_agent.training.sft_formatting import (
     build_auxiliary_sft_samples,
-    build_decision_point_samples,
+    build_trajectory_samples,
     compact_tool_result,
     validate_sft_sample_basic,
 )
@@ -252,15 +252,16 @@ def dataset_row(calls=("localize_object", "move_linear")):
 
 
 def test_every_decision_keeps_its_evidence_and_the_same_tool_list():
-    samples = build_decision_point_samples(dataset_row())
-    assert [len(s["messages"]) for s in samples] == [3, 5]  # nothing before the decision is dropped
+    samples = build_trajectory_samples(dataset_row())
+    assert len(samples) == 1
     for s in samples:
         assert validate_sft_sample_basic(s) == []
-        assert s["metadata"]["train_assistant_indices"] == [len(s["messages"]) - 1]
+        assert len(s["messages"]) == 5  # nothing before the last decision is dropped
+        assert s["metadata"]["train_assistant_indices"] == [2, 4]
         # The list must not depend on the answer, or its order gives the answer away.
         assert [t["function"]["name"] for t in s["tools"]] == list(POLICY_TOOLS)
     with pytest.raises(ValueError, match="POLICY_TOOLS"):
-        build_decision_point_samples(dataset_row(("execute_python",)))
+        build_trajectory_samples(dataset_row(("execute_python",)))
 
 
 def test_auxiliary_samples_and_result_compaction():
@@ -305,7 +306,8 @@ def test_prepare_data_needs_a_sam31_dataset(tmp_path):
         prepare_data(cfg, tmp_path)
     (folder / "provenance.json").write_text(json.dumps({"all_sam31": True, "dataset_revision": "d"}))
     data = prepare_data(cfg, tmp_path)
-    assert data.counts["trajectories"] == 1 and data.counts["decision_points"] == 2 and data.eval_cases
+    assert data.counts["trajectories"] == 1 and data.eval_cases
+    assert data.counts["decision_points"] == 2 * cfg.data.variants_per_task
 
 
 def test_evaluation_suite_and_regression_gate():

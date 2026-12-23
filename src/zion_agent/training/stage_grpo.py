@@ -647,7 +647,7 @@ class GRPOTrainer(StageTrainer):
                 usable = self._usable("loss", float(loss.detach()))
                 if not usable:
                     break
-                (loss / n).backward()
+                self._scaler.scale(loss / n).backward()
                 used += 1
                 total_loss += float(loss.detach().cpu().item())
                 total_kl += float(kl_val.detach().cpu().item())
@@ -662,11 +662,10 @@ class GRPOTrainer(StageTrainer):
                 and (step_idx % max(1, int(self.config.replay_every)) == 0)
             ):
                 replay_loss_val = self._add_replay_gradient(collator, replay_samples[step_idx % len(replay_samples)])
-            norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
-            if self._usable("gradient", float(norm)):
-                grad_norm = max(grad_norm, float(norm))
-                optim.step()
-                self.skipped_updates = 0
+            norm = self._clip_gradients(params)
+            if norm is not None:
+                grad_norm = max(grad_norm, norm)
+                self._apply_gradients()
         optim.zero_grad(set_to_none=True)
         n = used
         return {
@@ -694,7 +693,7 @@ class GRPOTrainer(StageTrainer):
         if not torch.isfinite(loss):
             print(f"[{self.stage}] WARNING at step {self.global_step}: replay loss is not finite, replay skipped")
             return 0.0
-        (self.config.replay_weight * loss).backward()
+        self._scaler.scale(self.config.replay_weight * loss).backward()
         return float(loss.detach())
 
     def fit(
@@ -725,7 +724,7 @@ class GRPOTrainer(StageTrainer):
             lora_dropout=0.0,
             include_vision=self.config.include_vision,
             train_linear_attention=self.config.train_linear_attention,
-            dtype="auto",
+            dtype=self.config.dtype,
             local_files_only=bool(local_files_only),
             gradient_checkpointing=True,
             lora_seed=derive_seed(seed, "adapter_init"),
@@ -740,6 +739,7 @@ class GRPOTrainer(StageTrainer):
         self._optimizer = torch.optim.AdamW(
             params, lr=float(self.config.learning_rate), weight_decay=float(self.config.weight_decay), betas=(0.9, 0.95)
         )
+        self._start_loss_scaling()
         if self.config.kl_coef > 0:
             self.reference = ReferenceAdapter(model)
         if self.config.resume_from:
