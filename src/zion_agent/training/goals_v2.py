@@ -1090,7 +1090,7 @@ def policy_nest_cups(d: GoalPolicy) -> tuple[bool, str]:
         pts = _color_world_points(obs["image_path"], obs["depth"], color)
         if len(pts):
             rxy = np.linalg.norm(pts[:, :2] - np.asarray(cen[:2], dtype=float), axis=1)
-            keep = pts[(rxy <= rad) & (pts[:, 2] > plane + 0.005) & (pts[:, 2] < plane + 0.14)]
+            keep = pts[(rxy <= rad) & (pts[:, 2] > plane + 0.005) & (pts[:, 2] < plane + 0.20)]
             if len(keep) >= 8:
                 zmax = float(keep[:, 2].max())
                 top = keep[keep[:, 2] >= zmax - 0.008]
@@ -1196,13 +1196,20 @@ def policy_nest_cups(d: GoalPolicy) -> tuple[bool, str]:
             }
         )
         if idx == 0:
-            obs_after = d.observe(cam)
-            if (obs_after.get("analysis") or {}).get("ok"):
-                plane_a = float(obs_after["analysis"].get("plane_z_m") or plane)
-                placed = _obs_cup(obs_after, color, plane_a)
-                if placed is not None:
-                    stack_xy = list(placed["xy"])
-                    stack_top_z = float(placed["top_z"])
+            # The arm hides the stack from the overhead camera, so it steps aside before looking.
+            parked = d.call(
+                "move_ready",
+                {**d.arm_args(), "duration_s": 1.5, "timeout_s": 12.0},
+                text="Move aside so that the camera can see the stack.",
+            )
+            if not d.ok(parked):
+                return False, "cup_park_failed"
+            placed = _obs_cup(d.observe(cam), color, plane)
+            if placed is None:
+                return False, f"stacked_cup_not_visible:{color}"
+            stack_xy = list(placed["xy"])
+            stack_top_z = float(placed["top_z"])
+            evidence["stack_after_first"] = [*stack_xy, stack_top_z]
     d.result.privileged["goal_evidence"] = evidence
     return True, ""
 

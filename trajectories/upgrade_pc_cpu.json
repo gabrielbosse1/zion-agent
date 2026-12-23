@@ -1,0 +1,441 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "put the small silver CPU into the socket on the motherboard",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "c1fd4c1770009dbf2063",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "2418299c34496daa62a0",
+   "sample_format": "1",
+   "task": "7c3c3d3f5c2e7227b91a",
+   "tool_schema": "b004b7f52521b63652ec",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "96a3c5dd72877c927e2f"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "upgrade_pc_cpu",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 160901,
+  "numpy_seed": 144929100,
+  "random_seed": 60898,
+  "scene_seed": 60898,
+  "task_variant_seed": 60898
+ },
+ "source": "scripted_expert",
+ "task_id": "upgrade_pc_cpu",
+ "trajectory_id": "upgrade_pc_cpu__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "square metal chip"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 90.0,
+      "x": -0.0644,
+      "y": 0.0718,
+      "z": 0.832
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability for a safe observation hover above the observed CPU."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.5,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the CPU before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "positions": {
+       "elbow_flex": 75.207,
+       "shoulder_lift": 105.524,
+       "shoulder_pan": -12.092,
+       "wrist_flex": -0.432,
+       "wrist_roll": -6.188,
+       "wrist_yaw": -10.453
+      },
+      "timeout_s": 16.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move to the collision-checked observation hover above the CPU."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "timeout_s": 18.0,
+      "x": -0.0646,
+      "y": 0.0724,
+      "z": 0.7625
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move the TCP along a controlled straight line to the observed waypoint."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.045,
+      "fine_step_percent": 1.0,
+      "open_first": false,
+      "step_percent": 4.0,
+      "target_force_n": 4.5,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the gripper on the real CPU with bounded force feedback."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.5,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 22.0,
+      "x": 0.49,
+      "y": -0.2,
+      "z": 0.833
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move the TCP along a controlled straight line to the observed waypoint."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "angle_deg": -90.0,
+      "axis": "world_z",
+      "duration_s": 2.5,
+      "timeout_s": 22.0
+     },
+     "name": "rotate_tcp"
+    }
+   ],
+   "text": "Plan: Rotate the held CPU about the vertical axis at a safe transit height."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "keep_orientation": true,
+      "max_step_m": 0.002,
+      "timeout_s": 18.0,
+      "x": 0.49,
+      "y": -0.2,
+      "z": 0.7625
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move the TCP along a controlled straight line to the observed waypoint."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.6,
+      "open_percent": 55.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper just enough to release the CPU onto the observed support."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.8,
+      "timeout_s": 22.0
+     },
+     "name": "move_home"
+    }
+   ],
+   "text": "Plan: Retract the arm to a clear observation pose before re-observing the staged CPU."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 90.0,
+      "x": 0.4883,
+      "y": -0.2,
+      "z": 0.832
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability for a collision-free re-grasp hover above the staged CPU."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.5,
+      "open_percent": 62.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper just enough to clear the staged CPU on descent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "positions": {
+       "elbow_flex": 149.747,
+       "shoulder_lift": 147.727,
+       "shoulder_pan": 76.563,
+       "wrist_flex": -69.508,
+       "wrist_roll": 63.964,
+       "wrist_yaw": 57.37
+      },
+      "timeout_s": 16.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move to the collision-checked re-grasp hover above the staged CPU."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "timeout_s": 18.0,
+      "x": 0.4908,
+      "y": -0.2,
+      "z": 0.7625
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move the TCP along a controlled straight line to the observed waypoint."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.045,
+      "fine_step_percent": 1.0,
+      "open_first": false,
+      "step_percent": 2.0,
+      "target_force_n": 4.5,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Re-grasp the staged real CPU with bounded force feedback."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 18.0,
+      "x": 0.4911,
+      "y": -0.2,
+      "z": 0.833
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move the TCP along a controlled straight line to the observed waypoint."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.5,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 22.0,
+      "x": -0.2348,
+      "y": -0.0388,
+      "z": 0.833
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move the TCP along a controlled straight line to the observed waypoint."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.6,
+      "open_percent": 55.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper just enough to release the CPU onto the observed support."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_corner_close"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "cpu_centered_in_socket",
+   "cpu_seated_at_socket_height",
+   "cpu_upright_flat",
+   "cpu_pin1_orientation_matches_board",
+   "cpu_moved_from_initial_pose",
+   "valid_tool_calls_and_release",
+   "safety_and_force_limits",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "cpu_final_m": [
+    -0.23372,
+    -0.03929,
+    0.774
+   ],
+   "damage": false,
+   "force_limit_n": 25.0,
+   "moved_xy_m": 0.2028,
+   "overload": false,
+   "peak_force_n": 5.2764,
+   "slip_history": true,
+   "socket_world_m": [
+    -0.23517,
+    -0.0385,
+    0.774
+   ],
+   "total_calls": 26,
+   "up_axis_z": 1.0,
+   "valid_calls": 26,
+   "xy_error_m": 0.00166,
+   "yaw_error_deg": 0.754,
+   "z_error_m": 0.0
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}
