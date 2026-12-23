@@ -34,6 +34,10 @@ def test_committed_trajectory(record):
         a for t in record["turns"] for c in t["calls"] if c["name"] in POLICY_JOINTS_ONLY for a in c["arguments"]
     }
     assert not planned & POSE_ARGUMENTS, "these tools are shown with joint angles only"
+    for turn in record["turns"]:
+        for call in turn["calls"]:
+            views = call["arguments"].get("cameras") or []
+            assert len(views) == len(set(views)), "the same camera twice shows nothing new"
     said = json.dumps([record["turns"], record["final_text"]])
     assert task["target_body"] not in said or task["target_body"] in record["objective"]
     assert "scene_object_" not in said and "/home/" not in said
