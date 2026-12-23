@@ -126,6 +126,13 @@ come from the episode's seed, so a resumed run sees the same episodes. Tests use
 - `python scripts/evaluate_tasks.py --models base sft/step_000100 --film` lets the untrained model and
   checkpoints attempt whole tasks with the real tools, on the same scenes. The independent verifier decides.
   `--film` keeps a video of every attempt. Run it again to continue an interrupted test.
+- `python scripts/evaluate_tasks.py --models base sft/step_000100 --benchmark metaworld --film` plays LeRobot's 50
+  Meta-World tasks the way the agent works everywhere else: the model looks, finds objects and calls movement
+  tools, and `benchmarks/metaworld_tools.py` turns the calls into the benchmark's own actions. Tasks, start states,
+  the 500-step limit and the success test are LeRobot's. The model gets the benchmark's camera, the position of the
+  hand and the opening of the gripper, never the place of an object. One picture without depth does not show how
+  high a button is. `--second-camera` adds a camera of the scene to measure that. LeRobot's policies do not
+  have it, so say so next to the score.
 - `python scripts/evaluate_lerobot.py --steps 0 81920` plays LeRobot's 50 Meta-World tasks with the action heads
   of the RL stage, with LeRobot's start states, step limit and success test. The heads read state, while
   LeRobot's own policies see pictures, so those scores do not compare. LeRobot asks for other library versions:

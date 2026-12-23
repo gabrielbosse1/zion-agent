@@ -1,0 +1,108 @@
+"""LeRobot's Meta-World played with the normal tools. Needs LeRobot, which the tests do not install."""
+
+import numpy as np
+import pytest
+
+pytest.importorskip("metaworld")
+pytest.importorskip("lerobot.sim.integrations.metaworld")
+
+from zion_agent.benchmarks.metaworld_tools import (
+    TO_WORLD,
+    MetaWorldToolEnvironment,
+    benchmark_seed,
+)
+from zion_agent.training.settings import GRPOConfig
+from zion_agent.training.task_eval import evaluate_tasks
+
+
+@pytest.fixture
+def env(tmp_path):
+    env = MetaWorldToolEnvironment(tmp_path, second_camera=True)
+    yield env
+    env.close()
+
+
+def call(env, name, **arguments):
+    return env.step([{"id": "c", "name": name, "arguments": arguments}])["results"][0]
+
+
+def where(env):
+    """The object, which the model is never told."""
+    return TO_WORLD @ env.episode._env._env._get_pos_objects()[:3]
+
+
+def test_tool_calls_press_the_coffee_button(env):
+    package = env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))
+    assert "coffee" in package["objective"].lower()
+    x, y, z = map(float, where(env))
+    assert call(env, "move_relative", dx=0.0, dy=0.0, dz=0.05)["ok"]
+    call(env, "move_linear", x=x - 0.15, y=y, z=z)
+    assert not env.verify()["success"]
+    call(env, "move_linear", x=x + 0.1, y=y, z=z)
+    assert env.verify()["success"]
+    late = call(env, "move_relative", dx=-0.1, dy=0.0, dz=0.0)
+    assert "attempt_over" in str(late)
+
+
+def test_the_gripper_picks_up_the_puck(env):
+    env.reset(task_id="pick-place-v3", seed=benchmark_seed("", 1))
+    x, y, z = map(float, where(env))
+    call(env, "set_gripper", open_percent=100)
+    call(env, "move_linear", x=x, y=y, z=0.12)
+    call(env, "move_linear", x=x, y=y, z=z)
+    call(env, "set_gripper", open_percent=0)
+    call(env, "move_linear", x=x, y=y, z=0.15)
+    assert where(env)[2] > 0.08
+
+
+@pytest.mark.parametrize("camera", ["overhead", "side"])
+def test_the_cameras_know_their_place(env, camera):
+    env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))
+    frame = env.app.cameras.capture(camera, depth=True)
+    assert frame.depth is None
+    from zion_agent.mathutil import quat_to_mat
+
+    pose, lens = frame.camera_pose, frame.intrinsics
+
+    def pixel(point):
+        seen = quat_to_mat(pose["quaternion_wxyz"]).T @ (np.asarray(point) - pose["position_m"])
+        return np.array([lens["cx"] - lens["fx"] * seen[0] / seen[2], lens["cy"] + lens["fy"] * seen[1] / seen[2]])
+
+    before, at = frame.rgb.astype(int), pixel(env.episode.tcp)
+    call(env, "move_relative", dx=0.0, dy=0.0, dz=0.1)
+    changed = np.abs(env.app.cameras.capture(camera).rgb - before).sum(axis=2) > 60
+    column, row = np.round(at).astype(int)
+    assert changed[row - 15 : row + 15, column - 15 : column + 15].mean() > 0.1
+
+
+def test_what_the_benchmark_cannot_do_is_refused(env):
+    env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))
+    assert not call(env, "move_home")["ok"]
+    assert "move_linear" in str(call(env, "move_to_pose", x=0.6, y=0.0, z=0.2))
+    assert env.episode.steps == 0
+
+
+def test_the_whole_task_test_plays_it(env, tmp_path):
+    played = []
+
+    def rollout(env, _loaded, *, task_id, seed, **_):
+        env.reset(task_id=task_id, seed=seed)
+        played.append(where(env))
+        bundle = env.verify()
+        return {
+            "language": "en",
+            "segments": [],
+            "tool_trace": [],
+            "verification": bundle["verification"],
+            "verification_bundle": bundle,
+            "reward": 0.0,
+            "robot_time_s": bundle["robot_time_s"],
+        }
+
+    summary = evaluate_tasks(
+        env, None, GRPOConfig(), tmp_path / "out", tasks=["pick-place-v3"], attempts=2, film=True,
+        rollout=rollout, seeds=benchmark_seed,
+    )  # fmt: skip
+    assert summary["attempts"] == 2 and summary["successes"] == 0
+    assert not np.allclose(played[0], played[1])
+    assert (tmp_path / "out/pick-place-v3/try_1/attempt.mp4").stat().st_size > 1000

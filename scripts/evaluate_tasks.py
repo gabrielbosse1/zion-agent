@@ -4,6 +4,7 @@
     python scripts/evaluate_tasks.py --config configs/training.yaml --models base sft/step_000100 --film
 
 "base" is the model without an adapter. Run it again to continue an interrupted test.
+With --benchmark metaworld the tasks are LeRobot's 50 Meta-World tasks, played with the same tools.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -21,7 +23,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", default=str(ROOT / "configs/training.yaml"))
     parser.add_argument("--models", nargs="+", required=True, help='"base" or checkpoints such as sft/step_000100')
-    parser.add_argument("--tasks", nargs="+", help="default: the tasks of the GRPO stage")
+    parser.add_argument("--benchmark", choices=["metaworld"], help="LeRobot's tasks instead of this project's")
+    parser.add_argument("--second-camera", action="store_true", help="benchmark: also a camera LeRobot does not give")
+    parser.add_argument("--tasks", nargs="+", help="default: the tasks of the GRPO stage, or the whole benchmark")
     parser.add_argument("--attempts", type=int, default=2, help="per task")
     parser.add_argument("--film", action="store_true", help="record every attempt")
     parser.add_argument("--out", default="runtime/task-eval")
@@ -56,17 +60,31 @@ def main() -> int:
     )
     loaded.model.eval()
     untrained = adapter_state_dict(loaded.model)  # a new adapter changes nothing
-    tasks = args.tasks or config.tasks
     sam = SharedSam(ensure_weights(ROOT / "models/sam3.1"))
     out = Path(args.out)
-    env = FilmedEnvironment(
-        tasks[0],
-        robot_model=config.robots[0],
-        data_dir=out / "env",
-        render_width=config.render_width,
-        render_height=config.render_height,
-        sam=sam,
-    )
+    env: Any
+    options: dict[str, Any] = {}
+    if args.benchmark:
+        from zion_agent.benchmarks.metaworld_tools import (
+            MetaWorldToolEnvironment,
+            benchmark_seed,
+            benchmark_tasks,
+            by_difficulty,
+        )
+
+        tasks = args.tasks or [name for names in benchmark_tasks().values() for name in names]
+        env = MetaWorldToolEnvironment(out / "env", sam=sam, second_camera=args.second_camera)
+        options = {"seeds": benchmark_seed}
+    else:
+        tasks = args.tasks or config.tasks
+        env = FilmedEnvironment(
+            tasks[0],
+            robot_model=config.robots[0],
+            data_dir=out / "env",
+            render_width=config.render_width,
+            render_height=config.render_height,
+            sam=sam,
+        )
     summaries = {}
     try:
         for model in args.models:
@@ -75,8 +93,10 @@ def main() -> int:
                 state = torch.load(folders[model] / "adapter_state.pt", map_location="cpu", weights_only=True)
             load_adapter_state_dict(loaded.model, state)
             summaries[model] = evaluate_tasks(
-                env, loaded, config, out / model, tasks=tasks, attempts=args.attempts, film=args.film
+                env, loaded, config, out / model, tasks=tasks, attempts=args.attempts, film=args.film, **options
             )
+            if args.benchmark:
+                summaries[model]["difficulty"] = by_difficulty(summaries[model])
     finally:
         env.close()
         sam.release()
