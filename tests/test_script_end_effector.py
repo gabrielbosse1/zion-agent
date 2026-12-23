@@ -516,8 +516,8 @@ def test_prompt_tool_schema_consistency_and_tool_inventory():
     visible = reg.list()
     tools = reg.list(include_hidden=True)
     names = {t.name for t in tools}
-    assert len(tools) == 87
-    assert len(visible) == 85
+    assert len(tools) == 88
+    assert len(visible) == 86
     assert {"reset_simulation", "set_simulation_robot"} <= names
     assert not ({"reset_simulation", "set_simulation_robot"} & {t.name for t in visible})
     valid_categories = {"observation", "control", "perception", "vla", "task", "code", "meta"}

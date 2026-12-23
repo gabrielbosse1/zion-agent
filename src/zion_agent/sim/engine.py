@@ -36,7 +36,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
@@ -1765,6 +1765,23 @@ class MuJoCoEngine:
         )
         res["gripper_open_percent"] = self.get_gripper_open_percent()
         return res
+
+    def stream_gripper(self, open_percent: float, duration_s: float, stopped: Callable[[], bool]) -> None:
+        """Move the gripper command to ``open_percent`` at constant speed, without waiting for the fingers.
+
+        Consecutive calls join into one motion, because each starts from the last command and not from where
+        the fingers are.
+        """
+        with self.lock:
+            self._ensure_open()
+            start = self._target_grip_m
+            goal = min(100.0, max(0.0, open_percent)) / 100.0 * float(self.robot_model.gripper_travel_m)
+            steps = max(1, round(duration_s / self.dt))
+            for i in range(1, steps + 1):
+                if stopped():
+                    return
+                self._target_grip_m = start + (goal - start) * i / steps
+                self._step_locked(1)
 
     # ------------------------------------------------------------------ #
     # Inverse kinematics

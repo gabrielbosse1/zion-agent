@@ -324,6 +324,11 @@ class RobotInterface(abc.ABC):
         """Whether the emergency stop is currently latched."""
         return self._estop.is_set()
 
+    @property
+    def stop_requested(self) -> bool:
+        """Whether someone stopped the robot since the last motion began. The next motion clears it."""
+        return self._stop.is_set() or self._estop.is_set()
+
     # -- introspection ------------------------------------------------------ #
 
     @abc.abstractmethod
@@ -666,6 +671,25 @@ class RobotInterface(abc.ABC):
         """
         return self.command_joints(positions_deg, duration_s=duration_s, timeout_s=duration_s + 2.0)
 
+    def stream_gripper(self, open_percent: float, duration_s: float) -> CommandResult:
+        """Follow one step of a continuous gripper motion and return after ``duration_s``.
+
+        Consecutive steps join into one motion. The fingers may lag behind or be blocked by an object, which
+        is not an error: read the state to find out.
+        """
+        joint = self.get_capabilities().gripper_joint
+        if joint is None:
+            raise RobotError("unsupported", f"{self.name} has no gripper.")
+        return self.stream_joints({joint: self.gripper_percent_to_raw(open_percent)}, duration_s)
+
+    def _streamed(self) -> CommandResult:
+        """The result of a step that ended early only when a stop was asked for."""
+        if self.stop_requested:
+            code = "estop_latched" if self._estop.is_set() else "stopped"
+            message = "Emergency stop latched during motion." if self._estop.is_set() else "Motion was stopped."
+            return CommandResult(ok=False, message=message, error={"code": code, "message": message})
+        return CommandResult(ok=True, reached=True, message="step sent")
+
     def _stream(
         self,
         start: dict[str, float],
@@ -681,10 +705,8 @@ class RobotInterface(abc.ABC):
         steps = max(1, round(duration_s * rate_hz))
         begin = time.monotonic()
         for i in range(1, steps + 1):
-            if self._estop.is_set() or self._stop.is_set():
-                code = "estop_latched" if self._estop.is_set() else "stopped"
-                message = "Emergency stop latched during motion." if self._estop.is_set() else "Motion was stopped."
-                return CommandResult(ok=False, message=message, error={"code": code, "message": message})
+            if not (streamed := self._streamed()).ok:
+                return streamed
             send({j: start[j] + (goal.get(j, start[j]) - start[j]) * i / steps for j in start})
             time.sleep(max(0.0, begin + duration_s * i / steps - time.monotonic()))
         reached = all(abs(goal[j] - v) < 1e-6 for j, v in targets.items())

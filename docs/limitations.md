@@ -70,6 +70,10 @@ If something is listed here, do not claim that it works.
   cannot have one. Setting the place was tested with calculated points, never with a real camera and arm.
 - Without depth, one picture does not show how tall an object is. Positions are estimates for upright objects on
   a level surface, checked in one simulated scene with perfect masks. Lens distortion is not corrected.
+- `grip_by_sight` was tested in one simulated scene with three objects and perfect masks. SAM 3.1 and a real vision
+  model have not watched a grip through it, and no real camera or arm was used. All 24 last tries held the object,
+  with the camera in 8 different places. It needs a table of known height, a camera that stands still (not one on
+  the wrist), fingers that the camera can see, and nothing else that moves in the picture.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 - **Emergency stop was never tried on a real motor.** Stopping several arms at once, a motor that does not
   answer, a lost connection and a stop during connecting were tested with stand-ins. Software cannot stop a

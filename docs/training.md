@@ -40,7 +40,7 @@ fields: the model invents any value it needs but cannot see. A sample longer tha
 
 The prompt and the tools must stay below half of `grpo.max_prompt_tokens`. `POLICY_TOOLS` in
 `training/qwen35_chat.py` lists the tools the model sees, and `POLICY_HIDDEN_ARGUMENTS` the optional
-arguments it is not shown.
+arguments it is not shown. `check_collision` and `plan_trajectory` are shown with joint angles only.
 
 The closing message is never a training target, so SFT does not teach the model when to
 stop. GRPO does, because it rewards finishing with a verified result.

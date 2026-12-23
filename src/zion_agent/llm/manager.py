@@ -101,8 +101,12 @@ class LLMManager:
         *,
         response_format: dict[str, Any] | None = None,
         context_tokens_estimate: int | None = None,
+        max_tokens: int | None = None,
+        timeout_s: float | None = None,
     ) -> LLMResponse:
         """Call the provider, accumulating usage and emitting ``llm.response``.
+
+        ``max_tokens`` and ``timeout_s`` replace the configured ones, for a question that needs a short answer.
 
         Raises:
             LLMError: ``not_configured`` when no provider is configured, or the
@@ -125,8 +129,8 @@ class LLMManager:
                 tool_list or None,
                 response_format=response_format,
                 temperature=cfg.temperature,
-                max_tokens=cfg.max_tokens,
-                timeout_s=cfg.timeout_s,
+                max_tokens=max_tokens or cfg.max_tokens,
+                timeout_s=timeout_s or cfg.timeout_s,
             )
         except LLMError as exc:
             with self._lock:
