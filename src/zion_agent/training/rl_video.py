@@ -27,6 +27,8 @@ TITLES = {
     "reach": "Move the gripper to the green target",
     "metaworld/reach-v3": "Move the hand to the target",
     "metaworld/push-v3": "Push the puck to the target",
+    "metaworld/coffee-button-v3": "Press the button of the coffee machine",
+    "metaworld/handle-press-v3": "Press the handle down",
     "metaworld/drawer-close-v3": "Close the drawer",
     "metaworld/drawer-open-v3": "Open the drawer",
     "metaworld/window-open-v3": "Slide the window open",

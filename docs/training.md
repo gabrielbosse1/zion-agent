@@ -74,13 +74,15 @@ their weights are stored in `extra.pt`.
 
 - `rl.num_envs` simulations run side by side, spread over the CPU cores, and the model answers all of them in
   one batch. `rl.rollout_steps` counts the steps of all together.
-- The default tasks are reaching with the reBot and four Meta-World tasks. Meta-World gives the policy the
+- The heads read the model's state after 12 of its layers, and only the last 6 of those learn
+  (`rl.policy_layers`, `rl.train_layers`). Practice with all layers did not fit a T4.
+- The default tasks are reaching with the reBot and five Meta-World tasks. Meta-World gives the policy the
   positions of hand, object and goal, so a score says nothing about seeing. Practice and test use different
   start states (`goal_set`).
 - `rl.action_mode: tcp_delta` moves the tool point. `joint_delta` moves joints and needs far more practice.
 - Every `rl.eval_every` steps, and once before training, each task is played `rl.eval_episodes` times with
   the same start states. Those scores are the learning curve, in `stage3_metrics.json`.
-- `python scripts/record_rl_progress.py --steps 0 16384 65536` films these checkpoints on the same episodes.
+- `python scripts/record_rl_progress.py --steps 0 16384 81920` films these checkpoints on the same episodes.
   Raise `checkpoint.keep_last` first, or older checkpoints are deleted.
 
 ## Testing a trained model
@@ -88,7 +90,7 @@ their weights are stored in `extra.pt`.
 - `python scripts/evaluate_tasks.py --models base sft/step_000100 --film` lets the untrained model and
   checkpoints attempt whole tasks with the real tools, on the same scenes. The independent verifier decides.
   `--film` keeps a video of every attempt. Run it again to continue an interrupted test.
-- `python scripts/evaluate_lerobot.py --steps 0 65536` plays LeRobot's 50 Meta-World tasks with the action heads
+- `python scripts/evaluate_lerobot.py --steps 0 81920` plays LeRobot's 50 Meta-World tasks with the action heads
   of the RL stage, with LeRobot's start states, step limit and success test. The heads read state, while
   LeRobot's own policies see pictures, so those scores do not compare. LeRobot asks for other library versions:
   install it with `pip install --no-deps lerobot==0.7.1` and add `draccus`.

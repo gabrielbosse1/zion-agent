@@ -204,7 +204,8 @@ class GRPOConfig(_Settings):
 
 
 def _default_rl_envs(goal_set: int = 0) -> list[dict[str, Any]]:
-    suite = ("reach-v3", "drawer-close-v3", "window-open-v3", "button-press-topdown-v3")
+    # An untrained policy already closes the drawer, so that task would show nothing.
+    suite = ("reach-v3", "coffee-button-v3", "handle-press-v3", "window-open-v3", "button-press-topdown-v3")
     return [
         {"task": "reach", "robot_model": "rebot_b601_rs"},
         *({"task": f"metaworld/{name}", "goal_set": goal_set} for name in suite),
@@ -220,11 +221,11 @@ def _default_rl_eval_envs() -> list[dict[str, Any]]:
 class GeneralRLConfig(_Settings):
     """Stage 3: PPO with discrete action bins in the RL environments."""
 
-    total_steps: int = 65536
+    total_steps: int = 81920
     # Transitions per update, over all environments together.
     rollout_steps: int = 512
     num_envs: int = 16
-    epochs: int = 3
+    epochs: int = 2
     minibatch_size: int = 32
     learning_rate: float = 1e-4
     head_learning_rate: float = 1e-3
@@ -251,6 +252,12 @@ class GeneralRLConfig(_Settings):
     replay_weight: float = developer(0.05)
     replay_every: int = developer(2)
     replay_max_length: int = developer(8192)
+    # The heads read the state after this many of the model's layers (0: all), and only the last
+    # ``train_layers`` of those learn. On a T4 that makes practice about four times cheaper.
+    policy_layers: int = developer(12)
+    train_layers: int = developer(6)
+    # "auto" is bfloat16 where the GPU has it, float16 with loss scaling on others such as the T4.
+    dtype: str = developer("auto")
     n_bins: int = developer(5)
     # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
     action_mode: str = developer("tcp_delta")
@@ -282,6 +289,7 @@ class GeneralRLConfig(_Settings):
             self.num_envs >= 1 and self.rollout_steps % self.num_envs == 0,
             "rl.rollout_steps must be a multiple of rl.num_envs",
         )
+        _require(self.policy_layers >= 0 and self.train_layers >= 1, "rl.train_layers must be positive")
 
 
 @dataclass

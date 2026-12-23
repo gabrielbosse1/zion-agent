@@ -2,7 +2,7 @@
 """Run LeRobot's Meta-World benchmark with checkpoints of the RL stage.
 
     pip install --no-deps lerobot==0.7.1 && pip install draccus
-    python scripts/evaluate_lerobot.py --config configs/training.yaml --steps 0 65536
+    python scripts/evaluate_lerobot.py --config configs/training.yaml --steps 0 81920
 
 Step 0 is the untrained policy, the score to beat. The policy reads state, not pictures, so the
 scores do not compare with those of policies that see (see src/zion_agent/rl/lerobot_metaworld.py).

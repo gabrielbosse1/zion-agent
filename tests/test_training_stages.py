@@ -406,3 +406,20 @@ def test_real_nan_loss_leaves_the_weights_alone_and_stops_only_at_the_limit(tmp_
     assert result["stages"]["sft"]["global_step"] == 3 and "loss is not finite" in result["stopped"]
     state = tensors(result)
     assert all(torch.isfinite(value).all() for value in state.values())
+
+
+def test_the_action_heads_train_only_the_chosen_layers(loader):
+    import torch
+
+    from zion_agent.training.stage_rl import QwenDiscreteActorCritic
+
+    loaded = loader(
+        "m", None, adapter_mode="lora", lora_rank=2, lora_alpha=2.0, lora_dropout=0.0, gradient_checkpointing=False
+    )
+    policy = QwenDiscreteActorCritic(loaded, 4, policy_layers=3, train_layers=2)
+    ids = torch.randint(1, 100, (2, 20))
+    logits, value = policy.forward_heads(policy.encode(ids, torch.ones_like(ids)))
+    (logits.sum() + value.sum()).backward()
+    learned = {n.split("layers.")[1][0] for n, p in loaded.model.named_parameters() if p.grad is not None}
+    assert learned == {"1", "2"}
+    assert len(loaded.model.model.language_model.layers) == 4, "the model itself stays complete"

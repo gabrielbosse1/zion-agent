@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Film the RL checkpoints of a training run on the same episodes, one video per task.
 
-python scripts/record_rl_progress.py --config configs/training.yaml --steps 0 16384 65536
+python scripts/record_rl_progress.py --config configs/training.yaml --steps 0 16384 81920
 """
 
 from __future__ import annotations

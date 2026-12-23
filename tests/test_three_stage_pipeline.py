@@ -394,7 +394,7 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
         action_dim=7,
         n_bins=5,
     )
-    assert "rebot_b601_rs" in prompt and "Choose 7 actions out of 5 levels" in prompt
+    assert "rebot_b601_rs" in prompt and "Choose 7 of 5 levels" in prompt
     assert "ground_truth" not in prompt
     # SFT LR schedule warmup + cosine.
     assert cosine_lr(1, total_steps=10, base_lr=1e-3, warmup_steps=2) == pytest.approx(5e-4)
