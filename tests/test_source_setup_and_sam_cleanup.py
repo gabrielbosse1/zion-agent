@@ -61,7 +61,8 @@ def test_localize_object_attaches_only_composited_overlay_and_skips_masks(sim_ap
                 {"path": str(mask_path), "kind": "binary_mask"},
                 {"path": refs[0]["path"], "kind": "segmentation_overlay"},
             ]
-        }
+        },
+        most=4,
     )
     assert len(imgs) == 1 and imgs[0][1] == refs[0]["path"]
     # The observation inspector "mask" asset is composited on the original, never a B&W mask.
