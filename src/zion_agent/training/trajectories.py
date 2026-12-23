@@ -54,6 +54,7 @@ _CONTROL_SOURCES = (
     "robots/closing.py",
     "perception/hand_eye.py",
     "perception/grip_watch.py",
+    "perception/wrist_eye.py",
     "robots/end_effector.py",
     "robots/b601_kinematics.py",
     "robots/kinematics.py",
@@ -65,6 +66,7 @@ _CONTROL_SOURCES = (
     "tools/recovery.py",
     "tools/contact_tools.py",
     "tools/visual_grasp.py",
+    "tools/grip_views.py",
 )
 _VERIFIER_SOURCES = ("training/dataset_v2.py", "training/goals_v2.py")
 # Wording-only task fields: changing them cannot affect whether the calls solve the task.

@@ -40,6 +40,24 @@ def changed_by_fingers(before: np.ndarray, after: np.ndarray) -> np.ndarray | No
     return np.stack([xs, ys], axis=1).astype(float)
 
 
+def moves_with_the_hand(before: np.ndarray, after: np.ndarray, fingers_still: bool | None) -> bool:
+    """Whether a camera sits on the hand, from pictures before and after a short move of the hand.
+
+    A camera that stands still sees most edges in the same place again; the arm hides a few. A camera on
+    the hand sees them elsewhere. ``fingers_still`` decides when the edges do not.
+    """
+    import cv2
+
+    a, b = (
+        cv2.GaussianBlur(cv2.cvtColor(p, cv2.COLOR_RGB2GRAY), (5, 5), 0).astype(np.float32) for p in (before, after)
+    )
+    edges = np.hypot(cv2.Sobel(a, cv2.CV_32F, 1, 0), cv2.Sobel(a, cv2.CV_32F, 0, 1)) > 2 * MIN_CHANGE
+    share = float((np.abs(a - b)[edges] < MIN_CHANGE * 2 / 3).mean()) if edges.mean() > 0.002 else 0.5
+    if 0.4 < share < 0.6 and fingers_still is not None:
+        return fingers_still
+    return share < 0.5
+
+
 class HandEye:
     """How the picture of the hand moves with the hand: ``pixel change = jacobian @ metres``."""
 
@@ -87,11 +105,17 @@ def jaw_middle(points_px: np.ndarray, forward_px: np.ndarray, across_px: np.ndar
 
 def narrow_side(mask: np.ndarray, hand_eye: HandEye) -> tuple[float, float, float]:
     """Width (m), length (m) and direction of the width (degrees, robot base frame) of an outline."""
+    ys, xs = np.nonzero(mask)
+    return narrow_side_of(
+        np.linalg.solve(hand_eye.jacobian[:, :2], np.stack([xs - xs.mean(), ys - ys.mean()]).astype(float)).T
+    )
+
+
+def narrow_side_of(places_m: np.ndarray) -> tuple[float, float, float]:
+    """The same for places on a level surface (x, y in metres)."""
     import cv2
 
-    ys, xs = np.nonzero(mask)
-    level = np.linalg.solve(hand_eye.jacobian[:, :2], np.stack([xs - xs.mean(), ys - ys.mean()]).astype(float)).T
-    (_, (a, b), angle) = cv2.minAreaRect((level * 1000).astype(np.float32))
+    (_, (a, b), angle) = cv2.minAreaRect(((places_m - places_m.mean(axis=0)) * 1000).astype(np.float32))
     if a > b:
         a, b, angle = b, a, angle + 90.0
     return a / 1000, b / 1000, (angle + 90.0) % 180.0 - 90.0

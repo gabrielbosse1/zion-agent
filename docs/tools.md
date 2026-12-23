@@ -142,8 +142,7 @@ gripper motor. Each does what it is fast enough for:
 | Step | Who | How |
 |---|---|---|
 | Which object | SAM 3.1, and the vision model when several match | outlines and numbers. The arm steps aside first when it may hide the object |
-| Where the hand is | the picture | the fingers move a little, and two pictures show what changed |
-| How far to move | the picture | three short moves show how the picture changes per centimetre, and every later move corrects that. It is learned once per camera |
+| How far to move | the pictures | see the cameras below. Each camera is learned once and corrected with every look |
 | Which way to turn | SAM 3.1 | the fingers close on the narrow side of the outline |
 | When to stop closing | the motor | the fingers fall behind the command by 2 % of their travel. Position readings are enough; a force is used when there is one |
 | Watching while it closes | SAM 3.1 and the vision model | asked about the newest close-up, again and again. "Touching" slows the fingers down, "missed" twice in a row ends the attempt |
@@ -156,7 +155,22 @@ The motor decides because it notices contact at once. In simulation, for three o
 50 mm/s, it stopped at 2.5 to 4.9 N. Perfect outlines with an answer after 0.1 s gave 1 to 9 N, after 0.3 s 3 to 20 N,
 and after 1 s 10 to more than 45 N.
 
-The height comes from the table (`perception.table_height_m` or `surface_z_m`), not from the picture. On a real arm,
+It uses every enabled camera of the robot that helps, or only `camera`. It finds out by itself which ones stand still
+and which ones move with the hand:
+
+| Camera | How it steers |
+|---|---|
+| Fixed, colour only | the fingers move a little, and two pictures show where the hand is. Three short moves show how the picture changes per centimetre |
+| Fixed, with depth and a known place | the object, its size and its height are measured. The fingers in the picture correct a small error of the camera's place. Without depth in the picture it falls back to colour |
+| On the wrist, colour only | four or more looks from places around the object show how the camera is mounted, its focal length and where the object is, all at once (`perception/wrist_eye.py`). It need not see the fingers |
+| On the wrist, with depth | the same with a distance per look, which also shows the height of the object |
+| Fixed and wrist | the fixed camera brings the hand over the object, and the wrist camera leads the last centimetres when it is sure to 6 mm. If one loses the object, the other goes on. If they disagree by more than 4.5 cm, the fixed one leads |
+
+With only a wrist camera that does not see the object, the hand looks around first. `cameras` in the result names the
+cameras that were used, and `notes` says why one was left out.
+
+Without depth, the height comes from the table (`perception.table_height_m` or `surface_z_m`). With depth, the fingers
+go down to 3 cm below the top of the object, so it may stand on something or be tall. On a real arm,
 moves of the tool point need `safety.require_collision_model_for_cartesian: false`, as for `move_linear`.
 
 ### Force skills (8 tools)

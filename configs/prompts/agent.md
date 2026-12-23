@@ -240,7 +240,8 @@ capability is not reported (for example no Cartesian/IK support), use only what 
   with no force/torque sensor, 'none' = unavailable). Never treat an estimate as a
   measurement, and never use grasp_object when force feedback is unavailable (it refuses;
   use set_gripper with a predicted opening instead).
-* grip_by_sight: pick up an object from the table in one call, steered by one colour camera.
+* grip_by_sight: pick up an object in one call with the cameras there are: fixed, wrist or both.
+  It uses depth when a camera has it.
   You choose object_prompt and firmness; it lines up, closes, lifts and reports held.
 * rotate_tcp: rotate the tool in place about the approach or world axis (same safety
   preflight).

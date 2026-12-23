@@ -1,59 +1,114 @@
-"""``grip_by_sight``: pick up an object with one colour camera, without depth or a known camera place.
+"""``grip_by_sight``: pick up an object with whatever cameras there are.
 
-SAM 3.1 outlines the object. The pictures steer the hand above it (``perception/hand_eye.py``). The gripper
-closes in one motion that the motor stops, while SAM 3.1 and the vision model watch
-(``perception/grip_watch.py``, ``robots/closing.py``). Then the hand lifts, moves sideways and looks whether
-the object came along.
+SAM 3.1 outlines the object, and the pictures steer the hand above it. Cameras may stand still, sit on the
+wrist or both, and need neither depth nor a known place; with depth the tool measures more and guesses less
+(``tools/grip_views.py``). The gripper closes in one motion that the motor stops, while SAM 3.1 and the
+vision model watch (``perception/grip_watch.py``, ``robots/closing.py``). Then the hand lifts, moves
+sideways and looks whether the object came along.
 """
 
 from __future__ import annotations
 
 import weakref
+from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
-from ..cameras.base import CameraError
+from ..cameras.base import CameraError, CameraFrame
+from ..cameras.manager import CameraManager
+from ..mathutil import quat_to_mat
 from ..perception.base import PerceptionError, SegmentationInstance, rle_decode
 from ..perception.grip_watch import GripWatch, VisionModel, close_up
-from ..perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, narrow_side
+from ..perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand
 from ..perception.overlay import render_overlay
+from ..perception.wrist_eye import WristEye
 from ..robots.base import RobotError
 from ..robots.closing import FIRMNESS, close_until_held
 from .base import Tool, ToolContext, ToolError, prop, tool_schema
+from .grip_views import CLEAR_M, GRIP_M, PROBE_M, SURE_M, FixedView, PlacedView, View, WristView, beside_arm
 
 HOVER_M = 0.16  # above the table while the hand learns and lines up
 NEAR_M = 0.075  # the last look before going down
-GRIP_M = 0.014  # height of the fingertips above the table
-PROBE_M = 0.05
 CLOSE_ENOUGH_M = 0.004
 MAX_CORRECTIONS = 5
 MAX_STEP_M = 0.12
 LOOK_OPENINGS = (100.0, 70.0)
 SIDEWAYS_M = 0.05
 ROOM_M = 0.012  # free space the open fingers need around the object
-# The picture is learned above the table, where a centimetre looks larger, so widths come out too small.
-WIDTH_SEEN = 0.8
 LONG = 1.25  # longer than wide by this much: turn the hand to the narrow side
-CLEAR_M = 0.09  # an object nearer than this to the hand or the forearm may be hidden by it
 PITCHES = (135.0, 150.0, 120.0)
+SAME_PLACE = 0.015  # of the picture width: fingers that stay this still in the picture move with the camera
+DISAGREE_M = 0.045
+BELOW_TOP_M = 0.03  # how far the fingers reach down beside an object whose height is measured
+HIGHER_M = 0.012  # less than this is measuring error
+CANNOT_GO = ("ik_unreachable", "unsafe_motion")
+LOST = ("object_not_seen", "hand_not_seen", "not_lined_up", "camera_unavailable", "no_depth")
 
-_known: weakref.WeakKeyDictionary[Any, dict[str, HandEye]] = weakref.WeakKeyDictionary()
+
+@dataclass
+class _Known:
+    """What was learned about a camera, for as long as the program runs."""
+
+    kind: str
+    eye: HandEye | WristEye | None = None
+    fingers_px: np.ndarray | None = None
 
 
-class _Grip:
+_known: weakref.WeakKeyDictionary[Any, dict[str, _Known]] = weakref.WeakKeyDictionary()
+
+
+def forget_cameras(cameras: CameraManager) -> None:
+    """Drop what was learned about the cameras. Call this after one was moved, turned or replaced."""
+    _known.pop(cameras, None)
+
+
+class Grip:
     """One call of the tool."""
 
-    def __init__(self, ctx: ToolContext, prompt: str, camera: str, table_z: float):
-        self.ctx, self.prompt, self.table_z = ctx, prompt, table_z
+    def __init__(self, ctx: ToolContext, prompt: str, camera: str, table_z: float, table_given: bool = False):
+        self.ctx, self.prompt, self.table_z, self.table_given = ctx, prompt, table_z, table_given
+        self.table_first_z = table_z
         self.robot = ctx.require_robot()
+        if not self.robot.get_capabilities().gripper_joint:
+            raise ToolError("unsupported", f"The robot '{self.robot.robot_id}' has no gripper.")
         self.cameras, self.perception = ctx.require_cameras(), ctx.require_perception()
-        self.camera = self.cameras.resolve(camera)
+        self.names = self._usable() if camera == "auto" else [self.cameras.resolve(camera)]
         self.model = VisionModel(getattr(ctx.services, "llm", None))
         self.pitch, self.yaw = PITCHES[0], 0.0
-        self.eye: HandEye | None = _known.setdefault(self.cameras, {}).get(self.camera)
+        self.known = _known.setdefault(self.cameras, {})
         self.opening = LOOK_OPENINGS[0]
+        self.gap_m = self.robot.gripper_gap_m(100.0)
+        self.views: list[View] = []
+        self.near_hand = False  # another camera brought the hand to the object
         self.notes: list[str] = []
+
+    def _usable(self) -> list[str]:
+        mine = [
+            c["camera_id"]
+            for c in self.cameras.list_cameras()
+            if c.get("enabled", True)
+            and c.get("connected", True)
+            and str(c.get("robot_id") or "") in ("", self.robot.robot_id)
+        ]
+        if not mine:
+            raise ToolError("camera_unavailable", "No camera is connected to this robot.")
+        return mine
+
+    def label(self, camera: str) -> str:
+        """The name by which people and models know a camera."""
+        meta = self.cameras.get_meta(camera)
+        return str(meta.get("alias") or meta.get("display_name") or meta.get("name") or camera)
+
+    def note(self, text: str) -> None:
+        if text not in self.notes:
+            self.notes.append(text)
+
+    def forget(self) -> None:
+        """Learn the cameras that led to a miss anew. Someone may have moved them."""
+        for view in self.views:
+            self.known.pop(view.camera, None)
 
     # -- robot --------------------------------------------------------------- #
 
@@ -92,97 +147,234 @@ class _Grip:
         )
         return bool(found.ok and found.data.get("converged") and found.data.get("collision_free") is not False)
 
+    def pose(self) -> tuple[np.ndarray, np.ndarray]:
+        """Place and orientation (hand to robot base) of the grip point."""
+        pose = self.call("get_tcp_pose")
+        return np.array(pose["position_m"], float), quat_to_mat(pose["quaternion_wxyz"])
+
+    def directions(self) -> tuple[np.ndarray, np.ndarray]:
+        """Where the gripper points, and the direction in which it closes."""
+        _, rotation = self.pose()
+        return rotation[:, 0], rotation[:, 1]
+
     def open(self) -> None:
         self.opening = LOOK_OPENINGS[0]
         self.call("set_gripper", open_percent=self.opening)
 
+    def went(self, position: Any) -> bool:
+        """Go there if the hand can. False when it cannot, and then it has not moved."""
+        if not self.reachable(position):
+            return False
+        try:
+            self.go(position, straight=False)
+        except ToolError as exc:
+            if exc.code not in CANNOT_GO:
+                raise
+            return False
+        return True
+
     # -- eyes ---------------------------------------------------------------- #
 
-    def picture(self) -> np.ndarray:
-        frame = self.cameras.capture(self.camera, rgb=True, depth=False, emit_event=False)
+    def frame(self, camera: str, depth: bool = False) -> CameraFrame:
+        """A picture, with depth when it is wanted and the camera gives it."""
         try:
-            if frame.rgb is None:
-                raise ToolError("camera_unavailable", "The camera gave no colour picture.")
-            return np.array(frame.rgb)
-        finally:
-            frame.release()
+            frame = self.cameras.capture(camera, rgb=True, depth=depth, emit_event=False)
+        except CameraError as exc:
+            if depth:
+                self.note(
+                    f"The camera '{self.label(camera)}' gave no depth ({exc.message}). The grip went on without it."
+                )
+                return self.frame(camera)
+            raise ToolError("camera_unavailable", exc.message) from exc
+        if frame.rgb is None:
+            raise ToolError("camera_unavailable", f"The camera '{self.label(camera)}' gave no colour picture.")
+        return frame
 
-    def outlines(self, rgb: np.ndarray) -> list[SegmentationInstance]:
+    def outlines(self, rgb: Any) -> list[SegmentationInstance]:
         return self.perception.segment_rgb(rgb, self.prompt).instances
 
-    def find(self) -> np.ndarray:
-        """Outline of the object to grip."""
-        rgb = self.picture()
+    def masks(self, rgb: Any) -> list[np.ndarray]:
+        return [rle_decode(i.mask_rle) for i in self.outlines(rgb)]
+
+    def find(self, rgb: Any, near_px: Any = None) -> np.ndarray:
+        """Outline of the object to grip. ``near_px`` is where it must be, when that is known."""
         found = self.outlines(rgb)
         if not found:
             raise ToolError("object_not_seen", f"SAM does not see '{self.prompt}'. Use other words or another camera.")
+        if near_px is not None:
+            return rle_decode(min(found, key=lambda i: np.linalg.norm(np.subtract(i.centroid_px, near_px))).mask_rle)
         best = max(found, key=lambda i: i.score)
         if len(found) > 1:
             numbers = {str(i.id): i for i in found}
             picked = self.model.pick("which", self.prompt, render_overlay(rgb, found), tuple(numbers))
             best = numbers.get(picked or "", best)
             by = "the vision model chose one" if picked else "the one with the best score was taken"
-            self.notes.append(f"{len(found)} objects match '{self.prompt}'; {by}. Use more exact words if it is wrong.")
+            self.note(f"{len(found)} objects match '{self.prompt}'; {by}. Use more exact words if it is wrong.")
         return rle_decode(best.mask_rle)
 
-    def fingers(self) -> np.ndarray:
-        """Pixels of the fingers, found by moving them."""
-        before = self.picture()
+    def wiggle(self, cameras: list[str]) -> dict[str, np.ndarray | None]:
+        """Pixels of the fingers in each camera, found by moving them."""
+        before = {c: np.array(self.frame(c).rgb) for c in cameras}
         self.opening = LOOK_OPENINGS[1] if self.opening == LOOK_OPENINGS[0] else LOOK_OPENINGS[0]
         self.call("set_gripper", open_percent=self.opening)
-        points = changed_by_fingers(before, self.picture())
-        if points is None:
-            raise ToolError(
-                "hand_not_seen",
-                "The camera does not see the fingers move. Move the gripper to the middle of the picture, or use "
-                "another camera.",
-            )
-        return points
+        return {c: changed_by_fingers(rgb, np.array(self.frame(c).rgb)) for c, rgb in before.items()}
 
-    def hand(self) -> np.ndarray:
-        """Pixel between the fingertips."""
-        assert self.eye is not None
-        yaw, pitch = np.radians([self.yaw, self.pitch])
-        forward = (np.sin(pitch) * np.cos(yaw), np.sin(pitch) * np.sin(yaw), np.cos(pitch))
-        across = (-np.sin(yaw), np.cos(yaw), 0.0)
-        return jaw_middle(self.fingers(), self.eye.pixels(forward), self.eye.pixels(across))
+    def measured_height(self, top_z: float, foot_z: float | None, camera: str) -> None:
+        """Grip higher when depth shows that the object is tall or stands on something."""
+        level = max(top_z - BELOW_TOP_M - GRIP_M, -1.0 if foot_z is None else foot_z)
+        if self.table_given or not self.table_z + HIGHER_M < level < self.table_z + 0.3:
+            return
+        self.note(
+            f"'{self.label(camera)}' measured {(top_z - self.table_z) * 100:.0f} cm from the table to the top of the object."
+        )
+        self.table_z = level
 
-    def learn(self) -> None:
-        """Learn from three short moves how the hand moves in the picture."""
+    # -- getting to know the cameras ------------------------------------------ #
+
+    def meet(self) -> None:
+        """Find out which cameras stand still and which move with the hand, by moving the hand."""
+        new = [c for c in self.names if c not in self.known]
+        if not new:
+            return
         start = self.tcp()
-        positions, seen = [start], [self.fingers().mean(axis=0)]
+        frames, fingers = {c: self.frame(c) for c in new}, self.wiggle(new)
+        self.go(start + (PROBE_M, 0, 0), straight=False)
+        after, moved = {c: self.frame(c) for c in new}, self.wiggle(new)
+        for c in new:
+            before, now, a, b = frames[c], after[c], fingers[c], moved[c]
+            still = None
+            if a is not None and b is not None:
+                still = bool(np.linalg.norm(a.mean(axis=0) - b.mean(axis=0)) < SAME_PLACE * before.width)
+            if now.camera_pose and before.camera_pose:
+                shift = np.subtract(now.camera_pose["position_m"], before.camera_pose["position_m"])
+                rides = bool(np.linalg.norm(shift) > PROBE_M / 2)
+            else:
+                rides = moves_with_the_hand(np.array(before.rgb), np.array(now.rgb), still)
+            # What moves in the picture of a camera on the hand is not the fingers but their shadow.
+            seen = a if rides and still else None
+            tip = None if seen is None else _tip(seen, (float(before.width), float(before.height)))
+            self.known[c] = _Known("wrist" if rides else "fixed", fingers_px=tip)
+        self.go(start, straight=False)
+
+    def fixed_views(self) -> Iterator[FixedView | PlacedView]:
+        """The cameras that stand still, those that measure depth first. The rest learns only when it is needed."""
+        plain = []
+        for c in [c for c in self.names if c in self.known and self.known[c].kind == "fixed"]:
+            frame = self.frame(c, depth=True)
+            if frame.depth is not None and frame.camera_pose and frame.intrinsics:
+                yield PlacedView(self, c, frame)
+            plain.append(c)
+        new = [c for c in plain if self.known[c].eye is None]
+        if new:
+            self._learn_fixed(new)
+        eyes = [(c, self.known[c].eye) for c in plain if c in self.known]
+        views = [FixedView(self, c, eye) for c, eye in eyes if isinstance(eye, HandEye)]
+        views.sort(key=lambda v: -float(np.linalg.norm(v.eye.jacobian[:, :2])))  # the closest view first
+        yield from views
+
+    def _learn_fixed(self, cameras: list[str]) -> None:
+        """Learn from three short moves how the hand moves in these pictures."""
+        start = self.tcp()
+        positions, seen = [start], [self.wiggle(cameras)]
         for step in ((PROBE_M, 0, 0), (0, PROBE_M, 0), (0, 0, PROBE_M)):
-            positions.append(self.go(start + step))
-            seen.append(self.fingers().mean(axis=0))
-        self.go(start)
+            positions.append(self.go(start + step, straight=False))
+            seen.append(self.wiggle(cameras))
+        self.go(start, straight=False)
+        for c in cameras:
+            points = [s[c] for s in seen]
+            try:
+                if any(p is None for p in points):
+                    raise ValueError("The fingers were not seen each time.")
+                self.known[c].eye = HandEye(positions, [p.mean(axis=0) for p in points if p is not None])
+            except ValueError as exc:
+                self.known.pop(c)
+                self.note(f"The camera '{self.label(c)}' could not be used: {exc}")
+
+    def locate(self) -> None:
+        """Find the object with every camera that can, and put the camera to steer by first."""
+        self.views, self.near_hand, self.table_z = [], False, self.table_first_z
+        self.rise()
+        self.meet()
+        lost: ToolError | None = None
+        for view in self.fixed_views():
+            try:
+                view.look()
+                self.views = [view]
+                break
+            except ToolError as exc:
+                if exc.code not in LOST:
+                    raise
+                lost = self._without(view.camera, exc)
+        for camera in [c for c in self.names if c in self.known and self.known[c].kind == "wrist"]:
+            known = self.known[camera]
+            wrist = WristView(self, camera, known.eye if isinstance(known.eye, WristEye) else None, known.fingers_px)
+            try:
+                if self.views:
+                    for _ in range(2):  # from nearer, a fixed camera tells the place more exactly
+                        self.near_hand = self.went((*self.views[0].spot(), self.table_z + HOVER_M))
+                else:
+                    self.search(camera)
+                if wrist.eye is not None and wrist.eye.learned:
+                    wrist.look()
+                else:
+                    wrist.learn()
+            except ToolError as exc:
+                if exc.code not in LOST:
+                    raise
+                lost = self._without(camera, exc)
+                self.yaw = 0.0
+                continue
+            if self.views and not self._agree(self.views[0], wrist):
+                self.note(
+                    f"'{self.label(camera)}' and '{self.label(self.views[0].camera)}' disagree about where the object is. The second led."
+                )
+                continue
+            self.views.insert(0 if wrist.error_m < SURE_M else len(self.views), wrist)
+            break
+        if not self.views:
+            raise lost or ToolError(
+                "hand_not_seen",
+                "No camera could be used. Point one at the table in front of the robot.",
+            )
+
+    def _agree(self, fixed: View, wrist: WristView) -> bool:
+        """Whether both cameras mean the same object, judged from above it, where a fixed camera is most exact."""
+        self.went((*wrist.spot(), self.table_z + HOVER_M))
         try:
-            self.eye = HandEye(positions, seen)
-        except ValueError as exc:
-            raise ToolError("hand_not_seen", f"{exc} Use a camera that sees the hand from above or the side.") from exc
-        _known[self.cameras][self.camera] = self.eye
+            return bool(np.linalg.norm(fixed.spot() - wrist.spot()) < DISAGREE_M)
+        except ToolError as exc:
+            if exc.code not in LOST:
+                raise
+            return True  # the fixed camera does not see the hand here, so nothing speaks against the wrist camera
+
+    def _without(self, camera: str, exc: ToolError) -> ToolError:
+        if len(self.names) > 1:
+            self.note(f"The camera '{self.label(camera)}' was left out: {exc.message}")
+        return exc
+
+    def search(self, camera: str) -> None:
+        """Move the hand until the camera on it sees the object."""
+        if self.outlines(self.frame(camera).rgb):
+            return
+        here = self.tcp()
+        turned = float(np.degrees(np.arctan2(here[1], here[0])))
+        for height, radius, pitch in ((0.24, 0.28, 135.0), (0.20, 0.22, 120.0), (0.24, 0.34, 150.0)):
+            for turn in sorted((0.0, -25.0, 25.0, -50.0, 50.0), key=lambda t: abs(t - turned)):
+                self.yaw, self.pitch = turn, pitch
+                way = np.radians(turn)
+                place = (radius * np.cos(way), radius * np.sin(way), self.table_z + height)
+                if not self.went(place):
+                    continue
+                turned = turn
+                if self.outlines(self.frame(camera).rgb):
+                    return
+        self.pitch = PITCHES[0]
+        self.yaw = 0.0
+        raise ToolError(
+            "object_not_seen", f"The camera on the wrist did not see '{self.prompt}' from any place it looked from."
+        )
 
     # -- steps --------------------------------------------------------------- #
-
-    def look(self) -> tuple[np.ndarray, np.ndarray]:
-        """Outline of the object and its middle, seen past the arm."""
-        assert self.eye is not None
-        for last in (False, True):
-            try:
-                mask = self.find()
-            except ToolError:
-                if last:
-                    raise
-                self.step_aside(None)
-                continue
-            ys, xs = np.nonzero(mask)
-            target = np.array([xs.mean(), ys.mean()])
-            if last:
-                break
-            here = self.tcp()
-            spot = here[:2] + self.eye.level_move(target - self.hand() - self.eye.pixels((0, 0, -HOVER_M)))
-            if _beside_arm(spot, here[:2]) > CLEAR_M or not self.step_aside(spot):
-                break
-        return mask, target
 
     def step_aside(self, spot: np.ndarray | None) -> bool:
         """Swing the arm to the side, away from ``spot``. False when it cannot."""
@@ -192,10 +384,9 @@ class _Grip:
             c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
             places.append(np.array([c * here[0] - s * here[1], s * here[0] + c * here[1]]))
         if spot is not None:
-            places.sort(key=lambda p: -min(_beside_arm(spot, p), 2 * CLEAR_M))
+            places.sort(key=lambda p: -min(beside_arm(spot, p), 2 * CLEAR_M))
         for place in places:
-            if self.reachable((*place, here[2])):
-                self.go((*place, here[2]), straight=False)
+            if self.went((*place, here[2])):
                 return True
         return False
 
@@ -210,32 +401,39 @@ class _Grip:
             places.append((float(np.mean(reach["x"])), float(np.mean(reach["y"])), height))
         places.append((0.30, 0.0, height))
         for place in places:
-            if self.reachable(place):
-                return self.go(place, straight=False)
+            if self.went(place):
+                return self.tcp()
         raise ToolError("ik_unreachable", "The hand cannot get above the table here. Move it there first.")
 
-    def line_up(self, target_px: np.ndarray, height: float) -> float:
-        """Move level until the hand would come down on ``target_px``. Returns the error left, in metres."""
-        assert self.eye is not None
-        before: tuple[np.ndarray, np.ndarray] | None = None
+    def line_up(self, height: float) -> float:
+        """Move level until the hand would come down on the object. Returns the error left, in metres."""
+        while True:
+            view = self.views[0]
+            try:
+                return self._line_up(view, height)
+            except ToolError as exc:
+                if exc.code not in LOST:
+                    raise
+                if exc.code == "not_lined_up":
+                    self.known.pop(view.camera, None)
+                self._without(view.camera, exc)
+                self.views.pop(0)
+                if not self.views:
+                    raise
+
+    def _line_up(self, view: View, height: float) -> float:
         errors: list[float] = []
-        for _ in range(MAX_CORRECTIONS + 1):
-            here, seen = self.tcp(), self.hand()
-            if before is not None:
-                self.eye.learn(here - before[0], seen - before[1])
-            down = np.array([0.0, 0.0, self.table_z + GRIP_M - here[2]])
-            move = self.eye.level_move(target_px - seen - self.eye.pixels(down))
+        while True:
+            move = view.beside()
             errors.append(float(np.linalg.norm(move)))
             if errors[-1] <= CLOSE_ENOUGH_M or len(errors) > MAX_CORRECTIONS:
                 break
             if len(errors) > 2 and errors[-1] > errors[-3]:
                 break
-            move *= min(1.0, MAX_STEP_M / errors[-1])
-            before = here, seen
+            move = move * min(1.0, MAX_STEP_M / errors[-1])
+            here = self.tcp()
             self.go((here[0] + move[0], here[1] + move[1], height), straight=height <= self.table_z + NEAR_M)
         if errors[-1] > 3 * CLOSE_ENOUGH_M:
-            _known[self.cameras].pop(self.camera, None)
-            self.eye = None
             raise ToolError(
                 "not_lined_up",
                 f"The hand stayed about {errors[-1] * 100:.0f} cm beside the object in the picture. Was the camera "
@@ -243,26 +441,25 @@ class _Grip:
             )
         return errors[-1]
 
-    def ways_to_grip(self, mask: np.ndarray, target_px: np.ndarray) -> list[tuple[float, float]]:
+    def ways_to_grip(self) -> list[tuple[float, float]]:
         """Directions (yaw, pitch) from which the hand reaches the object, the best first."""
-        assert self.eye is not None
-        width, length, direction = narrow_side(mask, self.eye)
-        room = self.robot.gripper_gap_m(100.0) - ROOM_M
-        if width > WIDTH_SEEN * room:
+        view = self.views[0]
+        width, length, direction = view.shape()
+        room = self.gap_m - ROOM_M
+        if width > room:
             raise ToolError(
                 "too_wide",
-                f"'{self.prompt}' is about {width / WIDTH_SEEN * 100:.0f} cm wide. The open gripper takes at most "
+                f"'{self.prompt}' is about {width * 100:.0f} cm wide. The open gripper takes at most "
                 f"{room * 100:.0f} cm.",
             )
         side = direction - 90.0  # the fingers close 90 degrees to the left of where the hand points
         yaws = [side + 180.0 if side < -90.0 else side]
-        if length <= WIDTH_SEEN * room:
-            yaws += [yaws[0] - 90.0 if yaws[0] > 0 else yaws[0] + 90.0, 0.0]
+        if length <= room:
+            yaws.append(yaws[0] - 90.0 if yaws[0] > 0 else yaws[0] + 90.0)
             if length <= LONG * width:
                 yaws.sort(key=abs)
-        here = self.tcp()
-        down = self.eye.pixels((0.0, 0.0, self.table_z + GRIP_M - here[2]))
-        there = here[:2] + self.eye.level_move(target_px - self.hand() - down)
+            yaws.append(0.0)  # across the corners of a turned box it slips, so only when nothing else is in reach
+        there = view.spot()
         ways = []
         for yaw in yaws:
             for pitch in PITCHES:
@@ -274,61 +471,82 @@ class _Grip:
             raise ToolError("ik_unreachable", f"The gripper cannot reach down to '{self.prompt}' where it is.")
         return ways
 
-    def approach(self, target_px: np.ndarray) -> float:
+    def approach(self) -> float:
         """Turn, line up and go down around the object. Returns how far beside it the hand was at the last look."""
-        assert self.eye is not None
-        here = self.tcp()
-        self.go((here[0], here[1], self.table_z + HOVER_M), straight=False)
-        self.line_up(target_px, self.table_z + HOVER_M)
-        here, seen = self.tcp(), self.hand()
-        self.open()
-        low = self.go((here[0], here[1], self.table_z + NEAR_M))
-        self.eye.learn(low - here, self.hand() - seen)  # going down moves the hand in the picture too
-        beside = self.line_up(target_px, self.table_z + NEAR_M)
-        here = self.tcp()
-        self.open()
-        self.go((here[0], here[1], self.table_z + GRIP_M))
+        self.go((*self.views[0].spot(), self.table_z + HOVER_M), straight=False)
+        self.line_up(self.table_z + HOVER_M)
+        for last in (False, True):
+            here = self.tcp()
+            self.open()
+            self.go((here[0], here[1], self.table_z + (GRIP_M if last else NEAR_M)))
+            if not last:
+                beside = self.line_up(self.table_z + NEAR_M)
+        for view in self.views:
+            if isinstance(view, WristView) and view.eye is not None and view.error_m < SURE_M:
+                view.eye.keep()
+                self.known[view.camera].eye = view.eye
         return beside
 
-    def close(self, firmness: str, target_px: np.ndarray) -> dict[str, Any]:
-        assert self.eye is not None
-        size = 2.2 * float(np.linalg.norm(self.eye.pixels((0.0, self.robot.gripper_gap_m(100.0), 0.0))))
+    def close(self, firmness: str) -> dict[str, Any]:
+        view = self.views[0]
+        middle, size = view.place_px()
 
         def outline(rgb: np.ndarray) -> np.ndarray | None:
             found = self.outlines(rgb)
-            near = min(found, key=lambda i: np.linalg.norm(np.subtract(i.centroid_px, target_px)), default=None)
+            near = min(found, key=lambda i: np.linalg.norm(np.subtract(i.centroid_px, middle)), default=None)
             return None if near is None else rle_decode(near.mask_rle)
 
-        with GripWatch(self.model, self.prompt, self.picture, outline, target_px, size) as watch:
+        def picture() -> np.ndarray:
+            return np.array(self.frame(view.camera).rgb)
+
+        with GripWatch(self.model, self.prompt, picture, outline, middle, size) as watch:
             closed = close_until_held(self.robot, FIRMNESS[firmness], watch.verdict)
         return {**closed, "vision_model": watch.summary()}
 
-    def came_along(self, target_px: np.ndarray, lift_m: float) -> dict[str, Any]:
-        """Lift, move sideways and look whether the object moved like the hand."""
-        assert self.eye is not None
+    def came_along(self, lift_m: float) -> dict[str, Any]:
+        """Lift, move sideways and look with every camera whether the object moved like the hand."""
         start = self.tcp()
-        self.go(start + (0, 0, lift_m))
         side = -SIDEWAYS_M if start[1] > 0 else SIDEWAYS_M  # towards the middle, where there is room
-        now = self.go(start + (0, side, lift_m))
-        way = self.eye.pixels(now - start)
-        rgb = self.picture()
-        moved = [np.subtract(i.centroid_px, target_px) for i in self.outlines(rgb)]
-        shares = [float(m @ way) / float(way @ way) for m in moved]
-        beside = [float(np.linalg.norm(m - s * way)) for m, s in zip(moved, shares, strict=True)]
-        near = [s for s, b in zip(shares, beside, strict=True) if b < 0.5 * np.linalg.norm(way)]
-        followed = min(near, key=lambda s: min(abs(s), abs(s - 1)), default=None)
-        size = 2.2 * float(np.linalg.norm(self.eye.pixels((0.0, self.robot.gripper_gap_m(100.0), 0.0))))
-        said = self.model.pick("held", self.prompt, close_up(rgb, target_px + way, size), ("YES", "NO"))
+        now = self.go(start + (0, 0, lift_m))
+        for move in ((0, side, 0), (0, -side, 0), (side, 0, 0), (-side, 0, 0)):
+            try:
+                now = self.go(now + move)
+                break
+            except ToolError as exc:
+                if exc.code not in CANNOT_GO:
+                    raise
+        shares, said = [], None
+        for view in self.views:
+            try:
+                share = view.followed(start, now)
+            except ToolError as exc:
+                self._without(view.camera, exc)
+                continue
+            if share is not None:
+                shares.append(share)
+        if len({s > 0.5 for s in shares}) > 1:
+            self.note("The cameras disagree about whether the object came along.")
+            shares = []
+        if self.model.available:
+            view = self.views[0]
+            middle, size = view.place_px()
+            if isinstance(view, FixedView):
+                middle = middle + view.eye.pixels(now - start)
+            part = close_up(np.array(self.frame(view.camera).rgb), middle, size)
+            said = self.model.pick("held", self.prompt, part, ("YES", "NO"))
         return {
-            "sam_followed": None if followed is None else round(followed, 2),
+            "sam_followed": round(float(np.mean(shares)), 2) if shares else None,
             "vision_model_says_held": None if said is None else said == "YES",
         }
 
 
-def _beside_arm(spot: np.ndarray, hand: np.ndarray) -> float:
-    """How far a place is from the line between the robot base and the hand, seen from above."""
-    share = float(np.clip(spot @ hand / max(1e-6, hand @ hand), 0.0, 1.0))
-    return float(np.linalg.norm(spot - share * hand))
+def _tip(points: np.ndarray, size: tuple[float, float]) -> np.ndarray:
+    """Roughly where fingers end that reach into the picture from its edge."""
+    middle = points.mean(axis=0)
+    inwards = np.array(size) / 2 - middle
+    if np.linalg.norm(inwards) < 0.05 * size[0]:
+        return middle
+    return jaw_middle(points, inwards, np.array([-inwards[1], inwards[0]]))
 
 
 def _judge(closed: dict[str, Any], look: dict[str, Any], opening: float | None) -> bool | None:
@@ -343,7 +561,7 @@ def _judge(closed: dict[str, Any], look: dict[str, Any], opening: float | None) 
 def _grip_by_sight(
     ctx: ToolContext,
     object_prompt: str,
-    camera: str = "overhead",
+    camera: str = "auto",
     firmness: str = "normal",
     lift_m: float = 0.06,
     attempts: int = 2,
@@ -352,7 +570,7 @@ def _grip_by_sight(
     config = ctx.services.config
     table = float(config.perception.table_height_m if surface_z_m is None else surface_z_m)
     try:
-        grip = _Grip(ctx, object_prompt, camera, table)
+        grip = Grip(ctx, object_prompt, camera, table, table_given=surface_z_m is not None)
         tried = []
         for number in range(1, attempts + 1):
             try:
@@ -365,6 +583,7 @@ def _grip_by_sight(
             tried.append(outcome["state"])
             if outcome["held"] is not False or number == attempts:
                 break
+            grip.forget()
             grip.open()
     except RobotError as exc:
         raise ToolError(exc.code, exc.message, exc.details) from exc
@@ -377,9 +596,23 @@ def _grip_by_sight(
         None: f"The gripper closed on something, but the picture does not show whether '{object_prompt}' is held. "
         "Look from another camera.",
     }[held]
-    result = {"ok": held is not False, **outcome, "attempts": tried, "notes": grip.notes, "message": message}
+    used = [{"camera": grip.label(v.camera), "mount": v.kind, "depth": _depth_used(v)} for v in grip.views]
+    result = {
+        "ok": held is not False,
+        **outcome,
+        "cameras": used,
+        "attempts": tried,
+        "notes": grip.notes,
+        "message": message,
+    }
     ctx.emit("robot.grasp", {"robot_id": grip.robot.robot_id, **result}, source="control")
     return result
+
+
+def _depth_used(view: View) -> bool:
+    return isinstance(view, PlacedView) or (
+        isinstance(view, WristView) and any(p.distance_m is not None for p in view.looks)
+    )
 
 
 def _width(robot: Any, closed: dict[str, Any]) -> float | None:
@@ -392,23 +625,20 @@ def _width(robot: Any, closed: dict[str, Any]) -> float | None:
         return None
 
 
-def _attempt(grip: _Grip, firmness: str, lift_m: float) -> dict[str, Any]:
+def _attempt(grip: Grip, firmness: str, lift_m: float) -> dict[str, Any]:
     grip.pitch, grip.yaw = PITCHES[0], 0.0
-    grip.rise()
-    if grip.eye is None:
-        grip.learn()
-    mask, target = grip.look()
-    ways = grip.ways_to_grip(mask, target)
+    grip.locate()
+    ways = grip.ways_to_grip()
     for grip.yaw, grip.pitch in ways:
         try:
-            beside = grip.approach(target)
+            beside = grip.approach()
             break
         except ToolError as exc:
-            if exc.code not in ("ik_unreachable", "unsafe_motion") or (grip.yaw, grip.pitch) == ways[-1]:
+            if exc.code not in CANNOT_GO or (grip.yaw, grip.pitch) == ways[-1]:
                 raise
             grip.pitch, grip.yaw = PITCHES[0], 0.0
             grip.rise()
-    closed = grip.close(firmness, target)
+    closed = grip.close(firmness)
     outcome = {
         **closed,
         "width_m": _width(grip.robot, closed),
@@ -418,7 +648,7 @@ def _attempt(grip: _Grip, firmness: str, lift_m: float) -> dict[str, Any]:
         "held": False,
     }
     if closed["state"] == "held":
-        look = grip.came_along(target, lift_m)
+        look = grip.came_along(lift_m)
         state = grip.robot.get_state()
         measured = grip.robot.get_capabilities().gripper_joint not in state.extra.get("unmeasured_joints", ())
         opening = float(state.gripper_open_percent) if measured else None
@@ -434,16 +664,16 @@ def visual_grasp_tools() -> list[Tool]:
             category="control",
             destructive=True,
             description=(
-                "Pick up an object in one call with a colour camera. Needs no depth and no camera position. SAM "
-                "finds object_prompt, the pictures steer the open gripper above it, and the gripper closes in one "
-                "motion that stops by itself when the fingers hold something. Then it lifts and looks whether the "
-                "object came along: 'held' is true, false, or null when the picture does not show it. The object must "
-                "stand on the table, and the camera must see the fingers from above or from the side."
+                "Pick up an object in one call with the cameras there are: fixed, on the wrist or both. Needs no "
+                "depth and no camera position, and uses depth when a camera has it. SAM finds object_prompt, the "
+                "pictures steer the open gripper above it, and the gripper closes in one motion that stops by itself "
+                "when the fingers hold something. Then it lifts and looks whether the object came along: 'held' is "
+                "true, false, or null when no picture shows it. A fixed camera must see the fingers."
             ),
             input_schema=tool_schema(
                 {
                     "object_prompt": prop("string", "What to pick up, e.g. 'red cube'.", minLength=1, maxLength=200),
-                    "camera": prop("string", "Camera that sees the object and the gripper.", default="overhead"),
+                    "camera": prop("string", "One camera to use. auto uses all that help.", default="auto"),
                     "firmness": prop(
                         "string",
                         "How hard to hold: soft for things that bend or break, firm for heavy or smooth things.",
@@ -464,7 +694,8 @@ def visual_grasp_tools() -> list[Tool]:
             handler=_grip_by_sight,
             side_effects="Moves the arm and the gripper, and lifts the object.",
             returns="held, state (held/empty/missed), stopped_by (motor/picture/end), grip_force_n, width_m, "
-            "sam_followed (1 = moved with the hand, 0 = stayed), vision_model_says_held, vision_model, attempts, message",
+            "sam_followed (1 = moved with the hand, 0 = stayed), vision_model_says_held, vision_model, "
+            "cameras, attempts, message",
             timeout_s=180.0,
         )
     ]

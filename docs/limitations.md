@@ -71,9 +71,14 @@ If something is listed here, do not claim that it works.
 - Without depth, one picture does not show how tall an object is. Positions are estimates for upright objects on
   a level surface, checked in one simulated scene with perfect masks. Lens distortion is not corrected.
 - `grip_by_sight` was tested in one simulated scene with three objects and perfect masks. SAM 3.1 and a real vision
-  model have not watched a grip through it, and no real camera or arm was used. All 24 last tries held the object,
-  with the camera in 8 different places. It needs a table of known height, a camera that stands still (not one on
-  the wrist), fingers that the camera can see, and nothing else that moves in the picture.
+  model have not watched a grip through it, and no real camera or arm was used. In the last test all 49
+  grips held the object: a fixed camera, a wrist camera or both, with and without depth, each time in a new place or
+  mounted anew (5 objects lay on top of another one).
+  It cannot use a fixed camera that does not see the fingers, unless that camera measures depth and its place is
+  set. A fixed depth camera whose place is not set is used for its colour only. Without depth, the height of the table
+  must be known. Nothing else may move in the picture, and lens distortion is not corrected.
+- With a wrist camera alone, `grip_by_sight` asks SAM 3.1 about 9 to 15 times for the first object and about 5 times
+  for later ones. That is slow on a computer without a fast graphics card.
 - Emergency stop removes torque and the arm falls. There is no controlled folding.
 - **Emergency stop was never tried on a real motor.** Stopping several arms at once, a motor that does not
   answer, a lost connection and a stop during connecting were tested with stand-ins. Software cannot stop a
