@@ -44,6 +44,7 @@ _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 # Tool schema / message normalization
 # --------------------------------------------------------------------------- #
 
+
 def _compact_schema_value(value: Any, *, max_desc: int = 180, max_depth: int = 6, depth: int = 0) -> Any:
     if depth > max_depth:
         return value
@@ -84,8 +85,7 @@ def _ultra_compact_schema(value: Any, *, max_depth: int = 8, depth: int = 0) -> 
         out: dict[str, Any] = {}
         for k, v in value.items():
             if k == "properties" and isinstance(v, dict):
-                out[k] = {pk: _ultra_compact_schema(pv, max_depth=max_depth, depth=depth + 1)
-                          for pk, pv in v.items()}
+                out[k] = {pk: _ultra_compact_schema(pv, max_depth=max_depth, depth=depth + 1) for pk, pv in v.items()}
             elif k in ("type", "required", "enum", "items", "anyOf", "oneOf"):
                 out[k] = _ultra_compact_schema(v, max_depth=max_depth, depth=depth + 1)
         return out
@@ -94,9 +94,13 @@ def _ultra_compact_schema(value: Any, *, max_depth: int = 8, depth: int = 0) -> 
     return value
 
 
-def normalize_tool_schema(tool: dict[str, Any], *, max_description_chars: int = 220,
-                          strip_param_descriptions: bool = False,
-                          ultra_compact: bool = False) -> dict[str, Any] | None:
+def normalize_tool_schema(
+    tool: dict[str, Any],
+    *,
+    max_description_chars: int = 220,
+    strip_param_descriptions: bool = False,
+    ultra_compact: bool = False,
+) -> dict[str, Any] | None:
     """Convert a harness tool definition to compact OpenAI/Qwen function schema."""
     if not isinstance(tool, dict):
         return None
@@ -121,7 +125,9 @@ def normalize_tool_schema(tool: dict[str, Any], *, max_description_chars: int = 
     params = fn.get("parameters") or {"type": "object", "properties": {}}
     if not isinstance(params, dict):
         params = {"type": "object", "properties": {}}
-    params = _compact_schema_value(params, max_desc=max_description_chars if max_description_chars and max_description_chars > 0 else 10_000)
+    params = _compact_schema_value(
+        params, max_desc=max_description_chars if max_description_chars and max_description_chars > 0 else 10_000
+    )
     if strip_param_descriptions:
         params = _strip_schema_descriptions(params)
     if ultra_compact:
@@ -129,17 +135,23 @@ def normalize_tool_schema(tool: dict[str, Any], *, max_description_chars: int = 
     return {"type": "function", "function": {"name": name, "description": desc, "parameters": params}}
 
 
-def normalize_tool_list(tools: Iterable[dict[str, Any]] | None, *,
-                        max_description_chars: int = 220,
-                        strip_param_descriptions: bool = False,
-                        ultra_compact: bool = False) -> list[dict[str, Any]]:
+def normalize_tool_list(
+    tools: Iterable[dict[str, Any]] | None,
+    *,
+    max_description_chars: int = 220,
+    strip_param_descriptions: bool = False,
+    ultra_compact: bool = False,
+) -> list[dict[str, Any]]:
     """Normalize/deduplicate a tool list preserving order."""
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for tool in tools or []:
-        norm = normalize_tool_schema(tool, max_description_chars=max_description_chars,
-                                     strip_param_descriptions=strip_param_descriptions,
-                                     ultra_compact=ultra_compact)
+        norm = normalize_tool_schema(
+            tool,
+            max_description_chars=max_description_chars,
+            strip_param_descriptions=strip_param_descriptions,
+            ultra_compact=ultra_compact,
+        )
         if norm is None:
             continue
         name = norm["function"]["name"]
@@ -150,44 +162,49 @@ def normalize_tool_list(tools: Iterable[dict[str, Any]] | None, *,
     return out
 
 
-def select_relevant_tools(tools: Iterable[dict[str, Any]], used_names: Iterable[str] = (),
-                          *, max_tools: int = 16, max_description_chars: int = 140,
-                          strip_param_descriptions: bool = True,
-                          ultra_compact: bool = False) -> list[dict[str, Any]]:
-    """Keep used tools plus a compact core robotics/observation tool set.
+# The tools the small policy model is trained with and may call, always in this order.
+# SFT, GRPO, evaluation and deployment must show the same list: a list that depended on the
+# sample would tell the model which tool comes next.
+POLICY_TOOLS = (
+    "get_robot_capabilities",
+    "get_robot_state",
+    "get_tcp_pose",
+    "get_force_telemetry",
+    "get_image",
+    "inspect_multiview",
+    "get_depth_map",
+    "localize_object",
+    "solve_ik",
+    "check_collision",
+    "plan_trajectory",
+    "move_to_pose",
+    "move_linear",
+    "move_relative",
+    "move_to_joints",
+    "move_home",
+    "move_ready",
+    "rotate_tcp",
+    "servo_contact_move",
+    "set_gripper",
+    "grasp_object",
+    "verify_grasp",
+    "assess_grip_stability",
+)
 
-    Sending all 76 full tool schemas costs ~25k tokens in the Qwen3.5 template;
-    that exceeds practical Colab sequence lengths and would mask most of the
-    trajectory.  This selects the episode's tools plus the core observe/plan/
-    act/verify tools, with compact descriptions.
+
+def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the compact schemas of :data:`POLICY_TOOLS`, in their fixed order.
+
+    The registry's full schemas cost about 25k tokens, more than the training context.
     """
-    core = [
-        "get_robot_capabilities", "get_robot_state", "get_tcp_pose",
-        "get_image", "get_depth_map", "localize_object",
-        "solve_ik", "check_collision",
-        "move_to_pose", "move_linear", "move_relative", "move_to_joints", "set_gripper",
-        "grasp_object", "verify_grasp", "get_force_telemetry",
-        "inspect_multiview", "plan_trajectory", "get_camera_intrinsics", "get_effort",
-        "get_joint_positions", "move_joint", "move_ready", "move_home",
-        "open_gripper", "close_gripper", "assess_grip_stability", "stop_motion",
-        "emergency_stop", "release_emergency_stop", "wait_until",
-    ]
-    by_name: dict[str, dict[str, Any]] = {}
-    for tool in normalize_tool_list(tools, max_description_chars=max_description_chars,
-                                    strip_param_descriptions=strip_param_descriptions,
-                                    ultra_compact=ultra_compact):
-        by_name[tool["function"]["name"]] = tool
-    ordered_names: list[str] = []
-    for name in list(used_names) + core:
-        if name in by_name and name not in ordered_names:
-            ordered_names.append(name)
-    # Include remaining tools only if room (names still available to model).
-    for name in by_name:
-        if len(ordered_names) >= max_tools:
-            break
-        if name not in ordered_names:
-            ordered_names.append(name)
-    return [by_name[n] for n in ordered_names[:max_tools] if n in by_name]
+    by_name = {
+        t["function"]["name"]: t
+        for t in normalize_tool_list(tools, max_description_chars=60, strip_param_descriptions=True, ultra_compact=True)
+    }
+    missing = [n for n in POLICY_TOOLS if n not in by_name]
+    if missing:
+        raise ValueError(f"the tool registry does not provide {missing}")
+    return [by_name[n] for n in POLICY_TOOLS]
 
 
 def normalize_messages_for_qwen(
@@ -246,11 +263,13 @@ def normalize_messages_for_qwen(
                     else:
                         args = {}
                 cid = c.get("id")
-                qcalls.append({
-                    "id": cid,
-                    "type": "function",
-                    "function": {"name": name, "arguments": args},
-                })
+                qcalls.append(
+                    {
+                        "id": cid,
+                        "type": "function",
+                        "function": {"name": name, "arguments": args},
+                    }
+                )
             if qcalls:
                 entry["tool_calls"] = qcalls
         if msg.get("tool_call_id") is not None:
@@ -274,8 +293,9 @@ def render_qwen35_chat(
     images_by_message: dict[int, list[Any]] | None = None,
 ) -> tuple[str, list[Any]]:
     """Render Qwen3.5 chat text and return ``(text, images_in_order)``."""
-    qmsgs, images = normalize_messages_for_qwen(messages, images_by_message=images_by_message,
-                                                include_images=include_images)
+    qmsgs, images = normalize_messages_for_qwen(
+        messages, images_by_message=images_by_message, include_images=include_images
+    )
     ntools = normalize_tool_list(tools) if tools else None
     kwargs: dict[str, Any] = {
         "tools": ntools,
@@ -292,6 +312,7 @@ def render_qwen35_chat(
 # --------------------------------------------------------------------------- #
 # Tool-call parsing (Qwen3.5 XML + tolerant JSON fallback)
 # --------------------------------------------------------------------------- #
+
 
 def _parse_parameter_value(raw: str) -> Any:
     s = raw.strip()
@@ -335,12 +356,14 @@ def parse_qwen35_tool_calls_with_errors(text: str) -> tuple[list[dict[str, Any]]
         if not name:
             errors.append("empty_function_name")
             continue
-        calls.append({
-            "id": f"qwen_call_{len(calls)}",
-            "name": name,
-            "arguments": args,
-            "raw": m.group(0),
-        })
+        calls.append(
+            {
+                "id": f"qwen_call_{len(calls)}",
+                "name": name,
+                "arguments": args,
+                "raw": m.group(0),
+            }
+        )
     if calls:
         return calls, errors
     # JSON fallback for compatibility with older prompts/scripts.
@@ -370,12 +393,14 @@ def parse_qwen35_tool_calls_with_errors(text: str) -> tuple[list[dict[str, Any]]
                         errors.append(f"invalid_json_arguments:{name}")
                         args = None
                 if name and isinstance(args, dict):
-                    calls.append({
-                        "id": f"qwen_call_{len(calls)}",
-                        "name": str(name),
-                        "arguments": args,
-                        "raw": obj_text,
-                    })
+                    calls.append(
+                        {
+                            "id": f"qwen_call_{len(calls)}",
+                            "name": str(name),
+                            "arguments": args,
+                            "raw": obj_text,
+                        }
+                    )
             if calls:
                 return calls, errors
     if "<tool_call>" in text and not calls:
@@ -410,7 +435,7 @@ def _extract_json_objects(text: str) -> list[str]:
                     elif ch in "}]":
                         depth -= 1
                         if depth == 0:
-                            out.append(text[start:i + 1])
+                            out.append(text[start : i + 1])
                             i += 1
                             break
                 i += 1
@@ -424,6 +449,7 @@ def _extract_json_objects(text: str) -> list[str]:
 # --------------------------------------------------------------------------- #
 # Loss-mask construction
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class Qwen35TargetSpan:
@@ -459,9 +485,12 @@ class Qwen35MaskResult:
 
 
 def _call_is_valid(call: dict[str, Any]) -> bool:
-    return bool(isinstance(call, dict) and str(call.get("name") or "").strip()
-                and isinstance(call.get("arguments"), dict)
-                and not str(call.get("parse_error") or "").strip())
+    return bool(
+        isinstance(call, dict)
+        and str(call.get("name") or "").strip()
+        and isinstance(call.get("arguments"), dict)
+        and not str(call.get("parse_error") or "").strip()
+    )
 
 
 def _find_assistant_blocks(text: str, assistant_count: int) -> list[tuple[int, int]]:
@@ -498,8 +527,7 @@ def _extract_target_spans(
     """Locate target char spans in the rendered Qwen3.5 chat text."""
     masked = {str(x) for x in (masked_tool_call_ids or []) if str(x)}
     if label == "recovery" and not masked:
-        raise TrainingContractError("recovery_mask_required",
-                                    "Recovery episodes must specify masked_tool_call_ids.")
+        raise TrainingContractError("recovery_mask_required", "Recovery episodes must specify masked_tool_call_ids.")
     assistant_msgs = [(i, m) for i, m in enumerate(messages) if str(m.get("role")) == "assistant"]
     blocks = _find_assistant_blocks(rendered, len(assistant_msgs))
     if len(blocks) != len(assistant_msgs):
@@ -529,22 +557,36 @@ def _extract_target_spans(
             if target_text:
                 pos = block.find(target_text)
                 if pos >= 0:
-                    spans.append(Qwen35TargetSpan("auxiliary_answer", mi, start=bstart + pos,
-                                                  end=bstart + pos + len(target_text), text=target_text))
+                    spans.append(
+                        Qwen35TargetSpan(
+                            "auxiliary_answer",
+                            mi,
+                            start=bstart + pos,
+                            end=bstart + pos + len(target_text),
+                            text=target_text,
+                        )
+                    )
                 else:
                     unlocated.append(f"auxiliary_answer:{mi}")
             continue
         if not calls:
             continue  # final assistant prose is never a training target
         # Train guarded short plan text only on turns that have at least one trainable call.
-        if trainable_calls and allow_short_think and content.strip() and is_guarded_short_think(
-                content, max_chars=max_short_think_chars):
+        if (
+            trainable_calls
+            and allow_short_think
+            and content.strip()
+            and is_guarded_short_think(content, max_chars=max_short_think_chars)
+        ):
             target_text = content.strip()
             # Locate after the template think prefix when present; search whole block.
             pos = block.find(target_text)
             if pos >= 0:
-                spans.append(Qwen35TargetSpan("short_plan", mi, start=bstart + pos,
-                                              end=bstart + pos + len(target_text), text=target_text))
+                spans.append(
+                    Qwen35TargetSpan(
+                        "short_plan", mi, start=bstart + pos, end=bstart + pos + len(target_text), text=target_text
+                    )
+                )
             else:
                 unlocated.append(f"short_plan:{mi}")
         # Locate tool-call XML blocks in order; each corresponds to one call.
@@ -576,20 +618,25 @@ def _extract_target_spans(
                 inner_b = raw_block.rfind("</tool_call>")
                 tstart, tend = a + inner_a, a + inner_b
                 target_text = raw_block[inner_a:inner_b]
-            spans.append(Qwen35TargetSpan("tool_call", mi, call_id=cid,
-                                          start=bstart + tstart, end=bstart + tend, text=target_text))
+            spans.append(
+                Qwen35TargetSpan(
+                    "tool_call", mi, call_id=cid, start=bstart + tstart, end=bstart + tend, text=target_text
+                )
+            )
     if label == "recovery":
         missing = sorted(masked - masked_found)
         if missing:
-            raise TrainingContractError("masked_call_not_found",
-                                        f"masked_tool_call_ids not present in assistant messages: {missing}")
+            raise TrainingContractError(
+                "masked_call_not_found", f"masked_tool_call_ids not present in assistant messages: {missing}"
+            )
     elif masked:
         raise TrainingContractError("unexpected_mask", "masked_tool_call_ids requires a recovery episode.")
     return spans, unlocated
 
 
-def _char_spans_to_token_mask(offsets: list[tuple[int, int]], spans: list[Qwen35TargetSpan],
-                              n_tokens: int) -> list[int]:
+def _char_spans_to_token_mask(
+    offsets: list[tuple[int, int]], spans: list[Qwen35TargetSpan], n_tokens: int
+) -> list[int]:
     mask = [0] * n_tokens
     for sp in spans:
         a, b = sp.start, sp.end
@@ -619,12 +666,14 @@ def _find_subsequence(haystack: list[int], needle: list[int], start: int = 0) ->
     first = needle[0]
     last = len(haystack) - len(needle)
     for i in range(max(0, start), last + 1):
-        if haystack[i] == first and haystack[i:i + len(needle)] == needle:
+        if haystack[i] == first and haystack[i : i + len(needle)] == needle:
             return i
     return -1
 
 
-def _mask_via_snippets(input_ids: list[int], spans: list[Qwen35TargetSpan], tokenizer: Any) -> tuple[list[int], list[str]]:
+def _mask_via_snippets(
+    input_ids: list[int], spans: list[Qwen35TargetSpan], tokenizer: Any
+) -> tuple[list[int], list[str]]:
     """Fallback for image-expanded sequences: locate target token subsequences."""
     mask = [0] * len(input_ids)
     unlocated: list[str] = []
@@ -677,8 +726,9 @@ def build_qwen35_loss_mask(
     collator), the same target snippets are located by token-subsequence
     matching.  Unlocated targets are reported and cause training to fail closed.
     """
-    qmsgs, _ = normalize_messages_for_qwen(messages, images_by_message=images_by_message,
-                                           include_images=bool(images_by_message))
+    qmsgs, _ = normalize_messages_for_qwen(
+        messages, images_by_message=images_by_message, include_images=bool(images_by_message)
+    )
     ntools = normalize_tool_list(tools) if tools else None
     kwargs: dict[str, Any] = {"tools": ntools, "tokenize": False, "add_generation_prompt": False}
     try:
@@ -686,11 +736,18 @@ def build_qwen35_loss_mask(
     except TypeError:
         rendered = str(tokenizer.apply_chat_template(qmsgs, **kwargs))
     spans, unlocated = _extract_target_spans(
-        messages, qmsgs, rendered, label=label, masked_tool_call_ids=masked_tool_call_ids,
-        allow_short_think=allow_short_think, max_short_think_chars=max_short_think_chars,
-        auxiliary_target=auxiliary_target, train_tool_call_tags=train_tool_call_tags,
-        train_assistant_indices=(set(int(x) for x in train_assistant_indices)
-                                 if train_assistant_indices is not None else None),
+        messages,
+        qmsgs,
+        rendered,
+        label=label,
+        masked_tool_call_ids=masked_tool_call_ids,
+        allow_short_think=allow_short_think,
+        max_short_think_chars=max_short_think_chars,
+        auxiliary_target=auxiliary_target,
+        train_tool_call_tags=train_tool_call_tags,
+        train_assistant_indices=(
+            set(int(x) for x in train_assistant_indices) if train_assistant_indices is not None else None
+        ),
     )
     input_ids, offsets = _tokenize_with_offsets(tokenizer, rendered)
     if offsets:
@@ -740,11 +797,18 @@ def build_qwen35_labels_for_processor_ids(
     except TypeError:
         rendered = str(tokenizer.apply_chat_template(qmsgs, **kwargs))
     spans, unlocated = _extract_target_spans(
-        messages, qmsgs, rendered, label=label, masked_tool_call_ids=masked_tool_call_ids,
-        allow_short_think=allow_short_think, max_short_think_chars=max_short_think_chars,
-        auxiliary_target=auxiliary_target, train_tool_call_tags=train_tool_call_tags,
-        train_assistant_indices=(set(int(x) for x in train_assistant_indices)
-                                 if train_assistant_indices is not None else None),
+        messages,
+        qmsgs,
+        rendered,
+        label=label,
+        masked_tool_call_ids=masked_tool_call_ids,
+        allow_short_think=allow_short_think,
+        max_short_think_chars=max_short_think_chars,
+        auxiliary_target=auxiliary_target,
+        train_tool_call_tags=train_tool_call_tags,
+        train_assistant_indices=(
+            set(int(x) for x in train_assistant_indices) if train_assistant_indices is not None else None
+        ),
     )
     ids = [int(x) for x in input_ids]
     loss_mask, extra = _mask_via_snippets(ids, spans, tokenizer)
@@ -753,8 +817,13 @@ def build_qwen35_labels_for_processor_ids(
         ids = ids[: int(max_length)]
         loss_mask = loss_mask[: int(max_length)]
     labels = [int(tok) if bit else -100 for tok, bit in zip(ids, loss_mask)]
-    return {"input_ids": ids, "labels": labels, "loss_mask": loss_mask,
-            "spans": [s.__dict__ for s in spans], "unlocated": unlocated}
+    return {
+        "input_ids": ids,
+        "labels": labels,
+        "loss_mask": loss_mask,
+        "spans": [s.__dict__ for s in spans],
+        "unlocated": unlocated,
+    }
 
 
 def qwen35_chat_template_supports_tools(tokenizer: Any) -> bool:

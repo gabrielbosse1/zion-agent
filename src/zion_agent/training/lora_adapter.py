@@ -14,7 +14,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from .lora import build_peft_kwargs, resolve_lora_targets
+from .lora import resolve_lora_targets
 
 
 class AdapterError(Exception):
@@ -67,8 +67,9 @@ class LoRALinear:
                 with torch.no_grad():
                     init_a.uniform_(-bound, bound, generator=gen)
                 self.lora_A = nn.Parameter(init_a.to(device=base_device))
-                self.lora_B = nn.Parameter(torch.zeros(self.out_features, self.r, dtype=torch.float32,
-                                                       device=base_device))
+                self.lora_B = nn.Parameter(
+                    torch.zeros(self.out_features, self.r, dtype=torch.float32, device=base_device)
+                )
                 self.lora_dropout = nn.Dropout(float(dropout)) if dropout and float(dropout) > 0 else nn.Identity()
                 self.merged = False
 
@@ -123,13 +124,17 @@ class LoRAReport:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "rank": self.rank, "alpha": self.alpha, "dropout": self.dropout,
-            "target_count": self.target_count, "adapted_modules": list(self.adapted_modules),
+            "rank": self.rank,
+            "alpha": self.alpha,
+            "dropout": self.dropout,
+            "target_count": self.target_count,
+            "adapted_modules": list(self.adapted_modules),
             "skipped_modules": list(self.skipped_modules),
             "trainable_parameters": int(self.trainable_parameters),
             "total_parameters": int(self.total_parameters),
             "trainable_fraction": round(self.trainable_parameters / max(1, self.total_parameters), 6),
-            "include_vision": bool(self.include_vision), "backend": self.backend,
+            "include_vision": bool(self.include_vision),
+            "backend": self.backend,
         }
 
 
@@ -176,8 +181,11 @@ def inject_lora(
         raise AdapterError("adapter_already_present", "Model already has LoRA/PEFT adapters injected.")
     module_names = [n for n, _ in model.named_modules()]
     if target_modules is None:
-        resolved = resolve_lora_targets(module_names, include_vision=include_vision,
-                                        train_linear_attention=train_linear_attention)
+        resolved = resolve_lora_targets(
+            module_names, include_vision=include_vision, train_linear_attention=train_linear_attention
+        )
+        if not (resolved["language"] or resolved["linear_attention"]):
+            raise AdapterError("no_language_targets", "The model has no language modules to adapt.")
         names = list(resolved["target_modules"])
     else:
         names = [str(n) for n in target_modules]
@@ -200,12 +208,20 @@ def inject_lora(
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
     if trainable <= 0 or not adapted:
-        raise AdapterError("empty_lora_targets", "No nn.Linear target modules were adapted.",
-                           {"requested": names[:20], "skipped": skipped[:20]})
+        raise AdapterError(
+            "empty_lora_targets",
+            "No nn.Linear target modules were adapted.",
+            {"requested": names[:20], "skipped": skipped[:20]},
+        )
     report = LoRAReport(
-        rank=int(rank), alpha=float(alpha), dropout=float(dropout),
-        target_count=len(names), adapted_modules=adapted, skipped_modules=skipped,
-        trainable_parameters=int(trainable), total_parameters=int(total),
+        rank=int(rank),
+        alpha=float(alpha),
+        dropout=float(dropout),
+        target_count=len(names),
+        adapted_modules=adapted,
+        skipped_modules=skipped,
+        trainable_parameters=int(trainable),
+        total_parameters=int(total),
         include_vision=bool(include_vision),
     )
     return model, report
@@ -270,9 +286,11 @@ class ReferenceAdapter:
         self.model = model
         self.state = adapter_state_dict(model)
         if not self.state:
-            raise AdapterError("no_adapter_for_reference",
-                               "ReferenceAdapter requires an internal LoRA adapter; "
-                               "full fine-tuning needs an explicit reference model copy.")
+            raise AdapterError(
+                "no_adapter_for_reference",
+                "ReferenceAdapter requires an internal LoRA adapter; "
+                "full fine-tuning needs an explicit reference model copy.",
+            )
 
     def swap_in(self) -> dict[str, Any]:
         live = adapter_state_dict(self.model)
@@ -284,19 +302,3 @@ class ReferenceAdapter:
 
     def update_from_model(self) -> None:
         self.state = adapter_state_dict(self.model)
-
-
-def adapter_config_from_stage(stage_cfg: dict[str, Any]) -> dict[str, Any]:
-    """Validate and normalize stage LoRA configuration using ``lora.py``."""
-    include_vision = bool(stage_cfg.get("include_vision", True))
-    train_linear_attention = bool(stage_cfg.get("train_linear_attention", True))
-    return {
-        "rank": int(stage_cfg.get("rank", 16)),
-        "alpha": float(stage_cfg.get("alpha", 32)),
-        "dropout": float(stage_cfg.get("dropout", 0.05)),
-        "include_vision": include_vision,
-        "train_linear_attention": train_linear_attention,
-        "weight_decay": float(stage_cfg.get("weight_decay", 0.01)),
-        "learning_rate": float(stage_cfg.get("learning_rate", 2e-4)),
-        "grad_clip": float(stage_cfg.get("grad_clip", 1.0)),
-    }

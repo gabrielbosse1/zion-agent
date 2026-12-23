@@ -1,4 +1,3 @@
-import threading
 import time
 
 import pytest
@@ -21,13 +20,36 @@ def make_registry(events=None):
     def boom(ctx):
         raise ToolError("nope", "tool failed on purpose")
 
-    reg.register(Tool(name="add_numbers", category="meta", description="Add", handler=add,
-                      input_schema=tool_schema({"a": prop("integer", "", default=1), "b": prop("integer", "", default=2)})))
-    reg.register(Tool(name="slow_tool", category="meta", description="Sleep", handler=slow,
-                      input_schema=tool_schema({"seconds": prop("number", "", default=0.2)})))
-    reg.register(Tool(name="failing_tool", category="meta", description="Fail", handler=boom, input_schema=tool_schema()))
-    reg.register(Tool(name="state_tool", category="observation", description="State", handler=lambda ctx: {"hello": "world"},
-                      input_schema=tool_schema()))
+    reg.register(
+        Tool(
+            name="add_numbers",
+            category="meta",
+            description="Add",
+            handler=add,
+            input_schema=tool_schema({"a": prop("integer", "", default=1), "b": prop("integer", "", default=2)}),
+        )
+    )
+    reg.register(
+        Tool(
+            name="slow_tool",
+            category="meta",
+            description="Sleep",
+            handler=slow,
+            input_schema=tool_schema({"seconds": prop("number", "", default=0.2)}),
+        )
+    )
+    reg.register(
+        Tool(name="failing_tool", category="meta", description="Fail", handler=boom, input_schema=tool_schema())
+    )
+    reg.register(
+        Tool(
+            name="state_tool",
+            category="observation",
+            description="State",
+            handler=lambda ctx: {"hello": "world"},
+            input_schema=tool_schema(),
+        )
+    )
     return reg
 
 
@@ -43,23 +65,27 @@ def run(sandbox, code, **kw):
 
 # -- static validation ------------------------------------------------------ #
 
-@pytest.mark.parametrize("code", [
-    "import os",
-    "from os import path",
-    "import subprocess",
-    "__import__('os')",
-    "open('/etc/passwd')",
-    "eval('1+1')",
-    "exec('x=1')",
-    "x = ().__class__.__bases__",
-    "print((1).__class__)",
-    "getattr(x, 'y')",
-    "globals()",
-    "x = [c for c in ().__class__.__subclasses__()]",
-    "def f():\n    global x\n    x=1",
-    "().__class__.__mro__[1].__subclasses__()",
-    "1 +",
-])
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import os",
+        "from os import path",
+        "import subprocess",
+        "__import__('os')",
+        "open('/etc/passwd')",
+        "eval('1+1')",
+        "exec('x=1')",
+        "x = ().__class__.__bases__",
+        "print((1).__class__)",
+        "getattr(x, 'y')",
+        "globals()",
+        "x = [c for c in ().__class__.__subclasses__()]",
+        "def f():\n    global x\n    x=1",
+        "().__class__.__mro__[1].__subclasses__()",
+        "1 +",
+    ],
+)
 def test_static_validator_rejects(code):
     with pytest.raises(SandboxViolation):
         validate_code_ast(code)
@@ -72,6 +98,7 @@ def test_static_validator_allows_normal_code():
 
 
 # -- execution -------------------------------------------------------------- #
+
 
 def test_basic_execution_expression_stdout_and_imports(sandbox):
     sb, _ = sandbox
@@ -94,14 +121,17 @@ def test_syntax_and_runtime_errors_are_reported(sandbox):
 
 def test_tool_bridging_kwargs_positional_call_tool_and_context(sandbox):
     sb, _ = sandbox
-    r = run(sb, """
+    r = run(
+        sb,
+        """
 a = add_numbers(a=5, b=6)
 b = add_numbers(5, 6)
 c = call_tool('add_numbers', a=1, b=2)
 d = state_tool()
 print('called')
 {'a': a, 'b': b, 'c': c, 'd': d}
-""")
+""",
+    )
     assert r.ok, r.error
     assert r.result["a"]["sum"] == 11 and r.result["b"]["sum"] == 11
     assert r.result["c"]["sum"] == 3 and r.result["d"] == {"hello": "world"}
@@ -162,7 +192,9 @@ def test_memory_limit_and_output_truncation():
     r = sb.run("print('x' * 5000)\n1", ToolContext(Services()), timeout_s=5.0, memory_mb=512)
     assert r.ok and len(r.stdout) <= 120 and "truncated" in r.stdout
     # Memory limit: allocating far beyond the address-space limit fails cleanly.
-    r2 = sb.run("blob = bytearray(2 * 1024 * 1024 * 1024)\nlen(blob)", ToolContext(Services()), timeout_s=5.0, memory_mb=128)
+    r2 = sb.run(
+        "blob = bytearray(2 * 1024 * 1024 * 1024)\nlen(blob)", ToolContext(Services()), timeout_s=5.0, memory_mb=128
+    )
     assert not r2.ok and r2.error["type"] in ("MemoryError", "SandboxCrashedError", "OverflowError")
 
 

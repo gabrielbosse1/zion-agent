@@ -1,8 +1,6 @@
 import json
 import threading
 
-import pytest
-
 from zion_agent.events import Event, EventBus, EventLogPipeline, EventStore
 
 
@@ -59,7 +57,13 @@ def test_bus_thread_safety_counts():
 def test_event_store_query_filters(tmp_path):
     store = EventStore(tmp_path / "events.db")
     for i in range(10):
-        store.append(Event(kind="tool.call" if i % 2 == 0 else "robot.command", data={"i": i, "text": f"msg-{i}"}, session_id="s1" if i < 5 else "s2"))
+        store.append(
+            Event(
+                kind="tool.call" if i % 2 == 0 else "robot.command",
+                data={"i": i, "text": f"msg-{i}"},
+                session_id="s1" if i < 5 else "s2",
+            )
+        )
     assert store.count() == 10
     assert store.count("tool.call") == 5
     assert store.last_seq() == 10

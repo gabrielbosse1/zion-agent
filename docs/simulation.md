@@ -63,8 +63,7 @@ storage bins/boxes, cabinet, plant and bin) generated consistently from
 keep their original poses/collision geometry and are dressed as detailed
 workbench items; the connector/server scene has genuinely recessed RJ45 jack
 geometry (shield frames, cavities, 8 gold contacts, latch notch, LEDs), a
-detailed plug/latch/boot/cable and a full network rack lab background.  See
-`docs/visual_overhaul.md` and `docs/evidence/visual_overhaul/`.
+detailed plug/latch/boot/cable and a full network rack lab background.
 
 Objects have distinct colours/materials and reference-motivated geometry so that the same
 RGB-D perception pipeline can be evaluated on them. **No object positions, names or labels
@@ -77,7 +76,7 @@ are exposed through tools**; scene objects are only defined in the MJCF physics 
   var). Two scene cameras: `overhead_rgb` (fixed, top-down at (0.34, 0, 0.82) m, fovy 50°) and
   `wrist_rgb` (mounted on `gripper_end`, fovy 62.82°).
 * Scenes use 3-light rigs (shadow-casting key + ceiling fill + bounce), textured albedos
-  and readable ambient/headlight values (see `docs/visual_overhaul.md`).
+  and readable ambient/headlight values.
 * Render options: geom groups `[1,1,0,0,0,0]` (show default + visual, hide collision proxies,
   hidden camera variants and site markers).
 * Depth: `enable_depth_rendering()` → float32 metres along the camera optical axis.

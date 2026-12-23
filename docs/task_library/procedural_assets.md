@@ -3,7 +3,7 @@
 Implementation: `src/zion_agent/assetlib/procedural_assets.py`;
 CLI: `scripts/assets/generate_expanded_assets.py`.
 
-To maximise scene/asset count quickly on the 8 GB notebook, the expansion adds
+To maximise scene/asset count quickly on a small computer, the expansion adds
 procedural **MJCF-only** assets built from analytical primitives (boxes,
 cylinders, spheres, capsules) alongside the existing Blender/OBJ and Poly Haven
 assets. They follow the same library conventions:

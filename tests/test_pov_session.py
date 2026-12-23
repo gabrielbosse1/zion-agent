@@ -9,6 +9,7 @@ import pytest
 from zion_agent.llm.normalize import normalize_tool_call
 from zion_agent.llm.providers import MockLLMProvider
 from zion_agent.testing import POVError
+from zion_agent.testing.observations import ObservationError
 
 
 def test_pov_session_uses_production_prompt_tools_and_manual_protocol(mock_app):
@@ -39,11 +40,14 @@ def test_pov_session_uses_production_prompt_tools_and_manual_protocol(mock_app):
     assert "context_payload" not in mf
 
     # Multiple tool calls in one assistant turn, through the real registry.
-    out = app.testing.submit_tool_calls(session.session_id, [
-        {"id": "c1", "name": "functions.get_robot_state", "arguments": {}},
-        {"id": "c2", "name": "move_to_joints", "arguments": {"positions": {"shoulder_pan": "fast"}}},
-        {"id": "c3", "name": "does_not_exist", "arguments": {}},
-    ])
+    out = app.testing.submit_tool_calls(
+        session.session_id,
+        [
+            {"id": "c1", "name": "functions.get_robot_state", "arguments": {}},
+            {"id": "c2", "name": "move_to_joints", "arguments": {"positions": {"shoulder_pan": "fast"}}},
+            {"id": "c3", "name": "does_not_exist", "arguments": {}},
+        ],
+    )
     results = out["results"]
     assert [r["ok"] for r in results] == [True, False, False]
     assert results[1]["error"]["code"] == "invalid_arguments"
@@ -79,7 +83,10 @@ def test_pov_session_uses_production_prompt_tools_and_manual_protocol(mock_app):
     reset = app.testing.reset_session(session.session_id, "A fresh objective")
     assert reset["status"] == "active" and reset["objective"] == "A fresh objective"
     rec2 = app.testing.get_session_record(session.session_id)
-    assert len(rec2["resets"]) == 1 and rec2["resets"][0]["archive"]["objective"] == "Inspect the robot and plan a safe action"
+    assert (
+        len(rec2["resets"]) == 1
+        and rec2["resets"][0]["archive"]["objective"] == "Inspect the robot and plan a safe action"
+    )
     assert len(rec2["messages"]) == 1
 
     # Interrupt stops further execution.
@@ -114,11 +121,17 @@ def test_pov_take_over_uses_existing_task_and_sessions_are_isolated(mock_app):
 
 def test_pov_usage_is_estimated_until_provider_reports_and_autonomous_uses_same_request(mock_app):
     app = mock_app
-    provider = MockLLMProvider([
-        {"tool_calls": [{"id": "c1", "name": "get_robot_state", "arguments": {}}],
-         "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}},
-        {"text": "final", "usage": {"prompt_tokens": 40, "completion_tokens": 5, "total_tokens": 45}},
-    ], model="scripted-model", context_window=1000)
+    provider = MockLLMProvider(
+        [
+            {
+                "tool_calls": [{"id": "c1", "name": "get_robot_state", "arguments": {}}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120},
+            },
+            {"text": "final", "usage": {"prompt_tokens": 40, "completion_tokens": 5, "total_tokens": 45}},
+        ],
+        model="scripted-model",
+        context_window=1000,
+    )
     app.llm.set_provider(provider)
     session = app.testing.create_session("Check state")
     req0 = session.model_request()
@@ -147,14 +160,17 @@ def test_multimodal_observation_inspection_and_code_policy(sim_app):
     app.llm.set_provider(MockLLMProvider([], model="vision-model"))
     session = app.testing.create_session("Inspect the red cube with camera and depth")
     # Camera image (vision-capable provider attaches llm_images to a user message).
-    r1 = app.testing.execute_tool(session.session_id, "get_image", {
-        "camera": "overhead", "width": 160, "height": 120, "format": "jpeg_base64"})
+    r1 = app.testing.execute_tool(
+        session.session_id, "get_image", {"camera": "overhead", "width": 160, "height": 120, "format": "jpeg_base64"}
+    )
     assert r1["ok"] is True
-    r2 = app.testing.execute_tool(session.session_id, "get_depth_map", {
-        "camera": "overhead", "width": 160, "height": 120, "format": "png_base64"})
+    r2 = app.testing.execute_tool(
+        session.session_id, "get_depth_map", {"camera": "overhead", "width": 160, "height": 120, "format": "png_base64"}
+    )
     assert r2["ok"] is True
-    r3 = app.testing.execute_tool(session.session_id, "localize_object", {
-        "camera": "overhead", "prompts": ["red cube"], "max_masks": 2})
+    r3 = app.testing.execute_tool(
+        session.session_id, "localize_object", {"camera": "overhead", "prompts": ["red cube"], "max_masks": 2}
+    )
     assert r3["ok"] is True
     rec = app.testing.get_session_record(session.session_id)
     assert any(m["role"] == "user" and m.get("images") for m in rec["messages"])
@@ -190,17 +206,17 @@ def test_multimodal_observation_inspection_and_code_policy(sim_app):
     assert full_seg["masks"] and full_seg["original_image_path"] and full_seg["overlay_path"]
     m0 = full_seg["masks"][0]
     assert "score" in m0 and "mask_rle" in m0 and m0["mask_rle_available"] is True
-    mask_png, mmedia, mmeta = app.testing.observations.asset_bytes(
-        seg_obs["observation_id"], "mask", mask_index=0)
+    mask_png, mmedia, mmeta = app.testing.observations.asset_bytes(seg_obs["observation_id"], "mask", mask_index=0)
     assert mmedia == "image/png" and mask_png[:8] == b"\x89PNG\r\n\x1a\n"
     assert mmeta["mask"]["label"] == m0["label"]
     combined, cmedia, cmeta = app.testing.observations.asset_bytes(
-        seg_obs["observation_id"], "combined", selected_masks=[0])
+        seg_obs["observation_id"], "combined", selected_masks=[0]
+    )
     assert cmedia == "image/png" and cmeta["selected_masks"] == [0]
     # Segmentation without saved depth map reports it honestly rather than inventing one.
     assert full_seg["depth"]["available"] is False
     assert "fabricated" in full_seg["depth"]["reason"]
-    with pytest.raises(Exception):
+    with pytest.raises(ObservationError):
         app.testing.observations.asset_bytes(seg_obs["observation_id"], "depth")
 
     # Code-as-policy inspection: complete source, APIs, intermediate tool calls, config trace.

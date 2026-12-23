@@ -19,7 +19,6 @@ Categories:
 
 from __future__ import annotations
 
-import json
 import logging
 import threading
 import time
@@ -158,6 +157,7 @@ def apply_defaults(value: Any, schema: dict[str, Any]) -> Any:
 # Tool context & services
 # --------------------------------------------------------------------------- #
 
+
 @dataclass
 class Services:
     """Container of harness services passed to tool handlers.
@@ -188,8 +188,15 @@ class Services:
 class ToolContext:
     """Execution context handed to every tool handler."""
 
-    def __init__(self, services: Services, *, session_id: str = "", origin: str = "direct",
-                 script_config: Any = None, robot_selector: str | None = None):
+    def __init__(
+        self,
+        services: Services,
+        *,
+        session_id: str = "",
+        origin: str = "direct",
+        script_config: Any = None,
+        robot_selector: str | None = None,
+    ):
         self.services = services
         self.session_id = session_id
         self.origin = origin  # "ui" | "python" | "llm" | "direct" | "test"
@@ -206,9 +213,7 @@ class ToolContext:
         if self.services.events is not None:
             from ..events import Event
 
-            self.services.events.publish(
-                Event(kind=kind, data=data or {}, source=source, session_id=self.session_id)
-            )
+            self.services.events.publish(Event(kind=kind, data=data or {}, source=source, session_id=self.session_id))
 
     def require_robot(self) -> Any:
         """Return the active robot (or selected arm) or raise a structured ``ToolError``.
@@ -264,6 +269,7 @@ class ToolContext:
 # Tool definition, result, registry
 # --------------------------------------------------------------------------- #
 
+
 @dataclass
 class Tool:
     """A callable capability with a strict schema and documented side effects.
@@ -300,16 +306,18 @@ class Tool:
         """Serialisable model-facing description (without the handler)."""
         from ..sim2real import sanitize_tool_definition
 
-        return sanitize_tool_definition({
-            "name": self.name,
-            "description": self.description,
-            "category": self.category,
-            "input_schema": self.input_schema,
-            "side_effects": self.side_effects,
-            "timeout_s": self.timeout_s,
-            "returns": self.returns,
-            "destructive": self.destructive,
-        })
+        return sanitize_tool_definition(
+            {
+                "name": self.name,
+                "description": self.description,
+                "category": self.category,
+                "input_schema": self.input_schema,
+                "side_effects": self.side_effects,
+                "timeout_s": self.timeout_s,
+                "returns": self.returns,
+                "destructive": self.destructive,
+            }
+        )
 
     def to_openai_tool(self) -> dict[str, Any]:
         """OpenAI ``tools`` entry for this tool (sanitized model-facing text)."""
@@ -392,7 +400,13 @@ class ToolRegistry:
         if not tool.name or not tool.name.isidentifier():
             raise ValueError(f"Tool name must be a valid identifier, got {tool.name!r}")
         if tool.category not in {
-            "observation", "control", "perception", "vla", "task", "code", "meta",
+            "observation",
+            "control",
+            "perception",
+            "vla",
+            "task",
+            "code",
+            "meta",
         }:
             raise ValueError(f"Unknown tool category {tool.category!r}")
         with self._lock:
@@ -408,9 +422,11 @@ class ToolRegistry:
                     if "robot" not in props:
                         props["robot"] = {
                             "type": "string",
-                            "description": ("Optional arm/robot selector for multi-robot systems "
-                                            "(e.g. 'left', 'right', 'main', or a full robot_id). "
-                                            "Omit for the primary arm."),
+                            "description": (
+                                "Optional arm/robot selector for multi-robot systems "
+                                "(e.g. 'left', 'right', 'main', or a full robot_id). "
+                                "Omit for the primary arm."
+                            ),
                         }
             self._tools[tool.name] = tool
 
@@ -424,9 +440,7 @@ class ToolRegistry:
         with self._lock:
             return self._tools.get(name)
 
-    def list(
-        self, category: str | None = None, *, include_hidden: bool = False
-    ) -> list[Tool]:
+    def list(self, category: str | None = None, *, include_hidden: bool = False) -> list[Tool]:
         """List registered tools sorted by category then name."""
         with self._lock:
             tools = [
@@ -454,8 +468,7 @@ class ToolRegistry:
         marked ``exposed_to_sandbox=False``; they are still omitted from the
         model-facing tool listings and UI.
         """
-        return [t for t in self.list(include_hidden=True)
-                if t.exposed_to_sandbox and t.category != "code"]
+        return [t for t in self.list(include_hidden=True) if t.exposed_to_sandbox and t.category != "code"]
 
     # -- execution ---------------------------------------------------------- #
 
@@ -489,12 +502,26 @@ class ToolRegistry:
         def _finish(ok: bool, data: dict[str, Any], error: dict[str, Any] | None) -> ToolResult:
             dur = (time.perf_counter() - t0) * 1000.0
             res = ToolResult(
-                ok=ok, tool=name, data=data, error=error, duration_ms=round(dur, 2),
-                started_at=started, finished_at=time.time(),
+                ok=ok,
+                tool=name,
+                data=data,
+                error=error,
+                duration_ms=round(dur, 2),
+                started_at=started,
+                finished_at=time.time(),
             )
             if record:
-                ctx.emit("tool.result", {"tool": name, "ok": ok, "duration_ms": res.duration_ms,
-                                         "error": error, "data_summary": _summarize(data)}, source="tools")
+                ctx.emit(
+                    "tool.result",
+                    {
+                        "tool": name,
+                        "ok": ok,
+                        "duration_ms": res.duration_ms,
+                        "error": error,
+                        "data_summary": _summarize(data),
+                    },
+                    source="tools",
+                )
             # Dataset recording is event-driven: the recorder subscribes to the
             # event bus (see DatasetRecorder.attach), so there is exactly one path.
             return res
@@ -507,8 +534,11 @@ class ToolRegistry:
             return _finish(False, {}, err.to_dict())
 
         if record:
-            ctx.emit("tool.call", {"tool": name, "arguments": _summarize(args), "origin": ctx.origin,
-                                   "category": tool.category}, source="tools")
+            ctx.emit(
+                "tool.call",
+                {"tool": name, "arguments": _summarize(args), "origin": ctx.origin, "category": tool.category},
+                source="tools",
+            )
 
         prepared = apply_defaults(dict(args), tool.input_schema)
         errors = validate_schema(prepared, tool.input_schema)

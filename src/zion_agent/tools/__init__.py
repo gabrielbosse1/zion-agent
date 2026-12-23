@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .base import (  # noqa: F401
+from .base import (
     Services,
     Tool,
     ToolContext,
@@ -14,8 +14,8 @@ from .base import (  # noqa: F401
     validate_schema,
 )
 from .control import control_tools
-from .geometry import geometry_tools
 from .end_effector_tools import end_effector_tools
+from .geometry import geometry_tools
 from .manipulation import manipulation_tools
 from .meta import meta_tools
 from .observation import observation_tools
@@ -32,14 +32,33 @@ def register_builtin_tools(registry: ToolRegistry) -> ToolRegistry:
     Tool names are unique; registration order is observation → control →
     perception → vla → task → code → meta so the UI lists them naturally.
     """
-    for factory in (observation_tools, control_tools, end_effector_tools, geometry_tools, manipulation_tools,
-                     perception_tools, recovery_tools, vla_tools, todo_tools, script_tools, meta_tools):
+    for factory in (
+        observation_tools,
+        control_tools,
+        end_effector_tools,
+        geometry_tools,
+        manipulation_tools,
+        perception_tools,
+        recovery_tools,
+        vla_tools,
+        todo_tools,
+        script_tools,
+        meta_tools,
+    ):
         for tool in factory():
             registry.register(tool)
     return registry
 
 
 __all__ = [
-    "Services", "Tool", "ToolContext", "ToolError", "ToolRegistry", "ToolResult",
-    "prop", "tool_schema", "validate_schema", "register_builtin_tools",
+    "Services",
+    "Tool",
+    "ToolContext",
+    "ToolError",
+    "ToolRegistry",
+    "ToolResult",
+    "prop",
+    "tool_schema",
+    "validate_schema",
+    "register_builtin_tools",
 ]

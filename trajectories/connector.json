@@ -1,0 +1,327 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the blue ethernet cable into the port on the server",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "c1480bd9640f9b3d54c4",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "c6f0b627c8aae2d735e5",
+   "sample_format": "1",
+   "task": "cd0cfd718401b54a2f80",
+   "tool_schema": "0edede8d2e03feacad19",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "3e83c8006b3cffae6c9c"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "connector",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 101006,
+  "numpy_seed": 1666829650,
+  "random_seed": 1003,
+  "scene_seed": 1003,
+  "task_variant_seed": 1003
+ },
+ "source": "scripted_expert",
+ "task_id": "connector",
+ "trajectory_id": "connector__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "blue connector"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 0.0,
+      "x": 0.3018,
+      "y": -0.1602,
+      "z": 0.1811
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "positions": {
+       "elbow_flex": 58.415,
+       "shoulder_lift": 69.174,
+       "shoulder_pan": 45.21,
+       "wrist_flex": -43.989,
+       "wrist_roll": 35.412,
+       "wrist_yaw": 30.12
+      },
+      "timeout_s": 15.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 0.0,
+      "duration_s": 0.5,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.3018,
+      "y": -0.1602,
+      "z": 0.1111
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.021,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 8.0,
+      "timeout_s": 6.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers across the blue plug housing with bounded force feedback."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "timeout_s": 12.0,
+      "x": 0.4386,
+      "y": -0.1698,
+      "z": 0.2153
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.0025,
+      "timeout_s": 12.0,
+      "x": 0.4611,
+      "y": -0.1698,
+      "z": 0.2153
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.0018,
+      "timeout_s": 12.0,
+      "x": 0.4811,
+      "y": -0.1698,
+      "z": 0.2153
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.0012,
+      "timeout_s": 12.0,
+      "x": 0.4886,
+      "y": -0.1698,
+      "z": 0.2153
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.7,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "ethernet_plug_seated_in_real_server_port",
+   "plug_in_contact_with_server",
+   "bounded_force_no_damage",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "final_server_plug_contact": true,
+   "force_limit_n": null,
+   "insert_dir": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "inserted_port_index": 0,
+   "insertion_depth_m": 0.0108,
+   "lateral_error_m": 0.0014,
+   "nose_axis_dot_insert_dir": 0.976,
+   "nose_tip_m": [
+    0.5058,
+    -0.1696,
+    0.2113
+   ],
+   "overload": false,
+   "peak_force_n": 8.9413,
+   "plug_position_m": [
+    0.4843,
+    -0.1696,
+    0.2066
+   ],
+   "port_entry_m": [
+    0.495,
+    -0.17,
+    0.21
+   ],
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

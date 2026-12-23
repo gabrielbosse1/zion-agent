@@ -18,10 +18,10 @@ from PIL import Image
 from zion_agent.mathutil import approach_quat, mat_to_quat, quat_to_mat
 from zion_agent.training.goals_v2 import TOOL_CONTACT_OFFSET_X_M
 
-
 # --------------------------------------------------------------------------- #
 # RGB-D helpers (model-facing observations only)
 # --------------------------------------------------------------------------- #
+
 
 def _world_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray] | None:
     """Return (RGB uint8 HxWx3, world XYZ HxWx3) for one observation."""
@@ -118,6 +118,7 @@ def _cluster_y_groups(points: np.ndarray, gap_m: float = 0.020) -> list[np.ndarr
 # Port observation (wrist view: real dark cavities + real colour labels)
 # --------------------------------------------------------------------------- #
 
+
 def _observe_ports(d: Any) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     obs = d.observe("wrist", depth_grid=(160, 120))
     cloud = _world_cloud(obs)
@@ -130,9 +131,10 @@ def _observe_ports(d: Any) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     bright = (R + G + B) / 3.0
     sat = np.maximum(np.maximum(R, G), B) - np.minimum(np.minimum(R, G), B)
     finite = np.all(np.isfinite(P), axis=-1)
-    X = P[..., 0]; Y = P[..., 1]; Z = P[..., 2]
-    panel_reg = (finite & (X > 0.490) & (X < 0.535) & (Y > -0.30) & (Y < 0.16)
-                 & (Z > 0.165) & (Z < 0.250))
+    X = P[..., 0]
+    Y = P[..., 1]
+    Z = P[..., 2]
+    panel_reg = finite & (X > 0.490) & (X < 0.535) & (Y > -0.30) & (Y < 0.16) & (Z > 0.165) & (Z < 0.250)
     # Dark hollow port cavities.
     dark = panel_reg & (bright < 50.0) & (sat < 60.0)
     dark_pts = P[dark]
@@ -149,13 +151,15 @@ def _observe_ports(d: Any) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
             if not (0.012 <= wy <= 0.034 and 0.006 <= hz <= 0.022):
                 continue
             xface = float(np.percentile(grp[:, 0], 2))
-            cavities.append({
-                "origin": [xface - 0.014, float(0.5 * (ylo + yhi)), float(0.5 * (zlo + zhi))],
-                "normal": [-1.0, 0.0, 0.0],
-                "cavity_y": float(0.5 * (ylo + yhi)),
-                "cavity_points": int(len(grp)),
-                "x_face_m": xface,
-            })
+            cavities.append(
+                {
+                    "origin": [xface - 0.014, float(0.5 * (ylo + yhi)), float(0.5 * (zlo + zhi))],
+                    "normal": [-1.0, 0.0, 0.0],
+                    "cavity_y": float(0.5 * (ylo + yhi)),
+                    "cavity_points": int(len(grp)),
+                    "x_face_m": xface,
+                }
+            )
     # Real coloured port labels/tabs -> colour -> observed y.
     label_y: dict[str, float] = {}
     label_info: dict[str, Any] = {}
@@ -189,12 +193,13 @@ def _observe_ports(d: Any) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
 # Plug observation (overhead RGB-D: real coloured plug housing, no markers)
 # --------------------------------------------------------------------------- #
 
-def _detect_plug_color(rgb: np.ndarray, P: np.ndarray, plane_z: float,
-                       color: str) -> dict[str, Any] | None:
+
+def _detect_plug_color(rgb: np.ndarray, P: np.ndarray, plane_z: float, color: str) -> dict[str, Any] | None:
     finite = np.all(np.isfinite(P), axis=-1)
-    X = P[..., 0]; Y = P[..., 1]; Z = P[..., 2]
-    roi = (finite & (X > 0.35) & (X < 0.60) & (np.abs(Y) < 0.35)
-           & (Z > plane_z + 0.003) & (Z < plane_z + 0.23))
+    X = P[..., 0]
+    Y = P[..., 1]
+    Z = P[..., 2]
+    roi = finite & (X > 0.35) & (X < 0.60) & (np.abs(Y) < 0.35) & (Z > plane_z + 0.003) & (Z < plane_z + 0.23)
     mask = roi & _color_mask(rgb, color)
     ys, xs = np.nonzero(mask)
     if len(ys) < 8:
@@ -208,20 +213,18 @@ def _detect_plug_color(rgb: np.ndarray, P: np.ndarray, plane_z: float,
     best_cnt = -1
     seed = pts[0]
     for i in range(0, len(pts), 400):
-        chunk = pts[i:i + 400]
+        chunk = pts[i : i + 400]
         d = np.linalg.norm(chunk[:, None, :] - pts[None, :, :], axis=2)
         cnt = (d < 0.022).sum(axis=1)
         j = int(np.argmax(cnt))
         if int(cnt[j]) > best_cnt:
             best_cnt = int(cnt[j])
             seed = pts[i + j]
-    core = pts[(np.linalg.norm(pts - seed, axis=1) < 0.022)
-               & (np.abs(pts[:, 2] - seed[2]) < 0.015)]
+    core = pts[(np.linalg.norm(pts - seed, axis=1) < 0.022) & (np.abs(pts[:, 2] - seed[2]) < 0.015)]
     if len(core) < 4:
         return None
     cen = core.mean(axis=0)
-    near = pts[(np.linalg.norm(pts[:, :2] - cen[:2], axis=1) < 0.032)
-               & (np.abs(pts[:, 2] - cen[2]) < 0.022)]
+    near = pts[(np.linalg.norm(pts[:, :2] - cen[:2], axis=1) < 0.032) & (np.abs(pts[:, 2] - cen[2]) < 0.022)]
     if len(near) < 6:
         near = core
     xy = near[:, :2] - near[:, :2].mean(axis=0)
@@ -237,11 +240,18 @@ def _detect_plug_color(rgb: np.ndarray, P: np.ndarray, plane_z: float,
     rel_xy = P[..., :2] - cen[:2]
     du = rel_xy @ ax
     dv = rel_xy @ perp
-    box = (finite & (np.abs(du) < 0.036) & (np.abs(dv) < 0.011)
-           & (np.abs(Z - cen[2]) < 0.018) & (X > 0.35) & (X < 0.60)
-           & (np.abs(Y) < 0.35))
+    box = (
+        finite
+        & (np.abs(du) < 0.036)
+        & (np.abs(dv) < 0.011)
+        & (np.abs(Z - cen[2]) < 0.018)
+        & (X > 0.35)
+        & (X < 0.60)
+        & (np.abs(Y) < 0.35)
+    )
     bright = rgb.astype(float).mean(axis=2)
-    us = du[box]; bs = bright[box]
+    us = du[box]
+    bs = bright[box]
     if len(bs) < 6:
         return None
     dp = float((bs[us > 0.015] < 65.0).mean()) if np.any(us > 0.015) else -1.0
@@ -254,9 +264,16 @@ def _detect_plug_color(rgb: np.ndarray, P: np.ndarray, plane_z: float,
     # (coloured body + tip + latch + dark boot) in the oriented local box.
     u2 = (P[..., :2] - cen[:2]) @ ax
     v2 = (P[..., :2] - cen[:2]) @ perp
-    top = (finite & (np.abs(u2) < 0.038) & (np.abs(v2) < 0.014)
-           & (Z > cen[2] - 0.006) & (Z < cen[2] + 0.006)
-           & (X > 0.35) & (X < 0.60) & (np.abs(Y) < 0.35))
+    top = (
+        finite
+        & (np.abs(u2) < 0.038)
+        & (np.abs(v2) < 0.014)
+        & (Z > cen[2] - 0.006)
+        & (Z < cen[2] + 0.006)
+        & (X > 0.35)
+        & (X < 0.60)
+        & (np.abs(Y) < 0.35)
+    )
     tp = P[top]
     if len(tp) < 8:
         return None
@@ -303,9 +320,18 @@ def _observe_plugs(d: Any) -> tuple[dict[str, dict[str, Any]], float]:
 # --------------------------------------------------------------------------- #
 
 
-def _move_linear_closed_loop(d: Any, arm: str, xyz: Any, quat: Any, *,
-                             tol_m: float, max_iter: int, max_step_m: float,
-                             duration_s: float, text: str) -> bool:
+def _move_linear_closed_loop(
+    d: Any,
+    arm: str,
+    xyz: Any,
+    quat: Any,
+    *,
+    tol_m: float,
+    max_iter: int,
+    max_step_m: float,
+    duration_s: float,
+    text: str,
+) -> bool:
     """Closed-loop linear move with bounded overdrive for the compliant cable load."""
     goal = np.asarray(xyz, dtype=float)
     cmd = goal.copy()
@@ -315,17 +341,20 @@ def _move_linear_closed_loop(d: Any, arm: str, xyz: Any, quat: Any, *,
             "x": round(float(cmd[0]), 4),
             "y": round(float(cmd[1]), 4),
             "z": round(float(cmd[2]), 4),
-            "duration_s": float(duration_s), "timeout_s": 12.0,
+            "duration_s": float(duration_s),
+            "timeout_s": 12.0,
             "max_step_m": float(max_step_m),
-            "position_tolerance_m": 0.0008, "rotation_tolerance_rad": 0.006,
+            "position_tolerance_m": 0.0008,
+            "rotation_tolerance_rad": 0.006,
         }
         if quat is not None:
             args["quaternion"] = [float(v) for v in quat]
         else:
             args["keep_orientation"] = True
         res = d.call("move_linear", args, text=text)
-        cur_res = d.call("get_tcp_pose", d.arm_args(arm),
-                         text="Measure the actual TCP position for closed-loop placement.")
+        cur_res = d.call(
+            "get_tcp_pose", d.arm_args(arm), text="Measure the actual TCP position for closed-loop placement."
+        )
         cur = np.asarray((cur_res.get("data") or {}).get("position_m") or cmd, dtype=float)
         err = goal - cur
         if not res.get("ok") or (res.get("data") or {}).get("converged") is False:
@@ -342,7 +371,6 @@ def _route_plug(d: Any, plug: dict[str, Any], port: dict[str, Any]) -> tuple[boo
     color = str(plug["color"])
     R_plug = np.asarray(plug["R"], dtype=float)
     body_c = np.asarray(plug["body_center"], dtype=float)
-    plane_z = float(plug["plane_z"])
     # Approach along the plug's long axis with the wrist on the robot side.
     xh = R_plug[:2, 0].copy()
     if xh[0] < 0.0:
@@ -355,24 +383,30 @@ def _route_plug(d: Any, plug: dict[str, Any], port: dict[str, Any]) -> tuple[boo
     grasp_pad = body_c + R_plug @ np.array([0.016, 0.0, 0.006])
     tcp_grasp = grasp_pad + TOOL_CONTACT_OFFSET_X_M * approach_g
     ok_g, det = d.grasp_at(
-        arm, [float(v) for v in tcp_grasp], [cand],
-        force_n=11.0, expected_width_m=0.016,
-        hover_dz=0.115, lift_dz=0.0, compensate_offset=False,
-        grasp_timeout_s=20.0, hover_duration_s=2.2,
+        arm,
+        [float(v) for v in tcp_grasp],
+        [cand],
+        force_n=11.0,
+        expected_width_m=0.016,
+        hover_dz=0.115,
+        lift_dz=0.0,
+        compensate_offset=False,
+        grasp_timeout_s=20.0,
+        hover_duration_s=2.2,
     )
     if not ok_g:
         return False, f"route_pick_failed:{color}:{det.get('stage')}"
     # Measure actual post-grasp TCP pose.
-    tcp_res = d.call("get_tcp_pose", d.arm_args(arm),
-                     text="Read the TCP pose after grasping the observed plug housing.")
+    tcp_res = d.call(
+        "get_tcp_pose", d.arm_args(arm), text="Read the TCP pose after grasping the observed plug housing."
+    )
     td = tcp_res.get("data") or {}
     p_now = np.asarray(td.get("position_m") or tcp_grasp, dtype=float)
     q_now = np.asarray(td.get("quaternion_wxyz") or mat_to_quat(R_tcp_g), dtype=float)
     R_tcp_now = quat_to_mat(q_now)
     # Lift clear of the table / cables while keeping the grip.
     p_lift = p_now + np.array([0.0, 0.0, 0.022])
-    if not d.move_linear_current(arm, [float(v) for v in p_lift],
-                                 max_step_m=0.004, duration_s=0.6):
+    if not d.move_linear_current(arm, [float(v) for v in p_lift], max_step_m=0.004, duration_s=0.6):
         return False, f"route_clear_lift_failed:{color}"
     # Rigid TCP->plug relation from the observed pre-grasp plug pose and measured TCP pose.
     v_local = R_tcp_now.T @ (body_c - p_now)
@@ -396,41 +430,59 @@ def _route_plug(d: Any, plug: dict[str, Any], port: dict[str, Any]) -> tuple[boo
     safe_z = float(max(p_tcp_des[2] + 0.032, hover[2] + 0.005))
     # Lift vertically to the clear travel height before horizontal transit.
     if float(p_lift[2]) < safe_z - 0.006:
-        if not d.move_linear_current(arm, [float(p_lift[0]), float(p_lift[1]), safe_z],
-                                     max_step_m=0.004, duration_s=0.8):
+        if not d.move_linear_current(
+            arm, [float(p_lift[0]), float(p_lift[1]), safe_z], max_step_m=0.004, duration_s=0.8
+        ):
             return False, f"route_lift_failed:{color}"
     tcp_high = d.call("get_tcp_pose", d.arm_args(arm), text="Read the raised TCP pose before moving to the port.")
     tdp = tcp_high.get("data") or {}
     p_hi = np.asarray(tdp.get("position_m") or [p_lift[0], p_lift[1], safe_z], dtype=float)
     high = [float(hover[0]), float(hover[1]), float(max(safe_z, p_hi[2]))]
-    ok_h, _ = d.plan_move(arm, high, [{"quaternion": [float(v) for v in q_des]}],
-                          linear=False, duration_s=1.8, timeout_s=22.0)
+    ok_h, _ = d.plan_move(
+        arm, high, [{"quaternion": [float(v) for v in q_des]}], linear=False, duration_s=1.8, timeout_s=22.0
+    )
     if not ok_h:
         return False, f"route_transit_unreachable:{color}"
-    if not _move_linear_closed_loop(d, arm, hover, [float(v) for v in q_des],
-                                    tol_m=0.0040, max_iter=2, max_step_m=0.003,
-                                    duration_s=0.7,
-                                    text="Descend to the observed port entrance with closed-loop alignment."):
+    if not _move_linear_closed_loop(
+        d,
+        arm,
+        hover,
+        [float(v) for v in q_des],
+        tol_m=0.0040,
+        max_iter=2,
+        max_step_m=0.003,
+        duration_s=0.7,
+        text="Descend to the observed port entrance with closed-loop alignment.",
+    ):
         return False, f"route_hover_failed:{color}"
-    if not _move_linear_closed_loop(d, arm, p_tcp_des, [float(v) for v in q_des],
-                                    tol_m=0.0090, max_iter=2, max_step_m=0.0015,
-                                    duration_s=0.9,
-                                    text="Insert the plug into the matching observed port."):
+    if not _move_linear_closed_loop(
+        d,
+        arm,
+        p_tcp_des,
+        [float(v) for v in q_des],
+        tol_m=0.0090,
+        max_iter=2,
+        max_step_m=0.0015,
+        duration_s=0.9,
+        text="Insert the plug into the matching observed port.",
+    ):
         return False, f"route_insert_failed:{color}"
     if not d.set_gripper(arm, 100.0, duration_s=0.55):
         return False, f"route_release_failed:{color}"
-    rel_res = d.call("get_tcp_pose", d.arm_args(arm),
-                     text="Read the actual TCP pose before retracting clear of the port.")
+    rel_res = d.call(
+        "get_tcp_pose", d.arm_args(arm), text="Read the actual TCP pose before retracting clear of the port."
+    )
     rd = rel_res.get("data") or {}
     p_rel = np.asarray(rd.get("position_m") or p_tcp_des, dtype=float)
     # Retract vertically first so the open fingers lift clear of the port ledge / cradle.
-    if not d.move_linear_current(arm, [float(p_rel[0]), float(p_rel[1]), float(p_rel[2] + 0.070)],
-                                 max_step_m=0.004, duration_s=0.6):
+    if not d.move_linear_current(
+        arm, [float(p_rel[0]), float(p_rel[1]), float(p_rel[2] + 0.070)], max_step_m=0.004, duration_s=0.6
+    ):
         return False, f"route_retract_failed:{color}"
     retract = p_rel + n_t * 0.045
-    if not d.move_linear_current(arm, [float(retract[0]), float(retract[1]),
-                                       float(p_rel[2] + 0.070)],
-                                 max_step_m=0.004, duration_s=0.6):
+    if not d.move_linear_current(
+        arm, [float(retract[0]), float(retract[1]), float(p_rel[2] + 0.070)], max_step_m=0.004, duration_s=0.6
+    ):
         return False, f"route_clear_failed:{color}"
     d.call("move_ready", d.arm_args(arm), text="Return the arm clear of the panel before the next cable.")
     return True, ""
@@ -439,6 +491,7 @@ def _route_plug(d: Any, plug: dict[str, Any], port: dict[str, Any]) -> tuple[boo
 # --------------------------------------------------------------------------- #
 # Entry points
 # --------------------------------------------------------------------------- #
+
 
 def POLICY(d: Any) -> tuple[bool, str]:
     ports, port_meta = _observe_ports(d)
@@ -460,12 +513,14 @@ def POLICY(d: Any) -> tuple[bool, str]:
         if not ok:
             return False, reason
         processed.add(color)
-        routed.append({
-            "color": color,
-            "port_label_color": port["label_color"],
-            "observed_port_origin_m": [round(float(v), 4) for v in port["origin"]],
-            "observed_plug_body_center_m": [round(float(v), 4) for v in plug["body_center"]],
-        })
+        routed.append(
+            {
+                "color": color,
+                "port_label_color": port["label_color"],
+                "observed_port_origin_m": [round(float(v), 4) for v in port["origin"]],
+                "observed_plug_body_center_m": [round(float(v), 4) for v in plug["body_center"]],
+            }
+        )
     if len(routed) < 3:
         return False, "not_all_cables_routed"
     d.result.privileged["goal_evidence"] = {
@@ -475,16 +530,14 @@ def POLICY(d: Any) -> tuple[bool, str]:
     return True, ""
 
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     from zion_agent.sim.cable_scenarios import evaluate_routing
+
     scene = str(task.get("task_id") or "cable_routing_b")
     report = evaluate_routing(app.engine, scene)
     plugs = report.get("plugs") or []
     all_ok = bool(report.get("ok")) and len(plugs) == 3
-    color_match = bool(plugs) and all(
-        str(p.get("cable_color")) == str(p.get("target_port_color")) for p in plugs
-    )
+    color_match = bool(plugs) and all(str(p.get("cable_color")) == str(p.get("target_port_color")) for p in plugs)
     seats_ok = bool(all_ok and color_match)
     checks = [
         {
@@ -498,10 +551,10 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
             },
         }
     ]
-    dists = [float(p.get("distance_to_assigned_port_m")) for p in plugs
-             if p.get("distance_to_assigned_port_m") is not None]
-    dots = [float(p.get("nose_axis_dot_x")) for p in plugs
-            if p.get("nose_axis_dot_x") is not None]
+    dists = [
+        float(p.get("distance_to_assigned_port_m")) for p in plugs if p.get("distance_to_assigned_port_m") is not None
+    ]
+    dots = [float(p.get("nose_axis_dot_x")) for p in plugs if p.get("nose_axis_dot_x") is not None]
     metrics = {
         "routed_plugs": len(plugs),
         "all_plugs_ok": bool(all_ok),

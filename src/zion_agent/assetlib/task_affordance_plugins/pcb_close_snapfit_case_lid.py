@@ -6,6 +6,7 @@ top plate and perimeter lips.  This plugin adds exact collider copies of those
 existing ribs (same dimensions and placement, no new visual/debug geometry),
 so the parallel-jaw gripper can physically clamp the lid's real rib feature.
 """
+
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -42,13 +43,25 @@ def apply(body: ET.Element, prefix: str, asset_id: str) -> None:
             if len(pos) != 3:
                 continue
             if "wall_left" in name:
-                sz[0] = 0.0005; sz[1] = 0.043; pos[0] = -0.0570; pos[1] = 0.0045
+                sz[0] = 0.0005
+                sz[1] = 0.043
+                pos[0] = -0.0570
+                pos[1] = 0.0045
             elif "wall_right" in name:
-                sz[0] = 0.0005; sz[1] = 0.043; pos[0] = 0.0580; pos[1] = 0.0045
+                sz[0] = 0.0005
+                sz[1] = 0.043
+                pos[0] = 0.0580
+                pos[1] = 0.0045
             elif "wall_front" in name:
-                sz[1] = 0.0005; sz[0] = 0.058; pos[1] = -0.0380; pos[0] = 0.0005
+                sz[1] = 0.0005
+                sz[0] = 0.058
+                pos[1] = -0.0380
+                pos[0] = 0.0005
             elif "wall_back" in name:
-                sz[1] = 0.0005; sz[0] = 0.058; pos[1] = 0.0470; pos[0] = 0.0005
+                sz[1] = 0.0005
+                sz[0] = 0.058
+                pos[1] = 0.0470
+                pos[0] = 0.0005
             else:
                 continue
             ch.set("size", f"{sz[0]:.6g} {sz[1]:.6g} {sz[2]:.6g}")
@@ -61,18 +74,23 @@ def apply(body: ET.Element, prefix: str, asset_id: str) -> None:
         cname = f"{prefix}__col_pcb_snap_case_lid_{name}"
         if cname in existing:
             continue
-        body.append(ET.Element("geom", {
-            "name": cname,
-            "type": "box",
-            "size": f"{half[0]:.6g} {half[1]:.6g} {half[2]:.6g}",
-            "pos": f"{pos[0]:.6g} {pos[1]:.6g} {pos[2]:.6g}",
-            "material": "mat_plastic_light_grey",
-            "group": "3",
-            "contype": "1",
-            "conaffinity": "1",
-            "friction": "0.58 0.01 0.001",
-            "solref": "0.004 1",
-            "solimp": "0.95 0.99 0.001",
-            "mass": "0.009",
-            "density": "0",
-        }))
+        body.append(
+            ET.Element(
+                "geom",
+                {
+                    "name": cname,
+                    "type": "box",
+                    "size": f"{half[0]:.6g} {half[1]:.6g} {half[2]:.6g}",
+                    "pos": f"{pos[0]:.6g} {pos[1]:.6g} {pos[2]:.6g}",
+                    "material": "mat_plastic_light_grey",
+                    "group": "3",
+                    "contype": "1",
+                    "conaffinity": "1",
+                    "friction": "0.58 0.01 0.001",
+                    "solref": "0.004 1",
+                    "solimp": "0.95 0.99 0.001",
+                    "mass": "0.009",
+                    "density": "0",
+                },
+            )
+        )

@@ -29,8 +29,18 @@ import time
 import traceback
 
 ALLOWED_IMPORTS = {
-    "math", "cmath", "statistics", "json", "itertools", "functools",
-    "collections", "random", "re", "time", "decimal", "fractions",
+    "math",
+    "cmath",
+    "statistics",
+    "json",
+    "itertools",
+    "functools",
+    "collections",
+    "random",
+    "re",
+    "time",
+    "decimal",
+    "fractions",
 }
 
 # Protocol streams (kept separate from redirected user stdout).
@@ -46,32 +56,85 @@ def _send(obj: dict) -> None:
 def _make_restricted_import():
     real_import = _builtins.__import__
 
-    def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):  # noqa: A002
+    def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
         root = str(name).split(".")[0]
         if level != 0 or root not in ALLOWED_IMPORTS:
-            raise ImportError(
-                f"Import of '{name}' is not allowed in the sandbox. Allowed: {sorted(ALLOWED_IMPORTS)}"
-            )
+            raise ImportError(f"Import of '{name}' is not allowed in the sandbox. Allowed: {sorted(ALLOWED_IMPORTS)}")
         return real_import(name, globals, locals, fromlist, level)
 
     return _safe_import
 
 
-def _safe_print(*args, **kwargs):  # noqa: A001
+def _safe_print(*args, **kwargs):
     kwargs.setdefault("file", sys.stdout)
     return _builtins.print(*args, **kwargs)
 
 
 SAFE_BUILTIN_NAMES = [
-    "abs", "all", "any", "ascii", "bin", "bool", "bytearray", "bytes", "callable",
-    "chr", "complex", "dict", "divmod", "enumerate", "filter", "float", "format",
-    "frozenset", "hash", "hex", "int", "isinstance", "issubclass", "iter", "len",
-    "list", "map", "max", "min", "next", "oct", "ord", "pow", "range", "repr",
-    "reversed", "round", "set", "slice", "sorted", "str", "sum", "tuple", "zip",
-    "Exception", "ArithmeticError", "AssertionError", "AttributeError", "IndexError",
-    "KeyError", "LookupError", "MemoryError", "NameError", "NotImplementedError",
-    "OverflowError", "RuntimeError", "StopIteration", "TimeoutError", "TypeError",
-    "ValueError", "ZeroDivisionError", "True", "False", "None",
+    "abs",
+    "all",
+    "any",
+    "ascii",
+    "bin",
+    "bool",
+    "bytearray",
+    "bytes",
+    "callable",
+    "chr",
+    "complex",
+    "dict",
+    "divmod",
+    "enumerate",
+    "filter",
+    "float",
+    "format",
+    "frozenset",
+    "hash",
+    "hex",
+    "int",
+    "isinstance",
+    "issubclass",
+    "iter",
+    "len",
+    "list",
+    "map",
+    "max",
+    "min",
+    "next",
+    "oct",
+    "ord",
+    "pow",
+    "range",
+    "repr",
+    "reversed",
+    "round",
+    "set",
+    "slice",
+    "sorted",
+    "str",
+    "sum",
+    "tuple",
+    "zip",
+    "Exception",
+    "ArithmeticError",
+    "AssertionError",
+    "AttributeError",
+    "IndexError",
+    "KeyError",
+    "LookupError",
+    "MemoryError",
+    "NameError",
+    "NotImplementedError",
+    "OverflowError",
+    "RuntimeError",
+    "StopIteration",
+    "TimeoutError",
+    "TypeError",
+    "ValueError",
+    "ZeroDivisionError",
+    "True",
+    "False",
+    "None",
 ]
 
 
@@ -161,7 +224,9 @@ def main() -> None:
         result = reply.get("result") or {}
         if not result.get("ok"):
             err = result.get("error") or {}
-            raise RuntimeError(f"Tool {name} failed [{err.get('code', 'error')}]: {err.get('message', 'unknown error')}")
+            raise RuntimeError(
+                f"Tool {name} failed [{err.get('code', 'error')}]: {err.get('message', 'unknown error')}"
+            )
         return result.get("data", {})
 
     def _make_proxy(tool_name: str):
@@ -222,11 +287,11 @@ def main() -> None:
     try:
         tree = ast.parse(code, mode="exec")
         exec_code, eval_code = _compile_last_expr(tree)
-        exec(exec_code, globals_dict)  # noqa: S102 - sandboxed by design
+        exec(exec_code, globals_dict)
         if eval_code is not None:
-            result = eval(eval_code, globals_dict)  # noqa: S307 - sandboxed by design
+            result = eval(eval_code, globals_dict)
         ok = True
-    except BaseException as exc:  # noqa: BLE001 - report everything to the parent
+    except BaseException as exc:
         if isinstance(exc, KeyboardInterrupt):
             error = {"type": "KeyboardInterrupt", "message": "interrupted", "traceback": ""}
         else:

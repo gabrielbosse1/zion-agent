@@ -208,9 +208,7 @@ class EventStore:
 
     def append_many(self, events: Iterable[Event]) -> None:
         """Persist several events in one transaction."""
-        rows = [
-            (e.id, e.ts, e.kind, e.source, e.session_id, json_dumps(e.data)) for e in events
-        ]
+        rows = [(e.id, e.ts, e.kind, e.source, e.session_id, json_dumps(e.data)) for e in events]
         with self._lock:
             self._conn.executemany(
                 "INSERT OR IGNORE INTO events (id, ts, kind, source, session_id, data) VALUES (?,?,?,?,?,?)",

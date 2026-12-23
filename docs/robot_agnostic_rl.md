@@ -139,20 +139,11 @@ env.close()
   random-rollout smoke test and reports `trained=False` rather than fabricating
   training results.
 
-## 4. Google Colab notebook
+## 4. DeepMind Control Suite and training
 
-`notebooks/train_robot_agnostic_rl_colab.ipynb`:
-
-1. installs MuJoCo and the core Python dependencies,
-2. authenticates/clones the private repository using Colab Secrets
-   (`GITHUB_TOKEN`, `ZION_AGENT_REPO`, optional `ZION_AGENT_REPO_BRANCH`) or
-   reuses an existing checkout; no credentials are hardcoded or printed,
-3. fetches selected Menagerie robot directories with `fetch_menagerie_model`
-   (tree API + raw files, no repository clone),
-4. initializes the simulation infrastructure and discovers scenes/robots,
-5. builds robot-agnostic RL environments (including visual/depth observations),
-6. trains PPO across multiple scenes/robot configurations with `SMOKE_MODE`
-   for quick reproducibility and a full-training toggle.
+`dm_control_env.py` wraps seven tasks of the DeepMind Control Suite behind the same interface;
+see [external_projects.md](external_projects.md). PPO training runs from the only training
+notebook; see [training.md](training.md).
 
 ## 5. Testing status
 
@@ -171,7 +162,6 @@ env.close()
   success termination, configurable initial states, seeded randomization,
   camera/depth observations, opt-in privileged observations and task/robot
   discovery,
-* notebook structure/content checks.
 
 Additional ad-hoc smoke checks fetched non-vendored catalog models
 (`ufactory_xarm7`, `fanuc_crx5ia`, `unitree_z1`, `flexiv_rizon4`,

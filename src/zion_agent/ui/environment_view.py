@@ -12,7 +12,6 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
-    QFormLayout,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -32,7 +31,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ..perception.overlay import depth_to_preview, results_table_rows
-from ..robots.base import ARM_JOINT_NAMES, JOINT_NAMES
+from ..robots.base import ARM_JOINT_NAMES
 from . import theme
 from .widgets import TaskRunner, card, code_view, json_pretty, muted, pill, section_title, set_pill
 
@@ -111,7 +110,9 @@ class EnvironmentView(QWidget):
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setMinimumSize(420, 280)
         self.preview_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.preview_label.setStyleSheet(f"background:#07090c; border:1px solid {theme.BORDER}; border-radius:8px; color:{theme.MUTED};")
+        self.preview_label.setStyleSheet(
+            f"background:#07090c; border:1px solid {theme.BORDER}; border-radius:8px; color:{theme.MUTED};"
+        )
         cl.addWidget(self.preview_label)
         self.camera_hint = muted("", wrap=True)
         cl.addWidget(self.camera_hint)
@@ -155,7 +156,9 @@ class EnvironmentView(QWidget):
         self.seg_status = muted("idle", wrap=True)
         sl.addWidget(self.seg_status)
         self.seg_table = QTableWidget(0, 7)
-        self.seg_table.setHorizontalHeaderLabels(["Label", "Score", "BBox (px)", "Depth (m)", "Centroid camera (m)", "Centroid world (m)", "#"])
+        self.seg_table.setHorizontalHeaderLabels(
+            ["Label", "Score", "BBox (px)", "Depth (m)", "Centroid camera (m)", "Centroid world (m)", "#"]
+        )
         self.seg_table.verticalHeader().setVisible(False)
         self.seg_table.horizontalHeader().setStretchLastSection(True)
         self.seg_table.setMinimumHeight(120)
@@ -304,13 +307,15 @@ class EnvironmentView(QWidget):
 
         # Orientation (grasp angle) controls
         self.ori_combo = QComboBox()
-        self.ori_combo.addItems([
-            "Grasp pitch (0=up, 90=horizontal, 135=45° below, 180=down)",
-            "Keep current orientation",
-            "Free (position only)",
-            "Custom quaternion [w, x, y, z]",
-            "Custom Euler RPY [roll, pitch, yaw] deg",
-        ])
+        self.ori_combo.addItems(
+            [
+                "Grasp pitch (0=up, 90=horizontal, 135=45° below, 180=down)",
+                "Keep current orientation",
+                "Free (position only)",
+                "Custom quaternion [w, x, y, z]",
+                "Custom Euler RPY [roll, pitch, yaw] deg",
+            ]
+        )
         self.ori_combo.currentIndexChanged.connect(self._on_orientation_mode_changed)
         pv.addWidget(self.ori_combo)
         orow = QHBoxLayout()
@@ -320,7 +325,9 @@ class EnvironmentView(QWidget):
         self.pitch_spin.setSingleStep(5.0)
         self.pitch_spin.setValue(135.0)
         self.pitch_spin.setMinimumWidth(68)
-        self.pitch_spin.setToolTip("Angle of the gripper approach axis from straight UP: 0 = up, 90 = horizontal, 135 = 45° below horizontal, 180 = straight down.")
+        self.pitch_spin.setToolTip(
+            "Angle of the gripper approach axis from straight UP: 0 = up, 90 = horizontal, 135 = 45° below horizontal, 180 = straight down."
+        )
         orow.addWidget(self.pitch_spin)
         orow.addWidget(QLabel("yaw°"))
         self.yaw_spin = QDoubleSpinBox()
@@ -328,7 +335,9 @@ class EnvironmentView(QWidget):
         self.yaw_spin.setSingleStep(15.0)
         self.yaw_spin.setValue(0.0)
         self.yaw_spin.setMinimumWidth(68)
-        self.yaw_spin.setToolTip("Horizontal lean direction: 0 = +X forward, 90 = +Y left, 180 = -X back, -90 = -Y right.")
+        self.yaw_spin.setToolTip(
+            "Horizontal lean direction: 0 = +X forward, 90 = +Y left, 180 = -X back, -90 = -Y right."
+        )
         orow.addWidget(self.yaw_spin)
         orow.addWidget(QLabel("roll°"))
         self.roll_spin = QDoubleSpinBox()
@@ -355,7 +364,9 @@ class EnvironmentView(QWidget):
         self.move_tcp_btn.clicked.connect(self.move_tcp)
         brow.addWidget(self.move_tcp_btn)
         self.move_linear_btn = QPushButton("Move linear")
-        self.move_linear_btn.setToolTip("Straight-line TCP motion with orientation interpolation (IK at every waypoint).")
+        self.move_linear_btn.setToolTip(
+            "Straight-line TCP motion with orientation interpolation (IK at every waypoint)."
+        )
         self.move_linear_btn.clicked.connect(self.move_linear)
         brow.addWidget(self.move_linear_btn)
         pv.addLayout(brow)
@@ -395,7 +406,9 @@ class EnvironmentView(QWidget):
         elif index == 1:
             self.ori_hint.setText("Keeps the current TCP orientation while moving (slerped for Move linear).")
         elif index == 2:
-            self.ori_hint.setText("Position-only IK: orientation is unconstrained (solver picks a feasible one; Move linear keeps start orientation).")
+            self.ori_hint.setText(
+                "Position-only IK: orientation is unconstrained (solver picks a feasible one; Move linear keeps start orientation)."
+            )
 
     def cartesian_args(self, *, for_linear: bool = False) -> dict[str, Any]:
         """Build tool arguments from the end-effector panel (shared by preview / move / move linear)."""
@@ -411,10 +424,11 @@ class EnvironmentView(QWidget):
         elif mode == 2:
             args["keep_orientation"] = True if for_linear else False
         else:
-            import math
-
             try:
-                vals = [float(v) for v in self.ori_custom.text().replace("[", " ").replace("]", " ").replace(",", " ").split()]
+                vals = [
+                    float(v)
+                    for v in self.ori_custom.text().replace("[", " ").replace("]", " ").replace(",", " ").split()
+                ]
             except ValueError:
                 vals = []
             if mode == 3 and len(vals) == 4:
@@ -432,10 +446,12 @@ class EnvironmentView(QWidget):
         lay.addWidget(section_title("VLA delegation"))
         self.wam_status = muted("", wrap=True)
         lay.addWidget(self.wam_status)
-        lay.addWidget(muted(
-            "The VLA backend executes manipulation and reports when it has finished. Finishing is NOT success: "
-            "inspect fresh observations (camera / segmentation) to verify the objective before completing tasks."
-        ))
+        lay.addWidget(
+            muted(
+                "The VLA backend executes manipulation and reports when it has finished. Finishing is NOT success: "
+                "inspect fresh observations (camera / segmentation) to verify the objective before completing tasks."
+            )
+        )
         lay.addWidget(QLabel("Task instruction"))
         self.vla_task = QLineEdit("pick up the red cube and place it in the green bin")
         lay.addWidget(self.vla_task)
@@ -509,10 +525,14 @@ class EnvironmentView(QWidget):
                 self.camera_combo.setCurrentIndex(idx)
         self.camera_combo.blockSignals(False)
         if not cams:
-            self.preview_label.setText("No cameras available for the current robot.\nSelect a simulation robot or configure a USB camera in Source setup.")
+            self.preview_label.setText(
+                "No cameras available for the current robot.\nSelect a simulation robot or configure a USB camera in Source setup."
+            )
             self.camera_hint.setText("")
         else:
-            self.camera_hint.setText("Camera names and IDs are configured in Source setup (or Configuration → Cameras).")
+            self.camera_hint.setText(
+                "Camera names and IDs are configured in Source setup (or Configuration → Cameras)."
+            )
         self._request_preview(force=True)
 
     def refresh_perception_status(self) -> None:
@@ -531,7 +551,9 @@ class EnvironmentView(QWidget):
             kind = "dangerPill"
             text = f"Segmentation unavailable: {str(st.get('reason', ''))[:160]}"
         set_pill(self.perception_status, text, kind)
-        self.seg_status.setText(f"Provider: {st.get('provider')} · model: {model} · configured: {st.get('configured_provider')}")
+        self.seg_status.setText(
+            f"Provider: {st.get('provider')} · model: {model} · configured: {st.get('configured_provider')}"
+        )
 
     def _preview_camera(self) -> str | None:
         return self.camera_combo.currentData()
@@ -577,40 +599,72 @@ class EnvironmentView(QWidget):
 
         def work() -> Any:
             if mode == "Depth":
-                frame = self.app.cameras.capture(camera, width=preview_w, depth=True, emit_event=False, include_pose=False)
+                frame = self.app.cameras.capture(
+                    camera, width=preview_w, depth=True, emit_event=False, include_pose=False
+                )
                 try:
                     if frame.depth is None:
                         return None, {"error": "depth not available for this camera (or disabled)"}
                     prev = depth_to_preview(frame.depth)
-                    img = QImage(np.ascontiguousarray(prev).data, prev.shape[1], prev.shape[0], 3 * prev.shape[1], QImage.Format.Format_RGB888).copy()
-                    return img, {"info": f"{camera} · depth {frame.depth.shape[1]}×{frame.depth.shape[0]} · {frame.metadata().get('depth_stats')}",
-                                 "key": (camera, mode, gen)}
+                    img = QImage(
+                        np.ascontiguousarray(prev).data,
+                        prev.shape[1],
+                        prev.shape[0],
+                        3 * prev.shape[1],
+                        QImage.Format.Format_RGB888,
+                    ).copy()
+                    return img, {
+                        "info": f"{camera} · depth {frame.depth.shape[1]}×{frame.depth.shape[0]} · {frame.metadata().get('depth_stats')}",
+                        "key": (camera, mode, gen),
+                    }
                 finally:
                     frame.release()
             if mode == "Segmentation overlay":
                 last = self.app.perception.last_result() or {}
                 overlay = self.app.perception.last_overlay_path
                 lgen = last.get("sim_generation")
-                same_cam = str(last.get("camera") or "") in ("", str(camera)) or str(last.get("camera_name") or "") == str(camera)
+                same_cam = str(last.get("camera") or "") in ("", str(camera)) or str(
+                    last.get("camera_name") or ""
+                ) == str(camera)
                 if overlay and same_cam and (lgen is None or int(lgen) == gen):
                     img = QImage(overlay)
                     if not img.isNull():
-                        return img, {"info": f"composited SAM 3.1 overlay from current simulation · {overlay}",
-                                     "key": (camera, mode, gen)}
-                frame = self.app.cameras.capture(camera, width=preview_w, depth=False, emit_event=False, include_pose=False)
+                        return img, {
+                            "info": f"composited SAM 3.1 overlay from current simulation · {overlay}",
+                            "key": (camera, mode, gen),
+                        }
+                frame = self.app.cameras.capture(
+                    camera, width=preview_w, depth=False, emit_event=False, include_pose=False
+                )
                 try:
                     prev = frame.rgb
-                    img = QImage(np.ascontiguousarray(prev).data, prev.shape[1], prev.shape[0], 3 * prev.shape[1], QImage.Format.Format_RGB888).copy()
-                    return img, {"info": f"{camera} · RGB {frame.width}×{frame.height} · run Segment for a composited overlay",
-                                 "key": (camera, mode, gen)}
+                    img = QImage(
+                        np.ascontiguousarray(prev).data,
+                        prev.shape[1],
+                        prev.shape[0],
+                        3 * prev.shape[1],
+                        QImage.Format.Format_RGB888,
+                    ).copy()
+                    return img, {
+                        "info": f"{camera} · RGB {frame.width}×{frame.height} · run Segment for a composited overlay",
+                        "key": (camera, mode, gen),
+                    }
                 finally:
                     frame.release()
             frame = self.app.cameras.capture(camera, width=preview_w, depth=False, emit_event=False, include_pose=False)
             try:
                 rgb = frame.rgb
-                img = QImage(np.ascontiguousarray(rgb).data, rgb.shape[1], rgb.shape[0], 3 * rgb.shape[1], QImage.Format.Format_RGB888).copy()
-                return img, {"info": f"{camera} · RGB {frame.width}×{frame.height} · render {frame.extra.get('render_ms', '?')} ms",
-                             "key": (camera, mode, gen)}
+                img = QImage(
+                    np.ascontiguousarray(rgb).data,
+                    rgb.shape[1],
+                    rgb.shape[0],
+                    3 * rgb.shape[1],
+                    QImage.Format.Format_RGB888,
+                ).copy()
+                return img, {
+                    "info": f"{camera} · RGB {frame.width}×{frame.height} · render {frame.extra.get('render_ms', '?')} ms",
+                    "key": (camera, mode, gen),
+                }
             finally:
                 frame.release()
 
@@ -624,12 +678,20 @@ class EnvironmentView(QWidget):
             if meta.get("error"):
                 self.preview_info.setText(meta["error"])
                 return
-            if meta["key"] != (self._preview_camera(), self.view_mode.currentText(),
-                               int(getattr(self.app, "simulation_generation", 0))):
+            if meta["key"] != (
+                self._preview_camera(),
+                self.view_mode.currentText(),
+                int(getattr(self.app, "simulation_generation", 0)),
+            ):
                 return
             self._last_preview_image = img
-            self.preview_label.setPixmap(QPixmap.fromImage(img).scaled(
-                self.preview_label.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            self.preview_label.setPixmap(
+                QPixmap.fromImage(img).scaled(
+                    self.preview_label.size(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
             self.preview_info.setText(str(meta.get("info", ""))[:160])
 
         def failed(msg: str) -> None:
@@ -663,9 +725,16 @@ class EnvironmentView(QWidget):
             return
         self.segment_btn.setEnabled(False)
         self.seg_status.setText(f"Running {self.app.perception.provider_name} segmentation for {prompts} …")
-        args = dict(camera=camera, prompts=prompts, box_threshold=float(self.box_thr.value()),
-                    mask_threshold=float(self.mask_thr.value()), max_masks=int(self.max_masks.value()),
-                    save_overlay=True, save_source=True, include_rle=False)
+        args = dict(
+            camera=camera,
+            prompts=prompts,
+            box_threshold=float(self.box_thr.value()),
+            mask_threshold=float(self.mask_thr.value()),
+            max_masks=int(self.max_masks.value()),
+            save_overlay=True,
+            save_source=True,
+            include_rle=False,
+        )
 
         def done(res: dict[str, Any]) -> None:
             self.segment_btn.setEnabled(True)
@@ -764,7 +833,9 @@ class EnvironmentView(QWidget):
         robot = self._active_robot()
         if robot is None:
             self.robot_title.setText("No robot selected")
-            self.robot_status.setText(self.app.robot_error or "Use Source setup to configure Simulation or Connected Robot (USB).")
+            self.robot_status.setText(
+                self.app.robot_error or "Use Source setup to configure Simulation or Connected Robot (USB)."
+            )
             return
         arms = self.app.list_arms() if hasattr(self.app, "list_arms") else []
         active_id = self._active_arm_id() or getattr(robot, "arm_id", "main")
@@ -843,9 +914,13 @@ class EnvironmentView(QWidget):
             return
         if st.tcp_pose is not None:
             p = st.tcp_pose.position
-            self.tcp_label.setText(f"TCP: x {p[0]:.3f}  y {p[1]:.3f}  z {p[2]:.3f} m  ·  sim time {f'{st.sim_time:.2f}' if st.sim_time is not None else '-'} s")
+            self.tcp_label.setText(
+                f"TCP: x {p[0]:.3f}  y {p[1]:.3f}  z {p[2]:.3f} m  ·  sim time {f'{st.sim_time:.2f}' if st.sim_time is not None else '-'} s"
+            )
         else:
-            self.tcp_label.setText(f"TCP: not reported · sim time {f'{st.sim_time:.2f}' if st.sim_time is not None else '-'} s")
+            self.tcp_label.setText(
+                f"TCP: not reported · sim time {f'{st.sim_time:.2f}' if st.sim_time is not None else '-'} s"
+            )
         self.gripper_label.setText(f"Gripper: {st.gripper_open_percent:.1f} %{' · E-STOP' if st.estop_latched else ''}")
         if self._sliders:
             for joint in ARM_JOINT_NAMES:
@@ -865,7 +940,11 @@ class EnvironmentView(QWidget):
         self.apply_joints_btn.setEnabled(False)
 
         def work() -> Any:
-            res = self.app.call_tool("move_to_joints", {**arm_arg, "positions": positions, "duration_s": duration, "timeout_s": max(20.0, duration + 10.0)}, origin="ui")
+            res = self.app.call_tool(
+                "move_to_joints",
+                {**arm_arg, "positions": positions, "duration_s": duration, "timeout_s": max(20.0, duration + 10.0)},
+                origin="ui",
+            )
             if res.ok:
                 gres = self.app.call_tool("set_gripper", {**arm_arg, "open_percent": float(gripper)}, origin="ui")
                 return res, gres
@@ -951,7 +1030,11 @@ class EnvironmentView(QWidget):
                 f"pitch {ori.get('approach_pitch_deg')}° yaw {ori.get('approach_yaw_deg')}°\njoints(deg): {joints}"
             )
 
-        self.runner.submit(lambda: self.app.call_tool("solve_ik", args, origin="ui"), done, lambda msg: self.ik_label.setText(f"IK preview error: {msg}"))
+        self.runner.submit(
+            lambda: self.app.call_tool("solve_ik", args, origin="ui"),
+            done,
+            lambda msg: self.ik_label.setText(f"IK preview error: {msg}"),
+        )
 
     def _ee_tool_done(self, label: str, res: Any) -> None:
         if res.ok:
@@ -966,9 +1049,13 @@ class EnvironmentView(QWidget):
                 f"{label}: {'reached' if d.get('reached') else 'NOT reached / incomplete'} — {d.get('message', '')}{extra} · "
                 f"grasp pitch {ori.get('approach_pitch_deg')}° yaw {ori.get('approach_yaw_deg')}° dir {ori.get('approach_direction_world')}"
             )
-            self.ik_label.setText(f"Target orientation: {ori.get('mode')} · approach direction {ori.get('approach_direction_world')} · quaternion {d.get('target_quaternion_wxyz')}")
+            self.ik_label.setText(
+                f"Target orientation: {ori.get('mode')} · approach direction {ori.get('approach_direction_world')} · quaternion {d.get('target_quaternion_wxyz')}"
+            )
         else:
-            self.motion_status.setText(f"{label} failed [{res.error.get('code') if isinstance(res.error, dict) else ''}]: {res.error}")
+            self.motion_status.setText(
+                f"{label} failed [{res.error.get('code') if isinstance(res.error, dict) else ''}]: {res.error}"
+            )
         self.refresh_state()
 
     def move_tcp(self) -> None:
@@ -1058,7 +1145,8 @@ class EnvironmentView(QWidget):
 
         self.runner.submit(
             lambda: self.app.call_tool("wam_act", {"task": task, "timeout_s": timeout, "wait": False}, origin="ui"),
-            done, lambda msg: (self.vla_notice.setText(f"VLA error: {msg}"), self.wam_act_btn.setEnabled(True)),
+            done,
+            lambda msg: (self.vla_notice.setText(f"VLA error: {msg}"), self.wam_act_btn.setEnabled(True)),
         )
 
     def _poll_vla(self) -> None:
@@ -1079,7 +1167,11 @@ class EnvironmentView(QWidget):
 
     def _show_vla(self, ex: dict[str, Any]) -> None:
         state = ex.get("state", "?")
-        kind = "okPill" if state == "succeeded" else ("dangerPill" if state in ("failed", "timed_out", "cancelled") else "warnPill")
+        kind = (
+            "okPill"
+            if state == "succeeded"
+            else ("dangerPill" if state in ("failed", "timed_out", "cancelled") else "warnPill")
+        )
         progress = ex.get("progress", 0.0)
         set_pill(self.vla_state_label, f"{state} · progress {progress * 100:.0f}% · {ex.get('execution_id')}", kind)
         if ex.get("finished"):
@@ -1098,4 +1190,8 @@ class EnvironmentView(QWidget):
         if not self._vla_execution_id:
             return
         eid = self._vla_execution_id
-        self.runner.submit(lambda: self.app.vla.cancel(eid), lambda ex: self._show_vla(ex), lambda msg: self.vla_notice.setText(f"Cancel error: {msg}"))
+        self.runner.submit(
+            lambda: self.app.vla.cancel(eid),
+            lambda ex: self._show_vla(ex),
+            lambda msg: self.vla_notice.setText(f"Cancel error: {msg}"),
+        )

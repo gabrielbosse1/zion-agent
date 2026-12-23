@@ -31,17 +31,36 @@ def default_limit_for_body(body: str) -> dict[str, float]:
     """Return conservative default force/torque limits for a body name."""
     b = body.lower()
     if any(k in b for k in ("glass", "mug", "cup", "vial", "bowl", "plate", "ceramic", "screen", "phone")):
-        return {"max_force_n": FRAGILE_FORCE_N, "fragile_force_n": FRAGILE_FORCE_N * 1.4,
-                "max_torque_nm": 0.6}
-    if any(k in b for k in ("board", "pcb", "cpu", "ram", "ssd", "nvme", "chip", "connector",
-                             "plug", "usb", "jack", "port", "hub", "charger", "case", "lid")):
-        return {"max_force_n": CONNECTOR_FORCE_N, "fragile_force_n": CONNECTOR_FORCE_N * 1.35,
-                "max_torque_nm": 2.0}
+        return {"max_force_n": FRAGILE_FORCE_N, "fragile_force_n": FRAGILE_FORCE_N * 1.4, "max_torque_nm": 0.6}
+    if any(
+        k in b
+        for k in (
+            "board",
+            "pcb",
+            "cpu",
+            "ram",
+            "ssd",
+            "nvme",
+            "chip",
+            "connector",
+            "plug",
+            "usb",
+            "jack",
+            "port",
+            "hub",
+            "charger",
+            "case",
+            "lid",
+        )
+    ):
+        return {"max_force_n": CONNECTOR_FORCE_N, "fragile_force_n": CONNECTOR_FORCE_N * 1.35, "max_torque_nm": 2.0}
     if any(k in b for k in ("electronic", "switch", "button", "breaker", "terminal", "screw")):
-        return {"max_force_n": ELECTRONIC_FORCE_N, "fragile_force_n": ELECTRONIC_FORCE_N * 1.4,
-                "max_torque_nm": 4.0}
-    return {"max_force_n": DEFAULT_FORCE_N, "fragile_force_n": DEFAULT_FORCE_N * 1.4,
-            "max_torque_nm": DEFAULT_TORQUE_NM}
+        return {"max_force_n": ELECTRONIC_FORCE_N, "fragile_force_n": ELECTRONIC_FORCE_N * 1.4, "max_torque_nm": 4.0}
+    return {
+        "max_force_n": DEFAULT_FORCE_N,
+        "fragile_force_n": DEFAULT_FORCE_N * 1.4,
+        "max_torque_nm": DEFAULT_TORQUE_NM,
+    }
 
 
 @dataclass
@@ -88,8 +107,9 @@ class ForceMonitor:
             lim = self._limit(body)
             lf = float(lim.get("max_force_n", DEFAULT_FORCE_N))
             bf = float(lim.get("fragile_force_n", lf * 1.4))
-            st = _BodyState(limit_force_n=lf, break_force_n=bf,
-                            limit_torque_nm=float(lim.get("max_torque_nm", DEFAULT_TORQUE_NM)))
+            st = _BodyState(
+                limit_force_n=lf, break_force_n=bf, limit_torque_nm=float(lim.get("max_torque_nm", DEFAULT_TORQUE_NM))
+            )
             self._states[body] = st
         return st
 
@@ -115,7 +135,12 @@ class ForceMonitor:
         active_slip: set[str] = set()
         for c in contacts or []:
             body = str(c.get("body") or "")
-            if not body or body.startswith(("world", "floor")) or "__" in body and body.split("__")[0] in ("left", "right"):
+            if (
+                not body
+                or body.startswith(("world", "floor"))
+                or "__" in body
+                and body.split("__")[0] in ("left", "right")
+            ):
                 continue
             force = max(0.0, float(c.get("force_n") or 0.0))
             torque = max(0.0, float(c.get("torque_nm") or 0.0))
@@ -131,17 +156,24 @@ class ForceMonitor:
             # Slip is reported when the contact itself flags relative motion
             # between the grasped body and the arm/finger (micro-slide), or an
             # explicit slip marker/contact tangent spikes at high force.
-            slip_flag = bool(c.get("slip") or c.get("relative_motion") or (
-                force >= 0.8 * st.limit_force_n and c.get("relative_motion", False)))
+            slip_flag = bool(
+                c.get("slip")
+                or c.get("relative_motion")
+                or (force >= 0.8 * st.limit_force_n and c.get("relative_motion", False))
+            )
             if slip_flag and force > 0.01:
                 st.slip = True
                 self._slip_bodies.add(body)
                 active_slip.add(body)
-                st.events.append({
-                    "code": "slip_detected", "body": body, "force_n": round(force, 3),
-                    "slip_velocity_m_s": round(float(c.get("slip_velocity_m_s") or 0.0), 4),
-                    "friction_ratio": round(float(c.get("friction_ratio") or 0.0), 3),
-                })
+                st.events.append(
+                    {
+                        "code": "slip_detected",
+                        "body": body,
+                        "force_n": round(force, 3),
+                        "slip_velocity_m_s": round(float(c.get("slip_velocity_m_s") or 0.0), 4),
+                        "friction_ratio": round(float(c.get("friction_ratio") or 0.0), 3),
+                    }
+                )
                 if len(st.events) > 32:
                     st.events = st.events[-32:]
             # Damage if peak exceeds break threshold, sustained overload > 80 ms
@@ -160,11 +192,16 @@ class ForceMonitor:
                     st.damaged = True
                     st.fracture_code = code
                     st.friction_scale = 0.25
-                    st.events.append({
-                        "code": code, "body": body, "force_n": round(force, 3),
-                        "torque_nm": round(torque, 3), "peak_force_n": round(st.peak_force_n, 3),
-                        "limit_force_n": st.limit_force_n,
-                    })
+                    st.events.append(
+                        {
+                            "code": code,
+                            "body": body,
+                            "force_n": round(force, 3),
+                            "torque_nm": round(torque, 3),
+                            "peak_force_n": round(st.peak_force_n, 3),
+                            "limit_force_n": st.limit_force_n,
+                        }
+                    )
         self._active_slip_bodies = active_slip
         return self.get_state()
 
@@ -223,8 +260,9 @@ class ForceMonitor:
                 "events": events,
             },
             "bodies": overloaded_bodies,
-            "limits_configured": {b: {k: float(v) for k, v in vals.items()}
-                                  for b, vals in self.body_limits.items()},
-            "note": ("Thresholds are engineering estimates; damage is a simulation state "
-                     "(friction reduced, fault recorded), not a material model."),
+            "limits_configured": {b: {k: float(v) for k, v in vals.items()} for b, vals in self.body_limits.items()},
+            "note": (
+                "Thresholds are engineering estimates; damage is a simulation state "
+                "(friction reduced, fault recorded), not a material model."
+            ),
         }

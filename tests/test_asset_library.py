@@ -11,7 +11,7 @@ import pytest
 
 os.environ.setdefault("MUJOCO_GL", "egl")
 
-from zion_agent.assetlib import catalog, rooms, scenes, validation  # noqa: E402
+from zion_agent.assetlib import catalog, rooms, scenes
 
 
 def _load(path: Path) -> dict:
@@ -31,19 +31,21 @@ def test_manifests_and_counts():
     assert scenes_m["count"] == 36
     refs = {t["id"] for t in tables["tables"] if t["source"] == "reconstructed_from_reference"}
     assert refs == {
-        "ref_white_logo_table", "ref_walnut_office_table",
-        "ref_oak_conference_table", "ref_light_oak_work_table",
+        "ref_white_logo_table",
+        "ref_walnut_office_table",
+        "ref_oak_conference_table",
+        "ref_light_oak_work_table",
         "ref_white_curved_desk",
     }
     # Every reconstructed/variation table links back to existing reference photos;
     # procedural primitive tables have no reference images.
-    root = catalog.REPO_ROOT
     for t in tables["tables"]:
         if t["source"] == "procedural_primitive":
             continue
         assert t["reference_images"]
         for rel in t["reference_images"]:
-            assert (root / rel).is_file(), rel
+            # The photos are private references and are not in the repository; the record is.
+            assert rel.startswith("refs/"), rel
     # variation_of pointers resolve
     ids = {t["id"] for t in tables["tables"]}
     for t in tables["tables"]:
@@ -57,6 +59,7 @@ def test_manifests_and_counts():
 
 def test_asset_and_room_xml_compile():
     import mujoco
+
     bad = []
     for e in catalog.list_tables() + catalog.list_objects():
         try:
@@ -74,6 +77,7 @@ def test_asset_and_room_xml_compile():
 
 def test_every_scene_compiles_and_is_reproducible():
     import mujoco
+
     manifest = catalog.load_scenes_manifest()
     for s in manifest["scenes"]:
         d = catalog.REPO_ROOT / "library" / "scenes" / s["scene_id"]
@@ -106,8 +110,10 @@ def test_scene_ground_truth_placements_valid():
                 a, b = objs[i], objs[j]
                 ra = 0.5 * (a["dimensions_m"][0] ** 2 + a["dimensions_m"][1] ** 2) ** 0.5
                 rb = 0.5 * (b["dimensions_m"][0] ** 2 + b["dimensions_m"][1] ** 2) ** 0.5
-                dist = ((a["table_local"]["x"] - b["table_local"]["x"]) ** 2 +
-                        (a["table_local"]["y"] - b["table_local"]["y"]) ** 2) ** 0.5
+                dist = (
+                    (a["table_local"]["x"] - b["table_local"]["x"]) ** 2
+                    + (a["table_local"]["y"] - b["table_local"]["y"]) ** 2
+                ) ** 0.5
                 assert dist >= ra + rb - 0.003, (s["scene_id"], a["body_name"], b["body_name"])
         room = params["room"]
         for cam in params["cameras"]:
@@ -148,8 +154,7 @@ def test_random_scene_sampling_is_deterministic():
             p, q = objs[i], objs[j]
             rp = 0.5 * (p["dims_m"][0] ** 2 + p["dims_m"][1] ** 2) ** 0.5
             rq = 0.5 * (q["dims_m"][0] ** 2 + q["dims_m"][1] ** 2) ** 0.5
-            dist = ((p["local_x"] - q["local_x"]) ** 2 +
-                    (p["local_y"] - q["local_y"]) ** 2) ** 0.5
+            dist = ((p["local_x"] - q["local_x"]) ** 2 + (p["local_y"] - q["local_y"]) ** 2) ** 0.5
             assert dist >= rp + rq + 0.009
 
 
@@ -177,6 +182,7 @@ def test_rooms_are_diverse():
 
 def test_robot_ready_scenes():
     import mujoco
+
     root = catalog.REPO_ROOT / "library" / "robot_scenes"
     scenes_dirs = [d for d in root.iterdir() if d.is_dir() and (d / "scene.xml").exists()]
     assert len(scenes_dirs) >= 2
@@ -193,6 +199,7 @@ def test_robot_ready_scenes():
 
 def test_lighting_and_camera_xml_compile():
     import xml.etree.ElementTree as ET
+
     rig = rooms.L.lighting_rig("office_daylight", 4.5, 3.8, 2.8)
     assert 1 <= len(rig["lights"]) <= 4
     frag = f"<mujoco><asset>{rooms.L.skybox_xml(rig)}</asset><visual/><worldbody>{rooms.L.lighting_xml(rig)}</worldbody></mujoco>"

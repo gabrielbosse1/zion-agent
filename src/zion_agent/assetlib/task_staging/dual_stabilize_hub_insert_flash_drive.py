@@ -8,6 +8,7 @@ flash nose stays aligned with the hub port normal:
 * flash placed along that port normal 0.08 m from the port mouth, rotated to
   local yaw -30 deg so its steel USB-A shell points straight back at the port.
 """
+
 from __future__ import annotations
 
 from typing import Any

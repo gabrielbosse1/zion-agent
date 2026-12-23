@@ -4,7 +4,7 @@ This directory documents the large task/simulation expansion layered on top of
 the earlier 3D asset, room and scene library (`docs/asset_library/`). The goal
 is **quantity and task diversity with good-enough geometry** for future
 robot-POV perception testing and agentic training — generated procedurally and
-deterministically on the 8 GB notebook, **without executing simulations or AI
+deterministically on a small computer, **without executing simulations or AI
 models here**.
 
 ## Quick links
@@ -19,7 +19,6 @@ models here**.
 | [`perception_and_cameras.md`](perception_and_cameras.md) | Camera setup, robot-POV preparation, SAM 3.1 integration policy, depth and ground-truth separation |
 | [`evaluation_and_training_data.md`](evaluation_and_training_data.md) | Evaluation and training-data schemas (separate model-interaction vs robot-action trajectories, Qwen 3.5 0.8B multimodal SFT and GRPO preparation) |
 | [`validation_and_inventory.md`](validation_and_inventory.md) | Validation scope/status vocabulary, what was and was not run, limitations |
-| [`dedicated_pc_execution.md`](dedicated_pc_execution.md) | Exact later execution guide for the dedicated PC (physics, renders, SAM 3.1, robot tasks, SFT/GRPO) |
 
 ## Layout
 
@@ -59,9 +58,8 @@ library/
 Everything here is **generated and structurally validated only**. No MuJoCo
 physics stepping, robot IK/reach testing, rendering/visual review, SAM 3.1
 segmentation, autonomous evaluation, SmolVLA/Qwen inference, training or GRPO
-has been executed on this notebook. Assets are primitive/primitive-compound
+has been executed here. Assets are primitive/primitive-compound
 approximations (good enough for recognition and rigid/compliant manipulation
 testing, not photorealistic). Deformable cloth is represented as a compliant
 rigid slab; cables are rigid capsule/box assemblies. See
 [`validation_and_inventory.md`](validation_and_inventory.md) and
-[`dedicated_pc_execution.md`](dedicated_pc_execution.md).

@@ -66,6 +66,6 @@ echo
 echo "AI environment ready in $VENV (torch index: $TORCH_INDEX)."
 echo "Download the SAM 3.1 checkpoint:  $VENV/bin/python scripts/download_models.py --sam"
 echo "Download SmolVLA base manually:   $VENV/bin/python -c \"from huggingface_hub import snapshot_download; snapshot_download('lerobot/smolvla_base', local_dir='models/smolvla_base')\""
-echo "Start the SAM server:             scripts/sam_server.sh --model-dir models/sam3.1-bf16 --port 8765"
+echo "Start the SAM server:             scripts/sam_server.sh --model-dir models/sam3.1 --port 8765"
 echo "Start the SmolVLA server:         scripts/vla_server.sh --checkpoint models/smolvla_base --port 8766"
 echo "For AMD ROCm (RX 6600M/gfx1032) scripts/sam_server.sh / vla_server.sh automatically source scripts/rocm_env.sh."

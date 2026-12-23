@@ -34,8 +34,9 @@ Note `fusestatic="false"` is needed so that base_link is preserved.
 
 ```python
 import mujoco
-model = mujoco.MjModel.from_xml_path('gen3.urdf')
-mujoco.mj_saveLastXML('gen3.xml', model)
+
+model = mujoco.MjModel.from_xml_path("gen3.urdf")
+mujoco.mj_saveLastXML("gen3.xml", model)
 ```
 
 4. Cleaned up the MJCF file as follows:

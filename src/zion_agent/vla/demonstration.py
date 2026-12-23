@@ -30,6 +30,7 @@ DEMO_WARNING = (
     "Use vla.backend='remote' or 'local' with a SmolVLA checkpoint for learned manipulation."
 )
 
+
 # TCP orientations tried for a "downward" grasp.  Rotating the TCP by angle t
 # about world Y maps the gripper approach axis (+X in the TCP frame) to
 # (cos t, 0, -sin t): t = 90 deg is exactly vertical, smaller angles tilt the
@@ -47,7 +48,12 @@ def _tilt_quat(deg: float) -> list[float]:
 
 TOP_DOWN_QUAT = _tilt_quat(90.0)
 ORIENTATION_CANDIDATES: list[list[float] | None] = [
-    _tilt_quat(72.0), _tilt_quat(64.0), _tilt_quat(80.0), _tilt_quat(56.0), _tilt_quat(88.0), None,
+    _tilt_quat(72.0),
+    _tilt_quat(64.0),
+    _tilt_quat(80.0),
+    _tilt_quat(56.0),
+    _tilt_quat(88.0),
+    None,
 ]
 
 _PICK_PLACE_RE = re.compile(
@@ -108,9 +114,14 @@ class DemonstrationVLABackend(VLABackend):
             if not pst.get("available"):
                 reasons.append(f"segmentation provider unavailable ({pst.get('reason', '')[:120]})")
         return VLAStatus(
-            backend=self.name, kind=self.kind, is_smolvla=False,
-            available=not reasons, loaded=True,
-            reason="; ".join(reasons) if reasons else (
+            backend=self.name,
+            kind=self.kind,
+            is_smolvla=False,
+            available=not reasons,
+            loaded=True,
+            reason="; ".join(reasons)
+            if reasons
+            else (
                 "Deterministic scripted demonstration (perception + IK), NOT SmolVLA. "
                 "Handles 'pick up <object> and place it in/on <target>'."
             ),
@@ -134,14 +145,22 @@ class DemonstrationVLABackend(VLABackend):
             quat = ORIENTATION_CANDIDATES[idx]
             hooks.check()
             res = robot.move_cartesian(
-                [float(v) for v in position], quat, duration_s=duration_s,
+                [float(v) for v in position],
+                quat,
+                duration_s=duration_s,
                 timeout_s=min(12.0, max(2.0, hooks.remaining_s())),
             )
             if res.ok:
                 self._preferred_orientation = idx
-                hooks.log("move_to_pose", "ok" if res.reached else "partial", target=target,
-                          orientation_index=idx, tilted=quat is not None, reached=res.reached,
-                          message=res.message[:160])
+                hooks.log(
+                    "move_to_pose",
+                    "ok" if res.reached else "partial",
+                    target=target,
+                    orientation_index=idx,
+                    tilted=quat is not None,
+                    reached=res.reached,
+                    message=res.message[:160],
+                )
                 return
             err = res.error or {}
             last_error = res.message
@@ -149,8 +168,7 @@ class DemonstrationVLABackend(VLABackend):
             if code != "ik_unreachable":
                 hooks.log("move_to_pose", "failed", target=target, code=code, message=res.message[:160])
                 raise VLAError(code, f"{label} failed: {res.message}")
-            hooks.log("move_to_pose_attempt", "ik_unreachable", target=target, orientation_index=idx,
-                      quaternion=quat)
+            hooks.log("move_to_pose_attempt", "ik_unreachable", target=target, orientation_index=idx, quaternion=quat)
         raise VLAError("ik_unreachable", f"{label} failed: no candidate orientation reached {target} ({last_error}).")
 
     def _gripper(self, robot: Any, percent: float, hooks: VLAHooks, label: str) -> None:
@@ -223,11 +241,18 @@ class DemonstrationVLABackend(VLABackend):
         obj_w = np.asarray(obj.spatial["centroid_world_m"], dtype=float)
         dst_w = np.asarray(dst.spatial["centroid_world_m"], dtype=float)
         obj_ext = obj.spatial.get("extent_m") or [0.04, 0.04, 0.04]
-        hooks.log("perceive", "ok", object=obj_prompt, object_score=round(obj.score, 3),
-                  object_world_m=[round(float(v), 4) for v in obj_w],
-                  destination=dst_prompt, destination_score=round(dst.score, 3),
-                  destination_world_m=[round(float(v), 4) for v in dst_w],
-                  provider=resp_obj.provider, model_id=resp_obj.model_id)
+        hooks.log(
+            "perceive",
+            "ok",
+            object=obj_prompt,
+            object_score=round(obj.score, 3),
+            object_world_m=[round(float(v), 4) for v in obj_w],
+            destination=dst_prompt,
+            destination_score=round(dst.score, 3),
+            destination_world_m=[round(float(v), 4) for v in dst_w],
+            provider=resp_obj.provider,
+            model_id=resp_obj.model_id,
+        )
         hooks.progress(0.2, "Objects localised; starting motion")
 
         # --- 2. Motion plan ------------------------------------------------- #

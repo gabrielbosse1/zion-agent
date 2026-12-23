@@ -7,6 +7,7 @@ path) and never uses simulator ground truth, scene XML body coordinates or
 privileged engine state while the attempt is running.  Privileged evidence is
 collected only after the attempt for independent verification and diagnosis.
 """
+
 from __future__ import annotations
 
 import json
@@ -19,8 +20,8 @@ from typing import Any
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from zion_agent.app import HarnessApp  # noqa: E402
-from zion_agent.config import load_config  # noqa: E402
+from zion_agent.app import HarnessApp
+from zion_agent.config import load_config
 
 
 def _safe(obj: Any) -> Any:
@@ -30,9 +31,17 @@ def _safe(obj: Any) -> Any:
 class POVAttempt:
     """One recorded task attempt driven through the model-facing POV session."""
 
-    def __init__(self, task_id: str, objective: str, *, config_path: str = "data/config.yaml",
-                 attempt: int | None = None, mode: str = "Idle", mode_lock: bool = False,
-                 fps: float = 5.0):
+    def __init__(
+        self,
+        task_id: str,
+        objective: str,
+        *,
+        config_path: str = "data/config.yaml",
+        attempt: int | None = None,
+        mode: str = "Idle",
+        mode_lock: bool = False,
+        fps: float = 5.0,
+    ):
         self.task_id = task_id
         self.objective = objective
         self.config_path = PROJECT_ROOT / config_path if not os.path.isabs(config_path) else Path(config_path)
@@ -42,7 +51,12 @@ class POVAttempt:
         self.app = HarnessApp(cfg)
         self.app.start()
         self.recorder = self.app.testing.start_attempt_recording(
-            task_id, attempt=attempt, objective=objective, fps=fps, mode=mode, mode_lock=mode_lock,
+            task_id,
+            attempt=attempt,
+            objective=objective,
+            fps=fps,
+            mode=mode,
+            mode_lock=mode_lock,
         )
         self.session = self.recorder.session
         self.sid = self.session.session_id
@@ -50,8 +64,10 @@ class POVAttempt:
         self.results: list[dict[str, Any]] = []
         self.print(f"session={self.sid} bundle={self.recorder.bundle_dir}")
         try:
-            self.print(f"robot={self.app.robot.robot_id if self.app.robot else '?'} "
-                       f"connected={bool(self.app.robot and self.app.robot.is_connected)}")
+            self.print(
+                f"robot={self.app.robot.robot_id if self.app.robot else '?'} "
+                f"connected={bool(self.app.robot and self.app.robot.is_connected)}"
+            )
         except Exception:
             pass
 
@@ -65,8 +81,9 @@ class POVAttempt:
         self._call_counter += 1
         return f"{prefix}{self._call_counter}"
 
-    def call(self, name: str, arguments: dict[str, Any] | None = None, *, thought: str = "",
-             show: bool = True) -> dict[str, Any]:
+    def call(
+        self, name: str, arguments: dict[str, Any] | None = None, *, thought: str = "", show: bool = True
+    ) -> dict[str, Any]:
         if thought:
             self.thought(thought)
         out = self.app.testing.submit_tool_calls(
@@ -82,8 +99,9 @@ class POVAttempt:
             self.print(f"[{name}] ok={res.get('ok')} {summary}")
         return res
 
-    def multi(self, calls: list[tuple[str, dict[str, Any]]], *, thought: str = "",
-              show: bool = True) -> list[dict[str, Any]]:
+    def multi(
+        self, calls: list[tuple[str, dict[str, Any]]], *, thought: str = "", show: bool = True
+    ) -> list[dict[str, Any]]:
         if thought:
             self.thought(thought)
         payload = [{"id": self._next_id("c"), "name": n, "arguments": a} for n, a in calls]
@@ -92,18 +110,20 @@ class POVAttempt:
         self.results.extend(results)
         if show:
             for res in results:
-                self.print(f"[{res.get('name')}] ok={res.get('ok')} "
-                           f"{self._summarize(res.get('name'), res.get('data') or {}, res.get('ok'), res.get('error'))}")
+                self.print(
+                    f"[{res.get('name')}] ok={res.get('ok')} "
+                    f"{self._summarize(res.get('name'), res.get('data') or {}, res.get('ok'), res.get('error'))}"
+                )
         return results
 
-    def code(self, code: str, *, thought: str = "", timeout_s: float = 60.0,
-             show: bool = True) -> dict[str, Any]:
-        res = self.call("execute_python", {"code": code, "timeout_s": float(timeout_s)},
-                        thought=thought, show=False)
+    def code(self, code: str, *, thought: str = "", timeout_s: float = 60.0, show: bool = True) -> dict[str, Any]:
+        res = self.call("execute_python", {"code": code, "timeout_s": float(timeout_s)}, thought=thought, show=False)
         if show:
             data = res.get("data") or {}
-            self.print(f"[execute_python] ok={res.get('ok')} timed_out={data.get('timed_out')} "
-                       f"error={data.get('error') or res.get('error')}")
+            self.print(
+                f"[execute_python] ok={res.get('ok')} timed_out={data.get('timed_out')} "
+                f"error={data.get('error') or res.get('error')}"
+            )
             if data.get("stdout"):
                 self.print(str(data.get("stdout"))[:4000])
             if data.get("return_value") is not None:
@@ -122,30 +142,63 @@ class POVAttempt:
             insts = []
             for i in data.get("instances") or []:
                 sp = i.get("spatial") or {}
-                insts.append({
-                    "id": i.get("id"), "label": i.get("label"), "score": round(float(i.get("score", 0)), 3),
-                    "centroid_px": i.get("centroid_px"), "area_px": i.get("area_px"),
-                    "world_m": sp.get("centroid_world_m") or sp.get("world_m"),
-                    "median_depth_m": sp.get("median_depth_m"),
-                    "pose": i.get("pose"), "grasp_suggestion": i.get("grasp_suggestion"),
-                    "track_id": i.get("track_id"),
-                })
-            return json.dumps({
-                "provider": data.get("provider"), "backend": data.get("backend_kind"),
-                "latency_ms": data.get("latency_ms"), "instance_count": data.get("instance_count"),
-                "camera": data.get("camera_name"), "overlay": data.get("overlay_path"),
-                "instances": insts,
-            }, default=str)[:6000]
+                insts.append(
+                    {
+                        "id": i.get("id"),
+                        "label": i.get("label"),
+                        "score": round(float(i.get("score", 0)), 3),
+                        "centroid_px": i.get("centroid_px"),
+                        "area_px": i.get("area_px"),
+                        "world_m": sp.get("centroid_world_m") or sp.get("world_m"),
+                        "median_depth_m": sp.get("median_depth_m"),
+                        "pose": i.get("pose"),
+                        "grasp_suggestion": i.get("grasp_suggestion"),
+                        "track_id": i.get("track_id"),
+                    }
+                )
+            return json.dumps(
+                {
+                    "provider": data.get("provider"),
+                    "backend": data.get("backend_kind"),
+                    "latency_ms": data.get("latency_ms"),
+                    "instance_count": data.get("instance_count"),
+                    "camera": data.get("camera_name"),
+                    "overlay": data.get("overlay_path"),
+                    "instances": insts,
+                },
+                default=str,
+            )[:6000]
         if name == "get_image":
             return json.dumps({k: data.get(k) for k in ("camera", "width", "height", "saved_path", "intrinsics")})[:600]
         if name in ("move_to_pose", "move_linear", "move_relative", "move_to_joints", "solve_ik"):
-            keep = {k: data.get(k) for k in (
-                "reached", "from_deg", "target_deg_container", "target_deg", "position_error_m",
-                "orientation_error_rad", "final_tcp_position_error_m", "final_tcp_orientation_error_rad",
-                "steps", "iterations", "residual_m", "residual_rad", "within_limits", "message",
-                "target_tcp_pose_m", "target_quaternion_wxyz", "final_tcp_pose", "collision_free",
-                "feasible", "error_position_m", "error_orientation_rad", "solutions",
-            ) if k in data}
+            keep = {
+                k: data.get(k)
+                for k in (
+                    "reached",
+                    "from_deg",
+                    "target_deg_container",
+                    "target_deg",
+                    "position_error_m",
+                    "orientation_error_rad",
+                    "final_tcp_position_error_m",
+                    "final_tcp_orientation_error_rad",
+                    "steps",
+                    "iterations",
+                    "residual_m",
+                    "residual_rad",
+                    "within_limits",
+                    "message",
+                    "target_tcp_pose_m",
+                    "target_quaternion_wxyz",
+                    "final_tcp_pose",
+                    "collision_free",
+                    "feasible",
+                    "error_position_m",
+                    "error_orientation_rad",
+                    "solutions",
+                )
+                if k in data
+            }
             return json.dumps(keep, default=str)[:1500]
         return json.dumps(data, default=str)[:800]
 
@@ -175,6 +228,7 @@ class POVAttempt:
                 try:
                     if frame.rgb is not None:
                         from PIL import Image
+
                         p = bundle / f"post_attempt_pov_{str(cid).replace(':', '_')}.jpg"
                         Image.fromarray(frame.rgb).save(p, quality=92)
                         out[str(cid)] = str(p)
@@ -187,14 +241,21 @@ class POVAttempt:
     def post_attempt_privileged(self) -> dict[str, Any]:
         """Collect privileged observer/debug data AFTER the attempt only."""
         from PIL import Image
+
         bundle = self.recorder.bundle_dir
         out: dict[str, Any] = {"captured_at": time.time()}
         engine = self.app.engine
         if engine is not None:
             try:
-                rgb, _ = engine.render_observer(width=640, height=480, lookat=(0.28, 0.0, 0.16),
-                                                distance=1.15, azimuth=130.0, elevation=-35.0,
-                                                show_contacts=False)
+                rgb, _ = engine.render_observer(
+                    width=640,
+                    height=480,
+                    lookat=(0.28, 0.0, 0.16),
+                    distance=1.15,
+                    azimuth=130.0,
+                    elevation=-35.0,
+                    show_contacts=False,
+                )
                 p = bundle / "external_observer_final.png"
                 Image.fromarray(rgb).save(p)
                 out["external_observer_final_path"] = str(p)
@@ -221,13 +282,17 @@ class POVAttempt:
         out["post_attempt_pov_frames"] = self.capture_post_attempt_pov()
         return _safe(out)
 
-    def stop(self, verification: dict[str, Any], *, diagnosis: dict[str, Any] | None = None,
-             notes: str = "") -> dict[str, Any]:
+    def stop(
+        self, verification: dict[str, Any], *, diagnosis: dict[str, Any] | None = None, notes: str = ""
+    ) -> dict[str, Any]:
         privileged = self.post_attempt_privileged()
         privileged["operator_notes"] = notes
         summary = self.app.testing.stop_attempt_recording(
-            self.recorder, verification=verification, diagnosis=diagnosis,
-            privileged=privileged, meta={"objective": self.objective, "operator_notes": notes},
+            self.recorder,
+            verification=verification,
+            diagnosis=diagnosis,
+            privileged=privileged,
+            meta={"objective": self.objective, "operator_notes": notes},
         )
         self.print(f"BUNDLE {summary.get('bundle_dir')}")
         self.print(f"VIDEO {summary.get('video_path')}")
@@ -246,8 +311,10 @@ class POVAttempt:
     def __exit__(self, exc_type, exc, tb) -> bool:
         if exc_type is not None:
             try:
-                self.stop({"outcome": "failure", "verified": False,
-                           "reason": f"{exc_type.__name__}: {exc}"}, notes="driver exception")
+                self.stop(
+                    {"outcome": "failure", "verified": False, "reason": f"{exc_type.__name__}: {exc}"},
+                    notes="driver exception",
+                )
             except Exception:
                 pass
         self.close()

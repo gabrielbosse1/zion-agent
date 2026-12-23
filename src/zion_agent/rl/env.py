@@ -16,21 +16,24 @@ evaluation and are excluded from default observations.
 from __future__ import annotations
 
 import math
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 
-from ..mathutil import mat_to_quat, quat_mul, quat_to_mat
+from ..mathutil import quat_mul
+from .dm_control_env import PREFIX as DM_CONTROL
+from .dm_control_env import SUITE_TASKS, DMControlEnv
+from .dm_control_env import is_available as dm_control_available
 from .spaces import Box, DictSpace, Space
 from .tasks import (
     TaskSpec,
     check_success,
-    compute_reward as _compute_task_reward,
     get_task,
     object_positions,
     resolve_targets,
     sample_reach_target,
 )
+from .tasks import compute_reward as _compute_task_reward
 
 
 class RobotAgnosticRLEnv:
@@ -118,14 +121,19 @@ class RobotAgnosticRLEnv:
             from ..sim.engine import MuJoCoEngine
 
             self.engine = MuJoCoEngine(
-                self.scene, robot_model=robot_model, width=self.width, height=self.height,
+                self.scene,
+                robot_model=robot_model,
+                width=self.width,
+                height=self.height,
                 robots=mounts,
             )
             self.robot_model = str(self.engine.robot_model_name)
         self.engine.width = self.width
         self.engine.height = self.height
         self.dt = float(self.engine.dt)
-        self.frame_skip = int(frame_skip) if frame_skip is not None else max(1, int(round(self.control_dt / max(self.dt, 1e-6))))
+        self.frame_skip = (
+            int(frame_skip) if frame_skip is not None else max(1, int(round(self.control_dt / max(self.dt, 1e-6))))
+        )
         self.step_dt = self.dt * self.frame_skip
 
         # Cache per-arm interfaces (DOF/gripper/limits) so actions adapt automatically.
@@ -137,15 +145,17 @@ class RobotAgnosticRLEnv:
                 arm_joints = tuple(self.engine.arm_joints)
                 has_gripper = bool(self.engine._has_gripper)
                 gname = self.engine.robot_model.gripper_name if has_gripper else None
-                self._arm_specs.append({
-                    "name": arm,
-                    "arm_joints": arm_joints,
-                    "has_gripper": has_gripper,
-                    "gripper_name": gname,
-                    "limits": {j: (float(lo), float(hi)) for j, (lo, hi) in limits.items()},
-                    "action_dim": len(arm_joints) + (1 if has_gripper else 0),
-                    "obs_dim": len(arm_joints) + (1 if has_gripper else 0),
-                })
+                self._arm_specs.append(
+                    {
+                        "name": arm,
+                        "arm_joints": arm_joints,
+                        "has_gripper": has_gripper,
+                        "gripper_name": gname,
+                        "limits": {j: (float(lo), float(hi)) for j, (lo, hi) in limits.items()},
+                        "action_dim": len(arm_joints) + (1 if has_gripper else 0),
+                        "obs_dim": len(arm_joints) + (1 if has_gripper else 0),
+                    }
+                )
         self.action_dim = int(sum(a["action_dim"] for a in self._arm_specs))
         self.action_space = Box(low=-1.0, high=1.0, shape=(self.action_dim,), dtype=np.float32)
 
@@ -171,8 +181,7 @@ class RobotAgnosticRLEnv:
             if bid >= 0:
                 self._object_body_ids[name] = bid
                 self._object_geom_ids[name] = [
-                    g for g in range(int(self.engine.model.ngeom))
-                    if int(self.engine.model.geom_bodyid[g]) == bid
+                    g for g in range(int(self.engine.model.ngeom)) if int(self.engine.model.geom_bodyid[g]) == bid
                 ]
         # Initial pose snapshot (used to derive reset randomization centers).
         self._reset_scene_poses = self._snapshot_scene_poses()
@@ -199,7 +208,7 @@ class RobotAgnosticRLEnv:
                 j = jid + k
                 if int(m.jnt_type[j]) == int(mujoco.mjtJoint.mjJNT_FREE):
                     adr = int(m.jnt_qposadr[j])
-                    q = np.asarray(m.qpos0[adr:adr + 7], dtype=float).copy()
+                    q = np.asarray(m.qpos0[adr : adr + 7], dtype=float).copy()
                     out[name] = (q[:3].copy(), q[3:7].copy())
                     break
         return out
@@ -281,8 +290,7 @@ class RobotAgnosticRLEnv:
             obs.update(self._arm_obs(spec["name"], spec))
         if self.include_camera:
             for cam in self.camera_names:
-                rgb, depth = self.engine.render(
-                    cam, width=self.width, height=self.height, depth=self.include_depth)
+                rgb, depth = self.engine.render(cam, width=self.width, height=self.height, depth=self.include_depth)
                 obs[f"camera_{cam}"] = np.ascontiguousarray(rgb, dtype=np.uint8)
                 if self.include_depth and depth is not None:
                     obs[f"depth_{cam}"] = np.ascontiguousarray(np.clip(depth, 0.0, 20.0), dtype=np.float32)
@@ -327,7 +335,9 @@ class RobotAgnosticRLEnv:
             quat = np.asarray(quaternion, dtype=float).reshape(4)
         self.engine.set_body_pose(name, pos, quat)
 
-    def reset(self, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    def reset(
+        self, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
         """Reset scene/robot/task state; returns ``(observation, info)``."""
         if self._closed:
             raise RuntimeError("Environment is closed.")
@@ -387,8 +397,9 @@ class RobotAgnosticRLEnv:
             pose_override = explicit_poses.get(name) if isinstance(explicit_poses, dict) else None
             if pose_override is not None:
                 if isinstance(pose_override, dict):
-                    self._set_object_pose(name, pose_override.get("position_m", [0, 0, 0]),
-                                          pose_override.get("quaternion_wxyz"))
+                    self._set_object_pose(
+                        name, pose_override.get("position_m", [0, 0, 0]), pose_override.get("quaternion_wxyz")
+                    )
                 else:
                     self._set_object_pose(name, pose_override)
                 continue
@@ -438,7 +449,7 @@ class RobotAgnosticRLEnv:
         idx = 0
         for spec in self._arm_specs:
             n_arm = len(spec["arm_joints"])
-            a_arm = arr[idx:idx + n_arm]
+            a_arm = arr[idx : idx + n_arm]
             idx += n_arm
             a_grip = float(arr[idx]) if spec["has_gripper"] else None
             if spec["has_gripper"]:
@@ -481,13 +492,22 @@ class RobotAgnosticRLEnv:
             tcp_quat = np.asarray(tcp["quaternion"], dtype=float)
         obj_now = object_positions(self.engine)
         success = check_success(
-            self.task_spec, tcp_position=tcp_pos, object_positions_now=obj_now,
-            targets=self._targets, reach_target=self._reach_target,
+            self.task_spec,
+            tcp_position=tcp_pos,
+            object_positions_now=obj_now,
+            targets=self._targets,
+            reach_target=self._reach_target,
         )
         reward, terms = _compute_task_reward(
-            self.task_spec, tcp_position=tcp_pos, tcp_quaternion=tcp_quat,
-            object_positions_now=obj_now, initial_object_positions=self._initial_object_positions,
-            targets=self._targets, action=arr, success=success, reach_target=self._reach_target,
+            self.task_spec,
+            tcp_position=tcp_pos,
+            tcp_quaternion=tcp_quat,
+            object_positions_now=obj_now,
+            initial_object_positions=self._initial_object_positions,
+            targets=self._targets,
+            action=arr,
+            success=success,
+            reach_target=self._reach_target,
         )
         self._last_reward_terms = dict(terms)
         reason = "success" if success else ""
@@ -529,22 +549,33 @@ class RobotAgnosticRLEnv:
             tcp_quat = np.asarray(tcp["quaternion"], dtype=float)
         obj_now = object_positions(self.engine)
         success = check_success(
-            self.task_spec, tcp_position=tcp_pos, object_positions_now=obj_now,
-            targets=self._targets, reach_target=self._reach_target,
+            self.task_spec,
+            tcp_position=tcp_pos,
+            object_positions_now=obj_now,
+            targets=self._targets,
+            reach_target=self._reach_target,
         )
         return _compute_task_reward(
-            self.task_spec, tcp_position=tcp_pos, tcp_quaternion=tcp_quat,
-            object_positions_now=obj_now, initial_object_positions=self._initial_object_positions,
-            targets=self._targets, success=success, reach_target=self._reach_target,
+            self.task_spec,
+            tcp_position=tcp_pos,
+            tcp_quaternion=tcp_quat,
+            object_positions_now=obj_now,
+            initial_object_positions=self._initial_object_positions,
+            targets=self._targets,
+            success=success,
+            reach_target=self._reach_target,
         )
 
-    def render(self, camera: str = "overhead_rgb", *, width: int | None = None,
-               height: int | None = None, depth: bool = False) -> Any:
+    def render(
+        self, camera: str = "overhead_rgb", *, width: int | None = None, height: int | None = None, depth: bool = False
+    ) -> Any:
         """Render a camera frame (RGB array, or ``(rgb, depth)`` when ``depth=True``)."""
         cams = self.engine.camera_names()
         if camera not in cams and cams:
             camera = cams[0]
-        rgb, depth_map = self.engine.render(camera, width=width or self.width, height=height or self.height, depth=depth)
+        rgb, depth_map = self.engine.render(
+            camera, width=width or self.width, height=height or self.height, depth=depth
+        )
         return (rgb, depth_map) if depth else rgb
 
     def camera_names(self) -> list[str]:
@@ -601,8 +632,12 @@ def make_env(
     *,
     scene: str | None = None,
     **kwargs: Any,
-) -> RobotAgnosticRLEnv:
-    """Factory creating a robot-agnostic RL environment for a task/robot pair."""
+) -> Any:
+    """Create an environment for a task and robot, or ``dm_control/<domain>-<task>``."""
+    if task.startswith(DM_CONTROL):
+        # The suite fixes robot, scene and control mode; only these options carry over.
+        options = {k: kwargs[k] for k in ("seed", "action_repeat", "max_episode_steps") if kwargs.get(k) is not None}
+        return DMControlEnv(task, **options)
     return RobotAgnosticRLEnv(scene=scene, task=task, robot_model=robot_model, **kwargs)
 
 
@@ -621,12 +656,26 @@ def available_environments() -> list[dict[str, Any]]:
             available, reason = True, ""
             if model_id != "rebot_b601_rs":
                 available, reason = is_model_available(model_id)
-            out.append({
-                "env_id": f"{task.id}/{model_id}",
-                "task": task.id,
-                "scene": task.scene,
-                "robot_model": model_id,
-                "available": bool(available),
-                "reason": reason,
-            })
+            out.append(
+                {
+                    "env_id": f"{task.id}/{model_id}",
+                    "task": task.id,
+                    "scene": task.scene,
+                    "robot_model": model_id,
+                    "available": bool(available),
+                    "reason": reason,
+                }
+            )
+    ok, reason = dm_control_available()
+    out += [
+        {
+            "env_id": DM_CONTROL + name,
+            "task": DM_CONTROL + name,
+            "scene": "dm_control",
+            "robot_model": name.split("-")[0],
+            "available": ok,
+            "reason": reason,
+        }
+        for name in SUITE_TASKS
+    ]
     return out

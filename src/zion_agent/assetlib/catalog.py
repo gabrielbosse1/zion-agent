@@ -78,8 +78,7 @@ def _entries(manifest: dict[str, Any], key: str, kind: str) -> list[AssetEntry]:
         xml_rel = item.get("xml")
         if not xml_rel:
             continue
-        out.append(AssetEntry(item["id"], kind, item.get("label", item["id"]),
-                              REPO_ROOT / xml_rel, item))
+        out.append(AssetEntry(item["id"], kind, item.get("label", item["id"]), REPO_ROOT / xml_rel, item))
     return out
 
 

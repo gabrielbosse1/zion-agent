@@ -5,6 +5,7 @@ toward the robot and aligns the blue patch cable on the tabletop so connector
 A's plug axis faces the hollow port-7 cavity.  All objects stay on the same
 bench; no visual aids are added.
 """
+
 from __future__ import annotations
 
 

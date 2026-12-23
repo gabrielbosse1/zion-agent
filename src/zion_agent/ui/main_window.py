@@ -42,8 +42,9 @@ from .live_view import LiveSimView
 from .source_setup import SourceSetupView
 from .testing_view import TestingView
 from .usage_view import UsageView
-from .widgets import TaskRunner, elide, muted, pill, set_pill
+from .widgets import TaskRunner, elide, pill, set_pill
 
+NOTICE_SECONDS = 6.0  # how long the result of an action stays in the status bar
 _PAGES = ["Agent", "Live Sim", "Environment", "Usage", "Configuration", "Data", "Testing"]
 
 
@@ -66,6 +67,7 @@ class MainWindow(QMainWindow):
         self._robot_switch_in_progress = False
         self._setting_robot_combo = False
         self._pending_events = 0
+        self._notice_until = 0.0
         self.setWindowTitle(f"Zion Agent — Agentic Robotics Harness  v{VERSION}  ({STAGE})")
         self.resize(int(app.config.ui.window_width), int(app.config.ui.window_height))
         self.setMinimumSize(1180, 760)
@@ -136,8 +138,12 @@ class MainWindow(QMainWindow):
         self.data_view = DataView(app, self.runner)
         self.testing_view = TestingView(app, self.runner)
         self.views = {
-            "Agent": self.agent_view, "Live Sim": self.live_view, "Environment": self.environment_view,
-            "Usage": self.usage_view, "Configuration": self.config_view, "Data": self.data_view,
+            "Agent": self.agent_view,
+            "Live Sim": self.live_view,
+            "Environment": self.environment_view,
+            "Usage": self.usage_view,
+            "Configuration": self.config_view,
+            "Data": self.data_view,
             "Testing": self.testing_view,
         }
         for name in _PAGES:
@@ -224,11 +230,11 @@ class MainWindow(QMainWindow):
         warnings = result.get("warnings") or []
         if warnings:
             msg = f"Setup saved ({result.get('source')}) with {len(warnings)} notice(s)"
-            self.statusBar().showMessage(msg)
+            self._show_notice(msg)
             self.statusBar().setToolTip("; ".join(str(w) for w in warnings))
         else:
             self.statusBar().setToolTip("")
-            self.statusBar().showMessage(f"Setup saved ({result.get('source')}) · " + self._status_text())
+            self._show_notice(f"Setup saved ({result.get('source')}) · " + self._status_text())
 
     # ------------------------------------------------------------------ #
     # Top bar
@@ -306,7 +312,7 @@ class MainWindow(QMainWindow):
             count = len(arms)
             online = sum(1 for a in arms if a.get("connected"))
             if kind.startswith("multi_"):
-                base_kind = kind[len("multi_"):]
+                base_kind = kind[len("multi_") :]
                 if base_kind == "hardware":
                     if connected:
                         label = f"Connected Robot (USB) · {count} robots"
@@ -366,10 +372,15 @@ class MainWindow(QMainWindow):
         robot = self.app.robot
         arms = self.app.list_arms() if hasattr(self.app, "list_arms") else []
         if len(arms) > 1:
-            rname = (f"{len(arms)}-robot system " + ", ".join(
-                f"{a.get('arm_id')}:{'connected' if a.get('connected') else 'offline'}" for a in arms))
+            rname = f"{len(arms)}-robot system " + ", ".join(
+                f"{a.get('arm_id')}:{'connected' if a.get('connected') else 'offline'}" for a in arms
+            )
         else:
-            rname = f"{robot.name} ({'connected' if robot.is_connected else 'disconnected'})" if robot is not None else "no robot"
+            rname = (
+                f"{robot.name} ({'connected' if robot.is_connected else 'disconnected'})"
+                if robot is not None
+                else "no robot"
+            )
         return (
             f"Session {self.app.session_id} · {rname} · mode {self.app.config.mode} · "
             f"events {self.app.events.published_count} · no LLM required (Stage 1)"
@@ -426,15 +437,23 @@ class MainWindow(QMainWindow):
             self.live_view.refresh_all()
             if not result.get("ok"):
                 err = result.get("error") or "unknown error"
-                self.statusBar().showMessage(f"Robot {robot_id} could not be connected: {err}")
+                self._show_notice(f"Robot {robot_id} could not be connected: {err}")
                 QMessageBox.warning(
-                    self, "Robot selection",
+                    self,
+                    "Robot selection",
                     f"Could not connect to {robot_id}:\n\n{err}\n\nThe harness stays usable; other tools and views still work. "
-                    "See Source setup / Configuration for hardware/camera settings."
+                    "See Source setup / Configuration for hardware/camera settings.",
                 )
 
-        self.runner.submit(lambda: self.app.select_robot(robot_id), done,
-                           lambda msg: (setattr(self, "_robot_switch_in_progress", False), self.robot_combo.setEnabled(True), self.statusBar().showMessage(f"Robot switch error: {msg}")))
+        self.runner.submit(
+            lambda: self.app.select_robot(robot_id),
+            done,
+            lambda msg: (
+                setattr(self, "_robot_switch_in_progress", False),
+                self.robot_combo.setEnabled(True),
+                self._show_notice(f"Robot switch error: {msg}"),
+            ),
+        )
 
     def _on_mode_selected(self, index: int) -> None:
         mode = self.mode_combo.itemText(index)
@@ -452,9 +471,13 @@ class MainWindow(QMainWindow):
             self._sync_mode_combo()
             self.environment_view.refresh_all()
             self.config_view.load_from_config()
-            self.statusBar().showMessage(self._status_text() + f" · preset: {self.app.config.preset.description[:80]}")
+            self._show_notice(self._status_text() + f" · preset: {self.app.config.preset.description[:80]}")
 
-        self.runner.submit(lambda: self.app.set_mode(mode), done, lambda msg: self.statusBar().showMessage(f"Mode switch failed: {msg}"))
+        self.runner.submit(
+            lambda: self.app.set_mode(mode),
+            done,
+            lambda msg: self._show_notice(f"Mode switch failed: {msg}"),
+        )
 
     # ------------------------------------------------------------------ #
     # Event handling (UI thread)
@@ -477,7 +500,14 @@ class MainWindow(QMainWindow):
                 self.agent_view.refresh_objective()
             except Exception:  # pragma: no cover
                 pass
-        elif kind in ("vla.finished", "vla.failed", "vla.timed_out", "vla.cancelled", "vla.backend_changed", "vla.started"):
+        elif kind in (
+            "vla.finished",
+            "vla.failed",
+            "vla.timed_out",
+            "vla.cancelled",
+            "vla.backend_changed",
+            "vla.started",
+        ):
             try:
                 self.environment_view.refresh_wam_status()
             except Exception:  # pragma: no cover
@@ -487,9 +517,15 @@ class MainWindow(QMainWindow):
                 self.environment_view.refresh_perception_status()
             except Exception:  # pragma: no cover
                 pass
-        elif kind in ("app.config_changed", "robot.connected", "robot.disconnected", "robot.error",
-                      "simulation.changed", "app.source_setup_saved"):
-            self.statusBar().showMessage(self._status_text())
+        elif kind in (
+            "app.config_changed",
+            "robot.connected",
+            "robot.disconnected",
+            "robot.error",
+            "simulation.changed",
+            "app.source_setup_saved",
+        ):
+            self._show_status()
             self._populate_robots()
             self._refresh_connection_pill()
             try:
@@ -509,6 +545,15 @@ class MainWindow(QMainWindow):
             except Exception:  # pragma: no cover
                 pass
         if self._pending_events % 25 == 0:
+            self._show_status()
+
+    def _show_notice(self, text: str) -> None:
+        """Show the result of an action and keep routine updates from replacing it at once."""
+        self._notice_until = time.monotonic() + NOTICE_SECONDS
+        self.statusBar().showMessage(text)
+
+    def _show_status(self) -> None:
+        if time.monotonic() >= self._notice_until:
             self.statusBar().showMessage(self._status_text())
 
     def _periodic_refresh(self) -> None:
@@ -516,7 +561,7 @@ class MainWindow(QMainWindow):
 
         self.objective_pill.setText(elide(f"◎ {obj}", 36) if obj else "No objective set")
         self.objective_pill.setToolTip(obj or "Set an objective in the Agent view")
-        self.statusBar().showMessage(self._status_text())
+        self._show_status()
         self._refresh_connection_pill()
         if self.stack.currentIndex() == _PAGES.index("Data"):
             pass  # the Data view is refreshed manually / on recording events to avoid resetting selections
@@ -529,7 +574,7 @@ class MainWindow(QMainWindow):
     # Shutdown
     # ------------------------------------------------------------------ #
 
-    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+    def closeEvent(self, event: QCloseEvent) -> None:
         try:
             self._mem_timer.stop()
             self._usage_timer.stop()

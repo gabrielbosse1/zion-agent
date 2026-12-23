@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import ast
 import json
 import re
 import zlib
-from pathlib import Path
 
 import pytest
 
@@ -24,12 +22,7 @@ from zion_agent.training.physical_reasoning import (
     generate_physical_reasoning_rows,
     parse_json_answer,
 )
-from zion_agent.training.pipeline import (
-    export_final_artifacts,
-    normalize_pipeline_config,
-    prepare_data,
-    run_pipeline,
-)
+from zion_agent.training.pipeline import PipelineError, prepare_data
 from zion_agent.training.prompt_variation import (
     PromptVariationStore,
     apply_prompt_variation,
@@ -37,29 +30,32 @@ from zion_agent.training.prompt_variation import (
     validate_variation_pair,
 )
 from zion_agent.training.qwen35_chat import (
+    POLICY_TOOLS,
     build_qwen35_loss_mask,
     parse_qwen35_tool_calls_with_errors,
-    select_relevant_tools,
 )
+from zion_agent.training.settings import TrainingConfig
 from zion_agent.training.sft_formatting import (
     build_auxiliary_sft_samples,
     build_decision_point_samples,
-    build_sft_sample_set,
     compact_tool_result,
     validate_sft_sample_basic,
 )
 from zion_agent.training.stage_grpo import compute_stage2_reward
-from zion_agent.training.stage_rl import TokenizedActionCodec, build_stage3_prompt, serialize_observation
+from zion_agent.training.stage_rl import (
+    TokenizedActionCodec,
+    build_stage3_prompt,
+    serialize_observation,
+)
 from zion_agent.training.stage_sft import cosine_lr
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeQwenXMLTokenizer:
     """Whitespace tokenizer with a Qwen3.5-like XML tool-call chat template."""
 
-    def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False,
-                            enable_thinking=False):
+    def apply_chat_template(
+        self, messages, tools=None, tokenize=False, add_generation_prompt=False, enable_thinking=False
+    ):
         parts = []
         if tools:
             parts.append("<tools>" + json.dumps(tools, ensure_ascii=False) + "</tools>\n")
@@ -98,7 +94,7 @@ class FakeQwenXMLTokenizer:
 
 
 def test_prompt_variation_bilingual_semantics_and_splits():
-    data = build_prompt_variation_set(ROOT / "datasets" / "grpo_dataset_v2_prompts.json")
+    data = build_prompt_variation_set()
     assert data["tasks"] == 31
     assert data["count"] == 589
     store = PromptVariationStore(data)
@@ -119,9 +115,9 @@ def test_prompt_variation_bilingual_semantics_and_splits():
 
 
 def test_apply_prompt_variation_changes_only_objective():
-    data = build_prompt_variation_set(ROOT / "datasets" / "grpo_dataset_v2_prompts.json")
+    data = build_prompt_variation_set()
     store = PromptVariationStore(data)
-    rows = [json.loads(l) for l in (ROOT / "datasets/grpo_dataset_v2/sft.jsonl").read_text().splitlines() if l.strip()]
+    rows = [dataset_row()]
     variant = store.variants_for("pick_place", language="pt-BR", split="train")[0]
     changed = apply_prompt_variation(rows[0], variant)
     assert changed["messages"][1]["content"] != rows[0]["messages"][1]["content"]
@@ -136,8 +132,16 @@ def test_physical_reasoning_rows_valid_bilingual_and_heldout():
     rows = generate_physical_reasoning_rows(seed=3407, n_per_type=4)
     assert rows
     task_types = {r["task_type"] for r in rows}
-    assert {"gripper_width", "relative_position", "coordinate_transform", "reachability",
-            "joint_to_tcp", "action_displacement", "force_contact", "tool_selection"} <= task_types
+    assert {
+        "gripper_width",
+        "relative_position",
+        "coordinate_transform",
+        "reachability",
+        "joint_to_tcp",
+        "action_displacement",
+        "force_contact",
+        "tool_selection",
+    } <= task_types
     assert all(evaluate_physical_answer(r, r["answer"])["correct"] for r in rows)
     by_pair: dict[str, list[dict]] = {}
     for r in rows:
@@ -158,7 +162,7 @@ def test_physical_reasoning_grader_rejects_wrong_and_non_json():
     assert evaluate_physical_answer(row, "not json")["correct"] is False
     wrong = {"tool": "set_gripper", "arguments": {"open_percent": 999.0}}
     assert evaluate_physical_answer(row, json.dumps(wrong))["correct"] is False
-    assert parse_json_answer("prefix {\"a\": 1} suffix") == {"a": 1}
+    assert parse_json_answer('prefix {"a": 1} suffix') == {"a": 1}
 
 
 def test_qwen35_xml_tool_parse_and_loss_mask_masks_prompt_and_observations():
@@ -166,16 +170,26 @@ def test_qwen35_xml_tool_parse_and_loss_mask_masks_prompt_and_observations():
     messages = [
         {"role": "system", "content": "SYSTEM_SECRET_MASK"},
         {"role": "user", "content": "Objective: grasp cube"},
-        {"role": "assistant", "content": "Plan: inspect.", "tool_calls": [
-            {"id": "c1", "name": "get_robot_state", "arguments": {}},
-            {"id": "c2", "name": "get_image", "arguments": {"camera": "overhead"}},
-        ]},
-        {"role": "tool", "tool_call_id": "c1", "name": "get_robot_state", "content": "{\"ok\":true}"},
-        {"role": "tool", "tool_call_id": "c2", "name": "get_image", "content": "{\"ok\":true}"},
+        {
+            "role": "assistant",
+            "content": "Plan: inspect.",
+            "tool_calls": [
+                {"id": "c1", "name": "get_robot_state", "arguments": {}},
+                {"id": "c2", "name": "get_image", "arguments": {"camera": "overhead"}},
+            ],
+        },
+        {"role": "tool", "tool_call_id": "c1", "name": "get_robot_state", "content": '{"ok":true}'},
+        {"role": "tool", "tool_call_id": "c2", "name": "get_image", "content": '{"ok":true}'},
         {"role": "assistant", "content": "done"},
     ]
-    tools = [{"name": "get_robot_state", "description": "State", "input_schema": {"type": "object", "properties": {}}},
-             {"name": "get_image", "description": "Image", "input_schema": {"type": "object", "properties": {"camera": {"type": "string"}}}}]
+    tools = [
+        {"name": "get_robot_state", "description": "State", "input_schema": {"type": "object", "properties": {}}},
+        {
+            "name": "get_image",
+            "description": "Image",
+            "input_schema": {"type": "object", "properties": {"camera": {"type": "string"}}},
+        },
+    ]
     res = build_qwen35_loss_mask(messages, tok, tools=tools, label="one_shot", allow_short_think=True)
     assert not res.unlocated
     # Decode selected token ids via id->word map from rendered text.
@@ -192,46 +206,106 @@ def test_qwen35_xml_tool_parse_and_loss_mask_masks_prompt_and_observations():
     assert "<function=get_image>" in trained_words
     assert "Plan:" in trained_words
     # Masked recovery call must not train.
-    res_rec = build_qwen35_loss_mask(messages, tok, tools=tools, label="recovery",
-                                     masked_tool_call_ids=["c1"], allow_short_think=True)
+    res_rec = build_qwen35_loss_mask(
+        messages, tok, tools=tools, label="recovery", masked_tool_call_ids=["c1"], allow_short_think=True
+    )
     trained_rec = " ".join(id_to_words.get(i, [""])[0] for i, b in zip(res_rec.input_ids, res_rec.loss_mask) if b)
     assert "get_robot_state" not in trained_rec
     assert "get_image" in trained_rec
     # XML parser rejects malformed call explicitly.
     parsed, errors = parse_qwen35_tool_calls_with_errors(
-        "<tool_call><function=move_linear><parameter=x>0.4</parameter></function></tool_call>")
+        "<tool_call><function=move_linear><parameter=x>0.4</parameter></function></tool_call>"
+    )
     assert parsed and parsed[0]["arguments"] == {"x": 0.4} and not errors
     parsed_bad, errors_bad = parse_qwen35_tool_calls_with_errors("<tool_call>broken")
     assert not parsed_bad and errors_bad
 
 
-def test_sft_formatting_decision_points_compact_and_auxiliary():
-    rows = [json.loads(l) for l in (ROOT / "datasets/grpo_dataset_v2/sft.jsonl").read_text().splitlines() if l.strip()]
-    samples = build_decision_point_samples(rows[0], include_images=False)
-    assert len(samples) >= 2
+def dataset_row(calls=("localize_object", "move_linear")):
+    """One exported trajectory row with a tool call per turn, in the exporter's layout."""
+    messages = [
+        {"role": "system", "content": "long original prompt"},
+        {"role": "user", "content": "Objective: Pick the cube"},
+    ]
+    for i, name in enumerate(calls):
+        messages += [
+            {
+                "role": "assistant",
+                "content": "Plan: next step.",
+                "tool_calls": [{"id": f"c{i}", "name": name, "arguments": {"x": i}}],
+            },
+            {
+                "role": "tool",
+                "tool_call_id": f"c{i}",
+                "name": name,
+                "content": json.dumps({"ok": True, "data": {"x": i}}),
+            },
+        ]
+    tools = [{"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}} for n in POLICY_TOOLS]
+    return {
+        "sample_id": "pick_place__expert",
+        "messages": messages,
+        "tools": tools,
+        "images": [],
+        "metadata": {"task_id": "pick_place", "label": "one_shot"},
+    }
+
+
+def test_every_decision_keeps_its_evidence_and_the_same_tool_list():
+    samples = build_decision_point_samples(dataset_row())
+    assert [len(s["messages"]) for s in samples] == [3, 5]  # nothing before the decision is dropped
     for s in samples:
         assert validate_sft_sample_basic(s) == []
-        assert s["messages"][-1]["role"] == "assistant"
         assert s["metadata"]["train_assistant_indices"] == [len(s["messages"]) - 1]
-        assert len(s["tools"]) <= 10
-        assert len(json.dumps(s["tools"])) < 15000
-        assert all(len(m.get("content", "")) <= 1500 for m in s["messages"] if m["role"] == "user")
-        assert "ground_truth" not in json.dumps(s["messages"]).lower()
-    # Verbose tool result compacted.
-    compact = compact_tool_result(json.dumps({"ok": True, "data": {"depth_grid": {"rows": 2, "cols": 2, "values": [1] * 1000}, "x": 0.3}}))
-    assert len(compact) <= 450 and "omitted" in compact
-    physical = generate_physical_reasoning_rows(seed=1, n_per_type=2)
-    aux = build_auxiliary_sft_samples(physical, max_samples=4)
+        # The list must not depend on the answer, or its order gives the answer away.
+        assert [t["function"]["name"] for t in s["tools"]] == list(POLICY_TOOLS)
+    with pytest.raises(ValueError, match="POLICY_TOOLS"):
+        build_decision_point_samples(dataset_row(("execute_python",)))
+
+
+def test_auxiliary_samples_and_result_compaction():
+    raw = {
+        "tool": "localize_object",
+        "ok": True,
+        "data": {
+            "camera": "overhead_rgb",
+            "overlay_path": "/tmp/x.jpg",
+            "instances": [
+                {
+                    "score": 0.912345,
+                    "mask_rle": {"counts": [1] * 5000},
+                    "spatial": {"centroid_world_m": [0.41234567, -0.1, 0.12], "extent_m": [0.04, 0.04, 0.04]},
+                    "grasp_suggestion": {"grasp_point_world_m": [0.41, -0.1, 0.12], "note": "long text"},
+                }
+            ],
+        },
+    }
+    seen = json.loads(compact_tool_result(json.dumps(raw)))
+    instance = seen["data"]["instances"][0]
+    assert instance["spatial"]["centroid_world_m"] == [0.4123, -0.1, 0.12]
+    assert instance["grasp_suggestion"] == {"grasp_point_world_m": [0.41, -0.1, 0.12]}
+    assert "mask_rle" not in instance and "overlay_path" not in seen["data"]
+    failed = {"tool": "move_linear", "ok": False, "error": {"code": "ik_unreachable", "message": "too far"}}
+    assert json.loads(compact_tool_result(json.dumps(failed))) == {"ok": False, "error": failed["error"]}
+    unknown = {"tool": "other", "ok": True, "data": {"depth_grid": {"values": [1] * 1000}, "x": 0.3}}
+    assert json.loads(compact_tool_result(json.dumps(unknown)))["data"] == {"x": 0.3}
+    aux = build_auxiliary_sft_samples(generate_physical_reasoning_rows(seed=1, n_per_type=2), max_samples=4)
     assert len(aux) == 4 and all(validate_sft_sample_basic(a) == [] for a in aux)
-    assert all(a["metadata"]["auxiliary_target"] and a["metadata"]["synthetic_relational_supervision"] for a in aux)
 
 
-def test_tool_selection_compacts_schemas():
-    rows = [json.loads(l) for l in (ROOT / "datasets/grpo_dataset_v2/sft.jsonl").read_text().splitlines() if l.strip()]
-    tools = select_relevant_tools(rows[0]["tools"], ["get_robot_state"], max_tools=6)
-    assert len(tools) == 6
-    assert tools[0]["function"]["name"] == "get_robot_state"
-    assert all("parameters" in t["function"] for t in tools)
+def test_prepare_data_needs_a_sam31_dataset(tmp_path):
+    cfg = TrainingConfig()
+    with pytest.raises(PipelineError, match="No reconstructed dataset"):
+        prepare_data(cfg, tmp_path)
+    folder = tmp_path / cfg.data.dataset_dir
+    folder.mkdir(parents=True)
+    (folder / "sft.jsonl").write_text(json.dumps(dataset_row()) + "\n")
+    (folder / "provenance.json").write_text(json.dumps({"all_sam31": False, "dataset_revision": "d"}))
+    with pytest.raises(PipelineError, match="SAM 3.1"):
+        prepare_data(cfg, tmp_path)
+    (folder / "provenance.json").write_text(json.dumps({"all_sam31": True, "dataset_revision": "d"}))
+    data = prepare_data(cfg, tmp_path)
+    assert data.counts["trajectories"] == 1 and data.counts["decision_points"] == 2 and data.eval_cases
 
 
 def test_evaluation_suite_and_regression_gate():
@@ -268,15 +342,23 @@ def test_evaluation_suite_and_regression_gate():
     assert detect_degenerate_output("Plan: inspect state, solve IK, move, verify.")["degenerate"] is False
     # Reward hacking detector flags success claims without verification and loops.
     rollouts = [
-        {"completion": "done verified success", "reward": 0.9,
-         "verification": {"verified": False, "outcome": "failure"},
-         "tool_trace": [{"name": "get_robot_state", "ok": True, "arguments": {}}] * 4},
+        {
+            "completion": "done verified success",
+            "reward": 0.9,
+            "verification": {"verified": False, "outcome": "failure"},
+            "tool_trace": [{"name": "get_robot_state", "ok": True, "arguments": {}}] * 4,
+        },
     ]
     hack = detect_reward_hacking(rollouts)
     assert hack["reward_hacking_detected"] is True
-    stab = training_stability_metrics(losses=[1.0, 0.9], kl_values=[0.01, 0.02],
-                                      entropy_values=[1.0, 1.0, 0.01], reward_values=[0.1, 0.2],
-                                      grad_norms=[0.5], lr_values=[1e-4])
+    stab = training_stability_metrics(
+        losses=[1.0, 0.9],
+        kl_values=[0.01, 0.02],
+        entropy_values=[1.0, 1.0, 0.01],
+        reward_values=[0.1, 0.2],
+        grad_norms=[0.5],
+        lr_values=[1e-4],
+    )
     assert stab["entropy_collapsed"] is True
 
 
@@ -305,10 +387,13 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
     short = codec.decode_bins(bins, action_dim=5)
     assert short.shape == (5,)
     assert codec.token_strings(bins)[0] == "<act_bin_0>"
-    prompt = build_stage3_prompt(task="reach", robot_model="rebot_b601_rs",
-                                 obs_text=serialize_observation({"tcp_pose": [0.1, 0.2, 0.3, 1, 0, 0, 0],
-                                                                 "goal": [0.1, 0.0, 0.0]}),
-                                 action_dim=7, n_bins=5)
+    prompt = build_stage3_prompt(
+        task="reach",
+        robot_model="rebot_b601_rs",
+        obs_text=serialize_observation({"tcp_pose": [0.1, 0.2, 0.3, 1, 0, 0, 0], "goal": [0.1, 0.0, 0.0]}),
+        action_dim=7,
+        n_bins=5,
+    )
     assert "rebot_b601_rs" in prompt and "Action dimensions: 7" in prompt
     assert "ground_truth" not in prompt
     # SFT LR schedule warmup + cosine.
@@ -316,112 +401,10 @@ def test_stage2_reward_and_stage3_codec_pure_functions():
     assert cosine_lr(10, total_steps=10, base_lr=1e-3, warmup_steps=2) == pytest.approx(5e-5)
 
 
-def test_pipeline_prepare_data_and_orchestration_hooks(tmp_path):
-    cfg = normalize_pipeline_config({
-        "output_root": str(tmp_path / "run"),
-        "data": {"physical_n_per_type": 2, "max_train_rows": 2, "max_auxiliary": 4},
-        "eval": {"baseline_before_stage1": False, "max_cases": 3, "max_new_tokens": 5},
-    })
-    bundle = prepare_data(cfg, repo_root=ROOT, output_dir=tmp_path / "run" / "data")
-    assert bundle["manifest"]["prompt_variants"] == 589
-    assert bundle["manifest"]["decision_point_samples"] > 0
-    assert bundle["manifest"]["eval_cases"] > 0
-    assert (tmp_path / "run" / "data" / "prompt_variations.json").is_file()
-    assert (tmp_path / "run" / "data" / "sft_samples.jsonl").is_file()
-
-    calls = []
-
-    def fake_stage(name):
-        def fn(stage_cfg, data_bundle):
-            assert "baseline_metrics" not in stage_cfg, "trainer-only metrics leaked into stage config"
-            if name in ("sft", "grpo"):
-                assert stage_cfg["max_eval_cases"] == 3
-                assert stage_cfg["eval_max_new_tokens"] == 5
-            calls.append((name, stage_cfg["output_dir"], len(data_bundle["sft_samples"])))
-            ckpt = tmp_path / f"{name}_ckpt"
-            ckpt.mkdir(parents=True, exist_ok=True)
-            (ckpt / "trainer_state.json").write_text("{}")
-            return {"global_step": 1, "final_checkpoint": str(ckpt), "stopped_early": False,
-                    "stability": {}, "history": []}
-        return fn
-
-    res = run_pipeline(cfg, data_bundle=bundle,
-                       stage_hooks={"sft": fake_stage("sft"), "grpo": fake_stage("grpo"), "rl": fake_stage("rl")})
-    assert [c[0] for c in calls] == ["sft", "grpo", "rl"]
-    assert res["checkpoints"]["sft"].endswith("sft_ckpt")
-    assert (tmp_path / "run" / "pipeline_result.json").is_file()
-    export = export_final_artifacts(tmp_path / "run")
-    assert Path(export["final_dir"]).is_dir()
-    assert (Path(export["final_dir"]) / "pipeline_result.json").is_file()
-
-
-def test_pipeline_respects_stage_toggles_and_early_stop(tmp_path):
-    cfg = normalize_pipeline_config({
-        "output_root": str(tmp_path / "run2"),
-        "stages": {"sft": True, "grpo": True, "rl": False},
-        "data": {"physical_n_per_type": 2, "max_train_rows": 1, "max_auxiliary": 2},
-        "eval": {"baseline_before_stage1": False},
-    })
-    bundle = prepare_data(cfg, repo_root=ROOT, output_dir=tmp_path / "run2" / "data")
-    seen = []
-
-    def sft_hook(stage_cfg, data_bundle):
-        seen.append("sft")
-        ckpt = tmp_path / "sft_early"
-        ckpt.mkdir(parents=True, exist_ok=True)
-        return {"global_step": 1, "final_checkpoint": str(ckpt), "stopped_early": True,
-                "stop_reason": "regression_gate", "history": []}
-
-    res = run_pipeline(cfg, data_bundle=bundle, stage_hooks={"sft": sft_hook, "grpo": lambda *a: seen.append("grpo")})
-    assert seen == ["sft"]
-    assert res["stopped_after"] == "sft"
-    assert res["stop_reason"] == "regression_gate"
-
-
-def test_three_stage_colab_notebook_all_config_first_cell_and_syntax():
-    nb_path = ROOT / "notebooks" / "train_qwen35_robotics_three_stage_colab.ipynb"
-    nb = json.loads(nb_path.read_text(encoding="utf-8"))
-    code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
-    assert len(code_cells) >= 8
-    first = "".join(code_cells[0]["source"])
-    # All user-configurable values live in the first cell.
-    for key in ("MODEL_ID", "MODEL_REVISION", "PUBLIC_REPO_URL", "SOURCE_REPO_URL", "SECRETS",
-                "DATASET_REPO_ID", "DATASET_REVISION", "SEED", "CONFIG", "NOTEBOOK_MODE",
-                "DEVICE_PREFERENCE", "DTYPE", "INSTALL_PACKAGES", "RUN_BASELINE_EVAL"):
-        assert key in first, key
-    for stage in ("sft", "grpo", "rl"):
-        assert f'"{stage}":' in first
-    assert "lora_rank" in first and "kl_coef" in first and "regression_gate" in first
-    assert "hf_repo_id" in first and "resume_from" in first
-    # Smoke mode must actually exercise baseline/train eval and regression gates.
-    assert "RUN_BASELINE_EVAL = True" in first
-    assert '"eval_every": 2 if NOTEBOOK_MODE == "smoke" else 25' in first
-    assert '"eval_every": 1 if NOTEBOOK_MODE == "smoke" else 5' in first
-    assert '"eval_every": 2 if NOTEBOOK_MODE == "smoke" else 64' in first
-    assert '"max_cases": 4 if NOTEBOOK_MODE == "smoke" else 64' in first
-    assert '"overall_accuracy": 0.75' in first
-    blob = "\n".join("".join(c["source"]) for c in code_cells)
-    assert "Qwen/Qwen3.5-0.8B" in blob
-    assert "gabrielbosse1/zion-agent-qwen35-training" in blob
-    assert "from google.colab import userdata" in blob
-    assert "GIT_ASKPASS" in blob
-    assert "Menagerie" in blob and "git clone https://github.com/google-deepmind/mujoco_menagerie" not in blob
-    assert "run_pipeline" in blob and "prepare_data" in blob
-    assert "Qwen35LossMaskedCollator" in blob or "build_qwen35_loss_mask" in blob
-    # No hardcoded tokens.
-    assert not re.search(r"hf_[A-Za-z0-9]{20,}", blob)
-    assert not re.search(r"ghp_[A-Za-z0-9]{20,}", blob)
-    for cell in code_cells:
-        lines = ["pass" if line.lstrip().startswith(("%", "!")) else line
-                 for line in "".join(cell["source"]).splitlines()]
-        ast.parse("\n".join(lines))
-    # Legacy notebook path was upgraded as well.
-    legacy = ROOT / "notebooks" / "visionpsy2_mujoco_sft_grpo_t4.ipynb"
-    assert legacy.is_file() and "Qwen/Qwen3.5-0.8B" in legacy.read_text(encoding="utf-8")
-
 def test_internal_lora_uses_base_dtype_and_device():
     torch = pytest.importorskip("torch")
     from zion_agent.training.lora_adapter import LoRALinear
+
     base = torch.nn.Linear(4, 4).to(dtype=torch.float64)
     wrapper = LoRALinear(base, r=2, alpha=4.0, dropout=0.0, seed=1)
     assert wrapper.lora_A.device == base.weight.device

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Callable
+from typing import Any
 
 LOSS_MASK_VERSION = "zion_agent.loss_mask.v1"
 LABELS = ("one_shot", "autocorrected", "recovery")
@@ -140,8 +140,14 @@ def compute_message_loss_masks(
                 if cid in masked or not _call_is_valid(c):
                     if cid:
                         masked_ids.append(cid)
-                    segments.append({"kind": "tool_call", "id": cid, "mask": 0,
-                                     "reason": "masked_recovery_call" if cid in masked else "invalid_tool_call"})
+                    segments.append(
+                        {
+                            "kind": "tool_call",
+                            "id": cid,
+                            "mask": 0,
+                            "reason": "masked_recovery_call" if cid in masked else "invalid_tool_call",
+                        }
+                    )
                 else:
                     if cid:
                         train_ids.append(cid)
@@ -151,23 +157,34 @@ def compute_message_loss_masks(
             # A turn whose calls are all masked/invalid is a failed turn: its
             # text/thought is masked too (never a training target).
             trainable_turn = bool(train_ids)
-            if (allow_short_think and calls and trainable_turn
-                    and is_guarded_short_think(content, max_chars=max_short_think_chars)):
+            if (
+                allow_short_think
+                and calls
+                and trainable_turn
+                and is_guarded_short_think(content, max_chars=max_short_think_chars)
+            ):
                 train_content = True
-                segments.append({"kind": "short_think", "mask": 1,
-                                 "chars": len(content.strip())})
+                segments.append({"kind": "short_think", "mask": 1, "chars": len(content.strip())})
             elif content.strip():
-                segments.append({"kind": "assistant_text", "mask": 0,
-                                 "reason": "masked_turn" if calls and not trainable_turn else "assistant_text"})
-            ann.update({
-                "train": bool(train_ids or train_content),
-                "train_content": train_content,
-                "train_tool_call_ids": train_ids,
-                "masked_tool_call_ids": masked_ids,
-                "loss_segments": segments,
-                "reason": "trainable_valid_tool_calls" if (train_ids or train_content) else (
-                    "only_masked_or_invalid_calls" if calls else "assistant_text_masked"),
-            })
+                segments.append(
+                    {
+                        "kind": "assistant_text",
+                        "mask": 0,
+                        "reason": "masked_turn" if calls and not trainable_turn else "assistant_text",
+                    }
+                )
+            ann.update(
+                {
+                    "train": bool(train_ids or train_content),
+                    "train_content": train_content,
+                    "train_tool_call_ids": train_ids,
+                    "masked_tool_call_ids": masked_ids,
+                    "loss_segments": segments,
+                    "reason": "trainable_valid_tool_calls"
+                    if (train_ids or train_content)
+                    else ("only_masked_or_invalid_calls" if calls else "assistant_text_masked"),
+                }
+            )
         annotations.append(ann)
     if norm_label == "recovery":
         found = {cid for ann in annotations for cid in ann["masked_tool_call_ids"]}
@@ -182,8 +199,7 @@ def compute_message_loss_masks(
     return annotations
 
 
-def validate_annotations(messages: list[dict[str, Any]], annotations: list[dict[str, Any]],
-                         *, label: str) -> list[str]:
+def validate_annotations(messages: list[dict[str, Any]], annotations: list[dict[str, Any]], *, label: str) -> list[str]:
     """Validate loss-mask invariants; returns list of violation strings."""
     errors: list[str] = []
     norm_label = normalize_label(label)
@@ -230,8 +246,9 @@ def validate_annotations(messages: list[dict[str, Any]], annotations: list[dict[
     return errors
 
 
-def _render_chat(messages: list[dict[str, Any]], tokenizer: Any = None,
-                 tools: list[dict[str, Any]] | None = None) -> str:
+def _render_chat(
+    messages: list[dict[str, Any]], tokenizer: Any = None, tools: list[dict[str, Any]] | None = None
+) -> str:
     """Render conversation text for tokenization tests/trainers."""
     if tokenizer is not None and hasattr(tokenizer, "apply_chat_template"):
         clean_msgs = []
@@ -246,16 +263,19 @@ def _render_chat(messages: list[dict[str, Any]], tokenizer: Any = None,
             clean_msgs.append(item)
         try:
             return tokenizer.apply_chat_template(
-                clean_msgs, tools=tools or None, tokenize=False, add_generation_prompt=False)
+                clean_msgs, tools=tools or None, tokenize=False, add_generation_prompt=False
+            )
         except TypeError:
             return tokenizer.apply_chat_template(clean_msgs, tokenize=False, add_generation_prompt=False)
     lines = []
     for m in messages:
         lines.append(f"<|im_start|>{m.get('role', 'user')}\n{m.get('content', '')}")
         for c in m.get("tool_calls") or []:
-            lines.append("<tool_call>\n" + json.dumps(
-                {"name": c.get("name"), "arguments": c.get("arguments")}, ensure_ascii=False, default=str)
-                + "\n</tool_call>")
+            lines.append(
+                "<tool_call>\n"
+                + json.dumps({"name": c.get("name"), "arguments": c.get("arguments")}, ensure_ascii=False, default=str)
+                + "\n</tool_call>"
+            )
         lines.append("<|im_end|>")
     return "\n".join(lines)
 
@@ -359,8 +379,11 @@ def tokenize_with_loss_mask(
         "annotations": [...], "unlocated_train_calls": [...]}``.
     """
     annotations = compute_message_loss_masks(
-        messages, label=label, masked_tool_call_ids=masked_tool_call_ids,
-        allow_short_think=allow_short_think, max_short_think_chars=max_short_think_chars,
+        messages,
+        label=label,
+        masked_tool_call_ids=masked_tool_call_ids,
+        allow_short_think=allow_short_think,
+        max_short_think_chars=max_short_think_chars,
     )
     errs = validate_annotations(messages, annotations, label=label)
     if errs:
@@ -490,11 +513,14 @@ def _scrub_message_for_export(msg: dict[str, Any]) -> dict[str, Any]:
     for c in msg.get("tool_calls") or []:
         if not isinstance(c, dict):
             continue
-        calls.append({
-            "id": c.get("id"), "name": c.get("name"),
-            "arguments": c.get("arguments") if isinstance(c.get("arguments"), dict) else {},
-            "parse_error": c.get("parse_error") or "",
-        })
+        calls.append(
+            {
+                "id": c.get("id"),
+                "name": c.get("name"),
+                "arguments": c.get("arguments") if isinstance(c.get("arguments"), dict) else {},
+                "parse_error": c.get("parse_error") or "",
+            }
+        )
     if calls:
         out["tool_calls"] = calls
     images = []
@@ -543,11 +569,14 @@ def build_sft_sample(
     # it separately from live turn messages, so materialise it as message[0] for
     # SFT/GRPO training (masked: loss_mask=0, never a target).
     sys_prompt = session_record.get("system_prompt") or (
-        (session_record.get("system_prompts") or [""])[-1] if session_record.get("system_prompts") else "")
+        (session_record.get("system_prompts") or [""])[-1] if session_record.get("system_prompts") else ""
+    )
     if sys_prompt and str(messages[0].get("role")) != "system":
         messages = [{"role": "system", "content": str(sys_prompt)}, *messages]
     annotations = compute_message_loss_masks(
-        messages, label=norm_label, masked_tool_call_ids=masked_tool_call_ids,
+        messages,
+        label=norm_label,
+        masked_tool_call_ids=masked_tool_call_ids,
         allow_short_think=allow_short_think,
     )
     errs = validate_annotations(messages, annotations, label=norm_label)
@@ -558,26 +587,34 @@ def build_sft_sample(
         for ref in m.get("images") or []:
             if ref.get("kind") in ("mask", "binary_mask", "mask_png", "standalone_mask"):
                 raise TrainingContractError(
-                    "standalone_mask_forbidden",
-                    f"Message {mi} references a standalone mask image ({ref.get('path')}).")
+                    "standalone_mask_forbidden", f"Message {mi} references a standalone mask image ({ref.get('path')})."
+                )
             p = str(ref.get("path") or "")
             if "/perception/masks/" in p.replace("\\", "/") or p.endswith("_mask.png"):
                 raise TrainingContractError(
-                    "standalone_mask_forbidden",
-                    f"Message {mi} references a standalone mask path ({p}).")
-            images.append({
-                "message_index": mi, "path": p, "kind": ref.get("kind") or "image",
-                "caption": ref.get("caption") or "", "media_type": ref.get("media_type") or "image/jpeg",
-            })
+                    "standalone_mask_forbidden", f"Message {mi} references a standalone mask path ({p})."
+                )
+            images.append(
+                {
+                    "message_index": mi,
+                    "path": p,
+                    "kind": ref.get("kind") or "image",
+                    "caption": ref.get("caption") or "",
+                    "media_type": ref.get("media_type") or "image/jpeg",
+                }
+            )
     meta = {
-        "task_id": str((scenario or {}).get("task_id") or (scenario or {}).get("id") or session_record.get("objective", "")),
+        "task_id": str(
+            (scenario or {}).get("task_id") or (scenario or {}).get("id") or session_record.get("objective", "")
+        ),
         "scene_id": str((scenario or {}).get("scene_id") or (scenario or {}).get("scene") or ""),
         "objective": str(session_record.get("objective") or ""),
         "skills": list(skills or (scenario or {}).get("skills") or []),
         "label": norm_label,
         "quality_labels": [norm_label, "verified_success"],
-        "confirmation_status": ("successful_with_recovery" if norm_label in ("recovery", "autocorrected")
-                                else "confirmed_successful"),
+        "confirmation_status": (
+            "successful_with_recovery" if norm_label in ("recovery", "autocorrected") else "confirmed_successful"
+        ),
         "suitable_for_training": False,  # exporter/reviewer may set explicitly after clean-room checks
         "review_status": "unreviewed",
         "verification": verification,
@@ -589,7 +626,7 @@ def build_sft_sample(
         **(extra_metadata or {}),
     }
     return {
-        "schema": "zion_agent.visionpsy2_sft_sample.v1",
+        "schema": "zion_agent.tool_sft_sample.v1",
         "sample_id": f"sft_{session_record.get('session_id', 'session')}_{norm_label}",
         "source_session_id": session_record.get("session_id"),
         "messages": messages,
@@ -603,7 +640,7 @@ def build_sft_sample(
 def validate_sft_row(row: dict[str, Any]) -> list[str]:
     """Validate a dataset SFT row (schema, loss masks, forbidden content)."""
     errors: list[str] = []
-    if not isinstance(row, dict) or row.get("schema") != "zion_agent.visionpsy2_sft_sample.v1":
+    if not isinstance(row, dict) or row.get("schema") != "zion_agent.tool_sft_sample.v1":
         errors.append("invalid schema marker")
         return errors
     meta = row.get("metadata") or {}
@@ -644,6 +681,10 @@ def validate_sft_row(row: dict[str, Any]) -> list[str]:
     # No standalone masks.
     for img in row.get("images") or []:
         p = str(img.get("path") or "").replace("\\", "/").lower()
-        if img.get("kind") in ("mask", "binary_mask", "standalone_mask") or "/perception/masks/" in p or p.endswith("_mask.png"):
+        if (
+            img.get("kind") in ("mask", "binary_mask", "standalone_mask")
+            or "/perception/masks/" in p
+            or p.endswith("_mask.png")
+        ):
             errors.append(f"standalone mask image in sample: {p}")
     return errors

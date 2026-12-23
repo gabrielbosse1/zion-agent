@@ -1,0 +1,399 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "hold the small white circuit board with the left arm and plug the USB-C cable into the NVMe enclosure with the right arm",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "a29d11d1d9c2d31db54d",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "cdbda3901df9fee9a5bc",
+   "sample_format": "1",
+   "task": "3e2f7b1ded16d2969db6",
+   "tool_schema": "3a24edf26a8c8d78108e",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "ce49d39ccd44738eeb7e"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "dual_chassis_nvme",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 150676,
+  "numpy_seed": 585087308,
+  "random_seed": 50673,
+  "scene_seed": 50673,
+  "task_variant_seed": 50673
+ },
+ "source": "scripted_expert",
+ "task_id": "dual_chassis_nvme",
+ "trajectory_id": "dual_chassis_nvme__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "circuit board"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.707107,
+       0.0,
+       0.0,
+       0.707107
+      ],
+      "robot": "left",
+      "x": -0.0829,
+      "y": -0.34649,
+      "z": 0.89775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      },
+      "robot": "left"
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "left"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.6532814824381884,
+       -0.2705980500730985,
+       0.27059805007309856,
+       0.6532814824381883
+      ],
+      "robot": "left",
+      "x": 0.0388,
+      "y": -0.3492,
+      "z": 0.8405
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.6,
+      "max_step_m": 0.003,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.6532814824381884,
+       -0.2705980500730985,
+       0.27059805007309856,
+       0.6532814824381883
+      ],
+      "robot": "left",
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.0388,
+      "y": -0.3492,
+      "z": 0.7805
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Descend precisely to the observed PCB edge."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.086,
+      "fine_step_percent": 1.0,
+      "robot": "left",
+      "step_percent": 4.0,
+      "target_force_n": 5.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Clamp the actual PCB board across its ends with bounded force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0,
+      "robot": "right"
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.6532814824381884,
+       -0.2705980500730985,
+       0.27059805007309856,
+       0.6532814824381883
+      ],
+      "robot": "right",
+      "x": 0.3954,
+      "y": -0.2519,
+      "z": 0.8475
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.6,
+      "max_step_m": 0.003,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.6532814824381884,
+       -0.2705980500730985,
+       0.27059805007309856,
+       0.6532814824381883
+      ],
+      "robot": "right",
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.3954,
+      "y": -0.2519,
+      "z": 0.7875
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Descend precisely onto the real USB-C plug housing."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.01,
+      "fine_step_percent": 1.0,
+      "robot": "right",
+      "step_percent": 4.0,
+      "target_force_n": 8.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Clamp the real USB-C plug housing with bounded force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.01501284875406141,
+       -0.3827258733359073,
+       0.003920868934157606,
+       0.9237316423282013
+      ],
+      "robot": "right",
+      "x": 0.2532,
+      "y": -0.3401,
+      "z": 0.855
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "robot": "right",
+      "timeout_s": 12.0,
+      "x": 0.2532,
+      "y": -0.3401,
+      "z": 0.7918
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.7,
+      "max_step_m": 0.0015,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.01501284875406141,
+       -0.3827258733359073,
+       0.003920868934157606,
+       0.9237316423282013
+      ],
+      "robot": "right",
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.2182,
+      "y": -0.3401,
+      "z": 0.7918
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the real USB-C plug straight into the real NVMe enclosure port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_robot_pov_left"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "left",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {
+      "robot": "left"
+     },
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "usb_c_plug_seated_in_real_nvme_port",
+   "left_holds_actual_pcb_and_right_holds_cable",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "cable_nvme_contact_count": 0,
+   "damage": false,
+   "force_limit_n": 25.0,
+   "insertion_depth_m": 0.0044,
+   "lateral_error_m": 0.0006,
+   "left_hold_contact_count": 8,
+   "overload": false,
+   "pcb_drift_m": 0.0008,
+   "peak_force_n": 8.7058,
+   "plug_axis_dot_insert_dir": 0.996,
+   "port_origin_m": [
+    0.2319,
+    -0.3405,
+    0.789
+   ],
+   "right_cable_contact_count": 8,
+   "shell_center_m": [
+    0.2275,
+    -0.3411,
+    0.7895
+   ],
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

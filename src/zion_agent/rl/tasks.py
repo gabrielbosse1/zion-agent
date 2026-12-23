@@ -86,8 +86,9 @@ TASKS: dict[str, TaskSpec] = {
         object_names=(),
         success_tolerance_m=0.045,
         max_episode_steps=120,
-        reward=RewardConfig(reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0,
-                            success_bonus=5.0, step_penalty=0.002),
+        reward=RewardConfig(
+            reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0, success_bonus=5.0, step_penalty=0.002
+        ),
         randomization={"joint_noise_deg": 2.0},
         include_goal_observation=True,
     ),
@@ -99,8 +100,9 @@ TASKS: dict[str, TaskSpec] = {
         object_names=(),
         success_tolerance_m=0.045,
         max_episode_steps=120,
-        reward=RewardConfig(reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0,
-                            success_bonus=5.0, step_penalty=0.002),
+        reward=RewardConfig(
+            reach_weight=1.0, grasp_weight=0.0, transport_weight=0.0, success_bonus=5.0, step_penalty=0.002
+        ),
         randomization={"joint_noise_deg": 2.0},
         include_goal_observation=True,
     ),
@@ -164,9 +166,14 @@ TASKS: dict[str, TaskSpec] = {
         success_tolerance_m=0.055,
         max_episode_steps=250,
         reward=RewardConfig(transport_weight=1.4),
-        randomization={"object_xy_m": 0.015, "object_yaw_rad": 0.0, "object_z_m": 0.0,
-                       "friction_scale": [0.8, 1.2], "mass_scale": [0.9, 1.1],
-                       "joint_noise_deg": 1.5},
+        randomization={
+            "object_xy_m": 0.015,
+            "object_yaw_rad": 0.0,
+            "object_z_m": 0.0,
+            "friction_scale": [0.8, 1.2],
+            "mass_scale": [0.9, 1.1],
+            "joint_noise_deg": 1.5,
+        },
     ),
 }
 
@@ -257,7 +264,11 @@ def compute_reward(
     """
     rw = task.reward
     terms: dict[str, float] = {
-        "reach": 0.0, "grasp": 0.0, "transport": 0.0, "success": 0.0, "penalty": 0.0,
+        "reach": 0.0,
+        "grasp": 0.0,
+        "transport": 0.0,
+        "success": 0.0,
+        "penalty": 0.0,
     }
     if task.kind == "reach":
         target = reach_target if reach_target is not None else next(iter(targets.values()), None)

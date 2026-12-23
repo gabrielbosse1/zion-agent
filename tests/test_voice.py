@@ -25,11 +25,14 @@ from zion_agent.voice import (
 from zion_agent.voice.vocabulary import levenshtein, match_wake_word
 
 
-@pytest.mark.parametrize("text,expected", [
-    ("  Dum-E, PICK up the RED cube! ", "dum e pick up the red cube"),
-    ("Ação, coração!", "acao coracao"),
-    ("", ""),
-])
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("  Dum-E, PICK up the RED cube! ", "dum e pick up the red cube"),
+        ("Ação, coração!", "acao coracao"),
+        ("", ""),
+    ],
+)
 def test_normalize_text(text, expected):
     assert normalize_text(text) == expected
 
@@ -92,26 +95,48 @@ class StubWake(WakeWordBackend):
     name = "stub_wake"
     available = True
 
-    def __init__(self): self.closed = False
-    def close(self): self.closed = True
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
 
 
 class StubSTT(SpeechToTextBackend):
     name = "stub_stt"
     available = True
 
-    def __init__(self, text="Dummy pick up the red cube"): self.text = text; self.calls = []; self.closed = False
+    def __init__(self, text="Dummy pick up the red cube"):
+        self.text = text
+        self.calls = []
+        self.closed = False
+
     def transcribe(self, audio, sample_rate=16000, *, language="en", initial_prompt=""):
-        self.calls.append({"n_samples": len(audio), "sample_rate": sample_rate, "language": language, "initial_prompt": initial_prompt})
+        self.calls.append(
+            {
+                "n_samples": len(audio),
+                "sample_rate": sample_rate,
+                "language": language,
+                "initial_prompt": initial_prompt,
+            }
+        )
         return Transcript(text=self.text, language=language, confidence=0.9, latency_ms=1.0, provider=self.name)
-    def close(self): self.closed = True
+
+    def close(self):
+        self.closed = True
 
 
 def test_controller_transcript_pipeline_invokes_callback_and_emits_events():
     bus = EventBus()
     commands = []
     cfg = VoiceConfig(enabled=True, wake_word="Dum-E", wake_aliases=["dummy", "dum e"], sensitivity=0.6, language="en")
-    vc = VoiceController(cfg, on_command=lambda cmd, meta: commands.append((cmd, meta)), event_bus=bus, wake_backend=StubWake(), stt_backend=StubSTT())
+    vc = VoiceController(
+        cfg,
+        on_command=lambda cmd, meta: commands.append((cmd, meta)),
+        event_bus=bus,
+        wake_backend=StubWake(),
+        stt_backend=StubSTT(),
+    )
     r = vc.process_transcript("Dummy, pick up the red cube and place it in the green bin.")
     assert r["wake"] is True and r["wake_via"] in ("exact", "alias") and r["canonical"].startswith("Dum-E")
     assert r["command"] == "pick up the red cube and place it in the green bin"
@@ -171,8 +196,10 @@ def test_injected_backends_status_and_stop():
         assert "sounddevice" in st["reason"] and st["available"] is False
     vc.stop_listening()
     assert wake.closed and stt.closed
+
     # on_command failures never propagate into the voice pipeline.
     def bad_callback(cmd, meta):
         raise RuntimeError("downstream failure")
+
     vc2 = VoiceController(cfg, on_command=bad_callback, wake_backend=StubWake(), stt_backend=StubSTT())
     assert vc2.process_transcript("Dum-E move home")["command"] == "move home"

@@ -16,7 +16,6 @@ adapter's record.
 
 from __future__ import annotations
 
-import math
 import time
 from typing import Any
 
@@ -41,14 +40,25 @@ class SimRobot(RobotInterface):
         scene_label: Human readable scene label.
     """
 
-    def __init__(self, engine: MuJoCoEngine, robot_id: str, scene_label: str = "",
-                 *, arm_id: str | None = None, arm_label: str = ""):
+    def __init__(
+        self,
+        engine: MuJoCoEngine,
+        robot_id: str,
+        scene_label: str = "",
+        *,
+        arm_id: str | None = None,
+        arm_label: str = "",
+    ):
         super().__init__()
         self.engine = engine
         self.robot_id = robot_id
         self.arm_id = arm_id or (engine.arm_names[0] if getattr(engine, "arm_names", None) else "main")
         self.scene_label = scene_label or engine.scene_spec.label
-        suffix = f" [{arm_label or self.arm_id}]" if getattr(engine, "arm_names", ("main",)) and len(engine.arm_names) > 1 else ""
+        suffix = (
+            f" [{arm_label or self.arm_id}]"
+            if getattr(engine, "arm_names", ("main",)) and len(engine.arm_names) > 1
+            else ""
+        )
         self.name = f"{engine.robot_model.label} (Simulation: {self.scene_label}){suffix}"
         self.kind = "simulation"
 
@@ -92,8 +102,13 @@ class SimRobot(RobotInterface):
             return HealthStatus(ok=False, connected=True, message="state read failed", last_error=str(exc))
         lat = round((time.perf_counter() - t0) * 1000.0, 2)
         if self._estop.is_set():
-            return HealthStatus(ok=False, connected=True, message="emergency stop latched", latency_ms=lat,
-                                details={"estop_latched": True})
+            return HealthStatus(
+                ok=False,
+                connected=True,
+                message="emergency stop latched",
+                latency_ms=lat,
+                details={"estop_latched": True},
+            )
         return HealthStatus(ok=True, connected=True, message="ok", latency_ms=lat, details={"estop_latched": False})
 
     # -- introspection ------------------------------------------------------ #
@@ -109,21 +124,27 @@ class SimRobot(RobotInterface):
                 lerobot_config_dict,
                 model_files_report,
             )
+
             calibration = {
                 "fields": {j: dict(DEFAULT_CALIBRATION[j]) for j in JOINT_NAMES},
                 "joint_offsets_deg": dict(DEFAULT_JOINT_OFFSETS_DEG),
                 "note": "LeRobot MotorCalibration defaults (id/drive_mode/homing_offset/range_min/range_max); "
-                        "canonical = raw_canonical - offset; raw = -motor_radians",
+                "canonical = raw_canonical - offset; raw = -motor_radians",
             }
             files = model_files_report()
             lerobot_cfg = lerobot_config_dict()
             joint_frame = "raw/URDF/MJCF frame (LeRobot motor frame); LeRobot public frame = -1 * canonical"
         else:
             from ..sim.menagerie import model_manifest
+
             calibration = {}
-            files = {"source": spec.source, "xml": str(spec.xml_path),
-                     "robot_dir": spec.robot_dir, "license": spec.license,
-                     "manifest": model_manifest(spec.robot_dir) if spec.robot_dir else {}}
+            files = {
+                "source": spec.source,
+                "xml": str(spec.xml_path),
+                "robot_dir": spec.robot_dir,
+                "license": spec.license,
+                "manifest": model_manifest(spec.robot_dir) if spec.robot_dir else {},
+            }
             lerobot_cfg = {}
             joint_frame = "MJCF joint frame (degrees); TCP frame standardized (+X approach, +/-Y fingers)"
         return {
@@ -153,10 +174,15 @@ class SimRobot(RobotInterface):
             "force_source": "sim_contact",
             "physics_timestep_s": self.engine.dt,
             "cameras": self.engine.camera_names(),
-            "arm_cameras": [c for c in self.engine.camera_names()
-                            if not (len(getattr(self.engine, "arm_names", ("main",))) > 1
-                                    and any(c.startswith(f"{a}_") for a in self.engine.arm_names)
-                                    and not c.startswith(f"{self.arm_id}_"))],
+            "arm_cameras": [
+                c
+                for c in self.engine.camera_names()
+                if not (
+                    len(getattr(self.engine, "arm_names", ("main",))) > 1
+                    and any(c.startswith(f"{a}_") for a in self.engine.arm_names)
+                    and not c.startswith(f"{self.arm_id}_")
+                )
+            ],
             "joint_frame": joint_frame,
             "lerobot_config": lerobot_cfg,
             "calibration": calibration,
@@ -169,8 +195,7 @@ class SimRobot(RobotInterface):
             "notes": " ".join(spec.notes),
             "notes_list": list(spec.notes),
             "notes_safety": (
-                "Simulation holds position on emergency stop; the physical arm falls when "
-                "motors are disabled."
+                "Simulation holds position on emergency stop; the physical arm falls when motors are disabled."
             ),
         }
 
@@ -232,19 +257,34 @@ class SimRobot(RobotInterface):
                 "raw_deg_at_100_percent": float(spec.gripper_raw_deg_max),
             }
         return RobotCapabilities(
-            robot_id=self.robot_id, name=self.name, kind=self.kind, model=spec.name,
-            manufacturer=spec.manufacturer, arm_dof=self.engine.n_arm, dof=len(limits),
-            joint_names=list(self.engine.joint_names), arm_joint_names=list(self.engine.arm_joints),
-            gripper_joint=spec.gripper_name, gripper_type=ee_type,
+            robot_id=self.robot_id,
+            name=self.name,
+            kind=self.kind,
+            model=spec.name,
+            manufacturer=spec.manufacturer,
+            arm_dof=self.engine.n_arm,
+            dof=len(limits),
+            joint_names=list(self.engine.joint_names),
+            arm_joint_names=list(self.engine.arm_joints),
+            gripper_joint=spec.gripper_name,
+            gripper_type=ee_type,
             joints=joints,
             control_modes=modes,
-            transport=str(info["transport"]), supports_cartesian=True, supports_ik=True,
-            supports_linear_cartesian=True, supports_trajectory=True,
-            supports_collision_checking=True, force_source="sim_contact", has_force_feedback=True,
-            workspace=dict(spec.workspace), safety=dict(spec.safety),
+            transport=str(info["transport"]),
+            supports_cartesian=True,
+            supports_ik=True,
+            supports_linear_cartesian=True,
+            supports_trajectory=True,
+            supports_collision_checking=True,
+            force_source="sim_contact",
+            has_force_feedback=True,
+            workspace=dict(spec.workspace),
+            safety=dict(spec.safety),
             end_effector=end_effector,
-            cameras=list(self.engine.camera_names()), calibration_required=False,
-            mobile=bool("mobile_platform" in spec.tags), humanoid=False,
+            cameras=list(self.engine.camera_names()),
+            calibration_required=False,
+            mobile=bool("mobile_platform" in spec.tags),
+            humanoid=False,
             approximation=bool(spec.approximation),
             notes=list(spec.notes) + [str(info["notes_safety"])],
         )
@@ -272,11 +312,14 @@ class SimRobot(RobotInterface):
             torques_nm=torques,
             estop_latched=self._estop.is_set(),
             sim_time=sim_time,
-            extra={"scene": self.engine.scene, "robot_model": self.engine.robot_model_name,
-                   "arm_id": self.arm_id,
-                   "robot_count": len(getattr(self.engine, "arm_names", ("main",))),
-                   "effort": effort,
-                   "physics_steps": int(round(sim_time / self.engine.dt))},
+            extra={
+                "scene": self.engine.scene,
+                "robot_model": self.engine.robot_model_name,
+                "arm_id": self.arm_id,
+                "robot_count": len(getattr(self.engine, "arm_names", ("main",))),
+                "effort": effort,
+                "physics_steps": int(round(sim_time / self.engine.dt)),
+            },
             force_telemetry=telemetry,
         )
 
@@ -296,9 +339,12 @@ class SimRobot(RobotInterface):
         try:
             with self._use():
                 res = self.engine.move_to_joints(
-                    targets, duration_s=duration_s, timeout_s=timeout_s,
+                    targets,
+                    duration_s=duration_s,
+                    timeout_s=timeout_s,
                     max_velocity_deg_s=max_velocity_deg_s,
-                    stop_event=self._stop, estop_event=self._estop,
+                    stop_event=self._stop,
+                    estop_event=self._estop,
                 )
         except RobotError:
             raise
@@ -306,8 +352,11 @@ class SimRobot(RobotInterface):
             return CommandResult(ok=False, message=exc.message, error={"code": exc.code, "message": exc.message})
         ok = bool(res["ok"])
         return CommandResult(
-            ok=ok, message=str(res.get("message", "")), reached=bool(res.get("reached", False)),
-            clipped=clipped, final_state=self.get_state(),
+            ok=ok,
+            message=str(res.get("message", "")),
+            reached=bool(res.get("reached", False)),
+            clipped=clipped,
+            final_state=self.get_state(),
             error=None if ok else {"code": res.get("code", "error"), "message": str(res.get("message", ""))},
             duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
@@ -320,8 +369,11 @@ class SimRobot(RobotInterface):
         try:
             with self._use():
                 res = self.engine.set_gripper_open_percent(
-                    open_percent, duration_s=duration_s, timeout_s=timeout_s,
-                    stop_event=self._stop, estop_event=self._estop,
+                    open_percent,
+                    duration_s=duration_s,
+                    timeout_s=timeout_s,
+                    stop_event=self._stop,
+                    estop_event=self._estop,
                 )
         except RobotError:
             raise
@@ -329,8 +381,10 @@ class SimRobot(RobotInterface):
             return CommandResult(ok=False, message=exc.message, error={"code": exc.code, "message": exc.message})
         ok = bool(res["ok"])
         return CommandResult(
-            ok=ok, message=str(res.get("message", "")),
-            reached=bool(res.get("reached", False)), final_state=self.get_state(),
+            ok=ok,
+            message=str(res.get("message", "")),
+            reached=bool(res.get("reached", False)),
+            final_state=self.get_state(),
             error=None if ok else {"code": res.get("code", "error"), "message": str(res.get("message", ""))},
             duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
@@ -357,8 +411,9 @@ class SimRobot(RobotInterface):
         out["arm_id"] = self.arm_id
         return out
 
-    def check_inter_robot_collision(self, configurations: dict[str, dict[str, float]] | None = None,
-                                    *, margin_m: float = 0.005) -> dict[str, Any]:
+    def check_inter_robot_collision(
+        self, configurations: dict[str, dict[str, float]] | None = None, *, margin_m: float = 0.005
+    ) -> dict[str, Any]:
         """Inter-arm collision/clearance report from the shared dual-robot engine."""
         if not self._connected:
             raise RobotError("not_connected", f"{self.name} is not connected.")
@@ -375,8 +430,15 @@ class SimRobot(RobotInterface):
         """Run the simulation's DLS IK without moving the robot."""
         if len(position_m) != 3:
             raise RobotError("invalid_argument", "position_m must be [x, y, z] in metres.")
-        allowed = {"max_iterations", "position_tolerance_m", "rotation_tolerance_rad", "damping",
-                   "orientation_weight", "max_step_rad", "try_ready_seed"}
+        allowed = {
+            "max_iterations",
+            "position_tolerance_m",
+            "rotation_tolerance_rad",
+            "damping",
+            "orientation_weight",
+            "max_step_rad",
+            "try_ready_seed",
+        }
         opts = {k: v for k, v in ik_options.items() if k in allowed and v is not None}
         with self._use():
             return self.engine.solve_ik(position_m, quaternion_wxyz, q_init_deg=q_init_deg, **opts)
@@ -392,8 +454,16 @@ class SimRobot(RobotInterface):
         """Return distinct converged IK solutions (empty when unreachable)."""
         if len(position_m) != 3:
             raise RobotError("invalid_argument", "position_m must be [x, y, z] in metres.")
-        allowed = {"max_iterations", "position_tolerance_m", "rotation_tolerance_rad", "damping",
-                   "orientation_weight", "max_step_rad", "try_ready_seed", "max_solutions"}
+        allowed = {
+            "max_iterations",
+            "position_tolerance_m",
+            "rotation_tolerance_rad",
+            "damping",
+            "orientation_weight",
+            "max_step_rad",
+            "try_ready_seed",
+            "max_solutions",
+        }
         opts = {k: v for k, v in ik_options.items() if k in allowed and v is not None}
         with self._use():
             return self.engine.find_ik_solutions(position_m, quaternion_wxyz, q_init_deg=q_init_deg, **opts)
@@ -418,8 +488,11 @@ class SimRobot(RobotInterface):
         try:
             with self._use():
                 res = self.engine.move_trajectory(
-                    waypoints_deg, durations_s=durations_s, timeout_s=timeout_s,
-                    stop_event=self._stop, estop_event=self._estop,
+                    waypoints_deg,
+                    durations_s=durations_s,
+                    timeout_s=timeout_s,
+                    stop_event=self._stop,
+                    estop_event=self._estop,
                 )
         except (RobotError, SimError) as exc:
             if isinstance(exc, SimError):
@@ -427,37 +500,55 @@ class SimRobot(RobotInterface):
             raise
         ok = bool(res.get("ok"))
         return CommandResult(
-            ok=ok, message=str(res.get("message", "")), reached=bool(res.get("reached", False)),
+            ok=ok,
+            message=str(res.get("message", "")),
+            reached=bool(res.get("reached", False)),
             final_state=self.get_state(),
             error=None if ok else {"code": res.get("code", "error"), "message": str(res.get("message", ""))},
             duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             details={k: v for k, v in res.items() if k not in ("ok", "message", "reached", "final_positions_deg")},
         )
 
-    def check_collision(self, positions_deg: dict[str, float] | None = None, *,
-                        margin_m: float = 0.005, end_effector_config: Any = None) -> dict[str, Any]:
+    def check_collision(
+        self, positions_deg: dict[str, float] | None = None, *, margin_m: float = 0.005, end_effector_config: Any = None
+    ) -> dict[str, Any]:
         """Check a joint configuration (or the current one) for collisions in the scene."""
         if not self._connected:
             raise RobotError("not_connected", f"{self.name} is not connected.")
         try:
             with self._use():
-                return self.engine.check_collision(positions_deg, margin_m=margin_m,
-                                                   end_effector_config=end_effector_config)
+                return self.engine.check_collision(
+                    positions_deg, margin_m=margin_m, end_effector_config=end_effector_config
+                )
         except SimError as exc:
             raise RobotError(exc.code, exc.message) from exc
 
-    def check_cartesian_collision(self, position_m: list[float], quaternion_wxyz: list[float] | None = None,
-                                  *, margin_m: float = 0.005, end_effector_config: Any = None,
-                                  **ik_options: Any) -> dict[str, Any]:
+    def check_cartesian_collision(
+        self,
+        position_m: list[float],
+        quaternion_wxyz: list[float] | None = None,
+        *,
+        margin_m: float = 0.005,
+        end_effector_config: Any = None,
+        **ik_options: Any,
+    ) -> dict[str, Any]:
         """Solve IK for a pose and check the resulting configuration for collisions."""
         if not self._connected:
             raise RobotError("not_connected", f"{self.name} is not connected.")
-        allowed = {"max_iterations", "position_tolerance_m", "rotation_tolerance_rad", "damping",
-                   "orientation_weight", "max_step_rad", "try_ready_seed"}
+        allowed = {
+            "max_iterations",
+            "position_tolerance_m",
+            "rotation_tolerance_rad",
+            "damping",
+            "orientation_weight",
+            "max_step_rad",
+            "try_ready_seed",
+        }
         opts = {k: v for k, v in ik_options.items() if k in allowed and v is not None}
         with self._use():
-            return self.engine.check_cartesian_collision(position_m, quaternion_wxyz, margin_m=margin_m,
-                                                         end_effector_config=end_effector_config, **opts)
+            return self.engine.check_cartesian_collision(
+                position_m, quaternion_wxyz, margin_m=margin_m, end_effector_config=end_effector_config, **opts
+            )
 
     def move_linear_cartesian(
         self,
@@ -478,14 +569,26 @@ class SimRobot(RobotInterface):
         if blocked is not None:
             return blocked
         opts = dict(ik_options or {})
-        allowed = {"max_step_m", "max_rot_step_rad", "max_waypoints", "position_tolerance_m",
-                   "rotation_tolerance_rad", "final_position_tolerance_m"}
+        allowed = {
+            "max_step_m",
+            "max_rot_step_rad",
+            "max_waypoints",
+            "position_tolerance_m",
+            "rotation_tolerance_rad",
+            "final_position_tolerance_m",
+        }
         opts = {k: v for k, v in opts.items() if k in allowed and v is not None}
         try:
             with self._use():
                 res = self.engine.move_linear(
-                    position_m, quaternion_wxyz, duration_s=duration_s, timeout_s=timeout_s,
-                    stop_event=self._stop, estop_event=self._estop, keep_orientation=keep_orientation, **opts,
+                    position_m,
+                    quaternion_wxyz,
+                    duration_s=duration_s,
+                    timeout_s=timeout_s,
+                    stop_event=self._stop,
+                    estop_event=self._estop,
+                    keep_orientation=keep_orientation,
+                    **opts,
                 )
         except RobotError:
             raise
@@ -494,16 +597,26 @@ class SimRobot(RobotInterface):
         ok = bool(res.get("ok"))
         extra = {k: v for k, v in res.items() if k not in ("ok", "message", "final_tcp_pose", "final_state")}
         return CommandResult(
-            ok=ok, message=str(res.get("message", "")), reached=bool(res.get("reached", False)),
+            ok=ok,
+            message=str(res.get("message", "")),
+            reached=bool(res.get("reached", False)),
             final_state=self.get_state(),
-            error=None if ok else {"code": res.get("code", "error"), "message": str(res.get("message", "")),
-                                   "details": {k: extra.get(k) for k in ("failed_waypoint", "ik", "waypoints", "path_length_m") if k in extra}},
+            error=None
+            if ok
+            else {
+                "code": res.get("code", "error"),
+                "message": str(res.get("message", "")),
+                "details": {
+                    k: extra.get(k) for k in ("failed_waypoint", "ik", "waypoints", "path_length_m") if k in extra
+                },
+            },
             duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             details=extra,
         )
 
-    def _cartesian_preflight(self, position_m: list[float], quaternion_wxyz: list[float] | None,
-                             *, margin_m: float = 0.005) -> CommandResult | None:
+    def _cartesian_preflight(
+        self, position_m: list[float], quaternion_wxyz: list[float] | None, *, margin_m: float = 0.005
+    ) -> CommandResult | None:
         """Refuse a direct adapter Cartesian move that collides (same gate as tools).
 
         Tools run a richer preflight, but VLA/backends and tests can call the
@@ -524,10 +637,16 @@ class SimRobot(RobotInterface):
             self_collisions = rep.get("self_collisions") or []
             if collisions or self_collisions:
                 return CommandResult(
-                    ok=False, message=("Direct Cartesian move refused: the planned configuration collides "
-                                       "with static environment or itself."),
-                    error={"code": "unsafe_motion", "message": "Cartesian collision preflight failed.",
-                           "details": {"collisions": collisions[:4], "self_collisions": self_collisions[:4]}},
+                    ok=False,
+                    message=(
+                        "Direct Cartesian move refused: the planned configuration collides "
+                        "with static environment or itself."
+                    ),
+                    error={
+                        "code": "unsafe_motion",
+                        "message": "Cartesian collision preflight failed.",
+                        "details": {"collisions": collisions[:4], "self_collisions": self_collisions[:4]},
+                    },
                 )
         return None
 
@@ -547,14 +666,26 @@ class SimRobot(RobotInterface):
         blocked = self._cartesian_preflight(position_m, quaternion_wxyz)
         if blocked is not None:
             return blocked
-        allowed = {"max_iterations", "position_tolerance_m", "rotation_tolerance_rad", "damping",
-                   "orientation_weight", "max_step_rad", "try_ready_seed"}
+        allowed = {
+            "max_iterations",
+            "position_tolerance_m",
+            "rotation_tolerance_rad",
+            "damping",
+            "orientation_weight",
+            "max_step_rad",
+            "try_ready_seed",
+        }
         opts = {k: v for k, v in (ik_options or {}).items() if k in allowed and v is not None}
         try:
             with self._use():
                 res = self.engine.move_to_pose(
-                    position_m, quaternion_wxyz, duration_s=duration_s, timeout_s=timeout_s,
-                    stop_event=self._stop, estop_event=self._estop, **opts,
+                    position_m,
+                    quaternion_wxyz,
+                    duration_s=duration_s,
+                    timeout_s=timeout_s,
+                    stop_event=self._stop,
+                    estop_event=self._estop,
+                    **opts,
                 )
         except RobotError:
             raise
@@ -562,10 +693,17 @@ class SimRobot(RobotInterface):
             return CommandResult(ok=False, message=exc.message, error={"code": exc.code, "message": exc.message})
         ok = bool(res.get("ok"))
         return CommandResult(
-            ok=ok, message=str(res.get("message", "")), reached=bool(res.get("reached", False)),
+            ok=ok,
+            message=str(res.get("message", "")),
+            reached=bool(res.get("reached", False)),
             final_state=self.get_state(),
-            error=None if ok else {"code": res.get("code", "error"), "message": str(res.get("message", "")),
-                                   "details": {"ik": res.get("ik")}},
+            error=None
+            if ok
+            else {
+                "code": res.get("code", "error"),
+                "message": str(res.get("message", "")),
+                "details": {"ik": res.get("ik")},
+            },
             duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             details={k: res.get(k) for k in ("ik", "converged", "final_tcp_position_error_m") if k in res},
         )

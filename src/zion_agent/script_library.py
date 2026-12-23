@@ -117,14 +117,19 @@ class ScriptLibrary:
             folder = _validate_ident("folder", folder)
             key = self._key(folder, name)
             if key not in self._index:
-                raise ScriptLibraryError("not_found", f"Script {key!r} does not exist.", {"available": sorted(self._index)})
+                raise ScriptLibraryError(
+                    "not_found", f"Script {key!r} does not exist.", {"available": sorted(self._index)}
+                )
             return key, self._index[key]
         matches = [k for k, m in self._index.items() if m.get("name") == name]
         if not matches:
-            raise ScriptLibraryError("not_found", f"Script {name!r} does not exist.", {"available": sorted(self._index)})
+            raise ScriptLibraryError(
+                "not_found", f"Script {name!r} does not exist.", {"available": sorted(self._index)}
+            )
         if len(matches) > 1:
             raise ScriptLibraryError(
-                "ambiguous", f"Script name {name!r} exists in multiple folders; pass folder.",
+                "ambiguous",
+                f"Script name {name!r} exists in multiple folders; pass folder.",
                 {"folders": sorted(m.split("/", 1)[0] for m in matches)},
             )
         return matches[0], self._index[matches[0]]
@@ -177,8 +182,7 @@ class ScriptLibrary:
                 "name": name,
                 "folder": folder,
                 "description": str(prev.get("description", "") if description is None else description),
-                "tags": ([str(t) for t in (prev.get("tags") or [])] if tags is None
-                         else [str(t) for t in tags])[:20],
+                "tags": ([str(t) for t in (prev.get("tags") or [])] if tags is None else [str(t) for t in tags])[:20],
                 "version": int(prev.get("version", 0)) + 1 if existing else 1,
                 "path": str(path),
                 "created_at": prev.get("created_at") if existing else now,

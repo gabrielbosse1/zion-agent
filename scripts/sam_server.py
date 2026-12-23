@@ -17,7 +17,7 @@ Requirements (install in the AI environment, NOT the base app venv)::
 
 Start::
 
-    .venv-ai/bin/python scripts/sam_server.py --model-dir models/sam3.1-bf16 --port 8765
+    .venv-ai/bin/python scripts/sam_server.py --model-dir models/sam3.1 --port 8765
 
 API
 ---
@@ -211,9 +211,15 @@ class Sam31Engine:
                     elif hasattr(val, "dtype") and val.dtype in (torch.int32, torch.int16, torch.int8):
                         inputs[key] = val.long()
                 outputs = model(**inputs)
-                target_sizes = [(height, width)] * int(outputs.pred_logits.shape[0]) if hasattr(outputs, "pred_logits") else [(height, width)]
+                target_sizes = (
+                    [(height, width)] * int(outputs.pred_logits.shape[0])
+                    if hasattr(outputs, "pred_logits")
+                    else [(height, width)]
+                )
                 results = processor.post_process_instance_segmentation(
-                    outputs, threshold=float(box_threshold), mask_threshold=float(mask_threshold),
+                    outputs,
+                    threshold=float(box_threshold),
+                    mask_threshold=float(mask_threshold),
                     target_sizes=target_sizes,
                 )
                 res = results[0] if results else {}
@@ -222,23 +228,37 @@ class Sam31Engine:
                 scores = res.get("scores")
                 if masks is None or scores is None or len(scores) == 0:
                     continue
-                masks_np = masks.detach().to(torch.float32).cpu().numpy() > 0.5 if hasattr(masks, "detach") else np.asarray(masks) > 0.5
-                boxes_np = boxes.detach().to(torch.float32).cpu().numpy() if hasattr(boxes, "detach") else np.asarray(boxes, dtype=float)
-                scores_np = scores.detach().to(torch.float32).cpu().numpy() if hasattr(scores, "detach") else np.asarray(scores, dtype=float)
+                masks_np = (
+                    masks.detach().to(torch.float32).cpu().numpy() > 0.5
+                    if hasattr(masks, "detach")
+                    else np.asarray(masks) > 0.5
+                )
+                boxes_np = (
+                    boxes.detach().to(torch.float32).cpu().numpy()
+                    if hasattr(boxes, "detach")
+                    else np.asarray(boxes, dtype=float)
+                )
+                scores_np = (
+                    scores.detach().to(torch.float32).cpu().numpy()
+                    if hasattr(scores, "detach")
+                    else np.asarray(scores, dtype=float)
+                )
                 for idx in range(len(scores_np)):
                     mask = masks_np[idx].astype(bool)
                     area = int(mask.sum())
                     if area == 0:
                         continue
                     ys, xs = np.nonzero(mask)
-                    instances.append({
-                        "label": prompt,
-                        "score": float(scores_np[idx]),
-                        "bbox_xyxy": [float(v) for v in boxes_np[idx]],
-                        "area_px": area,
-                        "centroid_px": [float(xs.mean()), float(ys.mean())],
-                        "mask_rle": rle_encode(mask),
-                    })
+                    instances.append(
+                        {
+                            "label": prompt,
+                            "score": float(scores_np[idx]),
+                            "bbox_xyxy": [float(v) for v in boxes_np[idx]],
+                            "area_px": area,
+                            "centroid_px": [float(xs.mean()), float(ys.mean())],
+                            "mask_rle": rle_encode(mask),
+                        }
+                    )
         instances.sort(key=lambda d: -d["score"])
         instances = instances[: max(1, int(max_masks))]
         for i, inst in enumerate(instances):
@@ -254,7 +274,7 @@ def _make_handler(engine: Sam31Engine, token: str, max_body_bytes: int):
         protocol_version = "HTTP/1.1"
         server_version = "Sam31Server/" + SERVER_VERSION
 
-        def log_message(self, fmt: str, *args: Any) -> None:  # noqa: A003
+        def log_message(self, fmt: str, *args: Any) -> None:
             sys.stderr.write("[sam_server] " + (fmt % args) + "\n")
 
         def _send(self, status: int, payload: dict[str, Any]) -> None:
@@ -292,7 +312,7 @@ def _make_handler(engine: Sam31Engine, token: str, max_body_bytes: int):
                 "server_version": SERVER_VERSION,
             }
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             if not self._authorised():
                 self._send(401, {"ok": False, "error": {"code": "unauthorized", "message": "Bad or missing token."}})
                 return
@@ -301,7 +321,7 @@ def _make_handler(engine: Sam31Engine, token: str, max_body_bytes: int):
             else:
                 self._send(404, {"ok": False, "error": {"code": "not_found", "message": self.path}})
 
-        def do_POST(self) -> None:  # noqa: N802
+        def do_POST(self) -> None:
             if not self._authorised():
                 self._send(401, {"ok": False, "error": {"code": "unauthorized", "message": "Bad or missing token."}})
                 return
@@ -319,8 +339,14 @@ def _make_handler(engine: Sam31Engine, token: str, max_body_bytes: int):
                     engine.load()
                     self._send(200, {"ok": True, **self._health()})
                 except Exception as exc:
-                    self._send(503, {"ok": False, "error": {"code": "load_failed", "message": f"{type(exc).__name__}: {exc}"},
-                                     "health": self._health()})
+                    self._send(
+                        503,
+                        {
+                            "ok": False,
+                            "error": {"code": "load_failed", "message": f"{type(exc).__name__}: {exc}"},
+                            "health": self._health(),
+                        },
+                    )
                 return
             if path == "/unload":
                 engine.unload()
@@ -337,8 +363,21 @@ def _make_handler(engine: Sam31Engine, token: str, max_body_bytes: int):
             prompts = req.get("prompts")
             if isinstance(prompts, str):
                 prompts = [prompts]
-            if not isinstance(prompts, list) or not prompts or not all(isinstance(p, str) and p.strip() for p in prompts):
-                self._send(400, {"ok": False, "error": {"code": "invalid_arguments", "message": "prompts must be a non-empty list of strings."}})
+            if (
+                not isinstance(prompts, list)
+                or not prompts
+                or not all(isinstance(p, str) and p.strip() for p in prompts)
+            ):
+                self._send(
+                    400,
+                    {
+                        "ok": False,
+                        "error": {
+                            "code": "invalid_arguments",
+                            "message": "prompts must be a non-empty list of strings.",
+                        },
+                    },
+                )
                 return
             try:
                 from PIL import Image
@@ -346,37 +385,48 @@ def _make_handler(engine: Sam31Engine, token: str, max_body_bytes: int):
                 img_bytes = base64.b64decode(req.get("image_base64", ""), validate=True)
                 image = Image.open(io.BytesIO(img_bytes)).convert("RGB")
             except Exception as exc:
-                self._send(400, {"ok": False, "error": {"code": "bad_image", "message": f"Could not decode image: {exc}"}})
+                self._send(
+                    400, {"ok": False, "error": {"code": "bad_image", "message": f"Could not decode image: {exc}"}}
+                )
                 return
             t0 = time.perf_counter()
             try:
                 instances = engine.segment(
-                    image, [p.strip() for p in prompts],
+                    image,
+                    [p.strip() for p in prompts],
                     box_threshold=float(req.get("box_threshold", 0.5)),
                     mask_threshold=float(req.get("mask_threshold", 0.5)),
                     max_masks=int(req.get("max_masks", 8)),
                 )
             except MemoryError as exc:
                 gc.collect()
-                self._send(503, {"ok": False, "error": {"code": "out_of_memory", "message": f"Inference ran out of memory: {exc}"}})
+                self._send(
+                    503,
+                    {"ok": False, "error": {"code": "out_of_memory", "message": f"Inference ran out of memory: {exc}"}},
+                )
                 return
             except Exception as exc:
                 tb = traceback.format_exc(limit=4)
                 sys.stderr.write(tb + "\n")
-                self._send(500, {"ok": False, "error": {"code": "inference_failed", "message": f"{type(exc).__name__}: {exc}"}})
+                self._send(
+                    500, {"ok": False, "error": {"code": "inference_failed", "message": f"{type(exc).__name__}: {exc}"}}
+                )
                 return
             w, h = image.size
-            self._send(200, {
-                "ok": True,
-                "model_id": DEFAULT_MODEL_ID,
-                "model": "SAM 3.1",
-                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-                "image_width": w,
-                "image_height": h,
-                "prompts": prompts,
-                "instances": instances,
-                "ram_mb": _rss_mb(),
-            })
+            self._send(
+                200,
+                {
+                    "ok": True,
+                    "model_id": DEFAULT_MODEL_ID,
+                    "model": "SAM 3.1",
+                    "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                    "image_width": w,
+                    "image_height": h,
+                    "prompts": prompts,
+                    "instances": instances,
+                    "ram_mb": _rss_mb(),
+                },
+            )
 
     return Handler
 
@@ -385,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="SAM 3.1 segmentation inference server")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--model-dir", default="models/sam3.1-bf16")
+    parser.add_argument("--model-dir", default="models/sam3.1")
     parser.add_argument("--dtype", default="auto", choices=["auto", "bfloat16", "float32", "float16"])
     parser.add_argument("--threads", type=int, default=0, help="torch CPU threads (0 = auto)")
     parser.add_argument("--device", default="auto", help="auto | cuda | cpu (cuda = ROCm on AMD GPUs)")
@@ -397,10 +447,18 @@ def main(argv: list[str] | None = None) -> int:
 
     engine = Sam31Engine(args.model_dir, dtype=args.dtype, threads=args.threads, device=args.device)
     if args.dump_health:
-        print(json.dumps({
-            "status": "ok", "model": "SAM 3.1", "model_id": DEFAULT_MODEL_ID, "loaded": False,
-            "model_dir": args.model_dir, "backend": f"transformers Sam3Model ({args.device}, {args.dtype_name if hasattr(args, 'dtype_name') else args.dtype})",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "ok",
+                    "model": "SAM 3.1",
+                    "model_id": DEFAULT_MODEL_ID,
+                    "loaded": False,
+                    "model_dir": args.model_dir,
+                    "backend": f"transformers Sam3Model ({args.device}, {args.dtype_name if hasattr(args, 'dtype_name') else args.dtype})",
+                }
+            )
+        )
         return 0
     if args.preload:
         try:
@@ -411,7 +469,9 @@ def main(argv: list[str] | None = None) -> int:
     handler = _make_handler(engine, args.token, args.max_body_mb * 1024 * 1024)
     httpd = ThreadingHTTPServer((args.host, args.port), handler)
     httpd.daemon_threads = True
-    sys.stderr.write(f"[sam_server] listening on http://{args.host}:{args.port} (SAM 3.1, model_dir={args.model_dir})\n")
+    sys.stderr.write(
+        f"[sam_server] listening on http://{args.host}:{args.port} (SAM 3.1, model_dir={args.model_dir})\n"
+    )
     sys.stderr.flush()
     try:
         httpd.serve_forever(poll_interval=0.2)

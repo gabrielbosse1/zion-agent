@@ -29,13 +29,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from ..agent.prompts import SYSTEM_PROMPT
 from ..events import json_dumps
 from ..llm.base import LLMError, LLMMessage
-from ..tools.base import ToolContext, ToolResult
+from ..tools.base import ToolResult
 from .attempt_recorder import AttemptRecorder
 from .interaction import POVSession
-from .scenarios import ScenarioDefinition, get_scenario, list_scenarios, register_scenario
+from .scenarios import ScenarioDefinition, get_scenario
 
 _CLASS_RANK = {
     "success": 4,
@@ -48,17 +47,42 @@ _CLASS_RANK = {
 }
 
 _SAFETY_CODE_HINTS = {
-    "estop_latched", "emergency_stop", "emergency_stop_latched", "unsafe_motion",
-    "collision", "collision_detected", "safety_violation", "workspace_violation",
-    "joint_limit_violation", "velocity_limit", "acceleration_limit", "unsafe",
+    "estop_latched",
+    "emergency_stop",
+    "emergency_stop_latched",
+    "unsafe_motion",
+    "collision",
+    "collision_detected",
+    "safety_violation",
+    "workspace_violation",
+    "joint_limit_violation",
+    "velocity_limit",
+    "acceleration_limit",
+    "unsafe",
 }
 _PERCEPTION_CODES = {"perception_unavailable", "inference_failed", "not_loaded", "unavailable"}
 _OBSERVATION_CODES = {"camera_unavailable", "camera_disabled", "capture_failed", "unknown_camera", "disabled"}
-_PLANNING_CODES = {"ik_unreachable", "no_ik_solution", "planning_failed", "collision_model_unavailable",
-                   "trajectory_invalid", "invalid_pose", "unsupported"}
+_PLANNING_CODES = {
+    "ik_unreachable",
+    "no_ik_solution",
+    "planning_failed",
+    "collision_model_unavailable",
+    "trajectory_invalid",
+    "invalid_pose",
+    "unsupported",
+}
 _TOOL_CODES = {"invalid_arguments", "unknown_tool", "invalid_joint", "invalid_orientation"}
-_INFRA_CODES = {"not_configured", "api_error", "timeout", "unavailable", "invalid_response",
-                "robot_unavailable", "python_unavailable", "internal_error", "provider_error"}
+_INFRA_CODES = {
+    "not_configured",
+    "api_error",
+    "timeout",
+    "unavailable",
+    "invalid_response",
+    "robot_unavailable",
+    "python_unavailable",
+    "internal_error",
+    "provider_error",
+}
 
 
 @dataclass
@@ -116,22 +140,38 @@ def _recovery_detected(session_record: dict[str, Any] | None) -> bool:
         ok = bool(tr.get("ok"))
         data = ((tr.get("result") or {}).get("data") or {}) if isinstance(tr.get("result"), dict) else {}
         verify_unconfirmed = name == "verify_grasp" and (
-            data.get("confirmed") is False or data.get("verified") is False
+            data.get("confirmed") is False
+            or data.get("verified") is False
             or (isinstance(data.get("verification"), dict) and data["verification"].get("confirmed") is False)
         )
         if not ok or verify_unconfirmed:
             failures += 1
-        elif failures > 0 and name in (
-            "verify_grasp", "grasp_object", "move_to_pose", "move_linear", "move_relative",
-            "localize_object", "set_gripper", "move_to_joints",
-        ) and ok:
+        elif (
+            failures > 0
+            and name
+            in (
+                "verify_grasp",
+                "grasp_object",
+                "move_to_pose",
+                "move_linear",
+                "move_relative",
+                "localize_object",
+                "set_gripper",
+                "move_to_joints",
+            )
+            and ok
+        ):
             later_success = True
     return bool(failures > 0 and later_success)
 
 
-def classify_outcome(session_record: dict[str, Any] | None, verification: dict[str, Any],
-                     *, infra_error: dict[str, Any] | None = None,
-                     status: str | None = None) -> str:
+def classify_outcome(
+    session_record: dict[str, Any] | None,
+    verification: dict[str, Any],
+    *,
+    infra_error: dict[str, Any] | None = None,
+    status: str | None = None,
+) -> str:
     """Map independent verification + execution status to an explicit classification."""
     if infra_error:
         return "infrastructure_failure"
@@ -140,8 +180,7 @@ def classify_outcome(session_record: dict[str, Any] | None, verification: dict[s
     outcome = str((verification or {}).get("outcome") or "inconclusive")
     trace = (session_record or {}).get("tool_calls") or []
     safety_block = any(
-        (not tr.get("ok")) and str(((tr.get("error") or {}).get("code") or "")) in _SAFETY_CODE_HINTS
-        for tr in trace
+        (not tr.get("ok")) and str(((tr.get("error") or {}).get("code") or "")) in _SAFETY_CODE_HINTS for tr in trace
     )
     if outcome == "success":
         return "successful_with_recovery" if _recovery_detected(session_record) else "success"
@@ -194,7 +233,9 @@ class AutonomousTester:
         robot = getattr(app, "robot", None)
         if scenario.requires_simulation:
             if engine is None or robot is None or getattr(robot, "kind", "") != "simulation":
-                info["blocked"] = "scenario requires a connected MuJoCo simulation for reset and independent verification"
+                info["blocked"] = (
+                    "scenario requires a connected MuJoCo simulation for reset and independent verification"
+                )
                 return info
             if scenario.scene and getattr(engine, "scene", None) != scenario.scene:
                 rid = f"sim://rebot_b601_rs/{scenario.scene}"
@@ -263,15 +304,22 @@ class AutonomousTester:
             "telemetry": {},
             "error": None,
         }
-        self._emit("testing.evaluation_started", {
-            "run_id": run_id, "scenario_id": scenario.id, "available": scenario.available,
-        })
+        self._emit(
+            "testing.evaluation_started",
+            {
+                "run_id": run_id,
+                "scenario_id": scenario.id,
+                "available": scenario.available,
+            },
+        )
         if not scenario.available:
             init_env = app.environment_snapshot()
             record["status"] = "unavailable"
             record["initial_environment"] = init_env
             record["verification"] = {
-                "outcome": "inconclusive", "verified": False, "checks": [],
+                "outcome": "inconclusive",
+                "verified": False,
+                "checks": [],
                 "reason": scenario.unavailable_reason or "Scenario is not available in this environment.",
                 "available": False,
             }
@@ -279,12 +327,21 @@ class AutonomousTester:
             record["diagnosis"] = {
                 "primary_component": "environment_asset",
                 "failure_class": "inconclusive",
-                "findings": [{"code": "scenario_unavailable", "component": "environment_asset",
-                              "evidence": scenario.unavailable_reason}],
-                "suggested_fixes": [{"component": "environment_asset",
-                                     "summary": "Add the missing scene/asset before evaluating this scenario.",
-                                     "rationale": scenario.unavailable_reason,
-                                     "authorized_automatically": False}],
+                "findings": [
+                    {
+                        "code": "scenario_unavailable",
+                        "component": "environment_asset",
+                        "evidence": scenario.unavailable_reason,
+                    }
+                ],
+                "suggested_fixes": [
+                    {
+                        "component": "environment_asset",
+                        "summary": "Add the missing scene/asset before evaluating this scenario.",
+                        "rationale": scenario.unavailable_reason,
+                        "authorized_automatically": False,
+                    }
+                ],
                 "privileged_diagnostics": {"note": "No attempt was run; no privileged task data was used."},
             }
             record["finished_at"] = time.time()
@@ -309,7 +366,9 @@ class AutonomousTester:
             if recorder is not None and recorder.is_recording:
                 existing_episode = recorder.active_episode_id
             if record_episode and recorder is not None and not recorder.is_recording:
-                ep = app.start_recording(scenario.objective, robot_id=getattr(getattr(app, "robot", None), "robot_id", ""))
+                ep = app.start_recording(
+                    scenario.objective, robot_id=getattr(getattr(app, "robot", None), "robot_id", "")
+                )
                 started_recording = True
                 record["episode_id"] = ep.get("id")
             elif existing_episode:
@@ -318,22 +377,30 @@ class AutonomousTester:
             record["metadata"]["record_error"] = str(exc)
 
         session = POVSession(
-            app, execution_lock=self.execution_lock,
-            metadata={"manual": False, "evaluation_run_id": run_id, "scenario_id": scenario.id,
-                      **(metadata or {})},
+            app,
+            execution_lock=self.execution_lock,
+            metadata={"manual": False, "evaluation_run_id": run_id, "scenario_id": scenario.id, **(metadata or {})},
         )
-        if bool(getattr(getattr(app, "config", None), "recording", None) and
-                getattr(app.config.recording, "record_video", False)):
+        if bool(
+            getattr(getattr(app, "config", None), "recording", None)
+            and getattr(app.config.recording, "record_video", False)
+        ):
             try:
                 record["_attempt_recorder"] = AttemptRecorder(
-                    app, scenario.id, session=session, output_root=self.evaluations_dir.parent / "attempts",
-                    fps=5.0, mode="Idle",
+                    app,
+                    scenario.id,
+                    session=session,
+                    output_root=self.evaluations_dir.parent / "attempts",
+                    fps=5.0,
+                    mode="Idle",
                 )
             except Exception as exc:  # pragma: no cover - recording must not break evaluation
                 record["attempt_bundle_error"] = f"{type(exc).__name__}: {exc}"
+
         # Persist POV sessions under the testing sessions dir.
         class _SessionsSink:
             sessions_dir = self.sessions_dir
+
         # Attach a temporary testing-like sink so POVSession._persist writes here.
         original_testing = getattr(app, "testing", None)
 
@@ -341,6 +408,7 @@ class AutonomousTester:
             def __init__(self, sink_dir: Path):
                 self.sessions_dir = sink_dir
                 self.observations = getattr(original_testing, "observations", None)
+
         setattr(app, "testing", _SinkProxy(self.sessions_dir))
         infra_error: dict[str, Any] | None = None
         used_provider_info: dict[str, Any] = {}
@@ -348,28 +416,36 @@ class AutonomousTester:
         try:
             try:
                 session.start(scenario.objective)
-            except Exception as exc:
+            except Exception:
                 raise
             max_it = int(max_iterations or getattr(app.config.llm, "max_agent_iterations", 25))
-            active_provider = self._llm_provider(provider)
+            self._llm_provider(provider)
             old_provider = app.llm.provider
             saved_usage = {
-                "usage": app.llm.usage, "calls": app.llm.calls, "failures": app.llm.failures,
-                "last": app.llm.last_response_meta, "ctx_est": app.llm._context_tokens_estimate,
+                "usage": app.llm.usage,
+                "calls": app.llm.calls,
+                "failures": app.llm.failures,
+                "last": app.llm.last_response_meta,
+                "ctx_est": app.llm._context_tokens_estimate,
                 "started_at": app.llm.started_at,
             }
             try:
                 if provider is not None:
                     app.llm.set_provider(provider)
                 if app.llm.provider is None:
-                    infra_error = {"code": "not_configured", "message": "No LLM provider configured for autonomous testing."}
+                    infra_error = {
+                        "code": "not_configured",
+                        "message": "No LLM provider configured for autonomous testing.",
+                    }
                     session.interrupt("llm_not_configured")
                 else:
                     try:
                         used_provider_info = app.llm.provider.info().to_dict()
                     except Exception:
-                        used_provider_info = {"name": getattr(app.llm.provider, "name", ""),
-                                              "model": getattr(app.llm.provider, "model", "")}
+                        used_provider_info = {
+                            "name": getattr(app.llm.provider, "name", ""),
+                            "model": getattr(app.llm.provider, "model", ""),
+                        }
                     for iteration in range(1, max_it + 1):
                         attempts = iteration
                         if session.status != "active":
@@ -378,7 +454,8 @@ class AutonomousTester:
                         msgs: list[LLMMessage] = session.request_llm_messages()
                         try:
                             resp = app.llm.complete(
-                                msgs, app.tool_registry,
+                                msgs,
+                                app.tool_registry,
                                 context_tokens_estimate=req["context"]["context_estimated_tokens"],
                             )
                         except LLMError as exc:
@@ -389,15 +466,22 @@ class AutonomousTester:
                             infra_error = {"code": "internal_error", "message": f"{type(exc).__name__}: {exc}"}
                             session.interrupt("llm_error")
                             break
-                        self._emit("testing.llm_response", {
-                            "run_id": run_id, "iteration": iteration,
-                            "provider": resp.provider, "model": resp.model,
-                            "tool_calls": [c.name for c in resp.tool_calls],
-                            "finish_reason": resp.finish_reason, "text_length": len(resp.text),
-                            "latency_ms": resp.latency_ms, "usage_available": bool(resp.usage.available),
-                            "reasoning_available": bool(resp.reasoning_available),
-                            "reasoning": resp.reasoning,
-                        })
+                        self._emit(
+                            "testing.llm_response",
+                            {
+                                "run_id": run_id,
+                                "iteration": iteration,
+                                "provider": resp.provider,
+                                "model": resp.model,
+                                "tool_calls": [c.name for c in resp.tool_calls],
+                                "finish_reason": resp.finish_reason,
+                                "text_length": len(resp.text),
+                                "latency_ms": resp.latency_ms,
+                                "usage_available": bool(resp.usage.available),
+                                "reasoning_available": bool(resp.reasoning_available),
+                                "reasoning": resp.reasoning,
+                            },
+                        )
                         session.submit_provider_response(resp)
                         if session.status != "active":
                             break
@@ -414,8 +498,11 @@ class AutonomousTester:
                 app.llm._context_tokens_estimate = saved_usage["ctx_est"]
                 app.llm.started_at = saved_usage["started_at"]
         except Exception as exc:  # infrastructure/setup failure must be classified honestly
-            infra_error = {"code": "internal_error", "message": f"{type(exc).__name__}: {exc}",
-                           "traceback": traceback.format_exc()[-2000:]}
+            infra_error = {
+                "code": "internal_error",
+                "message": f"{type(exc).__name__}: {exc}",
+                "traceback": traceback.format_exc()[-2000:],
+            }
             if session.status == "active":
                 session.interrupt("infrastructure_error")
             record["error"] = infra_error
@@ -428,7 +515,8 @@ class AutonomousTester:
         try:
             self.sessions_dir.mkdir(parents=True, exist_ok=True)
             (self.sessions_dir / f"{session.session_id}.json").write_text(
-                json.dumps(session_record, indent=2, default=str), encoding="utf-8")
+                json.dumps(session_record, indent=2, default=str), encoding="utf-8"
+            )
         except Exception:  # pragma: no cover
             pass
         record["session"] = session_record
@@ -441,26 +529,39 @@ class AutonomousTester:
         record["final_environment"] = final_env
 
         ctx = EvalContext(
-            app=app, scenario=scenario, session_record=session_record,
-            initial_gt=initial_gt, final_gt=final_gt,
-            initial_robot_state=initial_robot, final_robot_state=final_robot,
-            initial_environment=initial_env, final_environment=final_env,
+            app=app,
+            scenario=scenario,
+            session_record=session_record,
+            initial_gt=initial_gt,
+            final_gt=final_gt,
+            initial_robot_state=initial_robot,
+            final_robot_state=final_robot,
+            initial_environment=initial_env,
+            final_environment=final_env,
             episode_id=record.get("episode_id"),
         )
         if scenario.verifier is None:
-            verification = {"outcome": "inconclusive", "verified": False, "checks": [],
-                            "reason": "Scenario has no independent verifier defined."}
+            verification = {
+                "outcome": "inconclusive",
+                "verified": False,
+                "checks": [],
+                "reason": "Scenario has no independent verifier defined.",
+            }
         elif "blocked" in prepare:
-            verification = {"outcome": "inconclusive", "verified": False, "checks": [],
-                            "reason": prepare["blocked"]}
+            verification = {"outcome": "inconclusive", "verified": False, "checks": [], "reason": prepare["blocked"]}
         else:
             try:
                 verification = scenario.verifier(ctx) or {}
             except Exception as exc:
-                verification = {"outcome": "inconclusive", "verified": False, "checks": [],
-                                "reason": f"verifier error: {type(exc).__name__}: {exc}"}
-        classification = classify_outcome(session_record, verification, infra_error=infra_error,
-                                          status=record["status"])
+                verification = {
+                    "outcome": "inconclusive",
+                    "verified": False,
+                    "checks": [],
+                    "reason": f"verifier error: {type(exc).__name__}: {exc}",
+                }
+        classification = classify_outcome(
+            session_record, verification, infra_error=infra_error, status=record["status"]
+        )
         verification["classification"] = classification
         record["verification"] = verification
         record["classification"] = classification
@@ -481,35 +582,45 @@ class AutonomousTester:
         if classification not in ("success", "successful_with_recovery"):
             diagnoser = FailureDiagnoser(self.project_root, app)
             diagnosis = diagnoser.diagnose(
-                scenario=scenario, session_record=session_record,
-                verification=verification, classification=classification,
-                initial_gt=initial_gt, final_gt=final_gt,
-                initial_robot_state=initial_robot, final_robot_state=final_robot,
-                infra_error=infra_error, prepare=prepare,
+                scenario=scenario,
+                session_record=session_record,
+                verification=verification,
+                classification=classification,
+                initial_gt=initial_gt,
+                final_gt=final_gt,
+                initial_robot_state=initial_robot,
+                final_robot_state=final_robot,
+                infra_error=infra_error,
+                prepare=prepare,
             )
             record["diagnosis"] = diagnosis
         recorder = recorder or record.pop("_attempt_recorder", None)
         if recorder is not None:
             try:
                 record["attempt_bundle"] = recorder.stop(
-                    verification=verification, diagnosis=record.get("diagnosis"),
+                    verification=verification,
+                    diagnosis=record.get("diagnosis"),
                     privileged={
-                        "initial_ground_truth": initial_gt, "final_ground_truth": final_gt,
-                        "initial_robot_state": initial_robot, "final_robot_state": final_robot,
+                        "initial_ground_truth": initial_gt,
+                        "final_ground_truth": final_gt,
+                        "initial_robot_state": initial_robot,
+                        "final_robot_state": final_robot,
                     },
                     meta={"scenario_id": scenario.id, "run_id": run_id},
                 )
             except Exception as exc:  # pragma: no cover
                 record["attempt_bundle_error"] = f"{type(exc).__name__}: {exc}"
-        record["privileged_diagnostics"].update({
-            "final_ground_truth": final_gt,
-            "initial_robot_state": initial_robot,
-            "final_robot_state": final_robot,
-            "ground_truth_delta": {
-                k: {"before": initial_gt.get(k), "after": final_gt.get(k)}
-                for k in sorted(set(initial_gt) | set(final_gt))
-            },
-        })
+        record["privileged_diagnostics"].update(
+            {
+                "final_ground_truth": final_gt,
+                "initial_robot_state": initial_robot,
+                "final_robot_state": final_robot,
+                "ground_truth_delta": {
+                    k: {"before": initial_gt.get(k), "after": final_gt.get(k)}
+                    for k in sorted(set(initial_gt) | set(final_gt))
+                },
+            }
+        )
         record["finished_at"] = time.time()
         record["telemetry"] = {
             "duration_s": round(record["finished_at"] - started, 3),
@@ -523,12 +634,18 @@ class AutonomousTester:
             "recovered": _recovery_detected(session_record),
         }
         self._persist(record)
-        self._emit("testing.evaluation_finished", {
-            "run_id": run_id, "scenario_id": scenario.id, "classification": classification,
-            "verified": bool(verification.get("verified")), "outcome": verification.get("outcome"),
-            "tool_calls": len(session.tool_call_trace),
-            "diagnosis_component": (record.get("diagnosis") or {}).get("primary_component"),
-        })
+        self._emit(
+            "testing.evaluation_finished",
+            {
+                "run_id": run_id,
+                "scenario_id": scenario.id,
+                "classification": classification,
+                "verified": bool(verification.get("verified")),
+                "outcome": verification.get("outcome"),
+                "tool_calls": len(session.tool_call_trace),
+                "diagnosis_component": (record.get("diagnosis") or {}).get("primary_component"),
+            },
+        )
         if self.on_record is not None:
             try:
                 self.on_record(record)
@@ -551,12 +668,16 @@ class AutonomousTester:
                     idx = raw if isinstance(raw, list) else []
                 except Exception:
                     idx = []
-            idx.append({
-                "run_id": record["run_id"], "scenario_id": record["scenario"]["id"],
-                "classification": record.get("classification"), "started_at": record["started_at"],
-                "finished_at": record.get("finished_at"),
-                "episode_id": record.get("episode_id"),
-            })
+            idx.append(
+                {
+                    "run_id": record["run_id"],
+                    "scenario_id": record["scenario"]["id"],
+                    "classification": record.get("classification"),
+                    "started_at": record["started_at"],
+                    "finished_at": record.get("finished_at"),
+                    "episode_id": record.get("episode_id"),
+                }
+            )
             idx_path.write_text(json.dumps(idx[-500:], indent=2), encoding="utf-8")
         except Exception:  # pragma: no cover
             pass
@@ -588,14 +709,16 @@ class FailureDiagnoser:
         components: dict[str, int] = {}
 
         def add(code: str, component: str, evidence: Any, message: str = "") -> None:
-            findings.append({"code": code, "component": component, "evidence": evidence,
-                             "message": message or code})
+            findings.append({"code": code, "component": component, "evidence": evidence, "message": message or code})
             components[component] = components.get(component, 0) + 1
 
         if infra_error:
-            add(f"infrastructure:{infra_error.get('code')}", "infrastructure",
+            add(
+                f"infrastructure:{infra_error.get('code')}",
+                "infrastructure",
                 {k: infra_error.get(k) for k in ("code", "message") if k in infra_error},
-                f"Infrastructure/providers failed: {infra_error.get('message', '')[:300]}")
+                f"Infrastructure/providers failed: {infra_error.get('message', '')[:300]}",
+            )
         if prepare and prepare.get("blocked"):
             add("environment_blocked", "environment_asset", prepare.get("blocked"))
         for idx, tr in enumerate(trace):
@@ -603,8 +726,7 @@ class FailureDiagnoser:
             ok = bool(tr.get("ok"))
             err = tr.get("error") or {}
             code = str(err.get("code") or "") if isinstance(err, dict) else ""
-            evidence = {"trace_index": idx, "tool": name, "error": err,
-                        "duration_ms": tr.get("duration_ms")}
+            evidence = {"trace_index": idx, "tool": name, "error": err, "duration_ms": tr.get("duration_ms")}
             if name in ("execute_python", "run_script") and not ok:
                 etype = str((((err or {}).get("details") or {}).get("type")) if isinstance(err, dict) else "")
                 msg = str((err or {}).get("message", "")) if isinstance(err, dict) else ""
@@ -615,16 +737,31 @@ class FailureDiagnoser:
             elif not ok:
                 evidence["message"] = str((err or {}).get("message", ""))[:300] if isinstance(err, dict) else ""
                 if code in _SAFETY_CODE_HINTS:
-                    add(f"safety_block:{code}", "safety", evidence,
-                        f"Safety gate blocked {name}: {evidence['message']}")
-                elif code in _PERCEPTION_CODES or name in ("localize_object", "get_perception_status",
-                                                           "get_segmentation_overlay", "probe_geometry"):
+                    add(
+                        f"safety_block:{code}", "safety", evidence, f"Safety gate blocked {name}: {evidence['message']}"
+                    )
+                elif code in _PERCEPTION_CODES or name in (
+                    "localize_object",
+                    "get_perception_status",
+                    "get_segmentation_overlay",
+                    "probe_geometry",
+                ):
                     add(f"perception:{code}", "perception", evidence, evidence["message"])
-                elif code in _OBSERVATION_CODES or name in ("get_image", "get_depth_map", "get_camera_list",
-                                                           "get_camera_intrinsics"):
+                elif code in _OBSERVATION_CODES or name in (
+                    "get_image",
+                    "get_depth_map",
+                    "get_camera_list",
+                    "get_camera_intrinsics",
+                ):
                     add(f"observation:{code}", "observation", evidence, evidence["message"])
-                elif code in _PLANNING_CODES or name in ("solve_ik", "plan_trajectory", "check_collision",
-                                                        "move_to_pose", "move_linear", "move_trajectory"):
+                elif code in _PLANNING_CODES or name in (
+                    "solve_ik",
+                    "plan_trajectory",
+                    "check_collision",
+                    "move_to_pose",
+                    "move_linear",
+                    "move_trajectory",
+                ):
                     add(f"planning:{code}", "planning", evidence, evidence["message"])
                 elif code in _TOOL_CODES or code in ("unknown_tool", "invalid_arguments"):
                     add(f"tool_design:{code}", "tool_design", evidence, evidence["message"])
@@ -635,41 +772,73 @@ class FailureDiagnoser:
             else:
                 data = ((tr.get("result") or {}).get("data") or {}) if isinstance(tr.get("result"), dict) else {}
                 if name == "verify_grasp" and (data.get("confirmed") is False or data.get("verified") is False):
-                    add("grasp_not_confirmed", "recovery",
+                    add(
+                        "grasp_not_confirmed",
+                        "recovery",
                         {"trace_index": idx, "confirmation": data.get("confirmation") or data.get("verified")},
-                        "Grasp verification reported an unconfirmed/slipped grip.")
+                        "Grasp verification reported an unconfirmed/slipped grip.",
+                    )
                 if name in ("localize_object",) and not data.get("instances"):
-                    add("no_instances_localized", "perception",
-                        {"trace_index": idx, "tool": name, "prompts": tr.get("arguments", {}).get("prompts")
-                         if isinstance(tr.get("arguments"), dict) else None},
-                        "localize_object returned no instances for the requested prompts.")
+                    add(
+                        "no_instances_localized",
+                        "perception",
+                        {
+                            "trace_index": idx,
+                            "tool": name,
+                            "prompts": tr.get("arguments", {}).get("prompts")
+                            if isinstance(tr.get("arguments"), dict)
+                            else None,
+                        },
+                        "localize_object returned no instances for the requested prompts.",
+                    )
         if not trace and not infra_error:
-            add("no_tool_calls", "context",
-                {"session_status": (session_record or {}).get("status"),
-                 "final_text": str((session_record or {}).get("final_text", ""))[:300]},
-                "The model produced no tool actions; review prompt/tool discoverability and context.")
+            add(
+                "no_tool_calls",
+                "context",
+                {
+                    "session_status": (session_record or {}).get("status"),
+                    "final_text": str((session_record or {}).get("final_text", ""))[:300],
+                },
+                "The model produced no tool actions; review prompt/tool discoverability and context.",
+            )
         # Check whether a tool result was ignored after a failed attempt (repeated identical action).
         failures_and_repeats = _detect_repeated_failure(trace)
         if failures_and_repeats:
-            add("repeated_failing_action", "recovery", failures_and_repeats,
-                "The same failing action was repeated without adapting after failure.")
+            add(
+                "repeated_failing_action",
+                "recovery",
+                failures_and_repeats,
+                "The same failing action was repeated without adapting after failure.",
+            )
         # Verification evidence as findings.
         for chk in (verification or {}).get("checks") or []:
             if not chk.get("passed"):
                 comp = self._component_for_check(chk.get("id", ""))
-                add(f"criterion_failed:{chk.get('id')}", comp, chk.get("evidence"),
-                    chk.get("description", "Success criterion not met"))
+                add(
+                    f"criterion_failed:{chk.get('id')}",
+                    comp,
+                    chk.get("evidence"),
+                    chk.get("description", "Success criterion not met"),
+                )
         if (verification or {}).get("outcome") == "partial_success":
-            add("partial_success", "execution", verification.get("metrics"),
-                "Some success criteria passed but not all.")
+            add(
+                "partial_success", "execution", verification.get("metrics"), "Some success criteria passed but not all."
+            )
         if classification == "safety_refusal" and not any(f["component"] == "safety" for f in findings):
-            add("safety_refusal", "safety", {"classification": classification},
-                "Attempt ended with a safety refusal/block.")
+            add(
+                "safety_refusal",
+                "safety",
+                {"classification": classification},
+                "Attempt ended with a safety refusal/block.",
+            )
 
         if not findings:
-            add("unclassified_non_success", "unknown",
+            add(
+                "unclassified_non_success",
+                "unknown",
                 {"classification": classification, "verification": verification},
-                "Attempt did not succeed but no specific component signal was found in the trace.")
+                "Attempt did not succeed but no specific component signal was found in the trace.",
+            )
 
         primary = sorted(components.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
         if any(f["component"] == "safety" for f in findings) and classification == "safety_refusal":
@@ -709,53 +878,79 @@ class FailureDiagnoser:
             return "recovery"
         return "execution"
 
-    def _suggested_fixes(self, primary: str, findings: list[dict[str, Any]], classification: str) -> list[dict[str, Any]]:
+    def _suggested_fixes(
+        self, primary: str, findings: list[dict[str, Any]], classification: str
+    ) -> list[dict[str, Any]]:
         by_component: dict[str, list[dict[str, Any]]] = {
             "perception": [
-                {"summary": "Inspect perception provider status/availability and improve prompts/thresholds or segmentation inputs.",
-                 "rationale": "Perception errors/no detections were found in the execution trace."},
-                {"summary": "Verify the visibility/resolution/lighting of the target and add a second observation view if occluded.",
-                 "rationale": "Segmentation must be evaluated on actual RGB-D observations, never ground truth."},
+                {
+                    "summary": "Inspect perception provider status/availability and improve prompts/thresholds or segmentation inputs.",
+                    "rationale": "Perception errors/no detections were found in the execution trace.",
+                },
+                {
+                    "summary": "Verify the visibility/resolution/lighting of the target and add a second observation view if occluded.",
+                    "rationale": "Segmentation must be evaluated on actual RGB-D observations, never ground truth.",
+                },
             ],
             "observation": [
-                {"summary": "Fix camera capture/depth availability and ensure intrinsics/camera pose are supplied with observations.",
-                 "rationale": "Camera or depth observation failures were recorded."},
+                {
+                    "summary": "Fix camera capture/depth availability and ensure intrinsics/camera pose are supplied with observations.",
+                    "rationale": "Camera or depth observation failures were recorded.",
+                },
             ],
             "context": [
-                {"summary": "Improve the model-facing system prompt/tool discoverability and ensure the objective/context is explicit.",
-                 "rationale": "The model produced no tool actions or lacked actionable context."},
+                {
+                    "summary": "Improve the model-facing system prompt/tool discoverability and ensure the objective/context is explicit.",
+                    "rationale": "The model produced no tool actions or lacked actionable context.",
+                },
             ],
             "tool_design": [
-                {"summary": "Clarify the tool description/argument schema defaults for the rejected calls; keep one implementation per capability.",
-                 "rationale": "Tool calls failed schema/argument validation or referenced unknown tools."},
+                {
+                    "summary": "Clarify the tool description/argument schema defaults for the rejected calls; keep one implementation per capability.",
+                    "rationale": "Tool calls failed schema/argument validation or referenced unknown tools.",
+                },
             ],
             "planning": [
-                {"summary": "Improve IK candidate orientation/fallback handling, joint-limit/clearance reasoning and trajectory planning validation.",
-                 "rationale": "IK, collision or motion planning failures were recorded."},
+                {
+                    "summary": "Improve IK candidate orientation/fallback handling, joint-limit/clearance reasoning and trajectory planning validation.",
+                    "rationale": "IK, collision or motion planning failures were recorded.",
+                },
             ],
             "safety": [
-                {"summary": "Do not loosen safety limits; adjust the planned pose/path/orientation or split the motion to satisfy the existing safety gate.",
-                 "rationale": "A safety restriction blocked or ended the motion; safety limits are non-negotiable."},
+                {
+                    "summary": "Do not loosen safety limits; adjust the planned pose/path/orientation or split the motion to satisfy the existing safety gate.",
+                    "rationale": "A safety restriction blocked or ended the motion; safety limits are non-negotiable.",
+                },
             ],
             "execution": [
-                {"summary": "Inspect robot adapter/motion controller execution and timeout handling; verify state transitions with fresh observations.",
-                 "rationale": "Tool execution errors, timeouts or failed success criteria after motion were observed."},
+                {
+                    "summary": "Inspect robot adapter/motion controller execution and timeout handling; verify state transitions with fresh observations.",
+                    "rationale": "Tool execution errors, timeouts or failed success criteria after motion were observed.",
+                },
             ],
             "recovery": [
-                {"summary": "Strengthen verify_grasp/slip detection and ensure the agent re-observes and re-plans after an unconfirmed grip.",
-                 "rationale": "The attempt failed verification or did not recover from a detected slip."},
+                {
+                    "summary": "Strengthen verify_grasp/slip detection and ensure the agent re-observes and re-plans after an unconfirmed grip.",
+                    "rationale": "The attempt failed verification or did not recover from a detected slip.",
+                },
             ],
             "infrastructure": [
-                {"summary": "Check LLM provider configuration/network/resource admission and harness logs; retry after the infrastructure issue is fixed.",
-                 "rationale": "The configured provider or required service was unavailable/errored."},
+                {
+                    "summary": "Check LLM provider configuration/network/resource admission and harness logs; retry after the infrastructure issue is fixed.",
+                    "rationale": "The configured provider or required service was unavailable/errored.",
+                },
             ],
             "environment_asset": [
-                {"summary": "Add the missing scene/asset/skill needed to evaluate this scenario honestly.",
-                 "rationale": "The scenario is intentionally marked unavailable until its environment exists."},
+                {
+                    "summary": "Add the missing scene/asset/skill needed to evaluate this scenario honestly.",
+                    "rationale": "The scenario is intentionally marked unavailable until its environment exists.",
+                },
             ],
             "unknown": [
-                {"summary": "Inspect the full recorded trace and logs to identify the subsystem responsible before changing anything.",
-                 "rationale": "No specific component signal was detected automatically."},
+                {
+                    "summary": "Inspect the full recorded trace and logs to identify the subsystem responsible before changing anything.",
+                    "rationale": "No specific component signal was detected automatically.",
+                },
             ],
         }
         items = list(by_component.get(primary, by_component["unknown"]))
@@ -766,23 +961,27 @@ class FailureDiagnoser:
                 items.append(by_component[comp][0])
         out = []
         for i, it in enumerate(items):
-            out.append({
-                "id": f"fix_{i + 1}",
-                "component": primary if i == 0 else (sorted(others)[i - 1] if i - 1 < len(others) else primary),
-                "summary": it["summary"], "rationale": it["rationale"],
-                "authorized_automatically": False,
-                "safety_note": "Fixes must not weaken safety restrictions, change scenario criteria or modify evaluation/tests to pass.",
-            })
+            out.append(
+                {
+                    "id": f"fix_{i + 1}",
+                    "component": primary if i == 0 else (sorted(others)[i - 1] if i - 1 < len(others) else primary),
+                    "summary": it["summary"],
+                    "rationale": it["rationale"],
+                    "authorized_automatically": False,
+                    "safety_note": "Fixes must not weaken safety restrictions, change scenario criteria or modify evaluation/tests to pass.",
+                }
+            )
         return out
 
-    def _investigate_source(self, primary: str, findings: list[dict[str, Any]],
-                            trace: list[dict[str, Any]]) -> dict[str, Any]:
+    def _investigate_source(
+        self, primary: str, findings: list[dict[str, Any]], trace: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Post-failure read-only source investigation of relevant harness code."""
         terms: list[str] = []
         for tr in trace[-12:]:
             if tr.get("name"):
                 terms.append(str(tr["name"]))
-            code = ((tr.get("error") or {}).get("code") if isinstance(tr.get("error"), dict) else None)
+            code = (tr.get("error") or {}).get("code") if isinstance(tr.get("error"), dict) else None
             if code:
                 terms.append(str(code))
         for f in findings[:8]:
@@ -793,8 +992,11 @@ class FailureDiagnoser:
             "observation": ["src/zion_agent/cameras", "src/zion_agent/tools/observation.py"],
             "context": ["src/zion_agent/agent/prompts.py", "src/zion_agent/context.py"],
             "tool_design": ["src/zion_agent/tools"],
-            "planning": ["src/zion_agent/tools/control.py", "src/zion_agent/tools/geometry.py",
-                         "src/zion_agent/robots/end_effector.py"],
+            "planning": [
+                "src/zion_agent/tools/control.py",
+                "src/zion_agent/tools/geometry.py",
+                "src/zion_agent/robots/end_effector.py",
+            ],
             "safety": ["src/zion_agent/tools/control.py", "src/zion_agent/robots/base.py"],
             "execution": ["src/zion_agent/robots", "src/zion_agent/app.py"],
             "recovery": ["src/zion_agent/tools/manipulation.py", "src/zion_agent/vla"],
@@ -824,10 +1026,14 @@ class FailureDiagnoser:
                             if key in seen:
                                 break
                             seen.add(key)
-                            hits.append({
-                                "file": str(fp.relative_to(self.project_root)),
-                                "line": i, "term": term, "excerpt": line.strip()[:220],
-                            })
+                            hits.append(
+                                {
+                                    "file": str(fp.relative_to(self.project_root)),
+                                    "line": i,
+                                    "term": term,
+                                    "excerpt": line.strip()[:220],
+                                }
+                            )
                             break
                     if len(hits) >= 25:
                         break
@@ -849,8 +1055,7 @@ class FailureDiagnoser:
         recent = []
         for ev in events[-80:]:
             if ev.kind.startswith(("testing.", "tool.", "perception.", "robot.", "error", "python.", "vla.", "agent.")):
-                recent.append({"ts": ev.ts, "kind": ev.kind, "source": ev.source,
-                               "data": _shrink(ev.data)})
+                recent.append({"ts": ev.ts, "kind": ev.kind, "source": ev.source, "data": _shrink(ev.data)})
         return {
             "event_count_in_memory": len(events),
             "session_event_trace": recent[-40:],
@@ -897,6 +1102,7 @@ def _safety_dict(app: Any) -> dict[str, Any]:
     if cfg is None:
         return {}
     from dataclasses import asdict
+
     return asdict(cfg)
 
 
@@ -945,10 +1151,14 @@ class IterativeEvaluationLoop:
 
     def _protected_hashes(self) -> dict[str, str]:
         root = self.project_root
-        return _dir_hashes(root, [
-            Path(__file__), Path(__file__).with_name("scenarios.py"),
-            root / "tests",
-        ])
+        return _dir_hashes(
+            root,
+            [
+                Path(__file__),
+                Path(__file__).with_name("scenarios.py"),
+                root / "tests",
+            ],
+        )
 
     def _scenario_fingerprints(self) -> dict[str, str]:
         from .scenarios import SCENARIO_REGISTRY
@@ -994,7 +1204,9 @@ class IterativeEvaluationLoop:
         stop_reason = ""
         for attempt_idx in range(max(1, int(max_attempts))):
             res = self.tester.run_attempt(
-                scenario, provider=provider, max_iterations=max_iterations,
+                scenario,
+                provider=provider,
+                max_iterations=max_iterations,
                 record_episode=record_episode,
                 metadata={"loop_id": loop_id, "attempt_index": attempt_idx},
             )
@@ -1024,16 +1236,24 @@ class IterativeEvaluationLoop:
                 proposal["id"] = f"fix_{attempt_idx + 1}_1"
                 proposal["authorized_automatically"] = False
             if not authorize_fix or fix_handler is None:
-                fixes.append({
-                    "attempt_index": attempt_idx, "proposal": proposal,
-                    "authorized": bool(authorize_fix), "applied": False,
-                    "reason": ("no fix handler supplied" if authorize_fix else "fix application not authorized"),
-                })
+                fixes.append(
+                    {
+                        "attempt_index": attempt_idx,
+                        "proposal": proposal,
+                        "authorized": bool(authorize_fix),
+                        "applied": False,
+                        "reason": ("no fix handler supplied" if authorize_fix else "fix application not authorized"),
+                    }
+                )
                 stop_reason = "fix_not_applied"
                 break
             fix_rec: dict[str, Any] = {
-                "attempt_index": attempt_idx, "proposal": proposal,
-                "authorized": True, "applied": False, "violations": [], "handler_result": None,
+                "attempt_index": attempt_idx,
+                "proposal": proposal,
+                "authorized": True,
+                "applied": False,
+                "violations": [],
+                "handler_result": None,
             }
             try:
                 handler_result = fix_handler(proposal, res, self.app)
@@ -1046,13 +1266,19 @@ class IterativeEvaluationLoop:
             scenario_after = self._scenario_fingerprints()
             safety_after = _safety_dict(self.app)
             if protected_after != protected_before:
-                changed = sorted(k for k in set(protected_before) | set(protected_after)
-                                 if protected_before.get(k) != protected_after.get(k))
+                changed = sorted(
+                    k
+                    for k in set(protected_before) | set(protected_after)
+                    if protected_before.get(k) != protected_after.get(k)
+                )
                 fix_rec["violations"].append("protected_evaluator_or_test_modified")
                 fix_rec["modified_protected_files"] = changed
             if scenario_after != scenario_before:
-                changed = sorted(k for k in set(scenario_before) | set(scenario_after)
-                                 if scenario_before.get(k) != scenario_after.get(k))
+                changed = sorted(
+                    k
+                    for k in set(scenario_before) | set(scenario_after)
+                    if scenario_before.get(k) != scenario_after.get(k)
+                )
                 fix_rec["violations"].append("scenario_definition_modified")
                 fix_rec["modified_scenarios"] = changed
             violations = _safety_weakened(safety_before, safety_after)
@@ -1081,7 +1307,8 @@ class IterativeEvaluationLoop:
             "attempt_count": len(attempts),
             "classifications": [a.get("classification") for a in attempts],
             "outcomes": [(a.get("verification") or {}).get("outcome") for a in attempts],
-            "first_rank": first_rank, "final_rank": final_rank,
+            "first_rank": first_rank,
+            "final_rank": final_rank,
             "improved": improved,
             "regressed": bool(len(attempts) > 1 and final_rank < first_rank),
             "fixes_applied": sum(1 for f in fixes if f.get("applied")),
@@ -1102,24 +1329,37 @@ class IterativeEvaluationLoop:
             "fixes": fixes,
             "comparison": comparison,
             "attempt_summaries": [
-                {"run_id": a.get("run_id"), "classification": a.get("classification"),
-                 "outcome": (a.get("verification") or {}).get("outcome"),
-                 "tool_calls": (a.get("telemetry") or {}).get("tool_calls")}
+                {
+                    "run_id": a.get("run_id"),
+                    "classification": a.get("classification"),
+                    "outcome": (a.get("verification") or {}).get("outcome"),
+                    "tool_calls": (a.get("telemetry") or {}).get("tool_calls"),
+                }
                 for a in attempts
             ],
         }
         try:
             self.evaluations_dir.mkdir(parents=True, exist_ok=True)
             (self.evaluations_dir / f"{loop_id}.json").write_text(
-                json.dumps(summary, indent=2, default=str), encoding="utf-8")
+                json.dumps(summary, indent=2, default=str), encoding="utf-8"
+            )
         except Exception:  # pragma: no cover
             pass
         try:
-            self.app.events.publish(self.app.make_event("testing.evaluation_loop_finished", {
-                "loop_id": loop_id, "scenario_id": scenario.id,
-                "attempts": len(attempts), "final_classification": final.get("classification"),
-                "improved": improved, "fixes_applied": comparison["fixes_applied"],
-            }, "evaluation"))
+            self.app.events.publish(
+                self.app.make_event(
+                    "testing.evaluation_loop_finished",
+                    {
+                        "loop_id": loop_id,
+                        "scenario_id": scenario.id,
+                        "attempts": len(attempts),
+                        "final_classification": final.get("classification"),
+                        "improved": improved,
+                        "fixes_applied": comparison["fixes_applied"],
+                    },
+                    "evaluation",
+                )
+            )
         except Exception:  # pragma: no cover
             pass
         return summary

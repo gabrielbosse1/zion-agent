@@ -38,7 +38,6 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..config import AppConfig, HardwareConfig, RobotSlotConfig
 from .base import RobotDescriptor, RobotError
-from .mock import MockReBot
 from .rebot_b601 import REBOT_RS_CANONICAL_LIMITS, ReBotB601Config, ReBotB601RSAdapter
 from .simulation import SimRobot
 from .system import MAX_ROBOTS, RobotSystem
@@ -131,15 +130,20 @@ def _hardware_driver_status() -> tuple[bool, str]:
     if not has_mb:
         return False, "motorbridge is not installed (pip install motorbridge)"
     if not ifaces:
-        return False, ("No SocketCAN interface found (/sys/class/net/can*). Connect the USB-CAN "
-                       "adapter and bring up 'can0' at 1 Mbps.")
+        return False, (
+            "No SocketCAN interface found (/sys/class/net/can*). Connect the USB-CAN "
+            "adapter and bring up 'can0' at 1 Mbps."
+        )
     if os.name == "nt":
         return False, "SocketCAN is Linux-only; Windows needs a vendor CAN driver."
     return True, ""
 
 
 def _hardware_config_from_slot(
-    slot: RobotSlotConfig, hw: HardwareConfig, *, arm_id: str | None = None,
+    slot: RobotSlotConfig,
+    hw: HardwareConfig,
+    *,
+    arm_id: str | None = None,
 ) -> tuple[ReBotB601Config | None, dict[str, Any]]:
     """Build a per-robot ReBot config where slot safety/calibration only tighten defaults."""
     from .parity_verification import validate_slot_parity
@@ -147,20 +151,29 @@ def _hardware_config_from_slot(
     aid = str(arm_id or slot.arm_id or "main")
     validate_slot_parity(slot, aid)
     safety = dict(slot.safety or {})
-    max_v = min(float(hw.rebot_max_velocity_deg_s),
-                float(safety.get("max_velocity_deg_s", hw.rebot_max_velocity_deg_s) or hw.rebot_max_velocity_deg_s))
-    max_gv = min(float(hw.rebot_max_gripper_velocity_deg_s),
-                 float(safety.get("max_gripper_velocity_deg_s", hw.rebot_max_gripper_velocity_deg_s)
-                       or hw.rebot_max_gripper_velocity_deg_s))
-    fault_t = min(float(hw.rebot_fault_temperature_c),
-                  float(safety.get("fault_temperature_c", hw.rebot_fault_temperature_c)
-                        or hw.rebot_fault_temperature_c))
+    max_v = min(
+        float(hw.rebot_max_velocity_deg_s),
+        float(safety.get("max_velocity_deg_s", hw.rebot_max_velocity_deg_s) or hw.rebot_max_velocity_deg_s),
+    )
+    max_gv = min(
+        float(hw.rebot_max_gripper_velocity_deg_s),
+        float(
+            safety.get("max_gripper_velocity_deg_s", hw.rebot_max_gripper_velocity_deg_s)
+            or hw.rebot_max_gripper_velocity_deg_s
+        ),
+    )
+    fault_t = min(
+        float(hw.rebot_fault_temperature_c),
+        float(safety.get("fault_temperature_c", hw.rebot_fault_temperature_c) or hw.rebot_fault_temperature_c),
+    )
     warn_t = float(safety.get("warn_temperature_c", max(45.0, fault_t - 25.0)))
     warn_t = min(warn_t, fault_t - 1.0) if fault_t > 1.0 else warn_t
     calib = dict(slot.calibration or {})
-    offsets = calib.get("joint_offsets_deg") if isinstance(calib.get("joint_offsets_deg"), dict) else {
-        k: v for k, v in calib.items() if isinstance(v, (int, float))
-    }
+    offsets = (
+        calib.get("joint_offsets_deg")
+        if isinstance(calib.get("joint_offsets_deg"), dict)
+        else {k: v for k, v in calib.items() if isinstance(v, (int, float))}
+    )
     limits: dict[str, tuple[float, float]] = {}
     for j, rng in (slot.limits_deg or {}).items():
         try:
@@ -182,13 +195,20 @@ def _hardware_config_from_slot(
         torque_warn_nm=float(safety.get("torque_warn_nm", 12.0)),
     )
     meta = slot.to_dict()
-    meta.update({"arm_id": aid, "port": cfg.port, "effective_safety": {
-        "max_velocity_deg_s": cfg.max_velocity_deg_s,
-        "max_gripper_velocity_deg_s": cfg.max_gripper_velocity_deg_s,
-        "warn_temperature_c": cfg.warn_temperature_c,
-        "fault_temperature_c": cfg.fault_temperature_c,
-    }, "effective_joint_offsets_deg": dict(cfg.joint_offsets_deg),
-        "effective_limits_deg": {k: list(v) for k, v in limits.items()}})
+    meta.update(
+        {
+            "arm_id": aid,
+            "port": cfg.port,
+            "effective_safety": {
+                "max_velocity_deg_s": cfg.max_velocity_deg_s,
+                "max_gripper_velocity_deg_s": cfg.max_gripper_velocity_deg_s,
+                "warn_temperature_c": cfg.warn_temperature_c,
+                "fault_temperature_c": cfg.fault_temperature_c,
+            },
+            "effective_joint_offsets_deg": dict(cfg.joint_offsets_deg),
+            "effective_limits_deg": {k: list(v) for k, v in limits.items()},
+        }
+    )
     return cfg, meta
 
 
@@ -226,30 +246,42 @@ class RobotRegistry:
                         kind="simulation",
                         available=model_ok,
                         reason=model_reason,
-                        description=(f"{spec.description} Robot model: {model.description}"
-                                     + (" Two mounted arms (left/right) share one physics world."
-                                        if is_dual_scene else " Single mounted arm.")),
+                        description=(
+                            f"{spec.description} Robot model: {model.description}"
+                            + (
+                                " Two mounted arms (left/right) share one physics world."
+                                if is_dual_scene
+                                else " Single mounted arm."
+                            )
+                        ),
                     )
                 )
                 if int(getattr(spec, "max_robots", 1)) >= 2 and not is_dual_scene:
-                    out.append(RobotDescriptor(
-                        robot_id=f"{sim_robot_id(model_name, spec.name)}?robots=2",
-                        label=f"{label_model}{source_tag} — Dual-arm Simulation: {spec.label}",
-                        kind="simulation",
-                        available=model_ok,
-                        reason=model_reason,
-                        description=(f"{spec.description} Dual-arm scene with two coordinated robots "
-                                     "(namespaced left/right arms sharing one physics world)."),
-                    ))
+                    out.append(
+                        RobotDescriptor(
+                            robot_id=f"{sim_robot_id(model_name, spec.name)}?robots=2",
+                            label=f"{label_model}{source_tag} — Dual-arm Simulation: {spec.label}",
+                            kind="simulation",
+                            available=model_ok,
+                            reason=model_reason,
+                            description=(
+                                f"{spec.description} Dual-arm scene with two coordinated robots "
+                                "(namespaced left/right arms sharing one physics world)."
+                            ),
+                        )
+                    )
         for removed_name, removed_reason in REMOVED_ROBOT_MODELS.items():
             for spec in list_scenes():
-                out.append(RobotDescriptor(
-                    robot_id=sim_robot_id(removed_name, spec.name),
-                    label=f"REMOVED / unsupported simulation model {removed_name} — {spec.label}",
-                    kind="simulation", available=False,
-                    reason=removed_reason,
-                    description=f"Removed placeholder model ({spec.description}). Use reBot Arm B601-RS with real model files.",
-                ))
+                out.append(
+                    RobotDescriptor(
+                        robot_id=sim_robot_id(removed_name, spec.name),
+                        label=f"REMOVED / unsupported simulation model {removed_name} — {spec.label}",
+                        kind="simulation",
+                        available=False,
+                        reason=removed_reason,
+                        description=f"Removed placeholder model ({spec.description}). Use reBot Arm B601-RS with real model files.",
+                    )
+                )
         hw_available, hw_reason = _hardware_driver_status()
         out.append(
             RobotDescriptor(
@@ -278,37 +310,55 @@ class RobotRegistry:
                 kind = str(slot.kind or "rebot_b601_rs")
                 rid = RobotRegistry._slot_robot_id(slot, multi=multi_slots)
                 if kind != "rebot_b601_rs":
-                    reason = (f"REMOVED / unsupported robot kind {kind!r}: generic LeRobot adapters "
-                              "and non-B601 models were removed under the strict real-model/LeRobot-parity rule.")
-                    out.append(RobotDescriptor(
-                        robot_id=rid, label=f"REMOVED / unsupported USB robot kind {kind!r} ('{slot.arm_id}')",
-                        kind="hardware", available=False, reason=reason,
-                        description=f"Configured USB/CAN slot {i + 1}/{len(slots)}; retained in config only as unsupported.",
-                    ))
+                    reason = (
+                        f"REMOVED / unsupported robot kind {kind!r}: generic LeRobot adapters "
+                        "and non-B601 models were removed under the strict real-model/LeRobot-parity rule."
+                    )
+                    out.append(
+                        RobotDescriptor(
+                            robot_id=rid,
+                            label=f"REMOVED / unsupported USB robot kind {kind!r} ('{slot.arm_id}')",
+                            kind="hardware",
+                            available=False,
+                            reason=reason,
+                            description=f"Configured USB/CAN slot {i + 1}/{len(slots)}; retained in config only as unsupported.",
+                        )
+                    )
                     continue
                 drv_ok = _has_module("motorbridge")
                 reason = "" if drv_ok else "motorbridge is not installed (pip install motorbridge)"
-                label = (f"ReBot B601-RS — USB/CAN robot '{slot.arm_id}' ({slot.port})"
-                         if multi_slots else
-                         "ReBot B601-RS — Physical (CAN, single configured robot)")
+                label = (
+                    f"ReBot B601-RS — USB/CAN robot '{slot.arm_id}' ({slot.port})"
+                    if multi_slots
+                    else "ReBot B601-RS — Physical (CAN, single configured robot)"
+                )
                 if not slot.port:
                     reason = "no port/device configured for this robot slot"
                 elif slot.port not in present_paths and not slot.port.startswith("can"):
                     reason = f"device path {slot.port!r} not currently present (configuration retained)"
-                out.append(RobotDescriptor(
-                    robot_id=rid, label=label, kind="hardware",
-                    available=bool(drv_ok and slot.port),
-                    reason=reason,
-                    description=(f"Configured USB/CAN slot {i + 1}/{len(slots)}; arm_id={slot.arm_id!r}, "
-                                 f"device_id={slot.device_id!r}, cameras={slot.camera_ids}."),
-                ))
+                out.append(
+                    RobotDescriptor(
+                        robot_id=rid,
+                        label=label,
+                        kind="hardware",
+                        available=bool(drv_ok and slot.port),
+                        reason=reason,
+                        description=(
+                            f"Configured USB/CAN slot {i + 1}/{len(slots)}; arm_id={slot.arm_id!r}, "
+                            f"device_id={slot.device_id!r}, cameras={slot.camera_ids}."
+                        ),
+                    )
+                )
         out.append(
             RobotDescriptor(
                 robot_id=MOCK_ID,
                 label="REMOVED / unsupported: ReBot Arm B601-RS — Mock (test double only)",
-                kind="mock", available=False,
-                reason=("removed from supported robots: a mocked/mismatched definition cannot satisfy strict "
-                        "real-model/LeRobot parity; MockReBot remains a test double only"),
+                kind="mock",
+                available=False,
+                reason=(
+                    "removed from supported robots: a mocked/mismatched definition cannot satisfy strict "
+                    "real-model/LeRobot parity; MockReBot remains a test double only"
+                ),
                 description="Removed placeholder/mock robot; not selectable. Tests may instantiate MockReBot directly.",
             )
         )
@@ -316,23 +366,31 @@ class RobotRegistry:
 
         for rtype, rspec in LEROBOT_ROBOTS.items():
             if not rspec.arm:
-                out.append(RobotDescriptor(
-                    robot_id=LEROBOT_PREFIX + rtype,
-                    label=f"{rspec.label} — unsupported (not a single-arm manipulator)",
-                    kind="hardware", available=False,
-                    reason=" ".join(rspec.notes) or "Not a single-arm manipulator.",
-                    description=f"{rspec.family} platform ({rspec.motors}, {rspec.transport}).",
-                ))
+                out.append(
+                    RobotDescriptor(
+                        robot_id=LEROBOT_PREFIX + rtype,
+                        label=f"{rspec.label} — unsupported (not a single-arm manipulator)",
+                        kind="hardware",
+                        available=False,
+                        reason=" ".join(rspec.notes) or "Not a single-arm manipulator.",
+                        description=f"{rspec.family} platform ({rspec.motors}, {rspec.transport}).",
+                    )
+                )
                 continue
-            out.append(RobotDescriptor(
-                robot_id=LEROBOT_PREFIX + rtype,
-                label=f"{rspec.label} — REMOVED / unsupported (no real model files)",
-                kind="hardware", available=False,
-                reason=REMOVED_ROBOT_REASON,
-                description=(f"Generic LeRobot adapter for {rspec.label} ({rspec.motors} over {rspec.transport}) "
-                             "was disabled: no real URDF/MJCF/meshes in the repository and no strict LeRobot "
-                             "sim==real configuration parity."),
-            ))
+            out.append(
+                RobotDescriptor(
+                    robot_id=LEROBOT_PREFIX + rtype,
+                    label=f"{rspec.label} — REMOVED / unsupported (no real model files)",
+                    kind="hardware",
+                    available=False,
+                    reason=REMOVED_ROBOT_REASON,
+                    description=(
+                        f"Generic LeRobot adapter for {rspec.label} ({rspec.motors} over {rspec.transport}) "
+                        "was disabled: no real URDF/MJCF/meshes in the repository and no strict LeRobot "
+                        "sim==real configuration parity."
+                    ),
+                )
+            )
         return out
 
     @staticmethod
@@ -359,29 +417,34 @@ class RobotRegistry:
         removed.append({"kind": "mock", "id": MOCK_ID, "reason": "test double only; removed from supported robots"})
         supported = []
         if report.get("ok") and "rebot_b601_rs" in ROBOT_MODELS:
-            supported.append({
-                "model": "rebot_b601_rs",
-                "formats": ["simulation", "hardware"],
-                "real_model_files": report["files"],
-                "lerobot_robot_type": report["lerobot_robot_type"],
-                "ok": True,
-            })
-        from ..sim.menagerie import MENAGERIE_ROBOTS, is_model_available, model_manifest, local_model_dir
+            supported.append(
+                {
+                    "model": "rebot_b601_rs",
+                    "formats": ["simulation", "hardware"],
+                    "real_model_files": report["files"],
+                    "lerobot_robot_type": report["lerobot_robot_type"],
+                    "ok": True,
+                }
+            )
+        from ..sim.menagerie import MENAGERIE_ROBOTS, local_model_dir, model_manifest
+
         for mid in sorted(MENAGERIE_ROBOTS):
             info = MENAGERIE_ROBOTS[mid]
             local = local_model_dir(mid)
-            supported.append({
-                "model": mid,
-                "label": info.label,
-                "formats": ["simulation"],
-                "source": "mujoco_menagerie",
-                "menagerie_repo_dir": info.repo_dir,
-                "entry_xml": info.entry_xml,
-                "available_locally": local is not None,
-                "local_dir": str(local) if local else "",
-                "real_model_files": model_manifest(local) if local else {},
-                "ok": True,
-            })
+            supported.append(
+                {
+                    "model": mid,
+                    "label": info.label,
+                    "formats": ["simulation"],
+                    "source": "mujoco_menagerie",
+                    "menagerie_repo_dir": info.repo_dir,
+                    "entry_xml": info.entry_xml,
+                    "available_locally": local is not None,
+                    "local_dir": str(local) if local else "",
+                    "real_model_files": model_manifest(local) if local else {},
+                    "ok": True,
+                }
+            )
         return {
             "schema": "zion_agent.supported_robot_parity.v1",
             "ok": bool(report.get("ok")),
@@ -401,11 +464,11 @@ class RobotRegistry:
         """
         rid = (robot_id or "").strip()
         if rid.startswith("sim://"):
-            rest = rid[len("sim://"):]
+            rest = rid[len("sim://") :]
             path, q = (rest.split("?", 1) + [""])[:2] if "?" in rest else (rest, "")
             # Optional namespace alias: sim://menagerie/<model_id>/<scene>
             if path.startswith("menagerie/"):
-                sub = path[len("menagerie/"):]
+                sub = path[len("menagerie/") :]
                 parts = sub.split("/", 1)
                 model = parts[0] if parts and parts[0] else DEFAULT_SIM_MODEL
                 scene = parts[1] if len(parts) > 1 else ""
@@ -421,10 +484,9 @@ class RobotRegistry:
             return {"kind": "hardware", "model": "rebot_b601_rs", "scene": "", "raw": rid}
         if rid.startswith(HARDWARE_ID + "?"):
             q = {k: v[-1] for k, v in parse_qs(urlsplit(rid).query).items()}
-            return {"kind": "hardware", "model": q.get("model", "rebot_b601_rs"),
-                    "scene": "", "raw": rid, "params": q}
+            return {"kind": "hardware", "model": q.get("model", "rebot_b601_rs"), "scene": "", "raw": rid, "params": q}
         if rid.startswith(LEROBOT_PREFIX):
-            rest = rid[len(LEROBOT_PREFIX):]
+            rest = rid[len(LEROBOT_PREFIX) :]
             path, q = (rest.split("?", 1) + [""])[:2] if "?" in rest else (rest, "")
             out2: dict[str, Any] = {"kind": "lerobot", "model": path, "scene": "", "raw": rid}
             if q:
@@ -435,8 +497,9 @@ class RobotRegistry:
         return {"kind": "unknown", "model": "", "scene": "", "raw": rid}
 
     @staticmethod
-    def _make_slot(port: str, arm_id: str, hw: HardwareConfig, *, params: dict[str, Any] | None = None,
-                   kind: str = "rebot_b601_rs") -> RobotSlotConfig:
+    def _make_slot(
+        port: str, arm_id: str, hw: HardwareConfig, *, params: dict[str, Any] | None = None, kind: str = "rebot_b601_rs"
+    ) -> RobotSlotConfig:
         params = params or {}
         return RobotSlotConfig(
             arm_id=str(params.get("arm") or arm_id),
@@ -445,8 +508,10 @@ class RobotRegistry:
             device_id=str(params.get("device_id", "")),
             camera_ids=[],
             calibration={},
-            safety={"max_velocity_deg_s": hw.rebot_max_velocity_deg_s,
-                    "max_gripper_velocity_deg_s": hw.rebot_max_gripper_velocity_deg_s},
+            safety={
+                "max_velocity_deg_s": hw.rebot_max_velocity_deg_s,
+                "max_gripper_velocity_deg_s": hw.rebot_max_gripper_velocity_deg_s,
+            },
             name=str(params.get("name", "")),
         )
 
@@ -456,14 +521,21 @@ class RobotRegistry:
         kind = str(slot.kind or "rebot_b601_rs")
         if kind.startswith("lerobot/"):
             rtype = kind.split("/", 1)[1]
-            return (f"{LEROBOT_PREFIX}{rtype}?arm={slot.arm_id}&port={slot.port}"
-                    if multi else f"{LEROBOT_PREFIX}{rtype}")
-        return (f"{HARDWARE_ID}?arm={slot.arm_id}&port={slot.port}" if multi else HARDWARE_ID)
+            return (
+                f"{LEROBOT_PREFIX}{rtype}?arm={slot.arm_id}&port={slot.port}" if multi else f"{LEROBOT_PREFIX}{rtype}"
+            )
+        return f"{HARDWARE_ID}?arm={slot.arm_id}&port={slot.port}" if multi else HARDWARE_ID
 
     @staticmethod
-    def _build_robot_for_slot(slot: RobotSlotConfig, hw: HardwareConfig, *, multi: bool,
-                              controller_factory: Any = None, mode_enum: Any = None,
-                              lerobot_factory: Any = None) -> tuple[Any, dict[str, Any]]:
+    def _build_robot_for_slot(
+        slot: RobotSlotConfig,
+        hw: HardwareConfig,
+        *,
+        multi: bool,
+        controller_factory: Any = None,
+        mode_enum: Any = None,
+        lerobot_factory: Any = None,
+    ) -> tuple[Any, dict[str, Any]]:
         kind = str(slot.kind or "rebot_b601_rs")
         if kind != "rebot_b601_rs":
             from .lerobot_adapter import REMOVED_ROBOT_REASON
@@ -474,20 +546,19 @@ class RobotRegistry:
             )
         cfg, meta = _hardware_config_from_slot(slot, hw)
         rid = RobotRegistry._slot_robot_id(slot, multi=multi)
-        adapter = ReBotB601RSAdapter(cfg, controller_factory=controller_factory,
-                                     mode_enum=mode_enum, robot_id=rid)
+        adapter = ReBotB601RSAdapter(cfg, controller_factory=controller_factory, mode_enum=mode_enum, robot_id=rid)
         # Per-arm post-construction parity gate: joint order/directions/frame
         # must match the canonical model or the arm is quarantined.
         info = adapter.get_info()
         lc = info.get("lerobot_config") or {}
-        from .rebot_b601_config import JOINT_DIRECTIONS as _DIRS, JOINT_NAMES as _JN
+        from .rebot_b601_config import JOINT_DIRECTIONS as _DIRS
+        from .rebot_b601_config import JOINT_NAMES as _JN
 
-        if (info.get("joints") != list(_JN)
-                or lc.get("joint_directions") != {j: float(_DIRS[j]) for j in _JN}):
+        if info.get("joints") != list(_JN) or lc.get("joint_directions") != {j: float(_DIRS[j]) for j in _JN}:
             raise RobotError(
                 "parity_quarantine",
-                f"Arm {arm_id!r} quarantined after construction: joint order/directions mismatch.",
-                {"arm_id": arm_id, "arm_quarantined": True, "joints": info.get("joints")},
+                f"Arm {rid!r} quarantined after construction: joint order/directions mismatch.",
+                {"arm_id": rid, "arm_quarantined": True, "joints": info.get("joints")},
             )
         meta["robot_id"] = rid
         return adapter, meta
@@ -513,9 +584,9 @@ class RobotRegistry:
         kind = info["kind"]
         params = dict(info.get("params") or {})
         if kind == "simulation":
-            from ..sim.engine import MuJoCoEngine, SimError
-            from ..sim.models import ROBOT_MODELS, DEFAULT_ROBOT_MODEL, get_robot_model
-            from ..sim.scenes import SCENES, DEFAULT_SCENE
+            from ..sim.engine import MuJoCoEngine
+            from ..sim.models import DEFAULT_ROBOT_MODEL, ROBOT_MODELS, get_robot_model
+            from ..sim.scenes import DEFAULT_SCENE, SCENES
 
             scene = info.get("scene") or DEFAULT_SCENE
             if scene not in SCENES:
@@ -525,12 +596,15 @@ class RobotRegistry:
                 from ..sim.models import REMOVED_ROBOT_MODELS
 
                 if model in REMOVED_ROBOT_MODELS:
-                    raise RobotError("unsupported_robot",
-                                     f"Simulation model {model!r} was {REMOVED_ROBOT_MODELS[model]}")
-                raise RobotError("unsupported_robot",
-                                 f"Unknown simulation robot model {model!r}. Available: {sorted(ROBOT_MODELS)}")
+                    raise RobotError(
+                        "unsupported_robot", f"Simulation model {model!r} was {REMOVED_ROBOT_MODELS[model]}"
+                    )
+                raise RobotError(
+                    "unsupported_robot", f"Unknown simulation robot model {model!r}. Available: {sorted(ROBOT_MODELS)}"
+                )
             if model == "rebot_b601_rs":
                 from .rebot_b601_config import parity_report as _b601_parity
+
                 static_parity = _b601_parity()
                 if not static_parity.get("ok"):
                     raise RobotError(
@@ -545,16 +619,22 @@ class RobotRegistry:
                 raise RobotError("unsupported_robot", str(exc)) from exc
             spec = SCENES[scene]
             want_dual = params.get("robots") in ("2", "dual", "true", "True") or (
-                bool(getattr(spec, "dual", False)) and params.get("robots") not in ("1", "single"))
+                bool(getattr(spec, "dual", False)) and params.get("robots") not in ("1", "single")
+            )
             width, height = config.sim_resolution()
             if want_dual and int(getattr(spec, "max_robots", 1)) >= 2:
-                mounts = spec.mounts(model) if (spec.robot_mounts or spec.library_scene_id) else [
-                    dict(m, model=model) for m in DEFAULT_DUAL_MOUNTS
-                ]
+                mounts = (
+                    spec.mounts(model)
+                    if (spec.robot_mounts or spec.library_scene_id)
+                    else [dict(m, model=model) for m in DEFAULT_DUAL_MOUNTS]
+                )
                 if len(mounts) < 2:
                     mounts = [dict(m, model=model) for m in DEFAULT_DUAL_MOUNTS[:2]]
                 engine = MuJoCoEngine(
-                    scene, robot_model=model, width=width, height=height,
+                    scene,
+                    robot_model=model,
+                    width=width,
+                    height=height,
                     solver_iterations=config.sim.solver_iterations,
                     gravity_compensation=config.sim.gravity_compensation,
                     max_steps_per_call=config.sim.max_physics_steps_per_call,
@@ -564,11 +644,13 @@ class RobotRegistry:
                 for m in mounts:
                     arm = str(m["name"])
                     rid = f"{sim_robot_id(model, scene)}?arm={arm}"
-                    robots.append((arm, SimRobot(engine, rid, engine.scene_spec.label,
-                                                 arm_id=arm, arm_label=arm)))
-                system = RobotSystem(robots, engine=engine,
-                                     robot_id=f"{sim_robot_id(model, scene)}?robots=2",
-                                     label=f"{engine.scene_spec.label} — dual-arm simulation")
+                    robots.append((arm, SimRobot(engine, rid, engine.scene_spec.label, arm_id=arm, arm_label=arm)))
+                system = RobotSystem(
+                    robots,
+                    engine=engine,
+                    robot_id=f"{sim_robot_id(model, scene)}?robots=2",
+                    label=f"{engine.scene_spec.label} — dual-arm simulation",
+                )
                 return system, engine
             mounts = spec.mounts(model)
             mount0 = mounts[0] if mounts else {"name": "main", "pos": [0.0, 0.0, 0.0], "yaw_deg": 0.0}
@@ -583,10 +665,8 @@ class RobotRegistry:
                 robots=[mount0],
             )
             arm_name = str(mount0.get("name", "main"))
-            robot = SimRobot(engine, sim_robot_id(model, scene), engine.scene_spec.label,
-                             arm_id=arm_name)
-            system = RobotSystem([(arm_name, robot)], engine=engine,
-                                 robot_id=sim_robot_id(model, scene))
+            robot = SimRobot(engine, sim_robot_id(model, scene), engine.scene_spec.label, arm_id=arm_name)
+            system = RobotSystem([(arm_name, robot)], engine=engine, robot_id=sim_robot_id(model, scene))
             return system, engine
         if kind == "hardware":
             hw = hardware_config or config.hardware
@@ -598,17 +678,23 @@ class RobotRegistry:
                 if match:
                     slots = match
                 else:
-                    slots = [RobotSlotConfig(
-                        arm_id=selected_arm, port=selected_port or hw.rebot_port,
+                    slots = [
+                        RobotSlotConfig(
+                            arm_id=selected_arm,
+                            port=selected_port or hw.rebot_port,
+                            kind=params.get("kind", "rebot_b601_rs"),
+                            camera_ids=list(hw.main_camera_ids or []),
+                        )
+                    ]
+            elif not slots:
+                slots = [
+                    RobotSlotConfig(
+                        arm_id="main",
+                        port=selected_port or hw.rebot_port,
                         kind=params.get("kind", "rebot_b601_rs"),
                         camera_ids=list(hw.main_camera_ids or []),
-                    )]
-            elif not slots:
-                slots = [RobotSlotConfig(
-                    arm_id="main", port=selected_port or hw.rebot_port,
-                    kind=params.get("kind", "rebot_b601_rs"),
-                    camera_ids=list(hw.main_camera_ids or []),
-                )]
+                    )
+                ]
             if len(slots) > MAX_ROBOTS:
                 raise ValueError(f"At most {MAX_ROBOTS} hardware robots are supported; got {len(slots)} slots.")
             arm_ids = [str(s.arm_id or f"arm{i + 1}") for i, s in enumerate(slots)]
@@ -617,25 +703,33 @@ class RobotRegistry:
             ports = [str(s.port or "") for s in slots]
             if len(set(ports)) != len(ports) or any(not p for p in ports):
                 raise ValueError(f"Each hardware robot needs a distinct non-empty port; got {ports}")
-            bad_kinds = [str(s.kind or "rebot_b601_rs") for s in slots
-                         if str(s.kind or "rebot_b601_rs") != "rebot_b601_rs"]
+            bad_kinds = [
+                str(s.kind or "rebot_b601_rs") for s in slots if str(s.kind or "rebot_b601_rs") != "rebot_b601_rs"
+            ]
             if bad_kinds:
                 from .lerobot_adapter import REMOVED_ROBOT_REASON
 
-                raise RobotError("unsupported_robot",
-                                 f"Unsupported/removed robot slot kind(s) {bad_kinds}: {REMOVED_ROBOT_REASON}")
+                raise RobotError(
+                    "unsupported_robot", f"Unsupported/removed robot slot kind(s) {bad_kinds}: {REMOVED_ROBOT_REASON}"
+                )
             multi = len(slots) > 1
             robots: list[tuple[str, Any]] = []
             metas: list[dict[str, Any]] = []
             for slot, arm in zip(slots, arm_ids):
                 slot = RobotSlotConfig(**{**slot.to_dict(), "arm_id": arm})
                 adapter, meta = RobotRegistry._build_robot_for_slot(
-                    slot, hw, multi=multi, controller_factory=controller_factory,
-                    mode_enum=mode_enum, lerobot_factory=lerobot_factory)
+                    slot,
+                    hw,
+                    multi=multi,
+                    controller_factory=controller_factory,
+                    mode_enum=mode_enum,
+                    lerobot_factory=lerobot_factory,
+                )
                 robots.append((arm, adapter))
                 metas.append(meta)
             system = RobotSystem(
-                robots, engine=None,
+                robots,
+                engine=None,
                 robot_id=("hardware://rebot_b601_rs?robots=2" if multi else HARDWARE_ID),
                 label=("Dual USB/CAN robot system" if multi else "Single hardware robot"),
                 hardware_slots=metas,
@@ -680,8 +774,11 @@ class RobotRegistry:
             Use :meth:`create_system` to obtain the full 1-2 arm system.
         """
         system, engine = RobotRegistry.create_system(
-            robot_id, config, hardware_config=hardware_config,
-            controller_factory=controller_factory, mode_enum=mode_enum,
+            robot_id,
+            config,
+            hardware_config=hardware_config,
+            controller_factory=controller_factory,
+            mode_enum=mode_enum,
             lerobot_factory=lerobot_factory,
         )
         return system.primary, engine

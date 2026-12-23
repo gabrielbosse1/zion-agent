@@ -207,10 +207,21 @@ class TodoManager:
                 completed_at=?, metadata=? WHERE id=?
             """,
             (
-                task.title, task.description, task.status, task.priority, task.order_index,
-                task.parent_id, json.dumps(task.depends_on), int(task.verification_required),
-                task.verification_status, task.verification_note, task.failure_count,
-                task.last_error, task.updated_at, task.completed_at, json.dumps(task.metadata),
+                task.title,
+                task.description,
+                task.status,
+                task.priority,
+                task.order_index,
+                task.parent_id,
+                json.dumps(task.depends_on),
+                int(task.verification_required),
+                task.verification_status,
+                task.verification_note,
+                task.failure_count,
+                task.last_error,
+                task.updated_at,
+                task.completed_at,
+                json.dumps(task.metadata),
                 task.id,
             ),
         )
@@ -291,10 +302,7 @@ class TodoManager:
         with self._lock:
             tasks = self.list_tasks(include_completed=False)
             all_tasks = {t["id"]: t for t in self.list_tasks()}
-        return [
-            t for t in tasks
-            if any(all_tasks.get(d, {}).get("status") != "completed" for d in t["depends_on"])
-        ]
+        return [t for t in tasks if any(all_tasks.get(d, {}).get("status") != "completed" for d in t["depends_on"])]
 
     def counts(self) -> dict[str, int]:
         """Counts per status plus ``total`` and ``verification_pending``."""
@@ -331,8 +339,12 @@ class TodoManager:
         """Render the TODO tree as compact indented text for prompts."""
         lines: list[str] = []
         marks = {
-            "pending": "[ ]", "in_progress": "[~]", "completed": "[x]",
-            "failed": "[!]", "blocked": "[b]", "cancelled": "[-]",
+            "pending": "[ ]",
+            "in_progress": "[~]",
+            "completed": "[x]",
+            "failed": "[!]",
+            "blocked": "[b]",
+            "cancelled": "[-]",
         }
 
         def walk(nodes: list[dict[str, Any]], depth: int) -> None:
@@ -388,11 +400,18 @@ class TodoManager:
             order = float(row["m"]) + 1.0
             tid = task_id or f"t{len(self.list_tasks()) + 1}_{uuid.uuid4().hex[:6]}"
             task = Task(
-                id=tid, title=title, description=description, priority=int(priority),
-                order_index=order, parent_id=parent_id, depends_on=deps,
+                id=tid,
+                title=title,
+                description=description,
+                priority=int(priority),
+                order_index=order,
+                parent_id=parent_id,
+                depends_on=deps,
                 verification_required=bool(verification_required),
                 verification_status="unverified" if verification_required else "not_required",
-                created_at=now, updated_at=now, metadata=dict(metadata or {}),
+                created_at=now,
+                updated_at=now,
+                metadata=dict(metadata or {}),
             )
             self._conn.execute(
                 """
@@ -402,11 +421,23 @@ class TodoManager:
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """,
                 (
-                    task.id, task.title, task.description, task.status, task.priority,
-                    task.order_index, task.parent_id, json.dumps(task.depends_on),
-                    int(task.verification_required), task.verification_status,
-                    task.verification_note, task.failure_count, task.last_error, task.created_at,
-                    task.updated_at, task.completed_at, json.dumps(task.metadata),
+                    task.id,
+                    task.title,
+                    task.description,
+                    task.status,
+                    task.priority,
+                    task.order_index,
+                    task.parent_id,
+                    json.dumps(task.depends_on),
+                    int(task.verification_required),
+                    task.verification_status,
+                    task.verification_note,
+                    task.failure_count,
+                    task.last_error,
+                    task.created_at,
+                    task.updated_at,
+                    task.completed_at,
+                    json.dumps(task.metadata),
                 ),
             )
             self._conn.commit()
@@ -427,8 +458,14 @@ class TodoManager:
         the dedicated transition methods.
         """
         allowed = {
-            "title", "description", "priority", "depends_on", "parent_id",
-            "verification_required", "verification_note", "metadata",
+            "title",
+            "description",
+            "priority",
+            "depends_on",
+            "parent_id",
+            "verification_required",
+            "verification_note",
+            "metadata",
         }
         unknown = set(fields) - allowed
         if unknown:
@@ -622,9 +659,7 @@ class TodoManager:
         """
         with self._lock:
             self._get(task_id)
-            children = self._conn.execute(
-                "SELECT id FROM tasks WHERE parent_id=?", (task_id,)
-            ).fetchall()
+            children = self._conn.execute("SELECT id FROM tasks WHERE parent_id=?", (task_id,)).fetchall()
             deleted: list[str] = []
             if children and not recursive:
                 raise TodoError(
@@ -644,9 +679,7 @@ class TodoManager:
                     deps = json.loads(r["depends_on"] or "[]")
                     if d in deps:
                         deps = [x for x in deps if x != d]
-                        self._conn.execute(
-                            "UPDATE tasks SET depends_on=? WHERE id=?", (json.dumps(deps), r["id"])
-                        )
+                        self._conn.execute("UPDATE tasks SET depends_on=? WHERE id=?", (json.dumps(deps), r["id"]))
             self._conn.commit()
         self._notify("deleted", {"id": task_id, "deleted": deleted})
         return {"deleted": deleted}

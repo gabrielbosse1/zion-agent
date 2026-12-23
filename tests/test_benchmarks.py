@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from helpers import GroundTruthSegmentationProvider
-from zion_agent.benchmarks.runner import render_markdown, run_benchmarks, write_reports
+from zion_agent.benchmarks.runner import render_markdown, run_benchmarks
 from zion_agent.benchmarks.scenarios import (
     ALL_SCENARIOS,
     scenario_basic_manipulation,
@@ -25,7 +24,15 @@ pytestmark = pytest.mark.integration
 def test_quick_benchmark_runner_produces_report(tmp_path):
     result = run_benchmarks(quick=True, sam_provider="fallback", out_dir=tmp_path)
     p = result["phases"]
-    for phase in ("startup", "idle", "simulation", "camera_pipeline", "segmentation", "integrated_peak", "no_robot_idle"):
+    for phase in (
+        "startup",
+        "idle",
+        "simulation",
+        "camera_pipeline",
+        "segmentation",
+        "integrated_peak",
+        "no_robot_idle",
+    ):
         assert phase in p, phase
     assert p["startup"]["rss_after_start_mb"] > 20
     assert p["simulation"]["physics_steps_per_s"] > 1000
@@ -69,6 +76,7 @@ def test_render_markdown_handles_skipped_segmentation(tmp_path):
 # --------------------------------------------------------------------------- #
 # Simulation scenarios
 # --------------------------------------------------------------------------- #
+
 
 def test_object_recognition_and_segmentation_quality_with_test_double(sim_app):
     app = sim_app
@@ -116,8 +124,15 @@ def test_grasping_and_basic_manipulation_scenarios_with_test_double(sim_app):
     assert man["ran"] is True and man["passed"] is True and man["cube_in_bin_ground_truth"] is True
     assert man["execution"]["needs_verification"] is True and man["execution"]["verified"] is None
     # Scenario functions exist for every registered benchmark.
-    assert set(ALL_SCENARIOS) == {"object_recognition", "segmentation_quality", "precise_positioning",
-                                 "grasping", "basic_manipulation", "object_sorting", "connector_manipulation"}
+    assert set(ALL_SCENARIOS) == {
+        "object_recognition",
+        "segmentation_quality",
+        "precise_positioning",
+        "grasping",
+        "basic_manipulation",
+        "object_sorting",
+        "connector_manipulation",
+    }
 
 
 def test_scenarios_requiring_other_scenes_report_not_run(sim_app):

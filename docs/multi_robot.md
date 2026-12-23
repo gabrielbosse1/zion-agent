@@ -142,8 +142,8 @@ records (`arm_id`, `kind`, `port`, `device_id`, `camera_ids`, `calibration`,
   unsupported/removed in the selector only. Model/IK limits are the shared
   effective B601-RS limits; dual scenes are built
   with mounts/pedestals validated by analytic reachability (see
-  `docs/asset_library/validation.md` and `docs/evidence/sim_realism/`), not a
-  full IK sweep of every task variation on this notebook.
+  `docs/asset_library/validation.md`), not a
+  full IK sweep of every task variation here.
 * Physical dual-robot hardware paths (two arms/cameras over USB/CAN, calibration
   offsets, limits) are unit-tested against the documented fake MotorBridge
   controller; no physical dual-arm hardware was available here.

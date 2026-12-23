@@ -8,6 +8,7 @@ observations and places the phone using the numeric mat-local target pose from
 poses and contacts, the recorded handoff call sequence, telemetry and safety
 evidence (never policy-private goal_evidence).
 """
+
 from __future__ import annotations
 
 import math
@@ -37,6 +38,7 @@ PLUGIN_META = {
 # Model-facing surface observation helpers (depth grid + RGB only)
 # --------------------------------------------------------------------------- #
 
+
 def _surface_components(obs: dict[str, Any]) -> tuple[list[dict[str, Any]], float] | None:
     """Extract shallow horizontal surface components from a model-facing observation.
 
@@ -52,6 +54,7 @@ def _surface_components(obs: dict[str, Any]) -> tuple[list[dict[str, Any]], floa
         return None
     try:
         from zion_agent.training.dataset_v2 import _connected_components, _depth_point_cloud
+
         P, small_rgb, valid = _depth_point_cloud(image_path, depth)
     except Exception:
         return None
@@ -105,19 +108,21 @@ def _surface_components(obs: dict[str, Any]) -> tuple[list[dict[str, Any]], floa
                     normal = nrm
             except Exception:
                 pass
-        comps.append({
-            "cells": cells,
-            "centroid_world_m": [float(v) for v in med],
-            "bbox_center_m": [float(center_xy[0]), float(center_xy[1]), float(med[2])],
-            "lo_world_m": [float(v) for v in lo],
-            "hi_world_m": [float(v) for v in hi],
-            "extent_m": [float(v) for v in ext_aa],
-            "extent_oriented_m": [float(uhi - ulo), float(whi - wlo)],
-            "height_above_plane_m": float(hi[2] - plane_z),
-            "long_axis_xy": [float(yaw_axis[0]), float(yaw_axis[1])],
-            "surface_normal": [float(v) for v in normal],
-            "rgb_mean": [float(v) for v in col],
-        })
+        comps.append(
+            {
+                "cells": cells,
+                "centroid_world_m": [float(v) for v in med],
+                "bbox_center_m": [float(center_xy[0]), float(center_xy[1]), float(med[2])],
+                "lo_world_m": [float(v) for v in lo],
+                "hi_world_m": [float(v) for v in hi],
+                "extent_m": [float(v) for v in ext_aa],
+                "extent_oriented_m": [float(uhi - ulo), float(whi - wlo)],
+                "height_above_plane_m": float(hi[2] - plane_z),
+                "long_axis_xy": [float(yaw_axis[0]), float(yaw_axis[1])],
+                "surface_normal": [float(v) for v in normal],
+                "rgb_mean": [float(v) for v in col],
+            }
+        )
     return comps, plane_z
 
 
@@ -220,7 +225,6 @@ def _observe_mat_target(d: Any) -> dict[str, Any] | None:
         if not frame:
             continue
         local_pos = np.asarray(frame.get("pos") or [0.0, 0.0, 0.0], dtype=float)
-        local_n = np.asarray(frame.get("normal") or [0.0, 0.0, 1.0], dtype=float)
         local_roll = np.asarray(frame.get("roll") or [1.0, 0.0, 0.0], dtype=float)
         normal = np.asarray(sel["surface_normal"], dtype=float)
         normal = normal / max(float(np.linalg.norm(normal)), 1e-9)
@@ -250,8 +254,7 @@ def _observe_mat_target(d: Any) -> dict[str, Any] | None:
         # mat body origin z from the observed mat top surface and real mat
         # collider top local z, keeping x/y at the observed rectangle centre.
         mat_top_z = float(sel["centroid_world_m"][2])
-        mat_body_origin = np.array([float(mat_xy[0]), float(mat_xy[1]),
-                                    mat_top_z - _MAT_TOP_LOCAL_Z], dtype=float)
+        mat_body_origin = np.array([float(mat_xy[0]), float(mat_xy[1]), mat_top_z - _MAT_TOP_LOCAL_Z], dtype=float)
         origin = mat_body_origin + R_mat_obs @ local_pos
         roll = R_mat_obs @ local_roll
         roll = roll - float(np.dot(roll, zax)) * zax
@@ -273,6 +276,7 @@ def _observe_mat_target(d: Any) -> dict[str, Any] | None:
 # Policy
 # --------------------------------------------------------------------------- #
 
+
 def POLICY(d: Any) -> tuple[bool, str]:
     """Left picks the real phone, hands it to the right arm, which verifies
     the hold after the left release, reorients it screen-up and places it on
@@ -280,8 +284,11 @@ def POLICY(d: Any) -> tuple[bool, str]:
     from zion_agent.training.goals_v2 import _prewarm_dual_reference
 
     _prewarm_dual_reference(d)
-    ready_r = d.call("move_ready", {"robot": "right", "duration_s": 1.2, "timeout_s": 10.0},
-                     text="Move the right arm to its ready pose clear of the shared workspace.")
+    ready_r = d.call(
+        "move_ready",
+        {"robot": "right", "duration_s": 1.2, "timeout_s": 10.0},
+        text="Move the right arm to its ready pose clear of the shared workspace.",
+    )
     if not d.ok(ready_r):
         return False, "dual_phone_right_ready_failed"
 
@@ -320,49 +327,75 @@ def POLICY(d: Any) -> tuple[bool, str]:
 
     pick_center = center_xy - 0.015 * axis
     tcp_pick = [float(pick_center[0]), float(pick_center[1]), round(float(mid_z), 4)]
-    ok_l, det_l = d.grasp_at("left", tcp_pick, [ori_l], force_n=7.0,
-                             expected_width_m=0.075, hover_dz=0.070, lift_dz=0.0,
-                             descend_step_m=0.003, compensate_offset=False,
-                             grasp_timeout_s=14.0, hover_duration_s=1.4)
+    ok_l, det_l = d.grasp_at(
+        "left",
+        tcp_pick,
+        [ori_l],
+        force_n=7.0,
+        expected_width_m=0.075,
+        hover_dz=0.070,
+        lift_dz=0.0,
+        descend_step_m=0.003,
+        compensate_offset=False,
+        grasp_timeout_s=14.0,
+        hover_duration_s=1.4,
+    )
     if not ok_l:
         return False, f"dual_phone_left_pick_failed:{det_l.get('stage')}"
 
-    tcp_handoff_l = [float(handoff_center[0] - 0.015 * axis[0]),
-                     float(handoff_center[1] - 0.015 * axis[1]),
-                     round(float(handoff_bottom_z + 0.5 * thickness), 4)]
+    tcp_handoff_l = [
+        float(handoff_center[0] - 0.015 * axis[0]),
+        float(handoff_center[1] - 0.015 * axis[1]),
+        round(float(handoff_bottom_z + 0.5 * thickness), 4),
+    ]
     if not d.move_linear_current("left", tcp_handoff_l, max_step_m=0.004, duration_s=1.8):
         return False, "dual_phone_left_handoff_lift_failed"
 
     handoff_phone_origin = [float(handoff_center[0]), float(handoff_center[1]), float(handoff_bottom_z)]
-    tcp_handoff_r = [float(handoff_center[0] + 0.035 * axis[0]),
-                     float(handoff_center[1] + 0.035 * axis[1]),
-                     round(float(handoff_bottom_z + 0.5 * thickness - 0.0048), 4)]
-    ok_rg, det_rg = d.grasp_at("right", tcp_handoff_r, [ori_r], force_n=7.0,
-                               expected_width_m=0.075, hover_dz=0.060, lift_dz=0.0,
-                               descend_step_m=0.003, compensate_offset=False,
-                               grasp_timeout_s=14.0, hover_duration_s=1.4)
+    tcp_handoff_r = [
+        float(handoff_center[0] + 0.035 * axis[0]),
+        float(handoff_center[1] + 0.035 * axis[1]),
+        round(float(handoff_bottom_z + 0.5 * thickness - 0.0048), 4),
+    ]
+    ok_rg, det_rg = d.grasp_at(
+        "right",
+        tcp_handoff_r,
+        [ori_r],
+        force_n=7.0,
+        expected_width_m=0.075,
+        hover_dz=0.060,
+        lift_dz=0.0,
+        descend_step_m=0.003,
+        compensate_offset=False,
+        grasp_timeout_s=14.0,
+        hover_duration_s=1.4,
+    )
     if not ok_rg:
         return False, f"dual_phone_right_handoff_grasp_failed:{det_rg.get('stage')}"
 
     if not d.set_gripper("left", 100.0, duration_s=0.5):
         return False, "dual_phone_left_release_failed"
-    ready_l = d.call("move_ready", {"robot": "left", "duration_s": 1.2, "timeout_s": 10.0},
-                     text="Retreat the left arm clear after the right arm has taken the phone.")
+    ready_l = d.call(
+        "move_ready",
+        {"robot": "left", "duration_s": 1.2, "timeout_s": 10.0},
+        text="Retreat the left arm clear after the right arm has taken the phone.",
+    )
     if not d.ok(ready_l):
         return False, "dual_phone_left_retreat_failed"
 
     # Read the held right TCP; the grasp is rigid relative to the phone.
-    tp_r = d.call("get_tcp_pose", d.arm_args("right"),
-                  text="Read the right TCP pose after taking the phone.")
+    tp_r = d.call("get_tcp_pose", d.arm_args("right"), text="Read the right TCP pose after taking the phone.")
     d_now = tp_r.get("data") or {}
     p_r_now = np.asarray(d_now.get("position_m") or tcp_handoff_r, dtype=float)
     q_r_now = np.asarray(d_now.get("quaternion_wxyz") or approach_quat(135.0, yaw_r), dtype=float)
     R_tcp_r = quat_to_mat(q_r_now)
-    R_phone_hand = np.column_stack([
-        np.array([axis[0], axis[1], 0.0]),
-        np.array([-axis[1], axis[0], 0.0]),
-        np.array([0.0, 0.0, 1.0]),
-    ])
+    R_phone_hand = np.column_stack(
+        [
+            np.array([axis[0], axis[1], 0.0]),
+            np.array([-axis[1], axis[0], 0.0]),
+            np.array([0.0, 0.0, 1.0]),
+        ]
+    )
     R_rel_phone = R_tcp_r.T @ R_phone_hand
     local_origin = R_tcp_r.T @ (np.asarray(handoff_phone_origin, dtype=float) - p_r_now)
 
@@ -385,35 +418,41 @@ def POLICY(d: Any) -> tuple[bool, str]:
     mat_top_z = float(mat_target["mat_top_z"])
     # Place the phone bottom a few millimetres above the observed mat top so
     # it settles gently onto the real mat surface without pressing into it.
-    phone_target = np.array([float(target_origin[0]), float(target_origin[1]),
-                             float(mat_top_z + 0.004)], dtype=float)
+    phone_target = np.array([float(target_origin[0]), float(target_origin[1]), float(mat_top_z + 0.004)], dtype=float)
     p_tcp_target = phone_target - R_tcp_des @ local_origin
     p_tcp_hover = p_tcp_target + normal * 0.060
 
     # Lift the handed-off phone slightly and confirm the right grasp holds it.
     lift_z = float(p_r_now[2] + 0.030)
-    if not d.move_linear_current("right", [float(p_r_now[0]), float(p_r_now[1]), lift_z],
-                                 max_step_m=0.004, duration_s=1.0):
+    if not d.move_linear_current(
+        "right", [float(p_r_now[0]), float(p_r_now[1]), lift_z], max_step_m=0.004, duration_s=1.0
+    ):
         return False, "dual_phone_right_handoff_lift_failed"
-    vg = d.call("verify_grasp", {**d.arm_args("right"), "camera": "cam_overhead"},
-                text="Verify from fresh telemetry that the right gripper now holds the phone.")
+    vg = d.call(
+        "verify_grasp",
+        {**d.arm_args("right"), "camera": "cam_overhead"},
+        text="Verify from fresh telemetry that the right gripper now holds the phone.",
+    )
     vd = vg.get("data") or {}
     if not (d.ok(vg) and vd.get("confirmed")):
         return False, f"dual_phone_right_handoff_unconfirmed:{vd.get('reason') or vd.get('state')}"
 
-    ok_h, _ = d.plan_move("right", [float(v) for v in p_tcp_hover],
-                          [{"quaternion": [float(v) for v in q_tcp_des]}],
-                          linear=False, duration_s=2.0, timeout_s=24.0)
+    ok_h, _ = d.plan_move(
+        "right",
+        [float(v) for v in p_tcp_hover],
+        [{"quaternion": [float(v) for v in q_tcp_des]}],
+        linear=False,
+        duration_s=2.0,
+        timeout_s=24.0,
+    )
     if not ok_h:
         return False, "dual_phone_place_transit_failed"
-    if not d.move_linear_current("right", [float(v) for v in p_tcp_target],
-                                 max_step_m=0.002, duration_s=1.4):
+    if not d.move_linear_current("right", [float(v) for v in p_tcp_target], max_step_m=0.002, duration_s=1.4):
         return False, "dual_phone_place_descent_failed"
     if not d.set_gripper("right", 100.0, duration_s=0.5):
         return False, "dual_phone_right_release_failed"
     retreat = p_tcp_target + normal * 0.060
-    if not d.move_linear_current("right", [float(v) for v in retreat],
-                                 max_step_m=0.005, duration_s=0.8):
+    if not d.move_linear_current("right", [float(v) for v in retreat], max_step_m=0.005, duration_s=0.8):
         return False, "dual_phone_right_retreat_failed"
 
     # Non-privileged diagnostics only; the verifier never reads this.
@@ -434,9 +473,11 @@ def POLICY(d: Any) -> tuple[bool, str]:
 # Independent verifier
 # --------------------------------------------------------------------------- #
 
+
 def _find_mat_body(eng: Any) -> str:
     """Locate the real mat body by its geometry names (no hard-coded pose)."""
     import mujoco
+
     try:
         for gid in range(int(eng.model.ngeom)):
             name = mujoco.mj_id2name(eng.model, mujoco.mjtObj.mjOBJ_GEOM, gid) or ""
@@ -451,6 +492,7 @@ def _find_mat_body(eng: Any) -> str:
 def _body_local_long_axis(eng: Any, body: str) -> np.ndarray | None:
     """Return the body's local long axis from its real collider geometry extents."""
     import mujoco
+
     try:
         bid = int(mujoco.mj_name2id(eng.model, mujoco.mjtObj.mjOBJ_BODY, body))
         if bid < 0:
@@ -508,6 +550,7 @@ def _mat_frame(eng: Any) -> dict[str, Any] | None:
 def _handoff_trace_ok(result: Any) -> tuple[bool, dict[str, Any]]:
     """Independent recorded-call check for the dual-arm handoff sequence."""
     from zion_agent.training.dataset_v2 import _trace_call_records
+
     calls = _trace_call_records(result)
 
     def _ok(c: dict[str, Any]) -> bool:
@@ -515,8 +558,12 @@ def _handoff_trace_ok(result: Any) -> tuple[bool, dict[str, Any]]:
         if not r.get("ok") or r.get("error"):
             return False
         data = r.get("data") if isinstance(r.get("data"), dict) else {}
-        return not (data.get("ok") is False or data.get("reached") is False or
-                    data.get("converged") is False or data.get("collision_free") is False)
+        return not (
+            data.get("ok") is False
+            or data.get("reached") is False
+            or data.get("converged") is False
+            or data.get("collision_free") is False
+        )
 
     def _arm(c: dict[str, Any]) -> str:
         args = c.get("arguments") or {}
@@ -545,14 +592,21 @@ def _handoff_trace_ok(result: Any) -> tuple[bool, dict[str, Any]]:
                     left_release = i
                 elif arm == "right" and right_grasp >= 0 and right_release < 0:
                     right_release = i
-        if name in ("move_linear", "move_to_pose", "move_to_joints", "move_relative",
-                    "move_dual_arms") and arm == "right" and right_grasp >= 0 and right_release < 0:
+        if (
+            name in ("move_linear", "move_to_pose", "move_to_joints", "move_relative", "move_dual_arms")
+            and arm == "right"
+            and right_grasp >= 0
+            and right_release < 0
+        ):
             if left_release >= 0 and i > left_release:
                 right_carry = i
     seq_ok = bool(
-        left_grasp >= 0 and right_grasp > left_grasp and
-        left_release > right_grasp and right_carry > left_release and
-        right_verify > left_release and right_release > max(right_carry, right_verify)
+        left_grasp >= 0
+        and right_grasp > left_grasp
+        and left_release > right_grasp
+        and right_carry > left_release
+        and right_verify > left_release
+        and right_release > max(right_carry, right_verify)
     )
     ev = {
         "left_grasp_index": left_grasp,
@@ -569,6 +623,7 @@ def _handoff_trace_ok(result: Any) -> tuple[bool, dict[str, Any]]:
 def _phone_contacts(eng: Any, phone_body: str, mat_body: str) -> dict[str, int]:
     """Count real physics contacts of the phone with the mat and table/support."""
     import mujoco
+
     counts = {"mat": 0, "support": 0, "total": 0}
     try:
         pid = int(mujoco.mj_name2id(eng.model, mujoco.mjtObj.mjOBJ_BODY, phone_body))
@@ -590,27 +645,32 @@ def _phone_contacts(eng: Any, phone_body: str, mat_body: str) -> dict[str, int]:
     return counts
 
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Independent verification of the dual-arm phone handoff and placement."""
     import mujoco
-    from zion_agent.training.dataset_v2 import (_extract_telemetry_values, _force_limit, _trace_call_records,
-                              SAFETY_FAIL_CODES)
+
+    from zion_agent.training.dataset_v2 import (
+        SAFETY_FAIL_CODES,
+        _extract_telemetry_values,
+        _force_limit,
+        _trace_call_records,
+        within_force_limit,
+    )
     from zion_agent.training.goals_v2 import _body_final_pose
+
     eng = app.engine
     body = str(task.get("target_body") or "scene_object_01")
     checks: list[dict[str, Any]] = []
     metrics: dict[str, Any] = {}
 
     seq_ok, seq_ev = _handoff_trace_ok(result)
-    checks.append({"id": "dual_phone_left_to_right_handoff_sequence",
-                   "passed": seq_ok, "evidence": seq_ev})
+    checks.append({"id": "dual_phone_left_to_right_handoff_sequence", "passed": seq_ok, "evidence": seq_ev})
 
     # Independent call validity / safety / force-limit check.
     calls = _trace_call_records(result)
     tele = _extract_telemetry_values(result)
     force_limit = _force_limit(app, task)
-    force_ok = True if force_limit is None else float(tele["peak_force_n"]) <= float(force_limit) * 1.15
+    force_ok = within_force_limit(app, task, tele["peak_force_n"])
     valid_calls = 0
     executed_fail: list[dict[str, Any]] = []
     for c in calls:
@@ -633,12 +693,21 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
             valid_calls += 1
     calls_ok = bool(calls) and valid_calls == len(calls)
     safety_ok = bool(not tele["damage"] and not tele["overload"] and force_ok and not executed_fail)
-    checks.append({"id": "dual_phone_calls_safety_force_valid",
-                   "passed": bool(calls_ok and safety_ok),
-                   "evidence": {"valid_calls": valid_calls, "total_calls": len(calls),
-                                "peak_force_n": tele["peak_force_n"], "force_limit_n": force_limit,
-                                "damage": tele["damage"], "overload": tele["overload"],
-                                "executed_fail": executed_fail}})
+    checks.append(
+        {
+            "id": "dual_phone_calls_safety_force_valid",
+            "passed": bool(calls_ok and safety_ok),
+            "evidence": {
+                "valid_calls": valid_calls,
+                "total_calls": len(calls),
+                "peak_force_n": tele["peak_force_n"],
+                "force_limit_n": force_limit,
+                "damage": tele["damage"],
+                "overload": tele["overload"],
+                "executed_fail": executed_fail,
+            },
+        }
+    )
     metrics.update({"peak_force_n": tele["peak_force_n"], "force_limit_n": force_limit})
 
     pose = _body_final_pose(eng, body)
@@ -690,42 +759,58 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
         except Exception:
             on_mat_xy = contacts["mat"] >= 1
         placed_ok = bool(
-            up_dot >= 0.90 and yaw_align >= 0.85 and xy_err <= 0.045 and
-            z_err <= 0.030 and contacts["mat"] >= 1 and contacts["support"] >= 1 and
-            on_mat_xy and moved >= 0.08
+            up_dot >= 0.90
+            and yaw_align >= 0.85
+            and xy_err <= 0.045
+            and z_err <= 0.030
+            and contacts["mat"] >= 1
+            and contacts["support"] >= 1
+            and on_mat_xy
+            and moved >= 0.08
         )
-        metrics.update({
-            "phone_position_m": [round(float(v), 4) for v in pos],
-            "target_origin_m": [round(float(v), 4) for v in origin],
-            "target_normal": [round(float(v), 3) for v in normal],
-            "target_roll": [round(float(v), 3) for v in roll],
-            "screen_up_dot_normal": round(up_dot, 3),
-            "long_axis_yaw_alignment": round(yaw_align, 3),
-            "xy_error_m": round(xy_err, 4),
-            "z_error_m": round(z_err, 4),
-            "mat_contacts": contacts["mat"],
-            "support_contacts": contacts["support"],
-            "phone_total_contacts": contacts["total"],
-            "on_mat_footprint": on_mat_xy,
-            "moved_xy_m": round(moved, 4),
-        })
-        checks.append({
-            "id": "dual_phone_placed_screen_up_at_mat_target",
-            "passed": placed_ok,
-            "evidence": {
+        metrics.update(
+            {
+                "phone_position_m": [round(float(v), 4) for v in pos],
+                "target_origin_m": [round(float(v), 4) for v in origin],
+                "target_normal": [round(float(v), 3) for v in normal],
+                "target_roll": [round(float(v), 3) for v in roll],
                 "screen_up_dot_normal": round(up_dot, 3),
                 "long_axis_yaw_alignment": round(yaw_align, 3),
                 "xy_error_m": round(xy_err, 4),
                 "z_error_m": round(z_err, 4),
                 "mat_contacts": contacts["mat"],
                 "support_contacts": contacts["support"],
+                "phone_total_contacts": contacts["total"],
                 "on_mat_footprint": on_mat_xy,
                 "moved_xy_m": round(moved, 4),
-            },
-        })
+            }
+        )
+        checks.append(
+            {
+                "id": "dual_phone_placed_screen_up_at_mat_target",
+                "passed": placed_ok,
+                "evidence": {
+                    "screen_up_dot_normal": round(up_dot, 3),
+                    "long_axis_yaw_alignment": round(yaw_align, 3),
+                    "xy_error_m": round(xy_err, 4),
+                    "z_error_m": round(z_err, 4),
+                    "mat_contacts": contacts["mat"],
+                    "support_contacts": contacts["support"],
+                    "on_mat_footprint": on_mat_xy,
+                    "moved_xy_m": round(moved, 4),
+                },
+            }
+        )
     else:
-        checks.append({"id": "dual_phone_placed_screen_up_at_mat_target", "passed": False,
-                       "evidence": {"reason": "phone_or_mat_pose_unavailable",
-                                    "phone_pose": pose is not None, "mat_frame": frame is not None}})
-    return {"ok": bool(seq_ok and calls_ok and safety_ok and placed_ok),
-            "checks": checks, "metrics": metrics}
+        checks.append(
+            {
+                "id": "dual_phone_placed_screen_up_at_mat_target",
+                "passed": False,
+                "evidence": {
+                    "reason": "phone_or_mat_pose_unavailable",
+                    "phone_pose": pose is not None,
+                    "mat_frame": frame is not None,
+                },
+            }
+        )
+    return {"ok": bool(seq_ok and calls_ok and safety_ok and placed_ok), "checks": checks, "metrics": metrics}

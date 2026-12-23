@@ -21,6 +21,7 @@ builders, ``environment_snapshot()`` and tool results.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import time
@@ -36,19 +37,37 @@ from ..agent.model_interface import (
     collect_tool_images,
     result_to_tool_message,
 )
+from ..context import estimate_tokens
 from ..events import Event, json_dumps
 from ..llm.base import LLMMessage, LLMResponse, LLMToolCall, LLMUsage
 from ..llm.normalize import normalize_tool_schemas
-from ..context import estimate_tokens
-from ..tools.base import ToolContext, ToolError, ToolResult
+from ..tools.base import ToolContext, ToolResult
 
 _INSPECTABLE_TOOLS = {
-    "get_image", "get_depth_map", "localize_object", "get_segmentation_overlay", "probe_geometry",
-    "get_camera_list", "get_camera_intrinsics", "get_perception_status", "get_tracked_objects",
-    "get_robot_state", "get_joint_positions", "get_tcp_pose", "get_robot_status",
-    "get_robot_capabilities", "get_workspace", "get_effort", "get_end_effector_config",
-    "solve_ik", "check_collision", "plan_trajectory", "grasp_object", "verify_grasp",
-    "configure_end_effector", "get_environment_state",
+    "get_image",
+    "get_depth_map",
+    "localize_object",
+    "get_segmentation_overlay",
+    "probe_geometry",
+    "get_camera_list",
+    "get_camera_intrinsics",
+    "get_perception_status",
+    "get_tracked_objects",
+    "get_robot_state",
+    "get_joint_positions",
+    "get_tcp_pose",
+    "get_robot_status",
+    "get_robot_capabilities",
+    "get_workspace",
+    "get_effort",
+    "get_end_effector_config",
+    "solve_ik",
+    "check_collision",
+    "plan_trajectory",
+    "grasp_object",
+    "verify_grasp",
+    "configure_end_effector",
+    "get_environment_state",
 }
 
 
@@ -101,8 +120,11 @@ def message_to_raw(message: LLMMessage, *, include_image_data: bool = True) -> d
     if message.tool_calls:
         out["tool_calls"] = [
             {
-                "id": c.id, "name": c.name, "arguments": c.arguments,
-                "raw_arguments": c.raw_arguments, "parse_error": c.parse_error,
+                "id": c.id,
+                "name": c.name,
+                "arguments": c.arguments,
+                "raw_arguments": c.raw_arguments,
+                "parse_error": c.parse_error,
             }
             for c in message.tool_calls
         ]
@@ -186,8 +208,7 @@ class POVSession:
     # Lifecycle
     # ------------------------------------------------------------------ #
 
-    def start(self, objective: str, *, take_over: bool = False,
-              include_environment: bool = True) -> dict[str, Any]:
+    def start(self, objective: str, *, take_over: bool = False, include_environment: bool = True) -> dict[str, Any]:
         """Start a fresh interaction (or take over the existing harness task).
 
         ``take_over=True`` uses the objective already persisted in the harness
@@ -232,18 +253,26 @@ class POVSession:
             self.harness.context_manager.ingest(
                 self.harness.make_event("todo.objective_set", {"objective": obj}, "agent")
             )
-            user_text, env = build_initial_user_message(
-                self.harness, obj, include_environment=include_environment
-            )
+            user_text, env = build_initial_user_message(self.harness, obj, include_environment=include_environment)
             self.env = env
             self.messages.append(LLMMessage(role="user", content=user_text))
             self._record_request()
-            event = self._emit("testing.session_started", {
-                "objective": obj, "take_over": bool(take_over), "manual": bool(self.metadata.get("manual")),
-            })
+            event = self._emit(
+                "testing.session_started",
+                {
+                    "objective": obj,
+                    "take_over": bool(take_over),
+                    "manual": bool(self.metadata.get("manual")),
+                },
+            )
             self._persist()
-            return {"session_id": self.session_id, "objective": obj, "status": self.status,
-                    "take_over": bool(take_over), "event_id": event.id}
+            return {
+                "session_id": self.session_id,
+                "objective": obj,
+                "status": self.status,
+                "take_over": bool(take_over),
+                "event_id": event.id,
+            }
 
     def _require_active(self) -> None:
         if self.status != "active":
@@ -263,8 +292,9 @@ class POVSession:
                 self._persist()
             return {"session_id": self.session_id, "status": self.status, "reason": self.interrupt_reason}
 
-    def reset(self, objective: str | None = None, *, take_over: bool = False,
-              include_environment: bool = True) -> dict[str, Any]:
+    def reset(
+        self, objective: str | None = None, *, take_over: bool = False, include_environment: bool = True
+    ) -> dict[str, Any]:
         """Archive the current interaction and start a fresh one in this session id."""
         with self._lock:
             archive = {
@@ -292,11 +322,16 @@ class POVSession:
         self.final_text = final_text
         self.ended_at = time.time()
         self.updated_at = self.ended_at
-        self._emit("testing.session_ended", {
-            "objective": self.objective, "stop_reason": stop_reason,
-            "final_text": final_text[:2000], "turns": len(self.turn_requests),
-            "tool_calls": len(self.tool_call_trace),
-        })
+        self._emit(
+            "testing.session_ended",
+            {
+                "objective": self.objective,
+                "stop_reason": stop_reason,
+                "final_text": final_text[:2000],
+                "turns": len(self.turn_requests),
+                "tool_calls": len(self.tool_call_trace),
+            },
+        )
         self._persist()
 
     # ------------------------------------------------------------------ #
@@ -312,21 +347,31 @@ class POVSession:
         if self._tools_cache is None:
             from ..sim2real import sanitize_tool_definition
 
-            self._tools_cache = [sanitize_tool_definition(t.to_dict())
-                                 for t in self.harness.tool_registry.list()]
+            self._tools_cache = [sanitize_tool_definition(t.to_dict()) for t in self.harness.tool_registry.list()]
         return self._tools_cache
 
     def _provider_info(self) -> dict[str, Any]:
         provider = self._active_provider()
         if provider is None:
-            return {"name": "none", "model": "", "configured": False, "available": False,
-                    "reason": "No reasoning LLM provider is active (manual operator is the model).",
-                    "capabilities": {}}
+            return {
+                "name": "none",
+                "model": "",
+                "configured": False,
+                "available": False,
+                "reason": "No reasoning LLM provider is active (manual operator is the model).",
+                "capabilities": {},
+            }
         try:
             return provider.info().to_dict()
         except Exception as exc:  # pragma: no cover - defensive
-            return {"name": getattr(provider, "name", "unknown"), "model": getattr(provider, "model", ""),
-                    "configured": False, "available": False, "reason": str(exc), "capabilities": {}}
+            return {
+                "name": getattr(provider, "name", "unknown"),
+                "model": getattr(provider, "model", ""),
+                "configured": False,
+                "available": False,
+                "reason": str(exc),
+                "capabilities": {},
+            }
 
     def _dialect_tools(self, tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
         provider = self._active_provider()
@@ -337,8 +382,9 @@ class POVSession:
         except Exception:
             return normalize_tool_schemas(tools, "openai")
 
-    def _wire_request(self, system_prompt: str, messages_raw: list[dict[str, Any]],
-                      tools_canonical: list[dict[str, Any]]) -> dict[str, Any]:
+    def _wire_request(
+        self, system_prompt: str, messages_raw: list[dict[str, Any]], tools_canonical: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """Best-effort exact wire-format preview for the active provider dialect.
 
         Contains no credentials/headers.  Messages stay in the canonical shape
@@ -384,11 +430,13 @@ class POVSession:
             messages_raw = [message_to_raw(m) for m in messages]
             tools = self.current_tools()
             provider_info = self._provider_info()
-            ctx_estimate = estimate_tokens({
-                "system": system_prompt,
-                "messages": messages_raw,
-                "tools": tools,
-            })
+            ctx_estimate = estimate_tokens(
+                {
+                    "system": system_prompt,
+                    "messages": messages_raw,
+                    "tools": tools,
+                }
+            )
             window = int((provider_info.get("capabilities") or {}).get("context_window") or 0)
             reported_available = bool(self.usage.available)
             reported_total = self.usage.total_tokens if reported_available else None
@@ -407,9 +455,11 @@ class POVSession:
                     "reported_usage": self.usage.to_dict() if reported_available else LLMUsage.unavailable().to_dict(),
                     "reported_usage_available": reported_available,
                     "reported_total_tokens": reported_total,
-                    "note": ("Provider-reported token counts are available for calls made by this session."
-                             if reported_available else
-                             "Unavailable: no provider usage was reported for this session; context size is an estimate."),
+                    "note": (
+                        "Provider-reported token counts are available for calls made by this session."
+                        if reported_available
+                        else "Unavailable: no provider usage was reported for this session; context size is an estimate."
+                    ),
                 },
             }
 
@@ -430,16 +480,18 @@ class POVSession:
                 observation_ids.extend(tr.get("observation_ids") or [])
                 if tr.get("name") in ("execute_python", "run_script"):
                     result_data = (tr.get("result") or {}).get("data") or {}
-                    policies.append({
-                        "tool": tr.get("name"), "tool_call_id": tr.get("id"),
-                        "script": result_data.get("script"),
-                        "code": (tr.get("arguments") or {}).get("code") or (
-                            result_data.get("code") if isinstance(result_data, dict) else None),
-                        "result": result_data,
-                    })
+                    policies.append(
+                        {
+                            "tool": tr.get("name"),
+                            "tool_call_id": tr.get("id"),
+                            "script": result_data.get("script"),
+                            "code": (tr.get("arguments") or {}).get("code")
+                            or (result_data.get("code") if isinstance(result_data, dict) else None),
+                            "result": result_data,
+                        }
+                    )
             tool_metadata = [
-                {**t.to_dict(), "category": t.category, "returns": t.returns,
-                 "destructive": t.destructive}
+                {**t.to_dict(), "category": t.category, "returns": t.returns, "destructive": t.destructive}
                 for t in harness.tool_registry.list()
             ]
             # Policy scripts run via run_script carry code from the library; fill it in from trace result.
@@ -459,9 +511,11 @@ class POVSession:
                 "ended_at": self.ended_at,
                 "model_facing": request,
                 "inspection_only": {
-                    "note": ("This section is available only to the human/OpenCode inspection "
-                             "interface and is NOT sent to the model as fields.  Context state is "
-                             "rendered into the system prompt; tool results are sent verbatim."),
+                    "note": (
+                        "This section is available only to the human/OpenCode inspection "
+                        "interface and is NOT sent to the model as fields.  Context state is "
+                        "rendered into the system prompt; tool results are sent verbatim."
+                    ),
                     "context_payload": context_payload,
                     "context_summary_text": context_summary,
                     "context_state": ctx_state,
@@ -499,12 +553,16 @@ class POVSession:
             else:
                 lines.append(m.content)
             for c in m.tool_calls:
-                lines.append(f"tool_call id={c.id} name={c.name} arguments={json.dumps(c.arguments, default=str)}"
-                             + (f" parse_error={c.parse_error}" if c.parse_error else ""))
+                lines.append(
+                    f"tool_call id={c.id} name={c.name} arguments={json.dumps(c.arguments, default=str)}"
+                    + (f" parse_error={c.parse_error}" if c.parse_error else "")
+                )
             for im in m.images:
-                lines.append(f"[image media_type={im.get('media_type')} kind={im.get('kind', '')} "
-                             f"path={im.get('path', '')} caption={im.get('caption', '')!r} "
-                             f"base64_length={len(im.get('data', ''))}]")
+                lines.append(
+                    f"[image media_type={im.get('media_type')} kind={im.get('kind', '')} "
+                    f"path={im.get('path', '')} caption={im.get('caption', '')!r} "
+                    f"base64_length={len(im.get('data', ''))}]"
+                )
         return "\n".join(lines)
 
     def _record_request(self) -> dict[str, Any]:
@@ -512,8 +570,11 @@ class POVSession:
         import hashlib
 
         system_prompt = build_system_prompt_now(self.harness, env=self.env)
-        key = (len(self.messages), hashlib.sha256(system_prompt.encode()).hexdigest()[:16],
-               self.tool_call_trace[-1]["id"] if self.tool_call_trace else None)
+        key = (
+            len(self.messages),
+            hashlib.sha256(system_prompt.encode()).hexdigest()[:16],
+            self.tool_call_trace[-1]["id"] if self.tool_call_trace else None,
+        )
         if key == self._last_request_key:
             return self.turn_requests[-1] if self.turn_requests else {}
         self._last_request_key = key
@@ -536,9 +597,7 @@ class POVSession:
         }
         import hashlib
 
-        rec["tools_sha256"] = hashlib.sha256(
-            json_dumps(tools).encode("utf-8")
-        ).hexdigest()[:16]
+        rec["tools_sha256"] = hashlib.sha256(json_dumps(tools).encode("utf-8")).hexdigest()[:16]
         self.turn_requests.append(rec)
         return rec
 
@@ -566,11 +625,17 @@ class POVSession:
                 raise POVError("invalid_arguments", "calls must be a non-empty list.")
             normalized = [call_from_dict(c, i) for i, c in enumerate(calls)]
             turn_index = len(self.turn_requests)
-            self._emit("testing.response_submitted", {
-                "kind": "tool_calls", "count": len(normalized),
-                "tools": [c.name for c in normalized], "text_preview": str(assistant_text)[:500],
-                "manual": bool(self.metadata.get("manual")), **(metadata or {}),
-            })
+            self._emit(
+                "testing.response_submitted",
+                {
+                    "kind": "tool_calls",
+                    "count": len(normalized),
+                    "tools": [c.name for c in normalized],
+                    "text_preview": str(assistant_text)[:500],
+                    "manual": bool(self.metadata.get("manual")),
+                    **(metadata or {}),
+                },
+            )
             assistant_msg = LLMMessage(role="assistant", content=assistant_text, tool_calls=normalized)
             self.messages.append(assistant_msg)
             tool_ctx = ToolContext(self.harness.services, session_id=self.session_id, origin=self.origin)
@@ -597,9 +662,15 @@ class POVSession:
                         obs_ids.extend(self._emit_observation_events(call, res, refs))
                     for img, path in collect_tool_images(res_data):
                         if len(pending_images) < MAX_IMAGES_PER_TURN:
-                            pending_images.append({"data": img.get("data", ""), "media_type": img.get("media_type", "image/jpeg"),
-                                                   "path": path, "kind": "tool_result_image",
-                                                   "caption": f"{call.name}: {path}"})
+                            pending_images.append(
+                                {
+                                    "data": img.get("data", ""),
+                                    "media_type": img.get("media_type", "image/jpeg"),
+                                    "path": path,
+                                    "kind": "tool_result_image",
+                                    "caption": f"{call.name}: {path}",
+                                }
+                            )
                             image_captions.append(f"{call.name}: {path}")
                 trace_rec = {
                     "turn_index": turn_index,
@@ -619,30 +690,52 @@ class POVSession:
                     "metadata": dict(metadata or {}),
                 }
                 self.tool_call_trace.append(trace_rec)
-                results.append({
-                    "id": call.id, "name": call.name, "ok": res.ok,
-                    "error": res.error, "data": res.data, "duration_ms": res.duration_ms,
-                    "raw": result_dict, "trace_id": f"{self.session_id}:{len(self.tool_call_trace) - 1}",
-                })
-                self._emit("testing.tool_call", {
-                    "tool": call.name, "ok": res.ok, "duration_ms": res.duration_ms,
-                    "error": res.error, "turn_index": turn_index,
-                    "manual": bool(self.metadata.get("manual")),
-                    "arguments_preview": json_dumps(call.arguments)[:300],
-                })
+                results.append(
+                    {
+                        "id": call.id,
+                        "name": call.name,
+                        "ok": res.ok,
+                        "error": res.error,
+                        "data": res.data,
+                        "duration_ms": res.duration_ms,
+                        "raw": result_dict,
+                        "trace_id": f"{self.session_id}:{len(self.tool_call_trace) - 1}",
+                    }
+                )
+                self._emit(
+                    "testing.tool_call",
+                    {
+                        "tool": call.name,
+                        "ok": res.ok,
+                        "duration_ms": res.duration_ms,
+                        "error": res.error,
+                        "turn_index": turn_index,
+                        "manual": bool(self.metadata.get("manual")),
+                        "arguments_preview": json_dumps(call.arguments)[:300],
+                    },
+                )
             # Same image attachment rule as production AgentSession: only when provider vision.
             provider = self._active_provider()
             supports_vision = bool(getattr(getattr(provider, "capabilities", None), "vision", False))
             if pending_images and supports_vision:
-                self.messages.append(LLMMessage(
-                    role="user",
-                    content=("Images returned by the tool call(s) above (masked/annotated overlays show '#index label score', "
-                             "centroid pixel coordinates and a pixel grid): " + "; ".join(image_captions)),
-                    images=pending_images,
-                ))
-                self._emit("testing.images_attached", {
-                    "count": len(pending_images), "tool_images": len(image_captions), "turn_index": turn_index,
-                })
+                self.messages.append(
+                    LLMMessage(
+                        role="user",
+                        content=(
+                            "Images returned by the tool call(s) above (masked/annotated overlays show '#index label score', "
+                            "centroid pixel coordinates and a pixel grid): " + "; ".join(image_captions)
+                        ),
+                        images=pending_images,
+                    )
+                )
+                self._emit(
+                    "testing.images_attached",
+                    {
+                        "count": len(pending_images),
+                        "tool_images": len(image_captions),
+                        "turn_index": turn_index,
+                    },
+                )
             try:
                 self.harness.context_manager.maybe_compact()
             except Exception:  # pragma: no cover
@@ -651,9 +744,12 @@ class POVSession:
             self._record_request()
             self._persist()
             return {
-                "session_id": self.session_id, "status": self.status,
-                "results": results, "assistant_message": message_to_raw(assistant_msg),
-                "turn_index": turn_index, "validation": "executed_through_tool_registry",
+                "session_id": self.session_id,
+                "status": self.status,
+                "results": results,
+                "assistant_message": message_to_raw(assistant_msg),
+                "turn_index": turn_index,
+                "validation": "executed_through_tool_registry",
             }
 
     def _emit_observation_events(self, call: LLMToolCall, res: ToolResult, refs: list[Any]) -> list[str]:
@@ -667,17 +763,25 @@ class POVSession:
                 if isinstance(ref, dict):
                     items.append(ref)
         else:
-            items.append({
-                "kind": _observation_kind(call.name),
-                "path": res_data.get("saved_path") or res_data.get("source_image_path")
-                or res_data.get("overlay_path") or res_data.get("npy_path"),
-                "caption": f"{call.name} result observation",
-            })
+            items.append(
+                {
+                    "kind": _observation_kind(call.name),
+                    "path": res_data.get("saved_path")
+                    or res_data.get("source_image_path")
+                    or res_data.get("overlay_path")
+                    or res_data.get("npy_path"),
+                    "caption": f"{call.name} result observation",
+                }
+            )
         for i, ref in enumerate(items):
             path = ref.get("path")
             if not path:
-                path = res_data.get("saved_path") or res_data.get("source_image_path") or res_data.get(
-                    "overlay_path") or res_data.get("npy_path")
+                path = (
+                    res_data.get("saved_path")
+                    or res_data.get("source_image_path")
+                    or res_data.get("overlay_path")
+                    or res_data.get("npy_path")
+                )
             obs_id = f"obs_{self.session_id}_{len(self.tool_call_trace)}_{i}"
             observation_ids.append(obs_id)
             # Observation-inspector records keep generation metadata for cache
@@ -695,19 +799,30 @@ class POVSession:
                 except Exception:  # pragma: no cover
                     pass
             payload = {
-                "observation_id": obs_id, "session_id": self.session_id, "tool": call.name,
-                "kind": ref.get("kind", "image"), "path": path,
-                "caption": ref.get("caption", ""), "source": "tool_result",
+                "observation_id": obs_id,
+                "session_id": self.session_id,
+                "tool": call.name,
+                "kind": ref.get("kind", "image"),
+                "path": path,
+                "caption": ref.get("caption", ""),
+                "source": "tool_result",
                 "turn_index": len(self.turn_requests),
                 "result_data": obs_data,
                 "arguments": call.arguments,
             }
             # Events stay small; the full observation record is kept by the inspector.
-            self._emit("testing.observation", {
-                "observation_id": obs_id, "session_id": self.session_id,
-                "tool": call.name, "kind": payload["kind"], "path": payload["path"],
-                "caption": payload["caption"][:300], "turn_index": payload["turn_index"],
-            })
+            self._emit(
+                "testing.observation",
+                {
+                    "observation_id": obs_id,
+                    "session_id": self.session_id,
+                    "tool": call.name,
+                    "kind": payload["kind"],
+                    "path": payload["path"],
+                    "caption": payload["caption"][:300],
+                    "turn_index": payload["turn_index"],
+                },
+            )
             if obs_mgr is not None and hasattr(obs_mgr, "observations"):
                 try:
                     obs_mgr.observations.register(self.session_id, payload)
@@ -715,15 +830,22 @@ class POVSession:
                     pass
         return observation_ids
 
-    def submit_text(self, text: str, *, end: bool = True, stop_reason: str = "final_answer",
-                    metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+    def submit_text(
+        self, text: str, *, end: bool = True, stop_reason: str = "final_answer", metadata: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """Submit a normal assistant text response (final answer by default)."""
         with self._lock:
             self._require_active()
-            self._emit("testing.response_submitted", {
-                "kind": "text", "text_preview": str(text)[:1000], "end": bool(end),
-                "manual": bool(self.metadata.get("manual")), **(metadata or {}),
-            })
+            self._emit(
+                "testing.response_submitted",
+                {
+                    "kind": "text",
+                    "text_preview": str(text)[:1000],
+                    "end": bool(end),
+                    "manual": bool(self.metadata.get("manual")),
+                    **(metadata or {}),
+                },
+            )
             self.messages.append(LLMMessage(role="assistant", content=str(text)))
             self.updated_at = time.time()
             if end:
@@ -731,8 +853,12 @@ class POVSession:
             else:
                 self._emit("testing.assistant_text", {"text": str(text)[:2000]})
                 self._persist()
-            return {"session_id": self.session_id, "status": self.status,
-                    "stop_reason": self.stop_reason, "final_text": self.final_text}
+            return {
+                "session_id": self.session_id,
+                "status": self.status,
+                "stop_reason": self.stop_reason,
+                "final_text": self.final_text,
+            }
 
     def annotate_turn(
         self,
@@ -788,30 +914,44 @@ class POVSession:
             raise POVError("invalid_arguments", "tool_calls must be a list.")
         if calls:
             return self.submit_tool_calls(
-                calls, assistant_text=str(payload.get("text", "")),
+                calls,
+                assistant_text=str(payload.get("text", "")),
                 finish_reason=str(payload.get("finish_reason", "tool_calls")),
             )
         if "text" not in payload:
             raise POVError("invalid_arguments", "Payload must contain 'text' or 'tool_calls'.")
-        return self.submit_text(str(payload.get("text", "")), end=bool(payload.get("end", True)),
-                                stop_reason=str(payload.get("stop_reason", "final_answer")))
+        return self.submit_text(
+            str(payload.get("text", "")),
+            end=bool(payload.get("end", True)),
+            stop_reason=str(payload.get("stop_reason", "final_answer")),
+        )
 
-    def submit_provider_response(self, response: LLMResponse, *, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+    def submit_provider_response(
+        self, response: LLMResponse, *, metadata: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """Submit a provider :class:`LLMResponse` (used by the autonomous tester)."""
         with self._lock:
             if response.usage.available or response.usage.estimated:
-                self.usage = (self.usage.add(response.usage) if self.usage.available else response.usage)
-            self.usage_records.append({
-                "ts": time.time(), "provider": response.provider, "model": response.model,
-                "usage": response.usage.to_dict(), "finish_reason": response.finish_reason,
-                "latency_ms": response.latency_ms, "reasoning_available": response.reasoning_available,
-                "reasoning": response.reasoning,
-                "raw_finish_reason": response.raw_finish_reason,
-            })
+                self.usage = self.usage.add(response.usage) if self.usage.available else response.usage
+            self.usage_records.append(
+                {
+                    "ts": time.time(),
+                    "provider": response.provider,
+                    "model": response.model,
+                    "usage": response.usage.to_dict(),
+                    "finish_reason": response.finish_reason,
+                    "latency_ms": response.latency_ms,
+                    "reasoning_available": response.reasoning_available,
+                    "reasoning": response.reasoning,
+                    "raw_finish_reason": response.raw_finish_reason,
+                }
+            )
             if response.tool_calls:
                 return self.submit_tool_calls(
-                    response.tool_calls, assistant_text=response.text,
-                    finish_reason=response.finish_reason, metadata=metadata,
+                    response.tool_calls,
+                    assistant_text=response.text,
+                    finish_reason=response.finish_reason,
+                    metadata=metadata,
                 )
             if response.finish_reason == "length":
                 return self.submit_text(response.text, end=True, stop_reason="length")
@@ -889,8 +1029,9 @@ class POVSession:
         """Write the full session record as JSON to ``path``."""
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(self.to_dict(include_image_data=include_image_data), indent=2, default=str),
-                     encoding="utf-8")
+        p.write_text(
+            json.dumps(self.to_dict(include_image_data=include_image_data), indent=2, default=str), encoding="utf-8"
+        )
         return str(p)
 
 
@@ -923,8 +1064,15 @@ def replay_transcript(record: dict[str, Any]) -> dict[str, Any]:
                 if cid in pending:
                     errors.append(f"duplicate tool_call id {cid} at message {i}")
                 pending[cid] = c
-                steps.append({"index": i, "type": "assistant_tool_call", "id": cid,
-                              "name": c.get("name"), "arguments": c.get("arguments")})
+                steps.append(
+                    {
+                        "index": i,
+                        "type": "assistant_tool_call",
+                        "id": cid,
+                        "name": c.get("name"),
+                        "arguments": c.get("arguments"),
+                    }
+                )
             if not m.get("tool_calls") and m.get("content"):
                 steps.append({"index": i, "type": "assistant_text", "text": m.get("content")})
         elif role == "tool":
@@ -938,13 +1086,24 @@ def replay_transcript(record: dict[str, Any]) -> dict[str, Any]:
                 parsed = json.loads(content)
             except Exception:
                 parsed = {"raw": content}
-            steps.append({"index": i, "type": "tool_result", "id": cid,
-                          "name": m.get("name"), "result": parsed})
+            steps.append({"index": i, "type": "tool_result", "id": cid, "name": m.get("name"), "result": parsed})
         elif role == "user":
-            steps.append({"index": i, "type": "user", "image_count": len(m.get("images") or []),
-                          "content_preview": str(m.get("content", ""))[:200]})
+            steps.append(
+                {
+                    "index": i,
+                    "type": "user",
+                    "image_count": len(m.get("images") or []),
+                    "content_preview": str(m.get("content", ""))[:200],
+                }
+            )
         elif role == "system":
-            steps.append({"index": i, "type": "system", "content_hash": str(hash(m.get("content", "")))})
+            steps.append(
+                {
+                    "index": i,
+                    "type": "system",
+                    "content_sha256": hashlib.sha256(str(m.get("content", "")).encode()).hexdigest(),
+                }
+            )
     if pending:
         errors.append(f"unresolved tool calls: {sorted(pending)}")
     return {

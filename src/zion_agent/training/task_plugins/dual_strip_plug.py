@@ -5,6 +5,7 @@ Policy reads only model-facing tool results (RGB-D observations, state and
 telemetry).  The verifier inspects simulator geometry/contacts after the
 attempt and does not trust policy-private goal_evidence.
 """
+
 from __future__ import annotations
 
 import math
@@ -13,9 +14,9 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from zion_agent.mathutil import quat_to_mat, mat_to_quat, quat_normalize, quat_rotate
-from zion_agent.training import goals_v2 as G
+from zion_agent.mathutil import mat_to_quat, quat_normalize, quat_to_mat
 from zion_agent.training import dataset_v2 as D
+from zion_agent.training import goals_v2 as G
 
 PLUGIN_META = {
     "task_id": "dual_strip_plug",
@@ -127,11 +128,17 @@ def _select_plug_comp(an: dict[str, Any]) -> dict[str, Any]:
     return cands[0]
 
 
-def _detect_sockets(obs: dict[str, Any], plane: float, strip: dict[str, Any], axis: np.ndarray, center_xy: np.ndarray) -> list[dict[str, Any]]:
+def _detect_sockets(
+    obs: dict[str, Any], plane: float, strip: dict[str, Any], axis: np.ndarray, center_xy: np.ndarray
+) -> list[dict[str, Any]]:
     """Find bright socket-face clusters on the observed strip top."""
     rgb = np.asarray(Image.open(obs["image_path"]).convert("RGB"))
-    R = rgb[..., 0].astype(float); Gc = rgb[..., 1].astype(float); B = rgb[..., 2].astype(float)
-    bright = (np.minimum(np.minimum(R, Gc), B) > 120.0) & ((np.maximum(np.maximum(R, Gc), B) - np.minimum(np.minimum(R, Gc), B)) < 75.0)
+    R = rgb[..., 0].astype(float)
+    Gc = rgb[..., 1].astype(float)
+    B = rgb[..., 2].astype(float)
+    bright = (np.minimum(np.minimum(R, Gc), B) > 120.0) & (
+        (np.maximum(np.maximum(R, Gc), B) - np.minimum(np.minimum(R, Gc), B)) < 75.0
+    )
     pts_all = _world_points_for_mask(obs, bright)
     lo = np.asarray(strip.get("lo_world_m"), dtype=float)
     hi = np.asarray(strip.get("hi_world_m"), dtype=float)
@@ -139,10 +146,15 @@ def _detect_sockets(obs: dict[str, Any], plane: float, strip: dict[str, Any], ax
         return []
     cross = np.array([-axis[1], axis[0]], dtype=float)
     cross_off = (pts_all[:, :2] - center_xy) @ cross
-    keep = ((pts_all[:, 0] >= lo[0] - 0.015) & (pts_all[:, 0] <= hi[0] + 0.015) &
-            (pts_all[:, 1] >= lo[1] - 0.015) & (pts_all[:, 1] <= hi[1] + 0.015) &
-            (pts_all[:, 2] >= plane + 0.030) & (pts_all[:, 2] <= plane + 0.060) &
-            (np.abs(cross_off) <= 0.023))
+    keep = (
+        (pts_all[:, 0] >= lo[0] - 0.015)
+        & (pts_all[:, 0] <= hi[0] + 0.015)
+        & (pts_all[:, 1] >= lo[1] - 0.015)
+        & (pts_all[:, 1] <= hi[1] + 0.015)
+        & (pts_all[:, 2] >= plane + 0.030)
+        & (pts_all[:, 2] <= plane + 0.060)
+        & (np.abs(cross_off) <= 0.023)
+    )
     pts = pts_all[keep]
     clusters = _cluster_xy(pts, 0.0065, min_points=1)
     out: list[dict[str, Any]] = []
@@ -153,10 +165,14 @@ def _detect_sockets(obs: dict[str, Any], plane: float, strip: dict[str, Any], ax
         ey = float(cl[:, 1].max() - cl[:, 1].min())
         if ex < 0.012 or ey < 0.012 or max(ex, ey) > 0.060:
             continue
-        out.append({
-            "center": [float(np.median(cl[:, 0])), float(np.median(cl[:, 1])), float(np.percentile(cl[:, 2], 75))],
-            "points": cl, "extent": [ex, ey], "n": int(len(cl)),
-        })
+        out.append(
+            {
+                "center": [float(np.median(cl[:, 0])), float(np.median(cl[:, 1])), float(np.percentile(cl[:, 2], 75))],
+                "points": cl,
+                "extent": [ex, ey],
+                "n": int(len(cl)),
+            }
+        )
     return out
 
 
@@ -209,22 +225,28 @@ def _detect_strip(obs: dict[str, Any], an: dict[str, Any], strip: dict[str, Any]
         away = -axis
     hold_xy = hxy + away * 0.030
     return {
-        "axis": axis, "center_xy": center_xy, "sockets": ordered,
-        "target_socket": target, "target_xy": target_xy, "target_top_z": target_top_z,
-        "hold_socket": hold, "hold_xy": hold_xy,
+        "axis": axis,
+        "center_xy": center_xy,
+        "sockets": ordered,
+        "target_socket": target,
+        "target_xy": target_xy,
+        "target_top_z": target_top_z,
+        "hold_socket": hold,
+        "hold_xy": hold_xy,
         "plane": plane,
     }
 
 
-def _detect_plug(obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any],
-                 avoid_xy: list[tuple[float, float]] | None = None) -> dict[str, Any]:
+def _detect_plug(
+    obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any], avoid_xy: list[tuple[float, float]] | None = None
+) -> dict[str, Any]:
     plane = float(an.get("plane_z_m") or 0.0)
     pts_all = _all_world_points(obs)
     cxy = np.asarray(plug.get("centroid_world_m", [0.0, 0.0])[:2], dtype=float)
     mask = (pts_all[:, 2] > plane + 0.002) & (pts_all[:, 2] < plane + 0.065)
     mask &= (np.abs(pts_all[:, 0] - cxy[0]) <= 0.105) & (np.abs(pts_all[:, 1] - cxy[1]) <= 0.060)
-    for ax, ay in (avoid_xy or []):
-        mask &= ((pts_all[:, 0] - ax) ** 2 + (pts_all[:, 1] - ay) ** 2) > 0.120 ** 2
+    for ax, ay in avoid_xy or []:
+        mask &= ((pts_all[:, 0] - ax) ** 2 + (pts_all[:, 1] - ay) ** 2) > 0.120**2
     pts = pts_all[mask]
     if len(pts) < 12:
         raise RuntimeError("plug_cloud_unavailable")
@@ -242,12 +264,13 @@ def _detect_plug(obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any],
     if len(high) < 4:
         high = pts[pts[:, 2] >= z_top - 0.007]
     high_xy = high[:, :2]
-    high_c = high_xy.mean(axis=0)
-    all_lo = np.percentile(pts[:, :2], 2, axis=0); all_hi = np.percentile(pts[:, :2], 98, axis=0)
+    all_lo = np.percentile(pts[:, :2], 2, axis=0)
+    all_hi = np.percentile(pts[:, :2], 98, axis=0)
     bbox_c = 0.5 * (all_lo + all_hi)
-    high_lo = np.percentile(high_xy, 2, axis=0); high_hi = np.percentile(high_xy, 98, axis=0)
+    high_lo = np.percentile(high_xy, 2, axis=0)
+    high_hi = np.percentile(high_xy, 98, axis=0)
     high_c_bbox = 0.5 * (high_lo + high_hi)
-    flat = (z_span < 0.042 and xy_span > 0.075)
+    flat = z_span < 0.042 and xy_span > 0.075
     if flat:
         prong_dir_h = axis_h if float(np.dot(high_c_bbox - bbox_c, axis_h)) >= 0.0 else -axis_h
         prong_dir = np.array([prong_dir_h[0], prong_dir_h[1], 0.0], dtype=float)
@@ -271,9 +294,16 @@ def _detect_plug(obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any],
         z_mid = 0.5 * (plane + z_top)
         body_center = np.array([body_xy[0], body_xy[1], z_mid], dtype=float)
         face_center = np.array([face_xy[0], face_xy[1], z_mid], dtype=float)
-        return {"R_obs": R_obs, "prong_dir": prong_dir, "local_x": local_x,
-                "body_center": body_center, "face_center": face_center,
-                "z_top": z_top, "plane": plane, "standing": False}
+        return {
+            "R_obs": R_obs,
+            "prong_dir": prong_dir,
+            "local_x": local_x,
+            "body_center": body_center,
+            "face_center": face_center,
+            "z_top": z_top,
+            "plane": plane,
+            "standing": False,
+        }
     # Standing upright branch (prongs up or down): PCA major axis is vertical.
     z_top_hi = float(np.percentile(pts[:, 2], 98))
     high_s = pts[pts[:, 2] >= z_top_hi - 0.010]
@@ -304,7 +334,8 @@ def _detect_plug(obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any],
         if len(_set) < 4:
             continue
         _rel = _set - _set.mean(axis=0)
-        _pu = _rel @ u; _pv = _rel @ v
+        _pu = _rel @ u
+        _pv = _rel @ v
         _cov = np.cov(np.stack([_pu, _pv], axis=0))
         _ev, _evec = np.linalg.eigh(_cov)
         if float(_ev[int(np.argmax(_ev))]) < 1e-8:
@@ -313,7 +344,8 @@ def _detect_plug(obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any],
         _lx = _prim[0] * u + _prim[1] * v
         _lx = _lx - float(np.dot(_lx, local_y)) * local_y
         if float(np.linalg.norm(_lx)) > 1e-6:
-            local_x = _lx / float(np.linalg.norm(_lx)); break
+            local_x = _lx / float(np.linalg.norm(_lx))
+            break
     if local_x is None:
         local_x = np.array([0.0, 1.0, 0.0], dtype=float)
     if local_x[1] < 0.0 or (abs(local_x[1]) < 1e-6 and local_x[0] < 0.0):
@@ -321,15 +353,24 @@ def _detect_plug(obs: dict[str, Any], an: dict[str, Any], plug: dict[str, Any],
     local_z = np.cross(local_x, local_y)
     local_z = local_z / max(float(np.linalg.norm(local_z)), 1e-9)
     R_obs = np.column_stack([local_x, local_y, local_z])
-    lx = float(np.percentile(low_s[:, 0], 2)); hx = float(np.percentile(low_s[:, 0], 98))
-    ly = float(np.percentile(low_s[:, 1], 2)); hy = float(np.percentile(low_s[:, 1], 98))
+    lx = float(np.percentile(low_s[:, 0], 2))
+    hx = float(np.percentile(low_s[:, 0], 98))
+    ly = float(np.percentile(low_s[:, 1], 2))
+    hy = float(np.percentile(low_s[:, 1], 98))
     housing_xy = np.array([0.5 * (lx + hx), 0.5 * (ly + hy)], dtype=float)
     face_front_z = float(np.percentile(low_s[:, 2], 98))
     face_center = np.array([housing_xy[0], housing_xy[1], face_front_z], dtype=float)
     body_center = np.array([housing_xy[0], housing_xy[1], plane + 0.022], dtype=float)
-    return {"R_obs": R_obs, "prong_dir": prong_dir, "local_x": local_x,
-            "body_center": body_center, "face_center": face_center,
-            "z_top": z_top_hi, "plane": plane, "standing": True}
+    return {
+        "R_obs": R_obs,
+        "prong_dir": prong_dir,
+        "local_x": local_x,
+        "body_center": body_center,
+        "face_center": face_center,
+        "z_top": z_top_hi,
+        "plane": plane,
+        "standing": True,
+    }
 
 
 def POLICY(d: Any) -> tuple[bool, str]:
@@ -341,9 +382,11 @@ def POLICY(d: Any) -> tuple[bool, str]:
     if not d.move_relative("right", dz=0.16, duration_s=0.9, timeout_s=10.0):
         return False, "dual_strip_right_lift_failed"
     stage = [round(float(rb[0] + 0.20), 4), round(float(rb[1] + 0.14), 4), 1.18]
-    ready = d.call("move_to_pose", {"robot": "right", "x": stage[0], "y": stage[1], "z": stage[2],
-                                    "duration_s": 1.4, "timeout_s": 14.0},
-                   text="Move the right arm to a high side staging pose clear of the plug observation.")
+    ready = d.call(
+        "move_to_pose",
+        {"robot": "right", "x": stage[0], "y": stage[1], "z": stage[2], "duration_s": 1.4, "timeout_s": 14.0},
+        text="Move the right arm to a high side staging pose clear of the plug observation.",
+    )
     if not d.ok(ready):
         return False, "dual_strip_right_ready_failed"
     obs = d.observe("cam_overhead")
@@ -370,11 +413,19 @@ def POLICY(d: Any) -> tuple[bool, str]:
         {"approach_pitch_deg": 110.0, "approach_yaw_deg": 90.0},
         {"approach_pitch_deg": 120.0, "approach_yaw_deg": 90.0},
     ]
-    ok_l, det_l = d.grasp_at("left", hold_contact, ori_l_cands,
-                             force_n=8.0, expected_width_m=0.060,
-                             hover_dz=0.060, lift_dz=0.0, compensate_offset=True,
-                             descend_step_m=0.003, grasp_timeout_s=14.0,
-                             hover_duration_s=1.4)
+    ok_l, det_l = d.grasp_at(
+        "left",
+        hold_contact,
+        ori_l_cands,
+        force_n=8.0,
+        expected_width_m=0.060,
+        hover_dz=0.060,
+        lift_dz=0.0,
+        compensate_offset=True,
+        descend_step_m=0.003,
+        grasp_timeout_s=14.0,
+        hover_duration_s=1.4,
+    )
     if not ok_l:
         return False, f"dual_strip_left_hold_failed:{det_l.get('stage')}"
 
@@ -395,15 +446,24 @@ def POLICY(d: Any) -> tuple[bool, str]:
     ori_r_cands = [{"quaternion": q_tcp_g_nom}]
     ad_g = np.asarray(R_tcp_g_nom[:, 0], dtype=float)
     tcp_grasp = p_contact + G.TOOL_CONTACT_OFFSET_X_M * ad_g
-    ok_r, det_r = d.grasp_at("right", [float(v) for v in tcp_grasp], ori_r_cands,
-                             force_n=7.0, expected_width_m=0.038,
-                             hover_dz=0.015, lift_dz=0.0, compensate_offset=False,
-                             descend_step_m=0.003, grasp_timeout_s=14.0,
-                             hover_duration_s=1.4)
+    ok_r, det_r = d.grasp_at(
+        "right",
+        [float(v) for v in tcp_grasp],
+        ori_r_cands,
+        force_n=7.0,
+        expected_width_m=0.038,
+        hover_dz=0.015,
+        lift_dz=0.0,
+        compensate_offset=False,
+        descend_step_m=0.003,
+        grasp_timeout_s=14.0,
+        hover_duration_s=1.4,
+    )
     if not ok_r:
         return False, f"dual_strip_plug_pick_failed:{det_r.get('stage')}"
-    tp = d.call("get_tcp_pose", d.arm_args("right"),
-                text="Read the right TCP pose after grasping the real plug housing.")
+    tp = d.call(
+        "get_tcp_pose", d.arm_args("right"), text="Read the right TCP pose after grasping the real plug housing."
+    )
     td = tp.get("data") or {}
     p_tcp = np.asarray(td.get("position_m") or p_contact, dtype=float)
     q_tcp = np.asarray(td.get("quaternion_wxyz") or G._candidate_quat(ori_r_cands[0]), dtype=float)
@@ -434,19 +494,32 @@ def POLICY(d: Any) -> tuple[bool, str]:
     # Lift the held plug slightly clear of the bench, then reorient/transit to
     # the observed outlet with a collision-checked joint move.
     lift_z = float(p_tcp[2] + 0.010)
-    if not d.move_linear_current("right", [float(p_tcp[0]), float(p_tcp[1]), lift_z],
-                                 max_step_m=0.004, duration_s=1.0):
+    if not d.move_linear_current("right", [float(p_tcp[0]), float(p_tcp[1]), lift_z], max_step_m=0.004, duration_s=1.0):
         return False, "dual_strip_plug_lift_failed"
-    ok_plan, _det_plan = d.plan_move("right", [float(v) for v in p_hover],
-                             [{"quaternion": [float(v) for v in q_tcp_des]}],
-                             linear=False, duration_s=1.8, timeout_s=24.0)
+    ok_plan, _det_plan = d.plan_move(
+        "right",
+        [float(v) for v in p_hover],
+        [{"quaternion": [float(v) for v in q_tcp_des]}],
+        linear=False,
+        duration_s=1.8,
+        timeout_s=24.0,
+    )
     if not ok_plan:
         return False, "dual_strip_plug_transit_failed"
-    ins_res = d.call("move_linear", {**d.arm_args("right"),
-                                     "x": float(p_tcp_des[0]), "y": float(p_tcp_des[1]), "z": float(p_tcp_des[2]),
-                                     "keep_orientation": True, "duration_s": 1.5, "timeout_s": 12.0,
-                                     "max_step_m": 0.002},
-                     text="Insert the aligned plug vertically into the observed outlet.")
+    ins_res = d.call(
+        "move_linear",
+        {
+            **d.arm_args("right"),
+            "x": float(p_tcp_des[0]),
+            "y": float(p_tcp_des[1]),
+            "z": float(p_tcp_des[2]),
+            "keep_orientation": True,
+            "duration_s": 1.5,
+            "timeout_s": 12.0,
+            "max_step_m": 0.002,
+        },
+        text="Insert the aligned plug vertically into the observed outlet.",
+    )
     if not d.ok(ins_res):
         return False, "dual_strip_plug_insert_failed"
     d.result.privileged["goal_evidence"] = {
@@ -463,8 +536,10 @@ def POLICY(d: Any) -> tuple[bool, str]:
 # Independent verifier (engine geometry/contacts only after attempt)
 # --------------------------------------------------------------------------- #
 
+
 def _local_geom_info(eng: Any, body: str) -> list[dict[str, Any]]:
     import mujoco
+
     bid = int(mujoco.mj_name2id(eng.model, mujoco.mjtObj.mjOBJ_BODY, body))
     out: list[dict[str, Any]] = []
     if bid < 0:
@@ -473,13 +548,16 @@ def _local_geom_info(eng: Any, body: str) -> list[dict[str, Any]]:
         if int(eng.model.geom_bodyid[gid]) != bid:
             continue
         name = mujoco.mj_id2name(eng.model, mujoco.mjtObj.mjOBJ_GEOM, gid) or ""
-        out.append({
-            "gid": gid, "name": name,
-            "local_pos": [float(v) for v in eng.model.geom_pos[gid]],
-            "local_size": [float(v) for v in eng.model.geom_size[gid]],
-            "group": int(eng.model.geom_group[gid]),
-            "type": int(eng.model.geom_type[gid]),
-        })
+        out.append(
+            {
+                "gid": gid,
+                "name": name,
+                "local_pos": [float(v) for v in eng.model.geom_pos[gid]],
+                "local_size": [float(v) for v in eng.model.geom_size[gid]],
+                "group": int(eng.model.geom_group[gid]),
+                "type": int(eng.model.geom_type[gid]),
+            }
+        )
     return out
 
 
@@ -494,10 +572,11 @@ def _point_inside_any_box(local_pt: np.ndarray, boxes: list[dict[str, Any]], pad
     return False
 
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     import mujoco
+
     from zion_agent.mathutil import quat_to_mat
+
     eng = app.engine
     checks: list[dict[str, Any]] = []
     metrics: dict[str, Any] = {}
@@ -509,8 +588,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
 
     # --- left arm holds the actual strip body -----------------------------
     hold_ok, hold_ev = G._verify_dual_left_hold(app, strip_body, init_pose, max_holder_drift_m=0.055)
-    checks.append({"id": "dual_strip_left_arm_holds_actual_strip_body", "passed": bool(hold_ok),
-                   "evidence": hold_ev})
+    checks.append({"id": "dual_strip_left_arm_holds_actual_strip_body", "passed": bool(hold_ok), "evidence": hold_ev})
     metrics["left_hold_contact_count"] = hold_ev.get("left_gripper_holder_contacts")
     metrics["left_hold_drift_m"] = hold_ev.get("holder_drift_m")
 
@@ -553,9 +631,11 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
                 if "face" in sd and "face_size" in sd:
                     z_surface = float(sd["face"][2] + sd["face_size"][2])
                 hollow = {
-                    "index": i, "local_center": np.array([cx, cy, z_surface], dtype=float),
-                    "local_slot_axis": np.array([sd["slot1"][0] - sd["slot0"][0],
-                                                 sd["slot1"][1] - sd["slot0"][1], 0.0], dtype=float),
+                    "index": i,
+                    "local_center": np.array([cx, cy, z_surface], dtype=float),
+                    "local_slot_axis": np.array(
+                        [sd["slot1"][0] - sd["slot0"][0], sd["slot1"][1] - sd["slot0"][1], 0.0], dtype=float
+                    ),
                 }
                 break
         if hollow is not None:
@@ -607,30 +687,42 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
                 axis_ok = bool(blade_align >= 0.70)
                 tip_ok = bool(-0.032 <= tip_along <= -0.006)
                 outlet_ok = bool(depth_ok and lateral_ok and upright_ok and axis_ok and tip_ok)
-                metrics.update({
+                metrics.update(
+                    {
+                        "hollow_outlet_index": int(hollow["index"]),
+                        "outlet_origin_m": [round(float(v), 4) for v in outlet_w],
+                        "plug_face_m": [round(float(v), 4) for v in face_w],
+                        "plug_prong_tip_m": [round(float(v), 4) for v in prong_tip_w],
+                        "face_along_normal_m": round(along, 4),
+                        "face_lateral_m": round(lateral, 4),
+                        "prong_mid_lateral_m": round(prong_lateral, 4),
+                        "prong_tip_along_normal_m": round(tip_along, 4),
+                        "prong_axis_dot_down": round(upright_dot, 3),
+                        "plug_up_dot_up": round(up_dot, 3),
+                        "blade_axis_dot_slot_axis": round(blade_align, 3),
+                    }
+                )
+                outlet_ev = {
+                    "depth_ok": depth_ok,
+                    "lateral_ok": lateral_ok,
+                    "upright_ok": upright_ok,
+                    "axis_ok": axis_ok,
+                    "tip_ok": tip_ok,
                     "hollow_outlet_index": int(hollow["index"]),
-                    "outlet_origin_m": [round(float(v), 4) for v in outlet_w],
-                    "plug_face_m": [round(float(v), 4) for v in face_w],
-                    "plug_prong_tip_m": [round(float(v), 4) for v in prong_tip_w],
-                    "face_along_normal_m": round(along, 4),
-                    "face_lateral_m": round(lateral, 4),
-                    "prong_mid_lateral_m": round(prong_lateral, 4),
-                    "prong_tip_along_normal_m": round(tip_along, 4),
-                    "prong_axis_dot_down": round(upright_dot, 3),
-                    "plug_up_dot_up": round(up_dot, 3),
-                    "blade_axis_dot_slot_axis": round(blade_align, 3),
-                })
-                outlet_ev = {"depth_ok": depth_ok, "lateral_ok": lateral_ok,
-                             "upright_ok": upright_ok, "axis_ok": axis_ok, "tip_ok": tip_ok,
-                             "hollow_outlet_index": int(hollow["index"])}
+                }
             else:
                 outlet_ev = {"reason": "plug_collider_geometry_unavailable"}
         else:
             outlet_ev = {"reason": "hollow_outlet_not_found"}
     else:
         outlet_ev = {"reason": "body_pose_unavailable"}
-    checks.append({"id": "dual_strip_us_plug_seated_vertically_in_hollow_outlet",
-                   "passed": bool(outlet_ok), "evidence": outlet_ev})
+    checks.append(
+        {
+            "id": "dual_strip_us_plug_seated_vertically_in_hollow_outlet",
+            "passed": bool(outlet_ok),
+            "evidence": outlet_ev,
+        }
+    )
 
     # --- right gripper actually handles the real plug ---------------------
     right_contact = 0
@@ -639,7 +731,8 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
         for ci in range(int(eng.data.ncon)):
             ct = eng.data.contact[ci]
             g1, g2 = int(ct.geom1), int(ct.geom2)
-            b1 = int(eng.model.geom_bodyid[g1]); b2 = int(eng.model.geom_bodyid[g2])
+            b1 = int(eng.model.geom_bodyid[g1])
+            b2 = int(eng.model.geom_bodyid[g2])
             if pbid not in (b1, b2):
                 continue
             og = g2 if b1 == pbid else g1
@@ -649,9 +742,13 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
     except Exception:
         right_contact = 0
     handle_ok = bool(right_contact >= 1)
-    checks.append({"id": "dual_strip_right_gripper_holds_actual_plug",
-                   "passed": handle_ok,
-                   "evidence": {"right_gripper_plug_contacts": right_contact}})
+    checks.append(
+        {
+            "id": "dual_strip_right_gripper_holds_actual_plug",
+            "passed": handle_ok,
+            "evidence": {"right_gripper_plug_contacts": right_contact},
+        }
+    )
     metrics["right_gripper_plug_contact_count"] = right_contact
 
     ok = bool(hold_ok and outlet_ok and handle_ok)

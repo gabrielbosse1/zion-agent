@@ -1,0 +1,49 @@
+name: Set up Zion Agent
+description: Install Python, headless rendering libraries and locked project dependencies.
+inputs:
+  groups:
+    description: Space-separated optional dependency groups (see pyproject.toml).
+    default: sim dev
+  sam:
+    description: Set to "true" to provide the pinned SAM 3.1 weights in models/sam3.1.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        python-version: "3.12"
+        enable-cache: true
+    - name: Install headless OpenGL and Qt libraries
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri \
+          libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64
+    - name: Install Python dependencies
+      shell: bash
+      env:
+        GROUPS_IN: ${{ inputs.groups }}
+      run: | # zizmor: ignore[github-env] only constants are written
+        args=(); for g in $GROUPS_IN; do args+=(--extra "$g"); done
+        uv sync --locked "${args[@]}"
+        echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+        echo "MUJOCO_GL=egl" >> "$GITHUB_ENV"
+        echo "QT_QPA_PLATFORM=offscreen" >> "$GITHUB_ENV"
+    - name: Restore SAM 3.1 weights
+      if: inputs.sam == 'true'
+      id: sam
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: models/sam3.1
+        key: sam31-${{ hashFiles('src/zion_agent/perception/sam31.py') }}
+    - name: Download the pinned SAM 3.1 weights
+      if: inputs.sam == 'true' && steps.sam.outputs.cache-hit != 'true'
+      shell: bash
+      run: python scripts/download_models.py --sam
+    - name: Save SAM 3.1 weights
+      if: inputs.sam == 'true' && steps.sam.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: models/sam3.1
+        key: sam31-${{ hashFiles('src/zion_agent/perception/sam31.py') }}

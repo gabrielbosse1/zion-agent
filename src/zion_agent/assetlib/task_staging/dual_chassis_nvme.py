@@ -5,6 +5,7 @@ arm's radial approach (plug end toward the robot), letting the parallel jaws
 close across the real connector housing width.  No markers or grip aids are
 added; only the initial object pose changes.
 """
+
 from __future__ import annotations
 
 from typing import Any

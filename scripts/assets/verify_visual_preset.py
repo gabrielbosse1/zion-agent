@@ -11,8 +11,9 @@ Usage::
 
     PYTHONPATH=src .venv/bin/python scripts/assets/verify_visual_preset.py
     PYTHONPATH=src .venv/bin/python scripts/assets/verify_visual_preset.py \\
-        --condition evening_lamp --preset lightweight_dev --out /tmp/opencode/frame.png
+        --condition evening_lamp --preset lightweight_dev --out runtime/frame.png
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,7 +31,7 @@ _SRC = _REPO_ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from zion_agent.sim import visual_fidelity as vf  # noqa: E402
+from zion_agent.sim import visual_fidelity as vf
 
 
 def main() -> int:

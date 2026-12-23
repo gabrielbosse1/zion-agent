@@ -54,8 +54,14 @@ def _wam_status(ctx: ToolContext, execution_id: str | None = None) -> dict[str, 
     }
 
 
-def _wam_act(ctx: ToolContext, task: str, timeout_s: float | None = None, max_steps: int | None = None,
-             wait: bool = False, cameras: list[str] | None = None) -> dict[str, Any]:
+def _wam_act(
+    ctx: ToolContext,
+    task: str,
+    timeout_s: float | None = None,
+    max_steps: int | None = None,
+    wait: bool = False,
+    cameras: list[str] | None = None,
+) -> dict[str, Any]:
     vla = ctx.require_vla()
     try:
         ex = vla.start_task(task, origin=ctx.origin, timeout_s=timeout_s, max_steps=max_steps, cameras=cameras)
@@ -104,7 +110,9 @@ def _stop_wam(ctx: ToolContext, execution_id: str | None = None) -> dict[str, An
             active = (vla.status() or {}).get("running_execution_id")
             if not active:
                 return {
-                    "ok": True, "execution_id": None, "message": "No WAM execution is currently running; nothing to stop.",
+                    "ok": True,
+                    "execution_id": None,
+                    "message": "No WAM execution is currently running; nothing to stop.",
                     "state": "idle",
                 }
             execution_id = str(active)
@@ -120,7 +128,9 @@ def vla_tools() -> list[Tool]:
     """Build the WAM / VLA tool definitions (``wam_act``, ``stop_wam``, ``wam_status``, ``wam_wait``)."""
     return [
         Tool(
-            name="wam_act", category="vla", destructive=True,
+            name="wam_act",
+            category="vla",
+            destructive=True,
             description=(
                 "Delegate a manipulation task to the WAM/VLA backend (SmolVLA, or the explicitly labelled "
                 "demonstration backend in Stage 1). Starts asynchronously and returns an execution_id; set wait=true "
@@ -128,52 +138,80 @@ def vla_tools() -> list[Tool]:
                 "(get_image / localize_object) before treating the task as done. Use this only for contact-rich or "
                 "dexterous steps that code-as-policy cannot handle reliably."
             ),
-            input_schema=tool_schema({
-                "task": prop("string", "Natural-language manipulation instruction.", minLength=1, maxLength=500),
-                "timeout_s": prop("number", "Execution timeout in seconds (default from config).", minimum=0.5, maximum=1800.0),
-                "max_steps": prop("integer", "Maximum action steps (default from config).", minimum=1, maximum=5000),
-                "wait": prop("boolean", "Block until the execution finishes or times out.", default=False),
-                "cameras": prop("array", "Optional list of camera names to use as observations.", items={"type": "string"}, maxItems=4),
-            }, required=["task"]),
+            input_schema=tool_schema(
+                {
+                    "task": prop("string", "Natural-language manipulation instruction.", minLength=1, maxLength=500),
+                    "timeout_s": prop(
+                        "number", "Execution timeout in seconds (default from config).", minimum=0.5, maximum=1800.0
+                    ),
+                    "max_steps": prop(
+                        "integer", "Maximum action steps (default from config).", minimum=1, maximum=5000
+                    ),
+                    "wait": prop("boolean", "Block until the execution finishes or times out.", default=False),
+                    "cameras": prop(
+                        "array",
+                        "Optional list of camera names to use as observations.",
+                        items={"type": "string"},
+                        maxItems=4,
+                    ),
+                },
+                required=["task"],
+            ),
             handler=_wam_act,
             side_effects="Runs manipulation actions on the robot until the backend finishes, fails, times out or is cancelled.",
             returns="execution_id, state, progress, needs_verification, verification_notice, result, steps",
             timeout_s=1800.0,
         ),
         Tool(
-            name="stop_wam", category="vla",
+            name="stop_wam",
+            category="vla",
             description=(
                 "Stop a running WAM/VLA execution: pass execution_id, or omit it to stop the currently running "
                 "execution. The robot holds its present pose; the execution ends as 'cancelled'."
             ),
-            input_schema=tool_schema({"execution_id": prop("string", "Execution id to cancel (omit to stop the running one).")}),
-            handler=_stop_wam, side_effects="Stops the delegated manipulation at the next safe checkpoint.",
+            input_schema=tool_schema(
+                {"execution_id": prop("string", "Execution id to cancel (omit to stop the running one).")}
+            ),
+            handler=_stop_wam,
+            side_effects="Stops the delegated manipulation at the next safe checkpoint.",
             returns="execution record (state 'cancelled') or an idle notice",
         ),
         Tool(
-            name="wam_status", category="vla",
+            name="wam_status",
+            category="vla",
             description=(
                 "Inspect the WAM/VLA backend and executions. Without execution_id: backend availability, running "
                 "execution id and the five most recent executions. With execution_id: the full record (state, "
                 "progress, steps, result) of that execution."
             ),
             input_schema=tool_schema({"execution_id": prop("string", "Optional execution id returned by wam_act.")}),
-            handler=_wam_status, returns="status + recent_executions (no id) or the execution record (with id)",
+            handler=_wam_status,
+            returns="status + recent_executions (no id) or the execution record (with id)",
         ),
         Tool(
-            name="wam_list_executions", category="vla",
+            name="wam_list_executions",
+            category="vla",
             description="List the most recent WAM/VLA execution records (newest first; id, state, task, progress, verification flags).",
-            input_schema=tool_schema({"limit": prop("integer", "Maximum number of executions to return.", minimum=1, maximum=50, default=10)}),
-            handler=_wam_list_executions, returns="count, executions[]",
+            input_schema=tool_schema(
+                {"limit": prop("integer", "Maximum number of executions to return.", minimum=1, maximum=50, default=10)}
+            ),
+            handler=_wam_list_executions,
+            returns="count, executions[]",
         ),
         Tool(
-            name="wam_wait", category="vla",
+            name="wam_wait",
+            category="vla",
             description="Wait for a WAM/VLA execution to finish (or for timeout_s to elapse) and return its record with a verification notice.",
-            input_schema=tool_schema({
-                "execution_id": prop("string", "Execution id."),
-                "timeout_s": prop("number", "Maximum seconds to wait.", minimum=0.1, maximum=1800.0, default=30.0),
-            }, required=["execution_id"]),
-            handler=_wam_wait, side_effects="Blocks until the execution finishes or the wait times out.",
-            returns="execution record, verification_notice", timeout_s=1810.0,
+            input_schema=tool_schema(
+                {
+                    "execution_id": prop("string", "Execution id."),
+                    "timeout_s": prop("number", "Maximum seconds to wait.", minimum=0.1, maximum=1800.0, default=30.0),
+                },
+                required=["execution_id"],
+            ),
+            handler=_wam_wait,
+            side_effects="Blocks until the execution finishes or the wait times out.",
+            returns="execution record, verification_notice",
+            timeout_s=1810.0,
         ),
     ]

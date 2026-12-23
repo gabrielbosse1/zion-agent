@@ -4,6 +4,7 @@ The task compositor keys plugins by the library task id
 (``dual_hold_audio_interface_insert_headphone``); the implementation lives in
 the task-id-named file ``dual_audio_headphone.py`` in this directory.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -16,5 +17,6 @@ if _spec is not None and _spec.loader is not None:
     _spec.loader.exec_module(_mod)
     apply = _mod.apply
 else:  # pragma: no cover
+
     def apply(body, prefix, asset_id):  # type: ignore[no-redef]
         return None

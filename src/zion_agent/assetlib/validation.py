@@ -1,6 +1,6 @@
 """Automated structural, MuJoCo-load and physics-smoke validation.
 
-These checks are intentionally lightweight enough to run on an 8 GB notebook:
+These checks are intentionally lightweight enough to run on a small computer:
 no rendering and no large batches.  They validate objective properties
 (file integrity, mesh finiteness, dependency resolution, MuJoCo compilation,
 placement constraints, drop-settle stability, reproducibility) but do **not**
@@ -13,7 +13,6 @@ import hashlib
 import json
 import math
 import os
-import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -81,11 +80,21 @@ def parse_obj(path: Path) -> dict[str, Any]:
                         degenerate += 1
     except Exception as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "path": str(path)}
-    ok = (nv > 0 and nf > 0 and nonfinite == 0 and bad_face == 0
-          and max_index <= nv and all(math.isfinite(v) for v in (*mins, *maxs)))
+    ok = (
+        nv > 0
+        and nf > 0
+        and nonfinite == 0
+        and bad_face == 0
+        and max_index <= nv
+        and all(math.isfinite(v) for v in (*mins, *maxs))
+    )
     return {
-        "ok": ok, "vertices": nv, "faces": nf, "nonfinite_vertices": nonfinite,
-        "bad_faces": bad_face, "degenerate_faces": degenerate,
+        "ok": ok,
+        "vertices": nv,
+        "faces": nf,
+        "nonfinite_vertices": nonfinite,
+        "bad_faces": bad_face,
+        "degenerate_faces": degenerate,
         "bbox_min": [round(v, 5) for v in mins] if nv else None,
         "bbox_max": [round(v, 5) for v in maxs] if nv else None,
         "size_bytes": path.stat().st_size,
@@ -95,13 +104,13 @@ def parse_obj(path: Path) -> dict[str, Any]:
 def validate_texture(path: Path) -> dict[str, Any]:
     try:
         from PIL import Image
+
         with Image.open(path) as im:
             im.verify()
         with Image.open(path) as im:
             size = list(im.size)
             mode = im.mode
-        return {"ok": True, "size": size, "mode": mode,
-                "bytes": path.stat().st_size}
+        return {"ok": True, "size": size, "mode": mode, "bytes": path.stat().st_size}
     except Exception as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -132,17 +141,22 @@ def xml_dependencies(xml_path: Path, library_root: Path) -> dict[str, Any]:
             continue
         p = (tex_base / f).resolve()
         info = validate_texture(p) if p.is_file() else {"ok": False, "error": "missing"}
-        textures.append({"file": f, "name": tex.get("name"), "exists": p.is_file(),
-                         "valid_image": info.get("ok", False),
-                         "size": info.get("size"), "extension": p.suffix.lower()})
+        textures.append(
+            {
+                "file": f,
+                "name": tex.get("name"),
+                "exists": p.is_file(),
+                "valid_image": info.get("ok", False),
+                "size": info.get("size"),
+                "extension": p.suffix.lower(),
+            }
+        )
         if not p.is_file() or not info.get("ok", False):
             missing.append(str(p))
-    return {"ok": not missing, "meshes": meshes, "textures": textures,
-            "missing": missing}
+    return {"ok": not missing, "meshes": meshes, "textures": textures, "missing": missing}
 
 
-def validate_object_drop(xml_path: Path, library_root: Path,
-                         steps: int = 300) -> dict[str, Any]:
+def validate_object_drop(xml_path: Path, library_root: Path, steps: int = 300) -> dict[str, Any]:
     """Compile an object XML with a floor + free joint and run a short drop test."""
     os.environ.setdefault("MUJOCO_GL", "egl")
     import mujoco
@@ -175,10 +189,17 @@ def validate_object_drop(xml_path: Path, library_root: Path,
             height = float(dims["height"])
     body.set("pos", f"0 0 {height + 0.01:g}")
     body.insert(0, ET.Element("freejoint", {"name": "drop_free"}))
-    floor = ET.Element("geom", {
-        "name": "drop_floor", "type": "plane", "size": "2 2 0.05",
-        "friction": "0.8 0.01 0.001", "contype": "1", "conaffinity": "1",
-    })
+    floor = ET.Element(
+        "geom",
+        {
+            "name": "drop_floor",
+            "type": "plane",
+            "size": "2 2 0.05",
+            "friction": "0.8 0.01 0.001",
+            "contype": "1",
+            "conaffinity": "1",
+        },
+    )
     wb.insert(0, floor)
     xml_str = ET.tostring(root, encoding="unicode")
     try:
@@ -252,8 +273,11 @@ def validate_asset_collection() -> dict[str, Any]:
             try:
                 model = mujoco.MjModel.from_xml_path(str(xml_path))
                 compile_info = {
-                    "ok": True, "nbody": int(model.nbody), "ngeom": int(model.ngeom),
-                    "nmesh": int(model.nmesh), "ntex": int(model.ntex),
+                    "ok": True,
+                    "nbody": int(model.nbody),
+                    "ngeom": int(model.ngeom),
+                    "nmesh": int(model.nmesh),
+                    "ntex": int(model.ntex),
                     "nmaterial": int(model.nmat),
                 }
             except Exception as exc:
@@ -263,8 +287,10 @@ def validate_asset_collection() -> dict[str, Any]:
             dims = item.get("dimensions_m", {})
             origin_ok = True
             if kind == "table":
-                L = dims.get("length", 0); W = dims.get("width", 0); H = dims.get("height", 0)
-                scale_ok = (0.5 <= L <= 3.0 and 0.35 <= W <= 1.3 and 0.6 <= H <= 1.05)
+                L = dims.get("length", 0)
+                W = dims.get("width", 0)
+                H = dims.get("height", 0)
+                scale_ok = 0.5 <= L <= 3.0 and 0.35 <= W <= 1.3 and 0.6 <= H <= 1.05
                 if meta:
                     for pmeta in meta.get("parts", []):
                         # Origin check: no geometry may extend below the resting
@@ -273,8 +299,10 @@ def validate_asset_collection() -> dict[str, Any]:
                         if pmeta["bbox_min"][2] < -0.005 or pmeta["bbox_max"][2] > H + 0.55:
                             origin_ok = False
             else:
-                dx = dims.get("x", 0); dy = dims.get("y", 0); dz = dims.get("z", 0)
-                scale_ok = (0.005 <= max(dx, dy, dz) <= 1.6 and min(dx, dy, dz) >= 0.0005)
+                dx = dims.get("x", 0)
+                dy = dims.get("y", 0)
+                dz = dims.get("z", 0)
+                scale_ok = 0.005 <= max(dx, dy, dz) <= 1.6 and min(dx, dy, dz) >= 0.0005
                 if meta:
                     bmin = meta.get("bbox_min")
                     if bmin is not None:
@@ -290,8 +318,11 @@ def validate_asset_collection() -> dict[str, Any]:
                     problems.append("drop test failed")
             status = "failed"
             if not problems:
-                status = ("mujoco_load_and_drop_smoke_validated"
-                          if kind == "object" else "mujoco_load_and_structural_validated")
+                status = (
+                    "mujoco_load_and_drop_smoke_validated"
+                    if kind == "object"
+                    else "mujoco_load_and_structural_validated"
+                )
             entry = {
                 "ok": not problems,
                 "problems": problems,
@@ -335,8 +366,7 @@ def validate_scene(scene_id: str, steps: int = 150) -> dict[str, Any]:
     mujoco.mj_forward(model, data)
 
     # --- structural checks
-    cam_names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, i)
-                 for i in range(model.ncam)]
+    cam_names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, i) for i in range(model.ncam)]
     for cam in params.get("cameras", []):
         if cam["name"] not in cam_names:
             problems.append(f"camera {cam['name']} missing from model")
@@ -358,7 +388,9 @@ def validate_scene(scene_id: str, steps: int = 150) -> dict[str, Any]:
 
     # --- placement checks (independent of MuJoCo physics)
     room = params["room"]
-    W = room["dimensions_m"]["width"]; D = room["dimensions_m"]["depth"]; H = room["dimensions_m"]["height"]
+    W = room["dimensions_m"]["width"]
+    D = room["dimensions_m"]["depth"]
+    H = room["dimensions_m"]["height"]
     tx, ty = params["table"]["x"], params["table"]["y"]
     tL, tW, tH = (gt["table"]["dimensions_m"][k] for k in ("length", "width", "height"))
     yaw_t = params["table"]["yaw_deg"]
@@ -418,8 +450,7 @@ def validate_scene(scene_id: str, steps: int = 150) -> dict[str, Any]:
         if not all(math.isfinite(v) for v in pos):
             nan = True
             break
-        drift_xy = math.hypot(pos[0] - init_pos[o["body_name"]][0],
-                              pos[1] - init_pos[o["body_name"]][1])
+        drift_xy = math.hypot(pos[0] - init_pos[o["body_name"]][0], pos[1] - init_pos[o["body_name"]][1])
         drop = abs(pos[2] - o["pose"]["z"])
         if drift_xy > 0.03:
             problems.append(f"{o['body_name']} drifted {drift_xy:.3f} m in smoke test")
@@ -433,10 +464,10 @@ def validate_scene(scene_id: str, steps: int = 150) -> dict[str, Any]:
     # --- reproducibility from saved parameters
     try:
         from . import scenes as S
+
         xml2, _, _ = S.build_scene(params)
         saved = xml_path.read_text(encoding="utf-8")
-        repro_ok = (hashlib.sha256(xml2.encode()).hexdigest() ==
-                    hashlib.sha256(saved.encode()).hexdigest())
+        repro_ok = hashlib.sha256(xml2.encode()).hexdigest() == hashlib.sha256(saved.encode()).hexdigest()
         if not repro_ok:
             problems.append("rebuild from saved params differs from saved XML")
     except Exception as exc:
@@ -460,9 +491,12 @@ def validate_scene(scene_id: str, steps: int = 150) -> dict[str, Any]:
         "ok": not problems,
         "scene_id": scene_id,
         "problems": problems,
-        "nbody": int(model.nbody), "ngeom": int(model.ngeom),
-        "nmesh": int(model.nmesh), "ntex": int(model.ntex),
-        "nmaterial": int(model.nmat), "nlight": int(model.nlight),
+        "nbody": int(model.nbody),
+        "ngeom": int(model.ngeom),
+        "nmesh": int(model.nmesh),
+        "ntex": int(model.ntex),
+        "nmaterial": int(model.nmat),
+        "nlight": int(model.nlight),
         "ncam": int(model.ncam),
         "objects": len(objs),
         "initial_contacts": initial_contacts,
@@ -478,6 +512,7 @@ def validate_scene(scene_id: str, steps: int = 150) -> dict[str, Any]:
 def validate_room(room_id: str) -> dict[str, Any]:
     os.environ.setdefault("MUJOCO_GL", "egl")
     import mujoco
+
     root = catalog.REPO_ROOT
     xml_path = root / "library" / "rooms" / room_id / "room.xml"
     problems = []
@@ -486,13 +521,16 @@ def validate_room(room_id: str) -> dict[str, Any]:
         problems.append("missing dependencies")
     try:
         model = mujoco.MjModel.from_xml_path(str(xml_path))
-        info = {"nbody": int(model.nbody), "ngeom": int(model.ngeom),
-                "ntex": int(model.ntex), "nlight": int(model.nlight),
-                "ncam": int(model.ncam)}
+        info = {
+            "nbody": int(model.nbody),
+            "ngeom": int(model.ngeom),
+            "ntex": int(model.ntex),
+            "nlight": int(model.nlight),
+            "ncam": int(model.ncam),
+        }
     except Exception as exc:
         return {"ok": False, "room_id": room_id, "problems": [f"compile failed: {exc}"]}
-    return {"ok": not problems, "room_id": room_id, "problems": problems,
-            "compile": info}
+    return {"ok": not problems, "room_id": room_id, "problems": problems, "compile": info}
 
 
 def validate_all_scenes() -> dict[str, Any]:
@@ -527,6 +565,7 @@ def validate_robot_scenes() -> dict[str, Any]:
     """
     os.environ.setdefault("MUJOCO_GL", "egl")
     import mujoco
+
     root = catalog.REPO_ROOT
     report = {"scenes": {}, "errors": []}
     for d in sorted((root / "library" / "robot_scenes").glob("*")):
@@ -537,24 +576,30 @@ def validate_robot_scenes() -> dict[str, Any]:
         problems = []
         try:
             model = mujoco.MjModel.from_xml_path(str(xml_path))
-            names = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i)
-                     for i in range(model.nbody)}
-            cams = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, i)
-                    for i in range(model.ncam)}
+            names = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i) for i in range(model.nbody)}
+            cams = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, i) for i in range(model.ncam)}
             for req in ("base_link", "gripper_end", "wrist_rgb", "overhead_rgb"):
                 if req not in names and req not in cams:
                     problems.append(f"missing {req}")
             if model.nu < 7:
                 problems.append(f"expected >=7 actuators, got {model.nu}")
-            info = {"nbody": int(model.nbody), "ngeom": int(model.ngeom),
-                    "nu": int(model.nu), "ncam": int(model.ncam),
-                    "nmesh": int(model.nmesh), "nlight": int(model.nlight)}
+            info = {
+                "nbody": int(model.nbody),
+                "ngeom": int(model.ngeom),
+                "nu": int(model.nu),
+                "ncam": int(model.ncam),
+                "nmesh": int(model.nmesh),
+                "nlight": int(model.nlight),
+            }
         except Exception as exc:
             problems.append(f"compile failed: {exc}")
             info = {}
-        report["scenes"][sid] = {"ok": not problems, "problems": problems,
-                                 "compile": info,
-                                 "physics_note": "not stepped: requires harness controller"}
+        report["scenes"][sid] = {
+            "ok": not problems,
+            "problems": problems,
+            "compile": info,
+            "physics_note": "not stepped: requires harness controller",
+        }
         if problems:
             report["errors"].append(f"robot scene {sid}: {problems}")
     report["ok"] = not report["errors"]

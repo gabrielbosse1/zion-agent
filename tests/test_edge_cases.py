@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-import tempfile
-from pathlib import Path
-
 import numpy as np
 import pytest
 
 from zion_agent.cameras.base import CameraError
 from zion_agent.cameras.manager import CameraManager
-from zion_agent.config import AppConfig
 from zion_agent.tools import Services, ToolContext, ToolRegistry, register_builtin_tools
 
 
@@ -148,8 +144,15 @@ def test_rl_env_camera_and_depth_combinations():
         # include_depth only applies when include_camera is enabled.
         (False, True, False, False),
     ]:
-        env = make_env("reach", "rebot_b601_rs", include_camera=include_camera,
-                       include_depth=include_depth, width=64, height=48, max_episode_steps=2)
+        env = make_env(
+            "reach",
+            "rebot_b601_rs",
+            include_camera=include_camera,
+            include_depth=include_depth,
+            width=64,
+            height=48,
+            max_episode_steps=2,
+        )
         try:
             obs, _ = env.reset(seed=0)
             has_rgb = any(k.startswith("camera_") for k in obs)
@@ -166,8 +169,13 @@ def test_spatial_without_camera_pose_has_only_camera_frame():
     mask = np.zeros((16, 16), dtype=bool)
     mask[5:10, 6:10] = True
     inst = SegmentationInstance(
-        id=0, label="cube", score=0.9, bbox_xyxy=[6, 5, 10, 10], area_px=int(mask.sum()),
-        centroid_px=[8.0, 7.5], mask_rle=rle_encode(mask),
+        id=0,
+        label="cube",
+        score=0.9,
+        bbox_xyxy=[6, 5, 10, 10],
+        area_px=int(mask.sum()),
+        centroid_px=[8.0, 7.5],
+        mask_rle=rle_encode(mask),
     )
     depth = np.full((16, 16), 0.5, dtype=np.float32)
     intr = {"width": 16, "height": 16, "fx": 20.0, "fy": 20.0, "cx": 8.0, "cy": 8.0}

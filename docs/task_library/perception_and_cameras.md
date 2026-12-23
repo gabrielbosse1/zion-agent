@@ -16,7 +16,7 @@ through the existing SAM 3.1 provider interface (`perception/manager.py`,
   local in-process transformers). It never silently falls back to the colour
   segmenter. If a fallback/mock is ever explicitly selected it must carry its
   "NOT SAM 3.1" label from the existing provider status.
-- **No inference was run on the notebook** (`execution.executed_on_notebook:
+- **No inference was run locally** (`execution.executed_on_notebook:
   false`). Weights are not downloaded automatically.
 
 ## Cameras per task scene
@@ -35,7 +35,7 @@ Every task scene has 4–5 cameras (names stored in `params.json`,
 Each `perception.json` entry includes resolution (640×480 default), `fovy_deg`,
 pixel intrinsics (`fx`, `fy`, `cx`, `cy`) computed from `fovy` and height,
 position and target. The MuJoCo XML camera elements carry exact extrinsics;
-the harness can read them via `engine.camera_info` on the dedicated PC.
+the harness can read them via `engine.camera_info` a GPU machine.
 
 ## Perception config (`perception.json`)
 
@@ -52,9 +52,9 @@ Schema: `library/schemas/perception_config.schema.json`.
 ## Robot-ready perspective preparation
 
 Task scenes are standalone MJCFs. For robot-mounted evaluation on the
-dedicated PC, `zion_agent.assetlib.robot_attach.attach_rebot` attaches the
+GPU machine, `zion_agent.assetlib.robot_attach.attach_rebot` attaches the
 vendored ReBot B601-RS (with wrist RGB camera) on a pedestal. Existing
 robot-ready reference scenes remain under `library/robot_scenes/`. Task-scene
 attachment should align the arm base to the worktable front (similar to
 `scripts/assets/build_robot_scenes.py`) and be followed by IK/reach/collision
-checks — not performed on the notebook. See `dedicated_pc_execution.md`.
+checks — not performed locally.

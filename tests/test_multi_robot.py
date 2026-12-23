@@ -4,17 +4,13 @@ force/damage telemetry and reachability metadata."""
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 import pytest
 
 from zion_agent.app import HarnessApp
 from zion_agent.config import AppConfig, RobotSlotConfig
-from zion_agent.events import EventBus
-from zion_agent.robots.base import RobotError, RobotState
-from zion_agent.robots.registry import RobotRegistry, discover_usb_devices
-from zion_agent.robots.system import RobotSystem
+from zion_agent.robots.registry import RobotRegistry
 from zion_agent.sim.force_monitor import ForceMonitor
 
 
@@ -70,10 +66,14 @@ def test_dual_simulation_app_tools_namespaces_collision_and_force(tmp_path):
         assert neg.data["collision_free"] is False
         assert neg.data["inter_robot_collisions"]
         # Dual-arm motion tool moves both arms concurrently after validating collisions.
-        move = app.call_tool("move_dual_arms", {
-            "targets": {"left": {"shoulder_pan": 6.0}, "right": {"shoulder_pan": -6.0}},
-            "duration_s": 0.6, "timeout_s": 6.0,
-        })
+        move = app.call_tool(
+            "move_dual_arms",
+            {
+                "targets": {"left": {"shoulder_pan": 6.0}, "right": {"shoulder_pan": -6.0}},
+                "duration_s": 0.6,
+                "timeout_s": 6.0,
+            },
+        )
         assert move.ok, move.error
         assert move.data["synchronized"] is True and move.data["inter_robot_collision_checked"] is True
         assert set(move.data["arms"]) == {"left", "right"}
@@ -90,13 +90,25 @@ def test_dual_hardware_usb_roster_ports_calibration_safety_and_cameras():
 
     cfg = AppConfig()
     cfg.hardware.usb_robots = [
-        RobotSlotConfig(arm_id="left", kind="rebot_b601_rs", port="can0", device_id="usb-can-A",
-                        camera_ids=["cam_left"], calibration={"shoulder_pan": 2.0},
-                        safety={"max_velocity_deg_s": 25.0, "max_gripper_velocity_deg_s": 90.0},
-                        limits_deg={"shoulder_pan": [-100.0, 100.0]}),
-        RobotSlotConfig(arm_id="right", kind="rebot_b601_rs", port="can1", device_id="usb-can-B",
-                        camera_ids=["cam_right"], calibration={"shoulder_pan": -3.0},
-                        safety={"max_velocity_deg_s": 30.0, "max_gripper_velocity_deg_s": 110.0}),
+        RobotSlotConfig(
+            arm_id="left",
+            kind="rebot_b601_rs",
+            port="can0",
+            device_id="usb-can-A",
+            camera_ids=["cam_left"],
+            calibration={"shoulder_pan": 2.0},
+            safety={"max_velocity_deg_s": 25.0, "max_gripper_velocity_deg_s": 90.0},
+            limits_deg={"shoulder_pan": [-100.0, 100.0]},
+        ),
+        RobotSlotConfig(
+            arm_id="right",
+            kind="rebot_b601_rs",
+            port="can1",
+            device_id="usb-can-B",
+            camera_ids=["cam_right"],
+            calibration={"shoulder_pan": -3.0},
+            safety={"max_velocity_deg_s": 30.0, "max_gripper_velocity_deg_s": 110.0},
+        ),
     ]
     # Discovery lists both configured USB/CAN robots with distinct namespaces.
     desc = [d for d in RobotRegistry.discover(cfg) if d.robot_id.startswith("hardware://rebot_b601_rs?")]
@@ -106,7 +118,8 @@ def test_dual_hardware_usb_roster_ports_calibration_safety_and_cameras():
     }
     FakeController.instances.clear()
     system, engine = RobotRegistry.create_system(
-        "hardware://rebot_b601_rs", cfg, controller_factory=FakeController, mode_enum=FakeMode)
+        "hardware://rebot_b601_rs", cfg, controller_factory=FakeController, mode_enum=FakeMode
+    )
     assert engine is None and system.is_dual and system.arm_names == ("left", "right")
     assert [r.config.port for r in system] == ["can0", "can1"]
     assert [r.config.max_velocity_deg_s for r in system] == [25.0, 30.0]
@@ -151,9 +164,15 @@ def test_dual_hardware_config_rejects_duplicate_ports_and_too_many_robots():
     with pytest.raises(ValueError, match="At most 2"):
         RobotRegistry.create_system("hardware://rebot_b601_rs", cfg)
     # Config dataclass round-trips nested usb_robots slots.
-    cfg.hardware.usb_robots = [RobotSlotConfig(arm_id="right", kind="lerobot/so101",
-                                               port="/dev/serial/by-id/usb-arm-2",
-                                               camera_ids=["cam_r"], calibration={"gripper": 1.0})]
+    cfg.hardware.usb_robots = [
+        RobotSlotConfig(
+            arm_id="right",
+            kind="lerobot/so101",
+            port="/dev/serial/by-id/usb-arm-2",
+            camera_ids=["cam_r"],
+            calibration={"gripper": 1.0},
+        )
+    ]
     d = cfg.to_dict()
     cfg2 = AppConfig.from_dict(d)
     assert len(cfg2.hardware.usb_robots) == 1
@@ -162,8 +181,7 @@ def test_dual_hardware_config_rejects_duplicate_ports_and_too_many_robots():
 
 
 def test_force_monitor_overload_slip_damage_and_reset():
-    mon = ForceMonitor({"scene_object_01": {"max_force_n": 20.0, "fragile_force_n": 30.0,
-                                            "max_torque_nm": 2.0}})
+    mon = ForceMonitor({"scene_object_01": {"max_force_n": 20.0, "fragile_force_n": 30.0, "max_torque_nm": 2.0}})
     s0 = mon.evaluate([{"body": "scene_object_01", "force_n": 5.0}], dt=0.01)
     assert s0["overload"] is False and s0["damage"]["damaged"] is False
     s1 = mon.evaluate([{"body": "scene_object_01", "force_n": 18.0, "slip": True}], dt=0.01)
@@ -190,8 +208,18 @@ def test_engine_force_telemetry_damage_state_and_scene_reset():
     try:
         tel = e.get_force_telemetry()
         assert tel["arm_id"] == "main" and tel["force_source"] == "sim_contact"
-        for key in ("applied_force_n", "grip_strength_n", "torque_nm", "contact_impulses_ns",
-                    "opening_percent", "width_m", "overload", "slip", "damage", "limits"):
+        for key in (
+            "applied_force_n",
+            "grip_strength_n",
+            "torque_nm",
+            "contact_impulses_ns",
+            "opening_percent",
+            "width_m",
+            "overload",
+            "slip",
+            "damage",
+            "limits",
+        ):
             assert key in tel
         assert e._force_monitor is not None
         # Simulate an over-force event on a scene body, then verify telemetry applies friction damage.
@@ -199,10 +227,13 @@ def test_engine_force_telemetry_damage_state_and_scene_reset():
         tel2 = e.get_force_telemetry()
         assert tel2["damage"]["damaged"] is True
         assert "red_cube" in tel2["damage"]["bodies"]
-        assert tel2["damage"]["fault_code"] in ("overforce_fracture", "overtorque_fracture",
-                                                "overforce_sustained", "overforce_energy")
-        red_geoms = [g for g in range(e.model.ngeom)
-                     if e._geom_body_name(g) == "red_cube"]
+        assert tel2["damage"]["fault_code"] in (
+            "overforce_fracture",
+            "overtorque_fracture",
+            "overforce_sustained",
+            "overforce_energy",
+        )
+        red_geoms = [g for g in range(e.model.ngeom) if e._geom_body_name(g) == "red_cube"]
         assert red_geoms and float(e.model.geom_friction[red_geoms[0]][0]) < 1.0
         e.reset()
         tel3 = e.get_force_telemetry()
@@ -213,7 +244,8 @@ def test_engine_force_telemetry_damage_state_and_scene_reset():
 
 
 def test_task_library_dual_scenes_and_reachability_force_metadata():
-    from zion_agent.assetlib import catalog, reachability as REACH, task_library as TL
+    from zion_agent.assetlib import catalog
+    from zion_agent.assetlib import reachability as REACH
 
     lib = catalog.LIBRARY_ROOT
     tasks = json.loads((lib / "manifests" / "tasks.json").read_text())["tasks"]
@@ -236,11 +268,17 @@ def test_task_library_dual_scenes_and_reachability_force_metadata():
             assert rep["ok"], rep["issues"]
     # New single/dual tasks all carry per-body force limits.
     new_ids = {
-        "power_insert_us_plug_wall_outlet", "usb_plug_cable_into_charger_brick",
-        "audio_insert_35mm_headphone_plug", "nvme_connect_via_cable_to_hub_awkward_rotation",
-        "press_raised_table_button", "stack_cups_three_high", "grab_flat_phone_off_table",
-        "pcb_install_board_into_case", "pcb_close_snapfit_case_lid",
-        "din_terminal_tighten_screw_with_precision_driver", "dual_stabilize_hub_insert_usb_cable",
+        "power_insert_us_plug_wall_outlet",
+        "usb_plug_cable_into_charger_brick",
+        "audio_insert_35mm_headphone_plug",
+        "nvme_connect_via_cable_to_hub_awkward_rotation",
+        "press_raised_table_button",
+        "stack_cups_three_high",
+        "grab_flat_phone_off_table",
+        "pcb_install_board_into_case",
+        "pcb_close_snapfit_case_lid",
+        "din_terminal_tighten_screw_with_precision_driver",
+        "dual_stabilize_hub_insert_usb_cable",
     }
     by_id = {t["task_id"]: t for t in tasks}
     assert new_ids <= set(by_id)
@@ -257,7 +295,7 @@ def test_contact_sheet_artifacts_cover_all_registered_scenes():
     from zion_agent.sim.scenes import list_scenes
 
     root = Path(__file__).resolve().parents[1]
-    ev = root / "docs" / "evidence" / "sim_realism"
+    ev = root / "runtime" / "evidence" / "sim_realism"
     idx_path = ev / "index.json"
     if not idx_path.is_file():
         pytest.skip("sim realism contact sheet not rendered")
@@ -285,8 +323,8 @@ def test_contact_sheet_artifacts_cover_all_registered_scenes():
 
 def test_single_explicit_usb_slot_is_single_not_dual(tmp_path, monkeypatch):
     """One explicit hardware.usb_robots slot must stay single-robot (id/label/UI)."""
-    from test_rebot_adapter import FakeController, FakeMode
     from test_cameras import make_fake_rs
+    from test_rebot_adapter import FakeController, FakeMode
     from zion_agent.robots.rebot_b601 import ReBotB601RSAdapter
 
     monkeypatch.setattr(ReBotB601RSAdapter, "_resolve_driver", lambda self: (FakeController, FakeMode))
@@ -304,10 +342,16 @@ def test_single_explicit_usb_slot_is_single_not_dual(tmp_path, monkeypatch):
         FakeController.instances.clear()
         res = app.apply_source_setup(
             "usb",
-            usb_robots=[{"arm_id": "left", "name": "Single bench arm", "port": "can0",
-                         "device_id": "usb-can-0"}],
-            usb_cameras=[{"name": "front camera", "camera_id": "cam_front", "serial": "123456",
-                          "depth": True, "robot_id": "left"}],
+            usb_robots=[{"arm_id": "left", "name": "Single bench arm", "port": "can0", "device_id": "usb-can-0"}],
+            usb_cameras=[
+                {
+                    "name": "front camera",
+                    "camera_id": "cam_front",
+                    "serial": "123456",
+                    "depth": True,
+                    "robot_id": "left",
+                }
+            ],
             save=True,
         )
         assert res["ok"], res

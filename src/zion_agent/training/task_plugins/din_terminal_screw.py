@@ -10,6 +10,7 @@ and rotates the real hinged screw.  The verifier reads only simulator body,
 joint, geom and contact state after the attempt (never policy-private
 goal_evidence).
 """
+
 from __future__ import annotations
 
 import math
@@ -24,7 +25,7 @@ from zion_agent.mathutil import (
     quat_rotate,
     quat_to_mat,
 )
-from zion_agent.training.dataset_v2 import analyze_depth_grid, _depth_point_cloud
+from zion_agent.training.dataset_v2 import _depth_point_cloud, analyze_depth_grid
 from zion_agent.training.goals_v2 import (
     TOOL_CONTACT_OFFSET_X_M,
     _candidate_quat,
@@ -54,13 +55,19 @@ _SCREW_TOP_LOCAL_Z = 0.0375  # hinge pos z=0.034 + slot collider top z=0.0035
 # Observation helpers (model-facing RGB-D data only)
 # --------------------------------------------------------------------------- #
 
+
 def _observe_camera(d: Any, camera: str) -> dict[str, Any] | None:
     """Capture a high-resolution RGB-D pair from one camera via production tools."""
-    res = d.multi([
-        ("get_depth_map", {"camera": camera, "width": 640, "height": 480,
-                           "format": "stats", "grid_cols": 160, "grid_rows": 120}),
-        ("get_image", {"camera": camera, "width": 640, "height": 480}),
-    ], text=f"Capture RGB-D from {camera} to observe the real screwdriver and terminal block geometry.")
+    res = d.multi(
+        [
+            (
+                "get_depth_map",
+                {"camera": camera, "width": 640, "height": 480, "format": "stats", "grid_cols": 160, "grid_rows": 120},
+            ),
+            ("get_image", {"camera": camera, "width": 640, "height": 480}),
+        ],
+        text=f"Capture RGB-D from {camera} to observe the real screwdriver and terminal block geometry.",
+    )
     if len(res) < 2 or not d.ok(res[0]) or not d.ok(res[1]):
         return None
     depth = res[0].get("data") or {}
@@ -77,9 +84,14 @@ def _observe_camera(d: Any, camera: str) -> dict[str, Any] | None:
     plane = analysis.get("plane_z_m")
     if plane is None:
         return None
-    return {"camera": camera, "depth": depth, "image": img,
-            "image_path": image_path, "analysis": analysis,
-            "plane_z": float(plane)}
+    return {
+        "camera": camera,
+        "depth": depth,
+        "image": img,
+        "image_path": image_path,
+        "analysis": analysis,
+        "plane_z": float(plane),
+    }
 
 
 def _cluster_points(points: np.ndarray, link: float) -> list[np.ndarray]:
@@ -107,8 +119,9 @@ def _cluster_points(points: np.ndarray, link: float) -> list[np.ndarray]:
     return [points[idx] for idx in groups.values()]
 
 
-def _fit_cylinder(points: np.ndarray, radius: float,
-                  camera_pos: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray, float]:
+def _fit_cylinder(
+    points: np.ndarray, radius: float, camera_pos: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray, float]:
     """Fit a fixed-radius cylinder axis to observed handle-surface points."""
     centroid = points.mean(axis=0)
     cov = np.cov((points - centroid).T)
@@ -162,7 +175,7 @@ def _fit_cylinder(points: np.ndarray, radius: float,
         r = residual(u, c)
         if float(np.linalg.norm(step)) < 1e-7:
             break
-    return u, c, float(np.sqrt(np.mean(r ** 2)))
+    return u, c, float(np.sqrt(np.mean(r**2)))
 
 
 def _observe_driver(obs: dict[str, Any]) -> dict[str, Any] | None:
@@ -171,9 +184,14 @@ def _observe_driver(obs: dict[str, Any]) -> dict[str, Any] | None:
     path = obs["image_path"]
     depth = obs["depth"]
     bp = _color_world_points(path, depth, "blue")
-    bp = bp[(bp[:, 2] > plane + 0.008) & (bp[:, 2] < plane + 0.06) &
-            (bp[:, 0] > -0.6) & (bp[:, 0] < 0.6) &
-            (bp[:, 1] > -0.5) & (bp[:, 1] < 0.4)]
+    bp = bp[
+        (bp[:, 2] > plane + 0.008)
+        & (bp[:, 2] < plane + 0.06)
+        & (bp[:, 0] > -0.6)
+        & (bp[:, 0] < 0.6)
+        & (bp[:, 1] > -0.5)
+        & (bp[:, 1] < 0.4)
+    ]
     clusters = _cluster_points(bp, 0.018)
     if not clusters:
         return None
@@ -197,9 +215,14 @@ def _observe_driver(obs: dict[str, Any]) -> dict[str, Any] | None:
         count = 0
         for color in ("dark", "grey"):
             pts = _color_world_points(path, depth, color)
-            pts = pts[(pts[:, 2] > plane + 0.0005) & (pts[:, 2] < plane + 0.06) &
-                      (pts[:, 0] > -0.6) & (pts[:, 0] < 0.6) &
-                      (pts[:, 1] > -0.5) & (pts[:, 1] < 0.4)]
+            pts = pts[
+                (pts[:, 2] > plane + 0.0005)
+                & (pts[:, 2] < plane + 0.06)
+                & (pts[:, 0] > -0.6)
+                & (pts[:, 0] < 0.6)
+                & (pts[:, 1] > -0.5)
+                & (pts[:, 1] < 0.4)
+            ]
             if len(pts) == 0:
                 continue
             rel = pts - handle_center
@@ -215,9 +238,13 @@ def _observe_driver(obs: dict[str, Any]) -> dict[str, Any] | None:
             along = rel @ u_fit
             perp = rel - np.outer(along, u_fit)
             dist = np.linalg.norm(perp, axis=1)
-            sel = ((dist < 0.016) & (pts[:, 2] > plane + 0.0008) &
-                   (pts[:, 2] < plane + 0.06) &
-                   (along * sign > 0.043) & (along * sign < 0.16))
+            sel = (
+                (dist < 0.016)
+                & (pts[:, 2] > plane + 0.0008)
+                & (pts[:, 2] < plane + 0.06)
+                & (along * sign > 0.043)
+                & (along * sign < 0.16)
+            )
             count += int(np.sum(sel))
         counts.append(count)
     if counts[0] == counts[1]:
@@ -231,28 +258,36 @@ def _observe_driver(obs: dict[str, Any]) -> dict[str, Any] | None:
     y_tool = np.cross(z_tool, axis)
     y_tool = y_tool / max(float(np.linalg.norm(y_tool)), 1e-9)
     R_tool = np.column_stack([axis, y_tool, z_tool])
-    tip_end = (handle_center + axis * _DRIVER_TIP_END_DX +
-               z_tool * _DRIVER_TIP_DZ)
+    tip_end = handle_center + axis * _DRIVER_TIP_END_DX + z_tool * _DRIVER_TIP_DZ
     # Score views that look perpendicular to the shaft for best geometry.
     view_cos = abs(float(np.dot(vdir, axis)))
     score = len(handle) * (1.0 - view_cos)
     return {
-        "handle_center": handle_center, "axis": axis, "z_tool": z_tool,
-        "R_tool": R_tool, "tip_end": tip_end, "score": score,
-        "camera": obs["camera"], "points": len(handle),
+        "handle_center": handle_center,
+        "axis": axis,
+        "z_tool": z_tool,
+        "R_tool": R_tool,
+        "tip_end": tip_end,
+        "score": score,
+        "camera": obs["camera"],
+        "points": len(handle),
     }
 
 
-def _detect_block_on_obs(obs: dict[str, Any], ref_lx: np.ndarray | None = None
-                         ) -> dict[str, Any] | None:
+def _detect_block_on_obs(obs: dict[str, Any], ref_lx: np.ndarray | None = None) -> dict[str, Any] | None:
     """Detect the real green DIN terminal block in one observation."""
     plane = obs["plane_z"]
     path = obs["image_path"]
     depth = obs["depth"]
     gp = _color_world_points(path, depth, "green")
-    gp = gp[(gp[:, 2] > plane + 0.002) & (gp[:, 2] < plane + 0.075) &
-            (gp[:, 0] > -0.9) & (gp[:, 0] < 0.7) &
-            (gp[:, 1] > -0.45) & (gp[:, 1] < 0.55)]
+    gp = gp[
+        (gp[:, 2] > plane + 0.002)
+        & (gp[:, 2] < plane + 0.075)
+        & (gp[:, 0] > -0.9)
+        & (gp[:, 0] < 0.7)
+        & (gp[:, 1] > -0.45)
+        & (gp[:, 1] < 0.55)
+    ]
     clusters = _cluster_points(gp, 0.02)
     candidates = []
     for cl in clusters:
@@ -279,8 +314,9 @@ def _detect_block_on_obs(obs: dict[str, Any], ref_lx: np.ndarray | None = None
     # Oriented bounding-box center of the observed green body.
     along = xy @ lx[:2]
     perp = xy @ ly[:2]
-    bc_xy = (lx[:2] * 0.5 * (float(along.min()) + float(along.max())) +
-             ly[:2] * 0.5 * (float(perp.min()) + float(perp.max())))
+    bc_xy = lx[:2] * 0.5 * (float(along.min()) + float(along.max())) + ly[:2] * 0.5 * (
+        float(perp.min()) + float(perp.max())
+    )
     # Unpack green visual box center offset (local y = -0.00025).
     origin_xy = bc_xy - ly[:2] * _GREEN_CENTER_LOCAL_Y
     # Feature visibility from this camera relative to the block.
@@ -296,9 +332,14 @@ def _detect_block_on_obs(obs: dict[str, Any], ref_lx: np.ndarray | None = None
         # Marking strip (white) on local -y side: center local (0,-0.01575).
         if strip_visible:
             wp = _color_world_points(path, depth, "white")
-            wp = wp[(wp[:, 2] > plane + 0.015) & (wp[:, 2] < plane + 0.036) &
-                    (wp[:, 0] > -0.9) & (wp[:, 0] < 0.7) &
-                    (wp[:, 1] > -0.45) & (wp[:, 1] < 0.55)]
+            wp = wp[
+                (wp[:, 2] > plane + 0.015)
+                & (wp[:, 2] < plane + 0.036)
+                & (wp[:, 0] > -0.9)
+                & (wp[:, 0] < 0.7)
+                & (wp[:, 1] > -0.45)
+                & (wp[:, 1] < 0.55)
+            ]
             if len(wp):
                 rel = wp[:, :2] - (origin_xy + lys[:2] * (-0.01575))
                 al = rel @ lxs[:2]
@@ -308,9 +349,14 @@ def _detect_block_on_obs(obs: dict[str, Any], ref_lx: np.ndarray | None = None
         # Wire entry dark slots on local +y side.
         if wire_visible:
             dp = _color_world_points(path, depth, "dark")
-            dp = dp[(dp[:, 2] > plane + 0.005) & (dp[:, 2] < plane + 0.032) &
-                    (dp[:, 0] > -0.9) & (dp[:, 0] < 0.7) &
-                    (dp[:, 1] > -0.45) & (dp[:, 1] < 0.55)]
+            dp = dp[
+                (dp[:, 2] > plane + 0.005)
+                & (dp[:, 2] < plane + 0.032)
+                & (dp[:, 0] > -0.9)
+                & (dp[:, 0] < 0.7)
+                & (dp[:, 1] > -0.45)
+                & (dp[:, 1] < 0.55)
+            ]
             if len(dp):
                 for lxi in _WIRE_X_LOCALS:
                     wc = origin_xy + lxs[:2] * lxi + lys[:2] * _WIRE_Y_LOCAL
@@ -324,8 +370,13 @@ def _detect_block_on_obs(obs: dict[str, Any], ref_lx: np.ndarray | None = None
     ly = np.array([-lx[1], lx[0], 0.0], dtype=float)
     origin_xy = bc_xy - ly[:2] * _GREEN_CENTER_LOCAL_Y
     return {
-        "origin_xy": origin_xy, "bc_xy": bc_xy, "lx": lx, "ly": ly,
-        "scores": scores, "points": len(block), "camera": obs["camera"],
+        "origin_xy": origin_xy,
+        "bc_xy": bc_xy,
+        "lx": lx,
+        "ly": ly,
+        "scores": scores,
+        "points": len(block),
+        "camera": obs["camera"],
         "plane_z": plane,
     }
 
@@ -367,9 +418,14 @@ def _observe_terminal(observations: list[dict[str, Any]]) -> dict[str, Any] | No
     base_z = float(ref["plane_z"]) + 0.0008
     screw_top_z = base_z + _SCREW_TOP_LOCAL_Z
     return {
-        "origin_xy": origin_xy, "screw_xy": screw_xy, "lx": lx, "ly": ly,
-        "screw_top_z": float(screw_top_z), "base_z": float(base_z),
-        "source_camera": ref.get("camera"), "sign_votes": votes,
+        "origin_xy": origin_xy,
+        "screw_xy": screw_xy,
+        "lx": lx,
+        "ly": ly,
+        "screw_top_z": float(screw_top_z),
+        "base_z": float(base_z),
+        "source_camera": ref.get("camera"),
+        "sign_votes": votes,
     }
 
 
@@ -382,6 +438,7 @@ def _rotation_z(angle_deg: float) -> np.ndarray:
 # --------------------------------------------------------------------------- #
 # Policy
 # --------------------------------------------------------------------------- #
+
 
 def POLICY(d: Any) -> tuple[bool, str]:
     """Observe real tool/terminal geometry, grasp the handle, engage and turn the screw."""
@@ -413,8 +470,7 @@ def POLICY(d: Any) -> tuple[bool, str]:
     handle = np.asarray(driver_best["handle_center"], dtype=float)
     R_tool_rest = np.asarray(driver_best["R_tool"], dtype=float)
     tool_axis = R_tool_rest[:, 0]
-    tip_center_rest = (handle + R_tool_rest[:, 0] * _DRIVER_TIP_DX +
-                       R_tool_rest[:, 2] * _DRIVER_TIP_DZ)
+    tip_center_rest = handle + R_tool_rest[:, 0] * _DRIVER_TIP_DX + R_tool_rest[:, 2] * _DRIVER_TIP_DZ
     screw_xy = np.asarray(terminal["screw_xy"], dtype=float)
     screw_top_z = float(terminal["screw_top_z"])
     slot_dir = np.asarray(terminal["lx"], dtype=float)
@@ -432,30 +488,40 @@ def POLICY(d: Any) -> tuple[bool, str]:
     tcp_g = None
     for dpitch in (0.0, -5.0, 5.0, -10.0, 10.0, -15.0, 15.0):
         for gpitch in (130.0, 135.0, 125.0, 140.0, 120.0, 145.0):
-            cand = {"approach_pitch_deg": float(gpitch),
-                    "approach_yaw_deg": float(shaft_yaw + dpitch),
-                    "roll_deg": 180.0}
+            cand = {
+                "approach_pitch_deg": float(gpitch),
+                "approach_yaw_deg": float(shaft_yaw + dpitch),
+                "roll_deg": 180.0,
+            }
             q_try = _candidate_quat(cand)
             adir = np.asarray(quat_rotate(q_try, [1.0, 0.0, 0.0]), dtype=float)
             tcp_try = handle + offset * adir
             hover_try = tcp_try + np.array([0.0, 0.0, 0.070])
             ok_pair = True
             for pos_try in (hover_try, tcp_try):
-                r_ik = d.call("solve_ik", {
-                    **d.arm_args(),
-                    "x": round(float(pos_try[0]), 4),
-                    "y": round(float(pos_try[1]), 4),
-                    "z": round(float(pos_try[2]), 4),
-                    "quaternion": [float(v) for v in q_try],
-                }, text="Preflight IK reachability for grasping the real screwdriver handle.")
+                r_ik = d.call(
+                    "solve_ik",
+                    {
+                        **d.arm_args(),
+                        "x": round(float(pos_try[0]), 4),
+                        "y": round(float(pos_try[1]), 4),
+                        "z": round(float(pos_try[2]), 4),
+                        "quaternion": [float(v) for v in q_try],
+                    },
+                    text="Preflight IK reachability for grasping the real screwdriver handle.",
+                )
                 ikd = r_ik.get("data") or {}
                 if not d.ok(r_ik) or not ikd.get("converged"):
                     ok_pair = False
                     break
-                ck = d.call("check_collision", {
-                    **d.arm_args(),
-                    "joint_positions_deg": ikd.get("joint_positions_deg"),
-                }, text="Check the grasp configuration is collision-free with the real tool and fixture.")
+                ck = d.call(
+                    "check_collision",
+                    {
+                        **d.arm_args(),
+                        "joint_positions_deg": ikd.get("joint_positions_deg"),
+                    },
+                    text="Check the grasp configuration is collision-free with the real tool and fixture.",
+                )
                 ckd = ck.get("data") or {}
                 if not (d.ok(ck) and ckd.get("supported", True) and ckd.get("collision_free")):
                     ok_pair = False
@@ -468,22 +534,31 @@ def POLICY(d: Any) -> tuple[bool, str]:
                 break
         if ori_grasp is not None:
             break
-    if (ori_grasp is None or q_grasp is None or adir_g is None
-            or tcp_g is None):
+    if ori_grasp is None or q_grasp is None or adir_g is None or tcp_g is None:
         return False, "screwdriver_grasp_ik_unreachable"
 
-    R_grasp = quat_to_mat(q_grasp)
-    grasp_xyz = [round(float(handle[0]), 4), round(float(handle[1]), 4),
-                 round(float(handle[2] + offset * adir_g[2]), 4)]
-    ok_g, det_g = d.grasp_at(d.arm, grasp_xyz, [ori_grasp], force_n=14.0,
-                             expected_width_m=0.020, hover_dz=0.070,
-                             lift_dz=0.060, compensate_offset=True)
+    grasp_xyz = [
+        round(float(handle[0]), 4),
+        round(float(handle[1]), 4),
+        round(float(handle[2] + offset * adir_g[2]), 4),
+    ]
+    ok_g, det_g = d.grasp_at(
+        d.arm,
+        grasp_xyz,
+        [ori_grasp],
+        force_n=14.0,
+        expected_width_m=0.020,
+        hover_dz=0.070,
+        lift_dz=0.060,
+        compensate_offset=True,
+    )
     if not ok_g:
         return False, f"screwdriver_pick_failed:{det_g.get('stage')}"
 
     # Read the actual held TCP pose and build the rigid TCP <- tool transform.
-    tcp_res = d.call("get_tcp_pose", dict(d.arm_args()),
-                     text="Read the held TCP pose after lifting the real precision screwdriver.")
+    tcp_res = d.call(
+        "get_tcp_pose", dict(d.arm_args()), text="Read the held TCP pose after lifting the real precision screwdriver."
+    )
     td = tcp_res.get("data") or {}
     q_now = [float(v) for v in (td.get("quaternion_wxyz") or q_grasp)]
     R_now = quat_to_mat(q_now)
@@ -500,9 +575,9 @@ def POLICY(d: Any) -> tuple[bool, str]:
     tilt_dir = -0.866 * ly2 + 0.5 * lx2
     tilt_dir = tilt_dir / max(float(np.linalg.norm(tilt_dir)), 1e-9)
     tilt_rad = math.radians(10.0)
-    x_tool = np.array([math.sin(tilt_rad) * float(tilt_dir[0]),
-                       math.sin(tilt_rad) * float(tilt_dir[1]),
-                       -math.cos(tilt_rad)])
+    x_tool = np.array(
+        [math.sin(tilt_rad) * float(tilt_dir[0]), math.sin(tilt_rad) * float(tilt_dir[1]), -math.cos(tilt_rad)]
+    )
     x_tool = x_tool / max(float(np.linalg.norm(x_tool)), 1e-9)
     a_ref = np.array([1.0, 0.0, 0.0]) if abs(float(x_tool[0])) < 0.9 else np.array([0.0, 1.0, 0.0])
     e1 = a_ref - float(np.dot(a_ref, x_tool)) * x_tool
@@ -521,13 +596,13 @@ def POLICY(d: Any) -> tuple[bool, str]:
     press_depth = 0.0008
     # Lowest point of the real tip collider box below its centre along world Z
     # for this tool orientation (world-Z rotation preserves axis z components).
-    lowest_off = -(_TIP_HALF_X * abs(float(R_tool_b[2, 0])) +
-                   0.002 * abs(float(R_tool_b[2, 1])) +
-                   0.001 * abs(float(R_tool_b[2, 2])))
-    tip_engage = np.array([float(screw_xy[0]), float(screw_xy[1]),
-                           float(screw_top_z - press_depth - lowest_off)])
-    tip_hover = np.array([float(screw_xy[0]), float(screw_xy[1]),
-                          float(screw_top_z + 0.035)])
+    lowest_off = -(
+        _TIP_HALF_X * abs(float(R_tool_b[2, 0]))
+        + 0.002 * abs(float(R_tool_b[2, 1]))
+        + 0.001 * abs(float(R_tool_b[2, 2]))
+    )
+    tip_engage = np.array([float(screw_xy[0]), float(screw_xy[1]), float(screw_top_z - press_depth - lowest_off)])
+    tip_hover = np.array([float(screw_xy[0]), float(screw_xy[1]), float(screw_top_z + 0.035)])
     chosen_q = q_b
     chosen_engage_tcp = tip_engage - R_tcp_b @ local_tip_end
     chosen_hover_tcp = tip_hover - R_tcp_b @ local_tip_end
@@ -537,20 +612,28 @@ def POLICY(d: Any) -> tuple[bool, str]:
         (chosen_hover_tcp, chosen_q, "raised driver hover"),
         (chosen_engage_tcp, chosen_q, "initial screw-slot engagement"),
     ):
-        res_ik = d.call("solve_ik", {
-            **d.arm_args(),
-            "x": round(float(pos_try[0]), 4),
-            "y": round(float(pos_try[1]), 4),
-            "z": round(float(pos_try[2]), 4),
-            "quaternion": [float(v) for v in quat_try],
-        }, text=f"Preflight IK for the {label} pose.")
+        res_ik = d.call(
+            "solve_ik",
+            {
+                **d.arm_args(),
+                "x": round(float(pos_try[0]), 4),
+                "y": round(float(pos_try[1]), 4),
+                "z": round(float(pos_try[2]), 4),
+                "quaternion": [float(v) for v in quat_try],
+            },
+            text=f"Preflight IK for the {label} pose.",
+        )
         rd = res_ik.get("data") or {}
         if not d.ok(res_ik) or not rd.get("converged"):
             return False, "screwdriver_tighten_ik_unreachable"
-        ck = d.call("check_collision", {
-            **d.arm_args(),
-            "joint_positions_deg": rd.get("joint_positions_deg"),
-        }, text="Verify the planned tightening configuration is collision-free.")
+        ck = d.call(
+            "check_collision",
+            {
+                **d.arm_args(),
+                "joint_positions_deg": rd.get("joint_positions_deg"),
+            },
+            text="Verify the planned tightening configuration is collision-free.",
+        )
         ckd = ck.get("data") or {}
         if not (d.ok(ck) and ckd.get("supported", True) and ckd.get("collision_free")):
             return False, "screwdriver_tighten_collision"
@@ -559,47 +642,68 @@ def POLICY(d: Any) -> tuple[bool, str]:
         R_tcp_k = R_k @ R_tool_in_tcp.T
         q_k = mat_to_quat(R_tcp_k)
         tcp_k = tip_engage - R_tcp_k @ local_tip_end
-        res_ik = d.call("solve_ik", {
-            **d.arm_args(),
-            "x": round(float(tcp_k[0]), 4),
-            "y": round(float(tcp_k[1]), 4),
-            "z": round(float(tcp_k[2]), 4),
-            "quaternion": [float(v) for v in q_k],
-        }, text="Preflight the screwdriver tightening sweep IK around the real screw axis.")
+        res_ik = d.call(
+            "solve_ik",
+            {
+                **d.arm_args(),
+                "x": round(float(tcp_k[0]), 4),
+                "y": round(float(tcp_k[1]), 4),
+                "z": round(float(tcp_k[2]), 4),
+                "quaternion": [float(v) for v in q_k],
+            },
+            text="Preflight the screwdriver tightening sweep IK around the real screw axis.",
+        )
         rd = res_ik.get("data") or {}
         if not d.ok(res_ik) or not rd.get("converged"):
             return False, "screwdriver_tighten_ik_unreachable"
-        ck = d.call("check_collision", {
-            **d.arm_args(),
-            "joint_positions_deg": rd.get("joint_positions_deg"),
-        }, text="Verify the tightening sweep pose stays collision-free.")
+        ck = d.call(
+            "check_collision",
+            {
+                **d.arm_args(),
+                "joint_positions_deg": rd.get("joint_positions_deg"),
+            },
+            text="Verify the tightening sweep pose stays collision-free.",
+        )
         ckd = ck.get("data") or {}
         if not (d.ok(ck) and ckd.get("supported", True) and ckd.get("collision_free")):
             return False, "screwdriver_tighten_collision"
 
     # Lift/reorient high above the terminal, then descend along the real shaft.
     ok_hov, _det_hov = d.plan_move(
-        d.arm, [float(v) for v in chosen_hover_tcp],
+        d.arm,
+        [float(v) for v in chosen_hover_tcp],
         [{"quaternion": [float(v) for v in chosen_q]}],
-        duration_s=2.4, timeout_s=20.0)
+        duration_s=2.4,
+        timeout_s=20.0,
+    )
     if not ok_hov:
         return False, "screwdriver_hover_failed"
-    engage_mv = d.call("move_linear", {
-        **d.arm_args(),
-        "x": round(float(chosen_engage_tcp[0]), 4),
-        "y": round(float(chosen_engage_tcp[1]), 4),
-        "z": round(float(chosen_engage_tcp[2]), 4),
-        "keep_orientation": True, "duration_s": 1.4, "timeout_s": 12.0,
-        "max_step_m": 0.0025, "position_tolerance_m": 0.0008,
-        "rotation_tolerance_rad": 0.01,
-    }, text="Lower the held screwdriver precisely along its shaft to seat the real tip on the screw slot.")
+    engage_mv = d.call(
+        "move_linear",
+        {
+            **d.arm_args(),
+            "x": round(float(chosen_engage_tcp[0]), 4),
+            "y": round(float(chosen_engage_tcp[1]), 4),
+            "z": round(float(chosen_engage_tcp[2]), 4),
+            "keep_orientation": True,
+            "duration_s": 1.4,
+            "timeout_s": 12.0,
+            "max_step_m": 0.0025,
+            "position_tolerance_m": 0.0008,
+            "rotation_tolerance_rad": 0.01,
+        },
+        text="Lower the held screwdriver precisely along its shaft to seat the real tip on the screw slot.",
+    )
     if not d.ok(engage_mv) or ((engage_mv.get("data") or {}).get("reached") is False):
         return False, "screwdriver_engage_motion_failed"
 
     def _align_tip(target: np.ndarray, *, text: str) -> bool:
         for _ in range(2):
-            tr = d.call("get_tcp_pose", dict(d.arm_args()),
-                        text="Read the TCP pose to compare the held tip with the observed screw slot.")
+            tr = d.call(
+                "get_tcp_pose",
+                dict(d.arm_args()),
+                text="Read the TCP pose to compare the held tip with the observed screw slot.",
+            )
             td2 = tr.get("data") or {}
             p_now = td2.get("position_m")
             q_now = td2.get("quaternion_wxyz")
@@ -612,22 +716,27 @@ def POLICY(d: Any) -> tuple[bool, str]:
             if float(np.linalg.norm(delta)) <= 0.0006:
                 return True
             dest = p_now + delta
-            mv = d.call("move_linear", {
-                **d.arm_args(),
-                "x": round(float(dest[0]), 4),
-                "y": round(float(dest[1]), 4),
-                "z": round(float(dest[2]), 4),
-                "keep_orientation": True, "duration_s": 0.8,
-                "timeout_s": 10.0, "max_step_m": 0.0020,
-                "position_tolerance_m": 0.0008,
-                "rotation_tolerance_rad": 0.01,
-            }, text=text)
+            mv = d.call(
+                "move_linear",
+                {
+                    **d.arm_args(),
+                    "x": round(float(dest[0]), 4),
+                    "y": round(float(dest[1]), 4),
+                    "z": round(float(dest[2]), 4),
+                    "keep_orientation": True,
+                    "duration_s": 0.8,
+                    "timeout_s": 10.0,
+                    "max_step_m": 0.0020,
+                    "position_tolerance_m": 0.0008,
+                    "rotation_tolerance_rad": 0.01,
+                },
+                text=text,
+            )
             if not d.ok(mv) or ((mv.get("data") or {}).get("reached") is False):
                 return False
         return True
 
-    if not _align_tip(tip_engage,
-                      text="Fine-align the real steel tip over the real screw slot before turning."):
+    if not _align_tip(tip_engage, text="Fine-align the real steel tip over the real screw slot before turning."):
         return False, "screwdriver_engage_align_failed"
 
     q_cur = np.asarray(chosen_q, dtype=float)
@@ -637,19 +746,26 @@ def POLICY(d: Any) -> tuple[bool, str]:
         q_cur = quat_normalize(quat_mul(qz, q_cur))
         R_new = quat_to_mat(q_cur)
         tcp_new = tip_engage - R_new @ local_tip_end
-        mv = d.call("move_to_pose", {
-            **d.arm_args(),
-            "x": round(float(tcp_new[0]), 4),
-            "y": round(float(tcp_new[1]), 4),
-            "z": round(float(tcp_new[2]), 4),
-            "quaternion": [float(v) for v in q_cur],
-            "duration_s": 0.55, "timeout_s": 8.0,
-            "position_tolerance_m": 0.0008, "rotation_tolerance_rad": 0.01,
-        }, text="Turn the engaged real screwdriver tip around the real screw axis to tighten the hinged terminal screw.")
+        mv = d.call(
+            "move_to_pose",
+            {
+                **d.arm_args(),
+                "x": round(float(tcp_new[0]), 4),
+                "y": round(float(tcp_new[1]), 4),
+                "z": round(float(tcp_new[2]), 4),
+                "quaternion": [float(v) for v in q_cur],
+                "duration_s": 0.55,
+                "timeout_s": 8.0,
+                "position_tolerance_m": 0.0008,
+                "rotation_tolerance_rad": 0.01,
+            },
+            text="Turn the engaged real screwdriver tip around the real screw axis to tighten the hinged terminal screw.",
+        )
         if not d.ok(mv) or ((mv.get("data") or {}).get("reached") is False):
             return False, "screwdriver_turn_failed"
-    if not _align_tip(tip_engage,
-                      text="Keep the real steel tip seated in contact with the tightened real terminal screw."):
+    if not _align_tip(
+        tip_engage, text="Keep the real steel tip seated in contact with the tightened real terminal screw."
+    ):
         return False, "screwdriver_final_contact_failed"
     return True, ""
 
@@ -658,9 +774,11 @@ def POLICY(d: Any) -> tuple[bool, str]:
 # Verifier (actual simulator body/joint/geom/contact state only)
 # --------------------------------------------------------------------------- #
 
+
 def _contact_pairs(eng: Any, body_a: str, body_b: str) -> list[dict[str, Any]]:
     """Return actual MuJoCo contact pairs between two bodies."""
     import mujoco
+
     pairs: list[dict[str, Any]] = []
     try:
         with eng.lock:
@@ -676,17 +794,16 @@ def _contact_pairs(eng: Any, body_a: str, body_b: str) -> list[dict[str, Any]]:
                 if {b1, b2} == {bid_a, bid_b}:
                     n1 = mujoco.mj_id2name(eng.model, mujoco.mjtObj.mjOBJ_GEOM, g1) or ""
                     n2 = mujoco.mj_id2name(eng.model, mujoco.mjtObj.mjOBJ_GEOM, g2) or ""
-                    pairs.append({"geom1": n1, "geom2": n2,
-                                  "dist": round(float(c.dist), 5)})
+                    pairs.append({"geom1": n1, "geom2": n2, "dist": round(float(c.dist), 5)})
     except Exception:
         return pairs
     return pairs
 
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Verify real hinged-screw rotation and real driver-tip engagement/contact."""
     import mujoco
+
     eng = app.engine
     checks: list[dict[str, Any]] = []
     metrics: dict[str, Any] = {}
@@ -701,8 +818,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
         with eng.lock:
             mujoco.mj_kinematics(eng.model, eng.data)
             mujoco.mj_comPos(eng.model, eng.data)
-            jid = int(mujoco.mj_name2id(eng.model, mujoco.mjtObj.mjOBJ_JOINT,
-                                        "scene_object_01_screw_joint"))
+            jid = int(mujoco.mj_name2id(eng.model, mujoco.mjtObj.mjOBJ_JOINT, "scene_object_01_screw_joint"))
             if jid >= 0:
                 qadr = int(eng.model.jnt_qposadr[jid])
                 screw_angle_deg = float(math.degrees(float(eng.data.qpos[qadr])))
@@ -719,33 +835,38 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
                     tip_pos = pos
                 if nm.endswith("col_precision_screwdriver_tip"):
                     tip_col_pos = pos
-            bid = int(mujoco.mj_name2id(eng.model, mujoco.mjtObj.mjOBJ_BODY,
-                                        "scene_object_02"))
+            bid = int(mujoco.mj_name2id(eng.model, mujoco.mjtObj.mjOBJ_BODY, "scene_object_02"))
             if bid >= 0:
                 w, x, y, z = [float(v) for v in eng.data.xquat[bid]]
-                R = np.array([
-                    [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                    [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                    [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-                ])
+                R = np.array(
+                    [
+                        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+                    ]
+                )
                 axis_down = float(-(R @ np.array([1.0, 0.0, 0.0]))[2])
     except Exception as exc:
-        checks.append({"id": "sim_state_available", "passed": False,
-                       "evidence": {"error": str(exc)}})
+        checks.append({"id": "sim_state_available", "passed": False, "evidence": {"error": str(exc)}})
 
     # 1. Real hinged screw joint rotation/tightening.
-    tightened = bool(screw_angle_deg is not None and screw_angle_deg >= 25.0 and
-                     (screw_range_deg is None or screw_angle_deg <= screw_range_deg[1] + 0.05))
-    checks.append({
-        "id": "terminal_screw_joint_rotated_tightened",
-        "passed": tightened,
-        "evidence": {
-            "screw_joint": "scene_object_01_screw_joint",
-            "screw_angle_deg": round(screw_angle_deg, 2) if screw_angle_deg is not None else None,
-            "required_min_deg": 25.0,
-            "joint_range_deg": [round(v, 2) for v in screw_range_deg] if screw_range_deg else None,
-        },
-    })
+    tightened = bool(
+        screw_angle_deg is not None
+        and screw_angle_deg >= 25.0
+        and (screw_range_deg is None or screw_angle_deg <= screw_range_deg[1] + 0.05)
+    )
+    checks.append(
+        {
+            "id": "terminal_screw_joint_rotated_tightened",
+            "passed": tightened,
+            "evidence": {
+                "screw_joint": "scene_object_01_screw_joint",
+                "screw_angle_deg": round(screw_angle_deg, 2) if screw_angle_deg is not None else None,
+                "required_min_deg": 25.0,
+                "joint_range_deg": [round(v, 2) for v in screw_range_deg] if screw_range_deg else None,
+            },
+        }
+    )
 
     # 2. Real driver tip geometry engaged with real terminal screw geometry.
     tool_pos = tip_col_pos or tip_pos
@@ -758,38 +879,43 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
         ref_a = np.asarray(ref, dtype=float)
         horiz = float(np.linalg.norm((tool_a - ref_a)[:2]))
         vert = float(abs(tool_a[2] - ref_a[2]))
-        geom_ok = bool(horiz <= 0.015 and vert <= 0.020 and
-                       axis_down is not None and axis_down >= 0.80)
-    checks.append({
-        "id": "real_screwdriver_tip_engaged_with_real_screw",
-        "passed": geom_ok,
-        "evidence": {
-            "tip_world_m": [round(v, 4) for v in tool_pos] if tool_pos else None,
-            "screw_slot_world_m": [round(v, 4) for v in slot_pos] if slot_pos else None,
-            "screw_head_world_m": [round(v, 4) for v in head_pos] if head_pos else None,
-            "tip_horizontal_error_m": round(horiz, 4) if horiz is not None else None,
-            "tip_vertical_offset_m": round(vert, 4) if vert is not None else None,
-            "tip_horizontal_tolerance_m": 0.015,
-            "tip_vertical_tolerance_m": 0.020,
-            "driver_axis_down_dot": round(axis_down, 3) if axis_down is not None else None,
-        },
-    })
+        geom_ok = bool(horiz <= 0.015 and vert <= 0.020 and axis_down is not None and axis_down >= 0.80)
+    checks.append(
+        {
+            "id": "real_screwdriver_tip_engaged_with_real_screw",
+            "passed": geom_ok,
+            "evidence": {
+                "tip_world_m": [round(v, 4) for v in tool_pos] if tool_pos else None,
+                "screw_slot_world_m": [round(v, 4) for v in slot_pos] if slot_pos else None,
+                "screw_head_world_m": [round(v, 4) for v in head_pos] if head_pos else None,
+                "tip_horizontal_error_m": round(horiz, 4) if horiz is not None else None,
+                "tip_vertical_offset_m": round(vert, 4) if vert is not None else None,
+                "tip_horizontal_tolerance_m": 0.015,
+                "tip_vertical_tolerance_m": 0.020,
+                "driver_axis_down_dot": round(axis_down, 3) if axis_down is not None else None,
+            },
+        }
+    )
     contact_ok = bool(len(contacts) > 0)
-    checks.append({
-        "id": "real_driver_tip_contact_with_screw_body",
-        "passed": contact_ok,
-        "evidence": {
-            "contact_count": len(contacts),
-            "contacts": contacts[:5],
-        },
-    })
+    checks.append(
+        {
+            "id": "real_driver_tip_contact_with_screw_body",
+            "passed": contact_ok,
+            "evidence": {
+                "contact_count": len(contacts),
+                "contacts": contacts[:5],
+            },
+        }
+    )
 
     ok = bool(tightened and geom_ok and contact_ok)
-    metrics.update({
-        "screw_angle_deg": round(screw_angle_deg, 2) if screw_angle_deg is not None else None,
-        "tip_to_screw_horizontal_m": round(horiz, 4) if horiz is not None else None,
-        "tip_to_screw_vertical_m": round(vert, 4) if vert is not None else None,
-        "driver_axis_down_dot": round(axis_down, 3) if axis_down is not None else None,
-        "driver_screw_contact_count": len(contacts),
-    })
+    metrics.update(
+        {
+            "screw_angle_deg": round(screw_angle_deg, 2) if screw_angle_deg is not None else None,
+            "tip_to_screw_horizontal_m": round(horiz, 4) if horiz is not None else None,
+            "tip_to_screw_vertical_m": round(vert, 4) if vert is not None else None,
+            "driver_axis_down_dot": round(axis_down, 3) if axis_down is not None else None,
+            "driver_screw_contact_count": len(contacts),
+        }
+    )
     return {"ok": ok, "checks": checks, "metrics": metrics}

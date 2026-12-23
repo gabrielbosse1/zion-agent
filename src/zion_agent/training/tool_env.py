@@ -9,16 +9,15 @@ runs the scripted dataset-generation policy.
 
 from __future__ import annotations
 
-import copy
 import json
-import random
 import tempfile
-import time
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-
+from ..cameras.depth_error import DepthError
+from ..cameras.sim import SimCameraSource
+from ..perception.base import SegmentationProvider
+from ..rng import python_random
 from .dataset_v2 import (
     AttemptResult,
     TaskRunner,
@@ -29,9 +28,16 @@ from .prompt_variation import PromptVariant, PromptVariationStore
 from .tasks_v2 import TASKS_V2
 
 DEFAULT_GRPO_TASKS = [
-    "pick_place", "sorting", "connector", "upgrade_pc_cpu", "upgrade_eu_plug",
-    "upgrade_net_patch", "audio_35mm_insert", "flat_phone_grasp",
-    "nvme_awkward_insert", "din_terminal_screw",
+    "pick_place",
+    "sorting",
+    "connector",
+    "upgrade_pc_cpu",
+    "upgrade_eu_plug",
+    "upgrade_net_patch",
+    "audio_35mm_insert",
+    "flat_phone_grasp",
+    "nvme_awkward_insert",
+    "din_terminal_screw",
 ]
 
 
@@ -57,10 +63,14 @@ def _turns_from_session(session_record: dict[str, Any]) -> list[dict[str, Any]]:
         turn_calls = []
         for c in calls:
             cid = str(c.get("id") or "")
-            turn_calls.append({
-                "id": cid, "name": c.get("name"), "arguments": c.get("arguments") or {},
-                "result": results_by_id.get(cid, {"ok": False, "data": {}, "error": {"code": "missing_result"}}),
-            })
+            turn_calls.append(
+                {
+                    "id": cid,
+                    "name": c.get("name"),
+                    "arguments": c.get("arguments") or {},
+                    "result": results_by_id.get(cid, {"ok": False, "data": {}, "error": {"code": "missing_result"}}),
+                }
+            )
         turns.append({"calls": turn_calls, "text": m.get("content") or ""})
     return turns
 
@@ -74,7 +84,8 @@ class ToolTaskEnvironment:
         variation_store: Optional bilingual prompt variation store.
         data_dir: Optional persistent app data directory.
         render_width / render_height: Camera render size.
-        perception_provider: Explicit perception provider (default ``fallback``).
+        sam: SAM 3.1 provider for ``localize_object``. Without it the colour segmenter
+            answers, which is only acceptable in tests.
         vla_backend: Disabled by default.
     """
 
@@ -87,7 +98,7 @@ class ToolTaskEnvironment:
         data_dir: str | Path | None = None,
         render_width: int = 160,
         render_height: int = 120,
-        perception_provider: str = "fallback",
+        sam: SegmentationProvider | None = None,
         vla_backend: str = "none",
     ):
         if task_id not in TASKS_V2:
@@ -98,7 +109,7 @@ class ToolTaskEnvironment:
         self.data_dir = str(data_dir) if data_dir is not None else tempfile.mkdtemp(prefix="zion_agent_tool_env_")
         self.render_width = int(render_width)
         self.render_height = int(render_height)
-        self.perception_provider = str(perception_provider)
+        self.sam = sam
         self.vla_backend = str(vla_backend)
         self.app: Any = None
         self.runner: TaskRunner | None = None
@@ -125,13 +136,17 @@ class ToolTaskEnvironment:
         cfg.storage.config_file = str(Path(self.data_dir) / "config.yaml")
         cfg.sim.render_width = self.render_width
         cfg.sim.render_height = self.render_height
-        cfg.perception.provider = self.perception_provider
+        cfg.perception.provider = "fallback"
         cfg.vla.backend = self.vla_backend
         self.app = HarnessApp(cfg)
         self.app.start()
+        if self.sam is not None:
+            self.app.perception.use_provider(self.sam)
         if self.app.engine is None:
-            raise RuntimeError(f"Could not start scene {self.task_id!r} with robot {self.robot_model!r}: "
-                               f"{getattr(self.app, 'robot_error', '')}")
+            raise RuntimeError(
+                f"Could not start scene {self.task_id!r} with robot {self.robot_model!r}: "
+                f"{getattr(self.app, 'robot_error', '')}"
+            )
         self.runner = TaskRunner(self.app, self.task_id, dict(TASKS_V2[self.task_id]), self.data_dir)
         return self.app
 
@@ -162,22 +177,37 @@ class ToolTaskEnvironment:
         objective: str | None = None,
         randomize_objects: bool = False,
         randomization_m: float = 0.015,
+        depth_noise_m: float = 0.0,
+        depth_scale_error: float = 0.0,
+        depth_dropout: float = 0.0,
         task_id: str | None = None,
         robot_model: str | None = None,
     ) -> dict[str, Any]:
         """Reset the task/session and return the model-facing prompt package."""
         if task_id is not None and str(task_id) != self.task_id:
             self.close()
-            self.__init__(str(task_id), robot_model or self.robot_model,
-                          variation_store=self.variation_store, data_dir=self.data_dir,
-                          render_width=self.render_width, render_height=self.render_height,
-                          perception_provider=self.perception_provider, vla_backend=self.vla_backend)
+            self.__init__(
+                str(task_id),
+                robot_model or self.robot_model,
+                variation_store=self.variation_store,
+                data_dir=self.data_dir,
+                render_width=self.render_width,
+                render_height=self.render_height,
+                sam=self.sam,
+                vla_backend=self.vla_backend,
+            )
         elif robot_model is not None and str(robot_model) != self.robot_model:
             self.close()
-            self.__init__(self.task_id, str(robot_model), variation_store=self.variation_store,
-                          data_dir=self.data_dir, render_width=self.render_width,
-                          render_height=self.render_height,
-                          perception_provider=self.perception_provider, vla_backend=self.vla_backend)
+            self.__init__(
+                self.task_id,
+                str(robot_model),
+                variation_store=self.variation_store,
+                data_dir=self.data_dir,
+                render_width=self.render_width,
+                render_height=self.render_height,
+                sam=self.sam,
+                vla_backend=self.vla_backend,
+            )
         app = self._ensure_app()
         runner = self.runner
         assert runner is not None
@@ -198,10 +228,12 @@ class ToolTaskEnvironment:
             obj = variant.text
             self.variant_id = variant.variant_id
         else:
-            variations = (self.task.get("prompt_variations_pt_br") if language == "pt-BR"
-                          else self.task.get("prompt_variations")) or []
-            obj = str(variations[int(variation_index) % len(variations)] if variations
-                      else self.task.get("objective") or "")
+            variations = (
+                self.task.get("prompt_variations_pt_br") if language == "pt-BR" else self.task.get("prompt_variations")
+            ) or []
+            obj = str(
+                variations[int(variation_index) % len(variations)] if variations else self.task.get("objective") or ""
+            )
             self.variant_id = f"{self.task_id}__{language}__fallback_{variation_index}"
         self._objective = obj
         self._contact_seen = False
@@ -212,17 +244,24 @@ class ToolTaskEnvironment:
             body = str(self.task.get("target_body") or "")
             pose = _body_pose(app, body) if body else None
             if pose and eng is not None and hasattr(eng, "set_body_pose"):
-                rng = random.Random(int(self.seeds["random_seed"]))
+                rng = python_random(int(self.seeds["random_seed"]), self.task_id, "object_pose")
                 pos = list(pose["position_m"])
                 pos[0] += rng.uniform(-randomization_m, randomization_m)
                 pos[1] += rng.uniform(-randomization_m, randomization_m)
                 quat = pose.get("quaternion_wxyz") or [1, 0, 0, 0]
-                try:
-                    eng.set_body_pose(body, pos, quat)
-                    eng.settle(0.08)
-                except Exception:
-                    pass
+                eng.set_body_pose(body, pos, quat)
+                eng.settle(0.08)
+        error = DepthError(int(self.seeds["random_seed"]), depth_noise_m, depth_scale_error, depth_dropout)
+        active = depth_noise_m or depth_scale_error or depth_dropout
+        for camera in app.cameras.list_cameras():
+            source = app.cameras.get_source(camera["camera_id"])
+            if isinstance(source, SimCameraSource):
+                source.set_depth_error(error if active else None)
         self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
+        cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
+        if cap:
+            z = float(cap["position_m"][2])
+            self._cap_peak = {"init_z": z, "peak_z": z, "final_z": z}
         self.session = runner._new_session(obj, self.seeds)
         self.turn_index = 0
         snap = self.session.model_snapshot()
@@ -241,16 +280,16 @@ class ToolTaskEnvironment:
             "seeds": dict(self.seeds),
         }
 
-    def step(self, tool_calls: list[dict[str, Any]], *, assistant_text: str = "",
-             metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+    def step(
+        self, tool_calls: list[dict[str, Any]], *, assistant_text: str = "", metadata: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """Execute model-generated tool calls through the production registry."""
         if self.session is None:
             raise RuntimeError("Call reset() before step().")
         if not tool_calls:
             # Allow ending/empty turn without invoking the registry.
             return {"status": "active", "results": [], "turn_index": self.turn_index}
-        out = self.session.submit_tool_calls(tool_calls, assistant_text=assistant_text,
-                                             metadata=metadata or {})
+        out = self.session.submit_tool_calls(tool_calls, assistant_text=assistant_text, metadata=metadata or {})
         self.turn_index += 1
         try:
             contact = self.runner._contact_with_target() if self.runner is not None else {}
@@ -260,15 +299,11 @@ class ToolTaskEnvironment:
             pass
         # Track fixture cap depression if configured.
         cap_body = str(self.task.get("fixture_cap") or "")
-        if cap_body and self.app is not None and self.app.engine is not None:
-            try:
-                pose = _body_pose(self.app, cap_body)
-                if pose:
-                    z = float(pose["position_m"][2])
-                    self._cap_peak["peak_z"] = min(self._cap_peak.get("peak_z", z), z)
-                    self._cap_peak["final_z"] = z
-            except Exception:
-                pass
+        pose = _body_pose(self.app, cap_body) if self._cap_peak else None
+        if pose:
+            z = float(pose["position_m"][2])
+            self._cap_peak["peak_z"] = min(self._cap_peak["peak_z"], z)
+            self._cap_peak["final_z"] = z
         return {
             "status": out.get("status"),
             "results": out.get("results", []),
@@ -286,16 +321,22 @@ class ToolTaskEnvironment:
         }
         cap_body = str(self.task.get("fixture_cap") or "")
         if cap_body and self._cap_peak:
-            init_cap = _body_pose(self.app, cap_body)
+            cap = self._cap_peak
             privileged["fixture_cap"] = {
-                "peak_depression_m": 0.0,
-                "final_depression_m": 0.0,
+                "init_z_m": round(cap["init_z"], 5),
+                "peak_depression_m": round(cap["init_z"] - cap["peak_z"], 5),
+                "final_depression_m": round(cap["init_z"] - cap["final_z"], 5),
             }
         result = AttemptResult(
-            task_id=self.task_id, objective=self._objective, plan={},
-            seeds=dict(self.seeds), camera=str((self.task.get("cameras") or ["overhead"])[0]),
+            task_id=self.task_id,
+            objective=self._objective,
+            plan={},
+            seeds=dict(self.seeds),
+            camera=str((self.task.get("cameras") or ["overhead"])[0]),
             session_id=getattr(self.session, "session_id", ""),
-            turns=turns, session_record=record, privileged=privileged,
+            turns=turns,
+            session_record=record,
+            privileged=privileged,
         )
         ver = verify_attempt(self.app, self.task, result, self.init_pose)
         outcome = str(ver.get("outcome") or "failure")
@@ -311,7 +352,9 @@ class ToolTaskEnvironment:
             "outcome": outcome,
             "verified": verified,
             "success": success,
-            "classification": "success" if success else ("partial_success" if outcome == "partial_success" else "failure"),
+            "classification": "success"
+            if success
+            else ("partial_success" if outcome == "partial_success" else "failure"),
             "session_record": record,
             "telemetry": telemetry,
             "language": self.language,

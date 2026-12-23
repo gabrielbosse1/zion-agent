@@ -18,8 +18,8 @@ import numpy as np
 from PIL import Image
 
 _UP = np.array([0.0, 0.0, 1.0])
-_GRASP_LOCAL_X = 0.008        # actual housing, slightly toward the boot side
-_GRASP_Z_OFFSET = 0.010       # gripper plates are tall; keeps palm clear of bench
+_GRASP_LOCAL_X = 0.008  # actual housing, slightly toward the boot side
+_GRASP_Z_OFFSET = 0.010  # gripper plates are tall; keeps palm clear of bench
 _GRASP_PITCH_DEG = 120.0
 _GRASP_FORCE_N = 10.0
 _HALF_HEIGHT = {"usb_a": 0.0055, "usb_c": 0.0045}
@@ -28,10 +28,10 @@ _BODY_CENTER_LOCAL = np.array([0.004, 0.0, 0.0])
 _COLOR_KIND = {"blue": "usb_a", "green": "usb_c", "yellow": "usb_a"}
 
 
-
 # --------------------------------------------------------------------------- #
 # RGB-D observation helpers (model-facing data only)
 # --------------------------------------------------------------------------- #
+
 
 def _full_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray | None]:
     """Return full-resolution (H,W,3) world points and RGB for one observation.
@@ -51,10 +51,12 @@ def _full_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray | None]:
     H, W = rgb.shape[:2]
     try:
         from zion_agent.mathutil import quat_to_mat
+
         npy = depth.get("npy_path")
         z = None
         if npy:
             from pathlib import Path
+
             if Path(str(npy)).is_file():
                 z = np.load(str(npy)).astype(float)
                 if z.ndim != 2 or z.shape != (H, W):
@@ -62,6 +64,7 @@ def _full_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray | None]:
                     z = np.asarray(zi, dtype=float)
         if z is None:
             from zion_agent.training.dataset_v2 import _depth_point_cloud
+
             Pg, _, valid = _depth_point_cloud(img, depth)
             rows, cols = Pg.shape[:2]
             rr = np.clip((np.arange(H) * rows) // H, 0, rows - 1)
@@ -93,6 +96,7 @@ def _full_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray | None]:
     except Exception:
         return np.zeros((0, 0, 3)), rgb
 
+
 def _points_from_mask(P: np.ndarray, rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
     if P.size == 0:
         return np.zeros((0, 3))
@@ -101,8 +105,9 @@ def _points_from_mask(P: np.ndarray, rgb: np.ndarray, mask: np.ndarray) -> np.nd
     return pts
 
 
-def _ransac_plane(pts: np.ndarray, *, thresh: float = 0.0012,
-                  iters: int = 320) -> tuple[int, np.ndarray, np.ndarray] | None:
+def _ransac_plane(
+    pts: np.ndarray, *, thresh: float = 0.0012, iters: int = 320
+) -> tuple[int, np.ndarray, np.ndarray] | None:
     """Fit a mostly-upward plane to observed body-top points (deterministic)."""
     n = len(pts)
     if n < 3:
@@ -212,9 +217,14 @@ def _detect_plug_in_overhead(obs: dict[str, Any], color: str) -> dict[str, Any] 
     if len(strict) < 6:
         return None
     # Workspace, near the bench/cradle rather than the high cable anchor.
-    keep = ((strict[:, 0] > 0.36) & (strict[:, 0] < 0.505) &
-            (strict[:, 1] > -0.35) & (strict[:, 1] < 0.35) &
-            (strict[:, 2] > 0.103) & (strict[:, 2] < 0.28))
+    keep = (
+        (strict[:, 0] > 0.36)
+        & (strict[:, 0] < 0.505)
+        & (strict[:, 1] > -0.35)
+        & (strict[:, 1] < 0.35)
+        & (strict[:, 2] > 0.103)
+        & (strict[:, 2] < 0.28)
+    )
     strict = strict[keep]
     if len(strict) < 6:
         return None
@@ -243,8 +253,9 @@ def _detect_plug_in_overhead(obs: dict[str, Any], color: str) -> dict[str, Any] 
     core_med = np.median(core_pts, axis=0)
     # Solid body-top points near the core, fit the top plane (comes out exact
     # even for the 10 deg hanging tilt of the suspended USB-C plug).
-    body_strict = strict[(np.linalg.norm(strict[:, :2] - core_med[:2], axis=1) < 0.022) &
-                         (np.abs(strict[:, 2] - core_med[2]) < 0.010)]
+    body_strict = strict[
+        (np.linalg.norm(strict[:, :2] - core_med[:2], axis=1) < 0.022) & (np.abs(strict[:, 2] - core_med[2]) < 0.010)
+    ]
     rp = _ransac_plane(body_strict)
     if rp is None:
         return None
@@ -253,10 +264,15 @@ def _detect_plug_in_overhead(obs: dict[str, Any], color: str) -> dict[str, Any] 
     broad = _points_from_mask(P, rgb, _broad_body_mask(rgb, color))
     if len(broad) < 6:
         return None
-    bkeep = ((broad[:, 0] > 0.36) & (broad[:, 0] < 0.505) &
-             (broad[:, 1] > -0.35) & (broad[:, 1] < 0.35) &
-             (broad[:, 2] > 0.100) & (broad[:, 2] < 0.28) &
-             (np.linalg.norm(broad[:, :2] - core_med[:2], axis=1) < 0.023))
+    bkeep = (
+        (broad[:, 0] > 0.36)
+        & (broad[:, 0] < 0.505)
+        & (broad[:, 1] > -0.35)
+        & (broad[:, 1] < 0.35)
+        & (broad[:, 2] > 0.100)
+        & (broad[:, 2] < 0.28)
+        & (np.linalg.norm(broad[:, :2] - core_med[:2], axis=1) < 0.023)
+    )
     broad = broad[bkeep]
     if len(broad) < 6:
         return None
@@ -272,16 +288,18 @@ def _detect_plug_in_overhead(obs: dict[str, Any], color: str) -> dict[str, Any] 
     cy = 0.5 * float(lo[1] + hi[1])
     if abs(float(normal[2])) < 0.3:
         return None
-    top_z = float(plane_c[2] - (normal[0] * (cx - plane_c[0]) +
-                                normal[1] * (cy - plane_c[1])) / normal[2])
+    top_z = float(plane_c[2] - (normal[0] * (cx - plane_c[0]) + normal[1] * (cy - plane_c[1])) / normal[2])
     top_center = np.array([cx, cy, top_z])
     half_h = _HALF_HEIGHT.get(kind, 0.005)
     body_center = top_center - normal * half_h
 
     # Long axis from the plug+boot+tip silhouette in the overhead depth cloud.
-    fg_keep = ((np.linalg.norm(P[..., :2] - np.array([cx, cy]), axis=-1) < 0.026) &
-               (P[..., 2] > top_z - 0.008) & (P[..., 2] < top_z + 0.016) &
-               np.isfinite(P[..., 2]))
+    fg_keep = (
+        (np.linalg.norm(P[..., :2] - np.array([cx, cy]), axis=-1) < 0.026)
+        & (P[..., 2] > top_z - 0.008)
+        & (P[..., 2] < top_z + 0.016)
+        & np.isfinite(P[..., 2])
+    )
     fg = P[fg_keep]
     if len(fg) < 10:
         return None
@@ -304,9 +322,11 @@ def _detect_plug_in_overhead(obs: dict[str, Any], color: str) -> dict[str, Any] 
     for sgn in (1.0, -1.0):
         nd = sgn * axis
         tip_pred = body_center + nd * 0.017
-        sel = (rgb_ok &
-               (np.linalg.norm(P[..., :2] - tip_pred[:2], axis=-1) < 0.008) &
-               (np.abs(P[..., 2] - tip_pred[2]) < 0.014))
+        sel = (
+            rgb_ok
+            & (np.linalg.norm(P[..., :2] - tip_pred[:2], axis=-1) < 0.008)
+            & (np.abs(P[..., 2] - tip_pred[2]) < 0.014)
+        )
         cols = rgb[sel]
         if len(cols) == 0:
             scores.append(-1.0)
@@ -332,11 +352,17 @@ def _detect_plug_in_overhead(obs: dict[str, Any], color: str) -> dict[str, Any] 
     body_center = top_center - lz * half_h
     origin = body_center - R @ _BODY_CENTER_LOCAL
     return {
-        "color": color, "kind": kind, "R": R, "origin": origin,
-        "body_center": body_center, "top_center": top_center,
-        "normal": lz, "scores": [round(v, 3) for v in scores],
+        "color": color,
+        "kind": kind,
+        "R": R,
+        "origin": origin,
+        "body_center": body_center,
+        "top_center": top_center,
+        "normal": lz,
+        "scores": [round(v, 3) for v in scores],
         "spans": [round(span_u, 4), round(span_v, 4)],
-        "top_points": int(len(top)), "strict_points": int(len(body_strict)),
+        "top_points": int(len(top)),
+        "strict_points": int(len(body_strict)),
     }
 
 
@@ -364,9 +390,14 @@ def _panel_points(obs: dict[str, Any] | None, color: str) -> tuple[np.ndarray, n
         return None
     # Real front-face labels/tabs sit on the panel slab around this workspace;
     # exclude the held plug (further back toward the robot).
-    keep = ((pts[:, 0] > 0.495) & (pts[:, 0] < 0.513) &
-            (pts[:, 1] > -0.22) & (pts[:, 1] < 0.08) &
-            (pts[:, 2] > 0.185) & (pts[:, 2] < 0.230))
+    keep = (
+        (pts[:, 0] > 0.495)
+        & (pts[:, 0] < 0.513)
+        & (pts[:, 1] > -0.22)
+        & (pts[:, 1] < 0.08)
+        & (pts[:, 2] > 0.185)
+        & (pts[:, 2] < 0.230)
+    )
     pts = pts[keep]
     if len(pts) < 3:
         return None
@@ -420,9 +451,11 @@ def _detect_port(obs: dict[str, Any], color: str) -> dict[str, Any] | None:
     if cam_pos is not None and float(cam_pos[0]) > x_face:
         n_out = np.array([1.0, 0.0, 0.0])
     return {
-        "color": color, "normal": n_out,
+        "color": color,
+        "normal": n_out,
         "origin": np.array([target_x, port_y, port_z]),
-        "label_points": int(len(pts)), "high_points": int(len(high)),
+        "label_points": int(len(pts)),
+        "high_points": int(len(high)),
         "x_face": x_face,
     }
 
@@ -454,6 +487,7 @@ def _panel_normal_from_obs(obs: dict[str, Any]) -> np.ndarray:
 # Policy
 # --------------------------------------------------------------------------- #
 
+
 def _desired_plug_R(port_normal: np.ndarray) -> np.ndarray:
     x_des = np.asarray(port_normal, dtype=float)
     x_des = x_des / max(float(np.linalg.norm(x_des)), 1e-9)
@@ -469,38 +503,48 @@ def _desired_plug_R(port_normal: np.ndarray) -> np.ndarray:
     return np.column_stack([x_des, y_des, z_des])
 
 
-def _grasp_and_insert(d: Any, color: str, plug: dict[str, Any],
-                      panel_normal: np.ndarray, port: dict[str, Any] | None,
-                      arm: str = "main") -> tuple[bool, str, dict[str, Any]]:
-    from zion_agent.training.goals_v2 import TOOL_CONTACT_OFFSET_X_M, _candidate_quat, _move_linear_exact
+def _grasp_and_insert(
+    d: Any, color: str, plug: dict[str, Any], panel_normal: np.ndarray, port: dict[str, Any] | None, arm: str = "main"
+) -> tuple[bool, str, dict[str, Any]]:
     from zion_agent.mathutil import mat_to_quat, quat_to_mat
+    from zion_agent.training.goals_v2 import TOOL_CONTACT_OFFSET_X_M, _candidate_quat, _move_linear_exact
 
     kind = plug["kind"]
     R_plug = np.asarray(plug["R"], dtype=float)
     origin = np.asarray(plug["origin"], dtype=float)
     R_des = _desired_plug_R(panel_normal)
-    R_final = quat_to_mat(_candidate_quat({
-        "approach_pitch_deg": _GRASP_PITCH_DEG,
-        "approach_yaw_deg": 0.0,
-    }))
+    R_final = quat_to_mat(
+        _candidate_quat(
+            {
+                "approach_pitch_deg": _GRASP_PITCH_DEG,
+                "approach_yaw_deg": 0.0,
+            }
+        )
+    )
     D_world = R_des @ R_plug.T
     R_grasp = D_world.T @ R_final
-    grasp_pt = (np.asarray(plug["body_center"], dtype=float)
-                + R_plug @ np.array([_GRASP_LOCAL_X - 0.004, 0.0, _GRASP_Z_OFFSET]))
+    grasp_pt = np.asarray(plug["body_center"], dtype=float) + R_plug @ np.array(
+        [_GRASP_LOCAL_X - 0.004, 0.0, _GRASP_Z_OFFSET]
+    )
     approach_g = R_grasp[:, 0]
     tcp_grasp = grasp_pt + TOOL_CONTACT_OFFSET_X_M * approach_g
     ok_g, det_g = d.grasp_at(
-        arm, [float(v) for v in tcp_grasp],
+        arm,
+        [float(v) for v in tcp_grasp],
         [{"quaternion": [float(v) for v in mat_to_quat(R_grasp)]}],
-        force_n=_GRASP_FORCE_N, expected_width_m=_BODY_WIDTH.get(kind, 0.016),
-        hover_dz=0.10, lift_dz=0.0, compensate_offset=False,
-        grasp_timeout_s=14.0, hover_duration_s=1.6)
+        force_n=_GRASP_FORCE_N,
+        expected_width_m=_BODY_WIDTH.get(kind, 0.016),
+        hover_dz=0.10,
+        lift_dz=0.0,
+        compensate_offset=False,
+        grasp_timeout_s=14.0,
+        hover_duration_s=1.6,
+    )
     if not ok_g:
         return False, f"usb_pick_failed:{color}:{det_g.get('stage')}", {}
 
     # Measured TCP at grasp (closing does not move TCP).
-    tp = d.call("get_tcp_pose", d.arm_args(arm),
-                text="Read the measured grasp TCP pose before lifting the housing.")
+    tp = d.call("get_tcp_pose", d.arm_args(arm), text="Read the measured grasp TCP pose before lifting the housing.")
     td = tp.get("data") or {}
     p_g = np.asarray(td.get("position_m") or tcp_grasp, dtype=float)
     q_g = np.asarray(td.get("quaternion_wxyz") or mat_to_quat(R_grasp), dtype=float)
@@ -510,8 +554,7 @@ def _grasp_and_insert(d: Any, color: str, plug: dict[str, Any],
     R_rel = R_tcp_g.T @ R_plug
 
     lift_clear = p_g + np.array([0.0, 0.0, 0.022])
-    if not d.move_linear_current(arm, [float(v) for v in lift_clear],
-                                 max_step_m=0.004, duration_s=0.7):
+    if not d.move_linear_current(arm, [float(v) for v in lift_clear], max_step_m=0.004, duration_s=0.7):
         return False, f"usb_lift_failed:{color}", {}
 
     if port is None:
@@ -530,48 +573,60 @@ def _grasp_and_insert(d: Any, color: str, plug: dict[str, Any],
     p_tcp_des = origin_des - R_tcp_des @ v_local
 
     # Move up, then transit over the panel to a collision-checked staging pose.
-    tp_now = d.call("get_tcp_pose", d.arm_args(arm),
-                    text="Read the current TCP pose before aligning the held plug with its port.")
+    tp_now = d.call(
+        "get_tcp_pose", d.arm_args(arm), text="Read the current TCP pose before aligning the held plug with its port."
+    )
     tnd = tp_now.get("data") or {}
     p_now = np.asarray(tnd.get("position_m") or lift_clear, dtype=float)
     hover = p_tcp_des + n_out * 0.020
     safe_z = float(max(p_tcp_des[2] + 0.032, hover[2] + 0.005))
     if float(p_now[2]) < safe_z - 0.008:
-        if not d.move_linear_current(arm, [float(p_now[0]), float(p_now[1]), safe_z],
-                                     max_step_m=0.005, duration_s=0.8):
+        if not d.move_linear_current(arm, [float(p_now[0]), float(p_now[1]), safe_z], max_step_m=0.005, duration_s=0.8):
             return False, f"usb_raise_failed:{color}", {}
     high = [float(hover[0]), float(hover[1]), safe_z]
     ok_plan, _ = d.plan_move(
-        arm, high, [{"quaternion": [float(v) for v in q_des]}],
-        linear=False, duration_s=1.8, timeout_s=22.0)
+        arm, high, [{"quaternion": [float(v) for v in q_des]}], linear=False, duration_s=1.8, timeout_s=22.0
+    )
     if not ok_plan:
         return False, f"usb_transit_unreachable:{color}", {}
-    if not _move_linear_exact(d, arm, hover, [float(v) for v in q_des],
-                              tol_m=0.0014, max_iter=4, max_step_m=0.003,
-                              duration_s=0.7,
-                              text="Align the held plug on the observed port axis."):
+    if not _move_linear_exact(
+        d,
+        arm,
+        hover,
+        [float(v) for v in q_des],
+        tol_m=0.0014,
+        max_iter=4,
+        max_step_m=0.003,
+        duration_s=0.7,
+        text="Align the held plug on the observed port axis.",
+    ):
         return False, f"usb_hover_failed:{color}", {}
-    if not _move_linear_exact(d, arm, p_tcp_des, [float(v) for v in q_des],
-                              tol_m=0.0022, max_iter=2, max_step_m=0.0012,
-                              duration_s=0.9,
-                              text="Insert the actual plug housing into the matching real USB port."):
+    if not _move_linear_exact(
+        d,
+        arm,
+        p_tcp_des,
+        [float(v) for v in q_des],
+        tol_m=0.0022,
+        max_iter=2,
+        max_step_m=0.0012,
+        duration_s=0.9,
+        text="Insert the actual plug housing into the matching real USB port.",
+    ):
         return False, f"usb_insert_failed:{color}", {}
     if not d.set_gripper(arm, 100.0, duration_s=0.55):
         return False, f"usb_release_failed:{color}", {}
     # Lift the open gripper vertically off the seated plug first; backing out
     # at port height would sweep the wrist past the low cable cradle.
     clear_up = np.array([p_tcp_des[0], p_tcp_des[1], p_tcp_des[2] + 0.060])
-    if not d.move_linear_current(arm, [float(v) for v in clear_up],
-                                 max_step_m=0.004, duration_s=0.6):
+    if not d.move_linear_current(arm, [float(v) for v in clear_up], max_step_m=0.004, duration_s=0.6):
         return False, f"usb_clear_failed:{color}", {}
     retract = clear_up + n_out * 0.045
-    if not d.move_linear_current(arm, [float(v) for v in retract],
-                                 max_step_m=0.004, duration_s=0.6):
+    if not d.move_linear_current(arm, [float(v) for v in retract], max_step_m=0.004, duration_s=0.6):
         return False, f"usb_retract_failed:{color}", {}
-    d.call("move_ready", d.arm_args(arm),
-           text="Return the arm clear of the panel before routing the next cable.")
+    d.call("move_ready", d.arm_args(arm), text="Return the arm clear of the panel before routing the next cable.")
     info = {
-        "color": color, "kind": kind,
+        "color": color,
+        "kind": kind,
         "observed_plug_origin_m": [round(float(v), 4) for v in origin],
         "observed_plug_R_xyz": [[round(float(v), 4) for v in R_plug[:, i]] for i in range(3)],
         "observed_port": {
@@ -603,22 +658,14 @@ def POLICY(d: Any) -> tuple[bool, str]:
     # camera later; the panel itself is fixed).
     wobs = d.observe("wrist", depth_grid=(160, 120))
     panel_normal = _panel_normal_from_obs(wobs)
-    ports: dict[str, dict[str, Any] | None] = {
-        color: _detect_port(wobs, color) for color in order
-    }
+    ports: dict[str, dict[str, Any] | None] = {color: _detect_port(wobs, color) for color in order}
 
     routed: list[dict[str, Any]] = []
     for color in order:
         # Fresh overhead observation before each actual grasp.
         obs = d.observe("overhead", depth_grid=(160, 120))
-        plug = _detect_plug_in_overhead(obs, color)
-        if plug is None:
-            d.result.privileged["goal_evidence"] = {
-                "initial_plugs": sorted(plugs.keys()),
-                "routed": routed,
-                "obs_path": obs.get("image_path"),
-            }
-            return False, f"usb_plug_not_detected:{color}"
+        # The arm can hide a plug it has not touched; its first measurement is still valid.
+        plug = _detect_plug_in_overhead(obs, color) or plugs[color]
         ok, reason, info = _grasp_and_insert(d, color, plug, panel_normal, ports.get(color), arm=d.arm)
         if not ok:
             return False, reason
@@ -636,19 +683,22 @@ def POLICY(d: Any) -> tuple[bool, str]:
 # Independent post-attempt verifier (actual final simulator geometry only)
 # --------------------------------------------------------------------------- #
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Check all actual USB plug bodies are seated/typed/aligned in real ports."""
     from zion_agent.sim.cable_scenarios import evaluate_usb_matrix
+
     scene = str(task.get("task_id") or "usb_port_matrix_a")
     report = evaluate_usb_matrix(app.engine, scene)
     ok = bool(report.get("ok"))
     plugs = report.get("plugs") or []
-    checks = [{
-        "id": "all_usb_plugs_seated_in_matching_observed_ports",
-        "passed": ok,
-        "evidence": {"scene": scene, "plugs": plugs},
-    }]
+    checks = [
+        {
+            "id": "all_usb_plugs_seated_in_matching_observed_ports",
+            "passed": ok,
+            "evidence": {"scene": scene, "plugs": plugs},
+        }
+    ]
     metrics = {
         "routed_plugs": len(plugs),
         "all_plugs_ok": ok,

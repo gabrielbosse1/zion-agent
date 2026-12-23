@@ -16,19 +16,18 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from zion_agent.mathutil import quat_to_mat, quat_rotate
-from zion_agent.training.dataset_v2 import analyze_depth_grid, select_target, _depth_point_cloud
+from zion_agent.assetlib.task_affordances import TARGET_FRAMES
+from zion_agent.mathutil import quat_rotate, quat_to_mat
+from zion_agent.training.dataset_v2 import select_target
 from zion_agent.training.goals_v2 import (
-    GoalPolicy,
     TOOL_CONTACT_OFFSET_X_M,
+    GoalPolicy,
     _body_final_pose,
     _candidate_approach_dir,
     _geom_body_name,
     _geom_world_position,
     _move_linear_exact,
 )
-from zion_agent.assetlib.task_affordances import TARGET_FRAMES
-
 
 # Asset-local geometry constants (from the real library asset meshes).
 # Hub top plate / label top surface centre and height above the body frame.
@@ -69,9 +68,12 @@ def _full_cloud(obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray, np.ndarray
             z = np.asarray(Image.fromarray(z.astype(np.float32), mode="F").resize((W, H), Image.NEAREST), dtype=float)
     except Exception:
         return None
-    fx = float(intr["fx"]); fy = float(intr["fy"])
-    cx = float(intr["cx"]); cy = float(intr["cy"])
-    iw = float(intr.get("width") or W); ih = float(intr.get("height") or H)
+    fx = float(intr["fx"])
+    fy = float(intr["fy"])
+    cx = float(intr["cx"])
+    cy = float(intr["cy"])
+    iw = float(intr.get("width") or W)
+    ih = float(intr.get("height") or H)
     sx, sy = W / iw, H / ih
     uu, vv = np.meshgrid((np.arange(W) + 0.5) / sx, (np.arange(H) + 0.5) / sy)
     zz = np.where(np.isfinite(z) & (z > 0.03) & (z < 3.5), z, np.nan)
@@ -91,9 +93,13 @@ def _select_hub_component(obs: dict[str, Any], task: dict[str, Any]) -> dict[str
     an = obs.get("analysis") or {}
     if not an.get("ok"):
         return None
-    sel = select_target(an, dict(task.get("selector") or {
-        "color": "grey", "color_min": 0.22, "max_extent": 0.14,
-        "min_cells": 3, "rank": "largest"}))
+    sel = select_target(
+        an,
+        dict(
+            task.get("selector")
+            or {"color": "grey", "color_min": 0.22, "max_extent": 0.14, "min_cells": 3, "rank": "largest"}
+        ),
+    )
     if sel is not None:
         return sel
     # Fallback: compact grey-ish raised component with plausible hub footprint.
@@ -127,17 +133,24 @@ def _hub_top_from_obs(obs: dict[str, Any], task: dict[str, Any]) -> dict[str, An
     P, _rgb, valid = cloud
     lo = np.asarray(sel.get("lo_world_m") or [0, 0, plane], dtype=float)
     hi = np.asarray(sel.get("hi_world_m") or [0, 0, plane], dtype=float)
-    m = (valid &
-         (P[..., 0] > lo[0] - 0.025) & (P[..., 0] < hi[0] + 0.025) &
-         (P[..., 1] > lo[1] - 0.025) & (P[..., 1] < hi[1] + 0.025) &
-         (P[..., 2] > plane + 0.006) & (P[..., 2] < plane + 0.032))
+    m = (
+        valid
+        & (P[..., 0] > lo[0] - 0.025)
+        & (P[..., 0] < hi[0] + 0.025)
+        & (P[..., 1] > lo[1] - 0.025)
+        & (P[..., 1] < hi[1] + 0.025)
+        & (P[..., 2] > plane + 0.006)
+        & (P[..., 2] < plane + 0.032)
+    )
     pts = P[m]
     if len(pts) < 15:
         c = sel.get("bbox_center_m") or sel["centroid_world_m"]
-        return {"center_xy": [float(c[0]), float(c[1])],
-                "top_z": float(sel["hi_world_m"][2]),
-                "yaw_deg": float(sel.get("long_axis_yaw_deg") or 0.0),
-                "cells": int(sel.get("cells", 0))}
+        return {
+            "center_xy": [float(c[0]), float(c[1])],
+            "top_z": float(sel["hi_world_m"][2]),
+            "yaw_deg": float(sel.get("long_axis_yaw_deg") or 0.0),
+            "cells": int(sel.get("cells", 0)),
+        }
     ztop = float(np.percentile(pts[:, 2], 99.5))
     top = pts[pts[:, 2] > ztop - 0.0022]
     if len(top) < 6:
@@ -151,10 +164,12 @@ def _hub_top_from_obs(obs: dict[str, Any], task: dict[str, Any]) -> dict[str, An
     c_uy = 0.5 * (float(np.percentile(py, 0.5)) + float(np.percentile(py, 99.5)))
     center = c_ux * ux + c_uy * uy
     yaw_mod = math.degrees(yaw) % 180.0
-    return {"center_xy": [float(center[0]), float(center[1])],
-            "top_z": ztop,
-            "yaw_deg": float(yaw_mod),
-            "cells": int(sel.get("cells", 0))}
+    return {
+        "center_xy": [float(center[0]), float(center[1])],
+        "top_z": ztop,
+        "yaw_deg": float(yaw_mod),
+        "cells": int(sel.get("cells", 0)),
+    }
 
 
 def _fuse_hub(obs_by_cam: dict[str, dict[str, Any]], task: dict[str, Any]) -> dict[str, Any] | None:
@@ -217,10 +232,15 @@ def _cable_a_end(obs_by_cam: dict[str, dict[str, Any]], hub_xy: list[float]) -> 
         P, _rgb, valid = cloud
         lo = np.asarray(c.get("lo_world_m") or [0, 0, plane], dtype=float)
         hi = np.asarray(c.get("hi_world_m") or [0, 0, plane], dtype=float)
-        m = (valid &
-             (P[..., 0] > lo[0] - 0.022) & (P[..., 0] < hi[0] + 0.022) &
-             (P[..., 1] > lo[1] - 0.022) & (P[..., 1] < hi[1] + 0.022) &
-             (P[..., 2] > plane + 0.003) & (P[..., 2] < plane + 0.026))
+        m = (
+            valid
+            & (P[..., 0] > lo[0] - 0.022)
+            & (P[..., 0] < hi[0] + 0.022)
+            & (P[..., 1] > lo[1] - 0.022)
+            & (P[..., 1] < hi[1] + 0.022)
+            & (P[..., 2] > plane + 0.003)
+            & (P[..., 2] < plane + 0.026)
+        )
         pts = P[m]
         if len(pts) < 8:
             continue
@@ -241,14 +261,16 @@ def _cable_a_end(obs_by_cam: dict[str, dict[str, Any]], hub_xy: list[float]) -> 
         boot_xy = s_boot * u[:2] + t_mid * v[:2]
         ztop = float(np.percentile(pts[:, 2], 99.0))
         boot_z = ztop - _BOOT_HALF_H
-        per_view.append({
-            "cam": cam,
-            "boot": [float(boot_xy[0]), float(boot_xy[1]), float(boot_z)],
-            "axis": [float(u[0]), float(u[1])],
-            "a_center": [float(ctr[0]), float(ctr[1])],
-            "cells": int(c.get("cells", 0)),
-            "span": float(s_max - s_min),
-        })
+        per_view.append(
+            {
+                "cam": cam,
+                "boot": [float(boot_xy[0]), float(boot_xy[1]), float(boot_z)],
+                "axis": [float(u[0]), float(u[1])],
+                "a_center": [float(ctr[0]), float(ctr[1])],
+                "cells": int(c.get("cells", 0)),
+                "span": float(s_max - s_min),
+            }
+        )
     if not per_view:
         return None
     per_view.sort(key=lambda e: -int(e.get("cells", 0)))
@@ -261,10 +283,8 @@ def _cable_a_end(obs_by_cam: dict[str, dict[str, Any]], hub_xy: list[float]) -> 
     if n < 1e-6:
         return None
     ax = ax / n
-    a_center = [float(np.median([e["a_center"][0] for e in use])),
-                float(np.median([e["a_center"][1] for e in use]))]
-    return {"boot": boot, "axis": [float(ax[0]), float(ax[1])],
-            "a_center": a_center, "views": [e["cam"] for e in use]}
+    a_center = [float(np.median([e["a_center"][0] for e in use])), float(np.median([e["a_center"][1] for e in use]))]
+    return {"boot": boot, "axis": [float(ax[0]), float(ax[1])], "a_center": a_center, "views": [e["cam"] for e in use]}
 
 
 def _fuse_hub_pose(hub_obs: dict[str, Any], cable: dict[str, Any]) -> dict[str, Any]:
@@ -298,15 +318,16 @@ def _fuse_hub_pose(hub_obs: dict[str, Any], cable: dict[str, Any]) -> dict[str, 
     port_pos = body_pos + R @ port_local
     normal = R @ normal_local
     normal = normal / max(float(np.linalg.norm(normal)), 1e-9)
-    return {"body_pos": [float(v) for v in body_pos],
-            "yaw_deg": float(best[1] % 360.0),
-            "R": R,
-            "port_origin": [float(v) for v in port_pos],
-            "port_normal": [float(v) for v in normal]}
+    return {
+        "body_pos": [float(v) for v in body_pos],
+        "yaw_deg": float(best[1] % 360.0),
+        "R": R,
+        "port_origin": [float(v) for v in port_pos],
+        "port_normal": [float(v) for v in normal],
+    }
 
 
-def _measure_held_shell(obs: dict[str, Any], shell_pred: list[float],
-                        axis_hint: list[float]) -> dict[str, Any] | None:
+def _measure_held_shell(obs: dict[str, Any], shell_pred: list[float], axis_hint: list[float]) -> dict[str, Any] | None:
     """Measure the real metal USB-C shell centre/axis from a fresh overhead cloud."""
     cloud = _full_cloud(obs)
     if cloud is None:
@@ -327,10 +348,15 @@ def _measure_held_shell(obs: dict[str, Any], shell_pred: list[float],
     plane = float((obs.get("analysis") or {}).get("plane_z_m") or 0.0)
     zlo = max(z0 - 0.030, plane + 0.018)
     zhi = max(z0 + 0.050, zlo + 0.020)
-    m = (valid &
-         (sx > s0 - 0.055) & (sx < s0 + 0.080) &
-         (ty > t0 - 0.045) & (ty < t0 + 0.045) &
-         (P[..., 2] > zlo) & (P[..., 2] < zhi))
+    m = (
+        valid
+        & (sx > s0 - 0.055)
+        & (sx < s0 + 0.080)
+        & (ty > t0 - 0.045)
+        & (ty < t0 + 0.045)
+        & (P[..., 2] > zlo)
+        & (P[..., 2] < zhi)
+    )
     pts = P[m]
     if len(pts) < 12:
         return None
@@ -362,23 +388,27 @@ def _measure_held_shell(obs: dict[str, Any], shell_pred: list[float],
     xy_center = s_center * u2 + t_center * vcur[:2]
     z_top = float(np.percentile(pts[shell_slice, 2], 95.0))
     z_center = z_top - _SHELL_HALF_H
-    return {"shell": [float(xy_center[0]), float(xy_center[1]), float(z_center)],
-            "axis": [float(ucur[0]), float(ucur[1])],
-            "points": int(len(pts)), "tip_s": s_tip}
+    return {
+        "shell": [float(xy_center[0]), float(xy_center[1]), float(z_center)],
+        "axis": [float(ucur[0]), float(ucur[1])],
+        "points": int(len(pts)),
+        "tip_s": s_tip,
+    }
 
 
-def _quat_align_axis(q_now: list[float] | np.ndarray, u_cur: list[float],
-                     u_des: list[float]) -> np.ndarray:
+def _quat_align_axis(q_now: list[float] | np.ndarray, u_cur: list[float], u_des: list[float]) -> np.ndarray:
     """Quaternion rotating the held cable axis onto the insertion axis (yaw only)."""
     from zion_agent.mathutil import quat_mul, quat_normalize
+
     a = np.asarray([u_cur[0], u_cur[1], 0.0], dtype=float)
     b = np.asarray([u_des[0], u_des[1], 0.0], dtype=float)
-    na = float(np.linalg.norm(a)); nb = float(np.linalg.norm(b))
+    na = float(np.linalg.norm(a))
+    nb = float(np.linalg.norm(b))
     if na < 1e-9 or nb < 1e-9:
         return np.asarray(q_now, dtype=float)
-    a = a / na; b = b / nb
-    ang = math.atan2(float(a[0] * b[1] - a[1] * b[0]),
-                     max(-1.0, min(1.0, float(a[0] * b[0] + a[1] * b[1]))))
+    a = a / na
+    b = b / nb
+    ang = math.atan2(float(a[0] * b[1] - a[1] * b[0]), max(-1.0, min(1.0, float(a[0] * b[0] + a[1] * b[1]))))
     q_rot = np.array([math.cos(ang / 2.0), 0.0, 0.0, math.sin(ang / 2.0)])
     return quat_normalize(quat_mul(q_rot, quat_normalize(q_now)))
 
@@ -422,13 +452,20 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
         yaw_grasp += 360.0
     ori = {"approach_pitch_deg": 150.0, "approach_yaw_deg": float(yaw_grasp), "roll_deg": 0.0}
     ok_g, det_g = d.grasp_at(
-        "right", boot, [ori], force_n=12.0, expected_width_m=0.016,
-        hover_dz=0.055, lift_dz=0.0, compensate_offset=True,
-        grasp_timeout_s=10.0, hover_duration_s=1.0)
+        "right",
+        boot,
+        [ori],
+        force_n=12.0,
+        expected_width_m=0.016,
+        hover_dz=0.055,
+        lift_dz=0.0,
+        compensate_offset=True,
+        grasp_timeout_s=10.0,
+        hover_duration_s=1.0,
+    )
     if not ok_g:
         return False, f"dual_hub_usb_cable_pick_failed:{det_g.get('stage') if isinstance(det_g, dict) else 'unknown'}"
-    tp0_res = d.call("get_tcp_pose", d.arm_args("right"),
-                     text="Read the right TCP after grasping the real cable boot.")
+    tp0_res = d.call("get_tcp_pose", d.arm_args("right"), text="Read the right TCP after grasping the real cable boot.")
     if not d.ok(tp0_res):
         return False, "dual_hub_usb_tcp_read_failed"
     p_tcp0 = np.asarray((tp0_res.get("data") or {}).get("position_m") or boot, dtype=float)
@@ -441,8 +478,7 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     retreat = [float(p_tcp0[0] + 0.050), float(p_tcp0[1] + 0.040), float(p_tcp0[2] + 0.030)]
     if not d.move_linear_current("right", retreat, max_step_m=0.004, duration_s=1.4):
         return False, "dual_hub_usb_cable_retreat_failed"
-    tp1_res = d.call("get_tcp_pose", d.arm_args("right"),
-                     text="Read the right TCP at the safe cable staging pose.")
+    tp1_res = d.call("get_tcp_pose", d.arm_args("right"), text="Read the right TCP at the safe cable staging pose.")
     if not d.ok(tp1_res):
         return False, "dual_hub_usb_tcp_read_failed"
     p_tcp1 = np.asarray((tp1_res.get("data") or {}).get("position_m") or retreat, dtype=float)
@@ -454,7 +490,6 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
         return False, "dual_hub_usb_held_observation_failed"
     # Predict shell pose from the measured boot/axis and TCP translation, then
     # refine it directly from the fresh RGB-D cloud.
-    boot_xy = np.asarray(boot[:2], dtype=float)
     shell_rel = np.array([-0.255 * u_ax[0], -0.255 * u_ax[1], -0.001])
     shell0 = np.array([boot[0] + shell_rel[0], boot[1] + shell_rel[1], boot[2] + shell_rel[2]])
     shell_pred = shell0 + (p_tcp1 - p_tcp0)
@@ -465,8 +500,11 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     u_cur = shell_obs["axis"]
     # Re-read TCP after the observation so TCP and the measured shell share a
     # stationary pose; the arm is not moving during these read-only calls.
-    tp2_res = d.call("get_tcp_pose", d.arm_args("right"),
-                     text="Read the stationary right TCP to relate the observed plug shell to the gripper.")
+    tp2_res = d.call(
+        "get_tcp_pose",
+        d.arm_args("right"),
+        text="Read the stationary right TCP to relate the observed plug shell to the gripper.",
+    )
     if not d.ok(tp2_res):
         return False, "dual_hub_usb_tcp_read_failed"
     p_now = np.asarray((tp2_res.get("data") or {}).get("position_m") or p_tcp1, dtype=float)
@@ -479,13 +517,23 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     cz = float(hub_obs["top_z"]) + 0.002
     left_ori = {"approach_pitch_deg": 120.0, "approach_yaw_deg": 0.0, "roll_deg": 0.0}
     adir = np.asarray(_candidate_approach_dir(left_ori), dtype=float)
-    left_tcp = [cx + TOOL_CONTACT_OFFSET_X_M * float(adir[0]),
-                cy + TOOL_CONTACT_OFFSET_X_M * float(adir[1]),
-                cz + TOOL_CONTACT_OFFSET_X_M * float(adir[2])]
+    left_tcp = [
+        cx + TOOL_CONTACT_OFFSET_X_M * float(adir[0]),
+        cy + TOOL_CONTACT_OFFSET_X_M * float(adir[1]),
+        cz + TOOL_CONTACT_OFFSET_X_M * float(adir[2]),
+    ]
     ok_h, det_h = d.grasp_at(
-        "left", left_tcp, [left_ori], force_n=4.0, expected_width_m=0.094,
-        hover_dz=0.050, lift_dz=0.0, compensate_offset=False,
-        grasp_timeout_s=12.0, hover_duration_s=1.4)
+        "left",
+        left_tcp,
+        [left_ori],
+        force_n=4.0,
+        expected_width_m=0.094,
+        hover_dz=0.050,
+        lift_dz=0.0,
+        compensate_offset=False,
+        grasp_timeout_s=12.0,
+        hover_duration_s=1.4,
+    )
     if not ok_h:
         return False, f"dual_hub_usb_hub_clamp_failed:{det_h.get('stage') if isinstance(det_h, dict) else 'unknown'}"
 
@@ -500,18 +548,34 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     target_shell = port_origin - normal * insert_depth
 
     # Reorient in place only if the measured cable axis is meaningfully off.
-    dot_align = max(-1.0, min(1.0, float(np.dot(
-        np.asarray(u_cur3[:2]) / max(float(np.linalg.norm(u_cur3[:2])), 1e-9),
-        np.asarray(u_des[:2]) / max(float(np.linalg.norm(u_des[:2])), 1e-9)))))
+    dot_align = max(
+        -1.0,
+        min(
+            1.0,
+            float(
+                np.dot(
+                    np.asarray(u_cur3[:2]) / max(float(np.linalg.norm(u_cur3[:2])), 1e-9),
+                    np.asarray(u_des[:2]) / max(float(np.linalg.norm(u_des[:2])), 1e-9),
+                )
+            ),
+        ),
+    )
     angle_deg = math.degrees(math.acos(dot_align))
     q_final = q_now
     if angle_deg > 3.0:
-        rot = d.call("move_to_pose", {
-            **d.arm_args("right"),
-            "x": round(float(p_now[0]), 4), "y": round(float(p_now[1]), 4), "z": round(float(p_now[2]), 4),
-            "quaternion": [float(v) for v in q_place],
-            "duration_s": 1.4, "timeout_s": 18.0,
-        }, text="Align the held real cable axis with the observed hub port normal in place.")
+        rot = d.call(
+            "move_to_pose",
+            {
+                **d.arm_args("right"),
+                "x": round(float(p_now[0]), 4),
+                "y": round(float(p_now[1]), 4),
+                "z": round(float(p_now[2]), 4),
+                "quaternion": [float(v) for v in q_place],
+                "duration_s": 1.4,
+                "timeout_s": 18.0,
+            },
+            text="Align the held real cable axis with the observed hub port normal in place.",
+        )
         if not d.ok(rot):
             return False, "dual_hub_usb_plug_rotate_failed"
         q_final = q_place
@@ -520,29 +584,46 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
     hover = tcp_target + normal * 0.030
 
     transit_z = max(float(hover[2]) + 0.060, 0.830)
-    tp3_res = d.call("get_tcp_pose", d.arm_args("right"),
-                     text="Read the held cable TCP before the staged approach to the port.")
+    tp3_res = d.call(
+        "get_tcp_pose", d.arm_args("right"), text="Read the held cable TCP before the staged approach to the port."
+    )
     p_cur = np.asarray((tp3_res.get("data") or {}).get("position_m") or p_now, dtype=float)
     if float(p_cur[2]) > transit_z + 0.001:
-        if not d.move_linear_current("right", [float(p_cur[0]), float(p_cur[1]), float(transit_z)],
-                                     max_step_m=0.004, duration_s=0.8):
+        if not d.move_linear_current(
+            "right", [float(p_cur[0]), float(p_cur[1]), float(transit_z)], max_step_m=0.004, duration_s=0.8
+        ):
             return False, "dual_hub_usb_transit_lower_failed"
     mid_pt = [0.5 * (float(p_cur[0]) + float(hover[0])), float(hover[1]), float(transit_z)]
     if not d.move_linear_current("right", mid_pt, max_step_m=0.004, duration_s=1.4):
         return False, "dual_hub_usb_transit_mid_failed"
-    if not d.move_linear_current("right", [float(hover[0]), float(hover[1]), float(transit_z)],
-                                 max_step_m=0.004, duration_s=1.2):
+    if not d.move_linear_current(
+        "right", [float(hover[0]), float(hover[1]), float(transit_z)], max_step_m=0.004, duration_s=1.2
+    ):
         return False, "dual_hub_usb_transit_translate_failed"
     ok_hover = _move_linear_exact(
-        d, "right", hover, quat=[float(v) for v in q_final],
-        tol_m=0.0010, max_iter=2, max_step_m=0.003, duration_s=1.1,
-        text="Descend to the observed port entrance while preserving plug alignment.")
+        d,
+        "right",
+        hover,
+        quat=[float(v) for v in q_final],
+        tol_m=0.0010,
+        max_iter=2,
+        max_step_m=0.003,
+        duration_s=1.1,
+        text="Descend to the observed port entrance while preserving plug alignment.",
+    )
     if not ok_hover:
         return False, "dual_hub_usb_hover_descend_failed"
     ok_ins = _move_linear_exact(
-        d, "right", tcp_target, quat=[float(v) for v in q_final],
-        tol_m=0.0012, max_iter=2, max_step_m=0.002, duration_s=1.0,
-        text="Insert the real USB-C plug shell straight into the observed hub port.")
+        d,
+        "right",
+        tcp_target,
+        quat=[float(v) for v in q_final],
+        tol_m=0.0012,
+        max_iter=2,
+        max_step_m=0.002,
+        duration_s=1.0,
+        text="Insert the real USB-C plug shell straight into the observed hub port.",
+    )
     if not ok_ins:
         return False, "dual_hub_usb_insert_motion_failed"
     return True, ""
@@ -550,6 +631,7 @@ def POLICY(d: GoalPolicy) -> tuple[bool, str]:
 
 def _hub_contacts(engine: Any, hub_body: str) -> tuple[int, list[tuple[str, str]]]:
     import mujoco
+
     try:
         bid = int(mujoco.mj_name2id(engine.model, mujoco.mjtObj.mjOBJ_BODY, hub_body))
     except Exception:
@@ -562,7 +644,8 @@ def _hub_contacts(engine: Any, hub_body: str) -> tuple[int, list[tuple[str, str]
     for i in range(ncon):
         ct = engine.data.contact[i]
         g1, g2 = int(ct.geom1), int(ct.geom2)
-        b1 = int(engine.model.geom_bodyid[g1]); b2 = int(engine.model.geom_bodyid[g2])
+        b1 = int(engine.model.geom_bodyid[g1])
+        b2 = int(engine.model.geom_bodyid[g2])
         if b1 == bid:
             other_g, other_b = g2, b2
         elif b2 == bid:
@@ -580,22 +663,25 @@ def _hub_contacts(engine: Any, hub_body: str) -> tuple[int, list[tuple[str, str]
 
 def _robot_cross_contacts(engine: Any) -> int:
     import mujoco
+
     cnt = 0
     for i in range(int(getattr(engine.data, "ncon", 0))):
         ct = engine.data.contact[i]
         g1, g2 = int(ct.geom1), int(ct.geom2)
-        b1 = int(engine.model.geom_bodyid[g1]); b2 = int(engine.model.geom_bodyid[g2])
-        n1 = (mujoco.mj_id2name(engine.model, mujoco.mjtObj.mjOBJ_BODY, b1) or "")
-        n2 = (mujoco.mj_id2name(engine.model, mujoco.mjtObj.mjOBJ_BODY, b2) or "")
-        p1l = n1.startswith("left__"); p1r = n1.startswith("right__")
-        p2l = n2.startswith("left__"); p2r = n2.startswith("right__")
+        b1 = int(engine.model.geom_bodyid[g1])
+        b2 = int(engine.model.geom_bodyid[g2])
+        n1 = mujoco.mj_id2name(engine.model, mujoco.mjtObj.mjOBJ_BODY, b1) or ""
+        n2 = mujoco.mj_id2name(engine.model, mujoco.mjtObj.mjOBJ_BODY, b2) or ""
+        p1l = n1.startswith("left__")
+        p1r = n1.startswith("right__")
+        p2l = n2.startswith("left__")
+        p2r = n2.startswith("right__")
         if (p1l and p2r) or (p1r and p2l):
             cnt += 1
     return cnt
 
 
-def VERIFIER(app: Any, task: dict[str, Any], result: Any,
-             init_pose: dict[str, Any] | None) -> dict[str, Any]:
+def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any] | None) -> dict[str, Any]:
     """Independent post-attempt verification using real geometry and engine state."""
     eng = app.engine
     hub_body = str(task.get("target_body") or "scene_object_01")
@@ -607,8 +693,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
     metrics: dict[str, Any] = {}
     ok_insert = False
     if hub_pose and cable_pose and shell is not None:
-        frame = TARGET_FRAMES.get(_PORT_FRAME_KEY) or {"pos": [-0.0126, -0.0190, 0.007],
-                                                       "normal": [0, -1, 0]}
+        frame = TARGET_FRAMES.get(_PORT_FRAME_KEY) or {"pos": [-0.0126, -0.0190, 0.007], "normal": [0, -1, 0]}
         R_hub = quat_to_mat(hub_pose.get("quaternion_wxyz") or [1, 0, 0, 0])
         port_origin = np.asarray(hub_pose["position_m"], dtype=float) + R_hub @ np.asarray(frame["pos"], dtype=float)
         normal = R_hub @ np.asarray(frame["normal"], dtype=float)
@@ -616,40 +701,51 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
         rel = np.asarray(shell, dtype=float) - port_origin
         depth = float(-np.dot(rel, normal))
         lateral = float(np.linalg.norm(rel + depth * normal))
-        nose = np.asarray(quat_rotate(cable_pose.get("quaternion_wxyz") or [1, 0, 0, 0],
-                                      [-1.0, 0.0, 0.0]), dtype=float)
+        nose = np.asarray(quat_rotate(cable_pose.get("quaternion_wxyz") or [1, 0, 0, 0], [-1.0, 0.0, 0.0]), dtype=float)
         axis_dot = float(np.dot(nose, -normal))
         depth_min, depth_max = 0.0010, 0.0140
         max_lateral = 0.0075
         min_axis_dot = 0.85
-        seated = bool(depth_min <= depth <= depth_max and lateral <= max_lateral
-                      and axis_dot >= min_axis_dot)
+        seated = bool(depth_min <= depth <= depth_max and lateral <= max_lateral and axis_dot >= min_axis_dot)
         ok_insert = seated
-        metrics.update({
-            "shell_center_m": [round(float(v), 4) for v in shell],
-            "port_origin_m": [round(float(v), 4) for v in port_origin],
-            "port_normal": [round(float(v), 3) for v in normal],
-            "insertion_depth_m": round(depth, 4),
-            "lateral_error_m": round(lateral, 4),
-            "plug_axis_dot_insert_dir": round(axis_dot, 3),
-        })
-        checks.append({
-            "id": "real_usb_c_plug_seated_in_real_hub_port",
-            "passed": seated,
-            "evidence": {
+        metrics.update(
+            {
+                "shell_center_m": [round(float(v), 4) for v in shell],
+                "port_origin_m": [round(float(v), 4) for v in port_origin],
+                "port_normal": [round(float(v), 3) for v in normal],
                 "insertion_depth_m": round(depth, 4),
                 "lateral_error_m": round(lateral, 4),
                 "plug_axis_dot_insert_dir": round(axis_dot, 3),
-                "min_depth_m": depth_min, "max_depth_m": depth_max,
-                "max_lateral_m": max_lateral, "min_axis_dot": min_axis_dot,
-            },
-        })
+            }
+        )
+        checks.append(
+            {
+                "id": "real_usb_c_plug_seated_in_real_hub_port",
+                "passed": seated,
+                "evidence": {
+                    "insertion_depth_m": round(depth, 4),
+                    "lateral_error_m": round(lateral, 4),
+                    "plug_axis_dot_insert_dir": round(axis_dot, 3),
+                    "min_depth_m": depth_min,
+                    "max_depth_m": depth_max,
+                    "max_lateral_m": max_lateral,
+                    "min_axis_dot": min_axis_dot,
+                },
+            }
+        )
     else:
-        checks.append({"id": "real_usb_c_plug_seated_in_real_hub_port", "passed": False,
-                       "evidence": {"reason": "geometry_unavailable",
-                                    "hub_pose": hub_pose is not None,
-                                    "cable_pose": cable_pose is not None,
-                                    "shell": shell is not None}})
+        checks.append(
+            {
+                "id": "real_usb_c_plug_seated_in_real_hub_port",
+                "passed": False,
+                "evidence": {
+                    "reason": "geometry_unavailable",
+                    "hub_pose": hub_pose is not None,
+                    "cable_pose": cable_pose is not None,
+                    "shell": shell is not None,
+                },
+            }
+        )
 
     contacts, pairs = _hub_contacts(eng, hub_body)
     final_hub = _body_final_pose(eng, hub_body)
@@ -658,20 +754,31 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any,
         drift = math.dist(final_hub["position_m"], init_pose["position_m"])
     max_drift = 0.060
     hold_ok = bool(contacts >= 2 and (drift is None or float(drift) <= max_drift))
-    metrics.update({
-        "left_hold_contact_count": int(contacts),
-        "hub_drift_m": None if drift is None else round(float(drift), 4),
-    })
-    checks.append({
-        "id": "left_gripper_clamps_real_hub_housing_without_drift",
-        "passed": hold_ok,
-        "evidence": {"hub_linear_contacts": int(contacts),
-                     "contact_pairs": pairs,
-                     "hub_drift_m": None if drift is None else round(float(drift), 4),
-                     "max_hub_drift_m": max_drift},
-    })
+    metrics.update(
+        {
+            "left_hold_contact_count": int(contacts),
+            "hub_drift_m": None if drift is None else round(float(drift), 4),
+        }
+    )
+    checks.append(
+        {
+            "id": "left_gripper_clamps_real_hub_housing_without_drift",
+            "passed": hold_ok,
+            "evidence": {
+                "hub_linear_contacts": int(contacts),
+                "contact_pairs": pairs,
+                "hub_drift_m": None if drift is None else round(float(drift), 4),
+                "max_hub_drift_m": max_drift,
+            },
+        }
+    )
     cross = _robot_cross_contacts(eng)
-    checks.append({"id": "no_inter_robot_contact", "passed": bool(cross == 0),
-                   "evidence": {"left_right_robot_contacts": int(cross)}})
+    checks.append(
+        {
+            "id": "no_inter_robot_contact",
+            "passed": bool(cross == 0),
+            "evidence": {"left_right_robot_contacts": int(cross)},
+        }
+    )
     ok = bool(ok_insert and hold_ok and cross == 0)
     return {"ok": ok, "checks": checks, "metrics": metrics}

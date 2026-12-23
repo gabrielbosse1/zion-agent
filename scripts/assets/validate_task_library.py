@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lightweight structural validation of the expanded task/scene library.
 
-On the 8 GB notebook this script intentionally performs **no simulation
+On a small computer this script intentionally performs **no simulation
 stepping, no rendering and no AI inference**.  It checks:
 
 * task spec schema + asset/skill/template references + uniqueness,
@@ -14,7 +14,7 @@ stepping, no rendering and no AI inference**.  It checks:
 
 Updates task/task-scene manifest statuses and writes
 ``library/manifests/validation_report_tasks.json``.  Physics settling, IK,
-rendering, SAM 3.1 and full dedicated-PC validation remain future work.
+rendering, SAM 3.1 and full GPU-machine validation remain future work.
 """
 
 from __future__ import annotations
@@ -33,10 +33,14 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from zion_agent.assetlib import (  # noqa: E402
-    catalog, compliance as COMPLIANCE, reachability as REACH,
-    task_library as TL, task_scenes as TS, task_schemas,
+from zion_agent.assetlib import (
+    catalog,
+    task_schemas,
 )
+from zion_agent.assetlib import compliance as COMPLIANCE
+from zion_agent.assetlib import reachability as REACH
+from zion_agent.assetlib import task_library as TL
+from zion_agent.assetlib import task_scenes as TS
 
 MAN = ROOT / "library" / "manifests"
 SCENES_DIR = ROOT / "library" / "task_scenes"
@@ -64,12 +68,10 @@ def validate_task(task: dict[str, Any]) -> dict[str, Any]:
         problems.append(f"unknown template {task.get('environment_template')}")
     if not task.get("scene_ids"):
         problems.append("no scene variations generated")
-    return {"ok": not problems, "problems": problems,
-            "scene_count": len(task.get("scene_ids", []))}
+    return {"ok": not problems, "problems": problems, "scene_count": len(task.get("scene_ids", []))}
 
 
-def validate_scene(entry: dict[str, Any], task: dict[str, Any],
-                   compile_model: bool = True) -> dict[str, Any]:
+def validate_scene(entry: dict[str, Any], task: dict[str, Any], compile_model: bool = True) -> dict[str, Any]:
     sid = entry["scene_id"]
     d = SCENES_DIR / sid
     problems: list[str] = []
@@ -118,7 +120,8 @@ def validate_scene(entry: dict[str, Any], task: dict[str, Any],
     # object/fixture placement within tabletop and non-overlap (AABB)
     placed_boxes = []
     for rec in list(gt.get("objects", [])) + list(gt.get("fixtures", [])):
-        lx = float(rec["table_local"]["x"]); ly = float(rec["table_local"]["y"])
+        lx = float(rec["table_local"]["x"])
+        ly = float(rec["table_local"]["y"])
         yaw = float(rec["table_local"]["yaw_deg"])
         dx, dy, _ = rec["dimensions_m"]
         a = math.radians(yaw)
@@ -131,8 +134,7 @@ def validate_scene(entry: dict[str, Any], task: dict[str, Any],
         if abs(float(rec["pose"]["z"]) - tH) > 0.01:
             problems.append(f"{rec['body_name']} not on tabletop height")
         for other in placed_boxes:
-            if (abs(lx - other[0]) < hx + other[2] - 0.002 and
-                    abs(ly - other[1]) < hy + other[3] - 0.002):
+            if abs(lx - other[0]) < hx + other[2] - 0.002 and abs(ly - other[1]) < hy + other[3] - 0.002:
                 problems.append(f"placement overlap {rec['body_name']} & {other[4]}")
         placed_boxes.append((lx, ly, hx, hy, rec["body_name"]))
     for cam in params.get("cameras", []):
@@ -206,11 +208,11 @@ def validate_scene(entry: dict[str, Any], task: dict[str, Any],
 
         try:
             model = mujoco.MjModel.from_xml_path(str(xml_path))
-            names = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i)
-                     for i in range(model.nbody)}
-            cams = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, i)
-                    for i in range(model.ncam)}
-            for bc in [o["body_name"] for o in gt.get("objects", [])] + [f["body_name"] for f in gt.get("fixtures", [])]:
+            names = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i) for i in range(model.nbody)}
+            cams = {mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, i) for i in range(model.ncam)}
+            for bc in [o["body_name"] for o in gt.get("objects", [])] + [
+                f["body_name"] for f in gt.get("fixtures", [])
+            ]:
                 if bc not in names:
                     problems.append(f"body {bc} not in compiled model")
             for cn in cam_names:
@@ -221,9 +223,13 @@ def validate_scene(entry: dict[str, Any], task: dict[str, Any],
             if model.ntex < 1:
                 problems.append("no textures in compiled scene")
             compile_info = {
-                "ok": True, "nbody": int(model.nbody), "ngeom": int(model.ngeom),
-                "ncam": int(model.ncam), "nlight": int(model.nlight),
-                "ntex": int(model.ntex), "nmaterial": int(model.nmat),
+                "ok": True,
+                "nbody": int(model.nbody),
+                "ngeom": int(model.ngeom),
+                "ncam": int(model.ncam),
+                "nlight": int(model.nlight),
+                "ntex": int(model.ntex),
+                "nmaterial": int(model.nmat),
             }
         except Exception as exc:
             problems.append(f"mujoco compile failed: {exc}")
@@ -243,7 +249,8 @@ def validate_scene(entry: dict[str, Any], task: dict[str, Any],
         "dual_robot": robot_count == 2,
         "reachability_checked": True,
         "reachability": {
-            "ok": reach_report["ok"], "issues": reach_report["issues"],
+            "ok": reach_report["ok"],
+            "issues": reach_report["issues"],
             "min_neighbor_gap_m": reach_report.get("min_neighbor_gap_m"),
             "workspace_overlap": reach_report.get("workspace_overlap"),
             "method": reach_report.get("method"),
@@ -304,8 +311,10 @@ def main() -> int:
         "schema": "zion_agent.assetlib.task_validation_report.v1",
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "machine": "development notebook (8 GB RAM class)",
-        "scope": ("structural + deterministic rebuild + MuJoCo compile/load only; "
-                  "NO physics stepping, NO rendering, NO SAM 3.1/model inference"),
+        "scope": (
+            "structural + deterministic rebuild + MuJoCo compile/load only; "
+            "NO physics stepping, NO rendering, NO SAM 3.1/model inference"
+        ),
         "compile_checked": not args.no_compile,
         "physics_stepped": False,
         "rendering_checked": False,

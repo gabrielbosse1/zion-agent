@@ -5,6 +5,7 @@ natural radial approach heading of the single robot arm (~15 deg), matching
 the task's documented "lid yaw varied" staging variation.  Only the lid's
 bench pose is adjusted; the real asset, base fixture and physics are unchanged.
 """
+
 from __future__ import annotations
 
 from typing import Any

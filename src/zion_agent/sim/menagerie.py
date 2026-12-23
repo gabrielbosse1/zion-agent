@@ -30,7 +30,7 @@ import os
 import shutil
 import tempfile
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -93,13 +93,28 @@ class MenagerieRobotInfo:
         return asdict(self)
 
 
-def _entry(model_id: str, repo_dir: str, entry_xml: str, label: str, manufacturer: str,
-           description: str, *, tags: Iterable[str] = (), size_mb: float = 0.0,
-           notes: Iterable[str] = ()) -> MenagerieRobotInfo:
+def _entry(
+    model_id: str,
+    repo_dir: str,
+    entry_xml: str,
+    label: str,
+    manufacturer: str,
+    description: str,
+    *,
+    tags: Iterable[str] = (),
+    size_mb: float = 0.0,
+    notes: Iterable[str] = (),
+) -> MenagerieRobotInfo:
     return MenagerieRobotInfo(
-        model_id=model_id, repo_dir=repo_dir, entry_xml=entry_xml, label=label,
-        manufacturer=manufacturer, description=description, tags=tuple(tags),
-        estimated_size_mb=float(size_mb), notes=tuple(notes),
+        model_id=model_id,
+        repo_dir=repo_dir,
+        entry_xml=entry_xml,
+        label=label,
+        manufacturer=manufacturer,
+        description=description,
+        tags=tuple(tags),
+        estimated_size_mb=float(size_mb),
+        notes=tuple(notes),
     )
 
 
@@ -109,149 +124,245 @@ def _entry(model_id: str, repo_dir: str, entry_xml: str, label: str, manufacture
 # selects the canonical entry MJCF (several directories ship MJX/scene variants).
 MENAGERIE_ROBOTS: dict[str, MenagerieRobotInfo] = {
     "franka_emika_panda": _entry(
-        "franka_emika_panda", "franka_emika_panda", "panda.xml",
-        "Franka Emika Panda", "Franka Emika",
+        "franka_emika_panda",
+        "franka_emika_panda",
+        "panda.xml",
+        "Franka Emika Panda",
+        "Franka Emika",
         "7-DOF research arm with a tendon-coupled parallel-jaw gripper.",
-        tags=("7dof", "parallel_jaw", "tendon_gripper", "position_servo"), size_mb=36.6,
+        tags=("7dof", "parallel_jaw", "tendon_gripper", "position_servo"),
+        size_mb=36.6,
     ),
     "universal_robots_ur5e": _entry(
-        "universal_robots_ur5e", "universal_robots_ur5e", "ur5e.xml",
-        "Universal Robots UR5e", "Universal Robots",
+        "universal_robots_ur5e",
+        "universal_robots_ur5e",
+        "ur5e.xml",
+        "Universal Robots UR5e",
+        "Universal Robots",
         "6-DOF collaborative arm (no end effector attached).",
-        tags=("6dof", "no_gripper", "position_servo"), size_mb=33.0,
+        tags=("6dof", "no_gripper", "position_servo"),
+        size_mb=33.0,
     ),
     "universal_robots_ur10e": _entry(
-        "universal_robots_ur10e", "universal_robots_ur10e", "ur10e.xml",
-        "Universal Robots UR10e", "Universal Robots",
+        "universal_robots_ur10e",
+        "universal_robots_ur10e",
+        "ur10e.xml",
+        "Universal Robots UR10e",
+        "Universal Robots",
         "Long-reach 6-DOF collaborative arm (no end effector attached).",
-        tags=("6dof", "no_gripper", "position_servo"), size_mb=35.3,
+        tags=("6dof", "no_gripper", "position_servo"),
+        size_mb=35.3,
     ),
     "kuka_iiwa_14": _entry(
-        "kuka_iiwa_14", "kuka_iiwa_14", "iiwa14.xml",
-        "KUKA LBR iiwa 14", "KUKA",
+        "kuka_iiwa_14",
+        "kuka_iiwa_14",
+        "iiwa14.xml",
+        "KUKA LBR iiwa 14",
+        "KUKA",
         "7-DOF torque-dense collaborative arm (no gripper attached).",
-        tags=("7dof", "no_gripper", "position_servo"), size_mb=7.2,
+        tags=("7dof", "no_gripper", "position_servo"),
+        size_mb=7.2,
     ),
     "kinova_gen3": _entry(
-        "kinova_gen3", "kinova_gen3", "gen3.xml",
-        "Kinova Gen3", "Kinova",
+        "kinova_gen3",
+        "kinova_gen3",
+        "gen3.xml",
+        "Kinova Gen3",
+        "Kinova",
         "7-DOF arm with wrist camera and pinch site.",
-        tags=("7dof", "no_gripper", "position_servo", "wrist_camera"), size_mb=7.4,
+        tags=("7dof", "no_gripper", "position_servo", "wrist_camera"),
+        size_mb=7.4,
     ),
     "ufactory_xarm7": _entry(
-        "ufactory_xarm7", "ufactory_xarm7", "xarm7.xml",
-        "UFactory xArm 7", "UFactory",
+        "ufactory_xarm7",
+        "ufactory_xarm7",
+        "xarm7.xml",
+        "UFactory xArm 7",
+        "UFactory",
         "7-DOF arm with a tendon-coupled gripper.",
-        tags=("7dof", "parallel_jaw", "tendon_gripper", "position_servo"), size_mb=6.3,
+        tags=("7dof", "parallel_jaw", "tendon_gripper", "position_servo"),
+        size_mb=6.3,
     ),
     "ufactory_lite6": _entry(
-        "ufactory_lite6", "ufactory_lite6", "lite6.xml",
-        "UFactory Lite 6", "UFactory",
+        "ufactory_lite6",
+        "ufactory_lite6",
+        "lite6.xml",
+        "UFactory Lite 6",
+        "UFactory",
         "Compact 6-DOF arm (no gripper in the base entry model).",
-        tags=("6dof", "no_gripper", "position_servo"), size_mb=6.9,
+        tags=("6dof", "no_gripper", "position_servo"),
+        size_mb=6.9,
     ),
     "robotstudio_so101": _entry(
-        "robotstudio_so101", "robotstudio_so101", "so101.xml",
-        "SO-101 Robot Arm", "The Robot Studio",
+        "robotstudio_so101",
+        "robotstudio_so101",
+        "so101.xml",
+        "SO-101 Robot Arm",
+        "The Robot Studio",
         "Low-cost 5-DOF arm with a 1-DOF gripper, wrist camera and TCP frame.",
-        tags=("5dof", "parallel_jaw", "position_servo", "wrist_camera"), size_mb=19.2,
+        tags=("5dof", "parallel_jaw", "position_servo", "wrist_camera"),
+        size_mb=19.2,
     ),
     "trs_so_arm100": _entry(
-        "trs_so_arm100", "trs_so_arm100", "so_arm100.xml",
-        "SO-ARM100", "TheRobotStudio",
+        "trs_so_arm100",
+        "trs_so_arm100",
+        "so_arm100.xml",
+        "SO-ARM100",
+        "TheRobotStudio",
         "Low-cost 5-DOF arm with a 1-DOF gripper.",
-        tags=("5dof", "parallel_jaw", "position_servo"), size_mb=3.9,
+        tags=("5dof", "parallel_jaw", "position_servo"),
+        size_mb=3.9,
     ),
     "low_cost_robot_arm": _entry(
-        "low_cost_robot_arm", "low_cost_robot_arm", "low_cost_robot_arm.xml",
-        "Low-Cost Robot Arm", "Alexander Koch",
+        "low_cost_robot_arm",
+        "low_cost_robot_arm",
+        "low_cost_robot_arm.xml",
+        "Low-Cost Robot Arm",
+        "Alexander Koch",
         "5-DOF 3D-printed arm with a 1-DOF gripper.",
-        tags=("5dof", "parallel_jaw", "position_servo"), size_mb=7.3,
+        tags=("5dof", "parallel_jaw", "position_servo"),
+        size_mb=7.3,
     ),
     "agilex_piper": _entry(
-        "agilex_piper", "agilex_piper", "piper.xml",
-        "AgileX Piper", "AgileX Robotics",
+        "agilex_piper",
+        "agilex_piper",
+        "piper.xml",
+        "AgileX Piper",
+        "AgileX Robotics",
         "6-DOF lightweight arm with a parallel gripper.",
-        tags=("6dof", "parallel_jaw", "position_servo"), size_mb=34.6,
+        tags=("6dof", "parallel_jaw", "position_servo"),
+        size_mb=34.6,
     ),
     "arx_l5": _entry(
-        "arx_l5", "arx_l5", "arx_l5.xml",
-        "ARX L5", "ARX",
+        "arx_l5",
+        "arx_l5",
+        "arx_l5.xml",
+        "ARX L5",
+        "ARX",
         "6-DOF arm with a parallel gripper.",
-        tags=("6dof", "parallel_jaw", "position_servo"), size_mb=12.7,
+        tags=("6dof", "parallel_jaw", "position_servo"),
+        size_mb=12.7,
     ),
     "trossen_wx250s": _entry(
-        "trossen_wx250s", "trossen_wx250s", "wx250s.xml",
-        "Trossen WidowX 250S", "Trossen Robotics",
+        "trossen_wx250s",
+        "trossen_wx250s",
+        "wx250s.xml",
+        "Trossen WidowX 250S",
+        "Trossen Robotics",
         "6-DOF WidowX arm with a coupled parallel-jaw gripper.",
-        tags=("6dof", "parallel_jaw", "position_servo"), size_mb=1.8,
+        tags=("6dof", "parallel_jaw", "position_servo"),
+        size_mb=1.8,
     ),
     "trossen_vx300s": _entry(
-        "trossen_vx300s", "trossen_vx300s", "vx300s.xml",
-        "Trossen ViperX 300S", "Trossen Robotics",
+        "trossen_vx300s",
+        "trossen_vx300s",
+        "vx300s.xml",
+        "Trossen ViperX 300S",
+        "Trossen Robotics",
         "6-DOF ViperX arm with a coupled parallel-jaw gripper.",
-        tags=("6dof", "parallel_jaw", "position_servo"), size_mb=2.8,
+        tags=("6dof", "parallel_jaw", "position_servo"),
+        size_mb=2.8,
     ),
     "unitree_z1": _entry(
-        "unitree_z1", "unitree_z1", "z1.xml",
-        "Unitree Z1", "Unitree Robotics",
+        "unitree_z1",
+        "unitree_z1",
+        "z1.xml",
+        "Unitree Z1",
+        "Unitree Robotics",
         "6-DOF lightweight arm (no gripper in the base entry model).",
-        tags=("6dof", "no_gripper", "position_servo"), size_mb=13.5,
+        tags=("6dof", "no_gripper", "position_servo"),
+        size_mb=13.5,
     ),
     "fanuc_crx5ia": _entry(
-        "fanuc_crx5ia", "fanuc_crx5ia", "crx5ia.xml",
-        "FANUC CRX-5iA", "FANUC",
+        "fanuc_crx5ia",
+        "fanuc_crx5ia",
+        "crx5ia.xml",
+        "FANUC CRX-5iA",
+        "FANUC",
         "6-DOF collaborative robot arm (no gripper attached).",
-        tags=("6dof", "no_gripper", "position_servo"), size_mb=7.6,
+        tags=("6dof", "no_gripper", "position_servo"),
+        size_mb=7.6,
     ),
     "flexiv_rizon4": _entry(
-        "flexiv_rizon4", "flexiv_rizon4", "flexiv_rizon4.xml",
-        "Flexiv Rizon 4", "Flexiv",
+        "flexiv_rizon4",
+        "flexiv_rizon4",
+        "flexiv_rizon4.xml",
+        "Flexiv Rizon 4",
+        "Flexiv",
         "7-DOF adaptive collaborative arm (no gripper attached).",
-        tags=("7dof", "no_gripper", "position_servo"), size_mb=5.8,
+        tags=("7dof", "no_gripper", "position_servo"),
+        size_mb=5.8,
     ),
     "flexiv_rizon4s": _entry(
-        "flexiv_rizon4s", "flexiv_rizon4s", "flexiv_rizon4s.xml",
-        "Flexiv Rizon 4s", "Flexiv",
+        "flexiv_rizon4s",
+        "flexiv_rizon4s",
+        "flexiv_rizon4s.xml",
+        "Flexiv Rizon 4s",
+        "Flexiv",
         "7-DOF adaptive collaborative arm (no gripper attached).",
-        tags=("7dof", "no_gripper", "position_servo"), size_mb=5.3,
+        tags=("7dof", "no_gripper", "position_servo"),
+        size_mb=5.3,
     ),
     "robotis_omy_3m": _entry(
-        "robotis_omy_3m", "robotis_omy_3m", "omy_3m.xml",
-        "ROBOTIS OMY 3M", "ROBOTIS",
+        "robotis_omy_3m",
+        "robotis_omy_3m",
+        "omy_3m.xml",
+        "ROBOTIS OMY 3M",
+        "ROBOTIS",
         "6-DOF open manipulator arm with an attachment site.",
-        tags=("6dof", "no_gripper", "position_servo"), size_mb=18.6,
+        tags=("6dof", "no_gripper", "position_servo"),
+        size_mb=18.6,
     ),
     "i2rt_yam": _entry(
-        "i2rt_yam", "i2rt_yam", "yam.xml",
-        "i2rt YAM", "i2rt",
+        "i2rt_yam",
+        "i2rt_yam",
+        "yam.xml",
+        "i2rt YAM",
+        "i2rt",
         "6-DOF arm with a parallel gripper and TCP/grasp sites.",
-        tags=("6dof", "parallel_jaw", "position_servo"), size_mb=9.0,
+        tags=("6dof", "parallel_jaw", "position_servo"),
+        size_mb=9.0,
     ),
     "dynamixel_2r": _entry(
-        "dynamixel_2r", "dynamixel_2r", "dynamixel_2r.xml",
-        "Dynamixel 2R", "ROBOTIS",
+        "dynamixel_2r",
+        "dynamixel_2r",
+        "dynamixel_2r.xml",
+        "Dynamixel 2R",
+        "ROBOTIS",
         "Minimal 2-DOF planar arm used to test non-anthropomorphic kinematic chains.",
-        tags=("2dof", "no_gripper", "position_servo"), size_mb=5.7,
+        tags=("2dof", "no_gripper", "position_servo"),
+        size_mb=5.7,
     ),
     "google_robot": _entry(
-        "google_robot", "google_robot", "robot.xml",
-        "Google Everyday Robot", "Google DeepMind",
+        "google_robot",
+        "google_robot",
+        "robot.xml",
+        "Google Everyday Robot",
+        "Google DeepMind",
         "Mobile manipulator arm with a two-finger gripper (fixed-base adaptation).",
-        tags=("7dof", "parallel_jaw", "position_servo", "mobile_platform"), size_mb=7.3,
+        tags=("7dof", "parallel_jaw", "position_servo", "mobile_platform"),
+        size_mb=7.3,
         notes=("Upstream model includes a mobile base; the simulation mounts the arm as a fixed base.",),
     ),
     "seeed_rebot_devarm": _entry(
-        "seeed_rebot_devarm", "seeed_rebot_devarm", "seeed_rebot_devarm.xml",
-        "Seeed reBot DevArm", "Seeed Studio",
+        "seeed_rebot_devarm",
+        "seeed_rebot_devarm",
+        "seeed_rebot_devarm.xml",
+        "Seeed reBot DevArm",
+        "Seeed Studio",
         "6-DOF developer arm from the Menagerie collection.",
-        tags=("6dof", "position_servo"), size_mb=15.1,
+        tags=("6dof", "position_servo"),
+        size_mb=15.1,
     ),
     "rethink_robotics_sawyer": _entry(
-        "rethink_robotics_sawyer", "rethink_robotics_sawyer", "sawyer.xml",
-        "Rethink Robotics Sawyer", "Rethink Robotics",
+        "rethink_robotics_sawyer",
+        "rethink_robotics_sawyer",
+        "sawyer.xml",
+        "Rethink Robotics Sawyer",
+        "Rethink Robotics",
         "7-DOF collaborative arm (no gripper attached).",
-        tags=("7dof", "no_gripper", "position_servo"), size_mb=32.0,
+        tags=("7dof", "no_gripper", "position_servo"),
+        size_mb=32.0,
     ),
 }
 
@@ -337,8 +448,10 @@ def is_model_available(model_id: str, *, ref: str | None = None, allow_fetch: bo
         return True, f"local assets: {path}"
     offline = os.environ.get("ZION_AGENT_MENAGERIE_OFFLINE", "").strip() in ("1", "true", "True", "yes")
     if not allow_fetch or offline:
-        return False, ("MuJoCo Menagerie assets are not cached locally and network fetching is disabled "
-                       "(run fetch_menagerie_model() or unset ZION_AGENT_MENAGERIE_OFFLINE)")
+        return False, (
+            "MuJoCo Menagerie assets are not cached locally and network fetching is disabled "
+            "(run fetch_menagerie_model() or unset ZION_AGENT_MENAGERIE_OFFLINE)"
+        )
     return True, "assets will be fetched on demand from MuJoCo Menagerie (GitHub)"
 
 
@@ -380,7 +493,7 @@ def fetch_tree(ref: str | None = None, *, timeout_s: float = 30.0) -> list[dict[
     for attempt in range(3):
         try:
             resp = sess.get(url, timeout=timeout_s)
-            if resp.status_code == 403 and "rate limit" in resp.text.lower():
+            if resp.status_code == 429 or (resp.status_code == 403 and "rate limit" in resp.text.lower()):
                 raise MenagerieError(
                     "rate_limited",
                     "GitHub API rate limit reached while listing MuJoCo Menagerie. "
@@ -514,9 +627,10 @@ def fetch_menagerie_model(
     root.mkdir(parents=True, exist_ok=True)
     tmp_dir = Path(tempfile.mkdtemp(prefix=f".{repo_dir}-", dir=str(root)))
     try:
+
         def _one(entry: dict[str, Any]) -> tuple[str, str]:
             path = str(entry["path"])
-            rel = path[len(prefix):]
+            rel = path[len(prefix) :]
             dest = tmp_dir / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             data = _download_blob(path, r, entry.get("sha"))
@@ -561,10 +675,11 @@ def model_manifest(model_dir: str | Path) -> dict[str, Any]:
         return {}
 
 
-def ensure_model_assets(model_id: str, *, allow_fetch: bool = True, ref: str | None = None,
-                        cache_dir: str | Path | None = None) -> Path:
+def ensure_model_assets(
+    model_id: str, *, allow_fetch: bool = True, ref: str | None = None, cache_dir: str | Path | None = None
+) -> Path:
     """Return the local directory for ``model_id``, fetching only that robot if needed."""
-    info = get_catalog_info(model_id)
+    get_catalog_info(model_id)
     local = local_model_dir(model_id, ref=ref)
     if local is not None:
         return local

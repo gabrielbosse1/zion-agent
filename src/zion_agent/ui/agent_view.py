@@ -7,7 +7,6 @@ from typing import Any
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QTextCursor
 from PyQt6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QGridLayout,
@@ -16,7 +15,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
-    QPlainTextEdit,
     QPushButton,
     QSplitter,
     QTabWidget,
@@ -33,7 +31,6 @@ from .widgets import (
     TaskRunner,
     card,
     code_view,
-    elide,
     event_color,
     format_event_line,
     json_pretty,
@@ -44,7 +41,14 @@ from .widgets import (
 )
 
 _STATUS_MARK = {"pending": "○", "in_progress": "◐", "completed": "●", "failed": "✕", "blocked": "⊘", "cancelled": "–"}
-_STATUS_COLOR = {"pending": theme.MUTED, "in_progress": theme.ACCENT, "completed": theme.OK, "failed": theme.DANGER, "blocked": theme.WARN, "cancelled": theme.MUTED}
+_STATUS_COLOR = {
+    "pending": theme.MUTED,
+    "in_progress": theme.ACCENT,
+    "completed": theme.OK,
+    "failed": theme.DANGER,
+    "blocked": theme.WARN,
+    "cancelled": theme.MUTED,
+}
 _TRACE_FILTERS = {
     "All events": lambda k: True,
     "Tool calls": lambda k: k.startswith("tool."),
@@ -53,7 +57,9 @@ _TRACE_FILTERS = {
     "Perception": lambda k: k.startswith("perception."),
     "TODO": lambda k: k.startswith("todo."),
     "Python": lambda k: k == "python.executed",
-    "Errors / failures": lambda k: k in ("error", "vla.failed", "vla.timed_out", "vla.cancelled") or k.endswith(".error") or "failed" in k,
+    "Errors / failures": lambda k: (
+        k in ("error", "vla.failed", "vla.timed_out", "vla.cancelled") or k.endswith(".error") or "failed" in k
+    ),
 }
 
 
@@ -289,10 +295,12 @@ class AgentView(QWidget):
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setContentsMargins(8, 8, 8, 8)
-        lay.addWidget(muted(
-            "Sandboxed Python (separate process, restricted builtins, no file/OS access). Every tool is available "
-            "as a function, e.g. get_robot_state(), move_to_joints(positions={...}), localize_object(prompts=[...])."
-        ))
+        lay.addWidget(
+            muted(
+                "Sandboxed Python (separate process, restricted builtins, no file/OS access). Every tool is available "
+                "as a function, e.g. get_robot_state(), move_to_joints(positions={...}), localize_object(prompts=[...])."
+            )
+        )
         self.python_edit = code_view(read_only=False, min_height=170)
         self.python_edit.setPlainText(
             "# Example: read state, move, and return a value\n"
@@ -338,10 +346,12 @@ class AgentView(QWidget):
         row.addWidget(b2)
         row.addStretch(1)
         lay.addLayout(row)
-        lay.addWidget(muted(
-            "Deterministic structured compaction (no LLM required): old events are folded into a digest while the "
-            "objective, tasks, observations, environment state, tool outputs, failures and decisions are preserved."
-        ))
+        lay.addWidget(
+            muted(
+                "Deterministic structured compaction (no LLM required): old events are folded into a digest while the "
+                "objective, tasks, observations, environment state, tool outputs, failures and decisions are preserved."
+            )
+        )
         self.context_view = code_view(read_only=True)
         lay.addWidget(self.context_view, 1)
         return w
@@ -384,7 +394,9 @@ class AgentView(QWidget):
             return
         self.agent_run_btn.setEnabled(False)
         self.agent_output.setVisible(True)
-        self.agent_output.setPlainText(f"Running agent loop on: {objective}\n(provider: {self.app.config.llm.provider} / {self.app.config.llm.model}) …")
+        self.agent_output.setPlainText(
+            f"Running agent loop on: {objective}\n(provider: {self.app.config.llm.provider} / {self.app.config.llm.model}) …"
+        )
         self.agent_status.setText("Agent loop running — watch the execution trace and TODO plan update live.")
         iterations = int(self.agent_iterations.value())
 
@@ -400,10 +412,13 @@ class AgentView(QWidget):
             if result.final_text:
                 lines.append("Final answer:\n" + result.final_text)
             if result.tool_calls:
-                lines.append("Tool calls:\n" + "\n".join(
-                    f"  [{i + 1}] iter {tc.get('iteration')} {tc.get('tool')}({json_pretty(tc.get('arguments', {}))[:160]}) -> {'ok' if tc.get('ok') else 'FAILED'}"
-                    for i, tc in enumerate(result.tool_calls[:30])
-                ))
+                lines.append(
+                    "Tool calls:\n"
+                    + "\n".join(
+                        f"  [{i + 1}] iter {tc.get('iteration')} {tc.get('tool')}({json_pretty(tc.get('arguments', {}))[:160]}) -> {'ok' if tc.get('ok') else 'FAILED'}"
+                        for i, tc in enumerate(result.tool_calls[:30])
+                    )
+                )
             self.agent_output.setPlainText("\n\n".join(lines) or "(no output)")
             self.agent_status.setText(
                 f"Agent loop finished: ok={result.ok} · stop_reason={result.stop_reason} · iterations={result.iterations} · "
@@ -453,12 +468,19 @@ class AgentView(QWidget):
 
         def add_nodes(nodes: list[dict[str, Any]], parent: QTreeWidgetItem | None, depth: int) -> None:
             for t in nodes:
-                item = QTreeWidgetItem([
-                    t["title"], _STATUS_MARK.get(t["status"], "?") + " " + t["status"].replace("_", " "),
-                    t["verification_status"].replace("_", " "), t["id"], str(t["failure_count"]) or "0",
-                ])
+                item = QTreeWidgetItem(
+                    [
+                        t["title"],
+                        _STATUS_MARK.get(t["status"], "?") + " " + t["status"].replace("_", " "),
+                        t["verification_status"].replace("_", " "),
+                        t["id"],
+                        str(t["failure_count"]) or "0",
+                    ]
+                )
                 item.setData(0, Qt.ItemDataRole.UserRole, t["id"])
-                item.setToolTip(0, f"{t['title']}\n{t.get('description', '')}\nlast error: {t.get('last_error', '') or '-'}")
+                item.setToolTip(
+                    0, f"{t['title']}\n{t.get('description', '')}\nlast error: {t.get('last_error', '') or '-'}"
+                )
                 color = QColor(_STATUS_COLOR.get(t["status"], theme.TEXT))
                 item.setForeground(1, color)
                 if parent is None:
@@ -513,10 +535,18 @@ class AgentView(QWidget):
         try:
             if action == "start":
                 result = todos.start_task(tid)
-                self.app.events.publish(Event(kind="todo.started", data={"action": "started", "task": result}, source="todo", session_id=self.app.session_id))
+                self.app.events.publish(
+                    Event(
+                        kind="todo.started",
+                        data={"action": "started", "task": result},
+                        source="todo",
+                        session_id=self.app.session_id,
+                    )
+                )
             elif action == "complete":
                 ans = QMessageBox.question(
-                    self, "Complete task",
+                    self,
+                    "Complete task",
                     "Have you verified with fresh evidence that this task's goal is actually achieved?\n\n"
                     "Yes = mark verified · No = complete as UNVERIFIED · Cancel = abort",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel,
@@ -526,31 +556,74 @@ class AgentView(QWidget):
                 note, ok = QInputDialog.getText(self, "Complete task", "Verification note / evidence:")
                 if not ok:
                     return
-                result = todos.complete_task(tid, verified=(ans == QMessageBox.StandardButton.Yes), verification_note=note)
-                self.app.events.publish(Event(kind="todo.completed", data={"action": "completed", "task": result}, source="todo", session_id=self.app.session_id))
+                result = todos.complete_task(
+                    tid, verified=(ans == QMessageBox.StandardButton.Yes), verification_note=note
+                )
+                self.app.events.publish(
+                    Event(
+                        kind="todo.completed",
+                        data={"action": "completed", "task": result},
+                        source="todo",
+                        session_id=self.app.session_id,
+                    )
+                )
             elif action == "fail":
                 err, ok = QInputDialog.getText(self, "Fail task", "Error description:")
                 if not ok or not err.strip():
                     return
                 result = todos.fail_task(tid, err.strip())
-                self.app.events.publish(Event(kind="todo.failed", data={"action": "failed", "task": result}, source="todo", session_id=self.app.session_id))
+                self.app.events.publish(
+                    Event(
+                        kind="todo.failed",
+                        data={"action": "failed", "task": result},
+                        source="todo",
+                        session_id=self.app.session_id,
+                    )
+                )
             elif action == "reopen":
                 result = todos.reopen_task(tid, "reopened from UI")
-                self.app.events.publish(Event(kind="todo.reopened", data={"action": "reopened", "task": result}, source="todo", session_id=self.app.session_id))
+                self.app.events.publish(
+                    Event(
+                        kind="todo.reopened",
+                        data={"action": "reopened", "task": result},
+                        source="todo",
+                        session_id=self.app.session_id,
+                    )
+                )
             elif action == "verify":
-                passed = QMessageBox.question(self, "Verify task", "Did verification pass?") == QMessageBox.StandardButton.Yes
+                passed = (
+                    QMessageBox.question(self, "Verify task", "Did verification pass?")
+                    == QMessageBox.StandardButton.Yes
+                )
                 note, ok = QInputDialog.getText(self, "Verify task", "Verification note:")
                 if not ok:
                     return
                 result = todos.verify_task(tid, passed, note)
-                self.app.events.publish(Event(kind="todo.verified", data={"action": "verified", "task": result}, source="todo", session_id=self.app.session_id))
+                self.app.events.publish(
+                    Event(
+                        kind="todo.verified",
+                        data={"action": "verified", "task": result},
+                        source="todo",
+                        session_id=self.app.session_id,
+                    )
+                )
             elif action in ("up", "down"):
                 todos.move(tid, action)
             elif action == "delete":
-                if QMessageBox.question(self, "Delete task", "Delete the selected task (and subtasks)?") != QMessageBox.StandardButton.Yes:
+                if (
+                    QMessageBox.question(self, "Delete task", "Delete the selected task (and subtasks)?")
+                    != QMessageBox.StandardButton.Yes
+                ):
                     return
                 todos.delete_task(tid, recursive=True)
-                self.app.events.publish(Event(kind="todo.deleted", data={"action": "deleted", "task": {"id": tid}}, source="todo", session_id=self.app.session_id))
+                self.app.events.publish(
+                    Event(
+                        kind="todo.deleted",
+                        data={"action": "deleted", "task": {"id": tid}},
+                        source="todo",
+                        session_id=self.app.session_id,
+                    )
+                )
         except TodoError as exc:
             QMessageBox.warning(self, "TODO", exc.message)
         self.refresh_todos()
@@ -639,13 +712,19 @@ class AgentView(QWidget):
             self.python_run_btn.setEnabled(True)
             d = res.data if res.ok else {}
             ok = bool(res.ok and d.get("ok"))
-            self.python_status.setText(f"{'ok' if ok else 'FAILED'} · {d.get('duration_ms', res.duration_ms):.0f} ms · tools: {d.get('tool_calls') or []}")
+            self.python_status.setText(
+                f"{'ok' if ok else 'FAILED'} · {d.get('duration_ms', res.duration_ms):.0f} ms · tools: {d.get('tool_calls') or []}"
+            )
             lines = []
             if res.ok:
                 if d.get("stdout"):
                     lines.append("── stdout ──\n" + d["stdout"].rstrip())
                 if d.get("result") is not None or d.get("result_repr"):
-                    lines.append("── result ──\n" + json_pretty(d.get("result")) + (f"\nrepr: {d.get('result_repr')}" if d.get("result_repr") else ""))
+                    lines.append(
+                        "── result ──\n"
+                        + json_pretty(d.get("result"))
+                        + (f"\nrepr: {d.get('result_repr')}" if d.get("result_repr") else "")
+                    )
                 if d.get("error"):
                     err = d["error"]
                     lines.append(f"── error [{err.get('type')}] ──\n{err.get('message')}\n{err.get('traceback', '')}")
@@ -677,12 +756,20 @@ class AgentView(QWidget):
     def compact_context(self) -> None:
         try:
             rec = self.app.context_manager.compact("manual")
-            self.app.events.publish(Event(
-                kind="context.compacted",
-                data={"compaction_id": rec["id"], "events_compacted": rec["events_compacted"],
-                      "tokens_before": rec["tokens_before"], "tokens_after": rec["tokens_after"], "trigger": "manual"},
-                source="context", session_id=self.app.session_id,
-            ))
+            self.app.events.publish(
+                Event(
+                    kind="context.compacted",
+                    data={
+                        "compaction_id": rec["id"],
+                        "events_compacted": rec["events_compacted"],
+                        "tokens_before": rec["tokens_before"],
+                        "tokens_after": rec["tokens_after"],
+                        "trigger": "manual",
+                    },
+                    source="context",
+                    session_id=self.app.session_id,
+                )
+            )
             self.refresh_context()
         except Exception as exc:
             QMessageBox.warning(self, "Compaction", f"Compaction failed: {exc}")

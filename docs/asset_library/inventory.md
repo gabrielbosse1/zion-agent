@@ -22,7 +22,7 @@ Validation status (development notebook, see `validation.md`):
 - Scenes validated: 36/36
 - Robot-ready scenes compile-validated: 2/2
 
-Status vocabulary: **created** → **structurally validated** → **MuJoCo-load validated** → **physics smoke tested** → **visually reviewed (preview stills only)** → **ready for dedicated-PC testing**. No asset is marked physically validated or GPU/dedicated-PC validated yet.
+Status vocabulary: **created** → **structurally validated** → **MuJoCo-load validated** → **physics smoke tested** → **visually reviewed (preview stills only)** → **ready for GPU-machine testing**. No asset is marked physically validated or GPU validated yet.
 
 ## 2. Tables
 
@@ -356,7 +356,7 @@ Per-scene files: `library/scenes/<id>/scene.xml`, `params.json` (explicit, repro
 | `robot_workspace_walnut` | `room_robot_workspace_walnut` | `var_grey_lab_bench` | 7 | 0.8 | cam_overhead, cam_oblique, cam_corner_close, cam_room_wide, overhead_rgb |
 | `robot_workspace_white` | `room_robot_workspace_white` | `var_oak_small_desk` | 6 | 0.65 | cam_overhead, cam_oblique, cam_corner_close, cam_room_wide, overhead_rgb |
 
-These scenes attach the vendored ReBot B601-RS MJCF (CERN-OHL-W-2.0) to a pedestal so its workspace sits ~0.10 m above a realistic 0.75–0.90 m tabletop, matching the legacy harness's relative workspace height. They are compile-validated only; arm IK/reach and physics require the dedicated PC/harness controller.
+These scenes attach the vendored ReBot B601-RS MJCF (CERN-OHL-W-2.0) to a pedestal so its workspace sits ~0.10 m above a realistic 0.75–0.90 m tabletop, matching the legacy harness's relative workspace height. They are compile-validated only; arm IK/reach and physics require a GPU machine/harness controller.
 
 ## 7. External Asset Sources and Licenses
 
@@ -377,6 +377,6 @@ All external assets are from **Poly Haven** under **CC0 1.0 Universal** (https:/
 - External Poly Haven models were converted automatically: scale factors are chosen to be plausible, collision is a convex hull (concavities filled) except the chair's compound boxes, and textures use the diffuse/albedo map only (no PBR normal/roughness maps in classic MuJoCo).
 - The kitchen sponge uses soft contact parameters as a practical deformable approximation; there is no continuum/soft-body (flex) asset yet.
 - Classic MuJoCo rendering supports textures, shadow maps, Phong specular and a single planar reflection approximation, not PBR/normal maps/IBL/global illumination. Filament (`mujoco.mjrf`) is available in MuJoCo 4.2 and documented in `mujoco_visual_fidelity.md`, but the generated scenes' lights are tuned for the classic renderer.
-- Physics parameters (mass, friction, inertia) are placeholders/estimates; no dedicated-PC physics validation or real-world measurement has been done.
+- Physics parameters (mass, friction, inertia) are placeholders/estimates; no GPU-machine physics validation or real-world measurement has been done.
 - Visual review here is limited to a small set of 640×480 preview stills and asset contact sheets on the development machine; all 36 scenes and all asset variations have not been reviewed exhaustively.
 

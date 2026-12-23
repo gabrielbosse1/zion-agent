@@ -24,8 +24,8 @@ from typing import Any
 import numpy as np
 
 from ..resources import MODEL_FOOTPRINTS, MemoryMonitor, check_resources
-from ..rocm import configure_rocm_env
 from ..robots.base import JOINT_NAMES
+from ..rocm import configure_rocm_env
 from .base import VLABackend, VLAError, VLAExecution, VLAHooks, VLARequest, VLAStatus, map_action_to_joint_targets
 
 SMOLVLA_WARNING = (
@@ -95,9 +95,11 @@ class LocalSmolVLABackend(VLABackend):
                 f"Missing packages for local SmolVLA: {', '.join(missing)}. "
                 "Install the AI environment (scripts/setup_ai_env.sh) or use the remote VLA backend."
             )
-        fp = MODEL_FOOTPRINTS["smolvla"]
         check = check_resources(
-            self.monitor, "SmolVLA local", self.required_free_ram_mb, reserve_mb=700,
+            self.monitor,
+            "SmolVLA local",
+            self.required_free_ram_mb,
+            reserve_mb=700,
             override=self.allow_low_memory,
         )
         if not check.ok:
@@ -135,6 +137,7 @@ class LocalSmolVLABackend(VLABackend):
                 stats = {}
                 try:
                     from safetensors import safe_open
+
                     ckpt = self.checkpoint
                     if os.path.isdir(ckpt):
                         sp = os.path.join(ckpt, "policy_preprocessor_step_5_normalizer_processor.safetensors")
@@ -145,7 +148,9 @@ class LocalSmolVLABackend(VLABackend):
                                     parts = flat_key.rsplit(".", 2)
                                     if len(parts) == 3:
                                         prefix, feature, stat = parts
-                                        grouped.setdefault(prefix, {}).setdefault(feature, {})[stat] = sf.get_tensor(flat_key).float()
+                                        grouped.setdefault(prefix, {}).setdefault(feature, {})[stat] = sf.get_tensor(
+                                            flat_key
+                                        ).float()
                             if grouped:
                                 prefix = next((p for p in grouped if p.endswith("so100.buffer")), sorted(grouped)[0])
                                 stats = grouped[prefix]
@@ -157,7 +162,11 @@ class LocalSmolVLABackend(VLABackend):
                     pre, post = make_smolvla_pre_post_processors(cfg, dataset_stats=stats or None)
                 except Exception as exc:  # processors are required for normalisation
                     raise RuntimeError(f"Could not build SmolVLA pre/post processors: {exc}") from exc
-                self._state_dim = int(cfg.input_features.get("observation.state").shape[0]) if "observation.state" in cfg.input_features else 7
+                self._state_dim = (
+                    int(cfg.input_features.get("observation.state").shape[0])
+                    if "observation.state" in cfg.input_features
+                    else 7
+                )
                 self._action_dim = int(next(iter(cfg.output_features.values())).shape[0]) if cfg.output_features else 7
                 self._image_keys = sorted(k for k in cfg.input_features if k.startswith("observation.images."))
                 self._policy, self._preprocessor, self._postprocessor = policy, pre, post
@@ -188,11 +197,20 @@ class LocalSmolVLABackend(VLABackend):
             reason = f"SmolVLA loaded in-process ({self.checkpoint}, {self.device}); load took {self._load_seconds}s"
         fp = MODEL_FOOTPRINTS["smolvla"]
         return VLAStatus(
-            backend=self.name, kind=self.kind, is_smolvla=True, available=bool(ok), loaded=self._loaded,
-            reason=reason, model_id=self.checkpoint,
+            backend=self.name,
+            kind=self.kind,
+            is_smolvla=True,
+            available=bool(ok),
+            loaded=self._loaded,
+            reason=reason,
+            model_id=self.checkpoint,
             memory_mb_estimate=fp.weight_mb_by_dtype.get("float32", 1800.0) + 1200.0,
-            details={"checkpoint": self.checkpoint, "device": self.device, "warning": SMOLVLA_WARNING,
-                     "last_error": self._load_error},
+            details={
+                "checkpoint": self.checkpoint,
+                "device": self.device,
+                "warning": SMOLVLA_WARNING,
+                "last_error": self._load_error,
+            },
         )
 
     # -- inference ---------------------------------------------------------- #
@@ -220,8 +238,12 @@ class LocalSmolVLABackend(VLABackend):
             obs[key] = torch.from_numpy(rgb).permute(2, 0, 1).contiguous()
         batch = self._preprocessor(obs)
         if isinstance(batch, dict):
-            keep = set(image_keys) | {"observation.state", "observation.language.tokens",
-                                      "observation.language.attention_mask", "task"}
+            keep = set(image_keys) | {
+                "observation.state",
+                "observation.language.tokens",
+                "observation.language.attention_mask",
+                "task",
+            }
             batch = {k: (v.to(self.device) if hasattr(v, "to") else v) for k, v in batch.items() if k in keep}
         with torch.inference_mode():
             actions = policy.predict_action_chunk(batch)
@@ -275,15 +297,20 @@ class LocalSmolVLABackend(VLABackend):
             for action in actions:
                 hooks.check()
                 targets, _vlim, map_note = map_action_to_joint_targets(
-                    action, robot, control_dt=control_dt, options=request.options,
+                    action,
+                    robot,
+                    control_dt=control_dt,
+                    options=request.options,
                 )
                 hooks.log("action_mapping", "ok", note=map_note, action_dim=len(action), step=step + 1)
                 res = robot.command_joints(
                     {k: v for k, v in targets.items() if k != "gripper"},
-                    duration_s=control_dt, timeout_s=min(5.0, max(0.5, hooks.remaining_s())),
+                    duration_s=control_dt,
+                    timeout_s=min(5.0, max(0.5, hooks.remaining_s())),
                 )
-                robot.set_gripper(max(0.0, min(100.0, targets["gripper"] / 2.7)),
-                                  timeout_s=min(3.0, max(0.5, hooks.remaining_s())))
+                robot.set_gripper(
+                    max(0.0, min(100.0, targets["gripper"] / 2.7)), timeout_s=min(3.0, max(0.5, hooks.remaining_s()))
+                )
                 step += 1
                 execution.progress = min(0.99, step / max(1, max_steps))
                 execution.message = f"Executing local SmolVLA actions (step {step}/{max_steps})"

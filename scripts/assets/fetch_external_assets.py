@@ -122,8 +122,7 @@ def fetch_json(url: str, timeout: float = 60.0) -> Any:
         raise FetchError(f"GET {url} returned non-JSON payload") from exc
 
 
-def fetch_file(url: str, dest: Path, expected_bytes: int | None = None,
-               timeout: float = 120.0) -> None:
+def fetch_file(url: str, dest: Path, expected_bytes: int | None = None, timeout: float = 120.0) -> None:
     """Download ``url`` to ``dest`` atomically, checking size when known."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -132,9 +131,7 @@ def fetch_file(url: str, dest: Path, expected_bytes: int | None = None,
             length = resp.headers.get("Content-Length")
             if expected_bytes is not None and length is not None:
                 if int(length) != expected_bytes:
-                    raise FetchError(
-                        f"Content-Length mismatch for {url}: {length} != {expected_bytes}"
-                    )
+                    raise FetchError(f"Content-Length mismatch for {url}: {length} != {expected_bytes}")
             with tmp.open("wb") as out:
                 while True:
                     chunk = resp.read(1 << 20)
@@ -315,8 +312,7 @@ def _analyze_gltf(gltf_path: Path) -> dict[str, Any]:
                 count = int(acc.get("count", 0))
                 vertices += count
                 amin, amax = acc.get("min"), acc.get("max")
-                if (isinstance(amin, list) and isinstance(amax, list)
-                        and len(amin) == 3 and len(amax) == 3):
+                if isinstance(amin, list) and isinstance(amax, list) and len(amin) == 3 and len(amax) == 3:
                     if bb_min is None:
                         bb_min, bb_max = list(amin), list(amax)
                     else:
@@ -362,13 +358,10 @@ def fetch_model(asset_id: str, usage: str) -> dict[str, Any]:
         # Poly Haven uses either separate gltf or GLB; handle GLB if chosen.
         pass
     includes: dict[str, dict[str, Any]] = main.get("include", {}) or {}
-    planned_bytes = int(main.get("size", 0)) + sum(
-        int(v.get("size", 0)) for v in includes.values()
-    )
+    planned_bytes = int(main.get("size", 0)) + sum(int(v.get("size", 0)) for v in includes.values())
     if planned_bytes > MAX_MODEL_BYTES:
         raise FetchError(
-            f"{asset_id}: package {planned_bytes / 1e6:.1f} MB exceeds "
-            f"{MAX_MODEL_BYTES / 1e6:.0f} MB cap; skipped"
+            f"{asset_id}: package {planned_bytes / 1e6:.1f} MB exceeds {MAX_MODEL_BYTES / 1e6:.0f} MB cap; skipped"
         )
 
     # Validate all relative paths before creating/downloading anything.
@@ -376,9 +369,7 @@ def fetch_model(asset_id: str, usage: str) -> dict[str, Any]:
     main_rel = _safe_relpath(main_name)
     targets.append((main_rel, main["url"], int(main["size"]), main.get("md5", "")))
     for rel, entry in includes.items():
-        targets.append((
-            _safe_relpath(rel), entry["url"], int(entry["size"]), entry.get("md5", "")
-        ))
+        targets.append((_safe_relpath(rel), entry["url"], int(entry["size"]), entry.get("md5", "")))
 
     asset_dir.mkdir(parents=True, exist_ok=True)
     downloaded: list[dict[str, Any]] = []
@@ -491,15 +482,13 @@ def main() -> int:
             "texture_bytes": texture_bytes,
             "model_bytes": model_bytes,
             "total_bytes": texture_bytes + model_bytes,
-            "total_mib": round((texture_bytes + model_bytes) / (1024 ** 2), 2),
+            "total_mib": round((texture_bytes + model_bytes) / (1024**2), 2),
         },
         "textures": textures_out,
         "models": models_out,
         "failures": failures,
     }
-    MANIFEST_PATH.write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(
         f"Done: {len(textures_out)} textures, {len(models_out)} models, "
         f"{manifest['totals']['total_mib']} MiB, {len(failures)} failures. "

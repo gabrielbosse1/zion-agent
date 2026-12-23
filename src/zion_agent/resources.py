@@ -43,6 +43,7 @@ def bytes_to_mb(n: float) -> float:
 # Model footprint registry (documented estimates, see docs/models.md)
 # --------------------------------------------------------------------------- #
 
+
 @dataclass(frozen=True)
 class ModelFootprint:
     """Known/estimated resource requirements of an optional AI model.
@@ -91,7 +92,7 @@ MODEL_FOOTPRINTS: dict[str, ModelFootprint] = {
         ),
         source=(
             "Checkpoint sizes (facebook/sam3.1 fp32 3.50 GB; unsloth/sam3.1 BF16 1.68 GB) and local CPU measurement "
-            "logged in docs/models.md / docs/evidence/"
+            "recorded in docs/models.md"
         ),
         measured_local=True,
     ),
@@ -117,6 +118,7 @@ MODEL_FOOTPRINTS: dict[str, ModelFootprint] = {
 # --------------------------------------------------------------------------- #
 # Memory monitoring
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class MemorySnapshot:
@@ -239,9 +241,7 @@ class MemoryMonitor:
             return
         self._interval = max(0.1, float(interval_s))
         self._stop_evt.clear()
-        self._sampler = threading.Thread(
-            target=self._sample_loop, name="memory-monitor", daemon=True
-        )
+        self._sampler = threading.Thread(target=self._sample_loop, name="memory-monitor", daemon=True)
         self._sampler.start()
 
     def stop_sampling(self, timeout: float = 2.0) -> None:
@@ -296,6 +296,7 @@ class MemoryMonitor:
 # Admission checks
 # --------------------------------------------------------------------------- #
 
+
 def check_resources(
     monitor: MemoryMonitor,
     label: str,
@@ -340,8 +341,7 @@ def check_resources(
     if process_budget_mb is not None and rss + required_mb > process_budget_mb:
         ok = False
         reasons.append(
-            f"process RSS {rss:.0f} MiB + {required_mb} MiB exceeds the "
-            f"{label} budget of {process_budget_mb} MiB"
+            f"process RSS {rss:.0f} MiB + {required_mb} MiB exceeds the {label} budget of {process_budget_mb} MiB"
         )
     if not ok and override:
         return ResourceCheck(
@@ -356,10 +356,7 @@ def check_resources(
             details={"rss_mb": rss, "override": True},
         )
     if ok:
-        reason = (
-            f"{avail:.0f} MiB available (needs {need_avail} MiB including reserve); "
-            f"process RSS {rss:.0f} MiB"
-        )
+        reason = f"{avail:.0f} MiB available (needs {need_avail} MiB including reserve); process RSS {rss:.0f} MiB"
     else:
         reason = "; ".join(reasons)
     return ResourceCheck(
@@ -375,6 +372,7 @@ def check_resources(
 # --------------------------------------------------------------------------- #
 # Capability detection
 # --------------------------------------------------------------------------- #
+
 
 def _pkg_available(name: str) -> bool:
     """Return True if a module can be imported without importing it."""

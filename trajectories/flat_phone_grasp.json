@@ -1,0 +1,217 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "pick up the flat dark phone from the table and hold it upright",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "ed2d56e13682ab73fad3",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "38252077a6585b61d090",
+   "sample_format": "1",
+   "task": "d50f1e84099a0bdddfb0",
+   "tool_schema": "15792e62141b05f2180c",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "1c02f83711ecf98ed90b"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "flat_phone_grasp",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 153325,
+  "numpy_seed": 1323957919,
+  "random_seed": 53322,
+  "scene_seed": 53322,
+  "task_variant_seed": 53322
+ },
+ "source": "scripted_expert",
+ "task_id": "flat_phone_grasp",
+ "trajectory_id": "flat_phone_grasp__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "flat smartphone"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": 0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 119.95,
+      "x": -0.0191,
+      "y": -0.1516,
+      "z": 0.826
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 119.95,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": -0.0191,
+      "y": -0.1516,
+      "z": 0.756
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.08,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 8.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.45,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dz": 0.03,
+      "timeout_s": 10.0
+     },
+     "name": "move_relative"
+    }
+   ],
+   "text": "Plan: Lift slowly while preserving the commanded grip preload."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_robot_pov"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "phone_lifted_and_held_upright",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": 10.0,
+   "lift_m": 0.0234,
+   "overload": false,
+   "peak_force_n": 8.3187,
+   "slip_history": true,
+   "up_axis_z": 1.0
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

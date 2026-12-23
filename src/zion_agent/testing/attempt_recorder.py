@@ -29,8 +29,6 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import math
-import os
 import shutil
 import subprocess
 import threading
@@ -89,8 +87,16 @@ _TOOL_MODE_MAP = {
 }
 _SMOLVLA_TOOLS = {"wam_act", "stop_wam", "wam_wait", "wam_status", "wam_list_executions"}
 _MOTION_TOOLS = {
-    "move_to_pose", "move_linear", "move_relative", "move_to_joints", "move_joint",
-    "move_trajectory", "move_home", "move_ready", "grasp_object", "set_gripper",
+    "move_to_pose",
+    "move_linear",
+    "move_relative",
+    "move_to_joints",
+    "move_joint",
+    "move_trajectory",
+    "move_home",
+    "move_ready",
+    "grasp_object",
+    "set_gripper",
 }
 
 
@@ -117,7 +123,8 @@ def _load_font(size: int, bold: bool = False, mono: bool = False) -> Any:
     else:
         candidates += [
             "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/TTF/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+            if bold
             else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         ]
     for path in candidates:
@@ -201,7 +208,7 @@ def _mask_from_rle(rle: dict[str, Any]) -> np.ndarray | None:
             if c < 0 or pos + c > flat.size:
                 return None
             if val and c:
-                flat[pos:pos + c] = True
+                flat[pos : pos + c] = True
             pos += c
             val = not val
         if pos != flat.size:
@@ -230,8 +237,13 @@ def _collect_paths(obj: Any, keys: tuple[str, ...] = ()) -> list[str]:
     """Collect existing file paths referenced by common image/observation keys."""
     out: list[str] = []
     path_keys = keys or (
-        "saved_path", "overlay_path", "source_image_path", "npy_path", "path",
-        "image_path", "depth_path",
+        "saved_path",
+        "overlay_path",
+        "source_image_path",
+        "npy_path",
+        "path",
+        "image_path",
+        "depth_path",
     )
     if isinstance(obj, dict):
         for key, val in obj.items():
@@ -303,9 +315,15 @@ class AttemptRecorder:
             (self.bundle_dir / sub).mkdir(parents=True, exist_ok=True)
         self.session = session
         self.fps = max(1.0, float(fps))
-        self._observer_cam = dict(observer_camera or {
-            "lookat": [0.28, 0.0, 0.16], "distance": 1.15, "azimuth": 130.0, "elevation": -35.0,
-        })
+        self._observer_cam = dict(
+            observer_camera
+            or {
+                "lookat": [0.28, 0.0, 0.16],
+                "distance": 1.15,
+                "azimuth": 130.0,
+                "elevation": -35.0,
+            }
+        )
         self._lock = threading.RLock()
         self._current_mode = mode
         self._mode_locked = bool(mode_lock)
@@ -371,15 +389,37 @@ class AttemptRecorder:
             self._video_error = "ffmpeg executable not found; keyframes are still saved"
             return
         cmd = [
-            "ffmpeg", "-y", "-loglevel", "error",
-            "-f", "rawvideo", "-pix_fmt", "rgb24",
-            "-s", f"{VIDEO_WIDTH}x{VIDEO_HEIGHT}", "-r", str(self.fps), "-i", "-",
-            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(self._video_path),
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            f"{VIDEO_WIDTH}x{VIDEO_HEIGHT}",
+            "-r",
+            str(self.fps),
+            "-i",
+            "-",
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "23",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(self._video_path),
         ]
         try:
-            self._ffmpeg = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                                            stderr=subprocess.PIPE)
+            self._ffmpeg = subprocess.Popen(
+                cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
+            )
         except Exception as exc:  # pragma: no cover - environment dependent
             self._video_error = f"could not launch ffmpeg: {exc}"
             self._ffmpeg = None
@@ -417,8 +457,7 @@ class AttemptRecorder:
                     pass
                 self._unsub = None
         self._final_state = self._snapshot_state()
-        summary = self._write_bundle(verification=verification, diagnosis=diagnosis,
-                                     privileged=privileged, meta=meta)
+        summary = self._write_bundle(verification=verification, diagnosis=diagnosis, privileged=privileged, meta=meta)
         return summary
 
     def attach_verification(
@@ -443,10 +482,17 @@ class AttemptRecorder:
                 paths.append(str(p))
         if privileged is not None:
             p = self.bundle_dir / "privileged_post_attempt.json"
-            p.write_text(json.dumps({
-                "note": "POST-ATTEMPT privileged diagnostics only; never supplied to the model under test.",
-                **privileged,
-            }, indent=2, default=_json_default), encoding="utf-8")
+            p.write_text(
+                json.dumps(
+                    {
+                        "note": "POST-ATTEMPT privileged diagnostics only; never supplied to the model under test.",
+                        **privileged,
+                    },
+                    indent=2,
+                    default=_json_default,
+                ),
+                encoding="utf-8",
+            )
             paths.append(str(p))
         return {"ok": True, "bundle_dir": str(self.bundle_dir), "files": paths}
 
@@ -509,9 +555,7 @@ class AttemptRecorder:
         with self._lock:
             self._hud_note = " ".join(str(text or "").split())[:220]
 
-    def set_verification(
-        self, *, outcome: str, verified: bool | None = None, note: str = ""
-    ) -> None:
+    def set_verification(self, *, outcome: str, verified: bool | None = None, note: str = "") -> None:
         """Set the verification verdict displayed in the HUD."""
         outcome = str(outcome or "pending")
         with self._lock:
@@ -522,21 +566,26 @@ class AttemptRecorder:
                 "ts": time.time(),
             }
 
-    def record_tool(self, name: str, arguments: Any = None, *, ok: bool | None = None,
-                    duration_ms: float | None = None) -> None:
+    def record_tool(
+        self, name: str, arguments: Any = None, *, ok: bool | None = None, duration_ms: float | None = None
+    ) -> None:
         """Record one tool invocation (used when tools execute outside the event bus)."""
         with self._lock:
             self._record_tool_locked(str(name), arguments, ok=ok, duration_ms=duration_ms)
 
-    def _record_tool_locked(self, name: str, arguments: Any, *, ok: bool | None,
-                            duration_ms: float | None, origin: str = "") -> None:
+    def _record_tool_locked(
+        self, name: str, arguments: Any, *, ok: bool | None, duration_ms: float | None, origin: str = ""
+    ) -> None:
         try:
             args_text = json.dumps(arguments or {}, sort_keys=True, default=_json_default)
         except Exception:
             args_text = str(arguments)
         entry = {
-            "ts": time.time(), "name": name, "args": args_text[:220],
-            "ok": ok, "duration_ms": duration_ms,
+            "ts": time.time(),
+            "name": name,
+            "args": args_text[:220],
+            "ok": ok,
+            "duration_ms": duration_ms,
         }
         self._tool_calls.append(entry)
         nested_in_script = origin == "python" and self._current_mode == "Code as Policy"
@@ -566,12 +615,13 @@ class AttemptRecorder:
             if kind == "tool.call":
                 with self._lock:
                     self._record_tool_locked(
-                        str(data.get("tool") or "?"), data.get("arguments"), ok=None, duration_ms=None,
+                        str(data.get("tool") or "?"),
+                        data.get("arguments"),
+                        ok=None,
+                        duration_ms=None,
                         origin=str(data.get("origin") or ""),
                     )
-                    self._pending_tools.setdefault(str(data.get("tool") or "?"), deque()).append(
-                        self._tool_calls[-1]
-                    )
+                    self._pending_tools.setdefault(str(data.get("tool") or "?"), deque()).append(self._tool_calls[-1])
             elif kind == "tool.result":
                 with self._lock:
                     tool = str(data.get("tool") or "?")
@@ -581,8 +631,9 @@ class AttemptRecorder:
                         entry["ok"] = bool(data.get("ok"))
                         entry["duration_ms"] = data.get("duration_ms")
                         if not data.get("ok") and isinstance(data.get("error"), dict):
-                            entry["args"] = (entry.get("args", "") + " → " +
-                                             str(data["error"].get("code") or "error"))[:220]
+                            entry["args"] = (entry.get("args", "") + " → " + str(data["error"].get("code") or "error"))[
+                                :220
+                            ]
             elif kind in ("python.executed", "python.executing"):
                 with self._lock:
                     ok = data.get("ok")
@@ -596,14 +647,14 @@ class AttemptRecorder:
                         self._set_mode("SAM 3.1", reason="perception.result")
                     n = data.get("instance_count")
                     self._script_status = (
-                        f"SAM 3.1 {data.get('provider', '')}: {n} instance(s) "
-                        f"{data.get('latency_ms', '?')} ms"
+                        f"SAM 3.1 {data.get('provider', '')}: {n} instance(s) {data.get('latency_ms', '?')} ms"
                     )
             elif kind in ("vla.started", "vla.finished"):
                 with self._lock:
                     if not self._mode_locked:
-                        self._set_mode(self._smolvla_mode_label() if data.get("is_smolvla")
-                                       else "VLA (NOT SmolVLA)", reason=kind)
+                        self._set_mode(
+                            self._smolvla_mode_label() if data.get("is_smolvla") else "VLA (NOT SmolVLA)", reason=kind
+                        )
         except Exception:  # pragma: no cover - recorder must never break tool execution
             logger.exception("AttemptRecorder event handling failed")
 
@@ -677,7 +728,8 @@ class AttemptRecorder:
             try:
                 cam = self._observer_cam
                 rgb, _ = engine.render_observer(
-                    width=OBSERVER_WIDTH, height=OBSERVER_HEIGHT,
+                    width=OBSERVER_WIDTH,
+                    height=OBSERVER_HEIGHT,
                     lookat=cam.get("lookat", [0.36, 0.0, 0.18]),
                     distance=float(cam.get("distance", 0.78)),
                     azimuth=float(cam.get("azimuth", 140.0)),
@@ -725,13 +777,14 @@ class AttemptRecorder:
             y0 = idx * POV_HEIGHT
             if idx < len(pov_tiles):
                 name, rgb = pov_tiles[idx]
-                canvas[y0:y0 + POV_HEIGHT, x0:x0 + POV_WIDTH] = self._resize_tile(rgb, POV_WIDTH, POV_HEIGHT)
+                canvas[y0 : y0 + POV_HEIGHT, x0 : x0 + POV_WIDTH] = self._resize_tile(rgb, POV_WIDTH, POV_HEIGHT)
                 self._label_tile(canvas, x0, y0, f"ROBOT POV · {name} (model-facing)")
             else:
                 tile = self._placeholder(POV_WIDTH, POV_HEIGHT, "No second robot camera")
-                canvas[y0:y0 + POV_HEIGHT, x0:x0 + POV_WIDTH] = tile
-        self._label_tile(canvas, 0, OBSERVER_HEIGHT - 22,
-                         "EXTERNAL OBSERVER (operator/post-attempt only — never sent to model)")
+                canvas[y0 : y0 + POV_HEIGHT, x0 : x0 + POV_WIDTH] = tile
+        self._label_tile(
+            canvas, 0, OBSERVER_HEIGHT - 22, "EXTERNAL OBSERVER (operator/post-attempt only — never sent to model)"
+        )
         return self._composite_hud(canvas)
 
     def _add_capture_error(self, msg: str) -> None:
@@ -806,8 +859,11 @@ class AttemptRecorder:
             for wr in _wrap_text(draw, "GOAL: " + objective, font_body, inner_w, max_lines=2):
                 lines.append(("goal", wr, (210, 224, 242, 240)))
         if hud_note:
-            note_color = ((255, 196, 94, 245) if any(k in hud_note.lower() for k in ("recovery", "masked"))
-                          else (126, 224, 160, 245))
+            note_color = (
+                (255, 196, 94, 245)
+                if any(k in hud_note.lower() for k in ("recovery", "masked"))
+                else (126, 224, 160, 245)
+            )
             lines.append(("note", _fit_text(draw, "● " + hud_note, font_body, inner_w), note_color))
         # Thinking snippets (latest 2)
         for thought in thoughts[-2:]:
@@ -822,11 +878,14 @@ class AttemptRecorder:
             dur_txt = f" {float(dur):.0f}ms" if isinstance(dur, (int, float)) else ""
             call = f"{mark} {entry.get('name')}({entry.get('args', '')[:120]}){dur_txt}"
             call = _fit_text(draw, call, font_body, inner_w)
-            color = (120, 224, 142, 240) if ok is True else (255, 126, 126, 240) if ok is False else (230, 220, 150, 240)
+            color = (
+                (120, 224, 142, 240) if ok is True else (255, 126, 126, 240) if ok is False else (230, 220, 150, 240)
+            )
             lines.append(("tool", call, color))
         if script_status:
-            lines.append(("script", _fit_text(draw, "CODE: " + script_status, font_body, inner_w),
-                          (150, 224, 160, 235)))
+            lines.append(
+                ("script", _fit_text(draw, "CODE: " + script_status, font_body, inner_w), (150, 224, 160, 235))
+            )
         outcome = str(verification.get("outcome") or "pending")
         verified = verification.get("verified")
         verdict_color = _VERDICT_COLORS.get(outcome, (200, 206, 216, 240))
@@ -841,8 +900,9 @@ class AttemptRecorder:
         line_h = 17
         height = pad * 2 + 24 + len(lines) * line_h + 14
         # Translucent rounded panel
-        draw.rounded_rectangle([x0, y0, x0 + width, y0 + height], radius=10, fill=(9, 12, 17, 198),
-                               outline=(70, 84, 104, 220), width=1)
+        draw.rounded_rectangle(
+            [x0, y0, x0 + width, y0 + height], radius=10, fill=(9, 12, 17, 198), outline=(70, 84, 104, 220), width=1
+        )
         draw.rectangle([x0, y0 + 8, x0 + 4, y0 + height - 8], fill=(*mode_color, 245))
         y = y0 + pad
         # Header row with mode pill on the right
@@ -851,8 +911,12 @@ class AttemptRecorder:
             pill_w = int(draw.textlength(mode, font=mode_font)) + 16
         except Exception:
             pill_w = len(mode) * 7 + 16
-        draw.text((x0 + pad + 4, y), _fit_text(draw, lines[0][1], font_title, inner_w - pill_w - 14),
-                  fill=lines[0][2], font=font_title)
+        draw.text(
+            (x0 + pad + 4, y),
+            _fit_text(draw, lines[0][1], font_title, inner_w - pill_w - 14),
+            fill=lines[0][2],
+            font=font_title,
+        )
         pill_x1 = x0 + width - pad
         pill_x0 = pill_x1 - pill_w
         draw.rounded_rectangle([pill_x0, y - 1, pill_x1, y + 18], radius=7, fill=(*mode_color, 235))
@@ -880,9 +944,7 @@ class AttemptRecorder:
                 gap = max(0.0, t - self._last_frame_wall)
                 dup = max(1, min(25, int(round(gap * self.fps))))
             self._last_frame_wall = t
-            should_keyframe = (
-                frame_no == 1 or (t - self._last_keyframe_ts >= 2.0 and len(self._keyframes) < 30)
-            )
+            should_keyframe = frame_no == 1 or (t - self._last_keyframe_ts >= 2.0 and len(self._keyframes) < 30)
             if should_keyframe:
                 self._last_keyframe_ts = t
                 kf_path = self.bundle_dir / "frames" / f"keyframe_{frame_no:05d}.png"
@@ -1018,7 +1080,9 @@ class AttemptRecorder:
             except Exception:
                 model_snapshot = {}
             try:
-                write_text("system_prompt.txt", str((model_snapshot.get("model_facing") or {}).get("system_prompt") or ""))
+                write_text(
+                    "system_prompt.txt", str((model_snapshot.get("model_facing") or {}).get("system_prompt") or "")
+                )
             except Exception:
                 pass
             try:
@@ -1027,10 +1091,16 @@ class AttemptRecorder:
                 tools = []
             try:
                 registry_meta = [
-                    {"name": t.name, "category": t.category, "description": t.description,
-                     "input_schema": t.input_schema, "side_effects": t.side_effects,
-                     "returns": t.returns, "destructive": t.destructive,
-                     "exposed_to_sandbox": t.exposed_to_sandbox}
+                    {
+                        "name": t.name,
+                        "category": t.category,
+                        "description": t.description,
+                        "input_schema": t.input_schema,
+                        "side_effects": t.side_effects,
+                        "returns": t.returns,
+                        "destructive": t.destructive,
+                        "exposed_to_sandbox": t.exposed_to_sandbox,
+                    }
                     for t in self.app.tool_registry.list()
                 ]
             except Exception:
@@ -1050,14 +1120,16 @@ class AttemptRecorder:
         write_json("final_state.json", getattr(self, "_final_state", self._snapshot_state()))
         try:
             events = self.app.events.history()
-            ev_payload = [{"ts": e.ts, "kind": e.kind, "source": e.source,
-                           "data": _strip_base64(e.data)} for e in events[-500:]]
+            ev_payload = [
+                {"ts": e.ts, "kind": e.kind, "source": e.source, "data": _strip_base64(e.data)} for e in events[-500:]
+            ]
         except Exception:
             ev_payload = []
         write_json("logs/events_tail.json", ev_payload)
         failed = [
             {"tool": t.get("name"), "error": t.get("error"), "arguments": t.get("arguments")}
-            for t in (session_record.get("tool_calls") or []) if not t.get("ok")
+            for t in (session_record.get("tool_calls") or [])
+            if not t.get("ok")
         ]
         write_json("logs/failed_tool_calls.json", failed)
         for log_name in ("sam_server.log", "vla_server.log", "ui.log"):
@@ -1077,10 +1149,13 @@ class AttemptRecorder:
         if diagnosis is not None:
             write_json("diagnosis.json", diagnosis)
         if privileged is not None:
-            write_json("privileged_post_attempt.json", {
-                "note": "POST-ATTEMPT privileged diagnostics only; never supplied to the model under test.",
-                **privileged,
-            })
+            write_json(
+                "privileged_post_attempt.json",
+                {
+                    "note": "POST-ATTEMPT privileged diagnostics only; never supplied to the model under test.",
+                    **privileged,
+                },
+            )
         mode = getattr(self, "_current_mode", "Idle")
         meta_payload = {
             "format": BUNDLE_FORMAT,
@@ -1128,8 +1203,9 @@ class AttemptRecorder:
             "files_written": len(written),
         }
 
-    def _save_observations_and_perception(self, bundle: Path, trace: list[dict[str, Any]],
-                                          write_json: Any, written: list[str]) -> None:
+    def _save_observations_and_perception(
+        self, bundle: Path, trace: list[dict[str, Any]], write_json: Any, written: list[str]
+    ) -> None:
         copied: dict[str, str] = {}
         for src in _collect_paths(trace):
             try:
@@ -1144,8 +1220,10 @@ class AttemptRecorder:
                     written.append(str(dst))
             except Exception:
                 continue
-        write_json("observations/manifest.json", {"copied": copied,
-                                                   "note": "Exact image/depth files returned by tools; paths mapped to bundle copies."})
+        write_json(
+            "observations/manifest.json",
+            {"copied": copied, "note": "Exact image/depth files returned by tools; paths mapped to bundle copies."},
+        )
         perception_calls: list[dict[str, Any]] = []
         for tr in trace:
             if tr.get("name") != "localize_object":
@@ -1178,22 +1256,36 @@ class AttemptRecorder:
             for inst in data.get("instances") or []:
                 if not isinstance(inst, dict):
                     continue
-                rec = {k: inst.get(k) for k in (
-                    "id", "label", "score", "bbox_xyxy", "area_px", "centroid_px", "spatial", "pose",
-                    "grasp_suggestion", "track_id",
-                ) if k in inst}
+                rec = {
+                    k: inst.get(k)
+                    for k in (
+                        "id",
+                        "label",
+                        "score",
+                        "bbox_xyxy",
+                        "area_px",
+                        "centroid_px",
+                        "spatial",
+                        "pose",
+                        "grasp_suggestion",
+                        "track_id",
+                    )
+                    if k in inst
+                }
                 rle = inst.get("mask_rle")
                 if isinstance(rle, dict):
                     rec["mask_rle"] = rle
                 entry["instances"].append(rec)
             perception_calls.append(entry)
-        write_json("perception/calls.json", {
-            "note": "SAM 3.1 inputs (copied overlays/source images) and metadata; no standalone B&W mask PNGs.",
-            "calls": perception_calls,
-        })
+        write_json(
+            "perception/calls.json",
+            {
+                "note": "SAM 3.1 inputs (copied overlays/source images) and metadata; no standalone B&W mask PNGs.",
+                "calls": perception_calls,
+            },
+        )
 
-    def _save_scripts(self, bundle: Path, trace: list[dict[str, Any]],
-                      write_text: Any, write_json: Any) -> None:
+    def _save_scripts(self, bundle: Path, trace: list[dict[str, Any]], write_text: Any, write_json: Any) -> None:
         idx = 0
         for tr in trace:
             if tr.get("name") not in ("execute_python", "run_script"):
@@ -1204,8 +1296,10 @@ class AttemptRecorder:
             data = res.get("data") if isinstance(res, dict) else {}
             if not isinstance(data, dict):
                 data = {}
-            code = data.get("code") or args.get("code") or (
-                f"run_script(name={args.get('name')!r}, folder={args.get('folder')!r})"
+            code = (
+                data.get("code")
+                or args.get("code")
+                or (f"run_script(name={args.get('name')!r}, folder={args.get('folder')!r})")
             )
             write_text(f"scripts/script_{idx:02d}.py", str(code))
             payload = {
@@ -1214,11 +1308,25 @@ class AttemptRecorder:
                 "ok": tr.get("ok"),
                 "error": tr.get("error"),
                 "duration_ms": tr.get("duration_ms"),
-                "result": {k: data.get(k) for k in (
-                    "ok", "stdout", "result", "return_value", "error", "traceback", "timed_out",
-                    "duration_ms", "tool_exchanges", "script_config_history",
-                    "robot_state_before", "robot_state_after", "execution_environment",
-                ) if k in data},
+                "result": {
+                    k: data.get(k)
+                    for k in (
+                        "ok",
+                        "stdout",
+                        "result",
+                        "return_value",
+                        "error",
+                        "traceback",
+                        "timed_out",
+                        "duration_ms",
+                        "tool_exchanges",
+                        "script_config_history",
+                        "robot_state_before",
+                        "robot_state_after",
+                        "execution_environment",
+                    )
+                    if k in data
+                },
             }
             write_json(f"scripts/script_{idx:02d}_record.json", _strip_base64(payload))
 
@@ -1230,9 +1338,11 @@ class AttemptRecorder:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> bool:
-        self.stop(verification={
-            "outcome": "failure" if exc_type is not None else "pending",
-            "verified": False if exc_type is not None else None,
-            "reason": f"recorder context exception: {exc_type.__name__}: {exc}" if exc_type else "",
-        })
+        self.stop(
+            verification={
+                "outcome": "failure" if exc_type is not None else "pending",
+                "verified": False if exc_type is not None else None,
+                "reason": f"recorder context exception: {exc_type.__name__}: {exc}" if exc_type else "",
+            }
+        )
         return False

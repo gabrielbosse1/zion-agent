@@ -73,7 +73,9 @@ class RemoteSegmentationProvider(SegmentationProvider):
             headers["Authorization"] = f"Bearer {self.token}"
         return headers
 
-    def _request(self, method: str, path: str, payload: dict[str, Any] | None = None, timeout: float | None = None) -> dict[str, Any]:
+    def _request(
+        self, method: str, path: str, payload: dict[str, Any] | None = None, timeout: float | None = None
+    ) -> dict[str, Any]:
         """Perform one HTTP JSON request, mapping all failures to ``PerceptionError``."""
         import requests
 
@@ -82,7 +84,9 @@ class RemoteSegmentationProvider(SegmentationProvider):
             if method == "GET":
                 resp = requests.get(url, headers=self._headers(), timeout=timeout or self.timeout_s)
             else:
-                resp = requests.post(url, headers=self._headers(), json=payload or {}, timeout=timeout or self.timeout_s)
+                resp = requests.post(
+                    url, headers=self._headers(), json=payload or {}, timeout=timeout or self.timeout_s
+                )
         except requests.exceptions.Timeout as exc:
             raise PerceptionError("timeout", f"Segmentation server timed out at {url} ({exc}).") from exc
         except requests.exceptions.ConnectionError as exc:
@@ -99,11 +103,21 @@ class RemoteSegmentationProvider(SegmentationProvider):
         if resp.status_code >= 400:
             err = (body or {}).get("error") if isinstance(body, dict) else None
             code = err.get("code", "remote_error") if isinstance(err, dict) else "remote_error"
-            msg = err.get("message", f"HTTP {resp.status_code}") if isinstance(err, dict) else f"HTTP {resp.status_code}: {resp.text[:200]}"
-            mapped = {"timeout": "timeout", "invalid_arguments": "invalid_arguments", "bad_image": "invalid_arguments"}.get(code, code if code in ("unavailable", "out_of_memory") else "remote_error")
+            msg = (
+                err.get("message", f"HTTP {resp.status_code}")
+                if isinstance(err, dict)
+                else f"HTTP {resp.status_code}: {resp.text[:200]}"
+            )
+            mapped = {
+                "timeout": "timeout",
+                "invalid_arguments": "invalid_arguments",
+                "bad_image": "invalid_arguments",
+            }.get(code, code if code in ("unavailable", "out_of_memory") else "remote_error")
             raise PerceptionError(mapped, f"Segmentation server error [{code}] HTTP {resp.status_code}: {msg}")
         if not isinstance(body, dict):
-            raise PerceptionError("invalid_response", f"Segmentation server returned non-JSON response (HTTP {resp.status_code}).")
+            raise PerceptionError(
+                "invalid_response", f"Segmentation server returned non-JSON response (HTTP {resp.status_code})."
+            )
         return body
 
     # -- provider API ------------------------------------------------------- #
@@ -128,12 +142,22 @@ class RemoteSegmentationProvider(SegmentationProvider):
         except PerceptionError as exc:
             self._last_error = exc.message
             return ProviderStatus(
-                name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-                available=False, loaded=False,
+                name=self.name,
+                model_id=self.model_id,
+                backend_kind=self.backend_kind,
+                available=False,
+                loaded=False,
                 reason=f"Remote SAM 3.1 server unavailable at {self.base_url}: {exc.message}",
-                last_latency_ms=self._last_latency_ms, last_error=self._last_error, details=details,
+                last_latency_ms=self._last_latency_ms,
+                last_error=self._last_error,
+                details=details,
             )
-        details.update({k: h.get(k) for k in ("ram_mb", "load_seconds", "inference_count", "device", "backend", "dtype", "model_dir")})
+        details.update(
+            {
+                k: h.get(k)
+                for k in ("ram_mb", "load_seconds", "inference_count", "device", "backend", "dtype", "model_dir")
+            }
+        )
         if h.get("load_error"):
             details["load_error"] = h["load_error"]
         reason = (
@@ -141,10 +165,15 @@ class RemoteSegmentationProvider(SegmentationProvider):
             f"{'loaded' if self._loaded else 'not loaded yet'}, RAM {h.get('ram_mb', '?')} MB)"
         )
         return ProviderStatus(
-            name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            available=True, loaded=self._loaded, reason=reason,
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            available=True,
+            loaded=self._loaded,
+            reason=reason,
             last_latency_ms=h.get("last_latency_ms") or self._last_latency_ms,
-            last_error=self._last_error, details=details,
+            last_error=self._last_error,
+            details=details,
         )
 
     def load(self, *, force: bool = False) -> None:
@@ -220,7 +249,9 @@ class RemoteSegmentationProvider(SegmentationProvider):
                     mask_rle={"size": [int(size[0]), int(size[1])], "counts": [int(c) for c in rle.get("counts", [])]},
                 )
             except Exception as exc:
-                raise PerceptionError("invalid_response", f"Malformed instance from segmentation server: {exc}") from exc
+                raise PerceptionError(
+                    "invalid_response", f"Malformed instance from segmentation server: {exc}"
+                ) from exc
             instances.append(inst)
         latency = float(body.get("latency_ms") or (time.perf_counter() - t0) * 1000.0)
         self._last_latency_ms = round(latency, 2)
@@ -229,8 +260,13 @@ class RemoteSegmentationProvider(SegmentationProvider):
             self.model_id = str(body["model_id"])
         self._loaded = True
         return SegmentationResponse(
-            provider=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            prompts=prompt_list, instances=instances, latency_ms=latency,
-            image_width=int(body.get("image_width") or w), image_height=int(body.get("image_height") or h),
+            provider=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            prompts=prompt_list,
+            instances=instances,
+            latency_ms=latency,
+            image_width=int(body.get("image_width") or w),
+            image_height=int(body.get("image_height") or h),
             note=f"Remote segmentation via {self.base_url} (model: {body.get('model', 'unknown')}).",
         )

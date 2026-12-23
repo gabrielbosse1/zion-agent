@@ -3,11 +3,7 @@
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
-
-import numpy as np
-import pytest
 
 from helpers import GroundTruthSegmentationProvider
 from zion_agent.app import HarnessApp
@@ -20,7 +16,9 @@ def test_full_stage1_workflow_without_llm(sim_app, tmp_data):
     # 1. Objective and persistent plan
     assert app.set_objective("Put the red cube into the green bin").ok
     t1 = app.call_tool("todo_add", {"title": "Locate the red cube and the bin", "verification_required": True}).data
-    t2 = app.call_tool("todo_add", {"title": "Move the red cube into the bin", "depends_on": [t1["id"]], "verification_required": True}).data
+    t2 = app.call_tool(
+        "todo_add", {"title": "Move the red cube into the bin", "depends_on": [t1["id"]], "verification_required": True}
+    ).data
     assert app.call_tool("todo_start", {"task_id": t1["id"]}).data["status"] == "in_progress"
 
     # 2. Start dataset recording (stores baseline observations)
@@ -70,16 +68,32 @@ def test_full_stage1_workflow_without_llm(sim_app, tmp_data):
     # 6. VLA delegation with the scripted demonstration + an ideal (test-double) semantic segmenter
     app.perception._provider = GroundTruthSegmentationProvider(app.engine, "overhead_rgb")
     app.call_tool("move_ready", {})
-    vla = app.call_tool("wam_act", {"task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 60})
-    assert vla.ok and vla.data["state"] == "succeeded" and vla.data["needs_verification"] is True and vla.data["verified"] is None
+    vla = app.call_tool(
+        "wam_act", {"task": "pick up the red cube and place it in the green bin", "wait": True, "timeout_s": 60}
+    )
+    assert (
+        vla.ok
+        and vla.data["state"] == "succeeded"
+        and vla.data["needs_verification"] is True
+        and vla.data["verified"] is None
+    )
     # 7. Verification using fresh observations (ground truth check + segmentation)
     cube = next(o for o in app.engine.ground_truth_objects() if o["name"] == "red_cube")
     x, y, z = cube["position_m"]
     inside = 0.405 <= x <= 0.535 and 0.135 <= y <= 0.305 and 0.11 <= z <= 0.22
     assert inside, cube
-    app.call_tool("todo_complete", {"task_id": t1["id"], "verified": True, "verification_note": "cube and bin localised"})
+    app.call_tool(
+        "todo_complete", {"task_id": t1["id"], "verified": True, "verification_note": "cube and bin localised"}
+    )
     app.call_tool("todo_start", {"task_id": t2["id"]})
-    app.call_tool("todo_complete", {"task_id": t2["id"], "verified": True, "verification_note": f"cube observed inside bin at {[round(v, 3) for v in cube['position_m']]}"})
+    app.call_tool(
+        "todo_complete",
+        {
+            "task_id": t2["id"],
+            "verified": True,
+            "verification_note": f"cube observed inside bin at {[round(v, 3) for v in cube['position_m']]}",
+        },
+    )
     assert app.todo_manager.counts()["completed"] == 2 and app.todo_manager.counts()["verification_pending"] == 0
 
     # 8. Failure + recovery recorded in the plan
@@ -111,7 +125,9 @@ def test_full_stage1_workflow_without_llm(sim_app, tmp_data):
     assert lib_events == 1
     failed_todos = [json.loads(l) for l in (out / "planning" / "planning.jsonl").read_text().splitlines()]
     assert any(tr["kind"] == "todo.failed" for tr in failed_todos[0]["todo_transitions"])
-    vla_rows = [json.loads(l) for l in (out / "vla_demonstrations" / "vla_demonstrations.jsonl").read_text().splitlines()]
+    vla_rows = [
+        json.loads(l) for l in (out / "vla_demonstrations" / "vla_demonstrations.jsonl").read_text().splitlines()
+    ]
     assert len(vla_rows) >= 2 and all({"observation.state", "action", "rgb_path"} <= set(r) for r in vla_rows)
 
     # 11. Structured event log persisted in SQLite
@@ -123,7 +139,9 @@ def test_full_stage1_workflow_without_llm(sim_app, tmp_data):
 
     # 12. Memory reporting is live and bounded
     mem = app.memory_snapshot()
-    assert mem["process_rss_mb"] > 50 and mem["peak_rss_mb"] >= mem["process_rss_mb"] and len(app.monitor.history()) <= 240
+    assert (
+        mem["process_rss_mb"] > 50 and mem["peak_rss_mb"] >= mem["process_rss_mb"] and len(app.monitor.history()) <= 240
+    )
 
 
 def test_restart_preserves_tasks_context_and_episodes(sim_app, tmp_data):
@@ -171,11 +189,18 @@ def test_unified_robot_selection_switches_between_scenes_hardware_and_mock(sim_a
     app = sim_app
     robots = app.list_robots()
     ids = [r["robot_id"] for r in robots]
-    assert "sim://rebot_b601_rs/pick_place" in ids and "sim://rebot_b601_rs/sorting" in ids and "mock://rebot_b601_rs" in ids
+    assert (
+        "sim://rebot_b601_rs/pick_place" in ids
+        and "sim://rebot_b601_rs/sorting" in ids
+        and "mock://rebot_b601_rs" in ids
+    )
     # Switch simulation scene through the same selector: cameras follow.
     res = app.select_robot("sim://rebot_b601_rs/sorting")
     assert res["ok"] and app.engine.scene == "sorting"
-    assert sorted(c["camera_id"] for c in app.cameras.list_cameras()) == ["sim:sorting:overhead_rgb", "sim:sorting:wrist_rgb"]
+    assert sorted(c["camera_id"] for c in app.cameras.list_cameras()) == [
+        "sim:sorting:overhead_rgb",
+        "sim:sorting:wrist_rgb",
+    ]
     assert any(o["name"] == "red_cube" for o in app.engine.ground_truth_objects())
     # Removed placeholder/mock/generic-LeRobot robots are refused explicitly (no silent fallback).
     for removed in ("mock://rebot_b601_rs", "sim://so101_approx/pick_place", "hardware://lerobot/so101"):
@@ -210,7 +235,9 @@ def test_tool_level_python_and_recording_details(sim_app):
     app.call_tool("set_gripper", {"open_percent": 80})
     w = app.call_tool("wait_until", {"joint": "gripper_open_percent", "operator": "ge", "value": 70, "timeout_s": 1.0})
     assert w.ok and w.data["satisfied"] is True
-    w2 = app.call_tool("wait_until", {"joint": "gripper_open_percent", "operator": "lt", "value": 10, "timeout_s": 0.15})
+    w2 = app.call_tool(
+        "wait_until", {"joint": "gripper_open_percent", "operator": "lt", "value": 10, "timeout_s": 0.15}
+    )
     assert w2.ok and w2.data["satisfied"] is False
     # Emergency stop latches and blocks motion; release restores control.
     es = app.call_tool("emergency_stop", {})
@@ -230,7 +257,9 @@ def test_tool_level_python_and_recording_details(sim_app):
     app.segment("overhead", ["red cube"], save_overlay=False)
     app.record_observation("wrist", depth=True)
     done = app.stop_recording("completed")
-    assert done["frame_count"] >= 4  # initial overhead (+wrist if depth on), camera image, segment source, wrist observation
+    assert (
+        done["frame_count"] >= 4
+    )  # initial overhead (+wrist if depth on), camera image, segment source, wrist observation
     frames = app.recorder.get_frames(ep["id"])
     assert all((Path(app.data_dir) / f["rgb_path"]).exists() for f in frames if f["rgb_path"])
     assert any(f["depth_path"] for f in frames)

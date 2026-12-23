@@ -29,7 +29,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import psutil
 
@@ -76,8 +76,7 @@ class _CpuSampler:
         return round(sum(vals) / len(vals), 1) if vals else 0.0
 
 
-def _new_app(data_dir: Path, *, robot: str = "sim://rebot_b601_rs/pick_place",
-             connect: bool = True) -> HarnessApp:
+def _new_app(data_dir: Path, *, robot: str = "sim://rebot_b601_rs/pick_place", connect: bool = True) -> HarnessApp:
     cfg = AppConfig()
     cfg.storage.data_dir = str(data_dir)
     cfg.robot = robot
@@ -109,7 +108,9 @@ def run_benchmarks(
         Dict with ``environment``, ``phases``, ``summary``, ``limitations``.
     """
     scale = 0.25 if quick else 1.0
-    work = Path(tempfile.mkdtemp(prefix="zion_agent_bench_", dir=str(out_dir) if out_dir and Path(out_dir).is_dir() else None))
+    work = Path(
+        tempfile.mkdtemp(prefix="zion_agent_bench_", dir=str(out_dir) if out_dir and Path(out_dir).is_dir() else None)
+    )
     phases: dict[str, Any] = {}
 
     # --- 0. fresh-process startup / idle probes ---------------------------- #
@@ -123,18 +124,29 @@ def run_benchmarks(
             import subprocess
             import sys
 
-            cmd = [sys.executable, "-m", "zion_agent.benchmarks.startup_probe",
-                   "--idle", str(idle)]
+            cmd = [sys.executable, "-m", "zion_agent.benchmarks.startup_probe", "--idle", str(idle)]
             if robot_uri:
                 cmd += ["--robot", robot_uri]
             if not connect:
                 cmd.append("--no-connect")
             proc = subprocess.run(
-                cmd, capture_output=True, text=True, timeout=180,
-                env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[2]) + os.pathsep + os.environ.get("PYTHONPATH", "")},
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=180,
+                env={
+                    **os.environ,
+                    "PYTHONPATH": str(Path(__file__).resolve().parents[2])
+                    + os.pathsep
+                    + os.environ.get("PYTHONPATH", ""),
+                },
             )
             lines = [ln for ln in proc.stdout.strip().splitlines() if ln.strip().startswith("{")]
-            fresh[key] = json.loads(lines[-1]) if proc.returncode == 0 and lines else {"error": (proc.stderr or proc.stdout)[-400:]}
+            fresh[key] = (
+                json.loads(lines[-1])
+                if proc.returncode == 0 and lines
+                else {"error": (proc.stderr or proc.stdout)[-400:]}
+            )
         except Exception as exc:  # pragma: no cover - probe is best effort
             fresh[key] = {"error": f"{type(exc).__name__}: {exc}"}
     phases["startup_fresh_process"] = fresh.get("simulation_app", {"error": "probe did not run"})
@@ -239,8 +251,12 @@ def run_benchmarks(
     st = app.perception.status()
     seg_phase: dict[str, Any] = {
         "requested_provider": provider_name,
-        "provider": st.get("provider"), "model_id": st.get("model_id"), "backend_kind": st.get("backend_kind"),
-        "is_sam31": st.get("is_sam31"), "available": st.get("available"), "loaded": st.get("loaded"),
+        "provider": st.get("provider"),
+        "model_id": st.get("model_id"),
+        "backend_kind": st.get("backend_kind"),
+        "is_sam31": st.get("is_sam31"),
+        "available": st.get("available"),
+        "loaded": st.get("loaded"),
         "reason": st.get("reason"),
     }
     n_seg = int(5 * scale) or 2
@@ -254,7 +270,9 @@ def run_benchmarks(
             error = ""
             for _ in range(n_seg):
                 try:
-                    res = app.perception.segment(cam, "overhead", ["red cube", "green bin"], save_overlay=False, save_source=False)
+                    app.perception.segment(
+                        cam, "overhead", ["red cube", "green bin"], save_overlay=False, save_source=False
+                    )
                     ok_runs += 1
                 except Exception as exc:
                     error = f"{type(exc).__name__}: {exc}"
@@ -264,26 +282,32 @@ def run_benchmarks(
             t_int = time.perf_counter()
             for i in range(n_seg):
                 try:
-                    res = app.perception.segment(cam, "overhead", ["red cube"], save_overlay=False, save_source=False)
+                    app.perception.segment(cam, "overhead", ["red cube"], save_overlay=False, save_source=False)
                 except Exception as exc:
                     error = f"{type(exc).__name__}: {exc}"
                     break
             integrated_s = time.perf_counter() - t_int
             status_after = app.perception.status()
             app.perception.unload()
-        seg_phase.update({
-            "ran": True, "runs": ok_runs, "error": error,
-            "ms_per_request": round(seg_s / max(1, ok_runs) * 1000.0, 1) if ok_runs else None,
-            "requests_per_s": round(ok_runs / max(seg_s, 1e-9), 3) if ok_runs else 0.0,
-            "integrated_runs": n_seg,
-            "integrated_ms_per_iteration": round(integrated_s / max(1, n_seg) * 1000.0, 1),
-            "ram_mb_after_load": status_after.get("details", {}).get("ram_mb"),
-            "peak_rss_mb": round(cpu.peak_rss_mb, 1),
-            "mean_cpu_percent": cpu.mean_cpu_percent,
-        })
+        seg_phase.update(
+            {
+                "ran": True,
+                "runs": ok_runs,
+                "error": error,
+                "ms_per_request": round(seg_s / max(1, ok_runs) * 1000.0, 1) if ok_runs else None,
+                "requests_per_s": round(ok_runs / max(seg_s, 1e-9), 3) if ok_runs else 0.0,
+                "integrated_runs": n_seg,
+                "integrated_ms_per_iteration": round(integrated_s / max(1, n_seg) * 1000.0, 1),
+                "ram_mb_after_load": status_after.get("details", {}).get("ram_mb"),
+                "peak_rss_mb": round(cpu.peak_rss_mb, 1),
+                "mean_cpu_percent": cpu.mean_cpu_percent,
+            }
+        )
         if provider_name == "fallback":
-            seg_phase["note"] = ("Fallback colour-region segmenter (NOT SAM 3.1): baseline for the camera-to-mask "
-                                 "pipeline only, no semantic recognition.")
+            seg_phase["note"] = (
+                "Fallback colour-region segmenter (NOT SAM 3.1): baseline for the camera-to-mask "
+                "pipeline only, no semantic recognition."
+            )
     phases["segmentation"] = seg_phase
 
     # --- 7. peak integrated operation -------------------------------------- #
@@ -312,7 +336,10 @@ def run_benchmarks(
 
     # --- summary ----------------------------------------------------------- #
     inproc_phases = {k: v for k, v in phases.items() if isinstance(v, dict) and "peak_rss_mb" in v or k in ("idle",)}
-    peak = max(float(v.get("peak_rss_mb", v.get("rss_mb", v.get("rss_after_start_mb", 0))) or 0) for v in inproc_phases.values())
+    peak = max(
+        float(v.get("peak_rss_mb", v.get("rss_mb", v.get("rss_after_start_mb", 0))) or 0)
+        for v in inproc_phases.values()
+    )
     fresh_sim = phases.get("startup_fresh_process") or {}
     fresh_no_robot = phases.get("no_robot_fresh_process") or {}
     result: dict[str, Any] = {
@@ -334,9 +361,11 @@ def run_benchmarks(
             "in_process_overall_peak_rss_mb": round(peak, 1),
             "no_robot_idle_rss_mb": fresh_no_robot.get("rss_idle_mb", phases["no_robot_idle"]["rss_mb"]),
             "overall_peak_rss_mb": round(peak, 1),
-            "note": ("startup_rss_mb, idle_rss_mb and no_robot_idle_rss_mb come from clean subprocess probes; the other "
-                     "peak values come from the single in-process benchmark run (which already includes numpy, psutil and "
-                     "the harness imports), so they overestimate the standalone application's footprint."),
+            "note": (
+                "startup_rss_mb, idle_rss_mb and no_robot_idle_rss_mb come from clean subprocess probes; the other "
+                "peak values come from the single in-process benchmark run (which already includes numpy, psutil and "
+                "the harness imports), so they overestimate the standalone application's footprint."
+            ),
         },
         "limitations": [
             "SAM 3.1 local CPU inference is only measured when explicitly requested via sam_provider and when weights/resources pass the admission check; otherwise it is reported as skipped.",
@@ -372,20 +401,33 @@ def render_markdown(result: dict[str, Any]) -> str:
         "|---|---|",
     ]
     s = result["summary"]
-    for key in ("python_baseline_rss_mb", "startup_rss_mb", "idle_rss_mb", "simulation_peak_rss_mb", "camera_peak_rss_mb",
-                "segmentation_peak_rss_mb", "integrated_peak_rss_mb", "no_robot_idle_rss_mb", "overall_peak_rss_mb"):
+    for key in (
+        "python_baseline_rss_mb",
+        "startup_rss_mb",
+        "idle_rss_mb",
+        "simulation_peak_rss_mb",
+        "camera_peak_rss_mb",
+        "segmentation_peak_rss_mb",
+        "integrated_peak_rss_mb",
+        "no_robot_idle_rss_mb",
+        "overall_peak_rss_mb",
+    ):
         lines.append(f"| {key} | {s.get(key)} |")
     fs = p.get("startup_fresh_process") or {}
     if "error" not in fs:
         lines += [
-            "", "## Fresh-process startup probe (clean interpreter)", "",
+            "",
+            "## Fresh-process startup probe (clean interpreter)",
+            "",
             f"- Python baseline {fs.get('rss_python_baseline_mb')} MiB → after harness import {fs.get('rss_after_import_mb')} MiB "
             f"({fs.get('import_s')} s) → after construct {fs.get('rss_after_construct_mb')} MiB ({fs.get('construct_s')} s) → "
             f"after start+connect {fs.get('rss_after_start_mb')} MiB ({fs.get('start_s')} s) → idle {fs.get('rss_idle_mb')} MiB",
         ]
     fn = p.get("no_robot_fresh_process") or {}
     if "error" not in fn:
-        lines.append(f"- No-robot app (startup only, no simulation connect): after start {fn.get('rss_after_start_mb')} MiB → idle {fn.get('rss_idle_mb')} MiB")
+        lines.append(
+            f"- No-robot app (startup only, no simulation connect): after start {fn.get('rss_after_start_mb')} MiB → idle {fn.get('rss_idle_mb')} MiB"
+        )
     lines += ["", "## Simulation", ""]
     sim = p["simulation"]
     lines += [
@@ -417,9 +459,16 @@ def render_markdown(result: dict[str, Any]) -> str:
         ]
     elif p["segmentation"].get("note"):
         lines.append(f"- {p['segmentation']['note']}")
-    lines += ["", "## Integrated peak", "",
-              f"- Peak RSS {p['integrated_peak']['peak_rss_mb']} MiB, mean CPU {p['integrated_peak']['mean_cpu_percent']}%, "
-              f"system available afterwards {p['integrated_peak']['system_available_mb']} MiB", "", "## Limitations", ""]
+    lines += [
+        "",
+        "## Integrated peak",
+        "",
+        f"- Peak RSS {p['integrated_peak']['peak_rss_mb']} MiB, mean CPU {p['integrated_peak']['mean_cpu_percent']}%, "
+        f"system available afterwards {p['integrated_peak']['system_available_mb']} MiB",
+        "",
+        "## Limitations",
+        "",
+    ]
     lines += [f"- {x}" for x in result["limitations"]]
     return "\n".join(lines) + "\n"
 

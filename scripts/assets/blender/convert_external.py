@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import glob
 import json
-import math
 import os
 import sys
 
@@ -25,33 +24,73 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
-import bmesh  # noqa: E402
-import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
-
-from common import export_part_obj, write_json  # noqa: E402
+import bmesh
+import bpy
+from common import export_part_obj, write_json
+from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 EXT_ROOT = os.path.join(ROOT, "library", "external")
 OUT_ROOT = os.path.join(ROOT, "library", "objects")
 
 CONFIG = {
-    "cardboard_box_01": {"scale": 1.0, "category": "room_prop", "manipulable": True,
-                         "usage": "floor/table storage box", "hull": True},
-    "ceramic_pot": {"scale": 0.45, "category": "table_prop", "manipulable": True,
-                    "usage": "small tabletop planter/vessel", "hull": True},
-    "classic_laptop": {"scale": 0.52, "category": "table_prop", "manipulable": True,
-                       "usage": "open laptop on desk", "hull": True},
-    "clipboard": {"scale": 1.0, "category": "table_prop", "manipulable": True,
-                  "usage": "flat office prop", "hull": True},
-    "desk_lamp_arm_01": {"scale": 0.55, "category": "table_prop", "manipulable": False,
-                         "usage": "articulated desk lamp", "hull": True},
-    "dining_chair_02": {"scale": 1.0, "category": "furniture", "manipulable": False,
-                        "usage": "chair around table", "hull": False, "chair": True},
-    "office_notepads": {"scale": 0.50, "category": "table_prop", "manipulable": True,
-                        "usage": "stack/pad collection", "hull": True},
-    "plastic_container": {"scale": 0.60, "category": "table_prop", "manipulable": False,
-                          "usage": "open storage crate", "hull": True},
+    "cardboard_box_01": {
+        "scale": 1.0,
+        "category": "room_prop",
+        "manipulable": True,
+        "usage": "floor/table storage box",
+        "hull": True,
+    },
+    "ceramic_pot": {
+        "scale": 0.45,
+        "category": "table_prop",
+        "manipulable": True,
+        "usage": "small tabletop planter/vessel",
+        "hull": True,
+    },
+    "classic_laptop": {
+        "scale": 0.52,
+        "category": "table_prop",
+        "manipulable": True,
+        "usage": "open laptop on desk",
+        "hull": True,
+    },
+    "clipboard": {
+        "scale": 1.0,
+        "category": "table_prop",
+        "manipulable": True,
+        "usage": "flat office prop",
+        "hull": True,
+    },
+    "desk_lamp_arm_01": {
+        "scale": 0.55,
+        "category": "table_prop",
+        "manipulable": False,
+        "usage": "articulated desk lamp",
+        "hull": True,
+    },
+    "dining_chair_02": {
+        "scale": 1.0,
+        "category": "furniture",
+        "manipulable": False,
+        "usage": "chair around table",
+        "hull": False,
+        "chair": True,
+    },
+    "office_notepads": {
+        "scale": 0.50,
+        "category": "table_prop",
+        "manipulable": True,
+        "usage": "stack/pad collection",
+        "hull": True,
+    },
+    "plastic_container": {
+        "scale": 0.60,
+        "category": "table_prop",
+        "manipulable": False,
+        "usage": "open storage crate",
+        "hull": True,
+    },
 }
 
 
@@ -173,8 +212,7 @@ def convert_one(asset_id: str, cfg: dict) -> dict:
         mat_name = mat.name if mat else "default"
         img = _find_base_image(mat)
         tex_src = bpy.path.abspath(img.filepath) if img is not None else None
-        info = export_part_obj(po, os.path.join(out_dir, f"part_{i}.obj"),
-                               uv_mode="box")
+        info = export_part_obj(po, os.path.join(out_dir, f"part_{i}.obj"), uv_mode="box")
         mat_key = f"extmat_{asset_id}_{i}"
         asset_materials[mat_key] = {
             "name": mat_key,
@@ -193,24 +231,40 @@ def convert_one(asset_id: str, cfg: dict) -> dict:
         # Find which Y side the tall backrest sits on using top-slice vertices.
         top_ys = [v.co.y for v in obj.data.vertices if v.co.z > 0.72 * H]
         back_sign = 1.0 if (sum(top_ys) / max(len(top_ys), 1)) >= 0 else -1.0
-        colliders.append({"name": "seat", "type": "box",
-                          "size": [0.86 * W, 0.78 * D, 0.09 * H],
-                          "pos": [0, 0, 0.46 * H], "yaw_deg": 0})
-        colliders.append({"name": "backrest", "type": "box",
-                          "size": [0.82 * W, 0.10 * D, 0.50 * H],
-                          "pos": [0, back_sign * 0.42 * D, 0.75 * H], "yaw_deg": 0})
+        colliders.append(
+            {
+                "name": "seat",
+                "type": "box",
+                "size": [0.86 * W, 0.78 * D, 0.09 * H],
+                "pos": [0, 0, 0.46 * H],
+                "yaw_deg": 0,
+            }
+        )
+        colliders.append(
+            {
+                "name": "backrest",
+                "type": "box",
+                "size": [0.82 * W, 0.10 * D, 0.50 * H],
+                "pos": [0, back_sign * 0.42 * D, 0.75 * H],
+                "yaw_deg": 0,
+            }
+        )
         for sx in (-1, 1):
             for sy in (-1, 1):
-                colliders.append({"name": f"leg_{sx}_{sy}", "type": "box",
-                                  "size": [0.07 * W, 0.07 * D, 0.44 * H],
-                                  "pos": [sx * 0.38 * W, sy * 0.36 * D, 0.22 * H],
-                                  "yaw_deg": 0})
+                colliders.append(
+                    {
+                        "name": f"leg_{sx}_{sy}",
+                        "type": "box",
+                        "size": [0.07 * W, 0.07 * D, 0.44 * H],
+                        "pos": [sx * 0.38 * W, sy * 0.36 * D, 0.22 * H],
+                        "yaw_deg": 0,
+                    }
+                )
     xs, ys, zs = [], [], []
     for p in part_infos:
         for k, arr in enumerate((xs, ys, zs)):
             arr.extend([p["bbox_min"][k], p["bbox_max"][k]])
-    dims_final = [round(max(xs) - min(xs), 4), round(max(ys) - min(ys), 4),
-                  round(max(zs) - min(zs), 4)]
+    dims_final = [round(max(xs) - min(xs), 4), round(max(ys) - min(ys), 4), round(max(zs) - min(zs), 4)]
 
     meta = {
         "id": out_id,
@@ -225,8 +279,12 @@ def convert_one(asset_id: str, cfg: dict) -> dict:
         "builder": "external_gltf",
         "category": cfg.get("category", "table_prop"),
         "manipulable": bool(cfg.get("manipulable", True)),
-        "conversion": {"source_scale": cfg["scale"], "source_unit": "metres (assumed)",
-                       "up_axis": "Z", "origin": "bottom-centre"},
+        "conversion": {
+            "source_scale": cfg["scale"],
+            "source_unit": "metres (assumed)",
+            "up_axis": "Z",
+            "origin": "bottom-centre",
+        },
         "dimensions_m": {"x": dims_final[0], "y": dims_final[1], "z": dims_final[2]},
         "bbox_min": [round(min(xs), 4), round(min(ys), 4), round(min(zs), 4)],
         "bbox_max": [round(max(xs), 4), round(max(ys), 4), round(max(zs), 4)],
@@ -256,12 +314,16 @@ def main():
     for asset_id, cfg in CONFIG.items():
         try:
             import time
+
             t0 = time.time()
             meta = convert_one(asset_id, cfg)
-            print(f"CONVERTED {asset_id} -> {meta['id']} dims={meta['dimensions_m']} "
-                  f"parts={len(meta['parts'])} in {time.time()-t0:.1f}s")
+            print(
+                f"CONVERTED {asset_id} -> {meta['id']} dims={meta['dimensions_m']} "
+                f"parts={len(meta['parts'])} in {time.time() - t0:.1f}s"
+            )
         except Exception as exc:
             import traceback
+
             failures.append(asset_id)
             print(f"FAILED {asset_id}: {exc}")
             traceback.print_exc()

@@ -24,7 +24,6 @@ from __future__ import annotations
 import atexit
 import gc
 import importlib.util
-import json
 import logging
 import os
 import socket
@@ -46,13 +45,42 @@ from .base import (
     SegmentationProvider,
     SegmentationResponse,
 )
-from .remote import RemoteSegmentationProvider, SAM31_MODEL_ID
+from .remote import SAM31_MODEL_ID, RemoteSegmentationProvider
 
 logger = logging.getLogger(__name__)
+
+# Ungated transformers-format SAM 3.1 weights (SAM License). facebook/sam3.1 itself is gated
+# and ships a non-transformers checkpoint. The revision pins every download.
+SAM31_REPO_ID = "unsloth/sam3.1"
+SAM31_REVISION = "cd3538905f98152ba184d2791fc5aa5d06e2ae45"
 
 REQUIRED_MODEL_FILES = ("model.safetensors", "config.json", "processor_config.json", "tokenizer.json")
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SERVER_SCRIPT = PROJECT_ROOT / "scripts" / "sam_server.py"
+
+
+def ensure_weights(model_dir: str | Path) -> Path:
+    """Download the pinned SAM 3.1 revision once and return its directory.
+
+    Explicit action only: the desktop app never calls this. A marker file records the
+    revision so a checkpoint from another revision is never used silently.
+    """
+    target = Path(model_dir)
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    marker = target / ".revision"
+    complete = all((target / f).is_file() for f in REQUIRED_MODEL_FILES)
+    if not (complete and marker.is_file() and marker.read_text().strip() == SAM31_REVISION):
+        from huggingface_hub import snapshot_download
+
+        snapshot_download(
+            SAM31_REPO_ID,
+            revision=SAM31_REVISION,
+            local_dir=str(target),
+            allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"],
+        )
+        marker.write_text(SAM31_REVISION + "\n")
+    return target
 
 
 def _pkg_present(name: str) -> bool:
@@ -91,7 +119,7 @@ class Sam31LocalProvider(SegmentationProvider):
     Args:
         model_dir: Directory with a SAM 3.1 transformers checkpoint
             (``model.safetensors``, ``config.json``, ``processor_config.json``,
-            tokenizer files) — e.g. ``models/sam3.1-bf16``.
+            tokenizer files) — e.g. ``models/sam3.1``.
         dtype: ``bfloat16`` (default, ~1.6 GB weights) or ``float32`` (~3.3 GB).
         num_threads: torch CPU threads (0 = auto, capped at 8).
         min_free_ram_mb: Unused legacy parameter kept for config compatibility.
@@ -146,16 +174,24 @@ class Sam31LocalProvider(SegmentationProvider):
         details: dict[str, Any] = {"model_dir": str(self.model_dir), "dtype": self.dtype_name}
         missing = [f for f in REQUIRED_MODEL_FILES if not (self.model_dir / f).exists()]
         if missing:
-            return False, (
-                f"SAM 3.1 checkpoint files missing in {self.model_dir}: {', '.join(missing)}. "
-                "Download the BF16 checkpoint (unsloth/sam3.1) or use the remote/local_subprocess provider."
-            ), details
+            return (
+                False,
+                (
+                    f"SAM 3.1 checkpoint files missing in {self.model_dir}: {', '.join(missing)}. "
+                    "Download the BF16 checkpoint (unsloth/sam3.1) or use the remote/local_subprocess provider."
+                ),
+                details,
+            )
         missing_pkgs = [p for p in ("torch", "transformers", "PIL", "safetensors") if not _pkg_present(p)]
         if missing_pkgs:
-            return False, (
-                f"AI packages missing in this interpreter: {', '.join(missing_pkgs)}. "
-                "Run the harness from the AI environment or use the local_subprocess/remote provider."
-            ), details
+            return (
+                False,
+                (
+                    f"AI packages missing in this interpreter: {', '.join(missing_pkgs)}. "
+                    "Run the harness from the AI environment or use the local_subprocess/remote provider."
+                ),
+                details,
+            )
         try:
             from importlib.metadata import version
 
@@ -193,10 +229,16 @@ class Sam31LocalProvider(SegmentationProvider):
         fp = MODEL_FOOTPRINTS["sam3.1"]
         est = fp.weight_mb_by_dtype.get("bfloat16" if self.dtype_name == "bfloat16" else "float32", 1603.0) + 600.0
         return ProviderStatus(
-            name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            available=bool(ok), loaded=self._loaded, reason=reason,
-            memory_mb_estimate=est, last_latency_ms=self._last_latency_ms,
-            last_error=self._load_error, details=details,
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            available=bool(ok),
+            loaded=self._loaded,
+            reason=reason,
+            memory_mb_estimate=est,
+            last_latency_ms=self._last_latency_ms,
+            last_error=self._load_error,
+            details=details,
         )
 
     # -- lifecycle ---------------------------------------------------------- #
@@ -223,13 +265,16 @@ class Sam31LocalProvider(SegmentationProvider):
                     torch.set_num_threads(max(1, min(os.cpu_count() or 1, 8)))
                 if self.device in ("auto", ""):
                     cuda_mod = getattr(torch, "cuda", None)
-                    cuda_ok = bool(getattr(cuda_mod, "is_available", lambda: False)()) if cuda_mod is not None else False
+                    cuda_ok = (
+                        bool(getattr(cuda_mod, "is_available", lambda: False)()) if cuda_mod is not None else False
+                    )
                     self.device = "cuda" if cuda_ok else "cpu"
                 if self.device == "cuda" and self.dtype_name == "bfloat16":
                     self.dtype_name = "float16"
-                dtype = {"bfloat16": getattr(torch, "bfloat16", torch.float32),
-                         "float16": getattr(torch, "float16", torch.float32)}.get(
-                    self.dtype_name, torch.float32)
+                dtype = {
+                    "bfloat16": getattr(torch, "bfloat16", torch.float32),
+                    "float16": getattr(torch, "float16", torch.float32),
+                }.get(self.dtype_name, torch.float32)
                 self._torch = torch
                 self._model = Sam3Model.from_pretrained(str(self.model_dir), dtype=dtype)
                 if hasattr(self._model, "to"):
@@ -283,8 +328,10 @@ class Sam31LocalProvider(SegmentationProvider):
         from PIL import Image
 
         pil = Image.fromarray(img, mode="RGB")
-        dtype = {"bfloat16": getattr(torch, "bfloat16", torch.float32),
-                 "float16": getattr(torch, "float16", torch.float32)}.get(self.dtype_name, torch.float32)
+        dtype = {
+            "bfloat16": getattr(torch, "bfloat16", torch.float32),
+            "float16": getattr(torch, "float16", torch.float32),
+        }.get(self.dtype_name, torch.float32)
         instances: list[SegmentationInstance] = []
         try:
             with torch.inference_mode():
@@ -298,16 +345,30 @@ class Sam31LocalProvider(SegmentationProvider):
                     inputs = inputs.to(device=self.device)
                     outputs = model(**inputs)
                     results = processor.post_process_instance_segmentation(
-                        outputs, threshold=float(box_threshold), mask_threshold=float(mask_threshold),
+                        outputs,
+                        threshold=float(box_threshold),
+                        mask_threshold=float(mask_threshold),
                         target_sizes=[(h, w)],
                     )
                     res = results[0] if results else {}
                     masks, boxes, scores = res.get("masks"), res.get("boxes"), res.get("scores")
                     if masks is None or scores is None or len(scores) == 0:
                         continue
-                    masks_np = masks.detach().to(torch.float32).cpu().numpy() > 0.5 if hasattr(masks, "detach") else np.asarray(masks) > 0.5
-                    boxes_np = boxes.detach().to(torch.float32).cpu().numpy() if hasattr(boxes, "detach") else np.asarray(boxes, dtype=float)
-                    scores_np = scores.detach().to(torch.float32).cpu().numpy() if hasattr(scores, "detach") else np.asarray(scores, dtype=float)
+                    masks_np = (
+                        masks.detach().to(torch.float32).cpu().numpy() > 0.5
+                        if hasattr(masks, "detach")
+                        else np.asarray(masks) > 0.5
+                    )
+                    boxes_np = (
+                        boxes.detach().to(torch.float32).cpu().numpy()
+                        if hasattr(boxes, "detach")
+                        else np.asarray(boxes, dtype=float)
+                    )
+                    scores_np = (
+                        scores.detach().to(torch.float32).cpu().numpy()
+                        if hasattr(scores, "detach")
+                        else np.asarray(scores, dtype=float)
+                    )
                     new_insts = SegmentationProvider._instances_from_arrays(
                         masks_np, boxes_np, scores_np, [prompt], (h, w), max_masks=max(1, int(max_masks))
                     )
@@ -328,9 +389,14 @@ class Sam31LocalProvider(SegmentationProvider):
         latency = (time.perf_counter() - t0) * 1000.0
         self._last_latency_ms = round(latency, 2)
         return SegmentationResponse(
-            provider=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            prompts=prompt_list, instances=instances, latency_ms=latency,
-            image_width=w, image_height=h,
+            provider=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            prompts=prompt_list,
+            instances=instances,
+            latency_ms=latency,
+            image_width=w,
+            image_height=h,
             note=f"SAM 3.1 local CPU inference (transformers Sam3Model, {self.dtype_name}).",
         )
 
@@ -435,10 +501,21 @@ class LocalSam31ServerProvider(RemoteSegmentationProvider):
             self._log_path.parent.mkdir(parents=True, exist_ok=True)
             self._log_fh = open(self._log_path, "a", encoding="utf-8")
             cmd = [
-                str(self.python_exe), "-u", str(self.script_path),
-                "--host", "127.0.0.1", "--port", str(port),
-                "--model-dir", str(self.model_dir), "--dtype", self.dtype,
-                "--threads", str(self.threads), "--device", str(self.device),
+                str(self.python_exe),
+                "-u",
+                str(self.script_path),
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+                "--model-dir",
+                str(self.model_dir),
+                "--dtype",
+                self.dtype,
+                "--threads",
+                str(self.threads),
+                "--device",
+                str(self.device),
             ]
             configure_rocm_env()
             env = dict(os.environ)
@@ -449,8 +526,13 @@ class LocalSam31ServerProvider(RemoteSegmentationProvider):
                 creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             try:
                 self._proc = subprocess.Popen(
-                    cmd, stdout=self._log_fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                    env=env, cwd=str(PROJECT_ROOT), creationflags=creationflags,
+                    cmd,
+                    stdout=self._log_fh,
+                    stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL,
+                    env=env,
+                    cwd=str(PROJECT_ROOT),
+                    creationflags=creationflags,
                 )
             except OSError as exc:
                 self._close_log()
@@ -467,10 +549,10 @@ class LocalSam31ServerProvider(RemoteSegmentationProvider):
                 if not self._alive():
                     tail = self._log_tail()
                     self._close_log()
-                    self._proc = None
+                    code, self._proc = self._proc.returncode if self._proc else "?", None
                     raise PerceptionError(
                         "unavailable",
-                        f"SAM server exited during start-up (code {self._proc.returncode if self._proc else '?'}). {tail}",
+                        f"SAM server exited during start-up (code {code}). {tail}",
                     )
                 try:
                     self.health(timeout=1.0)
@@ -479,7 +561,9 @@ class LocalSam31ServerProvider(RemoteSegmentationProvider):
                     last_err = exc.message
                     time.sleep(0.25)
             self._terminate_locked()
-            raise PerceptionError("timeout", f"SAM server did not become healthy within {self.startup_timeout_s:g} s: {last_err}")
+            raise PerceptionError(
+                "timeout", f"SAM server did not become healthy within {self.startup_timeout_s:g} s: {last_err}"
+            )
 
     def _log_tail(self, n_lines: int = 8) -> str:
         try:
@@ -528,37 +612,64 @@ class LocalSam31ServerProvider(RemoteSegmentationProvider):
     def status(self) -> ProviderStatus:
         pre_ok, pre_reason = self.preflight()
         loaded = False
-        details: dict[str, Any] = {"model_dir": str(self.model_dir), "python_exe": self.python_exe or "",
-                                   "log_path": str(self._log_path), "device": self.device}
+        details: dict[str, Any] = {
+            "model_dir": str(self.model_dir),
+            "python_exe": self.python_exe or "",
+            "log_path": str(self._log_path),
+            "device": self.device,
+        }
         if self._alive():
             details["pid"] = self._proc.pid if self._proc else None
             try:
                 h = self.health(timeout=1.5)
                 loaded = bool(h.get("loaded"))
                 self.model_id = str(h.get("model_id") or self.model_id)
-                details.update({"ram_mb": h.get("ram_mb"), "load_seconds": h.get("load_seconds"),
-                                "last_latency_ms": h.get("last_latency_ms"), "inference_count": h.get("inference_count"),
-                                "device": h.get("device", self.device), "dtype": h.get("dtype")})
+                details.update(
+                    {
+                        "ram_mb": h.get("ram_mb"),
+                        "load_seconds": h.get("load_seconds"),
+                        "last_latency_ms": h.get("last_latency_ms"),
+                        "inference_count": h.get("inference_count"),
+                        "device": h.get("device", self.device),
+                        "dtype": h.get("dtype"),
+                    }
+                )
                 if loaded:
                     return ProviderStatus(
-                        name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-                        available=True, loaded=True,
+                        name=self.name,
+                        model_id=self.model_id,
+                        backend_kind=self.backend_kind,
+                        available=True,
+                        loaded=True,
                         reason=f"SAM 3.1 server running (pid {self._proc.pid if self._proc else '?'}, RAM {h.get('ram_mb')} MB, {h.get('backend', '')})",
                         last_latency_ms=h.get("last_latency_ms") or self._last_latency_ms,
-                        last_error=self._last_error, details=details,
+                        last_error=self._last_error,
+                        details=details,
                     )
                 pre_reason = f"server process running, model not loaded yet (loads on first segmentation). {pre_reason}"
             except PerceptionError as exc:
                 pre_reason = f"server running but unhealthy: {exc.message}"
         if not pre_ok and not self._alive():
             return ProviderStatus(
-                name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-                available=False, loaded=False, reason=pre_reason, last_error=self._last_error or pre_reason, details=details,
+                name=self.name,
+                model_id=self.model_id,
+                backend_kind=self.backend_kind,
+                available=False,
+                loaded=False,
+                reason=pre_reason,
+                last_error=self._last_error or pre_reason,
+                details=details,
             )
         return ProviderStatus(
-            name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            available=True, loaded=loaded, reason=pre_reason, last_latency_ms=self._last_latency_ms,
-            last_error=self._last_error, details=details,
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            available=True,
+            loaded=loaded,
+            reason=pre_reason,
+            last_latency_ms=self._last_latency_ms,
+            last_error=self._last_error,
+            details=details,
         )
 
     def load(self, *, force: bool = False) -> None:
@@ -593,8 +704,12 @@ class LocalSam31ServerProvider(RemoteSegmentationProvider):
         self._ensure_started()
         try:
             return super().segment(
-                image_rgb, prompts, box_threshold=box_threshold, mask_threshold=mask_threshold,
-                max_masks=max_masks, timeout_s=timeout_s or self.request_timeout_s,
+                image_rgb,
+                prompts,
+                box_threshold=box_threshold,
+                mask_threshold=mask_threshold,
+                max_masks=max_masks,
+                timeout_s=timeout_s or self.request_timeout_s,
             )
         except PerceptionError as exc:
             self._last_error = exc.message

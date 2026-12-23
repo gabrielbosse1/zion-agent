@@ -74,14 +74,29 @@ def gripper_percent_for_gap_m(gap_m: float) -> float:
     pct = (float(gap_m) - GRIPPER_GAP_CLOSED_M) / GRIPPER_GAP_TRAVEL_M * 100.0
     return min(100.0, max(0.0, pct))
 
+
 _ALIASES: dict[str, str] = {
-    "j1": "shoulder_pan", "joint1": "shoulder_pan", "base": "shoulder_pan", "base_rotation": "shoulder_pan",
-    "j2": "shoulder_lift", "joint2": "shoulder_lift", "shoulder": "shoulder_lift",
-    "j3": "elbow_flex", "joint3": "elbow_flex", "elbow": "elbow_flex",
-    "j4": "wrist_flex", "joint4": "wrist_flex", "wrist_pitch": "wrist_flex",
-    "j5": "wrist_yaw", "joint5": "wrist_yaw", "wrist_yaw_joint": "wrist_yaw",
-    "j6": "wrist_roll", "joint6": "wrist_roll",
-    "j7": "gripper", "joint7": "gripper", "gripper_joint": "gripper",
+    "j1": "shoulder_pan",
+    "joint1": "shoulder_pan",
+    "base": "shoulder_pan",
+    "base_rotation": "shoulder_pan",
+    "j2": "shoulder_lift",
+    "joint2": "shoulder_lift",
+    "shoulder": "shoulder_lift",
+    "j3": "elbow_flex",
+    "joint3": "elbow_flex",
+    "elbow": "elbow_flex",
+    "j4": "wrist_flex",
+    "joint4": "wrist_flex",
+    "wrist_pitch": "wrist_flex",
+    "j5": "wrist_yaw",
+    "joint5": "wrist_yaw",
+    "wrist_yaw_joint": "wrist_yaw",
+    "j6": "wrist_roll",
+    "joint6": "wrist_roll",
+    "j7": "gripper",
+    "joint7": "gripper",
+    "gripper_joint": "gripper",
 }
 
 
@@ -102,6 +117,7 @@ def normalize_joint_name(name: str) -> str:
 # --------------------------------------------------------------------------- #
 # Data types
 # --------------------------------------------------------------------------- #
+
 
 class RobotError(Exception):
     """Error raised by robot adapters.
@@ -261,6 +277,7 @@ class CommandResult:
 # Robot interface
 # --------------------------------------------------------------------------- #
 
+
 class RobotInterface(abc.ABC):
     """Abstract base class for every robot adapter.
 
@@ -365,15 +382,25 @@ class RobotInterface(abc.ABC):
             modes.append("cartesian_ik")
         effort = self.get_info().get("force_source", "none")
         return RobotCapabilities(
-            robot_id=self.robot_id, name=self.name, kind=self.kind,
+            robot_id=self.robot_id,
+            name=self.name,
+            kind=self.kind,
             model=str(info.get("model", self.robot_id)),
             manufacturer=str(info.get("manufacturer", "")),
-            arm_dof=len(arm), dof=len(limits), joint_names=list(limits),
-            arm_joint_names=arm, gripper_joint="gripper" if has_gripper else None,
-            gripper_type="parallel_jaw" if has_gripper else "none", joints=joints,
-            control_modes=modes, transport=str(info.get("transport", "")),
-            supports_cartesian=cart, supports_ik=cart, supports_linear_cartesian=cart,
-            supports_trajectory=True, supports_collision_checking=False,
+            arm_dof=len(arm),
+            dof=len(limits),
+            joint_names=list(limits),
+            arm_joint_names=arm,
+            gripper_joint="gripper" if has_gripper else None,
+            gripper_type="parallel_jaw" if has_gripper else "none",
+            joints=joints,
+            control_modes=modes,
+            transport=str(info.get("transport", "")),
+            supports_cartesian=cart,
+            supports_ik=cart,
+            supports_linear_cartesian=cart,
+            supports_trajectory=True,
+            supports_collision_checking=False,
             force_source=effort if effort in ("sim_contact", "motor_torque") else "none",
             has_force_feedback=effort in ("sim_contact", "motor_torque"),
             workspace=dict(info.get("workspace", {}) or {}),
@@ -388,7 +415,8 @@ class RobotInterface(abc.ABC):
             },
             cameras=list(info.get("cameras", []) or []),
             calibration_required=bool(info.get("calibration_required", False)),
-            mobile=bool(info.get("mobile", False)), humanoid=bool(info.get("humanoid", False)),
+            mobile=bool(info.get("mobile", False)),
+            humanoid=bool(info.get("humanoid", False)),
             approximation=bool(info.get("approximation", False)),
             notes=list(info.get("notes_list", []) or ([] if not info.get("notes") else [str(info["notes"])])),
         )
@@ -412,8 +440,13 @@ class RobotInterface(abc.ABC):
         The base implementation derives opening/width from the state and reports
         ``force_source="none"``; adapters with force information override it.
         """
-        out: dict[str, Any] = {"force_source": "none", "contact_force_n": None, "opening_percent": None,
-                               "width_m": None, "gripper_torque_nm": None}
+        out: dict[str, Any] = {
+            "force_source": "none",
+            "contact_force_n": None,
+            "opening_percent": None,
+            "width_m": None,
+            "gripper_torque_nm": None,
+        }
         try:
             state = self.get_state()
             out["opening_percent"] = float(state.gripper_open_percent)
@@ -453,17 +486,30 @@ class RobotInterface(abc.ABC):
         }
         try:
             effort = self.get_effort()
-            out.update({
-                "force_source": effort.get("force_source", "none"),
-                "applied_force_n": effort.get("contact_force_n"),
-                "contact_force_n": effort.get("contact_force_n"),
-                "grip_strength_n": effort.get("contact_force_n"),
-                "opening_percent": effort.get("opening_percent"),
-                "width_m": effort.get("width_m"),
-            })
-            for k in ("left_force_n", "right_force_n", "contact_count", "gripper_torque_nm",
-                      "torque_limit_nm", "overload", "slip", "damage", "limits", "peak_force_n",
-                      "contact_impulses_ns", "per_joint_torque_nm"):
+            out.update(
+                {
+                    "force_source": effort.get("force_source", "none"),
+                    "applied_force_n": effort.get("contact_force_n"),
+                    "contact_force_n": effort.get("contact_force_n"),
+                    "grip_strength_n": effort.get("contact_force_n"),
+                    "opening_percent": effort.get("opening_percent"),
+                    "width_m": effort.get("width_m"),
+                }
+            )
+            for k in (
+                "left_force_n",
+                "right_force_n",
+                "contact_count",
+                "gripper_torque_nm",
+                "torque_limit_nm",
+                "overload",
+                "slip",
+                "damage",
+                "limits",
+                "peak_force_n",
+                "contact_impulses_ns",
+                "per_joint_torque_nm",
+            ):
                 if k in effort:
                     out[k] = effort[k]
             if isinstance(out.get("torque_nm"), dict) and "gripper_torque_nm" in effort:
@@ -488,8 +534,11 @@ class RobotInterface(abc.ABC):
         Single-arm adapters return ``supported=False``; multi-arm simulation
         adapters delegate to the shared physics engine.
         """
-        return {"supported": False, "collision_free": None,
-                "reason": "single-arm adapter has no multi-robot collision model"}
+        return {
+            "supported": False,
+            "collision_free": None,
+            "reason": "single-arm adapter has no multi-robot collision model",
+        }
 
     def solve_ik(
         self,
@@ -537,7 +586,8 @@ class RobotInterface(abc.ABC):
         Not every adapter supports this; the default returns an ``unsupported`` result.
         """
         return CommandResult(
-            ok=False, message=f"{self.name} does not support linear Cartesian motion.",
+            ok=False,
+            message=f"{self.name} does not support linear Cartesian motion.",
             error={"code": "unsupported", "message": "Linear Cartesian motion is not implemented by this adapter."},
         )
 
@@ -651,8 +701,9 @@ class RobotInterface(abc.ABC):
             last = res
             if not res.ok:
                 return res
-        return last or CommandResult(ok=True, message="Empty trajectory (no motion).", reached=True,
-                                     final_state=self.get_state())
+        return last or CommandResult(
+            ok=True, message="Empty trajectory (no motion).", reached=True, final_state=self.get_state()
+        )
 
     def check_collision(
         self,
@@ -713,9 +764,7 @@ class RobotInterface(abc.ABC):
             raise RobotError("estop_latched", "Emergency stop is latched. Call release_emergency_stop first.")
         self._stop.clear()
 
-    def _clip_to_limits(
-        self, positions_deg: dict[str, float]
-    ) -> tuple[dict[str, float], dict[str, float]]:
+    def _clip_to_limits(self, positions_deg: dict[str, float]) -> tuple[dict[str, float], dict[str, float]]:
         """Normalise joint names and clip targets to limits.
 
         Returns:

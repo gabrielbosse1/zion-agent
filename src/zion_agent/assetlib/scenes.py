@@ -39,24 +39,65 @@ TABLE_EXCLUSIONS: dict[str, list[tuple[float, float, float, float]]] = {
 }
 
 STYLE_TABLE_PREFERENCES: dict[str, list[str]] = {
-    "office_meeting": ["ref_oak_conference_table", "var_white_boat_conference", "ref_walnut_office_table",
-                       "var_walnut_long_training_table", "var_walnut_rounded_table", "ref_white_logo_table"],
-    "small_office": ["var_oak_small_desk", "ref_light_oak_work_table", "var_walnut_cafe_square",
-                     "ref_white_logo_table", "var_white_conference_small", "var_black_console_table"],
-    "lab_room": ["var_grey_lab_bench", "ref_light_oak_work_table", "ref_oak_conference_table",
-                 "var_oak_sled_training_table"],
-    "narrow_room": ["var_oak_small_desk", "var_black_console_table", "var_oak_round_table",
-                    "var_walnut_cafe_square", "ref_white_curved_desk", "var_white_conference_small"],
-    "wide_open_room": ["ref_oak_conference_table", "var_white_boat_conference", "var_oak_sled_training_table",
-                       "ref_walnut_office_table", "var_walnut_long_training_table"],
-    "classroom": ["ref_light_oak_work_table", "ref_white_logo_table", "var_oak_sled_training_table",
-                  "var_oak_small_desk", "var_walnut_long_training_table"],
-    "storage_room": ["var_grey_lab_bench", "ref_light_oak_work_table",
-                     "var_oak_small_desk", "ref_white_logo_table"],
-    "home_dining": ["var_oak_round_table", "var_white_round_pedestal", "var_walnut_rounded_table",
-                    "var_walnut_cafe_square", "ref_white_curved_desk"],
-    "dark_studio": ["var_black_console_table", "ref_walnut_office_table", "var_grey_lab_bench",
-                    "var_black_console_table", "ref_white_curved_desk"],
+    "office_meeting": [
+        "ref_oak_conference_table",
+        "var_white_boat_conference",
+        "ref_walnut_office_table",
+        "var_walnut_long_training_table",
+        "var_walnut_rounded_table",
+        "ref_white_logo_table",
+    ],
+    "small_office": [
+        "var_oak_small_desk",
+        "ref_light_oak_work_table",
+        "var_walnut_cafe_square",
+        "ref_white_logo_table",
+        "var_white_conference_small",
+        "var_black_console_table",
+    ],
+    "lab_room": [
+        "var_grey_lab_bench",
+        "ref_light_oak_work_table",
+        "ref_oak_conference_table",
+        "var_oak_sled_training_table",
+    ],
+    "narrow_room": [
+        "var_oak_small_desk",
+        "var_black_console_table",
+        "var_oak_round_table",
+        "var_walnut_cafe_square",
+        "ref_white_curved_desk",
+        "var_white_conference_small",
+    ],
+    "wide_open_room": [
+        "ref_oak_conference_table",
+        "var_white_boat_conference",
+        "var_oak_sled_training_table",
+        "ref_walnut_office_table",
+        "var_walnut_long_training_table",
+    ],
+    "classroom": [
+        "ref_light_oak_work_table",
+        "ref_white_logo_table",
+        "var_oak_sled_training_table",
+        "var_oak_small_desk",
+        "var_walnut_long_training_table",
+    ],
+    "storage_room": ["var_grey_lab_bench", "ref_light_oak_work_table", "var_oak_small_desk", "ref_white_logo_table"],
+    "home_dining": [
+        "var_oak_round_table",
+        "var_white_round_pedestal",
+        "var_walnut_rounded_table",
+        "var_walnut_cafe_square",
+        "ref_white_curved_desk",
+    ],
+    "dark_studio": [
+        "var_black_console_table",
+        "ref_walnut_office_table",
+        "var_grey_lab_bench",
+        "var_black_console_table",
+        "ref_white_curved_desk",
+    ],
 }
 
 DEFAULT_CAMERA_RES = (640, 480)
@@ -64,6 +105,7 @@ DEFAULT_CAMERA_RES = (640, 480)
 
 def _asset_meta(entry: catalog.AssetEntry) -> dict[str, Any]:
     import json
+
     p = entry.xml_path.parent / "blender_meta.json"
     return json.loads(p.read_text(encoding="utf-8"))
 
@@ -79,11 +121,7 @@ def table_backboard_clearance(table_id: str) -> float:
         entry = catalog.get_table(table_id)
         meta = _asset_meta(entry)
         parts = meta.get("parts", [])
-        has = any(
-            (p.get("part") == "backboard") or
-            (str(p.get("name", "")).endswith("backboard"))
-            for p in parts
-        )
+        has = any((p.get("part") == "backboard") or (str(p.get("name", "")).endswith("backboard")) for p in parts)
         # backboard in procedural/Blender tables is ~25 mm thick centered at
         # width/2 - 20 mm, with mounting/shelf lips protruding further inward
         clear = 0.060 if has else 0.0
@@ -120,6 +158,7 @@ def _quat_yaw(deg: float) -> str:
 # Table + object placement
 # ---------------------------------------------------------------------------
 
+
 def _table_fits(table_id: str, room: dict[str, Any], clearance: float) -> tuple[bool, int]:
     L, W, _ = _table_dims(table_id)
     rx = room["dimensions_m"]["width"] / 2.0
@@ -131,8 +170,9 @@ def _table_fits(table_id: str, room: dict[str, Any], clearance: float) -> tuple[
     return False, 0
 
 
-def _inside_table_shape(shape: str, L: float, W: float, corner_r: float,
-                        x: float, y: float, hx: float, hy: float, margin: float) -> bool:
+def _inside_table_shape(
+    shape: str, L: float, W: float, corner_r: float, x: float, y: float, hx: float, hy: float, margin: float
+) -> bool:
     """Check that a rotated object footprint box (half extents hx, hy) lies on the top."""
     if shape == "round":
         rad = math.sqrt((L / 2.0) ** 2)  # circular radius
@@ -156,10 +196,20 @@ def _inside_table_shape(shape: str, L: float, W: float, corner_r: float,
     return True
 
 
-def _placement_valid(table_id: str, shape: str, corner_r: float,
-                     L: float, W: float, lx: float, ly: float,
-                     dx: float, dy: float, yaw_local: float,
-                     placed: list[dict[str, Any]], margin: float) -> bool:
+def _placement_valid(
+    table_id: str,
+    shape: str,
+    corner_r: float,
+    L: float,
+    W: float,
+    lx: float,
+    ly: float,
+    dx: float,
+    dy: float,
+    yaw_local: float,
+    placed: list[dict[str, Any]],
+    margin: float,
+) -> bool:
     a = math.radians(yaw_local)
     hx = (dx * abs(math.cos(a)) + dy * abs(math.sin(a))) / 2.0
     hy = (dx * abs(math.sin(a)) + dy * abs(math.cos(a))) / 2.0
@@ -179,10 +229,18 @@ def _placement_valid(table_id: str, shape: str, corner_r: float,
     return True
 
 
-def _sample_object_position(table_id: str, shape: str, corner_r: float,
-                            L: float, W: float, dx: float, dy: float,
-                            rng: random.Random, placed: list[dict[str, Any]],
-                            near_edge: bool = False) -> tuple[float, float] | None:
+def _sample_object_position(
+    table_id: str,
+    shape: str,
+    corner_r: float,
+    L: float,
+    W: float,
+    dx: float,
+    dy: float,
+    rng: random.Random,
+    placed: list[dict[str, Any]],
+    near_edge: bool = False,
+) -> tuple[float, float] | None:
     a_half = 0.5 * math.hypot(dx, dy)
     margin = 0.006 if near_edge else 0.025
     for attempt in range(900):
@@ -199,16 +257,23 @@ def _sample_object_position(table_id: str, shape: str, corner_r: float,
             lx = rng.uniform(-L / 2.0 + margin, L / 2.0 - margin)
             ly = rng.uniform(-W / 2.0 + margin, W / 2.0 - margin)
         yaw = rng.uniform(0.0, 360.0)
-        if _placement_valid(table_id, shape, corner_r, L, W, lx, ly, dx, dy, yaw,
-                            placed, margin):
+        if _placement_valid(table_id, shape, corner_r, L, W, lx, ly, dx, dy, yaw, placed, margin):
             return lx, ly
     return None
 
 
-def _relaxed_object_position(table_id: str, shape: str, corner_r: float,
-                             L: float, W: float, dx: float, dy: float,
-                             rng: random.Random, placed: list[dict[str, Any]],
-                             near_edge: bool = False) -> tuple[float, float, float] | None:
+def _relaxed_object_position(
+    table_id: str,
+    shape: str,
+    corner_r: float,
+    L: float,
+    W: float,
+    dx: float,
+    dy: float,
+    rng: random.Random,
+    placed: list[dict[str, Any]],
+    near_edge: bool = False,
+) -> tuple[float, float, float] | None:
     """Position sampler returning (x, y, yaw) with yaw retries."""
     a_half = 0.5 * math.hypot(dx, dy)
     margin = 0.006 if near_edge else 0.020
@@ -230,13 +295,16 @@ def _relaxed_object_position(table_id: str, shape: str, corner_r: float,
     return None
 
 
-def place_objects(table_id: str, table_meta: dict[str, Any],
-                  object_entries: list[tuple[str, str | None]],
-                  rng: random.Random, near_edge_indices: set[int] | None = None,
-                  occlusion_pair: tuple[int, int] | None = None,
-                  camera_for_occlusion: dict[str, Any] | None = None,
-                  table_pose: dict[str, Any] | None = None
-                  ) -> list[dict[str, Any]]:
+def place_objects(
+    table_id: str,
+    table_meta: dict[str, Any],
+    object_entries: list[tuple[str, str | None]],
+    rng: random.Random,
+    near_edge_indices: set[int] | None = None,
+    occlusion_pair: tuple[int, int] | None = None,
+    camera_for_occlusion: dict[str, Any] | None = None,
+    table_pose: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     """Place objects on a tabletop with deterministic rejection sampling.
 
     ``object_entries`` is a list of ``(asset_id, role)``.  Returns placement
@@ -246,21 +314,21 @@ def place_objects(table_id: str, table_meta: dict[str, Any],
     without overlaps, inside the top boundary and avoiding raised features.
     """
     d = table_meta["dimensions_m"]
-    L, W, H = float(d["length"]), float(d["width"]), float(d["height"])
+    L, W, _H = float(d["length"]), float(d["width"]), float(d["height"])
     shape = table_meta.get("shape", "rounded_rect")
     corner_r = 0.0
     if shape == "curved_cutout":
-        import json
         # cutout radius stored in specs; fall back to 0.22
         corner_r = 0.22
         # read actual from asset description? specs holds it; use 0.22 default
-        from pathlib import Path
         spec_path = catalog.REPO_ROOT / "scripts" / "assets" / "specs.py"
         try:
             import sys as _sys
+
             if str(spec_path.parent) not in _sys.path:
                 _sys.path.insert(0, str(spec_path.parent))
             from specs import TABLES as _T
+
             corner_r = float(_T.get(table_id, {}).get("cutout_radius", 0.22))
         except Exception:
             pass
@@ -283,19 +351,22 @@ def place_objects(table_id: str, table_meta: dict[str, Any],
         meta = _asset_meta(en)
         dx, dy, dz = _object_dims(asset_id)
         near = idx in near_edge_indices
-        pos = _relaxed_object_position(table_id, shape, corner_r, L, W, dx, dy,
-                                       rng, placed, near_edge=near)
+        pos = _relaxed_object_position(table_id, shape, corner_r, L, W, dx, dy, rng, placed, near_edge=near)
         if pos is None:
             continue
         lx, ly, yaw = pos
-        placed.append({
-            "asset_id": asset_id, "role": role,
-            "local_x": round(lx, 4), "local_y": round(ly, 4),
-            "yaw_local_deg": round(yaw, 2),
-            "dims_m": [round(dx, 4), round(dy, 4), round(dz, 4)],
-            "mass_kg_estimate": meta.get("physical_properties", {}).get("mass_kg_estimate"),
-            "index": idx,
-        })
+        placed.append(
+            {
+                "asset_id": asset_id,
+                "role": role,
+                "local_x": round(lx, 4),
+                "local_y": round(ly, 4),
+                "yaw_local_deg": round(yaw, 2),
+                "dims_m": [round(dx, 4), round(dy, 4), round(dz, 4)],
+                "mass_kg_estimate": meta.get("physical_properties", {}).get("mass_kg_estimate"),
+                "index": idx,
+            }
+        )
 
     # Occluder placed between the target and the camera along the sight line.
     if occ_occluder is not None and occ_target is not None and camera_for_occlusion:
@@ -310,7 +381,8 @@ def place_objects(table_id: str, table_meta: dict[str, Any],
                 tp = table_pose or {"x": 0.0, "y": 0.0, "yaw_deg": 0.0}
                 # Convert target local -> world -> direction to camera in table-local
                 wx, wy = _rot2(tg["local_x"], tg["local_y"], float(tp["yaw_deg"]))
-                wx += float(tp["x"]); wy += float(tp["y"])
+                wx += float(tp["x"])
+                wy += float(tp["y"])
                 cpos = camera_for_occlusion["pos"]
                 vx, vy = float(cpos[0]) - wx, float(cpos[1]) - wy
                 n = math.hypot(vx, vy)
@@ -324,25 +396,32 @@ def place_objects(table_id: str, table_meta: dict[str, Any],
                         lx = tg["local_x"] + lvx * dist
                         ly = tg["local_y"] + lvy * dist
                         yaw = rng.uniform(0.0, 360.0)
-                        if _placement_valid(table_id, shape, corner_r, L, W, lx, ly,
-                                            dx, dy, yaw, placed, 0.012):
-                            placed.append({
-                                "asset_id": occ_asset, "role": "occluder",
-                                "local_x": round(lx, 4), "local_y": round(ly, 4),
-                                "yaw_local_deg": round(yaw, 2),
-                                "dims_m": [round(dx, 4), round(dy, 4), round(dz, 4)],
-                                "mass_kg_estimate": meta.get("physical_properties", {}).get("mass_kg_estimate"),
-                                "index": occ_occluder,
-                            })
+                        if _placement_valid(table_id, shape, corner_r, L, W, lx, ly, dx, dy, yaw, placed, 0.012):
+                            placed.append(
+                                {
+                                    "asset_id": occ_asset,
+                                    "role": "occluder",
+                                    "local_x": round(lx, 4),
+                                    "local_y": round(ly, 4),
+                                    "yaw_local_deg": round(yaw, 2),
+                                    "dims_m": [round(dx, 4), round(dy, 4), round(dz, 4)],
+                                    "mass_kg_estimate": meta.get("physical_properties", {}).get("mass_kg_estimate"),
+                                    "index": occ_occluder,
+                                }
+                            )
                             break
     placed.sort(key=lambda p: p["index"])
     return placed
 
 
-def place_chairs(room: dict[str, Any], table_pose: dict[str, Any],
-                 table_dims: tuple[float, float], rng: random.Random,
-                 n_chairs: int, chair_id: str = "ext_dining_chair_02"
-                 ) -> list[dict[str, Any]]:
+def place_chairs(
+    room: dict[str, Any],
+    table_pose: dict[str, Any],
+    table_dims: tuple[float, float],
+    rng: random.Random,
+    n_chairs: int,
+    chair_id: str = "ext_dining_chair_02",
+) -> list[dict[str, Any]]:
     """Place up to ``n_chairs`` chairs around a table without collisions."""
     try:
         chair_entry = catalog.get_object(chair_id)
@@ -413,23 +492,35 @@ def place_chairs(room: dict[str, Any], table_pose: dict[str, Any],
         # yaw so chair front (local (0, -back_sign)) faces table direction (fx, fy)
         s = back_sign
         yaw = math.degrees(math.atan2(s * fx, -s * fy)) % 360.0
-        chairs.append({
-            "asset_id": chair_id, "x": round(cx, 4), "y": round(cy, 4),
-            "z": 0.0, "yaw_deg": round(yaw, 2), "side": name,
-        })
+        chairs.append(
+            {
+                "asset_id": chair_id,
+                "x": round(cx, 4),
+                "y": round(cy, 4),
+                "z": 0.0,
+                "yaw_deg": round(yaw, 2),
+                "side": name,
+            }
+        )
     return chairs
 
 
-def place_floor_prop(room: dict[str, Any], table_pose: dict[str, Any],
-                     table_dims: tuple[float, float], occupied: list[dict[str, Any]],
-                     rng: random.Random, asset_id: str) -> dict[str, Any] | None:
+def place_floor_prop(
+    room: dict[str, Any],
+    table_pose: dict[str, Any],
+    table_dims: tuple[float, float],
+    occupied: list[dict[str, Any]],
+    rng: random.Random,
+    asset_id: str,
+) -> dict[str, Any] | None:
     """Place a static floor prop near a wall, clear of table/chairs/door."""
     try:
         _ = catalog.get_object(asset_id)
     except KeyError:
         return None
     dx, dy, dz = _object_dims(asset_id)
-    W = room["dimensions_m"]["width"]; D = room["dimensions_m"]["depth"]
+    W = room["dimensions_m"]["width"]
+    D = room["dimensions_m"]["depth"]
     hx, hy = W / 2.0, D / 2.0
     L, Wd = table_dims[0], table_dims[1]
     tx, ty = float(table_pose["x"]), float(table_pose["y"])
@@ -463,13 +554,19 @@ def place_floor_prop(room: dict[str, Any], table_pose: dict[str, Any],
         if bad:
             continue
         if door is not None:
-            dw = door["wall"]; off = float(door["offset_m"])
-            dx0, dy0 = {"front": (off, -hy), "back": (off, hy),
-                        "left": (-hx, off), "right": (hx, off)}[dw]
+            dw = door["wall"]
+            off = float(door["offset_m"])
+            dx0, dy0 = {"front": (off, -hy), "back": (off, hy), "left": (-hx, off), "right": (hx, off)}[dw]
             if math.hypot(cx - dx0, cy - dy0) < 1.2:
                 continue
-        return {"asset_id": asset_id, "x": round(cx, 4), "y": round(cy, 4),
-                "z": 0.0, "yaw_deg": round(rng.uniform(0, 360), 2), "r": round(r, 4)}
+        return {
+            "asset_id": asset_id,
+            "x": round(cx, 4),
+            "y": round(cy, 4),
+            "z": 0.0,
+            "yaw_deg": round(rng.uniform(0, 360), 2),
+            "r": round(r, 4),
+        }
     return None
 
 
@@ -477,11 +574,18 @@ def place_floor_prop(room: dict[str, Any], table_pose: dict[str, Any],
 # Cameras
 # ---------------------------------------------------------------------------
 
-def default_cameras(room: dict[str, Any], table_pose: dict[str, Any],
-                    rng: random.Random, include_wide: bool = True,
-                    width: int = 640, height: int = 480) -> list[dict[str, Any]]:
+
+def default_cameras(
+    room: dict[str, Any],
+    table_pose: dict[str, Any],
+    rng: random.Random,
+    include_wide: bool = True,
+    width: int = 640,
+    height: int = 480,
+) -> list[dict[str, Any]]:
     """Generate 3-4 valid cameras inside the room watching the table."""
-    W = room["dimensions_m"]["width"]; D = room["dimensions_m"]["depth"]
+    W = room["dimensions_m"]["width"]
+    D = room["dimensions_m"]["depth"]
     H = room["dimensions_m"]["height"]
     hx, hy = W / 2.0, D / 2.0
     tx, ty = float(table_pose["x"]), float(table_pose["y"])
@@ -490,21 +594,26 @@ def default_cameras(room: dict[str, Any], table_pose: dict[str, Any],
     margin = 0.16
 
     def clamp_room(p):
-        return [max(-hx + margin, min(hx - margin, p[0])),
-                max(-hy + margin, min(hy - margin, p[1])),
-                max(0.35, min(H - 0.15, p[2]))]
+        return [
+            max(-hx + margin, min(hx - margin, p[0])),
+            max(-hy + margin, min(hy - margin, p[1])),
+            max(0.35, min(H - 0.15, p[2])),
+        ]
 
     cams = []
     # Overhead
     oh = min(H - 0.18, th + rng.uniform(1.05, 1.22))
-    cams.append({
-        "name": "cam_overhead", "role": "overhead_table",
-        "pos": [round(tx + rng.uniform(-0.04, 0.04), 4),
-                round(ty + rng.uniform(-0.04, 0.04), 4), round(oh, 4)],
-        "target": [tx, ty, round(th + 0.02, 4)],
-        "fovy_deg": round(rng.uniform(50.0, 58.0), 2),
-        "width": width, "height": height,
-    })
+    cams.append(
+        {
+            "name": "cam_overhead",
+            "role": "overhead_table",
+            "pos": [round(tx + rng.uniform(-0.04, 0.04), 4), round(ty + rng.uniform(-0.04, 0.04), 4), round(oh, 4)],
+            "target": [tx, ty, round(th + 0.02, 4)],
+            "fovy_deg": round(rng.uniform(50.0, 58.0), 2),
+            "width": width,
+            "height": height,
+        }
+    )
 
     # Oblique front view.  For tables with a rear backboard keep the review
     # cameras on the front (-local-Y) side so the backboard never blocks the
@@ -516,48 +625,59 @@ def default_cameras(room: dict[str, Any], table_pose: dict[str, Any],
         base_angle = rng.uniform(0.0, 360.0)
     ang = math.radians(base_angle)
     dist = max(half_diag + 0.55, rng.uniform(1.25, 1.65))
-    p = clamp_room([tx + dist * math.cos(ang), ty + dist * math.sin(ang),
-                    th + rng.uniform(0.50, 0.72)])
+    p = clamp_room([tx + dist * math.cos(ang), ty + dist * math.sin(ang), th + rng.uniform(0.50, 0.72)])
     # keep camera off the table volume
     if math.hypot(p[0] - tx, p[1] - ty) < half_diag + 0.30:
-        p = clamp_room([tx + (half_diag + 0.55) * math.cos(ang),
-                        ty + (half_diag + 0.55) * math.sin(ang), max(p[2], th + 0.65)])
-    cams.append({
-        "name": "cam_oblique", "role": "table_oblique",
-        "pos": [round(v, 4) for v in p],
-        "target": [tx, ty, round(th + 0.03, 4)],
-        "fovy_deg": round(rng.uniform(50.0, 60.0), 2),
-        "width": width, "height": height,
-    })
+        p = clamp_room(
+            [tx + (half_diag + 0.55) * math.cos(ang), ty + (half_diag + 0.55) * math.sin(ang), max(p[2], th + 0.65)]
+        )
+    cams.append(
+        {
+            "name": "cam_oblique",
+            "role": "table_oblique",
+            "pos": [round(v, 4) for v in p],
+            "target": [tx, ty, round(th + 0.03, 4)],
+            "fovy_deg": round(rng.uniform(50.0, 60.0), 2),
+            "width": width,
+            "height": height,
+        }
+    )
 
     # Corner close-up
     ang2 = math.radians(base_angle + rng.choice([60.0, -60.0, 75.0, -75.0, 90.0]))
     dist2 = max(half_diag + 0.25, rng.uniform(0.85, 1.15))
-    p2 = clamp_room([tx + dist2 * math.cos(ang2), ty + dist2 * math.sin(ang2),
-                     th + rng.uniform(0.36, 0.55)])
+    p2 = clamp_room([tx + dist2 * math.cos(ang2), ty + dist2 * math.sin(ang2), th + rng.uniform(0.36, 0.55)])
     if math.hypot(p2[0] - tx, p2[1] - ty) < half_diag + 0.18:
-        p2 = clamp_room([tx + (half_diag + 0.28) * math.cos(ang2),
-                         ty + (half_diag + 0.28) * math.sin(ang2),
-                         max(p2[2], th + 0.45)])
-    cams.append({
-        "name": "cam_corner_close", "role": "table_closeup",
-        "pos": [round(v, 4) for v in p2],
-        "target": [tx, ty, round(th + 0.05, 4)],
-        "fovy_deg": round(rng.uniform(44.0, 52.0), 2),
-        "width": width, "height": height,
-    })
+        p2 = clamp_room(
+            [tx + (half_diag + 0.28) * math.cos(ang2), ty + (half_diag + 0.28) * math.sin(ang2), max(p2[2], th + 0.45)]
+        )
+    cams.append(
+        {
+            "name": "cam_corner_close",
+            "role": "table_closeup",
+            "pos": [round(v, 4) for v in p2],
+            "target": [tx, ty, round(th + 0.05, 4)],
+            "fovy_deg": round(rng.uniform(44.0, 52.0), 2),
+            "width": width,
+            "height": height,
+        }
+    )
 
     if include_wide:
-        sx = rng.choice([-1, 1]); sy = rng.choice([-1, 1])
-        pw = clamp_room([sx * (hx - 0.42), sy * (hy - 0.42),
-                         min(H - 0.22, rng.uniform(1.75, 2.0))])
-        cams.append({
-            "name": "cam_room_wide", "role": "room_wide",
-            "pos": [round(v, 4) for v in pw],
-            "target": [tx, ty, round(min(0.75, th * 0.9), 4)],
-            "fovy_deg": round(rng.uniform(64.0, 74.0), 2),
-            "width": width, "height": height,
-        })
+        sx = rng.choice([-1, 1])
+        sy = rng.choice([-1, 1])
+        pw = clamp_room([sx * (hx - 0.42), sy * (hy - 0.42), min(H - 0.22, rng.uniform(1.75, 2.0))])
+        cams.append(
+            {
+                "name": "cam_room_wide",
+                "role": "room_wide",
+                "pos": [round(v, 4) for v in pw],
+                "target": [tx, ty, round(min(0.75, th * 0.9), 4)],
+                "fovy_deg": round(rng.uniform(64.0, 74.0), 2),
+                "width": width,
+                "height": height,
+            }
+        )
     return cams
 
 
@@ -565,23 +685,29 @@ def default_cameras(room: dict[str, Any], table_pose: dict[str, Any],
 # Scene parameter sampling
 # ---------------------------------------------------------------------------
 
-def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
-                        style: str | None = None,
-                        room_params: dict[str, Any] | None = None,
-                        table_id: str | None = None,
-                        object_entries: Sequence[Sequence[str] | str] | None = None,
-                        clutter: float | None = None,
-                        lighting: str | None = None,
-                        near_edge_indices: Sequence[int] = (),
-                        occlusion_pair: tuple[int, int] | None = None,
-                        n_chairs: int | None = None,
-                        floor_props: Sequence[str] | None = None,
-                        include_wide_camera: bool = True,
-                        room_overrides: dict[str, Any] | None = None,
-                        camera_width: int = 640, camera_height: int = 480,
-                        challenges: Sequence[str] = (),
-                        bench_focus: str | None = None,
-                        label: str | None = None) -> dict[str, Any]:
+
+def sample_scene_params(
+    seed: int,
+    scene_id: str,
+    kind: str = "random",
+    style: str | None = None,
+    room_params: dict[str, Any] | None = None,
+    table_id: str | None = None,
+    object_entries: Sequence[Sequence[str] | str] | None = None,
+    clutter: float | None = None,
+    lighting: str | None = None,
+    near_edge_indices: Sequence[int] = (),
+    occlusion_pair: tuple[int, int] | None = None,
+    n_chairs: int | None = None,
+    floor_props: Sequence[str] | None = None,
+    include_wide_camera: bool = True,
+    room_overrides: dict[str, Any] | None = None,
+    camera_width: int = 640,
+    camera_height: int = 480,
+    challenges: Sequence[str] = (),
+    bench_focus: str | None = None,
+    label: str | None = None,
+) -> dict[str, Any]:
     """Deterministically sample a complete scene parameter dictionary.
 
     ``object_entries`` may contain asset-id strings or ``(asset_id, role)``
@@ -593,8 +719,7 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
     if room_params is None:
         style = style or rng.choice(R.ROOM_STYLES)
         room_seed = int(seed) + 101
-        room_params = R.sample_room_params(style, room_seed, f"room_{scene_id}",
-                                           overrides=room_overrides)
+        room_params = R.sample_room_params(style, room_seed, f"room_{scene_id}", overrides=room_overrides)
     else:
         room_params = dict(room_params)
         style = style or room_params["style"]
@@ -619,8 +744,7 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
                     fitting.append((t, req))
             if fitting:
                 # Prefer style preferences but allow all; weight first 4 higher.
-                weights = [1.0 if idx < max(2, len(prefs)) else 0.35
-                           for idx in range(len(fitting))]
+                weights = [1.0 if idx < max(2, len(prefs)) else 0.35 for idx in range(len(fitting))]
                 chosen_table, yaw_req = rng.choices(fitting, weights=weights, k=1)[0]
                 break
         if chosen_table is None:
@@ -640,8 +764,10 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
         yaw_t = float(yaw_req if yaw_req == 90 else rng.choice([0.0, 0.0, 90.0]))
     eff_L, eff_W = (L, Wd) if yaw_t in (0.0, 180.0) else (Wd, L)
     clr = 0.50
-    while clr > 0.2 and (eff_L / 2 + clr > room["dimensions_m"]["width"] / 2.0 - 0.05 or
-                         eff_W / 2 + clr > room["dimensions_m"]["depth"] / 2.0 - 0.05):
+    while clr > 0.2 and (
+        eff_L / 2 + clr > room["dimensions_m"]["width"] / 2.0 - 0.05
+        or eff_W / 2 + clr > room["dimensions_m"]["depth"] / 2.0 - 0.05
+    ):
         clr -= 0.05
     clr = max(0.12, clr)
     xmax = max(0.0, room["dimensions_m"]["width"] / 2.0 - eff_L / 2.0 - clr)
@@ -688,8 +814,9 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
         picked: list[str] = []
         # large occluder candidates
         large_ids = [i for i in catalog_ids if max(_object_dims(i)[:2]) >= 0.15]
-        thin_ids = [i for i in catalog_ids if "thin" in (catalog.get_object(i).tags) or
-                    max(_object_dims(i)[2], 0.01) <= 0.012]
+        thin_ids = [
+            i for i in catalog_ids if "thin" in (catalog.get_object(i).tags) or max(_object_dims(i)[2], 0.01) <= 0.012
+        ]
         dark_ids = [i for i in catalog_ids if color_by_id.get(i) == "dark"]
         if want_occ and large_ids:
             occ = rng.choice(large_ids)
@@ -719,7 +846,7 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
             if len(picked) >= count:
                 break
             picked.append(i)
-        picked = picked[:max(count, len([p for p in picked]))]
+        picked = picked[: max(count, len([p for p in picked]))]
         for i, aid in enumerate(picked):
             role = None
             if want_occ and i == 0 and aid in large_ids:
@@ -744,22 +871,41 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
             for idx in rng.sample(range(len(entries)), k):
                 if idx != (occ_pair[1] if occ_pair else -1):
                     near_edge.add(idx)
-        challenges = list(dict.fromkeys(challenges + [
-            c for c, on in (("similar_color", want_similar), ("thin", want_thin),
-                            ("occlusion", want_occ), ("near_edge", want_edge),
-                            ("dark_reflective", want_dark)) if on
-        ]))
+        challenges = list(
+            dict.fromkeys(
+                challenges
+                + [
+                    c
+                    for c, on in (
+                        ("similar_color", want_similar),
+                        ("thin", want_thin),
+                        ("occlusion", want_occ),
+                        ("near_edge", want_edge),
+                        ("dark_reflective", want_dark),
+                    )
+                    if on
+                ]
+            )
+        )
 
     if near_edge_indices:
         near_edge |= set(int(i) for i in near_edge_indices)
 
     # Generate base cameras first so occlusion can use the oblique view.
-    pre_cams = default_cameras(room, table_pose, rng, include_wide=include_wide_camera,
-                               width=camera_width, height=camera_height)
+    pre_cams = default_cameras(
+        room, table_pose, rng, include_wide=include_wide_camera, width=camera_width, height=camera_height
+    )
     oblique_cam = next((c for c in pre_cams if c["name"] == "cam_oblique"), pre_cams[0])
-    placed = place_objects(chosen_table, table_meta, entries, rng,
-                           near_edge_indices=near_edge, occlusion_pair=occ_pair,
-                           camera_for_occlusion=oblique_cam, table_pose=table_pose)
+    placed = place_objects(
+        chosen_table,
+        table_meta,
+        entries,
+        rng,
+        near_edge_indices=near_edge,
+        occlusion_pair=occ_pair,
+        camera_for_occlusion=oblique_cam,
+        table_pose=table_pose,
+    )
 
     # Roles for near-edge objects
     for p in placed:
@@ -780,8 +926,9 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
     props = []
     prop_ids = list(floor_props) if floor_props is not None else []
     if floor_props is None and kind == "random" and rng.random() < 0.55:
-        cand = [i for i in ("ext_cardboard_box_01", "ext_plastic_container")
-                if i in [e.id for e in catalog.list_objects()]]
+        cand = [
+            i for i in ("ext_cardboard_box_01", "ext_plastic_container") if i in [e.id for e in catalog.list_objects()]
+        ]
         if cand:
             prop_ids = [rng.choice(cand)]
     occupied = [{"x": c["x"], "y": c["y"], "r": 0.32} for c in chairs]
@@ -815,6 +962,7 @@ def sample_scene_params(seed: int, scene_id: str, kind: str = "random",
 # MJCF scene composition
 # ---------------------------------------------------------------------------
 
+
 def _asset_key(el: ET.Element) -> tuple[str, str]:
     name = el.get("name") or el.get("file") or ""
     return el.tag, name
@@ -844,13 +992,26 @@ def build_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, 
     room_build = R.build_room_shell(room)
 
     root = ET.Element("mujoco", {"model": f"zion_agent_library_{params['scene_id']}"})
-    ET.SubElement(root, "compiler", {
-        "angle": "radian", "meshdir": "../../", "texturedir": "../../",
-    })
-    ET.SubElement(root, "option", {
-        "timestep": "0.002", "iterations": "60", "solver": "Newton",
-        "integrator": "Euler", "gravity": "0 0 -9.81",
-    })
+    ET.SubElement(
+        root,
+        "compiler",
+        {
+            "angle": "radian",
+            "meshdir": "../../",
+            "texturedir": "../../",
+        },
+    )
+    ET.SubElement(
+        root,
+        "option",
+        {
+            "timestep": "0.002",
+            "iterations": "60",
+            "solver": "Newton",
+            "integrator": "Euler",
+            "gravity": "0 0 -9.81",
+        },
+    )
     if room_build.statistic:
         ET.SubElement(root, "statistic", room_build.statistic)
     root.append(ET.fromstring(L.visual_xml(room_build.lighting)))
@@ -885,11 +1046,15 @@ def build_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, 
     table_meta = _asset_meta(table_entry)
     t_tree = import_asset_xml(table_entry.xml_path)
     t_src_body = t_tree.find("./worldbody/body")
-    t_body = ET.SubElement(wb, "body", {
-        "name": "table_main",
-        "pos": f"{table_pose['x']:g} {table_pose['y']:g} 0",
-        "quat": _quat_yaw(float(table_pose["yaw_deg"])),
-    })
+    t_body = ET.SubElement(
+        wb,
+        "body",
+        {
+            "name": "table_main",
+            "pos": f"{table_pose['x']:g} {table_pose['y']:g} 0",
+            "quat": _quat_yaw(float(table_pose["yaw_deg"])),
+        },
+    )
     for ch in list(t_src_body):
         if ch.tag == "geom" and ch.get("name"):
             ch.set("name", f"table_main__{ch.get('name')}")
@@ -909,15 +1074,20 @@ def build_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, 
         # world pose from table-local placement
         lx, ly = float(p["local_x"]), float(p["local_y"])
         wx, wy = _rot2(lx, ly, yaw_t)
-        wx += tx; wy += ty
+        wx += tx
+        wy += ty
         wz = tH + 0.0008
         body_name = f"scene_object_{idx:02d}"
         o_yaw = (yaw_t + float(p["yaw_local_deg"])) % 360.0
-        new_body = ET.SubElement(wb, "body", {
-            "name": body_name,
-            "pos": f"{wx:.5f} {wy:.5f} {wz:.5f}",
-            "quat": _quat_yaw(o_yaw),
-        })
+        new_body = ET.SubElement(
+            wb,
+            "body",
+            {
+                "name": body_name,
+                "pos": f"{wx:.5f} {wy:.5f} {wz:.5f}",
+                "quat": _quat_yaw(o_yaw),
+            },
+        )
         ET.SubElement(new_body, "freejoint", {"name": f"joint_{body_name}"})
         for ch in list(o_src_body):
             if ch.tag == "geom" and ch.get("name"):
@@ -930,22 +1100,23 @@ def build_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, 
             mats = meta.get("materials") or {}
             first_mat = next(iter(mats.values()), {}).get("source_material", mat)
             color = catalog.color_family(first_mat, entry.tags)
-        gt_objects.append({
-            "body_name": body_name,
-            "instance_index": idx,
-            "asset_id": oid,
-            "label": meta.get("label", oid),
-            "role": p.get("role"),
-            "pose": {"x": round(wx, 5), "y": round(wy, 5),
-                     "z": round(tH, 5), "yaw_deg": round(o_yaw, 3)},
-            "table_local": {"x": lx, "y": ly, "yaw_deg": p.get("yaw_local_deg")},
-            "dimensions_m": p["dims_m"],
-            "mass_kg_estimate": p.get("mass_kg_estimate"),
-            "physical_properties_status": "estimated",
-            "color_family": color,
-            "tags": entry.tags,
-            "collision_mode": meta.get("collision", {}).get("mode"),
-        })
+        gt_objects.append(
+            {
+                "body_name": body_name,
+                "instance_index": idx,
+                "asset_id": oid,
+                "label": meta.get("label", oid),
+                "role": p.get("role"),
+                "pose": {"x": round(wx, 5), "y": round(wy, 5), "z": round(tH, 5), "yaw_deg": round(o_yaw, 3)},
+                "table_local": {"x": lx, "y": ly, "yaw_deg": p.get("yaw_local_deg")},
+                "dimensions_m": p["dims_m"],
+                "mass_kg_estimate": p.get("mass_kg_estimate"),
+                "physical_properties_status": "estimated",
+                "color_family": color,
+                "tags": entry.tags,
+                "collision_mode": meta.get("collision", {}).get("mode"),
+            }
+        )
 
     # ---- static chairs & floor props
     gt_static = []
@@ -955,40 +1126,58 @@ def build_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, 
         c_tree = import_asset_xml(entry.xml_path)
         c_src = c_tree.find("./worldbody/body")
         bname = f"chair_{ci:02d}"
-        b = ET.SubElement(wb, "body", {
-            "name": bname,
-            "pos": f"{ch['x']:g} {ch['y']:g} {ch.get('z', 0.0):g}",
-            "quat": _quat_yaw(float(ch["yaw_deg"])),
-        })
+        b = ET.SubElement(
+            wb,
+            "body",
+            {
+                "name": bname,
+                "pos": f"{ch['x']:g} {ch['y']:g} {ch.get('z', 0.0):g}",
+                "quat": _quat_yaw(float(ch["yaw_deg"])),
+            },
+        )
         for child in list(c_src):
             if child.tag == "inertial":
                 continue
             if child.tag == "geom" and child.get("name"):
                 child.set("name", f"{bname}__{child.get('name')}")
             b.append(child)
-        gt_static.append({"body_name": bname, "asset_id": cid, "role": "chair",
-                          "pose": {"x": ch["x"], "y": ch["y"], "z": ch.get("z", 0.0),
-                                   "yaw_deg": ch["yaw_deg"]}})
+        gt_static.append(
+            {
+                "body_name": bname,
+                "asset_id": cid,
+                "role": "chair",
+                "pose": {"x": ch["x"], "y": ch["y"], "z": ch.get("z", 0.0), "yaw_deg": ch["yaw_deg"]},
+            }
+        )
     for pi, fp in enumerate(params.get("floor_props", []), start=1):
         oid = fp["asset_id"]
         entry = catalog.get_object(oid)
         o_tree = import_asset_xml(entry.xml_path)
         o_src = o_tree.find("./worldbody/body")
         bname = f"floor_prop_{pi:02d}"
-        b = ET.SubElement(wb, "body", {
-            "name": bname,
-            "pos": f"{fp['x']:g} {fp['y']:g} {fp.get('z', 0.0):g}",
-            "quat": _quat_yaw(float(fp["yaw_deg"])),
-        })
+        b = ET.SubElement(
+            wb,
+            "body",
+            {
+                "name": bname,
+                "pos": f"{fp['x']:g} {fp['y']:g} {fp.get('z', 0.0):g}",
+                "quat": _quat_yaw(float(fp["yaw_deg"])),
+            },
+        )
         for child in list(o_src):
             if child.tag == "inertial":
                 continue
             if child.tag == "geom" and child.get("name"):
                 child.set("name", f"{bname}__{child.get('name')}")
             b.append(child)
-        gt_static.append({"body_name": bname, "asset_id": oid, "role": "floor_prop",
-                          "pose": {"x": fp["x"], "y": fp["y"], "z": fp.get("z", 0.0),
-                                   "yaw_deg": fp["yaw_deg"]}})
+        gt_static.append(
+            {
+                "body_name": bname,
+                "asset_id": oid,
+                "role": "floor_prop",
+                "pose": {"x": fp["x"], "y": fp["y"], "z": fp.get("z", 0.0), "yaw_deg": fp["yaw_deg"]},
+            }
+        )
 
     # ---- cameras
     for cam in params.get("cameras", []):
@@ -1006,7 +1195,8 @@ def build_scene(params: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, 
         "kind": params.get("kind"),
         "room_id": room.get("room_id"),
         "table": {
-            "body_name": "table_main", "asset_id": tid,
+            "body_name": "table_main",
+            "asset_id": tid,
             "pose": {"x": tx, "y": ty, "z": 0.0, "yaw_deg": yaw_t},
             "dimensions_m": {"length": tL, "width": tW, "height": tH},
             "collision_topproxy": table_meta.get("colliders"),
@@ -1046,8 +1236,7 @@ def build_room_only_xml(room_params: dict[str, Any]) -> str:
     rb = R.build_room_shell(room)
     root = ET.Element("mujoco", {"model": f"zion_agent_room_{room['room_id']}"})
     ET.SubElement(root, "compiler", {"angle": "radian", "meshdir": "../../", "texturedir": "../../"})
-    ET.SubElement(root, "option", {"timestep": "0.002", "iterations": "60",
-                                   "solver": "Newton", "integrator": "Euler"})
+    ET.SubElement(root, "option", {"timestep": "0.002", "iterations": "60", "solver": "Newton", "integrator": "Euler"})
     if rb.statistic:
         ET.SubElement(root, "statistic", rb.statistic)
     root.append(ET.fromstring(L.visual_xml(rb.lighting)))
@@ -1062,9 +1251,17 @@ def build_room_only_xml(room_params: dict[str, Any]) -> str:
     for el in rb.world:
         wb.append(el)
     # one overview camera
-    W = room["dimensions_m"]["width"]; D = room["dimensions_m"]["depth"]; H = room["dimensions_m"]["height"]
-    cam = {"name": "cam_room_wide", "pos": [W / 2 - 0.45, D / 2 - 0.45, min(H - 0.25, 1.9)],
-           "target": [0, 0, 0.8], "fovy_deg": 70.0, "width": 640, "height": 480}
+    W = room["dimensions_m"]["width"]
+    D = room["dimensions_m"]["depth"]
+    H = room["dimensions_m"]["height"]
+    cam = {
+        "name": "cam_room_wide",
+        "pos": [W / 2 - 0.45, D / 2 - 0.45, min(H - 0.25, 1.9)],
+        "target": [0, 0, 0.8],
+        "fovy_deg": 70.0,
+        "width": 640,
+        "height": 480,
+    }
     wb.append(ET.fromstring(L.camera_xml(cam)))
     ET.indent(root, space="  ")
     return ET.tostring(root, encoding="unicode") + "\n"
@@ -1078,187 +1275,353 @@ BENCHMARK_SCENES: dict[str, dict[str, Any]] = {
     "bench_white_logo_reference": {
         "label": "Reference white branded table (perception baseline)",
         "focus": "Reference reconstruction of refs/table/clean_white_table*.jpeg; low clutter, white table and walls, similar-color white/blue objects.",
-        "style": "office_meeting", "seed": 1101,
-        "room_overrides": {"dimensions_m": {"width": 4.2, "depth": 3.6, "height": 2.8},
-                           "wall_material": "wall_white", "floor_material": "floor_carpet",
-                           "lighting": "office_daylight", "door": {"wall": "front", "offset_m": -0.9, "width_m": 0.9, "height_m": 2.05, "sill_m": 0.0, "material": "door_white"},
-                           "window": {"wall": "back", "offset_m": 0.6, "width_m": 1.4, "height_m": 1.2, "sill_m": 0.9},
-                           "whiteboard": False},
+        "style": "office_meeting",
+        "seed": 1101,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.2, "depth": 3.6, "height": 2.8},
+            "wall_material": "wall_white",
+            "floor_material": "floor_carpet",
+            "lighting": "office_daylight",
+            "door": {
+                "wall": "front",
+                "offset_m": -0.9,
+                "width_m": 0.9,
+                "height_m": 2.05,
+                "sill_m": 0.0,
+                "material": "door_white",
+            },
+            "window": {"wall": "back", "offset_m": 0.6, "width_m": 1.4, "height_m": 1.2, "sill_m": 0.9},
+            "whiteboard": False,
+        },
         "table_id": "ref_white_logo_table",
-        "object_entries": [("water_cup_open", "similar_target"), ("sensor_pod", "similar_target"),
-                           ("blue_dimpled_block", "clutter"), ("tv_remote", "clutter"),
-                           ("fiducial_marker", "clutter")],
-        "n_chairs": 1, "include_wide": True,
+        "object_entries": [
+            ("water_cup_open", "similar_target"),
+            ("sensor_pod", "similar_target"),
+            ("blue_dimpled_block", "clutter"),
+            ("tv_remote", "clutter"),
+            ("fiducial_marker", "clutter"),
+        ],
+        "n_chairs": 1,
+        "include_wide": True,
         "challenges": ["similar_color", "thin", "reference_reconstruction"],
     },
     "bench_curved_desk_reference": {
         "label": "Reference curved white desk with cut-out",
         "focus": "Reference reconstruction of the curved desk in refs/objects/water_cup2.jpeg; cup near the cut-out edge tests collision and depth boundaries.",
-        "style": "small_office", "seed": 1102,
-        "room_overrides": {"dimensions_m": {"width": 3.8, "depth": 3.6, "height": 2.7},
-                           "wall_material": "wall_white", "floor_material": "floor_tile",
-                           "lighting": "office_daylight",
-                           "door": {"wall": "right", "offset_m": 0.8, "width_m": 0.9, "height_m": 2.05, "sill_m": 0.0, "material": "door_white"},
-                           "window": {"wall": "back", "offset_m": -0.4, "width_m": 1.3, "height_m": 1.2, "sill_m": 0.85},
-                           "whiteboard": False},
+        "style": "small_office",
+        "seed": 1102,
+        "room_overrides": {
+            "dimensions_m": {"width": 3.8, "depth": 3.6, "height": 2.7},
+            "wall_material": "wall_white",
+            "floor_material": "floor_tile",
+            "lighting": "office_daylight",
+            "door": {
+                "wall": "right",
+                "offset_m": 0.8,
+                "width_m": 0.9,
+                "height_m": 2.05,
+                "sill_m": 0.0,
+                "material": "door_white",
+            },
+            "window": {"wall": "back", "offset_m": -0.4, "width_m": 1.3, "height_m": 1.2, "sill_m": 0.85},
+            "whiteboard": False,
+        },
         "table_id": "ref_white_curved_desk",
-        "object_entries": [("water_cup_open", "near_cutout"), ("water_cup_foil_lid", "thin_target"),
-                           ("sensor_pod", "clutter"), ("ceramic_mug", "reflective")],
-        "near_edge_indices": [0], "n_chairs": 1, "include_wide": False,
+        "object_entries": [
+            ("water_cup_open", "near_cutout"),
+            ("water_cup_foil_lid", "thin_target"),
+            ("sensor_pod", "clutter"),
+            ("ceramic_mug", "reflective"),
+        ],
+        "near_edge_indices": [0],
+        "n_chairs": 1,
+        "include_wide": False,
         "challenges": ["near_edge", "thin", "reflective", "reference_reconstruction"],
     },
     "bench_similar_blue_clutter": {
         "label": "Similar-colour blue clutter on white table",
         "focus": "Blue/purple 3D-printed objects and white sensor pods against a white table: tests colour-ambiguous segmentation, partial occlusion and clutter.",
-        "style": "office_meeting", "seed": 1103,
-        "room_overrides": {"dimensions_m": {"width": 4.4, "depth": 3.7, "height": 2.8},
-                           "wall_material": "wall_white", "floor_material": "floor_tile",
-                           "lighting": "office_daylight", "whiteboard": False},
+        "style": "office_meeting",
+        "seed": 1103,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.4, "depth": 3.7, "height": 2.8},
+            "wall_material": "wall_white",
+            "floor_material": "floor_tile",
+            "lighting": "office_daylight",
+            "whiteboard": False,
+        },
         "table_id": "ref_white_logo_table",
-        "object_entries": [("blue_dimpled_block", None), ("blue_dimpled_block", None),
-                           ("purple_snap_frame", None), ("blue_plastic_clip", None),
-                           ("blue_oval_container", "occlusion_target"), ("sensor_pod", None),
-                           ("blue_fan_frame", None), ("sensor_pod", None)],
-        "clutter": 0.65, "occlusion_pair": (4, 7), "n_chairs": 0, "include_wide": True,
+        "object_entries": [
+            ("blue_dimpled_block", None),
+            ("blue_dimpled_block", None),
+            ("purple_snap_frame", None),
+            ("blue_plastic_clip", None),
+            ("blue_oval_container", "occlusion_target"),
+            ("sensor_pod", None),
+            ("blue_fan_frame", None),
+            ("sensor_pod", None),
+        ],
+        "clutter": 0.65,
+        "occlusion_pair": (4, 7),
+        "n_chairs": 0,
+        "include_wide": True,
         "challenges": ["similar_color", "occlusion", "clutter"],
     },
     "bench_thin_flat_objects": {
         "label": "Thin and flat objects on light oak table",
         "focus": "Thin/flat objects (frame, fiducial tiles, pen, foil lid, book, remote): depth noise and thin-object segmentation challenges.",
-        "style": "office_meeting", "seed": 1104,
-        "room_overrides": {"dimensions_m": {"width": 4.4, "depth": 3.8, "height": 2.8},
-                           "wall_material": "wall_offwhite", "floor_material": "floor_carpet",
-                           "lighting": "overcast"},
+        "style": "office_meeting",
+        "seed": 1104,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.4, "depth": 3.8, "height": 2.8},
+            "wall_material": "wall_offwhite",
+            "floor_material": "floor_carpet",
+            "lighting": "overcast",
+        },
         "table_id": "ref_light_oak_work_table",
-        "object_entries": [("purple_snap_frame", None), ("fiducial_marker", None),
-                           ("fiducial_marker", None), ("ballpoint_pen", None),
-                           ("water_cup_foil_lid", None), ("hardcover_book", None),
-                           ("tv_remote", None), ("water_cup_open", None)],
-        "clutter": 0.55, "n_chairs": 1, "include_wide": False,
+        "object_entries": [
+            ("purple_snap_frame", None),
+            ("fiducial_marker", None),
+            ("fiducial_marker", None),
+            ("ballpoint_pen", None),
+            ("water_cup_foil_lid", None),
+            ("hardcover_book", None),
+            ("tv_remote", None),
+            ("water_cup_open", None),
+        ],
+        "clutter": 0.55,
+        "n_chairs": 1,
+        "include_wide": False,
         "challenges": ["thin", "flat", "depth_precision"],
     },
     "bench_dark_reflective_objects": {
         "label": "Dark/reflective objects under dramatic side light",
         "focus": "Black 3D prints, foil, mug and cup on a dark walnut table with side light: low-contrast, specularity and shadow challenges.",
-        "style": "dark_studio", "seed": 1105,
-        "room_overrides": {"dimensions_m": {"width": 4.0, "depth": 3.6, "height": 2.8},
-                           "wall_material": "wall_dark", "floor_material": "floor_wood",
-                           "lighting": "dramatic_side", "whiteboard": False,
-                           "door": {"wall": "front", "offset_m": 1.2, "width_m": 0.9, "height_m": 2.05, "sill_m": 0.0, "material": "door_white"},
-                           "window": {"wall": "left", "offset_m": 0.0, "width_m": 1.2, "height_m": 1.25, "sill_m": 0.85}},
+        "style": "dark_studio",
+        "seed": 1105,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.0, "depth": 3.6, "height": 2.8},
+            "wall_material": "wall_dark",
+            "floor_material": "floor_wood",
+            "lighting": "dramatic_side",
+            "whiteboard": False,
+            "door": {
+                "wall": "front",
+                "offset_m": 1.2,
+                "width_m": 0.9,
+                "height_m": 2.05,
+                "sill_m": 0.0,
+                "material": "door_white",
+            },
+            "window": {"wall": "left", "offset_m": 0.0, "width_m": 1.2, "height_m": 1.25, "sill_m": 0.85},
+        },
         "table_id": "ref_walnut_office_table",
-        "object_entries": [("black_curved_bracket", None), ("black_ribbed_block", None),
-                           ("black_power_brick", None), ("water_cup_foil_lid", None),
-                           ("ceramic_mug", None), ("water_cup_open", None),
-                           ("tv_remote", None), ("closed_laptop", None)],
-        "clutter": 0.65, "occlusion_pair": (4, 7), "n_chairs": 0, "include_wide": False,
+        "object_entries": [
+            ("black_curved_bracket", None),
+            ("black_ribbed_block", None),
+            ("black_power_brick", None),
+            ("water_cup_foil_lid", None),
+            ("ceramic_mug", None),
+            ("water_cup_open", None),
+            ("tv_remote", None),
+            ("closed_laptop", None),
+        ],
+        "clutter": 0.65,
+        "occlusion_pair": (4, 7),
+        "n_chairs": 0,
+        "include_wide": False,
         "challenges": ["dark_reflective", "occlusion", "dramatic_lighting"],
     },
     "bench_occlusion_clutter": {
         "label": "High-clutter occlusion on grey lab bench",
         "focus": "Dense clutter with a large occluder between the oblique camera and a small target; tests occlusion reasoning and stable packing.",
-        "style": "lab_room", "seed": 1106,
-        "room_overrides": {"dimensions_m": {"width": 4.8, "depth": 4.0, "height": 3.0},
-                           "wall_material": "wall_white", "floor_material": "floor_tile",
-                           "lighting": "lab_bright"},
+        "style": "lab_room",
+        "seed": 1106,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.8, "depth": 4.0, "height": 3.0},
+            "wall_material": "wall_white",
+            "floor_material": "floor_tile",
+            "lighting": "lab_bright",
+        },
         "table_id": "var_grey_lab_bench",
-        "object_entries": [("closed_laptop", "occluder"), ("red_gift_box", None),
-                           ("grey_square_block", "occlusion_target"), ("gold_spool_bushing", None),
-                           ("grey_angle_bracket", None), ("sensor_pod", None),
-                           ("brown_slotted_cup", None), ("fiducial_marker", None),
-                           ("blue_plastic_clip", None), ("orange_disc", None)],
-        "clutter": 0.9, "occlusion_pair": (2, 0), "n_chairs": 0, "include_wide": True,
+        "object_entries": [
+            ("closed_laptop", "occluder"),
+            ("red_gift_box", None),
+            ("grey_square_block", "occlusion_target"),
+            ("gold_spool_bushing", None),
+            ("grey_angle_bracket", None),
+            ("sensor_pod", None),
+            ("brown_slotted_cup", None),
+            ("fiducial_marker", None),
+            ("blue_plastic_clip", None),
+            ("orange_disc", None),
+        ],
+        "clutter": 0.9,
+        "occlusion_pair": (2, 0),
+        "n_chairs": 0,
+        "include_wide": True,
         "challenges": ["clutter", "occlusion", "similar_color"],
     },
     "bench_near_edge_objects": {
         "label": "Objects near table edges (risk of push/fall)",
         "focus": "Objects placed close to table edges to test near-boundary depth perception, stable placement and manipulation safety.",
-        "style": "office_meeting", "seed": 1107,
-        "room_overrides": {"dimensions_m": {"width": 4.2, "depth": 3.6, "height": 2.75},
-                           "wall_material": "wall_plaster", "floor_material": "floor_wood",
-                           "lighting": "office_warm"},
+        "style": "office_meeting",
+        "seed": 1107,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.2, "depth": 3.6, "height": 2.75},
+            "wall_material": "wall_plaster",
+            "floor_material": "floor_wood",
+            "lighting": "office_warm",
+        },
         "table_id": "ref_walnut_office_table",
-        "object_entries": [("water_cup_open", None), ("orange_disc", None),
-                           ("gold_spool_bushing", None), ("grey_square_block", None),
-                           ("green_hook_clip", None), ("fiducial_marker", None),
-                           ("brown_slotted_cup", None)],
-        "near_edge_indices": [0, 1, 2, 3, 4, 5], "n_chairs": 1, "include_wide": False,
+        "object_entries": [
+            ("water_cup_open", None),
+            ("orange_disc", None),
+            ("gold_spool_bushing", None),
+            ("grey_square_block", None),
+            ("green_hook_clip", None),
+            ("fiducial_marker", None),
+            ("brown_slotted_cup", None),
+        ],
+        "near_edge_indices": [0, 1, 2, 3, 4, 5],
+        "n_chairs": 1,
+        "include_wide": False,
         "challenges": ["near_edge", "occlusion"],
     },
     "bench_conference_cable_table": {
         "label": "Reference oak conference table with cable management",
         "focus": "Reference reconstruction of refs/table/different_wood_table_messy.jpeg: long cable-management table, 4 chairs, many desk objects and multi-view cameras.",
-        "style": "wide_open_room", "seed": 1108,
-        "room_overrides": {"dimensions_m": {"width": 6.0, "depth": 3.7, "height": 2.9},
-                           "wall_material": "wall_white", "floor_material": "floor_tile",
-                           "lighting": "office_daylight"},
+        "style": "wide_open_room",
+        "seed": 1108,
+        "room_overrides": {
+            "dimensions_m": {"width": 6.0, "depth": 3.7, "height": 2.9},
+            "wall_material": "wall_white",
+            "floor_material": "floor_tile",
+            "lighting": "office_daylight",
+        },
         "table_id": "ref_oak_conference_table",
-        "object_entries": [("closed_laptop", None), ("ext_classic_laptop", None),
-                           ("ext_office_notepads", None), ("ext_clipboard", None),
-                           ("black_power_brick", None), ("red_gift_box", None),
-                           ("cardboard_tray_box", None), ("ballpoint_pen", None),
-                           ("sensor_pod", None), ("ceramic_mug", None)],
-        "clutter": 0.75, "n_chairs": 2, "include_wide": True,
+        "object_entries": [
+            ("closed_laptop", None),
+            ("ext_classic_laptop", None),
+            ("ext_office_notepads", None),
+            ("ext_clipboard", None),
+            ("black_power_brick", None),
+            ("red_gift_box", None),
+            ("cardboard_tray_box", None),
+            ("ballpoint_pen", None),
+            ("sensor_pod", None),
+            ("ceramic_mug", None),
+        ],
+        "clutter": 0.75,
+        "n_chairs": 2,
+        "include_wide": True,
         "challenges": ["reference_reconstruction", "clutter", "large_table", "multi_view"],
     },
     "bench_narrow_room_small_desk": {
         "label": "Narrow room with compact oak desk",
         "focus": "Narrow room geometry with close camera distances; tests tight viewpoints, wall proximity and compact table placement.",
-        "style": "narrow_room", "seed": 1109,
-        "room_overrides": {"dimensions_m": {"width": 2.7, "depth": 4.4, "height": 2.6},
-                           "wall_material": "wall_white", "floor_material": "floor_carpet",
-                           "lighting": "overcast"},
+        "style": "narrow_room",
+        "seed": 1109,
+        "room_overrides": {
+            "dimensions_m": {"width": 2.7, "depth": 4.4, "height": 2.6},
+            "wall_material": "wall_white",
+            "floor_material": "floor_carpet",
+            "lighting": "overcast",
+        },
         "table_id": "var_oak_small_desk",
-        "object_entries": [("ceramic_mug", None), ("blue_oval_container", None),
-                           ("orange_disc", None), ("grey_angle_bracket", None),
-                           ("ballpoint_pen", None)],
-        "clutter": 0.4, "n_chairs": 0, "include_wide": False,
+        "object_entries": [
+            ("ceramic_mug", None),
+            ("blue_oval_container", None),
+            ("orange_disc", None),
+            ("grey_angle_bracket", None),
+            ("ballpoint_pen", None),
+        ],
+        "clutter": 0.4,
+        "n_chairs": 0,
+        "include_wide": False,
         "challenges": ["narrow_room", "thin"],
     },
     "bench_round_table_manipulation": {
         "label": "Round oak table manipulation mix",
         "focus": "Round table with diverse shapes/materials (mug with handle, cup, gift box, sponge, hook, book); tests curved table boundaries and varied grasp affordances.",
-        "style": "home_dining", "seed": 1110,
-        "room_overrides": {"dimensions_m": {"width": 4.2, "depth": 3.6, "height": 2.7},
-                           "wall_material": "wall_warm", "floor_material": "floor_wood",
-                           "lighting": "office_warm", "whiteboard": False},
+        "style": "home_dining",
+        "seed": 1110,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.2, "depth": 3.6, "height": 2.7},
+            "wall_material": "wall_warm",
+            "floor_material": "floor_wood",
+            "lighting": "office_warm",
+            "whiteboard": False,
+        },
         "table_id": "var_oak_round_table",
-        "object_entries": [("ceramic_mug", None), ("water_cup_open", None),
-                           ("red_gift_box", None), ("kitchen_sponge", None),
-                           ("green_hook_clip", None), ("hardcover_book", None),
-                           ("gold_spool_bushing", None)],
-        "clutter": 0.5, "n_chairs": 2, "include_wide": False,
+        "object_entries": [
+            ("ceramic_mug", None),
+            ("water_cup_open", None),
+            ("red_gift_box", None),
+            ("kitchen_sponge", None),
+            ("green_hook_clip", None),
+            ("hardcover_book", None),
+            ("gold_spool_bushing", None),
+        ],
+        "clutter": 0.5,
+        "n_chairs": 2,
+        "include_wide": False,
         "challenges": ["curved_table", "soft_object", "handle"],
     },
     "bench_multi_camera_angles": {
         "label": "Multi-camera distance/angle perception test",
         "focus": "Four simultaneous viewpoints at different distances/orientations (overhead, oblique, close corner, room-wide) with varied object sizes.",
-        "style": "classroom", "seed": 1111,
-        "room_overrides": {"dimensions_m": {"width": 5.6, "depth": 4.4, "height": 3.0},
-                           "wall_material": "wall_plaster", "floor_material": "floor_tile",
-                           "lighting": "lab_bright"},
+        "style": "classroom",
+        "seed": 1111,
+        "room_overrides": {
+            "dimensions_m": {"width": 5.6, "depth": 4.4, "height": 3.0},
+            "wall_material": "wall_plaster",
+            "floor_material": "floor_tile",
+            "lighting": "lab_bright",
+        },
         "table_id": "ref_light_oak_work_table",
-        "object_entries": [("closed_laptop", None), ("ceramic_mug", None),
-                           ("water_cup_open", None), ("red_gift_box", None),
-                           ("purple_snap_frame", None), ("ballpoint_pen", None),
-                           ("grey_square_block", None), ("blue_fan_frame", None),
-                           ("sensor_pod", None)],
-        "clutter": 0.7, "n_chairs": 2, "include_wide": True,
+        "object_entries": [
+            ("closed_laptop", None),
+            ("ceramic_mug", None),
+            ("water_cup_open", None),
+            ("red_gift_box", None),
+            ("purple_snap_frame", None),
+            ("ballpoint_pen", None),
+            ("grey_square_block", None),
+            ("blue_fan_frame", None),
+            ("sensor_pod", None),
+        ],
+        "clutter": 0.7,
+        "n_chairs": 2,
+        "include_wide": True,
         "challenges": ["multi_view", "distance_scale", "clutter"],
     },
     "bench_lab_bench_similar_greys": {
         "label": "Grey lab bench with similar grey/white objects",
         "focus": "Grey/white/dark objects on a grey lab bench under bright overhead lighting: low colour contrast and reflection tests.",
-        "style": "storage_room", "seed": 1112,
-        "room_overrides": {"dimensions_m": {"width": 4.0, "depth": 3.4, "height": 2.8},
-                           "wall_material": "wall_offwhite", "floor_material": "floor_granite",
-                           "lighting": "lab_bright", "whiteboard": False},
+        "style": "storage_room",
+        "seed": 1112,
+        "room_overrides": {
+            "dimensions_m": {"width": 4.0, "depth": 3.4, "height": 2.8},
+            "wall_material": "wall_offwhite",
+            "floor_material": "floor_granite",
+            "lighting": "lab_bright",
+            "whiteboard": False,
+        },
         "table_id": "var_grey_lab_bench",
-        "object_entries": [("grey_square_block", None), ("grey_angle_bracket", None),
-                           ("sensor_pod", None), ("gold_spool_bushing", None),
-                           ("water_cup_open", None), ("blue_plastic_clip", None),
-                           ("black_curved_bracket", None), ("fiducial_marker", None)],
-        "clutter": 0.6, "n_chairs": 0, "include_wide": False,
+        "object_entries": [
+            ("grey_square_block", None),
+            ("grey_angle_bracket", None),
+            ("sensor_pod", None),
+            ("gold_spool_bushing", None),
+            ("water_cup_open", None),
+            ("blue_plastic_clip", None),
+            ("black_curved_bracket", None),
+            ("fiducial_marker", None),
+        ],
+        "clutter": 0.6,
+        "n_chairs": 0,
+        "include_wide": False,
         "challenges": ["similar_color", "lab_lighting"],
     },
 }

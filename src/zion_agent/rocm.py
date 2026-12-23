@@ -56,8 +56,15 @@ def rocm_runtime_info() -> dict[str, Any]:
     """Small JSON-safe snapshot of the configured ROCm environment."""
     return {
         "amd_gpu_present": amd_gpu_present(),
-        "env": {k: os.environ.get(k, "") for k in (
-            "HSA_OVERRIDE_GFX_VERSION", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES",
-            "HSA_ENABLE_SDMA", "PYTORCH_ROCM_ARCH", "AMD_SERIALIZE_KERNEL",
-        )},
+        "env": {
+            k: os.environ.get(k, "")
+            for k in (
+                "HSA_OVERRIDE_GFX_VERSION",
+                "HIP_VISIBLE_DEVICES",
+                "ROCR_VISIBLE_DEVICES",
+                "HSA_ENABLE_SDMA",
+                "PYTORCH_ROCM_ARCH",
+                "AMD_SERIALIZE_KERNEL",
+            )
+        },
     }

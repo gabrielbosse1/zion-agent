@@ -23,7 +23,6 @@ from __future__ import annotations
 import abc
 import threading
 import time
-import uuid
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -246,6 +245,7 @@ class VLABackend(abc.ABC):
     def cancel_running(self) -> None:
         """Optional backend hook to abort blocking I/O (e.g. close an HTTP call)."""
 
+
 # --------------------------------------------------------------------------- #
 # SmolVLA action/state adaptation (general cross-robot mapping)
 # --------------------------------------------------------------------------- #
@@ -257,7 +257,12 @@ class VLABackend(abc.ABC):
 # the unmapped wrist_yaw at its measured value.  It is an explicit adapter, not
 # a claim that the base checkpoint was trained for the B601-RS.
 _SMOLVLA6_TO_B601 = (
-    "shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper",
+    "shoulder_pan",
+    "shoulder_lift",
+    "elbow_flex",
+    "wrist_flex",
+    "wrist_roll",
+    "gripper",
 )
 
 
@@ -287,7 +292,6 @@ def map_action_to_joint_targets(
     Raises:
         VLAError: when the action dimension cannot be mapped.
     """
-    import numpy as _np
     from ..robots.base import JOINT_NAMES as _JOINT_NAMES
 
     values = [float(v) for v in action]
@@ -320,7 +324,11 @@ def map_action_to_joint_targets(
     try:
         limits = robot.get_joint_limits()
     except Exception:
-        limits = getattr(getattr(robot, "engine", None), "robot_model", object()).__dict__.get("joint_limits_deg", {}) if getattr(robot, "engine", None) else {}
+        limits = (
+            getattr(getattr(robot, "engine", None), "robot_model", object()).__dict__.get("joint_limits_deg", {})
+            if getattr(robot, "engine", None)
+            else {}
+        )
     rate_limit = None
     if isinstance(options, dict) and options.get("max_velocity_deg_s") is not None:
         try:
@@ -338,4 +346,3 @@ def map_action_to_joint_targets(
             target = max(cur - max_delta, min(cur + max_delta, target))
         clamped[name] = float(target)
     return clamped, float(rate_limit or 0.0), note
-

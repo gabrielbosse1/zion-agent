@@ -1,0 +1,305 @@
+"""Typed settings of the training pipeline, the ``training`` section of the configuration.
+
+This module imports nothing heavy, so the application and its settings form can load it.
+Every value has one definition here; ``configs/training.yaml`` only holds overrides.
+
+Fields marked :func:`internal` are filled in by the pipeline (paths, seeds, adapter shape)
+and are rejected in configuration files. Fields marked :func:`developer` need knowledge of
+the algorithms; the settings form shows them separately. All others are user settings.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field, fields
+from typing import Any
+
+QWEN35_MODEL_ID = "Qwen/Qwen3.5-0.8B"
+QWEN35_REVISION = "2fc06364715b967f1860aea9cf38778875588b17"
+
+
+def internal(default: Any) -> Any:
+    """Field computed by the pipeline."""
+    return field(default=default, metadata={"level": "internal"})
+
+
+def developer(default: Any) -> Any:
+    """Field that only makes sense to someone changing the algorithms."""
+    return field(default=default, metadata={"level": "developer"})
+
+
+class _Settings:
+    def to_dict(self) -> dict[str, Any]:
+        """Return a plain nested dict."""
+        return asdict(self)  # type: ignore[call-overload]
+
+
+def _require(ok: bool, message: str) -> None:
+    if not ok:
+        raise ValueError(message)
+
+
+@dataclass
+class ModelSettings(_Settings):
+    """Base model and its LoRA adapter, shared by all three stages."""
+
+    model_id: str = QWEN35_MODEL_ID
+    revision: str = QWEN35_REVISION
+    dtype: str = "auto"
+    lora_rank: int = 16
+    lora_alpha: float = 32.0
+    lora_dropout: float = 0.05
+    include_vision: bool = developer(True)
+    train_linear_attention: bool = developer(True)
+    local_files_only: bool = developer(False)
+
+    def __post_init__(self) -> None:
+        _require(len(self.revision) == 40, "model.revision must be a full commit id, not a branch name")
+        _require(self.lora_rank > 0, "model.lora_rank must be positive")
+
+
+@dataclass
+class DataSettings(_Settings):
+    """Which samples are built from the reconstructed trajectories."""
+
+    dataset_dir: str = "runtime/dataset/sft"
+    require_sam31: bool = True
+    include_images: bool = False
+    languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
+    variants_per_task: int = 2
+    auxiliary_ratio: float = 0.15
+    max_auxiliary: int = 400
+    physical_rows_per_type: int = 12
+    max_train_rows: int = developer(0)
+
+    def __post_init__(self) -> None:
+        _require(0.0 <= self.auxiliary_ratio < 1.0, "data.auxiliary_ratio must be in [0, 1)")
+
+
+@dataclass
+class EvalSettings(_Settings):
+    """Held-out language and tool-call evaluation."""
+
+    max_cases: int = 64
+    max_new_tokens: int = 64
+    baseline: bool = True
+    regression_thresholds: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass
+class CheckpointSettings(_Settings):
+    """Where checkpoints go. The token is never part of the configuration."""
+
+    hf_repo_id: str = ""
+    private: bool = True
+    keep_last: int = 3
+    # "auto" continues the newest valid checkpoint, "none" starts fresh, and a reference
+    # such as "grpo/step_000010" continues from exactly that one.
+    resume: str = "auto"
+    token_env: str = developer("HF_TOKEN")
+
+
+@dataclass
+class SFTConfig(_Settings):
+    """Stage 1: supervised fine-tuning on tool-call decisions."""
+
+    max_steps: int = 100
+    per_device_batch_size: int = 1
+    gradient_accumulation_steps: int = 4
+    learning_rate: float = 2e-4
+    weight_decay: float = 0.01
+    grad_clip: float = 1.0
+    warmup_ratio: float = 0.05
+    max_length: int = 8192
+    save_every: int = 25
+    eval_every: int = 25
+    log_every: int = 5
+    regression_gate: bool = True
+    # Problems only warn; the stage stops after this many bad checks in a row (0: never).
+    stop_after_bad_checks: int = 20
+    adapter_mode: str = developer("lora")  # lora | qlora | full
+    quantization: str = developer("none")
+    gradient_checkpointing: bool = developer(True)
+    include_images: bool = internal(False)
+    image_base_dir: str = internal("")
+    output_dir: str = internal("outputs/training/sft")
+    resume_from: str = internal("")
+    seed: int = internal(3407)
+    dtype: str = internal("auto")
+    lora_rank: int = internal(16)
+    lora_alpha: float = internal(32.0)
+    lora_dropout: float = internal(0.05)
+    include_vision: bool = internal(True)
+    train_linear_attention: bool = internal(True)
+    max_eval_cases: int = internal(64)
+    eval_max_new_tokens: int = internal(64)
+    regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
+
+
+@dataclass
+class GRPOConfig(_Settings):
+    """Stage 2: online GRPO in the MuJoCo tool environment."""
+
+    max_steps: int = 20
+    group_size: int = 4
+    tasks: list[str] = field(
+        default_factory=lambda: [
+            "pick_place",
+            "sorting",
+            "upgrade_pc_cpu",
+            "upgrade_eu_plug",
+            "upgrade_net_patch",
+            "flat_phone_grasp",
+        ]
+    )
+    robots: list[str] = field(default_factory=lambda: ["rebot_b601_rs"])
+    languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
+    max_turns: int = 24
+    max_new_tokens: int = 192
+    max_prompt_tokens: int = 8192
+    learning_rate: float = 2e-5
+    weight_decay: float = 0.01
+    grad_clip: float = 1.0
+    temperature: float = 0.8
+    top_p: float = 0.95
+    save_every: int = 5
+    eval_every: int = 5
+    log_every: int = 1
+    randomize_objects: bool = True
+    regression_gate: bool = True
+    # Problems only warn; the stage stops after this many bad checks in a row (0: never).
+    stop_after_bad_checks: int = 20
+    clip_eps: float = developer(0.2)
+    kl_coef: float = developer(0.02)
+    entropy_coef: float = developer(0.005)
+    epochs_per_group: int = developer(2)
+    replay_weight: float = developer(0.1)
+    replay_every: int = developer(1)
+    replay_max_length: int = developer(8192)
+    enable_thinking: bool = developer(False)
+    randomization_m: float = developer(0.015)
+    # Simulated depth sensor error (see cameras/depth_error.py); 0 keeps rendered depth exact.
+    depth_noise_m: float = developer(0.0)
+    depth_scale_error: float = developer(0.0)
+    depth_dropout: float = developer(0.0)
+    render_width: int = developer(320)
+    render_height: int = developer(240)
+    max_kl_spike: float = developer(0.5)
+    reward_weights: dict[str, float] = field(default_factory=dict, metadata={"level": "developer"})
+    output_dir: str = internal("outputs/training/grpo")
+    resume_from: str = internal("")
+    seed: int = internal(3407)
+    lora_rank: int = internal(16)
+    lora_alpha: float = internal(32.0)
+    include_vision: bool = internal(True)
+    train_linear_attention: bool = internal(True)
+    max_eval_cases: int = internal(64)
+    eval_max_new_tokens: int = internal(64)
+    regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
+
+    def __post_init__(self) -> None:
+        _require(self.group_size >= 2, "grpo.group_size must be at least 2")
+
+
+def _default_rl_envs() -> list[dict[str, Any]]:
+    return [
+        {"task": "reach", "robot_model": "rebot_b601_rs"},
+        {"task": "reach_sorting", "robot_model": "rebot_b601_rs"},
+    ]
+
+
+@dataclass
+class GeneralRLConfig(_Settings):
+    """Stage 3: PPO with discrete action bins in the RL environments."""
+
+    total_steps: int = 128
+    rollout_steps: int = 32
+    epochs: int = 3
+    minibatch_size: int = 16
+    learning_rate: float = 1e-4
+    weight_decay: float = 0.01
+    grad_clip: float = 1.0
+    max_episode_steps: int = 40
+    train_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
+    eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
+    save_every: int = 32
+    eval_every: int = 32
+    log_every: int = 8
+    regression_gate: bool = True
+    # Problems only warn; the stage stops after this many bad checks in a row (0: never).
+    stop_after_bad_checks: int = 20
+    gamma: float = developer(0.99)
+    gae_lambda: float = developer(0.95)
+    clip_eps: float = developer(0.2)
+    entropy_coef: float = developer(0.01)
+    value_coef: float = developer(0.5)
+    kl_coef: float = developer(0.02)
+    replay_weight: float = developer(0.05)
+    replay_every: int = developer(2)
+    replay_max_length: int = developer(8192)
+    n_bins: int = developer(5)
+    action_mode: str = developer("joint_delta")
+    control_dt: float = developer(0.02)
+    max_prompt_tokens: int = developer(1024)
+    max_kl_spike: float = developer(0.5)
+    output_dir: str = internal("outputs/training/rl")
+    resume_from: str = internal("")
+    seed: int = internal(3407)
+    lora_rank: int = internal(16)
+    lora_alpha: float = internal(32.0)
+    include_vision: bool = internal(True)
+    train_linear_attention: bool = internal(True)
+    max_eval_cases: int = internal(64)
+    eval_max_new_tokens: int = internal(64)
+    regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
+
+    def __post_init__(self) -> None:
+        for name in ("save_every", "eval_every"):
+            _require(
+                getattr(self, name) % self.rollout_steps == 0,
+                f"rl.{name} must be a multiple of rl.rollout_steps, or it never triggers",
+            )
+
+
+@dataclass
+class TrainingConfig(_Settings):
+    """Everything one training run needs, apart from credentials."""
+
+    run_name: str = "qwen35-robotics"
+    seed: int = 3407
+    output_dir: str = "outputs/training"
+    stages: list[str] = field(default_factory=lambda: ["sft", "grpo", "rl"])
+    model: ModelSettings = field(default_factory=ModelSettings)
+    data: DataSettings = field(default_factory=DataSettings)
+    sft: SFTConfig = field(default_factory=SFTConfig)
+    grpo: GRPOConfig = field(default_factory=GRPOConfig)
+    rl: GeneralRLConfig = field(default_factory=GeneralRLConfig)
+    eval: EvalSettings = field(default_factory=EvalSettings)
+    checkpoint: CheckpointSettings = field(default_factory=CheckpointSettings)
+
+    def __post_init__(self) -> None:
+        _require(
+            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo, self.rl)),
+            "stop_after_bad_checks must not be negative",
+        )
+        order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
+        _require(
+            bool(self.stages) and self.stages == order,
+            "stages must be a non-empty subset of sft, grpo, rl in that order",
+        )
+
+    def stage(self, name: str, **run_values: Any) -> Any:
+        """Return the settings of one stage with every internal field filled in."""
+        source = getattr(self, name)
+        shared = {
+            **self.model.to_dict(),
+            "seed": self.seed,
+            "output_dir": f"{self.output_dir}/{name}",
+            "regression_thresholds": self.eval.regression_thresholds,
+            "max_eval_cases": self.eval.max_cases,
+            "eval_max_new_tokens": self.eval.max_new_tokens,
+            "include_images": self.data.include_images,
+            **run_values,
+        }
+        # Every other field was validated when the configuration was loaded.
+        known = {f.name for f in fields(source) if f.metadata.get("level") == "internal"}
+        return type(source)(**{**source.to_dict(), **{k: v for k, v in shared.items() if k in known}})

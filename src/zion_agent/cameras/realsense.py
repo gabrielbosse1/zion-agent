@@ -47,9 +47,9 @@ def _enum_name(value: Any) -> str:
     if "." in text:
         text = text.split(".")[-1]
     if text.startswith("RS2_STREAM_"):
-        text = text[len("RS2_STREAM_"):]
+        text = text[len("RS2_STREAM_") :]
     if text.startswith("RS2_FORMAT_"):
-        text = text[len("RS2_FORMAT_"):]
+        text = text[len("RS2_FORMAT_") :]
     return text.upper()
 
 
@@ -133,9 +133,10 @@ def discover_realsense(rs_module: Any = None) -> tuple[list[dict[str, Any]], str
         devices = ctx.query_devices()
         out: list[dict[str, Any]] = []
         for dev in devices:
+
             def _get(key: Any) -> str:
                 try:
-                    return str(dev.get_info(key))
+                    return str(dev.get_info(key))  # noqa: B023
                 except Exception:
                     return ""
 
@@ -147,17 +148,19 @@ def discover_realsense(rs_module: Any = None) -> tuple[list[dict[str, Any]], str
                 sensors = [s.get_info(rs.camera_info.name) for s in dev.query_sensors()]
             except Exception:
                 pass
-            out.append({
-                "camera_id": f"realsense:{serial or len(out)}",
-                "name": name or "Intel RealSense",
-                "serial": serial,
-                "usb_type": usb,
-                "physical_port": _get(getattr(rs.camera_info, "physical_port", None)),
-                "firmware_version": _get(getattr(rs.camera_info, "firmware_version", None)),
-                "product_line": _get(getattr(rs.camera_info, "product_line", None)),
-                "sensors": sensors,
-                "kind": "realsense",
-            })
+            out.append(
+                {
+                    "camera_id": f"realsense:{serial or len(out)}",
+                    "name": name or "Intel RealSense",
+                    "serial": serial,
+                    "usb_type": usb,
+                    "physical_port": _get(getattr(rs.camera_info, "physical_port", None)),
+                    "firmware_version": _get(getattr(rs.camera_info, "firmware_version", None)),
+                    "product_line": _get(getattr(rs.camera_info, "product_line", None)),
+                    "sensors": sensors,
+                    "kind": "realsense",
+                }
+            )
         if not out:
             return [], "No Intel RealSense device detected."
         return out, ""
@@ -258,7 +261,8 @@ class RealSenseCameraSource(CameraSource):
                 "serial": self.serial,
                 "name": str(device.get_info(rs.camera_info.name)),
                 "usb_type": str(device.get_info(rs.camera_info.usb_type_descriptor))
-                if hasattr(rs.camera_info, "usb_type_descriptor") else "",
+                if hasattr(rs.camera_info, "usb_type_descriptor")
+                else "",
                 "firmware_version": str(device.get_info(rs.camera_info.firmware_version)),
             }
         except Exception:
@@ -277,10 +281,20 @@ class RealSenseCameraSource(CameraSource):
         try:
             config.enable_stream(chosen_color["profile"])
             self._color_format = chosen_color["format"]
-            self._negotiated["color"] = {"width": chosen_color["width"], "height": chosen_color["height"], "fps": chosen_color["fps"], "format": self._color_format}
+            self._negotiated["color"] = {
+                "width": chosen_color["width"],
+                "height": chosen_color["height"],
+                "fps": chosen_color["fps"],
+                "format": self._color_format,
+            }
             if chosen_depth is not None:
                 config.enable_stream(chosen_depth["profile"])
-                self._negotiated["depth"] = {"width": chosen_depth["width"], "height": chosen_depth["height"], "fps": chosen_depth["fps"], "format": chosen_depth["format"]}
+                self._negotiated["depth"] = {
+                    "width": chosen_depth["width"],
+                    "height": chosen_depth["height"],
+                    "fps": chosen_depth["fps"],
+                    "format": chosen_depth["format"],
+                }
             self._pipeline = rs.pipeline(ctx)
             profile = self._pipeline.start(config)
             self._extract_active_profile(profile)
@@ -296,8 +310,9 @@ class RealSenseCameraSource(CameraSource):
         self._thread = threading.Thread(target=self._capture_loop, name=f"realsense-{self.serial}", daemon=True)
         self._thread.start()
 
-    def _choose_stream(self, rs: Any, device: Any, stream: str, width: int, height: int, fps: float, formats: tuple[str, ...]) -> dict[str, Any] | None:
-        want = stream.upper()
+    def _choose_stream(
+        self, rs: Any, device: Any, stream: str, width: int, height: int, fps: float, formats: tuple[str, ...]
+    ) -> dict[str, Any] | None:
         for sensor in device.query_sensors():
             try:
                 profiles = sensor.get_stream_profiles()
@@ -328,8 +343,12 @@ class RealSenseCameraSource(CameraSource):
                 sname = _enum_name(s.stream_type())
                 intr = s.as_video_stream_profile().intrinsics
                 d = {
-                    "width": int(intr.width), "height": int(intr.height), "fx": float(intr.fx),
-                    "fy": float(intr.fy), "cx": float(intr.ppx), "cy": float(intr.ppy),
+                    "width": int(intr.width),
+                    "height": int(intr.height),
+                    "fx": float(intr.fx),
+                    "fy": float(intr.fy),
+                    "cx": float(intr.ppx),
+                    "cy": float(intr.ppy),
                 }
                 if sname == "COLOR":
                     self._color_intrinsics = d
@@ -341,15 +360,25 @@ class RealSenseCameraSource(CameraSource):
         if self._color_intrinsics is None and "color" in self._negotiated:
             c = self._negotiated["color"]
             f = 0.5 * c["width"] / 0.5  # ~90 deg horizontal FOV placeholder
-            self._color_intrinsics = {"width": c["width"], "height": c["height"], "fx": f, "fy": f,
-                                      "cx": c["width"] / 2.0, "cy": c["height"] / 2.0}
+            self._color_intrinsics = {
+                "width": c["width"],
+                "height": c["height"],
+                "fx": f,
+                "fy": f,
+                "cx": c["width"] / 2.0,
+                "cy": c["height"] / 2.0,
+            }
         if rs is None:  # pragma: no cover
             return
 
     def _capture_loop(self) -> None:
         rs = self._rs
         try:
-            color_sensor = self._pipeline.get_active_profile().get_device().first_color_sensor() if hasattr(self._pipeline, "get_active_profile") else None
+            color_sensor = (
+                self._pipeline.get_active_profile().get_device().first_color_sensor()
+                if hasattr(self._pipeline, "get_active_profile")
+                else None
+            )
             if color_sensor is not None and hasattr(color_sensor, "set_option") and hasattr(rs, "option"):
                 try:
                     color_sensor.set_option(rs.option.global_time_enabled, 0)
@@ -367,7 +396,9 @@ class RealSenseCameraSource(CameraSource):
                 rgb = None
                 if color_frame:
                     data = np.asanyarray(color_frame.get_data())
-                    rgb = np.ascontiguousarray(data[..., ::-1] if self._color_format == "BGR8" else data, dtype=np.uint8).copy()
+                    rgb = np.ascontiguousarray(
+                        data[..., ::-1] if self._color_format == "BGR8" else data, dtype=np.uint8
+                    ).copy()
                 depth = None
                 if depth_frame:
                     raw = np.asanyarray(depth_frame.get_data())
@@ -378,11 +409,16 @@ class RealSenseCameraSource(CameraSource):
                     self._frame_id += 1
                     fid = self._frame_id
                 frame = CameraFrame(
-                    camera=self.camera_id, ts=time.time(), frame_id=fid, rgb=rgb, depth=depth,
+                    camera=self.camera_id,
+                    ts=time.time(),
+                    frame_id=fid,
+                    rgb=rgb,
+                    depth=depth,
                     width=int(rgb.shape[1]) if rgb is not None else int(depth.shape[1]),
                     height=int(rgb.shape[0]) if rgb is not None else int(depth.shape[0]),
                     intrinsics=dict(self._color_intrinsics) if self._color_intrinsics else None,
-                    camera_pose=None, source_kind=self.kind,
+                    camera_pose=None,
+                    source_kind=self.kind,
                     extra={"depth_scale_m": self._depth_scale, "usb_type": self._device_info.get("usb_type", "")},
                 )
                 self._buffer.push(frame)
@@ -422,7 +458,11 @@ class RealSenseCameraSource(CameraSource):
             h = int(height or self.height)
             intr = {"width": w, "height": h, "fx": 0.0, "fy": 0.0, "cx": w / 2.0, "cy": h / 2.0}
         usb = self._device_info.get("usb_type", "")
-        usb_key = usb if usb in USB_BANDWIDTH_NOTES else ("2.0" if usb.startswith("2") else "3.0" if usb.startswith("3") else "")
+        usb_key = (
+            usb
+            if usb in USB_BANDWIDTH_NOTES
+            else ("2.0" if usb.startswith("2") else "3.0" if usb.startswith("3") else "")
+        )
         return {
             "camera_id": self.camera_id,
             "name": self._device_info.get("name", "Intel RealSense"),
@@ -462,7 +502,9 @@ class RealSenseCameraSource(CameraSource):
         deadline = time.monotonic() + max(0.05, timeout_s)
         latest = self._buffer.latest()
         if latest is None or (rgb and latest.rgb is None) or (need_depth and latest.depth is None):
-            latest = self._buffer.wait_for_frame(latest.frame_id if latest else -1, max(0.01, deadline - time.monotonic()))
+            latest = self._buffer.wait_for_frame(
+                latest.frame_id if latest else -1, max(0.01, deadline - time.monotonic())
+            )
         if latest is None:
             raise CameraError("timeout", f"No frame from {self.camera_id} within {timeout_s:g} s.")
         if not self._connected:
@@ -470,8 +512,15 @@ class RealSenseCameraSource(CameraSource):
         # Return a shallow copy with the requested pixel views so callers can
         # release their frame without affecting the buffer's reference.
         return CameraFrame(
-            camera=self.camera_id, ts=latest.ts, frame_id=latest.frame_id,
-            rgb=latest.rgb if rgb else None, depth=latest.depth if need_depth else None,
-            width=latest.width, height=latest.height, intrinsics=latest.intrinsics,
-            camera_pose=latest.camera_pose, source_kind=latest.source_kind, extra=dict(latest.extra),
+            camera=self.camera_id,
+            ts=latest.ts,
+            frame_id=latest.frame_id,
+            rgb=latest.rgb if rgb else None,
+            depth=latest.depth if need_depth else None,
+            width=latest.width,
+            height=latest.height,
+            intrinsics=latest.intrinsics,
+            camera_pose=latest.camera_pose,
+            source_kind=latest.source_kind,
+            extra=dict(latest.extra),
         )

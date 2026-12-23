@@ -37,23 +37,21 @@ os.environ.setdefault("MUJOCO_GL", "egl")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import mujoco  # noqa: E402
-import numpy as np  # noqa: E402
+import mujoco
+import numpy as np
 
-from zion_agent.app import HarnessApp  # noqa: E402
-from zion_agent.config import AppConfig  # noqa: E402
-from zion_agent.mathutil import quat_mul, quat_rotate  # noqa: E402
-from zion_agent.robots.registry import RobotRegistry  # noqa: E402
-from zion_agent.sim.cable_scenarios import (  # noqa: E402
+from zion_agent.app import HarnessApp
+from zion_agent.config import AppConfig
+from zion_agent.mathutil import quat_mul, quat_rotate
+from zion_agent.robots.registry import RobotRegistry
+from zion_agent.sim.cable_scenarios import (
     cable_shape_report,
     evaluate_latch_unplug,
-    evaluate_routing,
-    evaluate_usb_matrix,
     load_cable_scenarios,
     scene_manifest,
 )
-from zion_agent.sim.engine import MuJoCoEngine  # noqa: E402
-from zion_agent.vla.demonstration import ORIENTATION_CANDIDATES  # noqa: E402
+from zion_agent.sim.engine import MuJoCoEngine
+from zion_agent.vla.demonstration import ORIENTATION_CANDIDATES
 
 
 def cable_stress() -> dict[str, Any]:
@@ -87,7 +85,8 @@ def cable_stress() -> dict[str, Any]:
                 after = np.asarray(engine.body_pose(body)["position_m"])
                 anchor_after = np.asarray(engine.body_position(anchor_name))
                 flex_result = {
-                    "scene": scene, "plug": body,
+                    "scene": scene,
+                    "plug": body,
                     "plug_dz_m": round(float(after[2] - before[2]), 4),
                     "anchor_drift_m": round(float(np.linalg.norm(anchor_after - anchor_before)), 8),
                     "anchor_fixed": bool(np.linalg.norm(anchor_after - anchor_before) < 1e-6),
@@ -103,11 +102,17 @@ def cable_stress() -> dict[str, Any]:
     # Routing/USB matching checks.
     for scene in ("cable_routing_a", "cable_routing_b"):
         m = scene_manifest(scene)
-        assignments = [{"cable_color": c["cable_color"], "spawn_mode": c["spawn_mode"],
-                        "spawn_y": c["spawn_y"], "target_port_index": c["target_port_index"],
-                        "target_port_color": m["ports"][c["target_port_index"]]["label_color"],
-                        "color_matches": m["ports"][c["target_port_index"]]["label_color"] == c["cable_color"]}
-                       for c in m["cables"]]
+        assignments = [
+            {
+                "cable_color": c["cable_color"],
+                "spawn_mode": c["spawn_mode"],
+                "spawn_y": c["spawn_y"],
+                "target_port_index": c["target_port_index"],
+                "target_port_color": m["ports"][c["target_port_index"]]["label_color"],
+                "color_matches": m["ports"][c["target_port_index"]]["label_color"] == c["cable_color"],
+            }
+            for c in m["cables"]
+        ]
         out["scenes"][scene]["routing"] = {
             "assignments": assignments,
             "all_color_matched": all(a["color_matches"] for a in assignments),
@@ -126,21 +131,29 @@ def cable_stress() -> dict[str, Any]:
             "tunnel_usb_a_m": [by_kind["usb_a"]["tunnel_w_m"], by_kind["usb_a"]["tunnel_h_m"]],
             "tunnel_usb_c_m": [by_kind["usb_c"]["tunnel_w_m"], by_kind["usb_c"]["tunnel_h_m"]],
             "usb_a_into_usb_c_blocked": bool(by_kind["usb_a"]["tunnel_w_m"] > by_kind["usb_c"]["tunnel_w_m"]),
-            "assignments": [{"plug": c["plug_body"], "plug_kind": c["plug_kind"],
-                             "target_port": c["target_port_index"],
-                             "port_kind": ports[c["target_port_index"]]["kind"],
-                             "port_color": ports[c["target_port_index"]]["label_color"],
-                             "kind_matches": c["plug_kind"] == ports[c["target_port_index"]]["kind"],
-                             "label_matches": c["cable_color"] == ports[c["target_port_index"]]["label_color"]}
-                            for c in m["cables"]],
+            "assignments": [
+                {
+                    "plug": c["plug_body"],
+                    "plug_kind": c["plug_kind"],
+                    "target_port": c["target_port_index"],
+                    "port_kind": ports[c["target_port_index"]]["kind"],
+                    "port_color": ports[c["target_port_index"]]["label_color"],
+                    "kind_matches": c["plug_kind"] == ports[c["target_port_index"]]["kind"],
+                    "label_matches": c["cable_color"] == ports[c["target_port_index"]]["label_color"],
+                }
+                for c in m["cables"]
+            ],
         }
-        usb_geom[scene]["all_match"] = all(a["kind_matches"] and a["label_matches"]
-                                          for a in usb_geom[scene]["assignments"])
+        usb_geom[scene]["all_match"] = all(
+            a["kind_matches"] and a["label_matches"] for a in usb_geom[scene]["assignments"]
+        )
     out["usb_matrix"] = usb_geom
     # Latch unplug mechanics.
     lm = scene_manifest("rj45_latch_unplug")
-    mounts = [{"name": "left", "pos": [0.22, -0.52, 0.0], "yaw_deg": 90.0},
-              {"name": "right", "pos": [0.52, -0.52, 0.0], "yaw_deg": 90.0}]
+    mounts = [
+        {"name": "left", "pos": [0.22, -0.52, 0.0], "yaw_deg": 90.0},
+        {"name": "right", "pos": [0.52, -0.52, 0.0], "yaw_deg": 90.0},
+    ]
 
     def latch_pull(depress: bool, force_n: float = 8.0, steps: int = 250) -> dict[str, Any]:
         e = MuJoCoEngine("rj45_latch_unplug", robots=mounts, width=100, height=80)
@@ -153,7 +166,7 @@ def cable_stress() -> dict[str, Any]:
             for _ in range(steps):
                 if depress:
                     e.data.qpos[j.qposadr[0]] = -0.40
-                    e.data.qvel[j.dofadr[0]:j.dofadr[0] + 3] = 0.0
+                    e.data.qvel[j.dofadr[0] : j.dofadr[0] + 3] = 0.0
                 e.data.xfrc_applied[bid][:3] = [-abs(force_n), 0.0, 0.0]
                 e.step(1)
             e.data.xfrc_applied[:] = 0.0
@@ -168,7 +181,8 @@ def cable_stress() -> dict[str, Any]:
     engaged = latch_pull(False)
     depressed = latch_pull(True)
     out["latch_unplug"] = {
-        "engaged_pull": engaged, "depressed_pull": depressed,
+        "engaged_pull": engaged,
+        "depressed_pull": depressed,
         "blocked_without_depression": bool(not engaged["ok"]),
         "extracts_when_depressed": bool(depressed["ok"]),
         "engineered_catch_releases": bool(engaged["ok"] is False and depressed["ok"] is True),
@@ -200,15 +214,20 @@ def cable_stress() -> dict[str, Any]:
         quat = [float(v) for v in quat_mul(qy, ORIENTATION_CANDIDATES[0])]
 
         def approach() -> None:
-            app.call_tool("move_to_pose", {"x": x, "y": y, "z": 0.20, "quaternion": quat,
-                                           "duration_s": 0.25}, origin="test")
+            app.call_tool(
+                "move_to_pose", {"x": x, "y": y, "z": 0.20, "quaternion": quat, "duration_s": 0.25}, origin="test"
+            )
             app.call_tool("set_gripper", {"open_percent": 100}, origin="test")
-            app.call_tool("move_to_pose", {"x": x, "y": y, "z": 0.110, "quaternion": quat,
-                                           "duration_s": 0.18}, origin="test")
+            app.call_tool(
+                "move_to_pose", {"x": x, "y": y, "z": 0.110, "quaternion": quat, "duration_s": 0.18}, origin="test"
+            )
 
         approach()
-        g1 = app.call_tool("grasp_object", {"target_force_n": 1.5, "step_percent": 3,
-                                            "fine_step_percent": 1, "timeout_s": 6}, origin="test")
+        g1 = app.call_tool(
+            "grasp_object",
+            {"target_force_n": 1.5, "step_percent": 3, "fine_step_percent": 1, "timeout_s": 6},
+            origin="test",
+        )
         robot.get_force_telemetry()
         app.call_tool("move_relative", {"dx": 0, "dy": 0, "dz": 0.05, "duration_s": 0.25}, origin="test")
         tel1 = robot.get_force_telemetry()
@@ -216,8 +235,11 @@ def cable_stress() -> dict[str, Any]:
         a1 = app.call_tool("assess_grip_stability", {"regrasp": True}, origin="test")
         target = float(a1.data["suggested_target_force_n"])
         approach()
-        g2 = app.call_tool("grasp_object", {"target_force_n": target, "step_percent": 3,
-                                            "fine_step_percent": 1, "timeout_s": 8}, origin="test")
+        g2 = app.call_tool(
+            "grasp_object",
+            {"target_force_n": target, "step_percent": 3, "fine_step_percent": 1, "timeout_s": 8},
+            origin="test",
+        )
         app.call_tool("move_relative", {"dx": 0, "dy": 0, "dz": 0.05, "duration_s": 0.25}, origin="test")
         tel2 = robot.get_force_telemetry()
         a2 = app.call_tool("assess_grip_stability", {}, origin="test")
@@ -229,15 +251,22 @@ def cable_stress() -> dict[str, Any]:
             "low_grip_actual_force_n": g1.data.get("contact_force_n"),
             "low_grip_lift_plug_z_m": round(z1, 4),
             "slip_detected": bool(tel1.get("slip")),
-            "low_grip_assessment": {k: a1.data.get(k) for k in (
-                "slip_detected", "slip_active", "current_force_n", "safe_max_force_n",
-                "recommended_action", "suggested_target_force_n")},
+            "low_grip_assessment": {
+                k: a1.data.get(k)
+                for k in (
+                    "slip_detected",
+                    "slip_active",
+                    "current_force_n",
+                    "safe_max_force_n",
+                    "recommended_action",
+                    "suggested_target_force_n",
+                )
+            },
             "adapted_force_target_n": target,
             "adapted_actual_force_n": g2.data.get("contact_force_n"),
             "adapted_lift_plug_z_m": round(z2, 4),
             "lifted": bool(z2 - z1 > 0.02),
-            "final_assessment": {k: a2.data.get(k) for k in (
-                "slip_detected", "current_force_n", "recommended_action")},
+            "final_assessment": {k: a2.data.get(k) for k in ("slip_detected", "current_force_n", "recommended_action")},
             "within_force_limit": bool(float(g2.data.get("contact_force_n") or 0.0) < m["oily_plug"]["force_limit_n"]),
             "damage": tel2.get("damage", {}),
             "no_damage": bool(not (tel2.get("damage") or {}).get("damaged")),
@@ -247,12 +276,17 @@ def cable_stress() -> dict[str, Any]:
     checks = [
         out["flex_probe"]["plug_moved"] and out["flex_probe"]["anchor_fixed"],
         all(v["initial_collision_free"] for v in out["scenes"].values()),
-        all(v["routing"]["all_color_matched"] and v["routing"]["distinct_ports"]
-            for k, v in out["scenes"].items() if "routing" in v),
+        all(
+            v["routing"]["all_color_matched"] and v["routing"]["distinct_ports"]
+            for k, v in out["scenes"].items()
+            if "routing" in v
+        ),
         all(v["all_match"] and v["usb_a_into_usb_c_blocked"] for v in usb_geom.values()),
         out["latch_unplug"]["engineered_catch_releases"],
-        out["slip_adaptation"]["slip_detected"] and out["slip_adaptation"]["lifted"]
-        and out["slip_adaptation"]["within_force_limit"] and out["slip_adaptation"]["no_damage"],
+        out["slip_adaptation"]["slip_detected"]
+        and out["slip_adaptation"]["lifted"]
+        and out["slip_adaptation"]["within_force_limit"]
+        and out["slip_adaptation"]["no_damage"],
     ]
     out["ok"] = all(checks)
     out["checks"] = checks
@@ -267,11 +301,15 @@ def main() -> int:
         **cable_stress(),
         "elapsed_s": round(time.time() - t0, 2),
     }
-    out = ROOT / "docs" / "evidence" / "cable_stress_results.json"
+    out = ROOT / "runtime" / "evidence" / "cable_stress_results.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(json.dumps({"ok": result["ok"], "checks": result["checks"],
-                      "elapsed_s": result["elapsed_s"], "out": str(out)}, indent=2))
+    print(
+        json.dumps(
+            {"ok": result["ok"], "checks": result["checks"], "elapsed_s": result["elapsed_s"], "out": str(out)},
+            indent=2,
+        )
+    )
     return 0 if result["ok"] else 1
 
 

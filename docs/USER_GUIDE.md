@@ -28,9 +28,8 @@ call the **same tools** in the same `ToolRegistry`. The project supports:
 - **Testing/POV and evaluation**: inspect the exact model-facing prompt/messages/tools,
   operate the harness manually as the LLM, record per-attempt HUD videos and bundles,
   run autonomous self-evaluation, and use the localhost OpenCode inspection API.
-- **Datasets**: record episodes, export training data, and build/audit the clean
-  shortest-valid-path dataset v2 with independent verification, replay determinism and
-  sanitization checks.
+- **Datasets**: record episodes and export them; rebuild training samples from the verified
+  trajectories in Git.
 - **Resource monitoring and configuration**: live memory/CPU/GPU-aware budgets, model
   status, camera/hardware/voice/LLM/VLA settings persisted under `data/config.yaml`.
 
@@ -117,7 +116,7 @@ is a collapsible, non-blocking panel; the workspace stays live while you configu
 
 ```bash
 scripts/testing_api.sh --config data/config.yaml --port 8770   # localhost testing/inspection API
-scripts/benchmark.sh                                          # resource benchmark -> docs/benchmark_results.*
+scripts/benchmark.sh --out runtime/benchmark                  # resource benchmark
 ```
 
 The Python API mirrors the GUI (single facade):
@@ -135,30 +134,9 @@ print(app.call_tool("reset_simulation", {}, origin="cli"))
 app.shutdown()
 ```
 
-### Build and verify the clean dataset v2
+### Training data and training
 
-```bash
-# Rebuild dataset + diagnostics + viewer (writes datasets/grpo_dataset_v2*);
-# isolated workers + per-task checkpoints: --resume reuses successful tasks
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python scripts/build_dataset_v2.py --workers 4 --resume
-
-# Independent sanitization + hygiene + deterministic replay audit
-PYTHONPATH=src .venv/bin/python scripts/audit_dataset_v2.py --dataset datasets/grpo_dataset_v2
-
-# Render exact-instruction Agent-style HUD review videos (existing MP4s reused)
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python scripts/render_dataset_v2_videos.py --workers 3
-
-# Re-run selected scenarios only (example)
-MUJOCO_GL=egl PYTHONPATH=src .venv/bin/python scripts/build_dataset_v2.py --tasks cup_stack flat_phone_grasp --out /tmp/v2_partial --diagnostics /tmp/v2_partial_diag
-```
-
-Dataset outputs live under `datasets/`: `grpo_dataset_v2/` (clean training rows +
-linked media), `grpo_dataset_v2_diagnostics/` (failed attempts, privileged verifier
-records, replay/minimization/sanitization reports, `checkpoints/` with persisted media),
-`grpo_dataset_v2_viewer/` and `grpo_dataset_v2_videos/`. Latest measured build
-(2026-12-21): **31/31 one-shot verified episodes**, 124 linked JPEG media, 1691 → 554 tool
-calls, deterministic replay all-pass, audit `ok=true` / 0 banned terms; **31/31 HUD videos**
-with `replay_exact=true`.
+See [datasets.md](datasets.md) and [training.md](training.md).
 
 ### Simulation/scene and testing utilities
 
@@ -186,13 +164,14 @@ the real MuJoCo model.
 | `src/zion_agent/` | Application code (`HarnessApp`, tools, robots, sim, perception, VLA, LLM, UI, training) |
 | `library/` | Reusable assets, rooms, scenes, task sources/schemas/task scenes and manifests |
 | `tests/` | Unit, integration, UI, parity, cable, dataset and audit tests |
-| `datasets/` | **Good datasets/outputs to keep:** clean `grpo_dataset_v2/`, diagnostics, viewer, HUD videos; see `datasets/README.md` |
+| `trajectories/` | Verified tool calls, the only training data in Git |
+| `configs/` | Settings and versioned system prompts |
+| `runtime/`, `outputs/` | Generated datasets and checkpoints, never in Git |
 | `scripts/` | Tracked setup/start/test/build/audit/server entry points and asset generators |
-| `tools/` | Gitignored local-only toolchains (Blender + Blender MCP) and helper tools; see `tools/README.md` |
+| `tools/` | Gitignored local-only toolchains (Blender + Blender MCP) and helper tools; not in Git |
 | `models/` | Gitignored optional local model weights (never downloaded automatically) |
-| `docs/` | Human guides, architecture, hardware, models, UI, simulation, testing, limits and evidence |
+| `docs/` | Human guides, architecture, hardware, models, UI, simulation, testing, and limits |
 | `data/` | Runtime state created on use (`config.yaml`, SQLite DBs, observations, episodes, exports, attempt bundles) |
-| `../scraps/` | External archive of old/legacy/improved-away data (old timestamps, superseded datasets, legacy scripts/docs) — outside the repository |
 
 ## 6. Safety and honesty rules
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import os
 from pathlib import Path
 
@@ -25,6 +24,7 @@ def tmp_data(tmp_path: Path) -> Path:
 @pytest.fixture
 def make_config(tmp_data: Path):
     """Factory returning an :class:`AppConfig` pointing at a temp data dir."""
+
     def _make(**overrides) -> AppConfig:
         cfg = AppConfig()
         cfg.storage.data_dir = str(tmp_data)
@@ -39,6 +39,7 @@ def make_config(tmp_data: Path):
                 target = getattr(target, p)
             setattr(target, parts[-1], value)
         return cfg
+
     return _make
 
 

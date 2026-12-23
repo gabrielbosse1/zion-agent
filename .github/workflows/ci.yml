@@ -1,0 +1,146 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  quality:
+    name: Lint, types and docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: ruff check src scripts tests
+      - run: ruff format --check src scripts tests
+      - run: mypy
+      - name: Artifacts, credentials, notebook outputs and links
+        run: python scripts/check_repository.py
+
+  security:
+    name: Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Known vulnerabilities in locked dependencies
+        run: |
+          uv export --locked --all-extras --no-emit-project --no-hashes -q | sed 's/+cpu//' > "$RUNNER_TEMP/requirements.txt"
+          # CVE-2026-137940 is a crash in Pillow's ImageMath, which this project never calls;
+          # no fixed release exists yet.
+          uvx pip-audit@2.10.0 --no-deps --disable-pip -r "$RUNNER_TEMP/requirements.txt" \
+            --ignore-vuln CVE-2026-137940
+      - name: Workflow security
+        run: uvx zizmor@1.16.3 --offline .github
+
+  tests:
+    name: Tests (${{ matrix.shard }}/8)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Run every eighth test file
+        env:
+          SHARD: ${{ matrix.shard }}
+          GITHUB_TOKEN: ${{ github.token }}  # read-only; anonymous downloads of robot models are rate limited
+        run: |
+          files=$(ls tests/test_*.py | grep -vE "test_(training_stages|rl_environments)" | awk -v s="$SHARD" 'NR % 8 == s % 8')
+          python -m pytest -q -rs --timeout 600 --durations 5 $files
+
+  training:
+    name: Training stages and resume
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          groups: sim dev ai
+      - run: python -c "import torch, transformers"  # a missing dependency must fail, not skip
+      - run: python -m pytest -q -rs --timeout 900 --durations 10 tests/test_training_stages.py
+
+  rl:
+    name: RL environments
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          groups: sim dev rl
+      - run: python -m pytest -q -rs --timeout 300 --durations 10 tests/test_rl_environments.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # read-only; anonymous downloads of robot models are rate limited
+
+  plan:
+    name: List simulations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tasks: ${{ steps.list.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - id: list
+        run: echo "tasks=$(python scripts/trajectories.py list --recorded)" >> "$GITHUB_OUTPUT"
+
+  simulation:
+    name: SFT/GRPO end to end (${{ matrix.task }})
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.plan.outputs.tasks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          groups: sim dev ai
+          sam: "true"
+      - name: Replay, observe with SAM 3.1, verify, and reject incomplete runs
+        env:
+          TASK: ${{ matrix.task }}
+        run: python scripts/trajectories.py rebuild --tasks "$TASK" --out out --parts-only --check-negatives
+
+  required:
+    name: All checks
+    if: always()
+    needs: [quality, security, tests, training, rl, plan, simulation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job must have succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

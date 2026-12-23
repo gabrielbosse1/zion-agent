@@ -18,10 +18,9 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 PROMPT_SCHEMA = "zion_agent.prompt_variations.v1"
 
@@ -114,14 +113,19 @@ def semantic_contract(task_id: str, task: dict[str, Any] | None = None) -> dict[
     return base
 
 
-def load_base_prompts(path: str | Path) -> list[dict[str, Any]]:
-    """Load curated prompt records (``grpo_dataset_v2_prompts.json`` shape)."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if isinstance(data, dict) and "prompts" in data:
-        return list(data["prompts"])
-    if isinstance(data, list):
-        return list(data)
-    raise ValueError(f"Unrecognized prompt file format: {path}")
+def task_prompt_records() -> list[dict[str, Any]]:
+    """Curated wording of every task, taken from the task definitions."""
+    from .tasks_v2 import TASKS_V2
+
+    return [
+        {
+            "task_id": task_id,
+            "prompt": task["objective"],
+            "variations": task["prompt_variations"],
+            "variations_pt_br": task["prompt_variations_pt_br"],
+        }
+        for task_id, task in sorted(TASKS_V2.items())
+    ]
 
 
 def _variants_from_record(rec: dict[str, Any], *, task_meta: dict[str, Any] | None = None) -> list[PromptVariant]:
@@ -138,11 +142,18 @@ def _variants_from_record(rec: dict[str, Any], *, task_meta: dict[str, Any] | No
     def add(lang: str, structure: str, text: str, source: str) -> None:
         idx = len([v for v in out if v.language == lang])
         split = "train" if structure in _TRAIN_STRUCTURES else "eval_heldout"
-        out.append(PromptVariant(
-            variant_id=f"{task_id}__{lang}__{structure}__{idx}",
-            task_id=task_id, language=lang, structure=structure, text=text,
-            split=split, semantic_contract=dict(contract), source=source,
-        ))
+        out.append(
+            PromptVariant(
+                variant_id=f"{task_id}__{lang}__{structure}__{idx}",
+                task_id=task_id,
+                language=lang,
+                structure=structure,
+                text=text,
+                split=split,
+                semantic_contract=dict(contract),
+                source=source,
+            )
+        )
 
     add("en", "canonical", base_en, "curated_canonical")
     for i, text in enumerate(en_paraphrases):
@@ -162,12 +173,12 @@ def _variants_from_record(rec: dict[str, Any], *, task_meta: dict[str, Any] | No
 
 
 def build_prompt_variation_set(
-    prompts_path: str | Path,
+    records: list[dict[str, Any]] | None = None,
     *,
     task_metadata: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Build the full bilingual variation set with train/held-out splits."""
-    records = load_base_prompts(prompts_path)
+    records = task_prompt_records() if records is None else records
     variants: list[PromptVariant] = []
     for rec in records:
         task_id = str(rec.get("task_id") or "")
@@ -212,15 +223,6 @@ def build_prompt_variation_set(
     }
 
 
-def write_prompt_variation_set(prompts_path: str | Path, output_path: str | Path,
-                               *, task_metadata: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
-    data = build_prompt_variation_set(prompts_path, task_metadata=task_metadata)
-    out = Path(output_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    return data
-
-
 class PromptVariationStore:
     """Indexed access to prompt variants by task/language/split."""
 
@@ -240,8 +242,9 @@ class PromptVariationStore:
     def tasks(self) -> list[str]:
         return sorted(self._by_task)
 
-    def variants_for(self, task_id: str, *, language: str | None = None,
-                     split: str | None = None) -> list[PromptVariant]:
+    def variants_for(
+        self, task_id: str, *, language: str | None = None, split: str | None = None
+    ) -> list[PromptVariant]:
         out = list(self._by_task.get(str(task_id), []))
         if language is not None:
             out = [v for v in out if v.language == language]

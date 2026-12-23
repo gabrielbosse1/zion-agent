@@ -1,0 +1,388 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the network cable into the port on the dark network switch",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "4ac87946750858426224",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "e4829da21dbe015ef491",
+   "sample_format": "1",
+   "task": "b96e96007cc18e2d339a",
+   "tool_schema": "0dc0b5ea807a278a364d",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "580d3812a57876d9ce6c"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "upgrade_net_patch",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 159555,
+  "numpy_seed": 687183402,
+  "random_seed": 59552,
+  "scene_seed": 59552,
+  "task_variant_seed": 59552
+ },
+ "source": "scripted_expert",
+ "task_id": "upgrade_net_patch",
+ "trajectory_id": "upgrade_net_patch__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_oblique",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_oblique",
+      "max_masks": 8,
+      "prompts": [
+       "black box"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.707107,
+       0.0,
+       0.0,
+       0.707107
+      ],
+      "x": -0.0189,
+      "y": -0.07349,
+      "z": 1.01775
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.0,
+      "quaternion": [
+       0.707109,
+       2.4e-05,
+       -2.6e-05,
+       0.707105
+      ],
+      "timeout_s": 14.0,
+      "x": -0.1689,
+      "y": -0.031,
+      "z": 1.2411
+     },
+     "name": "move_to_pose"
+    }
+   ],
+   "text": "Plan: Shift the arm clear of the cable so the overhead RGB-D view is unobstructed."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 160,
+      "grid_rows": 120,
+      "height": 480,
+      "width": 640
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "height": 480,
+      "width": 640
+     },
+     "name": "get_image"
+    }
+   ],
+   "text": "Plan: Observe the real blue Ethernet cable and dark network switch in RGB-D."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "max_iterations": 400,
+      "position_tolerance_m": 0.004,
+      "quaternion": [
+       0.6830127018922193,
+       -0.18301270189221933,
+       0.18301270189221938,
+       0.6830127018922194
+      ],
+      "rotation_tolerance_rad": 0.04,
+      "seed_joint_positions": {
+       "elbow_flex": 35.794,
+       "shoulder_lift": 82.508,
+       "shoulder_pan": 48.917,
+       "wrist_flex": 5.317,
+       "wrist_roll": 29.902,
+       "wrist_yaw": 40.631
+      },
+      "x": 0.183,
+      "y": -0.0231,
+      "z": 0.9774
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Find a collision-free hover configuration directly above the connector grasp."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 35.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the connector housing before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "positions": {
+       "elbow_flex": 48.832,
+       "shoulder_lift": 76.268,
+       "shoulder_pan": 48.673,
+       "wrist_flex": -13.485,
+       "wrist_roll": 29.46,
+       "wrist_yaw": 40.555
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to hover above the connector."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.6,
+      "max_step_m": 0.004,
+      "quaternion": [
+       0.6830127018922193,
+       -0.18301270189221933,
+       0.18301270189221938,
+       0.6830127018922194
+      ],
+      "timeout_s": 12.0,
+      "x": 0.183,
+      "y": -0.0231,
+      "z": 0.9024
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Descend straight onto the real RJ45 connector housing."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.01,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 11.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers across the real connector boot/jacket with bounded force feedback."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.7038012432733884,
+       -0.2863815607904237,
+       0.07516887547907837,
+       0.6457546374322715
+      ],
+      "x": 0.1812,
+      "y": -0.0185,
+      "z": 0.9616
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "max_step_m": 0.0018,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.7038012432733884,
+       -0.2863815607904237,
+       0.07516887547907837,
+       0.6457546374322715
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.1816,
+      "y": 0.0145,
+      "z": 0.9166
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the real RJ45 plug straight into the observed switch port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.5,
+      "open_percent": 35.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Close the fingers into a guarded contact probe."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_oblique",
+       "cam_robot_pov"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "switch_not_displaced_or_toppled",
+   "cable_plug_seated_in_observed_switch_port",
+   "rgbd_observation_and_real_cable_grasp_recorded",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": 25.0,
+   "housing_center_world_m": [
+    0.1817,
+    0.0287,
+    0.9162
+   ],
+   "housing_insertion_depth_m": 0.0067,
+   "housing_lateral_error_m": 0.0036,
+   "latch_up_dot": 1.0,
+   "nose_insertion_depth_m": 0.0257,
+   "nose_lateral_error_m": 0.0029,
+   "nose_tip_world_m": [
+    0.1821,
+    0.0477,
+    0.9171
+   ],
+   "overload": false,
+   "peak_force_n": 11.9018,
+   "plug_axis_dot_outward_normal": 0.999,
+   "port_entry_world_m": [
+    0.1811,
+    0.022,
+    0.9198
+   ],
+   "port_inward_axis": [
+    -0.0,
+    1.0,
+    -0.0
+   ],
+   "slip_history": true,
+   "switch_displacement_m": 0.0,
+   "switch_up_axis_dot_initial": 1.0
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

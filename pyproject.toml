@@ -20,13 +20,23 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-sim = ["mujoco>=3.1"]
+sim = ["mujoco>=4.2,<5", "gymnasium>=1.0"]
+# DeepMind Control Suite tasks for the general RL stage.
+rl = ["dm_control>=1.0.54"]
 hardware = ["motorbridge>=0.6.1", "pyrealsense2>=2.55"]
-dev = ["pytest>=8.0", "pytest-qt>=4.4"]
-# Heavy AI inference dependencies live in a SEPARATE environment (.venv-ai).
-# See requirements-ai.txt and docs/models.md. They are intentionally not part
-# of the base application install so the 8 GB target stays lightweight.
-ai = ["torch>=2.5", "transformers>=5.0", "safetensors", "huggingface_hub"]
+dev = ["pytest>=8.0", "pytest-qt>=4.4", "pytest-timeout>=2.3", "ruff>=0.8", "mypy>=1.13", "types-PyYAML", "types-requests"]
+# SAM 3.1 and Qwen3.5. Kept out of the base install so the desktop app stays light.
+ai = ["torch>=2.5", "torchvision", "transformers>=5.27", "accelerate>=1.0", "safetensors", "huggingface_hub>=1.0"]
+
+# The lockfile (CI) uses CPU wheels. Colab and GPU machines install their own CUDA/ROCm torch.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [project.scripts]
 zion_agent = "zion_agent.__main__:main"
@@ -36,6 +46,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 zion_agent = [
+    "robots/lerobot_rs_profile.json",
     "sim/assets/rebot_rs/mjcf/*.xml",
     "sim/assets/rebot_rs/mjcf/*.md",
     "sim/assets/rebot_rs/mjcf/licenses/*",
@@ -60,4 +71,36 @@ markers = [
     "integration: tests that use the real MuJoCo simulation (no hardware/model weights)",
     "ui: graphical smoke tests (run with QT_QPA_PLATFORM=offscreen in CI)",
     "slow: slower tests",
+    "ai: needs the optional `ai` dependencies (PyTorch and Transformers)",
 ]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "W", "B006", "B008", "B017", "B023", "RUF100"]
+# E402: scripts extend sys.path first. E741: `l` is used for lengths.
+ignore = ["E402", "E741"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+# Add a module here once it is clean; CI keeps it that way.
+files = [
+    "src/zion_agent/config.py",
+    "src/zion_agent/rng.py",
+    "src/zion_agent/agent/prompt_files.py",
+    "src/zion_agent/training/checkpointing.py",
+    "src/zion_agent/training/pipeline.py",
+    "src/zion_agent/training/recording.py",
+    "src/zion_agent/training/reconstruct.py",
+    "src/zion_agent/training/settings.py",
+    "src/zion_agent/training/stage_grpo.py",
+    "src/zion_agent/training/stage_rl.py",
+    "src/zion_agent/training/stage_sft.py",
+    "src/zion_agent/training/trainer_base.py",
+    "src/zion_agent/training/trajectories.py",
+]
+follow_imports = "silent"

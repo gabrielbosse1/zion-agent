@@ -5,6 +5,7 @@
 the v2 benchmark task id is ``outlet_plug``.  This module forwards to the
 task-local implementation in ``outlet_plug.py`` so both ids behave identically.
 """
+
 from __future__ import annotations
 
 import importlib.util

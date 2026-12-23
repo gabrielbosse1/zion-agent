@@ -18,8 +18,16 @@ from .base import SegmentationInstance, rle_decode
 
 # Distinct, colour-blind friendly palette (RGB).
 PALETTE: list[tuple[int, int, int]] = [
-    (230, 25, 75), (60, 180, 75), (255, 225, 25), (0, 130, 200), (245, 130, 48),
-    (145, 30, 180), (70, 240, 240), (240, 50, 230), (210, 245, 60), (250, 190, 212),
+    (230, 25, 75),
+    (60, 180, 75),
+    (255, 225, 25),
+    (0, 130, 200),
+    (245, 130, 48),
+    (145, 30, 180),
+    (70, 240, 240),
+    (240, 50, 230),
+    (210, 245, 60),
+    (250, 190, 212),
 ]
 
 
@@ -181,13 +189,15 @@ def results_table_rows(instances: list[dict[str, Any] | SegmentationInstance]) -
         depth = sp.get("median_depth_m")
         cw = sp.get("centroid_world_m")
         cc = sp.get("centroid_camera_m")
-        rows.append([
-            str(d.get("id", i)),
-            str(d.get("label", "")),
-            f"{float(d.get('score', 0.0)):.3f}",
-            ", ".join(f"{float(v):.0f}" for v in d.get("bbox_xyxy", [])),
-            f"{depth:.3f}" if depth is not None else "-",
-            ", ".join(f"{float(v):.3f}" for v in cc) if cc else "-",
-            ", ".join(f"{float(v):.3f}" for v in cw) if cw else "-",
-        ])
+        rows.append(
+            [
+                str(d.get("id", i)),
+                str(d.get("label", "")),
+                f"{float(d.get('score', 0.0)):.3f}",
+                ", ".join(f"{float(v):.0f}" for v in d.get("bbox_xyxy", [])),
+                f"{depth:.3f}" if depth is not None else "-",
+                ", ".join(f"{float(v):.3f}" for v in cc) if cc else "-",
+                ", ".join(f"{float(v):.3f}" for v in cw) if cw else "-",
+            ]
+        )
     return rows

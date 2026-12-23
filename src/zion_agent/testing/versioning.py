@@ -36,8 +36,8 @@ def version_bundle(app: Any, *, system_prompt: str | None = None) -> dict[str, A
         ``tools_sha256``, ``config_sha256``, ``robot_id``, ``scene`` and
         ``models`` (provider names/model ids only; never credentials).
     """
-    from ..version_info import STAGE, VERSION
     from ..agent.prompts import SYSTEM_PROMPT
+    from ..version_info import STAGE, VERSION
 
     cfg = getattr(app, "config", None)
     registry = getattr(app, "tool_registry", None)
@@ -71,8 +71,10 @@ def version_bundle(app: Any, *, system_prompt: str | None = None) -> dict[str, A
         try:
             st = perception.status()
             models["perception"] = {
-                "provider": st.get("provider"), "model_id": st.get("model_id"),
-                "backend_kind": st.get("backend_kind"), "is_sam31": bool(st.get("is_sam31")),
+                "provider": st.get("provider"),
+                "model_id": st.get("model_id"),
+                "backend_kind": st.get("backend_kind"),
+                "is_sam31": bool(st.get("is_sam31")),
             }
         except Exception:
             pass
@@ -81,7 +83,8 @@ def version_bundle(app: Any, *, system_prompt: str | None = None) -> dict[str, A
         try:
             st = vla.status()
             models["vla"] = {
-                "backend": st.get("backend"), "kind": st.get("kind"),
+                "backend": st.get("backend"),
+                "kind": st.get("kind"),
                 "is_smolvla": bool(st.get("is_smolvla")),
             }
         except Exception:

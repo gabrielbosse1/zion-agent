@@ -23,76 +23,156 @@ def _make_session(tmp_path, *, success=True, recovered=False, code_policy=True):
     np.save(depth_path, np.full((20, 30), 0.7, dtype=np.float32))
     tool_calls = []
     if recovered:
-        tool_calls.append({
-            "id": "v0", "name": "verify_grasp", "arguments": {"object_prompt": "red cube"},
-            "ok": True, "duration_ms": 5.0,
-            "result": {"ok": True, "data": {"confirmed": False, "verification": {"confirmed": False}}},
-            "turn_index": 0,
-        })
+        tool_calls.append(
+            {
+                "id": "v0",
+                "name": "verify_grasp",
+                "arguments": {"object_prompt": "red cube"},
+                "ok": True,
+                "duration_ms": 5.0,
+                "result": {"ok": True, "data": {"confirmed": False, "verification": {"confirmed": False}}},
+                "turn_index": 0,
+            }
+        )
     if code_policy:
         policy_result = {
-            "ok": True, "result": {"done": True}, "result_repr": "{'done': True}", "stdout": "hi\n",
-            "error": None, "duration_ms": 12.0, "timed_out": False,
-            "tool_calls": ["get_robot_state"], "model_queries": [],
-            "tool_exchanges": [{"name": "get_robot_state", "arguments": {},
-                                "result": {"ok": True, "data": {"joint_positions_deg": {"shoulder_pan": 0.0}}},
-                                "script_config": {"is_default": True}}],
-            "script_config_history": [{"phase": "initial", "config": {"is_default": True}},
-                                      {"phase": "final", "config": {"is_default": True}}],
+            "ok": True,
+            "result": {"done": True},
+            "result_repr": "{'done': True}",
+            "stdout": "hi\n",
+            "error": None,
+            "duration_ms": 12.0,
+            "timed_out": False,
+            "tool_calls": ["get_robot_state"],
+            "model_queries": [],
+            "tool_exchanges": [
+                {
+                    "name": "get_robot_state",
+                    "arguments": {},
+                    "result": {"ok": True, "data": {"joint_positions_deg": {"shoulder_pan": 0.0}}},
+                    "script_config": {"is_default": True},
+                }
+            ],
+            "script_config_history": [
+                {"phase": "initial", "config": {"is_default": True}},
+                {"phase": "final", "config": {"is_default": True}},
+            ],
             "robot_state_before": {"joint_positions_deg": {"shoulder_pan": 0.0}},
             "robot_state_after": {"joint_positions_deg": {"shoulder_pan": 2.0}},
-            "execution_environment": {"sandbox": "restricted_child_process",
-                                      "allowed_imports": ["math"], "exposed_tools": ["get_robot_state"]},
+            "execution_environment": {
+                "sandbox": "restricted_child_process",
+                "allowed_imports": ["math"],
+                "exposed_tools": ["get_robot_state"],
+            },
             "code": "s = get_robot_state()\n{'done': True}",
         }
-        tool_calls.append({
-            "id": "p1", "name": "execute_python",
-            "arguments": {"code": "s = get_robot_state()\n{'done': True}"},
-            "ok": True, "duration_ms": 15.0,
-            "result": {"ok": True, "data": policy_result}, "turn_index": 0,
-        })
+        tool_calls.append(
+            {
+                "id": "p1",
+                "name": "execute_python",
+                "arguments": {"code": "s = get_robot_state()\n{'done': True}"},
+                "ok": True,
+                "duration_ms": 15.0,
+                "result": {"ok": True, "data": policy_result},
+                "turn_index": 0,
+            }
+        )
     if recovered or success:
-        tool_calls.append({
-            "id": "m1", "name": "get_image", "arguments": {"camera": "overhead"},
-            "ok": True, "duration_ms": 3.0,
-            "result": {"ok": True, "data": {
-                "camera": "overhead", "saved_path": str(img_path),
-                "llm_images": [{"path": str(img_path), "kind": "camera_image", "caption": "overhead image"}],
-            }}, "turn_index": 0,
-        })
-        tool_calls.append({
-            "id": "d1", "name": "get_depth_map", "arguments": {"camera": "overhead"},
-            "ok": True, "duration_ms": 2.0,
-            "result": {"ok": True, "data": {"camera": "overhead", "npy_path": str(depth_path), "units": "metres"}},
-            "turn_index": 0,
-        })
+        tool_calls.append(
+            {
+                "id": "m1",
+                "name": "get_image",
+                "arguments": {"camera": "overhead"},
+                "ok": True,
+                "duration_ms": 3.0,
+                "result": {
+                    "ok": True,
+                    "data": {
+                        "camera": "overhead",
+                        "saved_path": str(img_path),
+                        "llm_images": [{"path": str(img_path), "kind": "camera_image", "caption": "overhead image"}],
+                    },
+                },
+                "turn_index": 0,
+            }
+        )
+        tool_calls.append(
+            {
+                "id": "d1",
+                "name": "get_depth_map",
+                "arguments": {"camera": "overhead"},
+                "ok": True,
+                "duration_ms": 2.0,
+                "result": {"ok": True, "data": {"camera": "overhead", "npy_path": str(depth_path), "units": "metres"}},
+                "turn_index": 0,
+            }
+        )
     messages = [
         {"role": "user", "content": "Objective: grasp the red cube and verify."},
-        {"role": "assistant", "content": "I'll execute a policy.", "tool_calls": [
-            {"id": t["id"], "name": t["name"], "arguments": t["arguments"], "raw_arguments": None, "parse_error": ""}
-            for t in tool_calls
-        ]},
+        {
+            "role": "assistant",
+            "content": "I'll execute a policy.",
+            "tool_calls": [
+                {
+                    "id": t["id"],
+                    "name": t["name"],
+                    "arguments": t["arguments"],
+                    "raw_arguments": None,
+                    "parse_error": "",
+                }
+                for t in tool_calls
+            ],
+        },
     ]
     for t in tool_calls:
-        messages.append({"role": "tool", "tool_call_id": t["id"], "name": t["name"],
-                         "content": json.dumps(t["result"])})
-    messages.append({"role": "user", "content": "Images returned by the tool call(s) above",
-                     "images": [{"media_type": "image/jpeg", "data": "AAAA" * 50,
-                                 "path": str(img_path), "kind": "camera_image", "caption": "overhead"}]})
+        messages.append(
+            {"role": "tool", "tool_call_id": t["id"], "name": t["name"], "content": json.dumps(t["result"])}
+        )
+    messages.append(
+        {
+            "role": "user",
+            "content": "Images returned by the tool call(s) above",
+            "images": [
+                {
+                    "media_type": "image/jpeg",
+                    "data": "AAAA" * 50,
+                    "path": str(img_path),
+                    "kind": "camera_image",
+                    "caption": "overhead",
+                }
+            ],
+        }
+    )
     messages.append({"role": "assistant", "content": "Task complete." if success else "Could not complete."})
     record = {
         "format": "zion_agent.pov_session.v1",
         "session_id": "pov_test_123",
-        "kind": "manual", "objective": "grasp the red cube and verify.",
-        "status": "ended", "stop_reason": "final_answer", "final_text": "Task complete." if success else "Could not complete.",
-        "created_at": 100.0, "started_at": 101.0, "updated_at": 110.0, "ended_at": 111.0,
+        "kind": "manual",
+        "objective": "grasp the red cube and verify.",
+        "status": "ended",
+        "stop_reason": "final_answer",
+        "final_text": "Task complete." if success else "Could not complete.",
+        "created_at": 100.0,
+        "started_at": 101.0,
+        "updated_at": 110.0,
+        "ended_at": 111.0,
         "messages": messages,
-        "system_prompts": ["SYSTEM PROMPT COPY"], "system_prompt": "SYSTEM PROMPT COPY",
-        "tools": [{"name": "get_image", "description": "Get image", "input_schema": {"type": "object", "properties": {}},
-                   "category": "observation", "side_effects": "", "returns": ""}],
+        "system_prompts": ["SYSTEM PROMPT COPY"],
+        "system_prompt": "SYSTEM PROMPT COPY",
+        "tools": [
+            {
+                "name": "get_image",
+                "description": "Get image",
+                "input_schema": {"type": "object", "properties": {}},
+                "category": "observation",
+                "side_effects": "",
+                "returns": "",
+            }
+        ],
         "tool_schema_version": {"harness_version": "0.1.0", "prompt_sha256": "abc", "tools_sha256": "def"},
         "tool_calls": tool_calls,
-        "usage": {"available": False}, "usage_records": [],
+        "usage": {"available": False},
+        "usage_records": [],
         "environment_initial": {"mode": "lightweight"},
         "context_payload": {"objective": "grasp the red cube"},
         "metadata": {"manual": True},
@@ -103,9 +183,14 @@ def _make_session(tmp_path, *, success=True, recovered=False, code_policy=True):
 def test_confirmed_success_requires_human_review_and_exports_qwen_sft(tmp_path):
     record, data_dir = _make_session(tmp_path, success=True)
     ds = TrainingDataset(data_dir / "training_dataset.db", data_dir)
-    sample = ds.add_sample(record, verification={"outcome": "success", "verified": True, "checks": []},
-                           classification="success", scenario={"id": "grasp_cube", "name": "Grasp cube"},
-                           run_id="run_1", episode_id="ep_1")
+    sample = ds.add_sample(
+        record,
+        verification={"outcome": "success", "verified": True, "checks": []},
+        classification="success",
+        scenario={"id": "grasp_cube", "name": "Grasp cube"},
+        run_id="run_1",
+        episode_id="ep_1",
+    )
     assert sample["confirmation_status"] == "confirmed_successful"
     assert sample["review_status"] == "unreviewed"
     assert sample["suitable_for_training"] is False
@@ -130,8 +215,9 @@ def test_confirmed_success_requires_human_review_and_exports_qwen_sft(tmp_path):
     assert pol["robot_state_before"]["joint_positions_deg"]["shoulder_pan"] == 0.0
     assert pol["execution_environment"]["allowed_imports"] == ["math"]
     # Duplicate ingestion is idempotent by source key.
-    dup = ds.add_sample(record, verification={"outcome": "success", "verified": True}, classification="success",
-                        run_id="run_1")
+    dup = ds.add_sample(
+        record, verification={"outcome": "success", "verified": True}, classification="success", run_id="run_1"
+    )
     assert dup["id"] == sample["id"] and len(ds.list_samples()) == 1
 
     # Not exported before human approval.
@@ -150,7 +236,9 @@ def test_confirmed_success_requires_human_review_and_exports_qwen_sft(tmp_path):
     assert row["messages"][0] == {"role": "user", "content": "Objective: grasp the red cube and verify."}
     assert row["messages"][1]["tool_calls"][0]["type"] == "function"
     assert row["messages"][1]["tool_calls"][0]["function"]["name"] == "execute_python"
-    assert json.loads(row["messages"][1]["tool_calls"][0]["function"]["arguments"])["code"].startswith("s = get_robot_state")
+    assert json.loads(row["messages"][1]["tool_calls"][0]["function"]["arguments"])["code"].startswith(
+        "s = get_robot_state"
+    )
     assert any(m["role"] == "tool" and m["tool_call_id"] == "p1" for m in row["messages"])
     assert row["tools"][0]["type"] == "function" and row["tools"][0]["function"]["name"] == "get_image"
     assert row["images"][0]["path"].endswith("img.jpg")
@@ -166,8 +254,9 @@ def test_confirmed_success_requires_human_review_and_exports_qwen_sft(tmp_path):
 def test_failures_and_unverified_claims_are_preserved_but_excluded_from_training(tmp_path):
     record, data_dir = _make_session(tmp_path, success=False)
     ds = TrainingDataset(data_dir / "training_dataset.db", data_dir)
-    failed = ds.add_sample(record, verification={"outcome": "failure", "verified": True, "checks": []},
-                           classification="failure")
+    failed = ds.add_sample(
+        record, verification={"outcome": "failure", "verified": True, "checks": []}, classification="failure"
+    )
     assert failed["confirmation_status"] == "failed"
     assert "failure_preserved" in failed["quality_labels"]
     assert failed["suitable_for_training"] is False
@@ -181,7 +270,8 @@ def test_failures_and_unverified_claims_are_preserved_but_excluded_from_training
     unverified = ds.add_sample(
         {**record, "session_id": "pov_unverified"},
         verification={"outcome": "success", "verified": False, "checks": []},
-        classification="success", run_id="run_u",
+        classification="success",
+        run_id="run_u",
     )
     assert unverified["confirmation_status"] == "inconclusive"
     assert unverified["suitable_for_training"] is False
@@ -204,35 +294,56 @@ def test_failures_and_unverified_claims_are_preserved_but_excluded_from_training
 def test_recovery_label_and_review_correction_history(tmp_path):
     record, data_dir = _make_session(tmp_path, success=True, recovered=True)
     ds = TrainingDataset(data_dir / "training_dataset.db", data_dir)
-    recovered = ds.add_sample(record, verification={"outcome": "success", "verified": True, "checks": []},
-                              classification="successful_with_recovery", run_id="run_rec")
+    recovered = ds.add_sample(
+        record,
+        verification={"outcome": "success", "verified": True, "checks": []},
+        classification="successful_with_recovery",
+        run_id="run_rec",
+    )
     assert recovered["confirmation_status"] == "successful_with_recovery"
     assert "recovered" in recovered["quality_labels"]
     assert ds.review(recovered["id"], reviewer="carol", decision="approve")["suitable_for_training"] is True
     # Human correction can change labels and revoke training suitability with full history.
-    corr = ds.review(recovered["id"], reviewer="carol", decision="correct",
-                     corrections={"confirmation_status": "failed", "quality_labels": ["human_reviewed", "excluded"],
-                                  "notes": "recovered path was not reproducible"},
-                     notes="manual correction")
+    corr = ds.review(
+        recovered["id"],
+        reviewer="carol",
+        decision="correct",
+        corrections={
+            "confirmation_status": "failed",
+            "quality_labels": ["human_reviewed", "excluded"],
+            "notes": "recovered path was not reproducible",
+        },
+        notes="manual correction",
+    )
     assert corr["confirmation_status"] == "failed"
     assert corr["suitable_for_training"] is False and corr["excluded_from_training"] is True
     assert corr["review_history"][-1]["decision"] == "correct"
     assert corr["review_history"][-1]["prev_state"]["confirmation_status"] == "successful_with_recovery"
     with pytest.raises(TrainingDatasetError):
-        ds.review(recovered["id"], reviewer="carol", decision="correct",
-                  corrections={"confirmation_status": "definitely_not_valid"})
+        ds.review(
+            recovered["id"],
+            reviewer="carol",
+            decision="correct",
+            corrections={"confirmation_status": "definitely_not_valid"},
+        )
 
 
 def test_export_all_and_lerobot_compatible_links(tmp_path):
     record, data_dir = _make_session(tmp_path, success=True)
     ds = TrainingDataset(data_dir / "training_dataset.db", data_dir)
-    s = ds.add_sample(record, verification={"outcome": "success", "verified": True, "checks": []},
-                      classification="success", episode_id="ep_linked", run_id="r_export")
+    s = ds.add_sample(
+        record,
+        verification={"outcome": "success", "verified": True, "checks": []},
+        classification="success",
+        episode_id="ep_linked",
+        run_id="r_export",
+    )
     ds.review(s["id"], reviewer="dave", decision="approve")
 
     class FakeRecorder:
         def __init__(self):
             self.calls = []
+
         def export_lerobot(self, out_dir, episode_ids=None):
             self.calls.append({"out_dir": str(out_dir), "episode_ids": list(episode_ids or [])})
             return {"format": "jsonl", "episodes": len(list(episode_ids or [])), "validated_with_lerobot_loader": False}

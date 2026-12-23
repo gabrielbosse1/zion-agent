@@ -1,0 +1,104 @@
+# Training
+
+The pipeline trains a LoRA adapter for `Qwen/Qwen3.5-0.8B` in three stages. Each stage starts
+from the adapter of the previous one.
+
+| Stage | What it learns | Code |
+|---|---|---|
+| SFT | The next tool call, from verified trajectories | `training/stage_sft.py` |
+| GRPO | Whole tasks in MuJoCo, rewarded by the independent verifier | `training/stage_grpo.py` |
+| RL (PPO) | General control in the environments of `zion_agent.rl` | `training/stage_rl.py` |
+
+All three share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
+
+## Run it
+
+Use `notebooks/train_zion_agent.ipynb`. Only its first cell needs editing. Put a Hugging Face
+token with write access in Colab's *Secrets* panel as `HF_TOKEN`; without `hf_repo_id` the
+checkpoints stay on the machine and are lost with it. Set `SMOKE_TEST = True` first: it runs a
+few steps of each stage to prove the setup.
+
+On your own GPU machine the notebook's steps are:
+
+```bash
+bash scripts/setup_training.sh
+python scripts/trajectories.py rebuild --out runtime/dataset
+python scripts/train.py --config configs/training.yaml
+```
+
+Run the last command again to continue after an interruption.
+
+## What SFT sees
+
+One sample is one decision: the system prompt, the objective, the calls so far with their
+results, and the next call as the target. Only that call and its one-line plan are trained.
+
+`training/sft_formatting.py` shortens tool results with a fixed list of fields per tool
+(`RESULT_FIELDS`), and GRPO shows the model exactly the same text. When you add a tool, add its
+fields: the model invents any value it needs but cannot see. A sample longer than
+`sft.max_length` stops the run instead of losing its beginning.
+
+The closing message is never a training target, so SFT does not teach the model when to
+stop. GRPO does, because it rewards finishing with a verified result.
+
+## Checkpoints
+
+A checkpoint is a folder `<stage>/step_000025` with the adapter, optimizer, scheduler, step,
+random streams, best result, configuration, and the model and dataset revisions. GRPO adds its
+task position and PPO adds its value head.
+
+- `manifest.json` is written last and lists the SHA-256 of every file. A folder without a
+  matching manifest is not a checkpoint.
+- An upload is one commit on the Hub, and the files are compared afterwards. An interrupted
+  upload leaves the previous checkpoint in place and is retried at the next save.
+- `checkpoint.keep_last` limits how many are kept per stage. The best one always stays.
+
+## Recover
+
+| You want to | Do this |
+|---|---|
+| Continue after a disconnect | Run the notebook again (`checkpoint.resume: auto`) |
+| Go back to an earlier point | `checkpoint.resume: "grpo/step_000010"` |
+| Start over | `checkpoint.resume: none` and a new `run_name` |
+
+With `auto`, a damaged checkpoint is skipped with a warning and the next newest is used. A
+different base model, model revision or adapter shape is an error, so a run never restarts
+from zero by surprise. A different dataset revision or setting only warns.
+
+`tests/test_training_stages.py` stops each stage half way, resumes it, and requires the same
+weights as an uninterrupted run. That holds on CPU. On a GPU some operations are not
+deterministic, so expect close but not identical values.
+
+## Evaluation and stopping
+
+The untrained model is measured first (`eval.baseline`). Each stage then runs the held-out cases
+every `eval_every` steps, and `regression_gate` compares them with that baseline.
+
+A failed check only prints a warning and is stored in `trainer_state.json`; training goes on.
+
+| Problem | What happens |
+|---|---|
+| Accuracy below the baseline, repeated or empty output, reward hacking | Warning |
+| KL above `max_kl_spike`, or entropy under 15% of its start (GRPO, PPO) | Warning |
+| Loss or gradient is NaN or infinite | Warning, and that update is skipped because it would ruin the weights |
+
+A stage stops only when the problem lasts `stop_after_bad_checks` checks in a row (20 by default,
+0 means never). Evaluations and updates are counted separately, and one good check starts the
+count again. With `eval_every: 25`, 20 failed evaluations are 500 SFT steps, so a default run of
+100 steps is never stopped by its evaluations.
+
+A drop of a single answer never counts, because some groups have only a few cases. Falling
+entropy is not a problem in SFT: becoming certain of the right tokens is what it teaches.
+
+If the last evaluation failed, the stage ends with its best checkpoint, when there is one. After
+a stop the later stages do not run and automatic resume does not continue. The reason is stored
+as `stop_reason`. To go on anyway, set `checkpoint.resume` to a checkpoint or change `run_name`.
+
+## Problems
+
+| Message | Meaning |
+|---|---|
+| `No reconstructed dataset` | Run `scripts/trajectories.py rebuild` first |
+| `SAM 3.1 is required` | The data came from the colour segmenter; rebuild with SAM 3.1 |
+| `A sample has N tokens` | Raise `sft.max_length` or shorten that tool's fields |
+| Out of memory | Lower `grpo.max_prompt_tokens` and `grpo.group_size`; keep `sft.gradient_checkpointing` on |

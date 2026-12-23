@@ -116,8 +116,8 @@ class SmolVLAPolicyRuntime:
         When only action stats are present, the same joint-space statistics are
         reused for ``observation.state`` (MEAN_STD).
         """
-        from safetensors import safe_open
         import torch
+        from safetensors import safe_open
 
         cand = self.checkpoint
         if os.path.isdir(cand):
@@ -216,6 +216,7 @@ class SmolVLAPolicyRuntime:
                 # (community checkpoints may have been trained on e.g. cuda:1).
                 try:
                     from lerobot.configs import PreTrainedConfig
+
                     cfg = PreTrainedConfig.from_pretrained(self.checkpoint)
                 except Exception:
                     cfg = None
@@ -244,11 +245,13 @@ class SmolVLAPolicyRuntime:
                 except Exception:
                     self.action_dim = self.state_dim
                 try:
-                    self.image_keys = sorted(
-                        k for k in cfg.input_features if k.startswith("observation.images.")
-                    )
+                    self.image_keys = sorted(k for k in cfg.input_features if k.startswith("observation.images."))
                 except Exception:
-                    self.image_keys = ["observation.images.camera1", "observation.images.camera2", "observation.images.camera3"]
+                    self.image_keys = [
+                        "observation.images.camera1",
+                        "observation.images.camera2",
+                        "observation.images.camera3",
+                    ]
                 stats = self._load_checkpoint_stats(cfg)
                 pre, post = make_smolvla_pre_post_processors(cfg, dataset_stats=stats or None)
                 self.policy, self.preprocessor, self.postprocessor = policy, pre, post
@@ -339,12 +342,13 @@ class SmolVLAPolicyRuntime:
             obs[key] = torch.from_numpy(rgb).permute(2, 0, 1).contiguous()
         batch = self.preprocessor(obs)
         keep = set(self.image_keys) | {
-            "observation.state", "observation.language.tokens",
-            "observation.language.attention_mask", "task",
+            "observation.state",
+            "observation.language.tokens",
+            "observation.language.attention_mask",
+            "task",
         }
         if isinstance(batch, dict):
-            batch = {k: (v.to(self.device) if hasattr(v, "to") else v)
-                     for k, v in batch.items() if k in keep}
+            batch = {k: (v.to(self.device) if hasattr(v, "to") else v) for k, v in batch.items() if k in keep}
         with torch.inference_mode():
             actions = policy.predict_action_chunk(batch)
         try:
@@ -364,12 +368,13 @@ class SmolVLAPolicyRuntime:
         self.last_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return [[float(x) for x in row] for row in arr]
 
+
 def _make_handler(runtime: SmolVLAPolicyRuntime, token: str, max_body_mb: int):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "SmolVLAServer/" + SERVER_VERSION
 
-        def log_message(self, fmt: str, *args: Any) -> None:  # noqa: A003
+        def log_message(self, fmt: str, *args: Any) -> None:
             sys.stderr.write("[vla_server] " + (fmt % args) + "\n")
 
         def _send(self, status: int, payload: dict[str, Any]) -> None:
@@ -385,19 +390,27 @@ def _make_handler(runtime: SmolVLAPolicyRuntime, token: str, max_body_mb: int):
 
         def _health(self) -> dict[str, Any]:
             return {
-                "status": "ok", "model": "SmolVLA", "model_id": runtime.model_id,
-                "checkpoint": runtime.checkpoint, "loaded": runtime.loaded, "load_error": runtime.load_error,
-                "device": runtime.device, "backend": f"lerobot SmolVLAPolicy ({runtime.device})",
-                "ram_mb": _rss_mb(), "load_seconds": runtime.load_seconds,
-                "inference_count": runtime.inference_count, "last_latency_ms": runtime.last_latency_ms,
-                "chunk_size": runtime.chunk_size, "server_version": SERVER_VERSION,
+                "status": "ok",
+                "model": "SmolVLA",
+                "model_id": runtime.model_id,
+                "checkpoint": runtime.checkpoint,
+                "loaded": runtime.loaded,
+                "load_error": runtime.load_error,
+                "device": runtime.device,
+                "backend": f"lerobot SmolVLAPolicy ({runtime.device})",
+                "ram_mb": _rss_mb(),
+                "load_seconds": runtime.load_seconds,
+                "inference_count": runtime.inference_count,
+                "last_latency_ms": runtime.last_latency_ms,
+                "chunk_size": runtime.chunk_size,
+                "server_version": SERVER_VERSION,
                 "state_dim": getattr(runtime, "state_dim", 0),
                 "action_dim": getattr(runtime, "action_dim", 0),
                 "image_keys": getattr(runtime, "image_keys", []),
                 "normalization_source": getattr(runtime, "normalization_source", "none"),
             }
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             if not self._authorised():
                 self._send(401, {"ok": False, "error": {"code": "unauthorized", "message": "Bad or missing token."}})
                 return
@@ -406,7 +419,7 @@ def _make_handler(runtime: SmolVLAPolicyRuntime, token: str, max_body_mb: int):
             else:
                 self._send(404, {"ok": False, "error": {"code": "not_found", "message": self.path}})
 
-        def do_POST(self) -> None:  # noqa: N802
+        def do_POST(self) -> None:
             if not self._authorised():
                 self._send(401, {"ok": False, "error": {"code": "unauthorized", "message": "Bad or missing token."}})
                 return
@@ -432,8 +445,14 @@ def _make_handler(runtime: SmolVLAPolicyRuntime, token: str, max_body_mb: int):
                     runtime.load()
                     self._send(200, {"ok": True, **self._health()})
                 except Exception as exc:
-                    self._send(503, {"ok": False, "error": {"code": "load_failed", "message": f"{type(exc).__name__}: {exc}"},
-                                     "health": self._health()})
+                    self._send(
+                        503,
+                        {
+                            "ok": False,
+                            "error": {"code": "load_failed", "message": f"{type(exc).__name__}: {exc}"},
+                            "health": self._health(),
+                        },
+                    )
                 return
             if path == "/unload":
                 runtime.unload()
@@ -446,8 +465,16 @@ def _make_handler(runtime: SmolVLAPolicyRuntime, token: str, max_body_mb: int):
             state = req.get("state")
             raw_images = req.get("images") or {}
             if not task or not isinstance(raw_images, dict) or not raw_images or not isinstance(state, list):
-                self._send(400, {"ok": False, "error": {"code": "invalid_arguments",
-                                                         "message": "Requires task, non-empty images map and state list."}})
+                self._send(
+                    400,
+                    {
+                        "ok": False,
+                        "error": {
+                            "code": "invalid_arguments",
+                            "message": "Requires task, non-empty images map and state list.",
+                        },
+                    },
+                )
                 return
             try:
                 from PIL import Image
@@ -458,7 +485,9 @@ def _make_handler(runtime: SmolVLAPolicyRuntime, token: str, max_body_mb: int):
                     images[str(cam)] = np.asarray(Image.open(io.BytesIO(data)).convert("RGB"), dtype=np.uint8)
                 state_arr = [float(v) for v in state]
             except Exception as exc:
-                self._send(400, {"ok": False, "error": {"code": "invalid_arguments", "message": f"Bad observation: {exc}"}})
+                self._send(
+                    400, {"ok": False, "error": {"code": "invalid_arguments", "message": f"Bad observation: {exc}"}}
+                )
                 return
             t0 = time.perf_counter()
             try:
@@ -469,14 +498,23 @@ def _make_handler(runtime: SmolVLAPolicyRuntime, token: str, max_body_mb: int):
                 return
             except Exception as exc:
                 sys.stderr.write(traceback.format_exc(limit=4) + "\n")
-                self._send(500, {"ok": False, "error": {"code": "inference_failed", "message": f"{type(exc).__name__}: {exc}"}})
+                self._send(
+                    500, {"ok": False, "error": {"code": "inference_failed", "message": f"{type(exc).__name__}: {exc}"}}
+                )
                 return
-            self._send(200, {
-                "ok": True, "actions": actions, "model_id": runtime.model_id, "model": "SmolVLA",
-                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-                "ram_mb": _rss_mb(), "done": False,
-                "note": "Action chunk predicted; execution happens on the harness side. Not a success signal.",
-            })
+            self._send(
+                200,
+                {
+                    "ok": True,
+                    "actions": actions,
+                    "model_id": runtime.model_id,
+                    "model": "SmolVLA",
+                    "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                    "ram_mb": _rss_mb(),
+                    "done": False,
+                    "note": "Action chunk predicted; execution happens on the harness side. Not a success signal.",
+                },
+            )
 
     return Handler
 
@@ -501,7 +539,9 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"[vla_server] preload failed: {type(exc).__name__}: {exc}\n")
     httpd = ThreadingHTTPServer((args.host, args.port), _make_handler(runtime, args.token, args.max_body_mb))
     httpd.daemon_threads = True
-    sys.stderr.write(f"[vla_server] listening on http://{args.host}:{args.port} (SmolVLA, checkpoint={args.checkpoint})\n")
+    sys.stderr.write(
+        f"[vla_server] listening on http://{args.host}:{args.port} (SmolVLA, checkpoint={args.checkpoint})\n"
+    )
     sys.stderr.flush()
     try:
         httpd.serve_forever(poll_interval=0.2)

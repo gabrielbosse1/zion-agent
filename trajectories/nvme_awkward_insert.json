@@ -1,0 +1,277 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the USB-C cable into the grey NVMe enclosure",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "2b122087722f45210785",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "d8f201d15909375e1a2a",
+   "sample_format": "1",
+   "task": "5553a59919f1ec6c9860",
+   "tool_schema": "3a24edf26a8c8d78108e",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "d6d43a289e83c2d5dd98"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "nvme_awkward_insert",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 161035,
+  "numpy_seed": 1504519319,
+  "random_seed": 61032,
+  "scene_seed": 61032,
+  "task_variant_seed": 61032
+ },
+ "source": "scripted_expert",
+ "task_id": "nvme_awkward_insert",
+ "trajectory_id": "nvme_awkward_insert__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "grey box"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 45.99,
+      "roll_deg": 0.0,
+      "x": -0.0755,
+      "y": -0.1332,
+      "z": 0.831
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 135.0,
+      "approach_yaw_deg": 45.99,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": -0.0755,
+      "y": -0.1332,
+      "z": 0.756
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.01,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 9.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.8540525016717296,
+       -0.14792611618277354,
+       0.3527192485201834,
+       0.3525639236545593
+      ],
+      "x": -0.0385,
+      "y": -0.1597,
+      "z": 0.9111
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "timeout_s": 12.0,
+      "x": -0.0385,
+      "y": -0.1597,
+      "z": 0.8611
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "keep_orientation": true,
+      "max_step_m": 0.002,
+      "timeout_s": 12.0,
+      "x": -0.0158,
+      "y": -0.1371,
+      "z": 0.8611
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_robot_pov"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "usb_c_plug_seated_in_observed_nvme_port",
+   "real_plug_enclosure_contact_penetration_bounded",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": 22.0,
+   "insertion_depth_m": 0.0013,
+   "lateral_error_m": 0.001,
+   "overload": false,
+   "peak_force_n": 11.7855,
+   "plug_axis_dot_normal": 1.0,
+   "plug_enclosure_contact_count": 0,
+   "plug_enclosure_contacts": [],
+   "plug_up_axis_z": 0.999,
+   "port_origin_m": [
+    -0.0198,
+    -0.1398,
+    0.8598
+   ],
+   "port_outward_normal": [
+    -0.707,
+    -0.707,
+    0.0
+   ],
+   "shell_center_m": [
+    -0.0186,
+    -0.1391,
+    0.8607
+   ],
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

@@ -5,6 +5,7 @@ location beside the right arm so the right gripper can clamp the actual
 housing across its width and rotate it into the hollow outlet without
 leaving the wrist joint limits.
 """
+
 from __future__ import annotations
 
 from typing import Any

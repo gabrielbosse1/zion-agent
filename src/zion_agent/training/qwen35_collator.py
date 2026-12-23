@@ -13,8 +13,9 @@ from .qwen35_chat import (
 )
 
 
-def _load_images_for_sample(sample: dict[str, Any], base_dir: str | Path | None,
-                            *, max_images: int = 4) -> dict[int, list[Any]]:
+def _load_images_for_sample(
+    sample: dict[str, Any], base_dir: str | Path | None, *, max_images: int = 4
+) -> dict[int, list[Any]]:
     by_msg = sample.get("images_by_message")
     if isinstance(by_msg, dict) and by_msg:
         return {int(k): list(v) for k, v in by_msg.items() if v}
@@ -24,7 +25,7 @@ def _load_images_for_sample(sample: dict[str, Any], base_dir: str | Path | None,
     root = Path(base_dir) if base_dir is not None else None
     refs = sample.get("images") or []
     # Prefer the most recent image references.
-    refs = [r for r in refs if isinstance(r, dict)][-max(1, int(max_images)):]
+    refs = [r for r in refs if isinstance(r, dict)][-max(1, int(max_images)) :]
     for ref in refs:
         raw = str(ref.get("path") or "")
         if not raw:
@@ -45,6 +46,10 @@ def _load_images_for_sample(sample: dict[str, Any], base_dir: str | Path | None,
     return out
 
 
+class SequenceTooLongError(ValueError):
+    """A sample does not fit the configured context."""
+
+
 class Qwen35LossMaskedCollator:
     """Build processor inputs and token labels from Qwen3.5 SFT samples.
 
@@ -52,7 +57,7 @@ class Qwen35LossMaskedCollator:
         processor: HF tokenizer/processor with ``apply_chat_template`` and
             ``__call__``.  A tokenizer-only object works for text samples.
         tokenizer: Optional tokenizer override.
-        max_length: Optional sequence truncation length.
+        max_length: Longest accepted sequence; longer samples raise an error.
         pad_to_multiple_of: Optional padding multiple.
         base_dir: Root for relative image paths in samples.
         include_images: Include image attachments when present.
@@ -60,10 +65,18 @@ class Qwen35LossMaskedCollator:
         train_tool_call_tags: Train full XML tool-call blocks (default True).
     """
 
-    def __init__(self, processor: Any, *, tokenizer: Any = None,
-                 max_length: int | None = None, pad_to_multiple_of: int | None = 8,
-                 base_dir: str | Path | None = None, include_images: bool = True,
-                 enable_thinking: bool = False, train_tool_call_tags: bool = True):
+    def __init__(
+        self,
+        processor: Any,
+        *,
+        tokenizer: Any = None,
+        max_length: int | None = None,
+        pad_to_multiple_of: int | None = 8,
+        base_dir: str | Path | None = None,
+        include_images: bool = True,
+        enable_thinking: bool = False,
+        train_tool_call_tags: bool = True,
+    ):
         self.processor = processor
         self.tokenizer = tokenizer or getattr(processor, "tokenizer", processor)
         self.max_length = int(max_length) if max_length else None
@@ -92,8 +105,12 @@ class Qwen35LossMaskedCollator:
             if self.include_images:
                 images_by_msg = _load_images_for_sample(sample, self.base_dir)
             text, images = render_qwen35_chat(
-                msgs, self.tokenizer, tools=tools, add_generation_prompt=False,
-                enable_thinking=self.enable_thinking, include_images=bool(images_by_msg),
+                msgs,
+                self.tokenizer,
+                tools=tools,
+                add_generation_prompt=False,
+                enable_thinking=self.enable_thinking,
+                include_images=bool(images_by_msg),
                 images_by_message=images_by_msg,
             )
             texts.append(text)
@@ -135,10 +152,16 @@ class Qwen35LossMaskedCollator:
             train_idx = meta.get("train_assistant_indices")
             if not item["has_images"]:
                 res = build_qwen35_loss_mask(
-                    msgs, self.tokenizer, tools=tools, label=label,
-                    masked_tool_call_ids=masked, allow_short_think=allow_think,
-                    auxiliary_target=auxiliary, train_tool_call_tags=self.train_tool_call_tags,
-                    enable_thinking=self.enable_thinking, max_length=None,
+                    msgs,
+                    self.tokenizer,
+                    tools=tools,
+                    label=label,
+                    masked_tool_call_ids=masked,
+                    allow_short_think=allow_think,
+                    auxiliary_target=auxiliary,
+                    train_tool_call_tags=self.train_tool_call_tags,
+                    enable_thinking=self.enable_thinking,
+                    max_length=None,
                     train_assistant_indices=train_idx,
                 )
                 if len(res.input_ids) == len(ids) and res.input_ids == ids:
@@ -147,33 +170,28 @@ class Qwen35LossMaskedCollator:
                         all_unlocated.append({"row": row, "unlocated": res.unlocated})
                     continue
             res2 = build_qwen35_labels_for_processor_ids(
-                ids, msgs, self.tokenizer, tools=tools, label=label,
-                masked_tool_call_ids=masked, allow_short_think=allow_think,
-                auxiliary_target=auxiliary, train_tool_call_tags=self.train_tool_call_tags,
-                enable_thinking=self.enable_thinking, max_length=None,
+                ids,
+                msgs,
+                self.tokenizer,
+                tools=tools,
+                label=label,
+                masked_tool_call_ids=masked,
+                allow_short_think=allow_think,
+                auxiliary_target=auxiliary,
+                train_tool_call_tags=self.train_tool_call_tags,
+                enable_thinking=self.enable_thinking,
+                max_length=None,
                 train_assistant_indices=train_idx,
             )
             labels[row] = torch.tensor(res2["labels"], dtype=input_ids.dtype)
             if res2["unlocated"]:
                 all_unlocated.append({"row": row, "unlocated": res2["unlocated"]})
         batch["labels"] = labels
-        if self.max_length and "input_ids" in batch and batch["input_ids"].shape[-1] > self.max_length:
-            if any_images:
-                raise RuntimeError(
-                    f"Batch sequence length {batch['input_ids'].shape[-1]} exceeds max_length={self.max_length} "
-                    "with image attachments; raise max_length or reduce context instead of truncating image tokens."
-                )
-            # Left-truncate text-only batches so the assistant target at the end is preserved.
-            for key in list(batch.keys()):
-                val = batch[key]
-                if hasattr(val, "dtype") and getattr(val, "ndim", 0) >= 2 and val.shape[-1] > self.max_length:
-                    batch[key] = val[..., -self.max_length:]
-            labels = batch["labels"]
-            for row in range(labels.shape[0]):
-                if not bool((labels[row] != -100).any()):
-                    raise RuntimeError(
-                        f"max_length={self.max_length} truncation removed all trainable target tokens for row {row}; "
-                        "reduce context/tool schemas or raise max_length."
-                    )
+        if self.max_length and batch["input_ids"].shape[-1] > self.max_length:
+            # Cutting would remove the system prompt and tool list, or the evidence for the target.
+            raise SequenceTooLongError(
+                f"A sample has {batch['input_ids'].shape[-1]} tokens but max_length is {self.max_length}; "
+                "raise max_length or shorten the tool results."
+            )
         batch["_unlocated"] = all_unlocated
         return batch

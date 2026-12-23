@@ -1,0 +1,52 @@
+name: Record trajectories
+# Manual: only needed for a new task, or when a replay in CI rejects a trajectory.
+# Uses the scripted experts, never an LLM. Download the artifacts and commit them.
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: JSON list of task ids, or "all"
+        default: all
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      tasks: ${{ steps.list.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - id: list
+        env:
+          REQUESTED: ${{ inputs.tasks }}
+        run: |
+          if [ "$REQUESTED" = all ]; then REQUESTED=$(python scripts/trajectories.py list); fi
+          echo "tasks=$REQUESTED" >> "$GITHUB_OUTPUT"
+  record:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.plan.outputs.tasks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          groups: sim dev ai
+          sam: "true"
+      - run: python scripts/trajectories.py record --tasks "$TASK" --out out
+        env:
+          TASK: ${{ matrix.task }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trajectory-${{ matrix.task }}
+          path: out/*.json
+          if-no-files-found: error

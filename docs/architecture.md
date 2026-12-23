@@ -9,9 +9,9 @@ sandboxed code and a future LLM can do goes through **one tool registry**.
 | Layer | Modules | Responsibility |
 |---|---|---|
 | Facade | `app.py` (`HarnessApp`) | Constructs and wires every subsystem; robot selection, mode switching, recording, export, config replacement, agent loop entry point. |
-| Tools | `tools/base.py`, `tools/observation.py`, `control.py`, `manipulation.py`, `perception_tools.py`, `vla_tools.py`, `todo_tools.py`, `script_tools.py`, `meta.py` | 59 tools with strict JSON-schema subset validation, uniform `ToolResult`, events, side-effect docs; canonical GR00T-style names; `grasp_object`/`verify_grasp`/`get_effort` for force-aware grasping; `save_script`/`list_scripts`/`get_script`/`run_script`/`delete_script` for the script library. |
+| Tools | `tools/base.py`, `tools/observation.py`, `control.py`, `manipulation.py`, `perception_tools.py`, `vla_tools.py`, `todo_tools.py`, `script_tools.py`, `meta.py` | Tools with strict JSON-schema subset validation, uniform `ToolResult`, events, side-effect docs; canonical GR00T-style names; `grasp_object`/`verify_grasp`/`get_effort` for force-aware grasping; `save_script`/`list_scripts`/`get_script`/`run_script`/`delete_script` for the script library. |
 | Execution | `sandbox.py`, `sandbox_worker.py` | Child-process Python runtime; AST + builtin restrictions; POSIX rlimits; hard timeout; tools bridged over stdin/stdout JSON lines. |
-| Agent (future) | `agent/loop.py`, `agent/prompts.py`, `llm/` | Provider-independent chat/tool/structured-output normalisation, OpenAI-compatible + Anthropic + mock providers, loop with TODO/compaction/verification. Not required in Stage 1. |
+| Agent | `agent/loop.py`, `agent/prompts.py`, `llm/` | Provider-independent chat/tool/structured-output normalisation, OpenAI-compatible + Anthropic + mock providers, loop with TODO/compaction/verification. |
 | State | `todo.py`, `context.py`, `events.py`, `dataset.py` | Persistent TODO + KV state, deterministic context compaction, event bus + SQLite + JSONL, episode recording + exports. |
 | Robots | `robots/base.py`, `simulation.py`, `rebot_b601.py`, `rebot_b601_config.py`, `b601_kinematics.py`, `registry.py`, `system.py` (plus test-only `mock.py` and disabled `lerobot_adapter.py`) | `RobotInterface` (canonical joints/pose/commands, `solve_ik` / `move_cartesian` / `move_linear_cartesian`, `force_telemetry`), single/dual `RobotSystem` with arm namespaces and per-arm camera bindings, MuJoCo adapter (shared dual-arm engine), real B601 physical CAN adapter sharing one LeRobot RS configuration/limits/calibration record, strict real-model registry with removed placeholder/LeRobot/mock entries marked unsupported. |
 | Simulation | `sim/engine.py`, `kinematics.py`, `scenes.py`, `force_monitor.py`, `assets/` | MuJoCo model with 1–2 namespaced robot mounts sharing one physics world (inter-robot contacts/clearance), gravity-compensated PD control, DLS IK, force/torque/impulse and overload/damage telemetry, RGB/depth/segmentation rendering on a dedicated render thread; scene registry includes legacy + upgraded/new single/dual showcase scenes backed by library task scenes. |
@@ -23,6 +23,8 @@ sandboxed code and a future LLM can do goes through **one tool registry**.
 | Resources | `resources.py` | psutil-based memory/CPU monitor, bounded history, admission checks, capability detection, model footprint registry. |
 | UI | `ui/main_window.py`, `source_setup.py`, `agent_view.py`, `environment_view.py`, `usage_view.py`, `config_view.py`, `data_view.py`, `widgets.py`, `theme.py` | PyQt6 desktop app with always-visible workspace and embedded non-blocking collapsible Source Setup panel; worker threads via `TaskRunner`; events marshalled to the Qt thread. |
 | Testing / POV | `testing/manager.py`, `interaction.py`, `observations.py`, `scenarios.py`, `evaluation.py`, `training_data.py`, `opencode_api.py`, `versioning.py`; `agent/model_interface.py`; `ui/testing_view.py` | Manual model-POV sessions with exact production prompt/tools/execution, multimodal observation inspection, Code-as-Policy traces, autonomous evaluation + independent verification + diagnosis + guarded fixes, reviewed training dataset/exports, localhost HTTP API for OpenCode. |
+| Training | `training/` | Trajectories, reconstruction with SAM 3.1, verifiers, SFT, GRPO, PPO, checkpoints. See [training.md](training.md) and [datasets.md](datasets.md). |
+| Reinforcement learning | `rl/` | Gymnasium environments for the arm, Menagerie robots and the DeepMind Control Suite. See [robot_agnostic_rl.md](robot_agnostic_rl.md). |
 | Benchmarks | `benchmarks/runner.py`, `startup_probe.py`, `scenarios.py` | Resource benchmark and seven simulation scenarios that score against ground truth. |
 
 ## 2. Data and control flow
@@ -56,7 +58,7 @@ operator / LLM / Python ──► ToolRegistry.execute(name, args, ctx)
   `parent_id` with cycle protection. Failure counts and last error are kept for recovery.
 * **Dataset** (`dataset.DatasetRecorder`): subscribes to the bus; episodes in `dataset.db`;
   frames as JPEG + float16 `.npy` on disk under `data/episodes/<id>/frames/`; exports under
-  `data/exports/export_*` (see [dataset.md](dataset.md)).
+  `data/exports/export_*` (see [datasets.md](datasets.md)).
 * **Testing / training dataset** (`testing/`): `POVSession` and `AutonomousTester` use the same
   `model_interface` helpers and `ToolRegistry`; `ObservationInspector` records actual tool
   observation data/assets; `TrainingDataset` preserves trajectories with linked media and
@@ -124,7 +126,7 @@ the agent loop are identical.
 
 * Measured baseline: ~1.13 GiB RSS with the MuJoCo simulation connected, ~97 MiB with no
   robot connected (startup-only/no-simulation baseline), ~1.20 GiB peak with cameras +
-  fallback segmentation (docs/benchmark_results.md).
+  fallback segmentation.
 * Simulation dominates because of mesh assets; unused wrist-camera variants were removed
   from the scene model (`rs_arm_light.xml`, ~300 MiB saved).
 * No AI model is loaded at start-up. Optional models are lazy, gated by

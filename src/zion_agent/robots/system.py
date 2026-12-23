@@ -75,7 +75,8 @@ class RobotSystem:
         self.arm_names = tuple(arms.keys())
         self.primary_name = self.arm_names[0]
         self.label = label or (
-            f"Single robot ({self.primary_name})" if len(arms) == 1
+            f"Single robot ({self.primary_name})"
+            if len(arms) == 1
             else "Dual robot (" + " + ".join(self.arm_names) + ")"
         )
         self.hardware_slots = list(hardware_slots or [])
@@ -143,8 +144,10 @@ class RobotSystem:
         raise RobotError(
             "unknown_arm",
             f"Unknown robot/arm selector {selector!r}. Available arms: {', '.join(self.arm_names)}.",
-            {"available_arms": list(self.arm_names),
-             "robot_ids": [getattr(r, "robot_id", "") for r in self._robots.values()]},
+            {
+                "available_arms": list(self.arm_names),
+                "robot_ids": [getattr(r, "robot_id", "") for r in self._robots.values()],
+            },
         )
 
     # -- lifecycle ----------------------------------------------------------- #
@@ -159,8 +162,10 @@ class RobotSystem:
                     robot.connect()
                     connected.append(robot)
                     results[arm_id] = {
-                        "robot_id": robot.robot_id, "name": robot.name,
-                        "kind": robot.kind, "connected": bool(robot.is_connected),
+                        "robot_id": robot.robot_id,
+                        "name": robot.name,
+                        "kind": robot.kind,
+                        "connected": bool(robot.is_connected),
                         "arm_id": arm_id,
                     }
             except Exception as exc:
@@ -227,8 +232,12 @@ class RobotSystem:
                     pass
                 out[arm_id] = entry
             except Exception as exc:
-                out[arm_id] = {"arm_id": arm_id, "robot_id": getattr(robot, "robot_id", ""),
-                               "connected": False, "error": str(exc)}
+                out[arm_id] = {
+                    "arm_id": arm_id,
+                    "robot_id": getattr(robot, "robot_id", ""),
+                    "connected": False,
+                    "error": str(exc),
+                }
         return out
 
     def get_force_telemetry(self) -> dict[str, dict[str, Any]]:
@@ -261,12 +270,23 @@ class RobotSystem:
             ``supported=False, collision_free=True``.
         """
         if not self.is_dual:
-            return {"supported": False, "collision_free": True, "reason": "single-arm system",
-                    "inter_robot_collisions": [], "min_distance_m": None, "checked_arms": list(self.arm_names)}
+            return {
+                "supported": False,
+                "collision_free": True,
+                "reason": "single-arm system",
+                "inter_robot_collisions": [],
+                "min_distance_m": None,
+                "checked_arms": list(self.arm_names),
+            }
         if self.engine is None or not hasattr(self.engine, "check_inter_robot_collision"):
-            return {"supported": False, "collision_free": None,
-                    "reason": "adapters do not share a collision-capable simulation engine",
-                    "inter_robot_collisions": [], "min_distance_m": None, "checked_arms": list(self.arm_names)}
+            return {
+                "supported": False,
+                "collision_free": None,
+                "reason": "adapters do not share a collision-capable simulation engine",
+                "inter_robot_collisions": [],
+                "min_distance_m": None,
+                "checked_arms": list(self.arm_names),
+            }
         return self.engine.check_inter_robot_collision(configurations, margin_m=margin_m)
 
     def camera_bindings(self) -> list[dict[str, Any]]:
@@ -288,17 +308,29 @@ class RobotSystem:
         """Compact JSON description for UI/environment snapshots/tests."""
         arms = []
         for arm_id, robot in self._robots.items():
-            entry: dict[str, Any] = {"arm_id": arm_id, "robot_id": robot.robot_id,
-                                     "name": robot.name, "kind": robot.kind,
-                                     "connected": bool(getattr(robot, "is_connected", False)),
-                                     "estop_latched": bool(getattr(robot, "estop_latched", False))}
+            entry: dict[str, Any] = {
+                "arm_id": arm_id,
+                "robot_id": robot.robot_id,
+                "name": robot.name,
+                "kind": robot.kind,
+                "connected": bool(getattr(robot, "is_connected", False)),
+                "estop_latched": bool(getattr(robot, "estop_latched", False)),
+            }
             try:
                 entry["info"] = robot.get_info()
             except Exception as exc:  # pragma: no cover
                 entry["info_error"] = str(exc)
             arms.append(entry)
-        return {"robot_id": self.robot_id, "label": self.label, "kind": self.kind,
-                "robot_count": len(self._robots), "dual": self.is_dual,
-                "primary_arm": self.primary_name, "arm_names": list(self.arm_names),
-                "connected": self.is_connected, "estop_latched": self.estop_latched,
-                "arms": arms, "hardware_slots": list(self.hardware_slots)}
+        return {
+            "robot_id": self.robot_id,
+            "label": self.label,
+            "kind": self.kind,
+            "robot_count": len(self._robots),
+            "dual": self.is_dual,
+            "primary_arm": self.primary_name,
+            "arm_names": list(self.arm_names),
+            "connected": self.is_connected,
+            "estop_latched": self.estop_latched,
+            "arms": arms,
+            "hardware_slots": list(self.hardware_slots),
+        }

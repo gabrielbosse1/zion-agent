@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-import math
-
-import pytest
-
 from zion_agent.robots.rebot_b601 import REBOT_RS_CANONICAL_LIMITS
 
 
@@ -71,16 +67,25 @@ def test_script_constraints_enforce_limit_margin_and_velocity(sim_app):
 def test_motion_tools_cap_requested_limits_and_report_timing(sim_app):
     app = sim_app
     app.call_tool("reset_simulation", {})
-    plan = app.call_tool("plan_trajectory", {
-        "joint_positions_deg": {"shoulder_pan": 5.0},
-        "max_velocity_deg_s": 360.0, "max_acceleration_deg_s2": 5000.0,
-    })
+    plan = app.call_tool(
+        "plan_trajectory",
+        {
+            "joint_positions_deg": {"shoulder_pan": 5.0},
+            "max_velocity_deg_s": 360.0,
+            "max_acceleration_deg_s2": 5000.0,
+        },
+    )
     assert plan.ok and plan.data["ok"] is True
     assert plan.data["motion_limits"]["max_velocity_deg_s"] == 60.0
     assert plan.data["motion_limits"]["max_acceleration_deg_s2"] == 240.0
-    mov = app.call_tool("move_to_joints", {
-        "positions": {"shoulder_pan": 5.0}, "duration_s": 0.02, "max_velocity_deg_s": 360.0,
-    })
+    mov = app.call_tool(
+        "move_to_joints",
+        {
+            "positions": {"shoulder_pan": 5.0},
+            "duration_s": 0.02,
+            "max_velocity_deg_s": 360.0,
+        },
+    )
     assert mov.ok and mov.data["ok"] is True
     timing = mov.data["motion_timing"]
     assert timing["max_velocity_deg_s"] == 60.0
@@ -101,7 +106,7 @@ def test_simulation_limits_are_no_wider_than_hardware_soft_limits(sim_app):
         assert slo >= lo - 1e-6 and shi <= hi + 1e-6, (joint, sim[joint], (lo, hi))
     # Find_IK solutions never exceed the conservative envelope.
     limits = app.robot.get_joint_limits()
-    for (x, y, z) in [(0.24, -0.05, 0.18), (0.30, 0.04, 0.25), (0.38, 0.0, 0.30)]:
+    for x, y, z in [(0.24, -0.05, 0.18), (0.30, 0.04, 0.25), (0.38, 0.0, 0.30)]:
         for sol in app.robot.find_ik_solutions([x, y, z], None):
             for j, v in sol.joint_positions_deg.items():
                 lo, hi = limits[j]
@@ -120,7 +125,11 @@ def test_ik_rejects_nonfinite_and_invalid_targets(sim_app):
         ("move_to_joints", {"positions": {"shoulder_pan": float("nan")}}, "invalid_arguments"),
         ("move_to_pose", {"x": 0.3, "y": 0.0, "z": 0.02}, "invalid_arguments"),
         ("move_relative", {"dx": 0.0, "dy": 0.0, "dz": -0.5}, "invalid_arguments"),
-        ("move_to_pose", {"x": 0.3, "y": 0.0, "z": 0.2, "approach_pitch_deg": 135, "quaternion": [1, 0, 0, 0]}, "invalid_arguments"),
+        (
+            "move_to_pose",
+            {"x": 0.3, "y": 0.0, "z": 0.2, "approach_pitch_deg": 135, "quaternion": [1, 0, 0, 0]},
+            "invalid_arguments",
+        ),
     ]:
         r = app.call_tool(tool, args)
         assert not r.ok and r.error["code"] == code, (tool, args, r.error)
@@ -145,8 +154,9 @@ def test_ik_seed_list_is_degrees_not_radians(sim_app):
     for j in arm:
         assert abs(ik_dict.joint_positions_deg[j] - ik_list.joint_positions_deg[j]) < 0.5
     # A tiny straight-line lift from a near-limit grasp pose must plan and execute.
-    res = app.robot.move_linear_cartesian(target, None, duration_s=0.2, timeout_s=4.0,
-                                          keep_orientation=True, ik_options={"max_step_m": 0.004})
+    res = app.robot.move_linear_cartesian(
+        target, None, duration_s=0.2, timeout_s=4.0, keep_orientation=True, ik_options={"max_step_m": 0.004}
+    )
     assert res.ok and res.reached, res.message
 
 

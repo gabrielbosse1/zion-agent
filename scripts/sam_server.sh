@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start the self-hostable SAM 3.1 segmentation server with the optional AI environment.
-# Usage: scripts/sam_server.sh [--model-dir models/sam3.1-bf16] [--host 127.0.0.1] [--port 8765] [--preload]
+# Usage: scripts/sam_server.sh [--model-dir models/sam3.1] [--host 127.0.0.1] [--port 8765] [--preload]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # ROCm gfx1032 (RX 6600M) configuration — must be set before any torch/HIP process.

@@ -60,8 +60,12 @@ class MockSegmentationProvider(SegmentationProvider):
 
     def status(self) -> ProviderStatus:
         return ProviderStatus(
-            name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            available=True, loaded=self._loaded, reason="mock provider for tests (NOT SAM 3.1)",
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            available=True,
+            loaded=self._loaded,
+            reason="mock provider for tests (NOT SAM 3.1)",
         )
 
     def segment(
@@ -109,9 +113,15 @@ class MockSegmentationProvider(SegmentationProvider):
             )
         latency = (time.perf_counter() - t0) * 1000.0
         return SegmentationResponse(
-            provider=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            prompts=prompt_list, instances=instances, latency_ms=latency,
-            image_width=w, image_height=h, note="Mock segmentation for tests (NOT SAM 3.1).",
+            provider=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            prompts=prompt_list,
+            instances=instances,
+            latency_ms=latency,
+            image_width=w,
+            image_height=h,
+            note="Mock segmentation for tests (NOT SAM 3.1).",
         )
 
 
@@ -138,8 +148,12 @@ class UnavailableSegmentationProvider(SegmentationProvider):
 
     def status(self) -> ProviderStatus:
         return ProviderStatus(
-            name=self.name, model_id=self.model_id, backend_kind=self.backend_kind,
-            available=False, loaded=False, reason=self.reason,
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind=self.backend_kind,
+            available=False,
+            loaded=False,
+            reason=self.reason,
         )
 
     def segment(self, image_rgb: np.ndarray, prompts: list[str], **kwargs: Any) -> SegmentationResponse:

@@ -14,18 +14,21 @@ from zion_agent.sim2real import (
     sanitize_model_payload,
 )
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_static_tool_agent_perception_code_has_no_ground_truth_access():
     patterns = [
-        r"ground_truth_objects", r"render_segmentation", r"body_position\(",
-        r"body_pose\(", r"project_point", r"engine\.data\.qpos", r"engine\.data\.xpos",
+        r"ground_truth_objects",
+        r"render_segmentation",
+        r"body_position\(",
+        r"body_pose\(",
+        r"project_point",
+        r"engine\.data\.qpos",
+        r"engine\.data\.xpos",
     ]
     hits = []
-    for rel in ("src/zion_agent/tools", "src/zion_agent/agent", "src/zion_agent/perception",
-                "src/zion_agent/vla"):
+    for rel in ("src/zion_agent/tools", "src/zion_agent/agent", "src/zion_agent/perception", "src/zion_agent/vla"):
         for p in (ROOT / rel).rglob("*.py"):
             text = p.read_text(encoding="utf-8")
             for pat in patterns:
@@ -53,8 +56,7 @@ def test_sanitizer_strips_simulator_and_privileged_fields_and_masks():
     }
     out = sanitize_model_payload(data)
     assert out["robot_id"] == "robot:primary"
-    for forbidden in ("sim_scene", "sim_generation", "ground_truth", "privileged_diagnostics",
-                      "qpos"):
+    for forbidden in ("sim_scene", "sim_generation", "ground_truth", "privileged_diagnostics", "qpos"):
         assert forbidden not in out
     assert "model_files" not in out["info"] and "model" not in out["info"]
     assert [r["path"] for r in out["llm_images"]] == ["a_overlay.jpg", "b_camera.jpg"]
@@ -62,15 +64,21 @@ def test_sanitizer_strips_simulator_and_privileged_fields_and_masks():
     assert audit_payload(data)  # raw payload detected
     assert audit_model_text(SYSTEM_PROMPT) == []
     assert sanitize_model_payload({"kind": "multi_simulation", "message": "multi_simulation"}) == {
-        "message": "multi-arm"}
+        "message": "multi-arm"
+    }
     assert audit_model_text("multi_simulation scene_object_01")  # namespaced forms caught
 
 
 def test_observation_message_sanitizes_environment():
-    text = build_observation_message("test objective", {
-        "mode": "lightweight", "sim_scene": "secret", "robot": {"connected": True},
-        "ground_truth": {"cube": [1, 2, 3]},
-    })
+    text = build_observation_message(
+        "test objective",
+        {
+            "mode": "lightweight",
+            "sim_scene": "secret",
+            "robot": {"connected": True},
+            "ground_truth": {"cube": [1, 2, 3]},
+        },
+    )
     assert "test objective" in text and "secret" not in text and "ground_truth" not in text
 
 
@@ -89,7 +97,6 @@ def test_model_origin_tool_payloads_have_no_sim_metadata_and_only_safe_images(si
         assert res.ok, (name, res.error)
         assert audit_payload(res.data) == [], (name, audit_payload(res.data))
         assert "sim_scene" not in res.data and "sim_generation" not in res.data
-        from zion_agent.sim2real import scrub_model_text
         assert audit_model_text(json.dumps(res.data, default=str)) == []
     for tool in app.tool_registry.list():
         tdef = tool.to_dict()
@@ -100,8 +107,9 @@ def test_model_origin_tool_payloads_have_no_sim_metadata_and_only_safe_images(si
                 assert ref["kind"] in ("camera_image", "segmentation_overlay")
                 assert "_mask." not in ref["path"]
     # Non-model callers keep diagnostics (no ground truth is ever in tool data).
-    ui_res = app.tool_registry.execute("get_image", {"camera": "overhead", "width": 160, "height": 120},
-                                       app.tool_context(origin="ui"))
+    ui_res = app.tool_registry.execute(
+        "get_image", {"camera": "overhead", "width": 160, "height": 120}, app.tool_context(origin="ui")
+    )
     assert ui_res.ok
 
 
@@ -115,9 +123,13 @@ def test_sim_robot_direct_cartesian_move_uses_collision_gate(sim_app):
     orig = app.engine.check_cartesian_collision
 
     def blocked(*a, **k):
-        return {"supported": True, "collision_free": False,
-                "collisions": [{"body": "table", "geom": "x"}], "self_collisions": [],
-                "ik": {"converged": True}}
+        return {
+            "supported": True,
+            "collision_free": False,
+            "collisions": [{"body": "table", "geom": "x"}],
+            "self_collisions": [],
+            "ik": {"converged": True},
+        }
 
     app.engine.check_cartesian_collision = blocked  # type: ignore[method-assign]
     try:
@@ -135,6 +147,5 @@ def test_prompt_has_no_vla_steering_and_keeps_adaptive_force_dual_arm_guidance()
     # No imperative "delegate to WAM/VLA" / "use wam_act" steering.
     low = SYSTEM_PROMPT.lower()
     assert "delegate to wam" not in low and "delegate a\nmanipulation" not in low
-    for phrase in ("off-nominal", "dual-arm", "closed loop", "slip", "latch",
-                   "back off", "roll", "force limit"):
+    for phrase in ("off-nominal", "dual-arm", "closed loop", "slip", "latch", "back off", "roll", "force limit"):
         assert phrase in low, phrase

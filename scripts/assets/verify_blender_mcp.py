@@ -33,9 +33,7 @@ async def _run(command: list[str], env: dict[str, str], code: str) -> dict:
             tools = await session.list_tools()
             names = sorted(t.name for t in tools.tools)
             result = await session.call_tool("execute_blender_code", {"code": code})
-            text = "\n".join(
-                getattr(item, "text", "") for item in (result.content or [])
-            )
+            text = "\n".join(getattr(item, "text", "") for item in (result.content or []))
             return {"tools": names, "is_error": bool(result.isError), "text": text}
 
 

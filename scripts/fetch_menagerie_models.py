@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from zion_agent.sim.menagerie import (  # noqa: E402
+from zion_agent.sim.menagerie import (
     DEFAULT_REF,
     MENAGERIE_ROBOTS,
     VENDORED_MODELS,
@@ -37,10 +37,14 @@ from zion_agent.sim.menagerie import (  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--models", nargs="*", default=None,
-                    help="Catalog model ids (or Menagerie directory names) to fetch.")
-    ap.add_argument("--vendor-selected", action="store_true",
-                    help="Fetch and copy the offline test robot set into the package assets.")
+    ap.add_argument(
+        "--models", nargs="*", default=None, help="Catalog model ids (or Menagerie directory names) to fetch."
+    )
+    ap.add_argument(
+        "--vendor-selected",
+        action="store_true",
+        help="Fetch and copy the offline test robot set into the package assets.",
+    )
     ap.add_argument("--ref", default=DEFAULT_REF, help="Git ref/SHA (default: pinned ref).")
     ap.add_argument("--list-catalog", action="store_true", help="List supported catalog robots and exit.")
     ap.add_argument("--force", action="store_true", help="Re-copy even if vendored assets already exist.")
@@ -68,7 +72,12 @@ def main() -> int:
     for model_id in models:
         info = MENAGERIE_ROBOTS[model_id]
         target = dest_root / info.repo_dir
-        if args.vendor_selected and target.is_dir() and (target / ".zion_agent_menagerie.json").is_file() and not args.force:
+        if (
+            args.vendor_selected
+            and target.is_dir()
+            and (target / ".zion_agent_menagerie.json").is_file()
+            and not args.force
+        ):
             print(f"[vendored] {model_id} already present at {target}")
             continue
         print(f"[fetch] {model_id} ({info.repo_dir}) ...", flush=True)

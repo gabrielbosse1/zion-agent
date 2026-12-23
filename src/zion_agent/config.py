@@ -6,20 +6,27 @@ Operating modes (``lightweight``, ``normal``, ``remote``) only change presets
 (camera resolution, FPS, queue sizes, default AI backends); they never change
 the tool or robot interfaces.
 
-Failure behaviour: loading a missing or malformed file raises
-:class:`ConfigError` with a readable message.  Unknown keys in the YAML file
-are ignored so old configuration files keep working after upgrades.
+Precedence, lowest first: dataclass defaults, the YAML file, environment
+variables such as ``ZION__TRAINING__SFT__MAX_STEPS=5``.
+
+Failure behaviour: a malformed file or value raises :class:`ConfigError` with a
+readable message.  Unknown keys are ignored in the application sections, so old
+files keep working after upgrades, but rejected in ``training`` and in
+environment variables, where a typo would silently waste a training run.
 """
 
 from __future__ import annotations
 
 import copy
 import logging
+import os
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from pathlib import Path
 from typing import Any, get_args, get_origin, get_type_hints
 
 import yaml
+
+from .training.settings import TrainingConfig
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +38,7 @@ class ConfigError(Exception):
 # --------------------------------------------------------------------------- #
 # Operating modes
 # --------------------------------------------------------------------------- #
+
 
 @dataclass(frozen=True)
 class ModePreset:
@@ -122,14 +130,13 @@ def get_mode_preset(mode: str) -> ModePreset:
     try:
         return MODE_PRESETS[mode]
     except KeyError as exc:
-        raise ConfigError(
-            f"Unknown operating mode {mode!r}. Expected one of {sorted(MODE_PRESETS)}."
-        ) from exc
+        raise ConfigError(f"Unknown operating mode {mode!r}. Expected one of {sorted(MODE_PRESETS)}.") from exc
 
 
 # --------------------------------------------------------------------------- #
 # Configuration sections
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class StorageConfig:
@@ -235,6 +242,8 @@ class SafetyConfig:
         require_collision_model_for_cartesian: Refuse Cartesian/IK moves on
             hardware adapters that have no geometric collision model.
         table_safety_z_m: Minimum TCP height used by relative moves / checks.
+        verified_force_margin: Verifiers reject a run whose peak force exceeds the
+            object's limit times this factor. It absorbs sensor filtering, not damage.
     """
 
     check_collisions: bool = True
@@ -245,6 +254,11 @@ class SafetyConfig:
     max_acceleration_deg_s2: float = 240.0
     require_collision_model_for_cartesian: bool = True
     table_safety_z_m: float = 0.105
+    verified_force_margin: float = 1.15
+
+    def __post_init__(self) -> None:
+        if not 1.0 <= self.verified_force_margin <= 1.15:
+            raise ValueError("safety.verified_force_margin must be between 1.0 and 1.15")
 
 
 @dataclass
@@ -335,7 +349,7 @@ class PerceptionConfig:
     provider: str = "auto"
     remote_url: str = "http://127.0.0.1:8765"
     remote_timeout_s: float = 120.0
-    local_model_dir: str = "models/sam3.1-bf16"
+    local_model_dir: str = "models/sam3.1"
     local_subprocess: bool = True
     local_impl: str = "transformers"
     # float32 is the usable CPU dtype: measured ~110 s per prompt on the 8 GB target. bfloat16 is
@@ -498,6 +512,7 @@ class AppConfig:
     recording: RecordingConfig = field(default_factory=RecordingConfig)
     context: ContextConfig = field(default_factory=ContextConfig)
     ui: UIConfig = field(default_factory=UIConfig)
+    training: TrainingConfig = field(default_factory=TrainingConfig)
 
     # -- derived helpers ---------------------------------------------------- #
 
@@ -569,9 +584,24 @@ class AppConfig:
 # Dataclass (de)serialisation helpers
 # --------------------------------------------------------------------------- #
 
-def _fill_dataclass(dc_type: Any, data: dict[str, Any]) -> Any:
-    """Populate a (possibly nested) dataclass from a dict, ignoring unknown keys."""
+
+def setting_level(section: Any, name: str) -> str:
+    """Return ``user``, ``developer`` or ``internal`` for one field of a settings dataclass."""
+    return next(f.metadata.get("level", "user") for f in fields(section) if f.name == name)
+
+
+def _fill_dataclass(dc_type: Any, data: dict[str, Any], *, strict: bool = False) -> Any:
+    """Populate a (possibly nested) dataclass from a dict.
+
+    ``strict`` rejects unknown keys and changed internal fields; it applies to ``training``.
+    """
     kwargs: dict[str, Any] = {}
+    strict = strict or dc_type is TrainingConfig
+    if strict:
+        known = {f.name: f for f in fields(dc_type)}
+        unknown = sorted(set(data) - set(known))
+        if unknown:
+            raise ConfigError(f"Unknown setting(s) {unknown} in {dc_type.__name__}; known: {sorted(known)}")
     hints = get_type_hints(dc_type)
     for f in fields(dc_type):
         if f.name not in data:
@@ -583,10 +613,39 @@ def _fill_dataclass(dc_type: Any, data: dict[str, Any]) -> Any:
                 continue
             if not isinstance(value, dict):
                 raise ConfigError(f"Section {f.name!r} must be a mapping")
-            kwargs[f.name] = _fill_dataclass(ftype, value)
+            kwargs[f.name] = _fill_dataclass(ftype, value, strict=strict)
         else:
             kwargs[f.name] = _coerce_field(ftype, value, f.name)
-    return dc_type(**kwargs)
+            if strict and f.metadata.get("level") == "internal":
+                default = getattr(dc_type(), f.name)
+                if kwargs[f.name] != default:
+                    raise ConfigError(f"{dc_type.__name__}.{f.name} is set by the pipeline and cannot be configured")
+    try:
+        return dc_type(**kwargs)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
+
+
+def _apply_environment(raw: dict[str, Any], environ: Any) -> dict[str, Any]:
+    """Overlay ``ZION__SECTION__FIELD=value`` variables; values are parsed as YAML."""
+    raw = copy.deepcopy(raw)
+    for variable in sorted(environ):
+        if not variable.startswith("ZION__"):
+            continue
+        path = variable[len("ZION__") :].lower().split("__")
+        section, node = AppConfig, raw
+        for depth, name in enumerate(path):
+            hints = get_type_hints(section) if is_dataclass(section) else {}
+            if name not in hints:
+                raise ConfigError(f"{variable} does not match any setting")
+            section = hints[name]
+            if depth == len(path) - 1:
+                if is_dataclass(section):
+                    raise ConfigError(f"{variable} names a section, not a setting")
+                node[name] = yaml.safe_load(environ[variable])
+            else:
+                node = node.setdefault(name, {})
+    return raw
 
 
 def _coerce_field(field_type: Any, value: Any, name: str) -> Any:
@@ -610,12 +669,12 @@ def _coerce_field(field_type: Any, value: Any, name: str) -> Any:
         if not isinstance(value, dict):
             raise ConfigError(f"Field {name!r} must be a mapping")
         if args and is_dataclass(args[1]):
-            out = {}
+            entries = {}
             for k, v in value.items():
                 if not isinstance(v, dict):
                     raise ConfigError(f"Entry {name}.{k} must be a mapping")
-                out[str(k)] = _fill_dataclass(args[1], v)
-            return out
+                entries[str(k)] = _fill_dataclass(args[1], v)
+            return entries
         return dict(value)
     if field_type is bool:
         if isinstance(value, bool):
@@ -638,25 +697,26 @@ def _coerce_field(field_type: Any, value: Any, name: str) -> Any:
 # File IO
 # --------------------------------------------------------------------------- #
 
+
 def load_config(path: str | Path | None = None) -> AppConfig:
     """Load configuration from ``path``.
 
-    If ``path`` is ``None`` or does not exist, defaults are returned.  A file
-    that exists but cannot be parsed raises :class:`ConfigError`.
+    If ``path`` is ``None`` or does not exist, defaults are used.  Environment
+    overrides apply in every case.  A file that exists but cannot be parsed raises :class:`ConfigError`.
     """
     if path is None:
         default = AppConfig().storage.config_file
         path = Path(default)
     path = Path(path)
-    if not path.exists():
-        return AppConfig()
-    try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except Exception as exc:  # yaml.YAMLError, OSError, UnicodeDecodeError
-        raise ConfigError(f"Could not read configuration {path}: {exc}") from exc
-    if raw is None:
-        return AppConfig()
-    return AppConfig.from_dict(raw)
+    raw: Any = {}
+    if path.exists():
+        try:
+            raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except Exception as exc:  # yaml.YAMLError, OSError, UnicodeDecodeError
+            raise ConfigError(f"Could not read configuration {path}: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise ConfigError(f"Configuration root must be a mapping, got {type(raw).__name__}")
+    return AppConfig.from_dict(_apply_environment(raw, os.environ))
 
 
 def save_config(cfg: AppConfig, path: str | Path | None = None) -> Path:

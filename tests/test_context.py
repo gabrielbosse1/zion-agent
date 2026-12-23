@@ -9,7 +9,14 @@ from zion_agent.todo import TodoManager
 @pytest.fixture
 def env(tmp_path):
     todos = TodoManager(tmp_path / "tasks.db")
-    cfg = ContextConfig(max_events_before_compaction=20, keep_recent_events=5, max_observations=3, max_tool_outputs=3, max_failures=3, max_decisions=3)
+    cfg = ContextConfig(
+        max_events_before_compaction=20,
+        keep_recent_events=5,
+        max_observations=3,
+        max_tool_outputs=3,
+        max_failures=3,
+        max_decisions=3,
+    )
     ctx = ContextManager(todos, cfg)
     yield todos, ctx
     todos.close()
@@ -38,14 +45,36 @@ def test_compaction_preserves_all_required_information(env):
         ctx.ingest(ev("perception.result", {"provider": "sam31_remote", "prompts": ["red cube"], "instance_count": 2}))
     ctx.ingest(ev("context.decision", {"decision": "Use top-down grasp", "reason": "object lies flat"}))
     ctx.ingest(ev("tool.call", {"tool": "move_to_joints", "arguments": {"positions": {"shoulder_lift": 45}}}))
-    ctx.ingest(ev("tool.result", {"tool": "move_to_joints", "ok": True, "duration_ms": 12.0, "data_summary": {"reached": True}}))
-    ctx.ingest(ev("tool.result", {"tool": "move_to_pose", "ok": False, "error": {"code": "ik_unreachable", "message": "too low"}}))
+    ctx.ingest(
+        ev(
+            "tool.result",
+            {"tool": "move_to_joints", "ok": True, "duration_ms": 12.0, "data_summary": {"reached": True}},
+        )
+    )
+    ctx.ingest(
+        ev(
+            "tool.result",
+            {"tool": "move_to_pose", "ok": False, "error": {"code": "ik_unreachable", "message": "too low"}},
+        )
+    )
     ctx.ingest(ev("python.executed", {"ok": True, "code": "x=1", "duration_s": 0.1}))
-    ctx.ingest(ev("robot.command", {"tool": "move_ready", "reached": True, "joints": {"shoulder_lift": 45.0}, "gripper_open_percent": 50.0}))
-    ctx.ingest(ev("vla.finished", {"execution_id": "vla_1", "task": "pick cube", "state": "succeeded", "needs_verification": True}))
+    ctx.ingest(
+        ev(
+            "robot.command",
+            {"tool": "move_ready", "reached": True, "joints": {"shoulder_lift": 45.0}, "gripper_open_percent": 50.0},
+        )
+    )
+    ctx.ingest(
+        ev(
+            "vla.finished",
+            {"execution_id": "vla_1", "task": "pick cube", "state": "succeeded", "needs_verification": True},
+        )
+    )
     for i in range(40):
         ctx.ingest(ev("tool.call", {"tool": "get_robot_state", "arguments": {}}))
-        ctx.ingest(ev("tool.result", {"tool": "get_robot_state", "ok": True, "duration_ms": 1.0, "data_summary": {"rss": i}}))
+        ctx.ingest(
+            ev("tool.result", {"tool": "get_robot_state", "ok": True, "duration_ms": 1.0, "data_summary": {"rss": i}})
+        )
     assert ctx.needs_compaction()
     rec = ctx.compact("test")
     payload = ctx.prompt_payload()
@@ -77,13 +106,26 @@ def test_compaction_preserves_all_required_information(env):
     digest = payload["history_digest"]
     assert digest["counts_by_kind"]["tool.call"] >= 40
     assert any("move_to_joints" in a["summary"] for a in digest["key_actions"])
-    assert rec["events_compacted"] > 0 and rec["total_compacted_events"] == rec2["total_compacted_events"] >= rec["events_compacted"]
+    assert (
+        rec["events_compacted"] > 0
+        and rec["total_compacted_events"] == rec2["total_compacted_events"] >= rec["events_compacted"]
+    )
     # recent events kept bounded
     assert len(payload["recent_events"]) <= 5
     text = ctx.summary_text()
-    for heading in ("Objective", "Current Task", "Completed Tasks", "Remaining TODOs", "Important Observations",
-                    "Environment State", "Important Tool Outputs", "Failures and Recoveries", "Important Decisions",
-                    "Execution History Digest", "Recent Events"):
+    for heading in (
+        "Objective",
+        "Current Task",
+        "Completed Tasks",
+        "Remaining TODOs",
+        "Important Observations",
+        "Environment State",
+        "Important Tool Outputs",
+        "Failures and Recoveries",
+        "Important Decisions",
+        "Execution History Digest",
+        "Recent Events",
+    ):
         assert heading in text
     assert "Sort the coloured objects" in text
 
@@ -92,7 +134,12 @@ def test_tokens_reduced_by_compaction(env):
     todos, ctx = env
     for i in range(60):
         ctx.ingest(ev("tool.call", {"tool": "get_robot_state", "arguments": {"verbose": "x" * 50}}))
-        ctx.ingest(ev("tool.result", {"tool": "get_robot_state", "ok": True, "duration_ms": 1.0, "data_summary": {"state": "y" * 80}}))
+        ctx.ingest(
+            ev(
+                "tool.result",
+                {"tool": "get_robot_state", "ok": True, "duration_ms": 1.0, "data_summary": {"state": "y" * 80}},
+            )
+        )
     before = ctx.estimated_tokens()
     rec = ctx.compact()
     after = ctx.estimated_tokens()
@@ -124,7 +171,9 @@ def test_persistence_and_resume(tmp_path):
     t1.start_task(a["id"])
     c1 = ContextManager(t1, ContextConfig(max_events_before_compaction=5, keep_recent_events=2))
     for i in range(10):
-        c1.ingest(ev("tool.result", {"tool": "get_robot_state", "ok": True, "duration_ms": 1.0, "data_summary": {"i": i}}))
+        c1.ingest(
+            ev("tool.result", {"tool": "get_robot_state", "ok": True, "duration_ms": 1.0, "data_summary": {"i": i}})
+        )
     c1.ingest(ev("context.decision", {"decision": "Keep going"}))
     rec = c1.compact("manual")
     t1.close()

@@ -18,7 +18,6 @@ import json
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -30,8 +29,15 @@ from .training_data import TrainingDatasetError
 class OpenCodeAPIServer:
     """Threaded local HTTP server wrapping :class:`TestingManager`."""
 
-    def __init__(self, manager: Any, *, host: str = "127.0.0.1", port: int = 8770,
-                 token: str | None = None, token_env: str = "ZION_AGENT_TESTING_TOKEN"):
+    def __init__(
+        self,
+        manager: Any,
+        *,
+        host: str = "127.0.0.1",
+        port: int = 8770,
+        token: str | None = None,
+        token_env: str = "ZION_AGENT_TESTING_TOKEN",
+    ):
         self.manager = manager
         self.host = host or "127.0.0.1"
         self.requested_port = int(port)
@@ -60,8 +66,10 @@ class OpenCodeAPIServer:
             self.port = int(self._httpd.server_address[1])
             self.started_at = __import__("time").time()
             self._thread = threading.Thread(
-                target=self._httpd.serve_forever, kwargs={"poll_interval": 0.1},
-                name="zion_agent-testing-api", daemon=True,
+                target=self._httpd.serve_forever,
+                kwargs={"poll_interval": 0.1},
+                name="zion_agent-testing-api",
+                daemon=True,
             )
             self._thread.start()
             return self.status()
@@ -141,15 +149,15 @@ class _APIHandler(BaseHTTPRequestHandler):
             raise POVError("invalid_arguments", "Request body must be a JSON object.")
         return data
 
-    def do_OPTIONS(self) -> None:  # noqa: N802
+    def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.send_header("Allow", "GET, POST, OPTIONS")
         self.end_headers()
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         self._dispatch("GET")
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         self._dispatch("POST")
 
     def _dispatch(self, method: str) -> None:
@@ -159,9 +167,25 @@ class _APIHandler(BaseHTTPRequestHandler):
                 return
             self._route(method)
         except POVError as exc:
-            status = 404 if exc.code in ("not_found", "unknown_tool") else (400 if exc.code in (
-                "invalid_arguments", "invalid_json", "invalid_path", "invalid_objective", "session_active",
-                "session_not_started", "payload_too_large", "forbidden_path") else 409)
+            status = (
+                404
+                if exc.code in ("not_found", "unknown_tool")
+                else (
+                    400
+                    if exc.code
+                    in (
+                        "invalid_arguments",
+                        "invalid_json",
+                        "invalid_path",
+                        "invalid_objective",
+                        "session_active",
+                        "session_not_started",
+                        "payload_too_large",
+                        "forbidden_path",
+                    )
+                    else 409
+                )
+            )
             self._error(status, exc.code, exc.message, exc.details)
         except ObservationError as exc:
             status = 404 if exc.code in ("not_found", "unavailable") else 400
@@ -187,65 +211,112 @@ class _APIHandler(BaseHTTPRequestHandler):
         parts = [p for p in path.split("/") if p]
 
         if method == "GET" and path == "/":
-            self._send_json(200, {
-                "ok": True, "service": "zion_agent-testing-api", "version": 1,
-                "note": "Testing/inspection API. Model-facing context, tool execution via production pipeline, "
-                        "no simulated ground truth, no safety bypass.",
-                "endpoints": [
-                    "GET /status", "GET /simulation", "GET /tools", "GET /scenarios",
-                    "GET /sessions", "POST /sessions",
-                    "GET /sessions/{id}", "GET /sessions/{id}/context",
-                    "GET /sessions/{id}/messages", "GET /sessions/{id}/tools",
-                    "GET /sessions/{id}/observations", "GET /sessions/{id}/policies",
-                    "GET /sessions/{id}/logs", "GET /sessions/{id}/export",
-                    "POST /sessions/{id}/response", "POST /sessions/{id}/tool_calls",
-                    "POST /sessions/{id}/tools/execute", "POST /sessions/{id}/interrupt",
-                    "POST /sessions/{id}/reset", "POST /sessions/{id}/replay",
-                    "POST /environment/reset",
-                    "GET /observations", "GET /observations/{id}",
-                    "GET /observations/{id}/asset/{kind}", "GET /observations/{id}/pointcloud",
-                    "POST /evaluate", "POST /evaluate/loop", "GET /evaluations", "GET /evaluations/{run_id}",
-                    "GET /dataset/samples", "GET /dataset/samples/{id}", "POST /dataset/samples",
-                    "POST /dataset/samples/{id}/review", "GET /dataset/samples/{id}/reviews",
-                    "POST /dataset/export",
-                    "GET /attempts", "POST /attempts/start", "POST /attempts/stop",
-                    "GET /logs", "GET /source", "GET /source/search",
-                ],
-            })
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "service": "zion_agent-testing-api",
+                    "version": 1,
+                    "note": "Testing/inspection API. Model-facing context, tool execution via production pipeline, "
+                    "no simulated ground truth, no safety bypass.",
+                    "endpoints": [
+                        "GET /status",
+                        "GET /simulation",
+                        "GET /tools",
+                        "GET /scenarios",
+                        "GET /sessions",
+                        "POST /sessions",
+                        "GET /sessions/{id}",
+                        "GET /sessions/{id}/context",
+                        "GET /sessions/{id}/messages",
+                        "GET /sessions/{id}/tools",
+                        "GET /sessions/{id}/observations",
+                        "GET /sessions/{id}/policies",
+                        "GET /sessions/{id}/logs",
+                        "GET /sessions/{id}/export",
+                        "POST /sessions/{id}/response",
+                        "POST /sessions/{id}/tool_calls",
+                        "POST /sessions/{id}/tools/execute",
+                        "POST /sessions/{id}/interrupt",
+                        "POST /sessions/{id}/reset",
+                        "POST /sessions/{id}/replay",
+                        "POST /environment/reset",
+                        "GET /observations",
+                        "GET /observations/{id}",
+                        "GET /observations/{id}/asset/{kind}",
+                        "GET /observations/{id}/pointcloud",
+                        "POST /evaluate",
+                        "POST /evaluate/loop",
+                        "GET /evaluations",
+                        "GET /evaluations/{run_id}",
+                        "GET /dataset/samples",
+                        "GET /dataset/samples/{id}",
+                        "POST /dataset/samples",
+                        "POST /dataset/samples/{id}/review",
+                        "GET /dataset/samples/{id}/reviews",
+                        "POST /dataset/export",
+                        "GET /attempts",
+                        "POST /attempts/start",
+                        "POST /attempts/stop",
+                        "GET /logs",
+                        "GET /source",
+                        "GET /source/search",
+                    ],
+                },
+            )
             return
 
         if method == "GET" and path == "/status":
-            self._send_json(200, {
-                "ok": True,
-                "harness": mgr.app.environment_snapshot(),
-                "testing_sessions": len(mgr.list_sessions()),
-                "scenarios": len(mgr.list_scenarios()),
-                "api": mgr.api_status(),
-                "simulation": {
-                    **({k: v for k, v in mgr.app.simulation_snapshot().items()
-                        if k in ("generation", "kind", "source", "connected", "scene", "robot_id")}
-                       if hasattr(mgr.app, "simulation_snapshot") else {}),
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "harness": mgr.app.environment_snapshot(),
+                    "testing_sessions": len(mgr.list_sessions()),
+                    "scenarios": len(mgr.list_scenarios()),
+                    "api": mgr.api_status(),
+                    "simulation": {
+                        **(
+                            {
+                                k: v
+                                for k, v in mgr.app.simulation_snapshot().items()
+                                if k in ("generation", "kind", "source", "connected", "scene", "robot_id")
+                            }
+                            if hasattr(mgr.app, "simulation_snapshot")
+                            else {}
+                        ),
+                    },
+                    "safety": {
+                        "check_collisions": bool(mgr.app.config.safety.check_collisions),
+                        "require_collision_model_for_cartesian": bool(
+                            mgr.app.config.safety.require_collision_model_for_cartesian
+                        ),
+                    },
+                    "note": "No simulator ground-truth object coordinates are exposed by this testing API.",
                 },
-                "safety": {
-                    "check_collisions": bool(mgr.app.config.safety.check_collisions),
-                    "require_collision_model_for_cartesian": bool(mgr.app.config.safety.require_collision_model_for_cartesian),
-                },
-                "note": "No simulator ground-truth object coordinates are exposed by this testing API.",
-            })
+            )
             return
 
         if method == "GET" and path == "/simulation":
             snap = mgr.app.simulation_snapshot() if hasattr(mgr.app, "simulation_snapshot") else {}
-            self._send_json(200, {
-                "ok": True, "simulation": snap,
-                "viewer_sync": {
-                    "single_instance": True,
-                    "observer_and_pov_source": "app.engine (same instance used by robot/tools)",
-                    "drive_via": ["POST /sessions", "POST /sessions/{id}/tools/execute",
-                                  "POST /sessions/{id}/tool_calls", "POST /environment/reset"],
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "simulation": snap,
+                    "viewer_sync": {
+                        "single_instance": True,
+                        "observer_and_pov_source": "app.engine (same instance used by robot/tools)",
+                        "drive_via": [
+                            "POST /sessions",
+                            "POST /sessions/{id}/tools/execute",
+                            "POST /sessions/{id}/tool_calls",
+                            "POST /environment/reset",
+                        ],
+                    },
+                    "note": "Read-only non-privileged simulation/viewer state. Driving uses the production POV/tool pipeline.",
                 },
-                "note": "Read-only non-privileged simulation/viewer state. Driving uses the production POV/tool pipeline.",
-            })
+            )
             return
         if method == "GET" and path == "/tools":
             self._send_json(200, {"ok": True, **mgr.tools(q.get("session_id"))})
@@ -262,12 +333,22 @@ class _APIHandler(BaseHTTPRequestHandler):
             objective = str(body.get("objective", ""))
             take_over = bool(body.get("take_over", False))
             session = mgr.create_session(
-                objective, take_over=take_over, session_id=body.get("session_id"),
-                manual=bool(body.get("manual", True)), metadata=body.get("metadata") if isinstance(body.get("metadata"), dict) else None,
+                objective,
+                take_over=take_over,
+                session_id=body.get("session_id"),
+                manual=bool(body.get("manual", True)),
+                metadata=body.get("metadata") if isinstance(body.get("metadata"), dict) else None,
             )
-            self._send_json(201, {"ok": True, "session_id": session.session_id,
-                                  "status": session.status, "objective": session.objective,
-                                  "context": mgr.snapshot(session.session_id)})
+            self._send_json(
+                201,
+                {
+                    "ok": True,
+                    "session_id": session.session_id,
+                    "status": session.status,
+                    "objective": session.objective,
+                    "context": mgr.snapshot(session.session_id),
+                },
+            )
             return
         if len(parts) >= 2 and parts[0] == "sessions":
             sid = parts[1]
@@ -284,24 +365,38 @@ class _APIHandler(BaseHTTPRequestHandler):
             if method == "GET" and len(parts) == 3 and parts[2] == "messages":
                 rec = mgr.get_session_record(sid)
                 snap = mgr.snapshot(sid)
-                self._send_json(200, {"ok": True, "session_id": sid, "messages": rec.get("messages") or [],
-                                      "system_prompts": rec.get("system_prompts") or [],
-                                      "readable_transcript": snap["inspection_only"].get("readable_transcript")})
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "session_id": sid,
+                        "messages": rec.get("messages") or [],
+                        "system_prompts": rec.get("system_prompts") or [],
+                        "readable_transcript": snap["inspection_only"].get("readable_transcript"),
+                    },
+                )
                 return
             if method == "GET" and len(parts) == 3 and parts[2] == "tools":
                 self._send_json(200, {"ok": True, **mgr.tools(sid)})
                 return
             if method == "GET" and len(parts) == 3 and parts[2] == "observations":
-                self._send_json(200, {"ok": True, "observations": mgr.observations.list(sid),
-                                      "timeline": mgr.observations.timeline(sid)})
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "observations": mgr.observations.list(sid),
+                        "timeline": mgr.observations.timeline(sid),
+                    },
+                )
                 return
             if method == "GET" and len(parts) == 3 and parts[2] == "policies":
                 snap = mgr.snapshot(sid)
                 self._send_json(200, {"ok": True, "policies": snap["inspection_only"].get("policies") or []})
                 return
             if method == "GET" and len(parts) == 3 and parts[2] == "logs":
-                self._send_json(200, {"ok": True, **mgr.logs(sid, limit=int(q.get("limit", 200)),
-                                                             kind_prefix=q.get("kind_prefix"))})
+                self._send_json(
+                    200, {"ok": True, **mgr.logs(sid, limit=int(q.get("limit", 200)), kind_prefix=q.get("kind_prefix"))}
+                )
                 return
             if method == "GET" and len(parts) == 3 and parts[2] == "export":
                 rec = mgr.get_session_record(sid)
@@ -321,8 +416,11 @@ class _APIHandler(BaseHTTPRequestHandler):
                 return
             if method == "POST" and len(parts) == 4 and parts[2] == "tools" and parts[3] == "execute":
                 body = self._body()
-                out = mgr.execute_tool(sid, str(body.get("name", "")),
-                                       body.get("arguments") if isinstance(body.get("arguments"), dict) else {})
+                out = mgr.execute_tool(
+                    sid,
+                    str(body.get("name", "")),
+                    body.get("arguments") if isinstance(body.get("arguments"), dict) else {},
+                )
                 self._send_json(200, {"ok": True, "tool_result": out})
                 return
             if method == "POST" and len(parts) == 3 and parts[2] == "interrupt":
@@ -331,13 +429,21 @@ class _APIHandler(BaseHTTPRequestHandler):
                 return
             if method == "POST" and len(parts) == 3 and parts[2] == "reset":
                 body = self._body()
-                self._send_json(200, {"ok": True, **mgr.reset_session(
-                    sid, body.get("objective"), take_over=bool(body.get("take_over", False)))})
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        **mgr.reset_session(sid, body.get("objective"), take_over=bool(body.get("take_over", False))),
+                    },
+                )
                 return
             if method == "POST" and len(parts) == 3 and parts[2] == "replay":
                 body = self._body()
-                out = mgr.replay(sid, execute_tools=bool(body.get("execute_tools", False)),
-                                 reset_environment=bool(body.get("reset_environment", True)))
+                out = mgr.replay(
+                    sid,
+                    execute_tools=bool(body.get("execute_tools", False)),
+                    reset_environment=bool(body.get("reset_environment", True)),
+                )
                 self._send_json(200, {"ok": True, **out})
                 return
 
@@ -347,9 +453,18 @@ class _APIHandler(BaseHTTPRequestHandler):
             return
 
         if method == "GET" and path == "/observations":
-            self._send_json(200, {"ok": True, "observations": mgr.observations.list(
-                q.get("session_id"), camera=q.get("camera"), tool=q.get("tool"),
-                include_raw=q.get("raw") in ("1", "true"))})
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "observations": mgr.observations.list(
+                        q.get("session_id"),
+                        camera=q.get("camera"),
+                        tool=q.get("tool"),
+                        include_raw=q.get("raw") in ("1", "true"),
+                    ),
+                },
+            )
             return
         if len(parts) >= 2 and parts[0] == "observations":
             oid = parts[1]
@@ -358,18 +473,23 @@ class _APIHandler(BaseHTTPRequestHandler):
                 return
             if method == "GET" and len(parts) == 4 and parts[2] == "asset":
                 kind = parts[3]
-                mask_index = int(q["mask"]) if q.get("mask") is not None else (
-                    int(q["mask_index"]) if q.get("mask_index") is not None else None)
+                mask_index = (
+                    int(q["mask"])
+                    if q.get("mask") is not None
+                    else (int(q["mask_index"]) if q.get("mask_index") is not None else None)
+                )
                 selected = None
                 if q.get("masks"):
                     selected = [int(x) for x in q["masks"].split(",") if x.strip() != ""]
-                data, media, meta = mgr.observations.asset_bytes(oid, kind, mask_index=mask_index,
-                                                                 selected_masks=selected)
+                data, media, meta = mgr.observations.asset_bytes(
+                    oid, kind, mask_index=mask_index, selected_masks=selected
+                )
                 self._send_bytes(200, data, media, meta)
                 return
             if method == "GET" and len(parts) == 3 and parts[2] == "pointcloud":
                 out = mgr.observations.pointcloud(
-                    oid, max_points=int(q.get("max_points", 5000)), stride=int(q.get("stride", 1)))
+                    oid, max_points=int(q.get("max_points", 5000)), stride=int(q.get("stride", 1))
+                )
                 self._send_json(200, {"ok": True, **out})
                 return
 
@@ -378,9 +498,13 @@ class _APIHandler(BaseHTTPRequestHandler):
             if not body.get("scenario_id"):
                 raise POVError("invalid_arguments", "scenario_id is required.")
             res = mgr.evaluate_scenario(
-                str(body["scenario_id"]), max_iterations=body.get("max_iterations"),
+                str(body["scenario_id"]),
+                max_iterations=body.get("max_iterations"),
                 record_episode=bool(body.get("record_episode", False)),
-                metadata={"via": "opencode_api", **(body.get("metadata") if isinstance(body.get("metadata"), dict) else {})},
+                metadata={
+                    "via": "opencode_api",
+                    **(body.get("metadata") if isinstance(body.get("metadata"), dict) else {}),
+                },
             )
             self._send_json(200, {"ok": True, "evaluation": res})
             return
@@ -389,10 +513,12 @@ class _APIHandler(BaseHTTPRequestHandler):
             if not body.get("scenario_id"):
                 raise POVError("invalid_arguments", "scenario_id is required.")
             res = mgr.run_evaluation_loop(
-                str(body["scenario_id"]), max_attempts=int(body.get("max_attempts", 2)),
+                str(body["scenario_id"]),
+                max_attempts=int(body.get("max_attempts", 2)),
                 max_iterations=body.get("max_iterations"),
                 record_episode=bool(body.get("record_episode", False)),
-                authorize_fix=False, fix_handler=None,
+                authorize_fix=False,
+                fix_handler=None,
             )
             self._send_json(200, {"ok": True, "loop": res})
             return
@@ -404,8 +530,14 @@ class _APIHandler(BaseHTTPRequestHandler):
             return
 
         if method == "GET" and path == "/attempts":
-            self._send_json(200, {"ok": True, "attempts": mgr.list_attempts(q.get("task_id")),
-                                  "active": [r.summary() for r in mgr.active_attempt_recorders()]})
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "attempts": mgr.list_attempts(q.get("task_id")),
+                    "active": [r.summary() for r in mgr.active_attempt_recorders()],
+                },
+            )
             return
         if method == "POST" and path == "/attempts/start":
             body = self._body()
@@ -413,9 +545,13 @@ class _APIHandler(BaseHTTPRequestHandler):
             if not task_id:
                 raise POVError("invalid_arguments", "task_id is required.")
             rec = mgr.start_attempt_recording(
-                task_id, attempt=body.get("attempt"), session_id=body.get("session_id"),
-                objective=body.get("objective"), fps=float(body.get("fps", 5.0)),
-                mode=str(body.get("mode", "Idle")), mode_lock=bool(body.get("mode_lock", False)),
+                task_id,
+                attempt=body.get("attempt"),
+                session_id=body.get("session_id"),
+                objective=body.get("objective"),
+                fps=float(body.get("fps", 5.0)),
+                mode=str(body.get("mode", "Idle")),
+                mode_lock=bool(body.get("mode_lock", False)),
             )
             self._send_json(200, {"ok": True, "recorder": rec.summary()})
             return
@@ -463,8 +599,10 @@ class _APIHandler(BaseHTTPRequestHandler):
             if method == "POST" and len(parts) == 4 and parts[3] == "review":
                 body = self._body()
                 out = mgr.dataset.review(
-                    sample_id, reviewer=str(body.get("reviewer", "")),
-                    decision=str(body.get("decision", "")), notes=str(body.get("notes", "")),
+                    sample_id,
+                    reviewer=str(body.get("reviewer", "")),
+                    decision=str(body.get("decision", "")),
+                    notes=str(body.get("notes", "")),
                     labels=body.get("labels") if isinstance(body.get("labels"), list) else None,
                     corrections=body.get("corrections") if isinstance(body.get("corrections"), dict) else None,
                 )
@@ -477,9 +615,13 @@ class _APIHandler(BaseHTTPRequestHandler):
             return
 
         if method == "GET" and path == "/logs":
-            self._send_json(200, {"ok": True, **mgr.logs(q.get("session_id"),
-                                                         limit=int(q.get("limit", 200)),
-                                                         kind_prefix=q.get("kind_prefix"))})
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    **mgr.logs(q.get("session_id"), limit=int(q.get("limit", 200)), kind_prefix=q.get("kind_prefix")),
+                },
+            )
             return
         if method == "GET" and path == "/source":
             if not q.get("path"):
@@ -487,9 +629,11 @@ class _APIHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, **mgr.read_project_file(q["path"])})
             return
         if method == "GET" and path == "/source/search":
-            out = mgr.search_source(q.get("q", ""),
-                                    roots=[r for r in q.get("roots", "").split(",") if r] or None,
-                                    limit=int(q.get("limit", 50)))
+            out = mgr.search_source(
+                q.get("q", ""),
+                roots=[r for r in q.get("roots", "").split(",") if r] or None,
+                limit=int(q.get("limit", 50)),
+            )
             self._send_json(200, {"ok": True, **out})
             return
 

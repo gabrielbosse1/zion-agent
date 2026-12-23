@@ -56,22 +56,21 @@ tools/third_party/blender/blender > /tmp/blender_gui.log 2>&1 &
 ss -ltnp | grep 9876
 ```
 
-Verification (both ran successfully, logs saved in `docs/evidence/`):
+Verification (both ran successfully):
 
 1. **Round-trip verification** —
    `tools/third_party/blender-mcp/.venv/bin/python scripts/assets/verify_blender_mcp.py`
    connects via the official MCP stdio client, lists 14 tools, calls
    `execute_blender_code` to create/measure/delete a temporary cube, and
-   prints the result. Log: `docs/evidence/blender_mcp_roundtrip.log`
+   prints the result.
    (`VERIFIED: {"object": "MCP_VERIFY_TEMP_CUBE", ..., "blender_version":
    "4.5.9 LTS"}`).
 2. **Real modeling operation through MCP** —
    `tools/third_party/blender-mcp/.venv/bin/python scripts/assets/blender_mcp_demo_asset.py`
    asks Blender through MCP to create a bevelled 50 mm calibration block,
    assign a Principled BSDF material, save
-   `library/evidence/mcp_demo_block.blend` and export
-   `library/evidence/mcp_demo_block.obj` (96 vertices, 11 487 bytes). Log:
-   `docs/evidence/blender_mcp_demo_asset.log`.
+   `runtime/evidence/mcp_demo_block.blend` and export
+   `runtime/evidence/mcp_demo_block.obj` (96 vertices, 11 487 bytes).
 
 Stopping Blender by PID after use avoids orphaned background processes.
 
@@ -136,9 +135,9 @@ Every asset script can rebuild one item, e.g.
 
 ## 4. Dedicated-PC notes for Blender
 
-The dedicated PC can use the same scripts with a desktop Blender install (or
+The GPU machine can use the same scripts with a desktop Blender install (or
 the bundled tarball) and optionally run the MCP add-on for interactive agent
 editing of `.blend` files. For heavier assets (scans, many variants) run
 Blender per asset in separate processes, not one giant scene; avoid Cycles
-renders on the notebook. Blender is only an authoring tool here — runtime
+renders locally. Blender is only an authoring tool here — runtime
 MuJoCo scenes depend solely on exported OBJ/PNG/XML files.

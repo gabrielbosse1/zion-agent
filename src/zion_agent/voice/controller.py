@@ -27,7 +27,7 @@ import importlib.util
 import logging
 import threading
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from typing import Any, Callable
 
 import numpy as np
@@ -73,6 +73,7 @@ class Transcript:
 # Wake-word backends
 # --------------------------------------------------------------------------- #
 
+
 class WakeWordBackend:
     """Abstract wake-word detector operating on 16 kHz mono int16 frames."""
 
@@ -114,7 +115,11 @@ class OpenWakeWordBackend(WakeWordBackend):
             from openwakeword.model import Model  # type: ignore
 
             models = [model_path] if model_path else None
-            self._model = Model(wakeword_models=models, inference_framework="onnx") if models else Model(inference_framework="onnx")
+            self._model = (
+                Model(wakeword_models=models, inference_framework="onnx")
+                if models
+                else Model(inference_framework="onnx")
+            )
             self.available = True
         except Exception as exc:
             self.reason = (
@@ -144,7 +149,9 @@ class PorcupineBackend(WakeWordBackend):
 
     name = "porcupine"
 
-    def __init__(self, access_key: str = "", keyword_paths: list[str] | None = None, sensitivities: list[float] | None = None):
+    def __init__(
+        self, access_key: str = "", keyword_paths: list[str] | None = None, sensitivities: list[float] | None = None
+    ):
         self.reason = ""
         self._porcupine: Any = None
         try:
@@ -172,7 +179,7 @@ class PorcupineBackend(WakeWordBackend):
             n = self._porcupine.frame_length
             score = 0.0
             for i in range(0, len(frame) - n + 1, n):
-                idx = self._porcupine.process(frame[i:i + n])
+                idx = self._porcupine.process(frame[i : i + n])
                 if idx >= 0:
                     score = 1.0
             return score
@@ -192,7 +199,11 @@ class PorcupineBackend(WakeWordBackend):
 def create_wakeword_backend(cfg: VoiceConfig) -> WakeWordBackend:
     """Create the configured wake-word backend, or a Null backend with a reason."""
     name = (cfg.backend or "auto").lower()
-    keyword_paths = [p for p in str(cfg.openwakeword_model_path or "").split(",") if p.strip()] if cfg.openwakeword_model_path else None
+    keyword_paths = (
+        [p for p in str(cfg.openwakeword_model_path or "").split(",") if p.strip()]
+        if cfg.openwakeword_model_path
+        else None
+    )
     if name in ("auto", "openwakeword"):
         import os
 
@@ -206,7 +217,9 @@ def create_wakeword_backend(cfg: VoiceConfig) -> WakeWordBackend:
         import os
 
         if _pkg("pvporcupine"):
-            backend = PorcupineBackend(os.environ.get(cfg.porcupine_access_key_env, ""), keyword_paths, [float(cfg.sensitivity)])
+            backend = PorcupineBackend(
+                os.environ.get(cfg.porcupine_access_key_env, ""), keyword_paths, [float(cfg.sensitivity)]
+            )
             if backend.available or name == "porcupine":
                 return backend
         elif name == "porcupine":
@@ -223,6 +236,7 @@ def create_wakeword_backend(cfg: VoiceConfig) -> WakeWordBackend:
 # Speech-to-text backends
 # --------------------------------------------------------------------------- #
 
+
 class SpeechToTextBackend:
     """Abstract speech transcriber."""
 
@@ -230,8 +244,9 @@ class SpeechToTextBackend:
     available = False
     reason = ""
 
-    def transcribe(self, audio: np.ndarray, sample_rate: int = 16000, *, language: str = "en",
-                   initial_prompt: str = "") -> Transcript:
+    def transcribe(
+        self, audio: np.ndarray, sample_rate: int = 16000, *, language: str = "en", initial_prompt: str = ""
+    ) -> Transcript:
         raise VoiceError("unavailable", self.reason or "Speech-to-text backend unavailable.")
 
     def close(self) -> None:
@@ -270,8 +285,9 @@ class FasterWhisperBackend(SpeechToTextBackend):
             self._model = WhisperModel(self.model_name, device=self.device, compute_type=self.compute_type)
         return self._model
 
-    def transcribe(self, audio: np.ndarray, sample_rate: int = 16000, *, language: str = "en",
-                   initial_prompt: str = "") -> Transcript:
+    def transcribe(
+        self, audio: np.ndarray, sample_rate: int = 16000, *, language: str = "en", initial_prompt: str = ""
+    ) -> Transcript:
         if not self.available:
             raise VoiceError("unavailable", self.reason)
         t0 = time.perf_counter()
@@ -284,11 +300,17 @@ class FasterWhisperBackend(SpeechToTextBackend):
                 # Linear resampling; adequate for speech features and dependency-free.
                 n = int(round(len(arr) * 16000 / float(sample_rate)))
                 arr = np.interp(np.linspace(0, len(arr) - 1, n), np.arange(len(arr)), arr).astype(np.float32)
-            segments, info = model.transcribe(arr, language=language or None, initial_prompt=initial_prompt or None, beam_size=1, vad_filter=True)
+            segments, info = model.transcribe(
+                arr, language=language or None, initial_prompt=initial_prompt or None, beam_size=1, vad_filter=True
+            )
             text = " ".join(seg.text.strip() for seg in segments).strip()
-            return Transcript(text=text, language=getattr(info, "language", language) or language,
-                              confidence=getattr(info, "language_probability", None),
-                              latency_ms=round((time.perf_counter() - t0) * 1000.0, 1), provider=self.name)
+            return Transcript(
+                text=text,
+                language=getattr(info, "language", language) or language,
+                confidence=getattr(info, "language_probability", None),
+                latency_ms=round((time.perf_counter() - t0) * 1000.0, 1),
+                provider=self.name,
+            )
         except VoiceError:
             raise
         except Exception as exc:
@@ -313,6 +335,7 @@ def create_stt_backend(cfg: VoiceConfig) -> SpeechToTextBackend:
 # --------------------------------------------------------------------------- #
 # Controller
 # --------------------------------------------------------------------------- #
+
 
 class VoiceController:
     """Coordinates wake-word detection, transcription and command dispatch.
@@ -340,7 +363,7 @@ class VoiceController:
         self.on_command = on_command
         self.events = event_bus
         self.session_id = session_id
-        self.normalizer = PronunciationNormalizer(cfg_wake := config.wake_word, list(config.wake_aliases))
+        self.normalizer = PronunciationNormalizer(_cfg_wake := config.wake_word, list(config.wake_aliases))
         self._wake: WakeWordBackend | None = wake_backend
         self._stt: SpeechToTextBackend | None = stt_backend
         self._listening = False
@@ -411,11 +434,15 @@ class VoiceController:
             "language": language or self.config.language,
         }
         if match.matched:
-            self._emit("voice.wake", {"wake_word": self.config.wake_word, "score": match.score, "via": match.via,
-                                       "transcript": transcript})
+            self._emit(
+                "voice.wake",
+                {"wake_word": self.config.wake_word, "score": match.score, "via": match.via, "transcript": transcript},
+            )
             if match.remainder:
-                self._emit("voice.command", {"command": match.remainder, "language": result["language"],
-                                              "transcript": transcript})
+                self._emit(
+                    "voice.command",
+                    {"command": match.remainder, "language": result["language"], "transcript": transcript},
+                )
                 if self.on_command is not None:
                     try:
                         self.on_command(match.remainder, result)
@@ -459,8 +486,9 @@ class VoiceController:
         frame_len = 1280  # 80 ms
         threshold = float(self.config.sensitivity)
         try:
-            with sd.InputStream(samplerate=sr, channels=1, dtype="int16", blocksize=frame_len,
-                                device=self.config.input_device or None) as stream:
+            with sd.InputStream(
+                samplerate=sr, channels=1, dtype="int16", blocksize=frame_len, device=self.config.input_device or None
+            ) as stream:
                 pre_roll: list[np.ndarray] = []
                 while not self._stop_evt.is_set():
                     frame, _ = stream.read(frame_len)
@@ -484,8 +512,12 @@ class VoiceController:
                                 break
                         pcm = np.concatenate(audio).astype(np.float32) / 32768.0
                         try:
-                            tr = self._stt.transcribe(pcm, sr, language=self.config.language,
-                                                      initial_prompt=self.normalizer.initial_prompt(self.config.language))
+                            tr = self._stt.transcribe(
+                                pcm,
+                                sr,
+                                language=self.config.language,
+                                initial_prompt=self.normalizer.initial_prompt(self.config.language),
+                            )
                         except VoiceError as exc:
                             self._emit("voice.error", {"error": exc.message})
                             continue

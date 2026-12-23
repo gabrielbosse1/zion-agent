@@ -1,0 +1,274 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "snap the white enclosure lid onto its case",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "cbe8617c8f98d8ce02bb",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "b7f8ae9717ecbede45df",
+   "sample_format": "1",
+   "task": "95474493dfe9430dfe4b",
+   "tool_schema": "15792e62141b05f2180c",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "57f62cf46e5ee4476d8d"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "pcb_snap_case",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 163291,
+  "numpy_seed": 579704652,
+  "random_seed": 63288,
+  "scene_seed": 63288,
+  "task_variant_seed": 63288
+ },
+ "source": "scripted_expert",
+ "task_id": "pcb_snap_case",
+ "trajectory_id": "pcb_snap_case__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
+      "prompts": [
+       "white box"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": -0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 15.217,
+      "position_tolerance_m": 0.0015,
+      "roll_deg": 0.0,
+      "rotation_tolerance_rad": 0.02,
+      "x": 0.0989,
+      "y": -0.0009,
+      "z": 0.8289
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Solve a collision-checked grasp/placement pose from the measured geometry."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 70.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 15.217,
+      "duration_s": 0.8,
+      "max_step_m": 0.002,
+      "position_tolerance_m": 0.0008,
+      "roll_deg": 0.0,
+      "rotation_tolerance_rad": 0.015,
+      "timeout_s": 12.0,
+      "x": 0.0989,
+      "y": -0.0009,
+      "z": 0.7689
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move along a controlled straight line with the held lid while preserving safety."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.052,
+      "fine_step_percent": 1.0,
+      "open_first": false,
+      "step_percent": 4.0,
+      "target_force_n": 12.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the parallel jaws firmly on the lid's real stiffening ribs below the force limit."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.7,
+      "dx": 0.0,
+      "dy": 0.0,
+      "dz": 0.05,
+      "timeout_s": 12.0
+     },
+     "name": "move_relative"
+    }
+   ],
+   "text": "Plan: Lift the grasped lid clear of the base rim height."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
+      "max_step_m": 0.0015,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.678631,
+       -0.185943,
+       0.183568,
+       0.686432
+      ],
+      "rotation_tolerance_rad": 0.005,
+      "timeout_s": 16.0,
+      "x": -0.0107,
+      "y": 0.2908,
+      "z": 0.7899
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move along a controlled straight line with the held lid while preserving safety."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.5,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_overhead",
+       "cam_corner_close"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "lid_seated_on_real_base",
+   "lid_orientation_aligned_upright",
+   "lid_contact_with_real_base",
+   "lid_moved_from_initial_bench_pose",
+   "valid_lid_grasp_and_bounded_force",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "force_limit_n": 22.0,
+   "lateral_error_m": 0.0023,
+   "lid_base_axis_dot_x": 1.0,
+   "lid_base_axis_dot_y": 1.0,
+   "lid_base_contact_pairs": 16,
+   "lid_rel_base_xyz_m": [
+    0.0025,
+    0.0033,
+    0.012
+   ],
+   "lid_upright_z": 1.0,
+   "moved_xy_m": 0.3112,
+   "overload": false,
+   "peak_force_n": 12.1384,
+   "seat_z_error_m": 0.0,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

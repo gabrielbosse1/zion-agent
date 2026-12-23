@@ -9,6 +9,7 @@ import time
 import numpy as np
 import pytest
 
+from zion_agent.mathutil import euler_rpy_to_quat, quat_angle_between, quat_mul, quat_normalize, quat_rotate
 from zion_agent.robots.end_effector import (
     EndEffectorConfig,
     EndEffectorConfigError,
@@ -23,12 +24,11 @@ from zion_agent.robots.end_effector import (
     validate_tool_geometry,
 )
 from zion_agent.tools.base import Tool, ToolContext, tool_schema
-from zion_agent.mathutil import quat_angle_between, quat_mul, quat_normalize, quat_rotate, euler_rpy_to_quat
-
 
 # --------------------------------------------------------------------------- #
 # Pure geometry / validation
 # --------------------------------------------------------------------------- #
+
 
 def test_coordinate_frame_transforms_roundtrip_and_tool_primitives():
     cfg = EndEffectorConfig(tcp_offset_m=(0.10, 0.02, -0.03), tcp_rotation_rpy_deg=(10.0, -20.0, 90.0))
@@ -47,8 +47,13 @@ def test_coordinate_frame_transforms_roundtrip_and_tool_primitives():
     assert quat_angle_between(q_def, q_back) < 1e-6
 
     # A tool primitive is attached to the EFFECTIVE TCP frame and transformed to world.
-    prim = ToolPrimitive(type="box", size_m=(0.02, 0.02, 0.10), center_m=(0.08, 0.0, 0.0),
-                         orientation_rpy_deg=(0.0, 0.0, 0.0), name="finger")
+    prim = ToolPrimitive(
+        type="box",
+        size_m=(0.02, 0.02, 0.10),
+        center_m=(0.08, 0.0, 0.0),
+        orientation_rpy_deg=(0.0, 0.0, 0.0),
+        name="finger",
+    )
     p_w, q_w = tool_primitive_world_pose([1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], prim)
     np.testing.assert_allclose(p_w, [1.08, 0.0, 0.0], atol=1e-9)
     assert quat_angle_between(q_w, [1, 0, 0, 0]) < 1e-9
@@ -84,14 +89,26 @@ def test_config_validation_rejects_invalid_or_unsafe_values():
     with pytest.raises(EndEffectorConfigError):
         validate_ik_options({"try_ready_seed": "yes"})
     assert validate_ik_options({"position_tolerance_m": 0.002, "try_ready_seed": False}) == {
-        "position_tolerance_m": 0.002, "try_ready_seed": False}
+        "position_tolerance_m": 0.002,
+        "try_ready_seed": False,
+    }
 
-    base = {"max_joint_travel_deg": 120.0, "min_limit_margin_deg": 2.0,
-            "max_velocity_deg_s": 40.0, "max_acceleration_deg_s2": 200.0}
+    base = {
+        "max_joint_travel_deg": 120.0,
+        "min_limit_margin_deg": 2.0,
+        "max_velocity_deg_s": 40.0,
+        "max_acceleration_deg_s2": 200.0,
+    }
     assert validate_constraints({"max_velocity_deg_s": 20.0, "min_limit_margin_deg": 5.0}, base) == {
-        "max_velocity_deg_s": 20.0, "min_limit_margin_deg": 5.0}
-    for loosening in ({"max_joint_travel_deg": 300.0}, {"max_velocity_deg_s": 100.0},
-                      {"min_limit_margin_deg": 0.0}, {"max_acceleration_deg_s2": 1000.0}):
+        "max_velocity_deg_s": 20.0,
+        "min_limit_margin_deg": 5.0,
+    }
+    for loosening in (
+        {"max_joint_travel_deg": 300.0},
+        {"max_velocity_deg_s": 100.0},
+        {"min_limit_margin_deg": 0.0},
+        {"max_acceleration_deg_s2": 1000.0},
+    ):
         with pytest.raises(EndEffectorConfigError) as exc:
             validate_constraints(loosening, base)
         assert exc.value.code == "unsafe_configuration"
@@ -132,10 +149,10 @@ def test_merge_ik_options_explicit_tool_args_take_precedence():
 # Sandbox integration
 # --------------------------------------------------------------------------- #
 
+
 def test_script_tcp_offset_used_by_ik_and_motion_then_reset(sim_app):
     app = sim_app
     default_tcp = app.call_tool("get_tcp_pose", {}).data
-    p0 = default_tcp["position_m"]
     approach0 = quat_rotate(default_tcp["quaternion_wxyz"], [1.0, 0.0, 0.0])
 
     code = """
@@ -176,7 +193,8 @@ after_reset = get_tcp_pose()
     # A second script starts with defaults.
     r2 = app.run_python(
         "c = get_end_effector_config()\n{'is_default': c['active_config']['is_default'], 'off': c['active_config']['tcp_offset_m']}",
-        timeout_s=10.0)
+        timeout_s=10.0,
+    )
     assert r2.ok and r2.data["result"] == {"is_default": True, "off": [0.0, 0.0, 0.0]}
     # Tempremental config never touched the robot adapter/capabilities.
     caps = app.call_tool("get_robot_capabilities", {}).data["capabilities"]
@@ -190,7 +208,8 @@ def test_script_rotation_offset_reported_by_get_tcp_pose(sim_app):
         "configure_end_effector(tcp_rotation_rpy_deg=[0.0, 0.0, 90.0])\n"
         "p = get_tcp_pose()\n"
         "{'q': p['quaternion_wxyz'], 'raw_q': p['default_tcp_pose']['quaternion_wxyz'], 'mode': p['frame']}",
-        timeout_s=10.0)
+        timeout_s=10.0,
+    )
     assert r.ok and r.data["ok"], r.data
     out = r.data["result"]
     qz = [float(v) for v in euler_rpy_to_quat(0.0, 0.0, math.pi / 2)]
@@ -205,7 +224,9 @@ def test_script_rotation_offset_reported_by_get_tcp_pose(sim_app):
 def test_script_config_reset_after_exception_timeout_and_cancellation(sim_app):
     app = sim_app
 
-    def assert_default(code: str = "c=get_end_effector_config()\n{'default': c['active_config']['is_default']}") -> None:
+    def assert_default(
+        code: str = "c=get_end_effector_config()\n{'default': c['active_config']['is_default']}",
+    ) -> None:
         r = app.run_python(code, timeout_s=10.0)
         assert r.ok and r.data["ok"], (r.error, r.data)
         assert r.data["result"]["default"] is True
@@ -230,7 +251,10 @@ def test_script_config_reset_after_exception_timeout_and_cancellation(sim_app):
     def run() -> None:
         result_box["res"] = app.sandbox.run(
             "configure_end_effector(tcp_offset_m=[0.05, 0, 0])\nimport time\ntime.sleep(5)",
-            ctx, timeout_s=10.0, cancel_event=ev)
+            ctx,
+            timeout_s=10.0,
+            cancel_event=ev,
+        )
 
     th = threading.Thread(target=run)
     th.start()
@@ -270,7 +294,10 @@ p = get_tcp_pose()
 
     t1 = threading.Thread(target=worker, args=("A", 0.03))
     t2 = threading.Thread(target=worker, args=("B", 0.07))
-    t1.start(); t2.start(); t1.join(timeout=15); t2.join(timeout=15)
+    t1.start()
+    t2.start()
+    t1.join(timeout=15)
+    t2.join(timeout=15)
     assert not errors
     assert results["A"]["name"] == "A" and results["A"]["offset"] == [0.03, 0.0, 0.0]
     assert results["B"]["name"] == "B" and results["B"]["offset"] == [0.07, 0.0, 0.0]
@@ -289,15 +316,20 @@ def test_nested_script_execution_cannot_leak_or_overwrite_outer_config(sim_app):
             "configure_end_effector(tcp_offset_m=[0.02, 0.0, 0.0], name='inner')\n"
             "c = get_end_effector_config()\n"
             "{'inner_default': c['active_config']['is_default'], 'inner_offset': c['active_config']['tcp_offset_m']}",
-            timeout_s=10.0)
+            timeout_s=10.0,
+        )
         assert inner.ok and inner.data["ok"], (inner.error, inner.data)
         return {"inner": inner.data["result"], "outer_sees": ctx.script_config.get().tcp_offset_m}
 
-    app.tool_registry.register(Tool(
-        name="nested_probe", category="observation",
-        description="Test-only nested execution probe.", input_schema=tool_schema(),
-        handler=nested_probe,
-    ))
+    app.tool_registry.register(
+        Tool(
+            name="nested_probe",
+            category="observation",
+            description="Test-only nested execution probe.",
+            input_schema=tool_schema(),
+            handler=nested_probe,
+        )
+    )
     code = """
 configure_end_effector(tcp_offset_m=[0.06, 0.0, 0.0], name="outer")
 probe = nested_probe()
@@ -362,14 +394,15 @@ def test_script_tool_geometry_requires_collision_model_on_mock(make_config):
     app.robot_system = None
     app.robots = {}
     try:
-        r = app.run_python(
-            "configure_end_effector(tool_geometry=[{'type':'sphere','size_m':[0.02]}])", timeout_s=10.0)
+        r = app.run_python("configure_end_effector(tool_geometry=[{'type':'sphere','size_m':[0.02]}])", timeout_s=10.0)
         assert r.ok and not r.data["ok"]
         assert "collision_model_unavailable" in r.data["error"]["message"]
         # TCP offset alone (no collision geometry) is allowed even without a geometric collision model.
         r2 = app.run_python(
             "configure_end_effector(tcp_offset_m=[0.01, 0, 0])\n"
-            "c=get_end_effector_config()\n{'offset': c['active_config']['tcp_offset_m']}", timeout_s=10.0)
+            "c=get_end_effector_config()\n{'offset': c['active_config']['tcp_offset_m']}",
+            timeout_s=10.0,
+        )
         assert r2.ok and r2.data["ok"] and r2.data["result"]["offset"] == [0.01, 0.0, 0.0]
     finally:
         app.shutdown()
@@ -411,7 +444,8 @@ def test_script_ik_options_are_applied_and_config_is_not_persistent(sim_app):
         "ik = solve_ik(x=0.30, y=-0.05, z=0.24, approach_pitch_deg=135.0)\n"
         "c = get_end_effector_config()['active_config']\n"
         "{'ok': ik['ok'], 'err': ik['position_error_m'], 'opts': c['ik_options']}",
-        timeout_s=15.0)
+        timeout_s=15.0,
+    )
     assert r.ok and r.data["ok"], (r.error, r.data)
     out = r.data["result"]
     assert out["ok"] is True and out["err"] <= 0.005
@@ -419,14 +453,18 @@ def test_script_ik_options_are_applied_and_config_is_not_persistent(sim_app):
     # Next script has no IK overrides.
     r2 = app.run_python(
         "c = get_end_effector_config()['active_config']\n{'opts': c['ik_options'], 'default': c['is_default']}",
-        timeout_s=10.0)
+        timeout_s=10.0,
+    )
     assert r2.ok and r2.data["result"] == {"opts": {}, "default": True}
 
 
 def test_script_config_outside_script_rejected_and_robot_change_invalidates(sim_app):
     app = sim_app
-    for name, args in (("configure_end_effector", {"tcp_offset_m": [0.01, 0, 0]}),
-                       ("get_end_effector_config", {}), ("reset_end_effector_config", {})):
+    for name, args in (
+        ("configure_end_effector", {"tcp_offset_m": [0.01, 0, 0]}),
+        ("get_end_effector_config", {}),
+        ("reset_end_effector_config", {}),
+    ):
         res = app.call_tool(name, args)
         assert not res.ok and res.error["code"] == "not_in_script"
 
@@ -460,7 +498,8 @@ except Exception as exc:
     r2 = app.run_python(
         "c = get_end_effector_config()\n"
         "{'default': c['active_config']['is_default'], 'model': c['robot_default'].get('model')}",
-        timeout_s=10.0)
+        timeout_s=10.0,
+    )
     assert r2.ok and r2.data["ok"], (r2.error, r2.data)
     assert r2.data["result"] == {"default": True, "model": None}
 
@@ -492,13 +531,27 @@ def test_prompt_tool_schema_consistency_and_tool_inventory():
             if "description" not in pschema:
                 assert "oneOf" in pschema or "anyOf" in pschema or "allOf" in pschema, (t.name, pname)
     # Prompt consistency: canonical names, robot-agnostic guidance, scoping, safety.
-    for required in ("get_robot_capabilities", "localize_object", "move_to_pose",
-                     "move_to_joints", "grasp_object", "verify_grasp", "wam_act",
-                     "inspect_multiview", "assess_grip_stability", "rotate_tcp",
-                     "servo_contact_move", "plan_regrasp",
-                     "configure_end_effector", "get_end_effector_config",
-                     "reset_end_effector_config", "plan_trajectory", "check_collision",
-                     "ask_model", "strictly script-scoped"):
+    for required in (
+        "get_robot_capabilities",
+        "localize_object",
+        "move_to_pose",
+        "move_to_joints",
+        "grasp_object",
+        "verify_grasp",
+        "wam_act",
+        "inspect_multiview",
+        "assess_grip_stability",
+        "rotate_tcp",
+        "servo_contact_move",
+        "plan_regrasp",
+        "configure_end_effector",
+        "get_end_effector_config",
+        "reset_end_effector_config",
+        "plan_trajectory",
+        "check_collision",
+        "ask_model",
+        "strictly script-scoped",
+    ):
         assert required in SYSTEM_PROMPT, required
     assert "every new script starts from the robot's DEFAULT" in SYSTEM_PROMPT
     assert "only TIGHTEN" in SYSTEM_PROMPT

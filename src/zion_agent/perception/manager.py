@@ -39,7 +39,7 @@ from .base import (
 from .fallback import FallbackColorSegmenter
 from .mock import MockSegmentationProvider, UnavailableSegmentationProvider
 from .overlay import render_overlay
-from .remote import RemoteSegmentationProvider, SAM31_MODEL_ID
+from .remote import SAM31_MODEL_ID, RemoteSegmentationProvider
 from .sam31 import LocalSam31ServerProvider, Sam31LocalProvider, resolve_python_for_ai
 from .spatial import compute_spatial
 
@@ -88,7 +88,9 @@ class ChainSegmentationProvider(SegmentationProvider):
                 return
             except PerceptionError as exc:
                 errors.append(f"{p.name}: {exc.message}")
-        raise PerceptionError("unavailable", "No SAM 3.1 backend could be loaded: " + " | ".join(errors) or "no backends configured")
+        raise PerceptionError(
+            "unavailable", "No SAM 3.1 backend could be loaded: " + " | ".join(errors) or "no backends configured"
+        )
 
     def unload(self) -> None:
         for p in self.providers:
@@ -104,20 +106,37 @@ class ChainSegmentationProvider(SegmentationProvider):
             try:
                 cands.append(p.status())
             except Exception as exc:  # pragma: no cover
-                cands.append(ProviderStatus(name=p.name, model_id=p.model_id, backend_kind=p.backend_kind,
-                                            available=False, loaded=False, reason=str(exc)))
+                cands.append(
+                    ProviderStatus(
+                        name=p.name,
+                        model_id=p.model_id,
+                        backend_kind=p.backend_kind,
+                        available=False,
+                        loaded=False,
+                        reason=str(exc),
+                    )
+                )
         chosen = next((s for s in cands if s.available), None)
         reasons = "; ".join(f"{s.name}: {s.reason or ('available' if s.available else 'unavailable')}" for s in cands)
         if chosen is not None:
             return ProviderStatus(
-                name=self.name, model_id=chosen.model_id, backend_kind=chosen.backend_kind,
-                available=True, loaded=any(s.loaded for s in cands), reason=f"auto-selected {chosen.name}: {chosen.reason}",
-                memory_mb_estimate=chosen.memory_mb_estimate, last_latency_ms=chosen.last_latency_ms,
+                name=self.name,
+                model_id=chosen.model_id,
+                backend_kind=chosen.backend_kind,
+                available=True,
+                loaded=any(s.loaded for s in cands),
+                reason=f"auto-selected {chosen.name}: {chosen.reason}",
+                memory_mb_estimate=chosen.memory_mb_estimate,
+                last_latency_ms=chosen.last_latency_ms,
                 details={"selected": chosen.name, "candidates": [s.to_dict() for s in cands]},
             )
         return ProviderStatus(
-            name=self.name, model_id=self.model_id, backend_kind="unavailable",
-            available=False, loaded=False, reason="No SAM 3.1 backend available. " + reasons,
+            name=self.name,
+            model_id=self.model_id,
+            backend_kind="unavailable",
+            available=False,
+            loaded=False,
+            reason="No SAM 3.1 backend available. " + reasons,
             details={"selected": None, "candidates": [s.to_dict() for s in cands]},
         )
 
@@ -201,13 +220,19 @@ class PerceptionManager:
             return RemoteSegmentationProvider(cfg.remote_url, timeout_s=cfg.remote_timeout_s, token=token)
         if name == "local_transformers":
             return Sam31LocalProvider(
-                cfg.local_model_dir, dtype=cfg.local_dtype, num_threads=cfg.local_num_threads,
-                required_free_ram_mb=cfg.required_free_ram_mb, allow_low_memory=cfg.allow_low_memory,
-                monitor=self.monitor, device=getattr(cfg, "local_device", "auto"),
+                cfg.local_model_dir,
+                dtype=cfg.local_dtype,
+                num_threads=cfg.local_num_threads,
+                required_free_ram_mb=cfg.required_free_ram_mb,
+                allow_low_memory=cfg.allow_low_memory,
+                monitor=self.monitor,
+                device=getattr(cfg, "local_device", "auto"),
             )
         if name == "local_subprocess":
             return LocalSam31ServerProvider(
-                cfg.local_model_dir, dtype=cfg.local_dtype, threads=cfg.local_num_threads,
+                cfg.local_model_dir,
+                dtype=cfg.local_dtype,
+                threads=cfg.local_num_threads,
                 device=getattr(cfg, "local_device", "auto"),
                 request_timeout_s=max(float(cfg.remote_timeout_s), 300.0),
                 log_path=self.data_dir / "logs" / "sam_server.log",
@@ -217,18 +242,26 @@ class PerceptionManager:
             if cfg.remote_url:
                 chain.append(RemoteSegmentationProvider(cfg.remote_url, timeout_s=cfg.remote_timeout_s))
             sub = LocalSam31ServerProvider(
-                cfg.local_model_dir, dtype=cfg.local_dtype, threads=cfg.local_num_threads,
+                cfg.local_model_dir,
+                dtype=cfg.local_dtype,
+                threads=cfg.local_num_threads,
                 device=getattr(cfg, "local_device", "auto"),
                 request_timeout_s=max(float(cfg.remote_timeout_s), 300.0),
                 log_path=self.data_dir / "logs" / "sam_server.log",
             )
             chain.append(sub)
             if resolve_python_for_ai() and _has_ai_stack_here():
-                chain.append(Sam31LocalProvider(
-                    cfg.local_model_dir, dtype=cfg.local_dtype, num_threads=cfg.local_num_threads,
-                    required_free_ram_mb=cfg.required_free_ram_mb, allow_low_memory=cfg.allow_low_memory,
-                    monitor=self.monitor, device=getattr(cfg, "local_device", "auto"),
-                ))
+                chain.append(
+                    Sam31LocalProvider(
+                        cfg.local_model_dir,
+                        dtype=cfg.local_dtype,
+                        num_threads=cfg.local_num_threads,
+                        required_free_ram_mb=cfg.required_free_ram_mb,
+                        allow_low_memory=cfg.allow_low_memory,
+                        monitor=self.monitor,
+                        device=getattr(cfg, "local_device", "auto"),
+                    )
+                )
             return ChainSegmentationProvider(chain)
         raise PerceptionError("invalid_arguments", f"Unknown perception provider {name!r}. Valid: {PROVIDER_NAMES}")
 
@@ -260,6 +293,15 @@ class PerceptionManager:
         self._emit("perception.provider_changed", {"provider": name, "status": status})
         return status
 
+    def use_provider(self, provider: SegmentationProvider) -> None:
+        """Adopt an already constructed provider, e.g. one model shared by several scenes."""
+        with self._lock:
+            if provider is not self._provider:
+                self._provider.unload()
+            self._provider = provider
+            self._last_result = None
+            self._last_overlay_path = None
+
     # -- status / lifecycle ------------------------------------------------- #
 
     def status(self) -> dict[str, Any]:
@@ -267,8 +309,15 @@ class PerceptionManager:
         try:
             st: ProviderStatus = self._provider.status()
         except Exception as exc:  # pragma: no cover - defensive
-            st = ProviderStatus(name="error", model_id="unknown", backend_kind="error", available=False,
-                                loaded=False, reason=f"status check failed: {exc}", last_error=str(exc))
+            st = ProviderStatus(
+                name="error",
+                model_id="unknown",
+                backend_kind="error",
+                available=False,
+                loaded=False,
+                reason=f"status check failed: {exc}",
+                last_error=str(exc),
+            )
         d = st.to_dict()
         d["configured_provider"] = self.cfg.provider
         d["is_sam31"] = bool(getattr(self._provider, "is_sam31", False))
@@ -308,7 +357,8 @@ class PerceptionManager:
         prompt_list = _normalize_prompts(prompts)
         with self._segment_lock:
             return self._provider.segment(
-                image_rgb, prompt_list,
+                image_rgb,
+                prompt_list,
                 box_threshold=float(self.cfg.box_threshold if box_threshold is None else box_threshold),
                 mask_threshold=float(self.cfg.mask_threshold if mask_threshold is None else mask_threshold),
                 max_masks=int(self.cfg.max_masks if max_masks is None else max_masks),
@@ -358,8 +408,10 @@ class PerceptionManager:
             raise PerceptionError("invalid_arguments", "box_threshold and mask_threshold must be in [0, 1].")
         request_id = "seg_" + uuid.uuid4().hex[:10]
         t0 = time.time()
-        self._emit("perception.request", {"request_id": request_id, "camera": camera, "prompts": prompt_list,
-                                          "provider": self.cfg.provider})
+        self._emit(
+            "perception.request",
+            {"request_id": request_id, "camera": camera, "prompts": prompt_list, "provider": self.cfg.provider},
+        )
         frame = cameras.capture(camera, rgb=True, depth=bool(compute_spatial_info), emit_event=False)
         try:
             rgb = frame.rgb
@@ -368,8 +420,12 @@ class PerceptionManager:
             h, w = rgb.shape[:2]
             with self._segment_lock:
                 response: SegmentationResponse = self._provider.segment(
-                    rgb, prompt_list, box_threshold=box_t, mask_threshold=mask_t,
-                    max_masks=max_m, timeout_s=timeout_s,
+                    rgb,
+                    prompt_list,
+                    box_threshold=box_t,
+                    mask_threshold=mask_t,
+                    max_masks=max_m,
+                    timeout_s=timeout_s,
                 )
             spatial_available = False
             depth_available = frame.depth is not None
@@ -405,46 +461,69 @@ class PerceptionManager:
                 overlay_path = str(self.observations_dir / f"{request_id}_overlay.jpg")
                 _save_jpeg(overlay, overlay_path, quality=90)
             result = response.to_dict(include_rle=include_rle, include_spatial=True)
-            result.update({
-                "request_id": request_id,
-                "camera": frame.camera,
-                "camera_frame_id": frame.frame_id,
-                "camera_name": camera,
-                "overlay_path": overlay_path,
-                "source_image_path": source_path,
-                "spatial_available": spatial_available,
-                "world_spatial_available": bool(spatial_available and pose_available),
-                "depth_available": depth_available,
-                "spatial_note": spatial_note,
-                "thresholds": {"box_threshold": box_t, "mask_threshold": mask_t, "max_masks": max_m},
-                "timestamp": t0,
-                "duration_ms": round((time.time() - t0) * 1000.0, 2),
-                "sim_generation": frame.extra.get("sim_generation"),
-                "sim_scene": frame.extra.get("sim_scene"),
-            })
+            result.update(
+                {
+                    "request_id": request_id,
+                    "camera": frame.camera,
+                    "camera_frame_id": frame.frame_id,
+                    "camera_name": camera,
+                    "overlay_path": overlay_path,
+                    "source_image_path": source_path,
+                    "spatial_available": spatial_available,
+                    "world_spatial_available": bool(spatial_available and pose_available),
+                    "depth_available": depth_available,
+                    "spatial_note": spatial_note,
+                    "thresholds": {"box_threshold": box_t, "mask_threshold": mask_t, "max_masks": max_m},
+                    "timestamp": t0,
+                    "duration_ms": round((time.time() - t0) * 1000.0, 2),
+                    "sim_generation": frame.extra.get("sim_generation"),
+                    "sim_scene": frame.extra.get("sim_scene"),
+                }
+            )
             kept = response.to_dict(include_rle=False, include_spatial=True)
-            kept.update({"label": "fallback" if response.backend_kind == "fallback" else "sam31",
-                         "request_id": request_id, "overlay_path": overlay_path,
-                         "source_image_path": source_path, "camera": frame.camera,
-                         "camera_name": camera,
-                         "sim_generation": frame.extra.get("sim_generation"),
-                         "sim_scene": frame.extra.get("sim_scene")})
+            kept.update(
+                {
+                    "label": "fallback" if response.backend_kind == "fallback" else "sam31",
+                    "request_id": request_id,
+                    "overlay_path": overlay_path,
+                    "source_image_path": source_path,
+                    "camera": frame.camera,
+                    "camera_name": camera,
+                    "sim_generation": frame.extra.get("sim_generation"),
+                    "sim_scene": frame.extra.get("sim_scene"),
+                }
+            )
             self._last_result = kept
             self._last_overlay_path = overlay_path
-            self._emit("perception.result", {
-                "request_id": request_id, "provider": response.provider, "model_id": response.model_id,
-                "backend_kind": response.backend_kind, "prompts": prompt_list,
-                "instance_count": response.instance_count, "latency_ms": round(response.latency_ms, 2),
-                "camera": frame.camera, "overlay_path": overlay_path,
-                "spatial_available": spatial_available,
-                "labels": [i.label for i in response.instances[:8]],
-                "scores": [round(i.score, 3) for i in response.instances[:8]],
-            })
+            self._emit(
+                "perception.result",
+                {
+                    "request_id": request_id,
+                    "provider": response.provider,
+                    "model_id": response.model_id,
+                    "backend_kind": response.backend_kind,
+                    "prompts": prompt_list,
+                    "instance_count": response.instance_count,
+                    "latency_ms": round(response.latency_ms, 2),
+                    "camera": frame.camera,
+                    "overlay_path": overlay_path,
+                    "spatial_available": spatial_available,
+                    "labels": [i.label for i in response.instances[:8]],
+                    "scores": [round(i.score, 3) for i in response.instances[:8]],
+                },
+            )
             return result
         except PerceptionError as exc:
-            self._emit("perception.error", {"request_id": request_id, "prompts": prompt_list,
-                                            "camera": camera, "provider": self.cfg.provider,
-                                            "error": exc.to_dict()})
+            self._emit(
+                "perception.error",
+                {
+                    "request_id": request_id,
+                    "prompts": prompt_list,
+                    "camera": camera,
+                    "provider": self.cfg.provider,
+                    "error": exc.to_dict(),
+                },
+            )
             raise
         finally:
             frame.release()
@@ -475,7 +554,9 @@ def _normalize_prompts(prompts: list[str] | str) -> list[str]:
 def _save_jpeg(rgb: np.ndarray, path: str, quality: int = 90) -> None:
     from PIL import Image
 
-    Image.fromarray(np.ascontiguousarray(rgb, dtype=np.uint8), mode="RGB").save(path, format="JPEG", quality=int(quality))
+    Image.fromarray(np.ascontiguousarray(rgb, dtype=np.uint8), mode="RGB").save(
+        path, format="JPEG", quality=int(quality)
+    )
 
 
 def _has_ai_stack_here() -> bool:

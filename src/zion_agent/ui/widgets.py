@@ -14,26 +14,18 @@ import time
 from typing import Any, Callable
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPixmap, QImage
+from PyQt6.QtGui import QFont, QImage, QPixmap
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
 from ..events import json_dumps
 from . import theme
-
-
-class _Relay(QObject):
-    """Internal signal relay; emitted from worker threads, received on the UI thread."""
-
-    finished = pyqtSignal(object)
-    failed = pyqtSignal(str)
 
 
 class TaskRunner(QObject):
@@ -46,31 +38,32 @@ class TaskRunner(QObject):
         super().__init__(parent)
         self._next = 0
         self._callbacks: dict[int, tuple[Callable[[Any], None] | None, Callable[[str], None] | None]] = {}
-        self._relays: dict[int, _Relay] = {}
         self._lock = threading.Lock()
         self._done.connect(self._on_done)
         self._error.connect(self._on_error)
 
-    def submit(self, fn: Callable[[], Any], on_done: Callable[[Any], None] | None = None,
-               on_error: Callable[[str], None] | None = None) -> int:
+    def submit(
+        self,
+        fn: Callable[[], Any],
+        on_done: Callable[[Any], None] | None = None,
+        on_error: Callable[[str], None] | None = None,
+    ) -> int:
         """Execute ``fn`` on a worker thread; callbacks run on the UI thread."""
         with self._lock:
             self._next += 1
             tid = self._next
             self._callbacks[tid] = (on_done, on_error)
-            relay = _Relay()
-            self._relays[tid] = relay
-        relay.finished.connect(lambda res, t=tid: self._done.emit(t, res))
-        relay.failed.connect(lambda msg, t=tid: self._error.emit(t, msg))
 
         def _run() -> None:
             try:
                 result = fn()
             except Exception as exc:  # deliver error text to the UI
                 tb = f"{type(exc).__name__}: {exc}"
-                relay.failed.emit(tb)
+                outcome, value = self._error, tb
             else:
-                relay.finished.emit(result)
+                outcome, value = self._done, result
+            # Emitted from this thread, so Qt queues the call for the UI thread.
+            outcome.emit(tid, value)
 
         threading.Thread(target=_run, name=f"ui-task-{tid}", daemon=True).start()
         return tid
@@ -78,7 +71,6 @@ class TaskRunner(QObject):
     def _on_done(self, tid: int, result: Any) -> None:
         with self._lock:
             cb = self._callbacks.pop(tid, (None, None))
-            self._relays.pop(tid, None)
         if cb[0] is not None:
             try:
                 cb[0](result)
@@ -90,7 +82,6 @@ class TaskRunner(QObject):
     def _on_error(self, tid: int, message: str) -> None:
         with self._lock:
             cb = self._callbacks.pop(tid, (None, None))
-            self._relays.pop(tid, None)
         if cb[1] is not None:
             try:
                 cb[1](message)
@@ -189,7 +180,12 @@ def frame_to_pixmap(rgb: Any, max_width: int | None = None) -> QPixmap:
 
 def event_color(kind: str) -> str:
     """Colour hint for an event kind in the execution trace."""
-    if kind in ("tool.result",) or kind.endswith(".error") or "failed" in kind or kind in ("vla.failed", "vla.timed_out", "robot.emergency_stop"):
+    if (
+        kind in ("tool.result",)
+        or kind.endswith(".error")
+        or "failed" in kind
+        or kind in ("vla.failed", "vla.timed_out", "robot.emergency_stop")
+    ):
         return theme.DANGER
     if kind in ("tool.call", "agent.llm_response", "python.executed"):
         return theme.ACCENT
@@ -215,13 +211,32 @@ def format_event_line(event: Any) -> str:
             err = d.get("error") or {}
             text = f"{d.get('tool')} FAILED [{err.get('code')}]: {err.get('message')}"
     elif kind == "python.executed":
-        text = f"python {'ok' if d.get('ok') else 'FAILED'} ({d.get('duration_ms', 0):.0f} ms) tools={d.get('tool_calls')}"
+        text = (
+            f"python {'ok' if d.get('ok') else 'FAILED'} ({d.get('duration_ms', 0):.0f} ms) tools={d.get('tool_calls')}"
+        )
     elif kind.startswith("robot."):
-        text = json.dumps({k: v for k, v in d.items() if k in ("tool", "ok", "reached", "message", "error", "targets", "warning")}, default=str)[:260]
+        text = json.dumps(
+            {k: v for k, v in d.items() if k in ("tool", "ok", "reached", "message", "error", "targets", "warning")},
+            default=str,
+        )[:260]
     elif kind.startswith("perception."):
-        text = json.dumps({k: v for k, v in d.items() if k in ("prompts", "provider", "model_id", "instance_count", "latency_ms", "error", "reason")}, default=str)[:260]
+        text = json.dumps(
+            {
+                k: v
+                for k, v in d.items()
+                if k in ("prompts", "provider", "model_id", "instance_count", "latency_ms", "error", "reason")
+            },
+            default=str,
+        )[:260]
     elif kind.startswith("vla."):
-        text = json.dumps({k: v for k, v in d.items() if k in ("execution_id", "task", "state", "needs_verification", "message", "error", "backend")}, default=str)[:260]
+        text = json.dumps(
+            {
+                k: v
+                for k, v in d.items()
+                if k in ("execution_id", "task", "state", "needs_verification", "message", "error", "backend")
+            },
+            default=str,
+        )[:260]
     elif kind.startswith("todo."):
         task = d.get("task") if isinstance(d.get("task"), dict) else {}
         text = f"{d.get('action', '')} {task.get('id', '')} {task.get('title', d.get('objective', ''))}".strip()

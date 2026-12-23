@@ -20,37 +20,102 @@ from typing import Any
 # Keys that must never reach a model-facing payload.  Exact matches and a
 # conservative substring rule for names containing these tokens.
 FORBIDDEN_KEY_TOKENS: tuple[str, ...] = (
-    "ground_truth", "groundtruth", "privileged", "oracle",
-    "qpos", "qvel", "mjcf", "sim_scene", "simulation_scene",
-    "sim_generation", "simulation_generation", "engine_state",
-    "scene_state", "init_pose", "initial_pose", "hidden_pose",
-    "source_session_id", "episode_generation", "dataset_generation",
+    "ground_truth",
+    "groundtruth",
+    "privileged",
+    "oracle",
+    "qpos",
+    "qvel",
+    "mjcf",
+    "sim_scene",
+    "simulation_scene",
+    "sim_generation",
+    "simulation_generation",
+    "engine_state",
+    "scene_state",
+    "init_pose",
+    "initial_pose",
+    "hidden_pose",
+    "source_session_id",
+    "episode_generation",
+    "dataset_generation",
 )
 
 # Internal/simulator/provider/robot-brand bookkeeping fields that are never
 # surfaced to a model.  They remain available to UI/diagnostic callers.
-SIM_ONLY_KEYS: frozenset[str] = frozenset({
-    "sim_scene", "sim_generation", "simulation_scene", "simulation_generation",
-    "scene", "scene_id", "scene_label", "robot_model", "robot_model_label",
-    "robot_model_is_approximation", "robot_model_notes", "robot_model_files",
-    "model_files", "model", "model_label", "model_id", "manufacturer",
-    "xml_path", "physics_timestep_s", "physics_steps", "sim_time",
-    "notes_list", "engine_info", "provider", "backend_kind", "is_sam31",
-    "is_smolvla", "latency_ms", "transport", "supports_simulation",
-    "configured_provider", "last_overlay_path", "last_result",
-    "lerobot_config", "joint_frame", "approximation",
-    # provider/VLA status blocks are not robot observables
-    "perception", "vla",
-    # volatile timing/session metadata (also keeps traces deterministic)
-    "duration_ms", "duration_s", "elapsed_s", "started_at", "finished_at", "ts", "timestamp", "frame_id", "camera_frame_id", "frame_number",
-    "session_id", "request_id", "generated_at", "created_at", "updated_at",
-    # internal per-body identifiers / configured limits are not model-facing
-    "slip_bodies", "active_slip_bodies", "slipping_bodies", "contact_impulses_ns",
-    "limits", "configured_force_limits", "bodies", "events",
-    "target_fields_used_for_generation_only",
-    # kebab/camel variants
-    "simTime", "simScene", "simGeneration",
-})
+SIM_ONLY_KEYS: frozenset[str] = frozenset(
+    {
+        "sim_scene",
+        "sim_generation",
+        "simulation_scene",
+        "simulation_generation",
+        "scene",
+        "scene_id",
+        "scene_label",
+        "robot_model",
+        "robot_model_label",
+        "robot_model_is_approximation",
+        "robot_model_notes",
+        "robot_model_files",
+        "model_files",
+        "model",
+        "model_label",
+        "model_id",
+        "manufacturer",
+        "xml_path",
+        "physics_timestep_s",
+        "physics_steps",
+        "sim_time",
+        "notes_list",
+        "engine_info",
+        "provider",
+        "backend_kind",
+        "is_sam31",
+        "is_smolvla",
+        "latency_ms",
+        "transport",
+        "supports_simulation",
+        "configured_provider",
+        "last_overlay_path",
+        "last_result",
+        "lerobot_config",
+        "joint_frame",
+        "approximation",
+        # provider/VLA status blocks are not robot observables
+        "perception",
+        "vla",
+        # volatile timing/session metadata (also keeps traces deterministic)
+        "duration_ms",
+        "duration_s",
+        "elapsed_s",
+        "started_at",
+        "finished_at",
+        "ts",
+        "timestamp",
+        "frame_id",
+        "camera_frame_id",
+        "frame_number",
+        "session_id",
+        "request_id",
+        "generated_at",
+        "created_at",
+        "updated_at",
+        # internal per-body identifiers / configured limits are not model-facing
+        "slip_bodies",
+        "active_slip_bodies",
+        "slipping_bodies",
+        "contact_impulses_ns",
+        "limits",
+        "configured_force_limits",
+        "bodies",
+        "events",
+        "target_fields_used_for_generation_only",
+        # kebab/camel variants
+        "simTime",
+        "simScene",
+        "simGeneration",
+    }
+)
 
 # Image attachments with these kinds/paths are standalone masks and are never
 # allowed as model-facing images.
@@ -173,8 +238,7 @@ def audit_model_text(text: Any) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     for name, pat in _BANNED_PATTERNS:
         for m in pat.finditer(s):
-            findings.append({"term": name, "match": m.group(0),
-                             "context": s[max(0, m.start() - 30):m.end() + 30]})
+            findings.append({"term": name, "match": m.group(0), "context": s[max(0, m.start() - 30) : m.end() + 30]})
             if len(findings) >= 40:
                 return findings
     return findings
@@ -222,8 +286,19 @@ def _neutral_capability_summary(caps: dict[str, Any]) -> str:
         parts.append("joints=" + ",".join(str(j) for j in joints))
     ee = caps.get("end_effector")
     if isinstance(ee, dict) and ee:
-        safe_ee = {k: ee.get(k) for k in ("type", "max_width_m", "jaw_gap_travel_m", "jaw_gap_closed_m",
-                                          "tcp_frame", "approach_axis", "fingers_open_axis") if k in ee}
+        safe_ee = {
+            k: ee.get(k)
+            for k in (
+                "type",
+                "max_width_m",
+                "jaw_gap_travel_m",
+                "jaw_gap_closed_m",
+                "tcp_frame",
+                "approach_axis",
+                "fingers_open_axis",
+            )
+            if k in ee
+        }
         if safe_ee:
             parts.append("end_effector=" + str(safe_ee))
     if caps.get("supports_cartesian") is not None:
@@ -278,8 +353,9 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
                 continue
             if low == "capabilities_summary" and isinstance(v, str):
                 caps = data.get("capabilities")
-                out[key] = (_neutral_capability_summary(caps) if isinstance(caps, dict)
-                            else _clean_capability_summary_text(v))
+                out[key] = (
+                    _neutral_capability_summary(caps) if isinstance(caps, dict) else _clean_capability_summary_text(v)
+                )
                 continue
             if low in ("note", "notes") and _BANNED_RE.search(str(v)):
                 continue
@@ -323,8 +399,9 @@ def audit_payload(data: Any, path: str = "$") -> list[dict[str, str]]:
             if key == "llm_images" and isinstance(v, list):
                 for i, ref in enumerate(v):
                     if isinstance(ref, dict) and is_standalone_mask(ref):
-                        findings.append({"path": f"{path}.llm_images[{i}]", "key": "llm_images",
-                                         "reason": "standalone_mask_image"})
+                        findings.append(
+                            {"path": f"{path}.llm_images[{i}]", "key": "llm_images", "reason": "standalone_mask_image"}
+                        )
             findings.extend(audit_payload(v, f"{path}.{key}"))
     elif isinstance(data, (list, tuple)):
         for i, item in enumerate(data):
@@ -360,6 +437,7 @@ def sanitize_tool_definition(tool_def: dict[str, Any]) -> dict[str, Any]:
     out["description"] = scrub_model_text(desc)
     return out
 
+
 def sanitize_tool_result_dict(result_dict: dict[str, Any]) -> dict[str, Any]:
     """Sanitize a serialised ``ToolResult`` for model consumption."""
     out = {
@@ -383,11 +461,19 @@ def audit_tool_definition(tool_def: dict[str, Any]) -> list[dict[str, str]]:
     findings = audit_payload(blob)
     # Robot-model assumption checks (hardcoded model/brand/joint examples).
     text = str(blob)
-    for term in ("ReBot", "B601", "canonical example", "shoulder_pan", "elbow_flex",
-                 "wrist_flex", "wrist_yaw", "wrist_roll", "gripper_end"):
+    for term in (
+        "ReBot",
+        "B601",
+        "canonical example",
+        "shoulder_pan",
+        "elbow_flex",
+        "wrist_flex",
+        "wrist_yaw",
+        "wrist_roll",
+        "gripper_end",
+    ):
         if term.lower() in text.lower():
-            findings.append({"path": "$tool", "key": "description",
-                             "reason": f"robot_model_assumption:{term}"})
+            findings.append({"path": "$tool", "key": "description", "reason": f"robot_model_assumption:{term}"})
     return findings
 
 
@@ -406,10 +492,13 @@ def audit_sft_row_model_facing(row: dict[str, Any]) -> list[str]:
         hits = audit_model_text(content)
         # Runtime capability/state responses may legitimately contain the
         # dynamically reported joint layout; still forbid simulation/brand terms.
-        if role == "tool" and msg.get("name") in ("get_robot_capabilities", "get_robot_state",
-                                                  "get_robot_status", "get_joint_positions"):
-            hits = [h for h in hits if h["term"] not in
-                    ("scene", "canonical_frame")]
+        if role == "tool" and msg.get("name") in (
+            "get_robot_capabilities",
+            "get_robot_state",
+            "get_robot_status",
+            "get_joint_positions",
+        ):
+            hits = [h for h in hits if h["term"] not in ("scene", "canonical_frame")]
         for h in hits:
             problems.append(f"messages[{i}].{role}: banned term {h['term']} ({h['match']})")
         for j, tc in enumerate(msg.get("tool_calls") or []):

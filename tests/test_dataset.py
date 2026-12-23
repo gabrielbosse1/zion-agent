@@ -11,7 +11,12 @@ from zion_agent.events import Event, EventBus
 @pytest.fixture
 def rec(tmp_path):
     bus = EventBus()
-    r = DatasetRecorder(tmp_path / "dataset.db", tmp_path, RecordingConfig(record_frames=True, record_depth=True, jpeg_quality=80), event_bus=bus)
+    r = DatasetRecorder(
+        tmp_path / "dataset.db",
+        tmp_path,
+        RecordingConfig(record_frames=True, record_depth=True, jpeg_quality=80),
+        event_bus=bus,
+    )
     yield r, bus, tmp_path
     r.close()
 
@@ -39,7 +44,13 @@ def test_episode_records_events_frames_and_disk_files(rec):
     assert r.is_recording and r.active_episode_id == ep
     bus.publish(Event(kind="tool.call", data={"tool": "get_robot_state"}))
     bus.publish(Event(kind="tool.result", data={"tool": "get_robot_state", "ok": False}))
-    out = r.record_frame("sim:pick:overhead_rgb", rgb=rgb_frame(200), depth=depth_frame(), robot_state={"joint_positions_deg": {"a": 1.0}}, meta={"k": "v"})
+    out = r.record_frame(
+        "sim:pick:overhead_rgb",
+        rgb=rgb_frame(200),
+        depth=depth_frame(),
+        robot_state={"joint_positions_deg": {"a": 1.0}},
+        meta={"k": "v"},
+    )
     assert out["rgb_path"] and out["depth_path"]
     rgb_file = root / out["rgb_path"]
     dep_file = root / out["depth_path"]
@@ -74,7 +85,9 @@ def test_frame_every_n_and_flags(rec):
 def test_failures_are_kept_and_status_truncated_on_new_episode(rec):
     r, bus, _ = rec
     ep1 = r.start_episode("first")
-    bus.publish(Event(kind="vla.failed", data={"execution_id": "v1", "task": "t", "error": {"code": "x", "message": "boom"}}))
+    bus.publish(
+        Event(kind="vla.failed", data={"execution_id": "v1", "task": "t", "error": {"code": "x", "message": "boom"}})
+    )
     ep2 = r.start_episode("second")
     e1 = r.get_episode(ep1)
     assert e1["status"] == "truncated" and e1["event_count"] == 1
@@ -97,20 +110,74 @@ def test_queries_and_delete(rec):
 
 def _make_two_episodes(tmp_path):
     bus = EventBus()
-    r = DatasetRecorder(tmp_path / "dataset.db", tmp_path, RecordingConfig(record_frames=True, record_depth=True), event_bus=bus)
+    r = DatasetRecorder(
+        tmp_path / "dataset.db", tmp_path, RecordingConfig(record_frames=True, record_depth=True), event_bus=bus
+    )
     for idx, objective in enumerate(["Pick red cube", "Sort blocks"]):
         r.start_episode(objective, robot_id="sim://rebot_b601_rs/pick_place")
         bus.publish(Event(kind="todo.added", data={"action": "added", "task": {"id": "t1", "title": "Pick"}}))
         for step in range(3):
-            state = {"joint_positions_deg": {j: float(step * 5 + k) for k, j in enumerate(
-                ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll", "gripper"])}}
+            state = {
+                "joint_positions_deg": {
+                    j: float(step * 5 + k)
+                    for k, j in enumerate(
+                        [
+                            "shoulder_pan",
+                            "shoulder_lift",
+                            "elbow_flex",
+                            "wrist_flex",
+                            "wrist_yaw",
+                            "wrist_roll",
+                            "gripper",
+                        ]
+                    )
+                }
+            }
             r.record_frame("sim:pick:overhead_rgb", rgb=rgb_frame(50 + step), depth=depth_frame(), robot_state=state)
-            bus.publish(Event(kind="tool.call", data={"tool": "move_to_joints", "arguments": {"positions": {"shoulder_lift": step * 5}}, "origin": "llm"}))
-            bus.publish(Event(kind="tool.result", data={"tool": "move_to_joints", "ok": step != 1, "error": None if step != 1 else {"code": "x", "message": "fail"}}))
+            bus.publish(
+                Event(
+                    kind="tool.call",
+                    data={
+                        "tool": "move_to_joints",
+                        "arguments": {"positions": {"shoulder_lift": step * 5}},
+                        "origin": "llm",
+                    },
+                )
+            )
+            bus.publish(
+                Event(
+                    kind="tool.result",
+                    data={
+                        "tool": "move_to_joints",
+                        "ok": step != 1,
+                        "error": None if step != 1 else {"code": "x", "message": "fail"},
+                    },
+                )
+            )
             bus.publish(Event(kind="tool.call", data={"tool": "move_ready", "arguments": {}, "origin": "ui"}))
             bus.publish(Event(kind="tool.result", data={"tool": "move_ready", "ok": True, "error": None}))
-            bus.publish(Event(kind="robot.command", data={"tool": "move_ready", "targets_deg": {j: float(step * 5 + k + 2) for k, j in enumerate(
-                ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_yaw", "wrist_roll", "gripper"])}}))
+            bus.publish(
+                Event(
+                    kind="robot.command",
+                    data={
+                        "tool": "move_ready",
+                        "targets_deg": {
+                            j: float(step * 5 + k + 2)
+                            for k, j in enumerate(
+                                [
+                                    "shoulder_pan",
+                                    "shoulder_lift",
+                                    "elbow_flex",
+                                    "wrist_flex",
+                                    "wrist_yaw",
+                                    "wrist_roll",
+                                    "gripper",
+                                ]
+                            )
+                        },
+                    },
+                )
+            )
         r.end_episode("failed" if idx == 0 else "completed", {"verified": idx == 1, "note": "n"})
     return r
 
@@ -141,7 +208,9 @@ def test_export_derived_datasets(tmp_path):
     out = tmp_path / "export"
     man = r.export_all(out)
     assert set(man) >= {"lerobot", "vla_demonstrations", "tool_use", "planning", "verification", "failures"}
-    vla_rows = [json.loads(l) for l in (out / "vla_demonstrations" / "vla_demonstrations.jsonl").read_text().splitlines()]
+    vla_rows = [
+        json.loads(l) for l in (out / "vla_demonstrations" / "vla_demonstrations.jsonl").read_text().splitlines()
+    ]
     assert len(vla_rows) == 6
     assert {"observation.state", "action", "rgb_path", "objective", "outcome"} <= set(vla_rows[0])
     tool_rows = [json.loads(l) for l in (out / "tool_use" / "tool_use.jsonl").read_text().splitlines()]

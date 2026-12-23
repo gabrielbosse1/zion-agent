@@ -31,7 +31,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from zion_agent.assetlib import catalog, scenes as S, rooms as R  # noqa: E402
+from zion_agent.assetlib import catalog
+from zion_agent.assetlib import rooms as R
+from zion_agent.assetlib import scenes as S
 
 LIB = ROOT / "library"
 ROOMS_DIR = LIB / "rooms"
@@ -90,17 +92,19 @@ def write_scene(params: dict[str, Any]) -> dict[str, Any]:
     (d / "params.json").write_text(json.dumps(params, indent=2), encoding="utf-8")
     (d / "ground_truth.json").write_text(json.dumps(gt, indent=2), encoding="utf-8")
     entry = dict(summary)
-    entry.update({
-        "schema": "zion_agent.assetlib.scene_manifest.v1",
-        "generator_version": S.GENERATOR_VERSION,
-        "xml": str((d / "scene.xml").relative_to(ROOT)),
-        "params": str((d / "params.json").relative_to(ROOT)),
-        "ground_truth": str((d / "ground_truth.json").relative_to(ROOT)),
-        "xml_sha256": _sha(xml),
-        "params_sha256": _sha(json.dumps(params, sort_keys=True)),
-        "status": "created",
-        "validation": {},
-    })
+    entry.update(
+        {
+            "schema": "zion_agent.assetlib.scene_manifest.v1",
+            "generator_version": S.GENERATOR_VERSION,
+            "xml": str((d / "scene.xml").relative_to(ROOT)),
+            "params": str((d / "params.json").relative_to(ROOT)),
+            "ground_truth": str((d / "ground_truth.json").relative_to(ROOT)),
+            "xml_sha256": _sha(xml),
+            "params_sha256": _sha(json.dumps(params, sort_keys=True)),
+            "status": "created",
+            "validation": {},
+        }
+    )
     (d / "scene.json").write_text(json.dumps(entry, indent=2), encoding="utf-8")
     return entry
 
@@ -109,7 +113,9 @@ def benchmark_params() -> list[dict[str, Any]]:
     out = []
     for sid, spec in S.BENCHMARK_SCENES.items():
         params = S.sample_scene_params(
-            seed=spec["seed"], scene_id=sid, kind="benchmark",
+            seed=spec["seed"],
+            scene_id=sid,
+            kind="benchmark",
             style=spec["style"],
             room_overrides=spec.get("room_overrides"),
             table_id=spec["table_id"],
@@ -143,9 +149,13 @@ def random_params() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             scene_seed = 4000 + 2 * i + j
             sid = f"rnd_{i + 1:02d}_{'ab'[j]}"
             params = S.sample_scene_params(
-                seed=scene_seed, scene_id=sid, kind="random",
-                style=style, room_params=rp,
-                camera_width=640, camera_height=480,
+                seed=scene_seed,
+                scene_id=sid,
+                kind="random",
+                style=style,
+                room_params=rp,
+                camera_width=640,
+                camera_height=480,
                 label=f"Randomized {style.replace('_', ' ')} scene {sid}",
             )
             scene_params_list.append(params)
@@ -180,18 +190,27 @@ def main() -> int:
             for sid in args.scene_id:
                 if sid in S.BENCHMARK_SCENES:
                     spec = S.BENCHMARK_SCENES[sid]
-                    params_list.append(S.sample_scene_params(
-                        seed=spec["seed"], scene_id=sid, kind="benchmark",
-                        style=spec["style"], room_overrides=spec.get("room_overrides"),
-                        table_id=spec["table_id"], object_entries=spec.get("object_entries"),
-                        clutter=spec.get("clutter"), lighting=spec.get("lighting"),
-                        near_edge_indices=spec.get("near_edge_indices", ()),
-                        occlusion_pair=spec.get("occlusion_pair"),
-                        n_chairs=spec.get("n_chairs", 0),
-                        floor_props=spec.get("floor_props"),
-                        include_wide_camera=spec.get("include_wide", True),
-                        challenges=spec.get("challenges", ()),
-                        bench_focus=spec.get("focus"), label=spec.get("label")))
+                    params_list.append(
+                        S.sample_scene_params(
+                            seed=spec["seed"],
+                            scene_id=sid,
+                            kind="benchmark",
+                            style=spec["style"],
+                            room_overrides=spec.get("room_overrides"),
+                            table_id=spec["table_id"],
+                            object_entries=spec.get("object_entries"),
+                            clutter=spec.get("clutter"),
+                            lighting=spec.get("lighting"),
+                            near_edge_indices=spec.get("near_edge_indices", ()),
+                            occlusion_pair=spec.get("occlusion_pair"),
+                            n_chairs=spec.get("n_chairs", 0),
+                            floor_props=spec.get("floor_props"),
+                            include_wide_camera=spec.get("include_wide", True),
+                            challenges=spec.get("challenges", ()),
+                            bench_focus=spec.get("focus"),
+                            label=spec.get("label"),
+                        )
+                    )
     if not args.only_benchmarks:
         rp, sp = random_params()
         if not args.scene_id:
@@ -210,8 +229,10 @@ def main() -> int:
     for p in params_list:
         entry = write_scene(p)
         scene_entries.append(entry)
-        print(f"SCENE {p['scene_id']}: {entry['object_count']} objects, "
-              f"table={entry['table_asset']}, room={entry['room_id']}")
+        print(
+            f"SCENE {p['scene_id']}: {entry['object_count']} objects, "
+            f"table={entry['table_asset']}, room={entry['room_id']}"
+        )
 
     room_entries = []
     for rp in room_params_list:
@@ -235,12 +256,17 @@ def main() -> int:
     for e in scene_entries:
         existing_scenes[e["scene_id"]] = e
     all_scenes = sorted(existing_scenes.values(), key=lambda s: s["scene_id"])
-    (MAN_DIR / "scenes.json").write_text(json.dumps({
-        "schema": "zion_agent.assetlib.scenes.v1",
-        "generator_version": S.GENERATOR_VERSION,
-        "count": len(all_scenes),
-        "scenes": all_scenes,
-    }, indent=2))
+    (MAN_DIR / "scenes.json").write_text(
+        json.dumps(
+            {
+                "schema": "zion_agent.assetlib.scenes.v1",
+                "generator_version": S.GENERATOR_VERSION,
+                "count": len(all_scenes),
+                "scenes": all_scenes,
+            },
+            indent=2,
+        )
+    )
 
     existing_rooms = {}
     if (MAN_DIR / "rooms.json").exists() and (args.scene_id or args.only_benchmarks or args.only_random):
@@ -249,12 +275,17 @@ def main() -> int:
     for e in room_entries:
         existing_rooms[e["id"]] = e
     all_rooms = sorted(existing_rooms.values(), key=lambda r: r["id"])
-    (MAN_DIR / "rooms.json").write_text(json.dumps({
-        "schema": "zion_agent.assetlib.rooms.v1",
-        "generator_version": S.GENERATOR_VERSION,
-        "count": len(all_rooms),
-        "rooms": all_rooms,
-    }, indent=2))
+    (MAN_DIR / "rooms.json").write_text(
+        json.dumps(
+            {
+                "schema": "zion_agent.assetlib.rooms.v1",
+                "generator_version": S.GENERATOR_VERSION,
+                "count": len(all_rooms),
+                "rooms": all_rooms,
+            },
+            indent=2,
+        )
+    )
 
     tables = catalog.load_tables_manifest()
     objects = catalog.load_objects_manifest()

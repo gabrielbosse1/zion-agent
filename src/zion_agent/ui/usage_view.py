@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..resources import MODEL_FOOTPRINTS, bytes_to_mb
+from ..resources import MODEL_FOOTPRINTS
 from . import theme
 from .widgets import card, fmt_duration, label_row, muted, pill, section_title, set_pill
 
@@ -58,7 +58,16 @@ class UsageView(QWidget):
         self.cpu_row, self.cpu_val, _ = label_row("CPU (process / system)")
         self.threads_row, self.threads_val, _ = label_row("Threads / open files")
         self.events_row, self.events_val, _ = label_row("Events (published / stored)")
-        for r in (self.rss_row, self.peak_row, self.baseline_row, self.avail_row, self.sys_row, self.cpu_row, self.threads_row, self.events_row):
+        for r in (
+            self.rss_row,
+            self.peak_row,
+            self.baseline_row,
+            self.avail_row,
+            self.sys_row,
+            self.cpu_row,
+            self.threads_row,
+            self.events_row,
+        ):
             ll.addWidget(r)
         self.rss_bar = QProgressBar()
         self.rss_bar.setRange(0, 100)
@@ -79,10 +88,16 @@ class UsageView(QWidget):
             lbl = QLabel(h)
             lbl.setObjectName("muted")
             grid.addWidget(lbl, 0, c)
-        for i, (key, name) in enumerate((
-            ("sim", "Simulation (MuJoCo)"), ("cameras", "Camera pipeline"), ("perception", "SAM 3.1 / perception"),
-            ("vla", "SmolVLA / VLA"), ("ui", "Desktop UI"),
-        ), start=1):
+        for i, (key, name) in enumerate(
+            (
+                ("sim", "Simulation (MuJoCo)"),
+                ("cameras", "Camera pipeline"),
+                ("perception", "SAM 3.1 / perception"),
+                ("vla", "SmolVLA / VLA"),
+                ("ui", "Desktop UI"),
+            ),
+            start=1,
+        ):
             grid.addWidget(QLabel(name), i, 0)
             b = QLabel("-")
             b.setObjectName("mono")
@@ -96,10 +111,12 @@ class UsageView(QWidget):
             setattr(self, f"_budget_budget_{key}", b)
             setattr(self, f"_budget_est_{key}", e)
         ll.addLayout(grid)
-        ll.addWidget(muted(
-            "Budgets come from Configuration → Memory. Model estimates are documented figures (docs/models.md), not "
-            "measurements; the benchmark script measures real usage. Nothing is loaded automatically."
-        ))
+        ll.addWidget(
+            muted(
+                "Budgets come from Configuration → Memory. Model estimates are documented figures (docs/models.md), not "
+                "measurements; the benchmark script measures real usage. Nothing is loaded automatically."
+            )
+        )
         ll.addStretch(1)
         root.addWidget(left_card, 1)
 
@@ -119,9 +136,13 @@ class UsageView(QWidget):
             setattr(self, f"llm_{title.lower()}_val", val)
             lc.addWidget(w)
         for attr, title in (
-            ("llm_input", "Input tokens"), ("llm_output", "Output tokens"), ("llm_total", "Total tokens"),
-            ("llm_window", "Context window capacity"), ("llm_util", "Context utilization"),
-            ("llm_estimated", "Estimated context tokens (heuristic)"), ("llm_calls", "LLM calls / failures"),
+            ("llm_input", "Input tokens"),
+            ("llm_output", "Output tokens"),
+            ("llm_total", "Total tokens"),
+            ("llm_window", "Context window capacity"),
+            ("llm_util", "Context utilization"),
+            ("llm_estimated", "Estimated context tokens (heuristic)"),
+            ("llm_calls", "LLM calls / failures"),
             ("llm_session", "Session duration"),
         ):
             w, val, _ = label_row(title)
@@ -167,7 +188,9 @@ class UsageView(QWidget):
         self.rss_val.setText(f"{snap.process_rss_mb:.1f} MiB")
         self.peak_val.setText(f"{app.monitor.peak_rss_mb:.1f} MiB")
         self.baseline_val.setText(f"{app.monitor.baseline_rss_mb:.1f} MiB")
-        self.avail_val.setText(f"{snap.system_available_mb:.0f} MiB / {snap.system_total_mb:.0f} MiB ({snap.system_total_mb / 1024:.1f} GiB)")
+        self.avail_val.setText(
+            f"{snap.system_available_mb:.0f} MiB / {snap.system_total_mb:.0f} MiB ({snap.system_total_mb / 1024:.1f} GiB)"
+        )
         self.sys_val.setText(f"{snap.system_used_percent:.1f} %")
         self.cpu_val.setText(f"{snap.process_cpu_percent:.1f} % / {snap.system_cpu_percent:.1f} %")
         self.threads_val.setText(f"{snap.thread_count} / {snap.open_files}")
@@ -185,8 +208,13 @@ class UsageView(QWidget):
 
         # Budgets
         mem = app.config.memory
-        budgets = {"sim": mem.sim_budget_mb, "cameras": mem.cameras_budget_mb, "perception": mem.perception_budget_mb,
-                   "vla": mem.vla_budget_mb, "ui": mem.ui_budget_mb}
+        budgets = {
+            "sim": mem.sim_budget_mb,
+            "cameras": mem.cameras_budget_mb,
+            "perception": mem.perception_budget_mb,
+            "vla": mem.vla_budget_mb,
+            "ui": mem.ui_budget_mb,
+        }
         pst = app.perception.status()
         vst = app.vla.status()
         sam_mb = MODEL_FOOTPRINTS["sam3.1"].weight_mb_by_dtype.get("bfloat16", 1603.0) + 1400.0
@@ -205,7 +233,9 @@ class UsageView(QWidget):
             est, status = estimates[key]
             getattr(self, f"_budget_est_{key}").setText(est)
             lbl = self._budget_labels[key]
-            over = (key == "perception" and pst.get("loaded") and sam_mb > budget) or (key == "vla" and vst.get("loaded") and vla_mb > budget)
+            over = (key == "perception" and pst.get("loaded") and sam_mb > budget) or (
+                key == "vla" and vst.get("loaded") and vla_mb > budget
+            )
             lbl.setText(("⚠ over budget · " if over else "") + status)
             lbl.setStyleSheet(f"color: {theme.WARN if over else theme.MUTED};")
 
@@ -241,7 +271,9 @@ class UsageView(QWidget):
         self.llm_estimated_val.setText(f"{est_tokens} tokens (heuristic chars/4)")
         self.llm_calls_val.setText(f"{lst.get('calls', 0)} / {lst.get('failures', 0)}")
         self.llm_session_val.setText(fmt_duration(lst.get("session_duration_s", 0.0)))
-        self.llm_note.setText(str(tok.get("note") or "Token counts are shown only when the provider reports them; nothing is fabricated."))
+        self.llm_note.setText(
+            str(tok.get("note") or "Token counts are shown only when the provider reports them; nothing is fabricated.")
+        )
 
         # Models
         def _clip(text: Any, n: int) -> str:

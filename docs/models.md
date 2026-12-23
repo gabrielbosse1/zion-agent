@@ -28,7 +28,7 @@ is 3.50 GB (fp32) and gated on Hugging Face (manual approval, SAM License). No
 Hugging Face Transformers integration exists in the official repo, but transformers ≥ 5 ships
 `Sam3Model`/`Sam3Processor`; the ungated re-quantisation `unsloth/sam3.1` provides the same
 weights in BF16 (`model.safetensors`, 1.68 GB) plus INT8/FP8 variants. We downloaded the BF16
-transformers-format checkpoint into `models/sam3.1-bf16` (1.6 GB, git-ignored) and installed
+transformers-format checkpoint into `models/sam3.1` (1.6 GB, git-ignored) and installed
 torch/torchvision CPU 2.16/0.29, transformers 5.27.1 in the separate AI environment `.venv-ai`.
 
 **Local CPU measurements on the target machine** (i5-1235U, 2 P-cores + 8 E-cores, AVX2 only,
@@ -40,10 +40,6 @@ internally resized by the processor to 1008×1008):
 | BF16 weights (`dtype=bfloat16`, default in the model card) | 1.6 s (mmap) | **did not finish in 14.5 minutes** (235 % CPU, ~2.4 GB RSS) — aborted | ~2.4 GB | not usable: bf16 matmuls on this AVX2 CPU are pathologically slow |
 | **FP32 weights on CPU** (`Sam3Model.from_pretrained(..., dtype=float32)`, same 1.68 GB BF16 file converted on load) | **7.1 s**, RSS 3.5 GB | **110.0 s** for prompt "red cube" → 1 instance, score 0.874 | **peak 3.7 GB** | **works**, ~2 min per prompt; no swap/OOM with the desktop running |
 
-Raw logs: `docs/evidence/sam31_local_fp32_probe.log`, `docs/evidence/sam31_local_bf16_probe_aborted.log`,
-probe script `docs/evidence/sam31_local_fp32_probe.py`, and `docs/evidence/sam31_provider_probe.log`
-(run through `Sam31LocalProvider` with masks, 3-D spatial information and an overlay saved as
-`docs/evidence/sam31_real_overlay.jpg`). Summary of the provider run:
 
 **Real SAM 3.1 through `Sam31LocalProvider` on a rendered simulation frame** (`pick_place` scene,
 arm in the ready pose, overhead camera 320×240, prompts `["red cube", "blue block", "yellow
@@ -58,9 +54,7 @@ real 3-D spatial information computed from the simulator depth map + camera extr
 | yellow cylinder | 0.583 | 206 px | 0.668 m | (0.3011, −0.0779, 0.152) m | (0.30, −0.08, 0.126) → top z = 0.152 ✓ |
 | green bin | 0.501 | 4070 px | 0.710 m | (0.4752, 0.2273, 0.110) m | bin floor centre ≈ (0.47, 0.22, 0.11) ✓ |
 
-Evidence: `docs/evidence/sam31_provider_probe.log`, input frame
-`docs/evidence/sam31_real_input.png`, overlay `docs/evidence/sam31_real_overlay.png`. This is
-genuine SAM 3.1 text-prompted segmentation of the simulation, with the harness's depth-based
+This is genuine SAM 3.1 text-prompted segmentation of the simulation, with the harness's depth-based
 spatial pipeline agreeing with ground truth to within a few millimetres. The connector scene
 ("ethernet port" / "ethernet cable" on primitive geometry) and the sorting zones have **not**
 yet been evaluated with real SAM 3.1. After `unload()` the process RSS was ~0.96 GB (Python/
@@ -110,7 +104,7 @@ If local inference is not desired, run on a GPU host:
 # on the GPU machine (CUDA torch):
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install "transformers>=5.0" safetensors huggingface_hub pillow numpy
-python scripts/sam_server.py --model-dir /path/to/sam3.1-bf16 --host 0.0.0.0 --port 8765 --preload --token SECRET
+python scripts/sam_server.py --model-dir /path/to/sam3.1 --host 0.0.0.0 --port 8765 --preload --token SECRET
 # in Zion Agent Configuration: provider = remote, Remote URL = http://gpu-host:8765
 ```
 
@@ -122,9 +116,7 @@ crosshair with pixel coordinates `(cx, cy)` and an 8×8 pixel coordinate grid, s
 vision-capable reasoning model can refer to instances by `#id` and pixels when writing
 policies. The agent loop base64-encodes those files and attaches them as a user message
 after the tool messages when the provider declares `capabilities.vision` (OpenAI-compatible,
-Anthropic, mock adapters do). The real SAM 3.1 overlay in `docs/evidence/` was produced by
-the earlier plain renderer; the same call path now uses the annotated renderer (not re-run
-with weights solely for the cosmetic change).
+Anthropic, mock adapters do).
 
 ## 3. SmolVLA — investigation
 
@@ -181,13 +173,13 @@ defensively before torch import in the servers/app) sets
 kernel target).  Without the override, HIP matmul fails with
 `invalid device function`.
 
-Measured on this machine (details `docs/evidence/rocm_rx6600m.md`):
+Measured on that machine:
 
 | Model / stack | Backend | Result |
 |---|---|---|
 | torch 2.9.1+rocm6.4 / torchvision 0.24.1+rocm6.4 | `.venv-ai`, device `cuda` (=ROCm HIP) | device reports gfx1030 via override, 8.57 GB VRAM; matmul OK |
 | SAM 3.1 (`unsloth/sam3.1` BF16 weights loaded as float16) | `local_subprocess` `scripts/sam_server.py`, `device=cuda`, `dtype=float16` | load 11–17 s; warm ~1.8–2.3 s/prompt (first prompt ~30 s cold); RSS ~4.3–4.6 GB; detected 4/4 connector ports on wrist at 0.79–0.84 and `blue connector` plug at 0.49–0.70 |
-| SmolVLA base (`lerobot/smolvla_base`, 865 MB) | `remote` `scripts/vla_server.py` with LeRobot 0.7.1, `device=cuda` | preload 20.2 s, reload 10.8 s, action chunk (50×6) 0.68–1.16 s; RSS ~4.3–4.7 GB, ~2.2 GB VRAM; base checkpoint is **6-D SO-101**, adapted by explicit mapping onto the 7-D B601 (wrist_yaw held); did move the robot but did not complete pick-place (`docs/evidence/smolvla_control_clip.mp4`) |
+| SmolVLA base (`lerobot/smolvla_base`, 865 MB) | `remote` `scripts/vla_server.py` with LeRobot 0.7.1, `device=cuda` | preload 20.2 s, reload 10.8 s, action chunk (50×6) 0.68–1.16 s; RSS ~4.3–4.7 GB, ~2.2 GB VRAM; base checkpoint is **6-D SO-101**, adapted by explicit mapping onto the 7-D B601 (wrist_yaw held); did move the robot but did not complete pick-place |
 
 LeRobot installation in `.venv-ai` keeps the ROCm torch (installed `lerobot
 0.7.1 --no-deps` plus missing runtime deps).  The optional unrelated Praxis
@@ -219,17 +211,15 @@ bin area (final TCP `[0.450,0.190,0.177]` m, wrist camera looking into the bin)
 but the red cube stayed untouched at `[0.27,-0.22,0.1225]`.  The model learned
 B601 joint-space motion from a different real place-in-box scene with 50
 episodes; it does not zero-shot solve this simulated cube/bin task.
-Evidence: `docs/evidence/smolvla_trained_b601_attempt_06.mp4`.
 
 
 ### Default VLA setting
 
 The VLA delegation subsystem is **disabled by default** (`VLAConfig.backend =
-"none"`, `config/default.yaml` `vla.backend: none`).  The app no longer starts
+"none"`, `configs/default.yaml` `vla.backend: none`).  The app no longer starts
 the scripted demonstration or a remote/local SmolVLA backend, and switching to
 `mode: remote` only switches the fallback perception provider — it never
 auto-enables or rewrites the VLA backend.  VLA execution is explicit opt-in only
-(`vla.backend: demonstration|remote|local`), including `docs/evidence/` test
-drivers such as `scripts/tasks/smolvla_clip.py`.  Existing saved configs that
+(`vla.backend: demonstration|remote|local`).  Existing saved configs that
 still contain a different `vla.backend` remain untouched; edit the config/UI to
 re-enable if ever needed.

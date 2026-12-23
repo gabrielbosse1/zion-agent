@@ -1,0 +1,570 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the blue, yellow, and green ethernet cables into the matching colored ports on the patch panel",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "182d1fa4943fa26550e8",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "ed20fd64f933480dd2bf",
+   "sample_format": "1",
+   "task": "d6ee1311219f8d1e571a",
+   "tool_schema": "666eb93ac6e524b93325",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "bf7452d5ee29427e9c23"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "cable_routing_b",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 109210,
+  "numpy_seed": 1026148667,
+  "random_seed": 9207,
+  "scene_seed": 9207,
+  "task_variant_seed": 9207
+ },
+ "source": "scripted_expert",
+ "task_id": "cable_routing_b",
+ "trajectory_id": "cable_routing_b__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "blue connector"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": 0.0,
+       "wrist_flex": 0.0,
+       "wrist_roll": 0.0,
+       "wrist_yaw": -0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 8.096468889901256,
+      "roll_deg": 0.0,
+      "x": 0.4508,
+      "y": -0.0856,
+      "z": 0.2199
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 8.096468889901256,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": 0.4508,
+      "y": -0.0856,
+      "z": 0.1049
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.016,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 11.0,
+      "timeout_s": 20.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.4503,
+      "y": -0.0864,
+      "z": 0.2397
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.9657981692676761,
+       -0.0005371659457608766,
+       0.25929381300156584,
+       -0.0005711664039223887
+      ],
+      "x": 0.4783,
+      "y": -0.0957,
+      "z": 0.2397
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "max_step_m": 0.0015,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.9657981692676761,
+       -0.0005371659457608766,
+       0.25929381300156584,
+       -0.0005711664039223887
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.4983,
+      "y": -0.0957,
+      "z": 0.2077
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the plug into the matching observed port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "move_ready"
+    }
+   ],
+   "text": "Plan: Return the arm clear of the panel before the next cable."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": -4.732698811254066,
+      "roll_deg": 0.0,
+      "x": 0.4422,
+      "y": 0.0596,
+      "z": 0.2194
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": -4.732698811254066,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": 0.4422,
+      "y": 0.0596,
+      "z": 0.1044
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.016,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 11.0,
+      "timeout_s": 20.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.4417,
+      "y": 0.0606,
+      "z": 0.2391
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.9658072490005307,
+       -0.0012623329299460543,
+       0.25925306448213065,
+       0.0016164313239766658
+      ],
+      "x": 0.4784,
+      "y": 0.0365,
+      "z": 0.2391
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.7,
+      "max_step_m": 0.003,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.9658072490005307,
+       -0.0012623329299460543,
+       0.25925306448213065,
+       0.0016164313239766658
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.4784,
+      "y": 0.0365,
+      "z": 0.2111
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Descend to the observed port entrance with closed-loop alignment."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "max_step_m": 0.0015,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.9658072490005307,
+       -0.0012623329299460543,
+       0.25925306448213065,
+       0.0016164313239766658
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.4984,
+      "y": 0.0365,
+      "z": 0.2071
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the plug into the matching observed port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": -1.6196904938183279,
+      "roll_deg": 0.0,
+      "x": 0.4609,
+      "y": -0.1957,
+      "z": 0.3357
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 2.2,
+      "positions": {
+       "elbow_flex": 105.837,
+       "shoulder_lift": 97.89,
+       "shoulder_pan": 33.689,
+       "wrist_flex": -41.946,
+       "wrist_roll": 17.268,
+       "wrist_yaw": 27.367
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": -1.6196904938183279,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "roll_deg": 0.0,
+      "timeout_s": 12.0,
+      "x": 0.4609,
+      "y": -0.1957,
+      "z": 0.2207
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.016,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 11.0,
+      "timeout_s": 20.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.9658765313843104,
+       0.0023327846000978326,
+       0.25898181016459143,
+       -0.0023465380658251366
+      ],
+      "x": 0.4786,
+      "y": -0.1617,
+      "z": 0.2425
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "max_step_m": 0.0015,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.9658765313843104,
+       0.0023327846000978326,
+       0.25898181016459143,
+       -0.0023465380658251366
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.4986,
+      "y": -0.1617,
+      "z": 0.2075
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the plug into the matching observed port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "all_plugs_seated_in_matching_colour_ports",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "all_plugs_ok": true,
+   "damage": false,
+   "force_limit_n": null,
+   "max_distance_to_assigned_port_m": 0.0101,
+   "min_nose_axis_dot_x": 0.9435,
+   "overload": false,
+   "peak_force_n": 12.1432,
+   "routed_plugs": 3,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

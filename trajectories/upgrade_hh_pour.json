@@ -1,0 +1,377 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "pick up the blue bottle, pour it into the mug, and set it back upright",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "c699b9e2a51f9f767969",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "d72a52722b83443fc510",
+   "sample_format": "1",
+   "task": "d02c228740dd8e34130f",
+   "tool_schema": "0edede8d2e03feacad19",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "6615d1c4d57fbec0ecc8"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "upgrade_hh_pour",
+  "timestep_s": 0.002
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 153462,
+  "numpy_seed": 2056920833,
+  "random_seed": 53459,
+  "scene_seed": 53459,
+  "task_variant_seed": 53459
+ },
+ "source": "scripted_expert",
+ "task_id": "upgrade_hh_pour",
+ "trajectory_id": "upgrade_hh_pour__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_robot_pov",
+      "max_masks": 8,
+      "prompts": [
+       "blue bottle"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "format": "stats",
+      "grid_cols": 160,
+      "grid_rows": 120,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    }
+   ],
+   "text": "Plan: Re-observe the workspace from a fresh camera view and metric depth."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 45.0,
+      "x": 0.2878,
+      "y": -0.2673,
+      "z": 0.937
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 74.602,
+       "shoulder_lift": 79.579,
+       "shoulder_pan": 40.801,
+       "wrist_flex": -24.955,
+       "wrist_roll": -2.091,
+       "wrist_yaw": -3.629
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the planned pose is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 120.0,
+      "approach_yaw_deg": 45.0,
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "timeout_s": 12.0,
+      "x": 0.2878,
+      "y": -0.2673,
+      "z": 0.867
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.06367565485411689,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 22.0,
+      "timeout_s": 12.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    }
+   ],
+   "text": "Plan: Read the TCP pose at the measured bottle grasp point."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.890368,
+       -0.101801,
+       0.238227,
+       0.374338
+      ],
+      "x": 0.0344,
+      "y": -0.2236,
+      "z": 1.0074
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.8036784620995774,
+       0.21020090955113144,
+       0.34865936597418146,
+       0.4339967208397052
+      ],
+      "x": 0.0344,
+      "y": -0.2236,
+      "z": 1.0074
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
+      "positions": {
+       "elbow_flex": 76.441,
+       "shoulder_lift": 66.411,
+       "shoulder_pan": -4.957,
+       "wrist_flex": -35.223,
+       "wrist_roll": -55.756,
+       "wrist_yaw": -26.871
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    }
+   ],
+   "text": "Plan: Read the TCP pose and orientation while tilted over the mug."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.890368,
+       -0.101801,
+       0.238227,
+       0.374338
+      ],
+      "x": 0.0344,
+      "y": -0.2236,
+      "z": 1.0074
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.890368,
+       -0.101801,
+       0.238227,
+       0.374338
+      ],
+      "x": 0.2877,
+      "y": -0.2671,
+      "z": 1.0074
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.2,
+      "max_step_m": 0.006,
+      "quaternion": [
+       0.890368,
+       -0.101801,
+       0.238227,
+       0.374338
+      ],
+      "timeout_s": 15.0,
+      "x": 0.2877,
+      "y": -0.2671,
+      "z": 0.8824
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Move along a controlled straight-line path to the measured pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.7,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_robot_pov",
+       "cam_corner_close"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "bottle_tilted_over_real_mug",
+   "bottle_returned_upright_at_start",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "bottle_final_upright_axis_z": 1.0,
+   "bottle_return_dz_m": 0.0,
+   "bottle_return_xy_error_m": 0.0083,
+   "damage": false,
+   "force_limit_n": 28.0,
+   "max_reconstructed_bottle_tilt_deg": 39.54,
+   "mug_final_position_m": [
+    0.0755,
+    -0.2896,
+    0.75
+   ],
+   "mug_upright_axis_z": 1.0,
+   "overload": false,
+   "peak_force_n": 22.0466,
+   "pour_bottle_base_reconstructed_m": [
+    -0.0452,
+    -0.1717,
+    0.9302
+   ],
+   "pour_bottle_tilt_deg": 39.54,
+   "pour_mouth_above_mug_rim_m": 0.2686,
+   "pour_mouth_reconstructed_m": [
+    0.0613,
+    -0.2759,
+    1.1106
+   ],
+   "pour_mouth_xy_error_m": 0.0198,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

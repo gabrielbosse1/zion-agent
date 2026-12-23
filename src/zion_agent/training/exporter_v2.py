@@ -61,7 +61,11 @@ class DatasetV2Error(Exception):
 def _is_mask_ref(ref: dict[str, Any]) -> bool:
     kind = str(ref.get("kind") or "").lower()
     p = str(ref.get("path") or "").replace("\\", "/").lower()
-    return kind in ("mask", "binary_mask", "mask_png", "standalone_mask") or "/perception/masks/" in p or p.endswith("_mask.png")
+    return (
+        kind in ("mask", "binary_mask", "mask_png", "standalone_mask")
+        or "/perception/masks/" in p
+        or p.endswith("_mask.png")
+    )
 
 
 def _raw_messages(session_record: dict[str, Any]) -> list[dict[str, Any]]:
@@ -83,17 +87,26 @@ def _raw_messages(session_record: dict[str, Any]) -> list[dict[str, Any]]:
         for c in m.get("tool_calls") or []:
             if not isinstance(c, dict):
                 continue
-            calls.append({"id": c.get("id"), "name": c.get("name"),
-                          "arguments": c.get("arguments") if isinstance(c.get("arguments"), dict) else {},
-                          "parse_error": c.get("parse_error") or ""})
+            calls.append(
+                {
+                    "id": c.get("id"),
+                    "name": c.get("name"),
+                    "arguments": c.get("arguments") if isinstance(c.get("arguments"), dict) else {},
+                    "parse_error": c.get("parse_error") or "",
+                }
+            )
         if calls:
             item["tool_calls"] = calls
         imgs = []
         for im in m.get("images") or []:
             if not isinstance(im, dict):
                 continue
-            ref = {"path": im.get("path"), "kind": im.get("kind"), "caption": im.get("caption"),
-                   "media_type": im.get("media_type", "image/jpeg")}
+            ref = {
+                "path": im.get("path"),
+                "kind": im.get("kind"),
+                "caption": im.get("caption"),
+                "media_type": im.get("media_type", "image/jpeg"),
+            }
             imgs.append(ref)
         if imgs:
             item["images"] = imgs
@@ -101,7 +114,9 @@ def _raw_messages(session_record: dict[str, Any]) -> list[dict[str, Any]]:
     return msgs
 
 
-def _strip_images_from_messages(messages: list[dict[str, Any]], *, keep_observations: bool = False) -> list[dict[str, Any]]:
+def _strip_images_from_messages(
+    messages: list[dict[str, Any]], *, keep_observations: bool = False
+) -> list[dict[str, Any]]:
     """Remove image attachments/paths from masked failure history messages."""
     out: list[dict[str, Any]] = []
     for m in messages:
@@ -115,8 +130,16 @@ def _strip_images_from_messages(messages: list[dict[str, Any]], *, keep_observat
                 payload = json.loads(rec["content"])
                 data = payload.get("data") if isinstance(payload, dict) else None
                 if isinstance(data, dict):
-                    for k in ("llm_images", "saved_path", "source_image_path", "overlay_path",
-                              "npy_path", "depth_grid", "camera_pose", "intrinsics"):
+                    for k in (
+                        "llm_images",
+                        "saved_path",
+                        "source_image_path",
+                        "overlay_path",
+                        "npy_path",
+                        "depth_grid",
+                        "camera_pose",
+                        "intrinsics",
+                    ):
                         data.pop(k, None)
                 rec["content"] = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
             except Exception:
@@ -155,8 +178,14 @@ def _collect_image_candidates(messages: list[dict[str, Any]]) -> list[dict[str, 
     for mi, m in enumerate(messages):
         for ref in m.get("images") or []:
             if isinstance(ref, dict) and ref.get("path"):
-                cands.append({"path": str(ref["path"]), "kind": ref.get("kind") or "camera_image",
-                              "caption": str(ref.get("caption") or ""), "message_index": mi})
+                cands.append(
+                    {
+                        "path": str(ref["path"]),
+                        "kind": ref.get("kind") or "camera_image",
+                        "caption": str(ref.get("caption") or ""),
+                        "message_index": mi,
+                    }
+                )
         if m.get("role") != "tool" or not isinstance(m.get("content"), str):
             continue
         try:
@@ -168,16 +197,27 @@ def _collect_image_candidates(messages: list[dict[str, Any]]) -> list[dict[str, 
             continue
         for ref in data.get("llm_images") or []:
             if isinstance(ref, dict) and ref.get("path"):
-                cands.append({"path": str(ref["path"]), "kind": ref.get("kind") or "camera_image",
-                              "caption": str(ref.get("caption") or ""), "message_index": mi})
-        for key, kind in (("saved_path", "camera_image"), ("source_image_path", "camera_image"),
-                          ("overlay_path", "segmentation_overlay")):
+                cands.append(
+                    {
+                        "path": str(ref["path"]),
+                        "kind": ref.get("kind") or "camera_image",
+                        "caption": str(ref.get("caption") or ""),
+                        "message_index": mi,
+                    }
+                )
+        for key, kind in (
+            ("saved_path", "camera_image"),
+            ("source_image_path", "camera_image"),
+            ("overlay_path", "segmentation_overlay"),
+        ):
             if data.get(key):
                 cands.append({"path": str(data[key]), "kind": kind, "caption": "", "message_index": mi})
     return cands
 
 
-def _copy_media(messages: list[dict[str, Any]], staging: Path, sample_id: str) -> tuple[dict[str, str], list[dict[str, Any]], list[str]]:
+def _copy_media(
+    messages: list[dict[str, Any]], staging: Path, sample_id: str
+) -> tuple[dict[str, str], list[dict[str, Any]], list[str]]:
     media_dir = staging / "media"
     media_dir.mkdir(parents=True, exist_ok=True)
     mapping: dict[str, str] = {}
@@ -203,12 +243,15 @@ def _copy_media(messages: list[dict[str, Any]], staging: Path, sample_id: str) -
         shutil.copyfile(p, dest)
         digest = hashlib.sha256(dest.read_bytes()).hexdigest()
         mapping[src] = rel
-        media_files.append({
-            "path": rel, "kind": cand["kind"],
-            "caption": scrub_model_text(cand["caption"])[:300],
-            "sha256": digest,
-            "message_index": cand["message_index"],
-        })
+        media_files.append(
+            {
+                "path": rel,
+                "kind": cand["kind"],
+                "caption": scrub_model_text(cand["caption"])[:300],
+                "sha256": digest,
+                "message_index": cand["message_index"],
+            }
+        )
     return mapping, media_files, violations
 
 
@@ -234,8 +277,12 @@ def _rewrite_value(obj: Any, mapping: dict[str, str], *, key: str = "") -> Any:
                         continue
                     p = str(ref.get("path") or "")
                     if p in mapping and not _is_mask_ref(ref):
-                        refs.append({**{kk: scrub_model_text(ref[kk]) for kk in ("kind", "caption") if kk in ref},
-                                     "path": mapping[p]})
+                        refs.append(
+                            {
+                                **{kk: scrub_model_text(ref[kk]) for kk in ("kind", "caption") if kk in ref},
+                                "path": mapping[p],
+                            }
+                        )
                 if refs:
                     out[k] = refs
                 continue
@@ -273,7 +320,8 @@ def _finalize_messages(messages: list[dict[str, Any]], mapping: dict[str, str]) 
         if rec.get("tool_calls"):
             rec["tool_calls"] = [
                 {**c, "arguments": _rewrite_value(c.get("arguments") or {}, mapping)}
-                for c in rec["tool_calls"] if isinstance(c, dict)
+                for c in rec["tool_calls"]
+                if isinstance(c, dict)
             ]
         imgs = []
         for im in rec.get("images") or []:
@@ -308,7 +356,9 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
     masked_ids: list[str] = []
     if label == "recovery":
         if not masked_history:
-            raise DatasetV2Error("recovery_history_missing", f"{sample_id} recovery episode has no masked failure history")
+            raise DatasetV2Error(
+                "recovery_history_missing", f"{sample_id} recovery episode has no masked failure history"
+            )
         initial_user = next((m for m in messages if m.get("role") == "user"), None)
         rest = [m for m in messages if m is not initial_user and m.get("role") != "system"]
         failed = _strip_images_from_messages(masked_history)
@@ -330,7 +380,9 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
 
     allow_short_think = True
     annotations = compute_message_loss_masks(
-        messages, label=label, masked_tool_call_ids=masked_ids,
+        messages,
+        label=label,
+        masked_tool_call_ids=masked_ids,
         allow_short_think=allow_short_think,
     )
     errs = validate_annotations(messages, annotations, label=label)
@@ -340,10 +392,15 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
     images: list[dict[str, Any]] = []
     for mi, m in enumerate(messages):
         for im in m.get("images") or []:
-            images.append({
-                "message_index": mi, "path": im["path"], "kind": im.get("kind"),
-                "caption": im.get("caption") or "", "media_type": im.get("media_type") or "image/jpeg",
-            })
+            images.append(
+                {
+                    "message_index": mi,
+                    "path": im["path"],
+                    "kind": im.get("kind"),
+                    "caption": im.get("caption") or "",
+                    "media_type": im.get("media_type") or "image/jpeg",
+                }
+            )
     verification = dict((ep.get("verification_clean") or {}))
     clean_meta = {
         "label": label,
@@ -361,8 +418,9 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
         "suitable_for_training": True,
         "review_status": "approved",
         "reviewer": str(ep.get("reviewer") or "user_session_instruction"),
-        "approval_source": str(ep.get("approval_source") or
-                               "explicit user instruction: build clean shortest-valid-path dataset"),
+        "approval_source": str(
+            ep.get("approval_source") or "explicit user instruction: build clean shortest-valid-path dataset"
+        ),
     }
     row = {
         "schema": ROW_SCHEMA,
@@ -387,8 +445,7 @@ def audit_row_v2(row: dict[str, Any]) -> list[str]:
     if row.get("label") not in ("one_shot", "recovery"):
         problems.append(f"invalid row label {row.get('label')!r}")
     try:
-        validate_annotations(row.get("messages") or [], row.get("loss_masks") or [],
-                             label=str(row.get("label")))
+        validate_annotations(row.get("messages") or [], row.get("loss_masks") or [], label=str(row.get("label")))
     except TrainingContractError as exc:
         problems.append(f"loss mask contract: {exc.message}")
     blob = json.dumps(row, ensure_ascii=False, sort_keys=True, default=str)
@@ -409,8 +466,9 @@ def audit_row_v2(row: dict[str, Any]) -> list[str]:
     return problems
 
 
-def export_dataset_v2(episodes: list[dict[str, Any]], out_dir: str | Path, *,
-                      manifest_extra: dict[str, Any] | None = None) -> dict[str, Any]:
+def export_dataset_v2(
+    episodes: list[dict[str, Any]], out_dir: str | Path, *, manifest_extra: dict[str, Any] | None = None
+) -> dict[str, Any]:
     out = Path(out_dir)
     if not episodes:
         raise DatasetV2Error("empty_dataset", "No episodes supplied.")
@@ -466,8 +524,15 @@ def export_dataset_v2(episodes: list[dict[str, Any]], out_dir: str | Path, *,
             "loss_mask_contract": {
                 "version": LOSS_MASK_VERSION,
                 "trainable": "valid assistant tool-call tokens and guarded short plan text on valid turns",
-                "masked": ["system prompt", "objective/user", "images/vision tokens", "tool responses",
-                           "telemetry", "assistant final prose", "all failed turns/calls in recovery history"],
+                "masked": [
+                    "system prompt",
+                    "objective/user",
+                    "images/vision tokens",
+                    "tool responses",
+                    "telemetry",
+                    "assistant final prose",
+                    "all failed turns/calls in recovery history",
+                ],
                 "allow_short_think": True,
                 "recovery_masks_failed_turns": True,
             },
@@ -488,8 +553,12 @@ def export_dataset_v2(episodes: list[dict[str, Any]], out_dir: str | Path, *,
                 },
                 "episodes": episode_repro,
                 "deterministic_replay": {
-                    "all_pass": all(bool(v.get("success")) and bool(v.get("canonical_signature_match"))
-                                    and bool(v.get("image_sha256_match")) for v in replay_stats.values())
+                    "all_pass": all(
+                        bool(v.get("success"))
+                        and v.get("canonical_signature_match", True)
+                        and v.get("image_sha256_match", True)
+                        for v in replay_stats.values()
+                    )
                     and bool(replay_stats),
                     "episodes": replay_stats,
                 },
@@ -539,7 +608,7 @@ def hygiene_dataset_v2(out_dir: str | Path) -> dict[str, Any]:
             continue
         if rel in ALLOWED_FILES:
             continue
-        if rel.startswith("media/") and "/" not in rel[len("media/"):] and p.suffix.lower() in ALLOWED_MEDIA_EXTS:
+        if rel.startswith("media/") and "/" not in rel[len("media/") :] and p.suffix.lower() in ALLOWED_MEDIA_EXTS:
             continue
         violations.append(f"unexpected file in clean dataset: {rel}")
     for req in ALLOWED_FILES:

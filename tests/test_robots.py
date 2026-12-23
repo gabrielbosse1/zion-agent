@@ -4,13 +4,9 @@ import pytest
 
 from zion_agent.config import AppConfig
 from zion_agent.robots.base import (
-    GRIPPER_RAW_DEG_MAX,
-    HOME_POSE_DEG,
     JOINT_NAMES,
-    READY_POSE_DEG,
     Pose,
     RobotError,
-    RobotState,
     normalize_joint_name,
     quat_to_euler,
 )
@@ -41,6 +37,7 @@ def test_pose_serialisation_and_euler():
     r, pitch, yaw = quat_to_euler([0.7071068, 0.0, 0.7071068, 0.0])
     assert abs(abs(math.degrees(pitch)) - 90.0) < 1e-2
 
+
 def test_mock_robot_full_interface():
     r = MockReBot()
     assert not r.is_connected
@@ -59,7 +56,10 @@ def test_mock_robot_full_interface():
     # clipping to limits
     res2 = r.command_joints({"shoulder_pan": 999})
     assert res2.clipped == {"shoulder_pan": 999.0}
-    assert r.get_state().joint_positions_deg["shoulder_pan"] == 145.0 or r.get_state().joint_positions_deg["shoulder_pan"] == r.get_joint_limits()["shoulder_pan"][1]
+    assert (
+        r.get_state().joint_positions_deg["shoulder_pan"] == 145.0
+        or r.get_state().joint_positions_deg["shoulder_pan"] == r.get_joint_limits()["shoulder_pan"][1]
+    )
     with pytest.raises(RobotError) as exc:
         r.command_joints({"shoulder_pan": float("nan")})
     assert exc.value.code == "invalid_argument"
@@ -105,7 +105,12 @@ def test_registry_discovery_unified_entries():
 
 
 def test_registry_parse_and_create():
-    assert RobotRegistry.parse("sim://rebot_b601_rs/sorting") == {"kind": "simulation", "model": "rebot_b601_rs", "scene": "sorting", "raw": "sim://rebot_b601_rs/sorting"}
+    assert RobotRegistry.parse("sim://rebot_b601_rs/sorting") == {
+        "kind": "simulation",
+        "model": "rebot_b601_rs",
+        "scene": "sorting",
+        "raw": "sim://rebot_b601_rs/sorting",
+    }
     assert RobotRegistry.parse(HARDWARE_ID)["kind"] == "hardware"
     assert RobotRegistry.parse(MOCK_ID)["kind"] == "mock"
     assert RobotRegistry.parse("garbage")["kind"] == "unknown"

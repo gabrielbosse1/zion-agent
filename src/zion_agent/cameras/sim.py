@@ -13,6 +13,7 @@ import time
 from typing import Any
 
 from .base import CameraError, CameraFrame, CameraSource
+from .depth_error import DepthError
 
 # Friendly default aliases for the known scene cameras.
 _SIM_ALIASES = {"overhead_rgb": "overhead", "wrist_rgb": "wrist"}
@@ -23,7 +24,7 @@ def default_sim_alias(camera_name: str) -> str:
     if camera_name in _SIM_ALIASES:
         return _SIM_ALIASES[camera_name]
     if camera_name.endswith("_wrist_rgb"):
-        return camera_name[:-len("_wrist_rgb")] + "_wrist"
+        return camera_name[: -len("_wrist_rgb")] + "_wrist"
     return camera_name
 
 
@@ -63,8 +64,15 @@ class SimCameraSource(CameraSource):
         self.alias = _SIM_ALIASES.get(camera_name, camera_name)
         self._connected = False
         self._frame_id = 0
+        self._error_frame = 0
+        self.depth_error: DepthError | None = None
         self._lock = threading.Lock()
         self._last_error = ""
+
+    def set_depth_error(self, error: DepthError | None) -> None:
+        """Start a new episode of simulated depth error, or remove it."""
+        with self._lock:
+            self.depth_error, self._error_frame = error, 0
 
     @property
     def connected(self) -> bool:
@@ -98,7 +106,12 @@ class SimCameraSource(CameraSource):
             "height": h,
             "fps": self.fps,
             "intrinsics": {
-                "width": w, "height": h, "fx": ci["fx"], "fy": ci["fy"], "cx": ci["cx"], "cy": ci["cy"],
+                "width": w,
+                "height": h,
+                "fx": ci["fx"],
+                "fy": ci["fy"],
+                "cx": ci["cx"],
+                "cy": ci["cy"],
             },
             "fovy_deg": ci["fovy_deg"],
             "camera_pose": {
@@ -135,6 +148,9 @@ class SimCameraSource(CameraSource):
         with self._lock:
             self._frame_id += 1
             fid = self._frame_id
+            if want_depth and self.depth_error is not None:
+                depth_arr = self.depth_error.apply(depth_arr, self.camera_name, self._error_frame)
+                self._error_frame += 1
         return CameraFrame(
             camera=self.camera_id,
             ts=time.time(),
@@ -146,7 +162,10 @@ class SimCameraSource(CameraSource):
             intrinsics=info["intrinsics"],
             camera_pose=info["camera_pose"],
             source_kind=self.kind,
-            extra={"camera_name": self.camera_name, "render_ms": round(elapsed_ms, 2),
-                   "sim_generation": getattr(self.engine, "generation", None),
-                   "sim_scene": self.scene},
+            extra={
+                "camera_name": self.camera_name,
+                "render_ms": round(elapsed_ms, 2),
+                "sim_generation": getattr(self.engine, "generation", None),
+                "sim_scene": self.scene,
+            },
         )

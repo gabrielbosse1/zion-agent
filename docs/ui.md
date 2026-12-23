@@ -5,11 +5,6 @@ Launch with `scripts/start.sh` (Linux) / `scripts/start.bat` (Windows) or
 browser stack, no background services). It starts in ~2 s and stays usable with the
 simulation, cameras and fallback segmentation running (~1.2 GiB RSS measured).
 
-Screenshots: `docs/screenshots/{agent,environment,usage,configuration,data}.png`, plus
-integrated main-UI setup states `main_ui_setup_open.png`,
-`main_ui_setup_open_usb_two_robots.png`, `main_ui_setup_open_scrolled.png`,
-`main_ui_setup_collapsed.png` and the updated `source_setup_*.png` captures.
-
 ## Embedded Source Setup panel (non-blocking)
 
 The main workspace is **always visible** — there is no blocking/modal setup gate or full-page
@@ -176,8 +171,5 @@ context compaction settings, simulation solver/gravity options. **Save & apply**
 * Live Sim works for 1–2 physical USB robots even without a MuJoCo observer: it shows a
   clear "no simulation observer (physical robots)" placeholder, disables sim-only controls,
   and keeps Robot POV camera feeds (with per-robot camera labels) live.
-* Screenshots covering the integrated main UI with setup open, USB 2-robot/scrolled panel,
-  setup collapsed, all tabs for simulation and 2-robot USB states, and scrolled states live
-  in `docs/screenshots/`.
 * UI tests (`tests/test_ui.py`, `tests/test_live_view.py`,
   `tests/test_source_setup_and_sam_cleanup.py`) drive the window on the offscreen platform.

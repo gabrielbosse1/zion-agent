@@ -14,15 +14,13 @@ dimensions are exactly the requested width/depth.
 
 from __future__ import annotations
 
-import math
 import random
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
-from . import lighting as L
 from . import environment as E
+from . import lighting as L
 
 WALL_T = 0.12
 FLOOR_T = 0.10
@@ -44,94 +42,112 @@ class RoomBuild:
 
 STYLE_DEFAULTS: dict[str, dict[str, Any]] = {
     "office_meeting": {
-        "dims": (4.5, 3.8, 2.8), "dim_ranges": ((3.6, 5.4), (3.2, 4.4), (2.6, 3.1)),
+        "dims": (4.5, 3.8, 2.8),
+        "dim_ranges": ((3.6, 5.4), (3.2, 4.4), (2.6, 3.1)),
         "walls": ["wall_white", "wall_plaster", "wall_offwhite"],
         "floors": ["floor_carpet", "floor_wood", "floor_tile"],
         "ceilings": ["ceiling_white"],
         "lighting": ["office_daylight", "office_warm", "overcast"],
         "door_wall": ["front", "left", "right"],
         "window_wall": ["back", "left", "right"],
-        "window": True, "whiteboard_prob": 0.7,
+        "window": True,
+        "whiteboard_prob": 0.7,
     },
     "small_office": {
-        "dims": (3.2, 3.0, 2.6), "dim_ranges": ((2.7, 3.7), (2.6, 3.4), (2.45, 2.8)),
+        "dims": (3.2, 3.0, 2.6),
+        "dim_ranges": ((2.7, 3.7), (2.6, 3.4), (2.45, 2.8)),
         "walls": ["wall_white", "wall_warm", "wall_plaster"],
         "floors": ["floor_carpet", "floor_wood"],
         "ceilings": ["ceiling_white"],
         "lighting": ["office_warm", "office_daylight", "overcast"],
         "door_wall": ["front", "right"],
         "window_wall": ["back", "left"],
-        "window": True, "whiteboard_prob": 0.4,
+        "window": True,
+        "whiteboard_prob": 0.4,
     },
     "lab_room": {
-        "dims": (5.0, 4.2, 3.0), "dim_ranges": ((4.2, 6.0), (3.6, 4.8), (2.8, 3.2)),
+        "dims": (5.0, 4.2, 3.0),
+        "dim_ranges": ((4.2, 6.0), (3.6, 4.8), (2.8, 3.2)),
         "walls": ["wall_white", "wall_offwhite"],
         "floors": ["floor_tile", "floor_granite"],
         "ceilings": ["ceiling_white", "ceiling_grey"],
         "lighting": ["lab_bright", "overcast"],
         "door_wall": ["front", "back"],
         "window_wall": ["left", "right"],
-        "window": True, "whiteboard_prob": 0.8,
+        "window": True,
+        "whiteboard_prob": 0.8,
     },
     "narrow_room": {
-        "dims": (2.9, 4.6, 2.7), "dim_ranges": ((2.5, 3.3), (4.0, 5.4), (2.5, 2.9)),
+        "dims": (2.9, 4.6, 2.7),
+        "dim_ranges": ((2.5, 3.3), (4.0, 5.4), (2.5, 2.9)),
         "walls": ["wall_white", "wall_plaster", "wall_sage"],
         "floors": ["floor_carpet", "floor_tile", "floor_wood"],
         "ceilings": ["ceiling_white"],
         "lighting": ["overcast", "office_daylight", "office_warm"],
         "door_wall": ["back", "front"],
         "window_wall": ["left", "right"],
-        "window": True, "whiteboard_prob": 0.3,
+        "window": True,
+        "whiteboard_prob": 0.3,
     },
     "wide_open_room": {
-        "dims": (6.0, 3.7, 2.9), "dim_ranges": ((5.2, 6.6), (3.3, 4.2), (2.7, 3.2)),
+        "dims": (6.0, 3.7, 2.9),
+        "dim_ranges": ((5.2, 6.6), (3.3, 4.2), (2.7, 3.2)),
         "walls": ["wall_white", "wall_plaster", "wall_blue", "wall_sage"],
         "floors": ["floor_wood", "floor_tile", "floor_carpet", "floor_marble"],
         "ceilings": ["ceiling_white"],
         "lighting": ["office_daylight", "dramatic_side", "lab_bright"],
         "door_wall": ["front", "left"],
         "window_wall": ["back", "right"],
-        "window": True, "whiteboard_prob": 0.5,
+        "window": True,
+        "whiteboard_prob": 0.5,
     },
     "classroom": {
-        "dims": (5.5, 4.5, 3.1), "dim_ranges": ((4.6, 6.2), (4.0, 5.2), (2.9, 3.3)),
+        "dims": (5.5, 4.5, 3.1),
+        "dim_ranges": ((4.6, 6.2), (4.0, 5.2), (2.9, 3.3)),
         "walls": ["wall_offwhite", "wall_plaster", "wall_warm"],
         "floors": ["floor_tile", "floor_wood", "floor_carpet"],
         "ceilings": ["ceiling_white"],
         "lighting": ["lab_bright", "office_daylight", "office_warm"],
         "door_wall": ["front", "left"],
         "window_wall": ["back", "right"],
-        "window": True, "whiteboard_prob": 0.9,
+        "window": True,
+        "whiteboard_prob": 0.9,
     },
     "storage_room": {
-        "dims": (4.0, 3.4, 2.8), "dim_ranges": ((3.4, 4.8), (3.0, 4.0), (2.6, 3.0)),
+        "dims": (4.0, 3.4, 2.8),
+        "dim_ranges": ((3.4, 4.8), (3.0, 4.0), (2.6, 3.0)),
         "walls": ["wall_grey_plaster", "wall_offwhite", "wall_white"],
         "floors": ["floor_granite", "floor_tile"],
         "ceilings": ["ceiling_grey", "ceiling_white"],
         "lighting": ["lab_bright", "overcast", "evening_lamp"],
         "door_wall": ["front", "right"],
         "window_wall": ["back", "left"],
-        "window": True, "whiteboard_prob": 0.0,
+        "window": True,
+        "whiteboard_prob": 0.0,
     },
     "home_dining": {
-        "dims": (4.2, 3.6, 2.7), "dim_ranges": ((3.6, 4.8), (3.2, 4.2), (2.5, 2.9)),
+        "dims": (4.2, 3.6, 2.7),
+        "dim_ranges": ((3.6, 4.8), (3.2, 4.2), (2.5, 2.9)),
         "walls": ["wall_warm", "wall_white", "wall_sage"],
         "floors": ["floor_wood", "floor_plywood", "floor_tile"],
         "ceilings": ["ceiling_white"],
         "lighting": ["office_warm", "evening_lamp", "dramatic_side"],
         "door_wall": ["front", "left"],
         "window_wall": ["back", "right"],
-        "window": True, "whiteboard_prob": 0.0,
+        "window": True,
+        "whiteboard_prob": 0.0,
     },
     "dark_studio": {
-        "dims": (4.0, 3.6, 2.8), "dim_ranges": ((3.4, 4.8), (3.2, 4.2), (2.6, 3.0)),
+        "dims": (4.0, 3.6, 2.8),
+        "dim_ranges": ((3.4, 4.8), (3.2, 4.2), (2.6, 3.0)),
         "walls": ["wall_dark", "wall_grey_plaster", "wall_blue"],
         "floors": ["floor_wood", "floor_granite", "floor_tile"],
         "ceilings": ["ceiling_grey"],
         "lighting": ["dramatic_side", "evening_lamp"],
         "door_wall": ["front", "right"],
         "window_wall": ["back", "left"],
-        "window": True, "whiteboard_prob": 0.0,
+        "window": True,
+        "whiteboard_prob": 0.0,
     },
 }
 
@@ -142,16 +158,30 @@ def _wall_length(wall: str, width: float, depth: float) -> float:
     return width if wall in ("front", "back") else depth
 
 
-def _wall_xml_box(wall: str, u_center: float, u_width: float, z0: float, z1: float,
-                  material: str, width: float, depth: float, thickness: float,
-                  group: str = "0", contype: str = "1", name: str | None = None,
-                  inward_offset: float = 0.0) -> ET.Element:
+def _wall_xml_box(
+    wall: str,
+    u_center: float,
+    u_width: float,
+    z0: float,
+    z1: float,
+    material: str,
+    width: float,
+    depth: float,
+    thickness: float,
+    group: str = "0",
+    contype: str = "1",
+    name: str | None = None,
+    inward_offset: float = 0.0,
+) -> ET.Element:
     hx, hy = width / 2.0, depth / 2.0
     zc = (z0 + z1) / 2.0
     zh = max(z1 - z0, 1e-4)
     attrs: dict[str, str] = {
-        "type": "box", "material": material, "group": group,
-        "contype": contype, "conaffinity": contype,
+        "type": "box",
+        "material": material,
+        "group": group,
+        "contype": contype,
+        "conaffinity": contype,
         # Room shell pieces receive light/shadows but must not block the
         # scene's directional/spot lights when located outside or overhead.
         "castshadow": "false",
@@ -172,7 +202,7 @@ def _wall_xml_box(wall: str, u_center: float, u_width: float, z0: float, z1: flo
         sx, sy = thickness, u_width
     else:
         raise ValueError(wall)
-    attrs["size"] = f"{sx/2:g} {sy/2:g} {zh/2:g}"
+    attrs["size"] = f"{sx / 2:g} {sy / 2:g} {zh / 2:g}"
     attrs["pos"] = f"{x:g} {y:g} {zc:g}"
     return ET.Element("geom", attrs)
 
@@ -181,8 +211,7 @@ def _wall_inward_normal(wall: str) -> tuple[float, float]:
     return {"back": (0, -1), "front": (0, 1), "left": (1, 0), "right": (-1, 0)}[wall]
 
 
-def sample_room_params(style: str, seed: int, room_id: str,
-                       overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+def sample_room_params(style: str, seed: int, room_id: str, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     """Deterministically sample a valid room configuration for ``style``.
 
     All random choices come from ``random.Random(seed)``; the returned dict
@@ -209,10 +238,12 @@ def sample_room_params(style: str, seed: int, room_id: str,
     door_h = min(2.05, height - 0.25)
     door_off = rng.choice([-1, 1]) * rng.uniform(0.30, max(0.31, dl / 2.0 - door_w / 2.0 - 0.35))
     door = {
-        "wall": door_wall, "offset_m": round(door_off, 3),
-        "width_m": door_w, "height_m": round(door_h, 2), "sill_m": 0.0,
-        "material": "door_white" if style in ("lab_room", "small_office", "office_meeting")
-        else "door_wood",
+        "wall": door_wall,
+        "offset_m": round(door_off, 3),
+        "width_m": door_w,
+        "height_m": round(door_h, 2),
+        "sill_m": 0.0,
+        "material": "door_white" if style in ("lab_room", "small_office", "office_meeting") else "door_wood",
     }
 
     window = None
@@ -226,11 +257,16 @@ def sample_room_params(style: str, seed: int, room_id: str,
         sill = round(rng.uniform(0.82, 1.0), 2)
         if sill + win_h > height - 0.15:
             sill = max(0.75, height - win_h - 0.15)
-        win_off = rng.uniform(-(wl / 2.0 - win_w / 2.0 - 0.35),
-                              (wl / 2.0 - win_w / 2.0 - 0.35)) if wl / 2.0 - win_w / 2.0 - 0.35 > 0 else 0.0
+        win_off = (
+            rng.uniform(-(wl / 2.0 - win_w / 2.0 - 0.35), (wl / 2.0 - win_w / 2.0 - 0.35))
+            if wl / 2.0 - win_w / 2.0 - 0.35 > 0
+            else 0.0
+        )
         window = {
-            "wall": win_wall, "offset_m": round(win_off, 3),
-            "width_m": round(win_w, 2), "height_m": round(win_h, 2),
+            "wall": win_wall,
+            "offset_m": round(win_off, 3),
+            "width_m": round(win_w, 2),
+            "height_m": round(win_h, 2),
             "sill_m": round(sill, 2),
         }
 
@@ -257,8 +293,9 @@ def sample_room_params(style: str, seed: int, room_id: str,
     return params
 
 
-def _find_free_interval(length: float, openings: list[dict[str, Any]], need: float,
-                        margin: float = 0.2) -> tuple[float, float] | None:
+def _find_free_interval(
+    length: float, openings: list[dict[str, Any]], need: float, margin: float = 0.2
+) -> tuple[float, float] | None:
     """Find an opening-free [start, end] interval along a wall of given length."""
     blocked = []
     for op in openings:
@@ -276,8 +313,7 @@ def _find_free_interval(length: float, openings: list[dict[str, Any]], need: flo
     return None
 
 
-def build_room_shell(room_params: dict[str, Any],
-                     texture_resolver=None) -> RoomBuild:
+def build_room_shell(room_params: dict[str, Any], texture_resolver=None) -> RoomBuild:
     """Build MuJoCo asset/world elements for a room shell (no furniture).
 
     ``texture_resolver(name) -> str | None`` returns the library-relative PNG
@@ -289,8 +325,7 @@ def build_room_shell(room_params: dict[str, Any],
     hx, hy = W / 2.0, D / 2.0
     res = texture_resolver or (lambda name: f"textures/{name}/albedo.png")
 
-    build = RoomBuild(interior={"width": W, "depth": D, "height": H,
-                                "hx": hx, "hy": hy})
+    build = RoomBuild(interior={"width": W, "depth": D, "height": H, "hx": hx, "hy": hy})
 
     # --- Materials + room asset (deduplicated by scene builder later)
     asset = ET.Element("asset")
@@ -308,15 +343,11 @@ def build_room_shell(room_params: dict[str, Any],
         for child in wrapper:
             asset.append(child)
 
-    wall_tile = 1.6
-    wall_tex_key = "wall_plaster"
     # texrepeat chosen for the longest wall; box segments use per-face UV 0..1
-    add_mat("room_wall", room_params["wall_material"],
-            (max(W, D) / 1.6, H / 1.6))
+    add_mat("room_wall", room_params["wall_material"], (max(W, D) / 1.6, H / 1.6))
     floor_spec = L.ROOM_MATERIALS.get(room_params["floor_material"], {})
     floor_tile_size = float(floor_spec.get("tile", 1.0))
-    add_mat("room_floor", room_params["floor_material"],
-            (W / floor_tile_size, D / floor_tile_size))
+    add_mat("room_floor", room_params["floor_material"], (W / floor_tile_size, D / floor_tile_size))
     add_mat("room_ceiling", room_params["ceiling_material"], (1.0, 1.0))
     add_mat("room_trim", room_params["trim_material"], (1.0, 1.0))
     add_mat("room_window_frame", "window_frame", (1.0, 1.0))
@@ -333,23 +364,41 @@ def build_room_shell(room_params: dict[str, Any],
         "center": f"0 0 {H * 0.45:g}",
         "extent": f"{max(W, D) * 0.78:g}",
     }
-    wb.append(ET.Element("geom", {
-        "name": "room_floor", "type": "box",
-        "size": f"{hx + WALL_T:g} {hy + WALL_T:g} {FLOOR_T/2:g}",
-        "pos": f"0 0 {-FLOOR_T/2:g}", "material": "room_floor",
-        "group": "0", "contype": "1", "conaffinity": "1", "castshadow": "false",
-        "friction": "0.9 0.01 0.001",
-    }))
-    wb.append(ET.Element("geom", {
-        "name": "room_ceiling", "type": "box",
-        "size": f"{hx + WALL_T:g} {hy + WALL_T:g} {FLOOR_T/2:g}",
-        "pos": f"0 0 {H + FLOOR_T/2:g}", "material": "room_ceiling",
-        "group": "0", "contype": "1", "conaffinity": "1", "castshadow": "false",
-    }))
+    wb.append(
+        ET.Element(
+            "geom",
+            {
+                "name": "room_floor",
+                "type": "box",
+                "size": f"{hx + WALL_T:g} {hy + WALL_T:g} {FLOOR_T / 2:g}",
+                "pos": f"0 0 {-FLOOR_T / 2:g}",
+                "material": "room_floor",
+                "group": "0",
+                "contype": "1",
+                "conaffinity": "1",
+                "castshadow": "false",
+                "friction": "0.9 0.01 0.001",
+            },
+        )
+    )
+    wb.append(
+        ET.Element(
+            "geom",
+            {
+                "name": "room_ceiling",
+                "type": "box",
+                "size": f"{hx + WALL_T:g} {hy + WALL_T:g} {FLOOR_T / 2:g}",
+                "pos": f"0 0 {H + FLOOR_T / 2:g}",
+                "material": "room_ceiling",
+                "group": "0",
+                "contype": "1",
+                "conaffinity": "1",
+                "castshadow": "false",
+            },
+        )
+    )
 
-    openings_by_wall: dict[str, list[dict[str, Any]]] = {
-        "front": [], "back": [], "left": [], "right": []
-    }
+    openings_by_wall: dict[str, list[dict[str, Any]]] = {"front": [], "back": [], "left": [], "right": []}
     for kind in ("door", "window"):
         op = room_params.get(kind)
         if not op:
@@ -370,25 +419,69 @@ def build_room_shell(room_params: dict[str, Any],
             a = max(-Lw / 2.0, op["offset_m"] - op["width_m"] / 2.0)
             b = min(Lw / 2.0, op["offset_m"] + op["width_m"] / 2.0)
             if a - cursor > 1e-4:
-                wb.append(_wall_xml_box(
-                    wall, (cursor + a) / 2.0, a - cursor, 0.0, H,
-                    "room_wall", W, D, WALL_T, name=f"wall_{wall}_{piece}"))
+                wb.append(
+                    _wall_xml_box(
+                        wall,
+                        (cursor + a) / 2.0,
+                        a - cursor,
+                        0.0,
+                        H,
+                        "room_wall",
+                        W,
+                        D,
+                        WALL_T,
+                        name=f"wall_{wall}_{piece}",
+                    )
+                )
                 piece += 1
             if op["sill_m"] > 1e-4:
-                wb.append(_wall_xml_box(
-                    wall, (a + b) / 2.0, b - a, 0.0, op["sill_m"],
-                    "room_wall", W, D, WALL_T, name=f"wall_{wall}_{piece}"))
+                wb.append(
+                    _wall_xml_box(
+                        wall,
+                        (a + b) / 2.0,
+                        b - a,
+                        0.0,
+                        op["sill_m"],
+                        "room_wall",
+                        W,
+                        D,
+                        WALL_T,
+                        name=f"wall_{wall}_{piece}",
+                    )
+                )
                 piece += 1
             if op["top_m"] < H - 1e-4:
-                wb.append(_wall_xml_box(
-                    wall, (a + b) / 2.0, b - a, op["top_m"], H,
-                    "room_wall", W, D, WALL_T, name=f"wall_{wall}_{piece}"))
+                wb.append(
+                    _wall_xml_box(
+                        wall,
+                        (a + b) / 2.0,
+                        b - a,
+                        op["top_m"],
+                        H,
+                        "room_wall",
+                        W,
+                        D,
+                        WALL_T,
+                        name=f"wall_{wall}_{piece}",
+                    )
+                )
                 piece += 1
             cursor = b
         if Lw / 2.0 - cursor > 1e-4:
-            wb.append(_wall_xml_box(
-                wall, (cursor + Lw / 2.0) / 2.0, Lw / 2.0 - cursor, 0.0, H,
-                "room_wall", W, D, WALL_T, name=f"wall_{wall}_{piece}"))
+            wb.append(
+                _wall_xml_box(
+                    wall,
+                    (cursor + Lw / 2.0) / 2.0,
+                    Lw / 2.0 - cursor,
+                    0.0,
+                    H,
+                    "room_wall",
+                    W,
+                    D,
+                    WALL_T,
+                    name=f"wall_{wall}_{piece}",
+                )
+            )
 
         # Baseboard strips along solid wall segments (visual, thin collision-free)
         cursor = -Lw / 2.0
@@ -397,16 +490,42 @@ def build_room_shell(room_params: dict[str, Any],
             b = min(Lw / 2.0, op["offset_m"] + op["width_m"] / 2.0)
             if op["sill_m"] <= 1e-4:  # door gap interrupts baseboard
                 if a - cursor > 0.05:
-                    wb.append(_wall_xml_box(
-                        wall, (cursor + a) / 2.0, a - cursor, 0.0, 0.075,
-                        "room_trim", W, D, 0.018, group="1", contype="0",
-                        inward_offset=0.018, name=f"base_{wall}_{piece}"))
+                    wb.append(
+                        _wall_xml_box(
+                            wall,
+                            (cursor + a) / 2.0,
+                            a - cursor,
+                            0.0,
+                            0.075,
+                            "room_trim",
+                            W,
+                            D,
+                            0.018,
+                            group="1",
+                            contype="0",
+                            inward_offset=0.018,
+                            name=f"base_{wall}_{piece}",
+                        )
+                    )
                 cursor = b
         if Lw / 2.0 - cursor > 0.05:
-            wb.append(_wall_xml_box(
-                wall, (cursor + Lw / 2.0) / 2.0, Lw / 2.0 - cursor, 0.0, 0.075,
-                "room_trim", W, D, 0.018, group="1", contype="0",
-                inward_offset=0.018, name=f"base_{wall}_end"))
+            wb.append(
+                _wall_xml_box(
+                    wall,
+                    (cursor + Lw / 2.0) / 2.0,
+                    Lw / 2.0 - cursor,
+                    0.0,
+                    0.075,
+                    "room_trim",
+                    W,
+                    D,
+                    0.018,
+                    group="1",
+                    contype="0",
+                    inward_offset=0.018,
+                    name=f"base_{wall}_end",
+                )
+            )
 
     # --- Door frames, open leaf, window frames and glass
     for op in build.openings:
@@ -419,15 +538,39 @@ def build_room_shell(room_params: dict[str, Any],
             frame_w = 0.07
             # vertical jambs
             for idx, u in enumerate((u0 - frame_w / 2.0, u1 + frame_w / 2.0)):
-                wb.append(_wall_xml_box(
-                    wall, u, frame_w, 0.0, z1 + frame_w, "room_trim",
-                    W, D, WALL_T + 0.03, group="1", contype="0",
-                    name=f"door_jamb_{wall}_{idx}_{op['offset_m']}"))
+                wb.append(
+                    _wall_xml_box(
+                        wall,
+                        u,
+                        frame_w,
+                        0.0,
+                        z1 + frame_w,
+                        "room_trim",
+                        W,
+                        D,
+                        WALL_T + 0.03,
+                        group="1",
+                        contype="0",
+                        name=f"door_jamb_{wall}_{idx}_{op['offset_m']}",
+                    )
+                )
             # head jamb
-            wb.append(_wall_xml_box(
-                wall, op["offset_m"], op["width_m"] + 2 * frame_w,
-                z1, z1 + frame_w, "room_trim", W, D, WALL_T + 0.03,
-                group="1", contype="0", name=f"door_head_{wall}_{op['offset_m']}"))
+            wb.append(
+                _wall_xml_box(
+                    wall,
+                    op["offset_m"],
+                    op["width_m"] + 2 * frame_w,
+                    z1,
+                    z1 + frame_w,
+                    "room_trim",
+                    W,
+                    D,
+                    WALL_T + 0.03,
+                    group="1",
+                    contype="0",
+                    name=f"door_head_{wall}_{op['offset_m']}",
+                )
+            )
             # open door leaf: lies almost flush along the interior wall next
             # to the opening (pivot at jamb, opened ~95 degrees)
             leaf_w = op["width_m"] * 0.96
@@ -436,9 +579,19 @@ def build_room_shell(room_params: dict[str, Any],
             # Use a thin box protruding slightly into the room.
             nx, ny = _wall_inward_normal(wall)
             leaf = _wall_xml_box(
-                wall, leaf_center_u, leaf_w, 0.01, 0.01 + leaf_h,
-                "room_door", W, D, 0.035, group="0", contype="1",
-                name=f"door_leaf_{wall}_{op['offset_m']}")
+                wall,
+                leaf_center_u,
+                leaf_w,
+                0.01,
+                0.01 + leaf_h,
+                "room_door",
+                W,
+                D,
+                0.035,
+                group="0",
+                contype="1",
+                name=f"door_leaf_{wall}_{op['offset_m']}",
+            )
             # move slightly inward from the inner wall face
             pos = [float(v) for v in leaf.get("pos").split()]
             pos[0] += nx * (WALL_T / 2.0 + 0.020)
@@ -451,29 +604,73 @@ def build_room_shell(room_params: dict[str, Any],
             # glass pane (visual only, alpha blended)
             glass_thick = 0.012
             g = _wall_xml_box(
-                wall, op["offset_m"], op["width_m"], z0, z1,
-                "room_window_glass", W, D, glass_thick, group="1", contype="0",
-                name=f"window_glass_{wall}_{op['offset_m']}")
+                wall,
+                op["offset_m"],
+                op["width_m"],
+                z0,
+                z1,
+                "room_window_glass",
+                W,
+                D,
+                glass_thick,
+                group="1",
+                contype="0",
+                name=f"window_glass_{wall}_{op['offset_m']}",
+            )
             wb.append(g)
             # frame bars (visual only, tiny protrusion)
             frame_t = 0.045
             for idx, u in enumerate((u0 - frame_t / 2.0, u1 + frame_t / 2.0)):
-                wb.append(_wall_xml_box(
-                    wall, u, frame_t, z0 - frame_t, z1 + frame_t,
-                    "room_window_frame", W, D, WALL_T + 0.02,
-                    group="1", contype="0",
-                    name=f"win_vframe_{wall}_{idx}_{op['offset_m']}"))
+                wb.append(
+                    _wall_xml_box(
+                        wall,
+                        u,
+                        frame_t,
+                        z0 - frame_t,
+                        z1 + frame_t,
+                        "room_window_frame",
+                        W,
+                        D,
+                        WALL_T + 0.02,
+                        group="1",
+                        contype="0",
+                        name=f"win_vframe_{wall}_{idx}_{op['offset_m']}",
+                    )
+                )
             for idx, z in enumerate((z0 - frame_t / 2.0, z1 + frame_t / 2.0)):
-                wb.append(_wall_xml_box(
-                    wall, op["offset_m"], op["width_m"] + frame_t, z - frame_t / 2.0,
-                    z + frame_t / 2.0, "room_window_frame", W, D, WALL_T + 0.02,
-                    group="1", contype="0",
-                    name=f"win_hframe_{wall}_{idx}_{op['offset_m']}"))
+                wb.append(
+                    _wall_xml_box(
+                        wall,
+                        op["offset_m"],
+                        op["width_m"] + frame_t,
+                        z - frame_t / 2.0,
+                        z + frame_t / 2.0,
+                        "room_window_frame",
+                        W,
+                        D,
+                        WALL_T + 0.02,
+                        group="1",
+                        contype="0",
+                        name=f"win_hframe_{wall}_{idx}_{op['offset_m']}",
+                    )
+                )
             # central vertical mullion
-            wb.append(_wall_xml_box(
-                wall, op["offset_m"], 0.028, z0, z1, "room_window_frame",
-                W, D, WALL_T + 0.015, group="1", contype="0",
-                name=f"win_mullion_{wall}_{op['offset_m']}"))
+            wb.append(
+                _wall_xml_box(
+                    wall,
+                    op["offset_m"],
+                    0.028,
+                    z0,
+                    z1,
+                    "room_window_frame",
+                    W,
+                    D,
+                    WALL_T + 0.015,
+                    group="1",
+                    contype="0",
+                    name=f"win_mullion_{wall}_{op['offset_m']}",
+                )
+            )
 
     # --- Whiteboard on a free interior wall segment
     decor = []
@@ -494,14 +691,30 @@ def build_room_shell(room_params: dict[str, Any],
             nx, ny = _wall_inward_normal(wall)
             # board surface slightly proud of wall
             board = _wall_xml_box(
-                wall, u_c, board_w, board_z - board_h / 2.0, board_z + board_h / 2.0,
-                "room_board", W, D, 0.022, group="1", contype="0",
+                wall,
+                u_c,
+                board_w,
+                board_z - board_h / 2.0,
+                board_z + board_h / 2.0,
+                "room_board",
+                W,
+                D,
+                0.022,
+                group="1",
+                contype="0",
                 inward_offset=0.022,
-                name=f"whiteboard_{wall}")
+                name=f"whiteboard_{wall}",
+            )
             wb.append(board)
-            decor.append({"type": "whiteboard", "wall": wall,
-                          "pos": [float(v) for v in board.get("pos").split()],
-                          "width_m": board_w, "height_m": board_h})
+            decor.append(
+                {
+                    "type": "whiteboard",
+                    "wall": wall,
+                    "pos": [float(v) for v in board.get("pos").split()],
+                    "width_m": board_w,
+                    "height_m": board_h,
+                }
+            )
 
     # --- Procedural room environment: service details, rug, furniture, decor
     env_summary = E.build_environment(room_params, openings_by_wall, add_mat, wb)
@@ -515,13 +728,22 @@ def build_room_shell(room_params: dict[str, Any],
     for i, fx in enumerate(build.fixtures):
         fx_pos = fx["pos"]
         fx_size = fx["size"]
-        wb.append(ET.Element("geom", {
-            "name": f"ceiling_light_panel_{i}", "type": "box",
-            "size": f"{fx_size[0]/2:g} {fx_size[1]/2:g} {fx_size[2]/2:g}",
-            "pos": f"{fx_pos[0]:g} {fx_pos[1]:g} {fx_pos[2] - 0.02:g}",
-            "material": "room_light_panel", "group": "1",
-            "contype": "0", "conaffinity": "0", "castshadow": "false",
-        }))
+        wb.append(
+            ET.Element(
+                "geom",
+                {
+                    "name": f"ceiling_light_panel_{i}",
+                    "type": "box",
+                    "size": f"{fx_size[0] / 2:g} {fx_size[1] / 2:g} {fx_size[2] / 2:g}",
+                    "pos": f"{fx_pos[0]:g} {fx_pos[1]:g} {fx_pos[2] - 0.02:g}",
+                    "material": "room_light_panel",
+                    "group": "1",
+                    "contype": "0",
+                    "conaffinity": "0",
+                    "castshadow": "false",
+                },
+            )
+        )
     for light_el in ET.fromstring(f"<lights>{L.lighting_xml(rig)}</lights>"):
         wb.append(light_el)
 

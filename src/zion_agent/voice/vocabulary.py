@@ -146,7 +146,7 @@ class PronunciationNormalizer:
         for var in variants:
             v_tokens = [normalize_text(t) for t in re.findall(r"[A-Za-zÀ-ÿ0-9'\-]+", var) if normalize_text(t)]
             if v_tokens and norm_tokens[: len(v_tokens)] == v_tokens:
-                remainder = " ".join(raw_tokens[len(v_tokens):]).strip(" ,.!?")
+                remainder = " ".join(raw_tokens[len(v_tokens) :]).strip(" ,.!?")
                 via = "exact" if normalize_text(var) == normalize_text(self.wake_word) else "alias"
                 return WakeMatch(True, 1.0, remainder, " ".join(raw_tokens[: len(v_tokens)]), via)
         # 2. Fuzzy prefix match over short windows.
@@ -164,12 +164,16 @@ class PronunciationNormalizer:
         return WakeMatch(False, round(best_score, 4), "", "", "none")
 
 
-def match_wake_word(transcript: str, wake_word: str, aliases: Iterable[str] = (), *, sensitivity: float = 0.6) -> WakeMatch:
+def match_wake_word(
+    transcript: str, wake_word: str, aliases: Iterable[str] = (), *, sensitivity: float = 0.6
+) -> WakeMatch:
     """Match a transcript against ``wake_word``/``aliases`` (convenience wrapper)."""
     return PronunciationNormalizer(wake_word, list(aliases)).match(transcript, sensitivity=sensitivity)
 
 
-def build_initial_prompt(wake_word: str, aliases: Iterable[str] = (), extra_terms: Iterable[str] = (), language: str = "en") -> str:
+def build_initial_prompt(
+    wake_word: str, aliases: Iterable[str] = (), extra_terms: Iterable[str] = (), language: str = "en"
+) -> str:
     """Convenience wrapper building an STT initial prompt from raw lists."""
     vocab = {t: [] for t in extra_terms if t}
     return PronunciationNormalizer(wake_word, list(aliases), vocab).initial_prompt(language)

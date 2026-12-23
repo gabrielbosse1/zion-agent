@@ -72,8 +72,10 @@ def _config_payload(cfg: Any, robot: Any, *, message: str = "") -> dict[str, Any
         "active_config": cfg.to_dict(),
         "frames": _frame_help(),
         "scoped_to_current_script": True,
-        "note": ("Temporary: automatically discarded when this script finishes. Every new script "
-                 "starts from the robot's default configuration."),
+        "note": (
+            "Temporary: automatically discarded when this script finishes. Every new script "
+            "starts from the robot's default configuration."
+        ),
     }
     if caps is not None:
         out["robot_default"] = {
@@ -109,20 +111,33 @@ def _configure_end_effector(
     robot = ctx.require_robot()
     try:
         cfg = sc.update(
-            robot, name=name, tcp_offset_m=tcp_offset_m,
-            tcp_rotation_rpy_deg=tcp_rotation_rpy_deg, tool_geometry=tool_geometry,
-            ik_options=ik_options, constraints=constraints, replace_all=bool(replace_all),
+            robot,
+            name=name,
+            tcp_offset_m=tcp_offset_m,
+            tcp_rotation_rpy_deg=tcp_rotation_rpy_deg,
+            tool_geometry=tool_geometry,
+            ik_options=ik_options,
+            constraints=constraints,
+            replace_all=bool(replace_all),
         )
     except EndEffectorConfigError as exc:
         _wrap_err(exc)
         raise AssertionError("unreachable")
-    ctx.emit("script.end_effector_config_updated", {
-        "robot_id": robot.robot_id, "config": cfg.summary(),
-    }, source="python")
+    ctx.emit(
+        "script.end_effector_config_updated",
+        {
+            "robot_id": robot.robot_id,
+            "config": cfg.summary(),
+        },
+        source="python",
+    )
     return _config_payload(
-        cfg, robot,
-        message=("Temporary end-effector configuration applied for this script only. "
-                 "It is automatically discarded when the script ends."),
+        cfg,
+        robot,
+        message=(
+            "Temporary end-effector configuration applied for this script only. "
+            "It is automatically discarded when the script ends."
+        ),
     )
 
 
@@ -134,17 +149,26 @@ def _reset_end_effector_config(ctx: ToolContext) -> dict[str, Any]:
     except EndEffectorConfigError as exc:
         _wrap_err(exc)
         raise AssertionError("unreachable")
-    ctx.emit("script.end_effector_config_updated", {
-        "robot_id": robot.robot_id, "config": cfg.summary(), "reset": True,
-    }, source="python")
-    return _config_payload(cfg, robot, message="Restored the robot's default end-effector configuration for this script.")
+    ctx.emit(
+        "script.end_effector_config_updated",
+        {
+            "robot_id": robot.robot_id,
+            "config": cfg.summary(),
+            "reset": True,
+        },
+        source="python",
+    )
+    return _config_payload(
+        cfg, robot, message="Restored the robot's default end-effector configuration for this script."
+    )
 
 
 def end_effector_tools() -> list[Tool]:
     """Build script-scoped end-effector / IK configuration tools."""
     return [
         Tool(
-            name="configure_end_effector", category="control",
+            name="configure_end_effector",
+            category="control",
             description=(
                 "SCRIPT-SCOPED (only callable inside execute_python / run_script): temporarily adjust the "
                 "effective TCP, tool collision geometry and IK/motion settings for the CURRENT script. "
@@ -167,79 +191,121 @@ def end_effector_tools() -> list[Tool]:
                 "discarded when it ends (success, exception, timeout, cancellation or crash); the robot's "
                 "permanent configuration is never modified."
             ),
-            input_schema=tool_schema({
-                "name": prop("string", "Optional label for this configuration.", maxLength=60),
-                "tcp_offset_m": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
-                                 "description": "Effective TCP position offset [x,y,z] in metres, expressed in the default TCP frame."},
-                "tcp_rotation_rpy_deg": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
-                                         "description": "Effective TCP rotation [roll,pitch,yaw] degrees relative to the default TCP frame (Rz*Ry*Rx)."},
-                "tool_geometry": {
-                    "type": "array", "maxItems": 8,
-                    "description": "Collision primitives attached to the effective TCP frame.",
-                    "items": {
-                        "type": "object", "additionalProperties": False,
-                        "required": ["type", "size_m"],
-                        "properties": {
-                            "name": {"type": "string", "maxLength": 40, "description": "Primitive label."},
-                            "type": {"type": "string", "enum": ["box", "sphere", "cylinder", "capsule"],
-                                     "description": "Primitive shape."},
-                            "size_m": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 3,
-                                       "description": "box: half extents [hx,hy,hz]; sphere: [radius]; cylinder/capsule: [radius, half_height]."},
-                            "center_m": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
-                                         "description": "Primitive centre in the effective TCP frame (metres)."},
-                            "orientation_rpy_deg": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
-                                                    "description": "Primitive orientation relative to the effective TCP frame (degrees, Rz*Ry*Rx)."},
+            input_schema=tool_schema(
+                {
+                    "name": prop("string", "Optional label for this configuration.", maxLength=60),
+                    "tcp_offset_m": {
+                        "type": "array",
+                        "items": {"type": "number"},
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "description": "Effective TCP position offset [x,y,z] in metres, expressed in the default TCP frame.",
+                    },
+                    "tcp_rotation_rpy_deg": {
+                        "type": "array",
+                        "items": {"type": "number"},
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "description": "Effective TCP rotation [roll,pitch,yaw] degrees relative to the default TCP frame (Rz*Ry*Rx).",
+                    },
+                    "tool_geometry": {
+                        "type": "array",
+                        "maxItems": 8,
+                        "description": "Collision primitives attached to the effective TCP frame.",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["type", "size_m"],
+                            "properties": {
+                                "name": {"type": "string", "maxLength": 40, "description": "Primitive label."},
+                                "type": {
+                                    "type": "string",
+                                    "enum": ["box", "sphere", "cylinder", "capsule"],
+                                    "description": "Primitive shape.",
+                                },
+                                "size_m": {
+                                    "type": "array",
+                                    "items": {"type": "number"},
+                                    "minItems": 1,
+                                    "maxItems": 3,
+                                    "description": "box: half extents [hx,hy,hz]; sphere: [radius]; cylinder/capsule: [radius, half_height].",
+                                },
+                                "center_m": {
+                                    "type": "array",
+                                    "items": {"type": "number"},
+                                    "minItems": 3,
+                                    "maxItems": 3,
+                                    "description": "Primitive centre in the effective TCP frame (metres).",
+                                },
+                                "orientation_rpy_deg": {
+                                    "type": "array",
+                                    "items": {"type": "number"},
+                                    "minItems": 3,
+                                    "maxItems": 3,
+                                    "description": "Primitive orientation relative to the effective TCP frame (degrees, Rz*Ry*Rx).",
+                                },
+                            },
                         },
                     },
-                },
-                "ik_options": {
-                    "type": "object", "additionalProperties": False,
-                    "description": "Temporary IK tuning overrides (validated).",
-                    "properties": {
-                        "position_tolerance_m": {"type": "number", "minimum": 0.0005, "maximum": 0.05},
-                        "rotation_tolerance_rad": {"type": "number", "minimum": 0.005, "maximum": 0.5},
-                        "orientation_weight": {"type": "number", "minimum": 0.05, "maximum": 2.0},
-                        "damping": {"type": "number", "minimum": 0.001, "maximum": 1.0},
-                        "max_iterations": {"type": "integer", "minimum": 10, "maximum": 500},
-                        "max_step_rad": {"type": "number", "minimum": 0.005, "maximum": 1.0},
-                        "try_ready_seed": {"type": "boolean"},
+                    "ik_options": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "description": "Temporary IK tuning overrides (validated).",
+                        "properties": {
+                            "position_tolerance_m": {"type": "number", "minimum": 0.0005, "maximum": 0.05},
+                            "rotation_tolerance_rad": {"type": "number", "minimum": 0.005, "maximum": 0.5},
+                            "orientation_weight": {"type": "number", "minimum": 0.05, "maximum": 2.0},
+                            "damping": {"type": "number", "minimum": 0.001, "maximum": 1.0},
+                            "max_iterations": {"type": "integer", "minimum": 10, "maximum": 500},
+                            "max_step_rad": {"type": "number", "minimum": 0.005, "maximum": 1.0},
+                            "try_ready_seed": {"type": "boolean"},
+                        },
                     },
-                },
-                "constraints": {
-                    "type": "object", "additionalProperties": False,
-                    "description": "Optional motion constraints; may only make motion safer than the robot/global defaults.",
-                    "properties": {
-                        "max_joint_travel_deg": {"type": "number", "minimum": 0.1, "maximum": 360.0},
-                        "min_limit_margin_deg": {"type": "number", "minimum": 0.0, "maximum": 45.0},
-                        "max_velocity_deg_s": {"type": "number", "minimum": 0.5, "maximum": 360.0},
-                        "max_acceleration_deg_s2": {"type": "number", "minimum": 1.0, "maximum": 5000.0},
+                    "constraints": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "description": "Optional motion constraints; may only make motion safer than the robot/global defaults.",
+                        "properties": {
+                            "max_joint_travel_deg": {"type": "number", "minimum": 0.1, "maximum": 360.0},
+                            "min_limit_margin_deg": {"type": "number", "minimum": 0.0, "maximum": 45.0},
+                            "max_velocity_deg_s": {"type": "number", "minimum": 0.5, "maximum": 360.0},
+                            "max_acceleration_deg_s2": {"type": "number", "minimum": 1.0, "maximum": 5000.0},
+                        },
                     },
-                },
-                "replace_all": prop("boolean", "Start from the robot's default configuration before applying the given fields.", default=False),
-            }),
+                    "replace_all": prop(
+                        "boolean",
+                        "Start from the robot's default configuration before applying the given fields.",
+                        default=False,
+                    ),
+                }
+            ),
             handler=_configure_end_effector,
             side_effects="Updates only the current script execution's temporary end-effector configuration; never modifies the robot, files or global defaults.",
             returns="robot_id, active_config{name, tcp_offset_m, tcp_rotation_rpy_deg, tool_geometry, ik_options, constraints, is_default, default_tcp_frame}, frames{...}, robot_default, scoped_to_current_script=true, note",
         ),
         Tool(
-            name="get_end_effector_config", category="observation",
+            name="get_end_effector_config",
+            category="observation",
             description=(
                 "Inspect the CURRENT script-scoped end-effector / IK configuration (effective TCP offset and "
                 "rotation, tool collision geometry, IK options, tightened constraints) together with frame "
                 "conventions and the robot's default end-effector descriptions. Every new script starts from "
                 "the robot's default configuration (is_default=true)."
             ),
-            input_schema=tool_schema(), handler=_get_end_effector_config,
+            input_schema=tool_schema(),
+            handler=_get_end_effector_config,
             returns="robot_id, active_config{...is_default}, frames{default_tcp_frame, effective_tcp_frame, tool_geometry_frame, units}, robot_default{end_effector, supports_collision_checking}",
         ),
         Tool(
-            name="reset_end_effector_config", category="control",
+            name="reset_end_effector_config",
+            category="control",
             description=(
                 "Reset the current script's temporary end-effector / IK configuration back to the robot's "
                 "default configuration (offset/rotation zero, no tool geometry, no IK overrides/constraints). "
                 "Script-scoped: only affects the running script."
             ),
-            input_schema=tool_schema(), handler=_reset_end_effector_config,
+            input_schema=tool_schema(),
+            handler=_reset_end_effector_config,
             side_effects="Clears only the current script execution's temporary end-effector configuration.",
             returns="robot_id, active_config{...is_default=true}, frames{...}, robot_default, message",
         ),

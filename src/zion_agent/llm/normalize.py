@@ -33,6 +33,7 @@ from .base import LLMToolCall, LLMUsage
 # Tool schema dialects
 # --------------------------------------------------------------------------- #
 
+
 def _tool_dict(tool: Any) -> dict[str, Any]:
     """Accept Tool objects or plain dicts."""
     if isinstance(tool, dict):
@@ -40,8 +41,11 @@ def _tool_dict(tool: Any) -> dict[str, Any]:
         # Already in some provider format? Normalise to plain fields.
         if "function" in d and isinstance(d["function"], dict):
             fn = d["function"]
-            return {"name": fn.get("name", d.get("name", "")), "description": fn.get("description", ""),
-                    "input_schema": fn.get("parameters", {})}
+            return {
+                "name": fn.get("name", d.get("name", "")),
+                "description": fn.get("description", ""),
+                "input_schema": fn.get("parameters", {}),
+            }
         return {
             "name": d.get("name", ""),
             "description": d.get("description", ""),
@@ -90,9 +94,11 @@ def _gemini_schema(schema: Any) -> Any:
         if k == "type":
             if isinstance(v, list):
                 v = next((x for x in v if x != "null"), "string")
-            out["type"] = str(v).upper() if str(v).lower() in (
-                "object", "array", "string", "integer", "number", "boolean"
-            ) else "STRING"
+            out["type"] = (
+                str(v).upper()
+                if str(v).lower() in ("object", "array", "string", "integer", "number", "boolean")
+                else "STRING"
+            )
         elif k == "properties" and isinstance(v, dict):
             out["properties"] = {pk: _gemini_schema(pv) for pk, pv in v.items()}
         elif k == "items":
@@ -105,6 +111,7 @@ def _gemini_schema(schema: Any) -> Any:
 # --------------------------------------------------------------------------- #
 # Tool names & arguments
 # --------------------------------------------------------------------------- #
+
 
 def normalize_tool_name(name: str) -> str:
     """Strip provider namespaces/suffixes from a tool name.
@@ -162,8 +169,11 @@ def normalize_tool_call(call_id: str, name: str, raw_arguments: Any) -> LLMToolC
     """Build a normalised :class:`LLMToolCall` from provider fields."""
     parsed, err = parse_tool_arguments(raw_arguments)
     return LLMToolCall(
-        id=str(call_id or ""), name=normalize_tool_name(name), arguments=parsed,
-        raw_arguments=raw_arguments, parse_error=err,
+        id=str(call_id or ""),
+        name=normalize_tool_name(name),
+        arguments=parsed,
+        raw_arguments=raw_arguments,
+        parse_error=err,
     )
 
 
@@ -172,11 +182,25 @@ def normalize_tool_call(call_id: str, name: str, raw_arguments: Any) -> LLMToolC
 # --------------------------------------------------------------------------- #
 
 _FINISH_MAP = {
-    "stop": "stop", "end_turn": "stop", "complete": "stop", "completed": "stop", "eos": "stop",
-    "length": "length", "max_tokens": "length", "max_output_tokens": "length", "model_length": "length",
-    "tool_calls": "tool_calls", "function_call": "tool_calls", "tool_use": "tool_calls", "tool_call": "tool_calls",
-    "content_filter": "content_filter", "safety": "content_filter", "recitation": "content_filter",
-    "refusal": "content_filter", "error": "error", "failed": "error",
+    "stop": "stop",
+    "end_turn": "stop",
+    "complete": "stop",
+    "completed": "stop",
+    "eos": "stop",
+    "length": "length",
+    "max_tokens": "length",
+    "max_output_tokens": "length",
+    "model_length": "length",
+    "tool_calls": "tool_calls",
+    "function_call": "tool_calls",
+    "tool_use": "tool_calls",
+    "tool_call": "tool_calls",
+    "content_filter": "content_filter",
+    "safety": "content_filter",
+    "recitation": "content_filter",
+    "refusal": "content_filter",
+    "error": "error",
+    "failed": "error",
 }
 
 
@@ -228,8 +252,12 @@ def normalize_usage(raw: Any) -> LLMUsage:
     total = _first_int(raw, "total_tokens", "totalTokenCount")
     cached = _first_int(raw, "cached_tokens", "cache_read_input_tokens", "cachedContentTokenCount")
     reasoning = _first_int(raw, "reasoning_tokens", "thoughtsTokenCount")
-    for detail_key, kind in (("prompt_tokens_details", "cached"), ("completion_tokens_details", "reasoning"),
-                             ("input_tokens_details", "cached"), ("output_tokens_details", "reasoning")):
+    for detail_key, kind in (
+        ("prompt_tokens_details", "cached"),
+        ("completion_tokens_details", "reasoning"),
+        ("input_tokens_details", "cached"),
+        ("output_tokens_details", "reasoning"),
+    ):
         det = raw.get(detail_key)
         if isinstance(det, dict):
             if kind == "cached" and cached is None:
@@ -240,14 +268,21 @@ def normalize_usage(raw: Any) -> LLMUsage:
         return LLMUsage.unavailable()
     if total is None and (inp is not None or out is not None):
         total = int(inp or 0) + int(out or 0)
-    return LLMUsage(input_tokens=inp, output_tokens=out, total_tokens=total,
-                    cached_input_tokens=cached, reasoning_tokens=reasoning,
-                    available=True, estimated=False)
+    return LLMUsage(
+        input_tokens=inp,
+        output_tokens=out,
+        total_tokens=total,
+        cached_input_tokens=cached,
+        reasoning_tokens=reasoning,
+        available=True,
+        estimated=False,
+    )
 
 
 # --------------------------------------------------------------------------- #
 # Structured outputs
 # --------------------------------------------------------------------------- #
+
 
 def extract_json(text: str) -> Any:
     """Extract the first JSON value from free-form model text.
@@ -299,7 +334,7 @@ def extract_json(text: str) -> Any:
         elif ch == closer:
             depth -= 1
             if depth == 0:
-                candidate = s[start:j + 1]
+                candidate = s[start : j + 1]
                 try:
                     return json.loads(candidate)
                 except json.JSONDecodeError as exc:
