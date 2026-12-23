@@ -706,7 +706,7 @@ TASKS_V2: dict[str, dict] = {
         "action": "contact_press",
         "arm": "main",
         "target_body": "plug",
-        "target_prompt": "orange plug",
+        "target_prompt": "small orange block",
         "cameras": ["overhead"],
         "selector": {"color": "orange", "min_cells": 2},
         "pitch_candidates": [135, 150, 120],
