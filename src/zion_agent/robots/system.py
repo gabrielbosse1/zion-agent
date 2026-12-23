@@ -25,6 +25,7 @@ from collections import OrderedDict
 from collections.abc import Mapping
 from typing import Any
 
+from ..sim2real import scrub_model_text
 from .base import RobotError
 
 logger = logging.getLogger(__name__)
@@ -177,6 +178,10 @@ class RobotSystem:
         for arm_id, robot in self._robots.items():
             if arm_id.lower() == low or str(getattr(robot, "robot_id", "")).lower() == low:
                 return robot
+        # Models see a robot's id without the address behind it, such as rebot_b601_rs.
+        named = [r for r in self._robots.values() if scrub_model_text(getattr(r, "robot_id", "")).lower() == low]
+        if len(named) == 1:
+            return named[0]
         raise RobotError(
             "unknown_arm",
             f"Unknown robot/arm selector {selector!r}. Available arms: {', '.join(self.arm_names)}.",

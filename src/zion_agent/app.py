@@ -1453,6 +1453,8 @@ class HarnessApp:
                     "supports_cartesian": caps.supports_cartesian,
                     "supports_collision_checking": caps.supports_collision_checking,
                     "force_source": caps.force_source,
+                    "position_feedback": caps.position_feedback,
+                    "unmeasured_joints": caps.unmeasured_joints,
                     "workspace": caps.workspace,
                     "end_effector": caps.end_effector,
                     "approximation": caps.approximation,

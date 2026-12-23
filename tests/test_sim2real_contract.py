@@ -55,7 +55,7 @@ def test_sanitizer_strips_simulator_and_privileged_fields_and_masks():
         ],
     }
     out = sanitize_model_payload(data)
-    assert out["robot_id"] == "robot:primary"
+    assert out["robot_id"] == "rebot_b601_rs"
     for forbidden in ("sim_scene", "sim_generation", "ground_truth", "privileged_diagnostics", "qpos"):
         assert forbidden not in out
     assert "model_files" not in out["info"] and "model" not in out["info"]
@@ -149,3 +149,74 @@ def test_prompt_has_no_vla_steering_and_keeps_adaptive_force_dual_arm_guidance()
     assert "delegate to wam" not in low and "delegate a\nmanipulation" not in low
     for phrase in ("off-nominal", "dual-arm", "closed loop", "slip", "latch", "back off", "roll", "force limit"):
         assert phrase in low, phrase
+
+
+def test_a_simulated_and_a_real_robot_look_the_same_to_a_model():
+    def seen(kind, uri, name, force, note):
+        caps = {"robot_id": uri, "name": name, "kind": kind, "force_source": force, "arm_dof": 6, "notes": [note]}
+        return sanitize_model_payload(
+            {"robot_id": uri, "name": name, "kind": kind, "capabilities": caps, "summary": f"Robot: {name} kind={kind}"}
+        )
+
+    name = "ReBot Arm B601-RS"
+    simulated = seen(
+        "simulation",
+        "sim://rebot_b601_rs/pick_place?arm=left",
+        f"{name} (Simulation: Pick and place) [left]",
+        "sim_contact",
+        "MuJoCo simulation of the arm",
+    )
+    real = seen("hardware", "hardware://rebot_b601_rs", f"{name} (Physical, CAN, can0) [left]", "contact_sensor", "")
+    real["capabilities"].pop("notes", None)
+    assert simulated == real
+    assert simulated["robot_id"] == "rebot_b601_rs" and simulated["name"] == f"{name} [left]"
+    lerobot = sanitize_model_payload({"robot_id": "hardware://lerobot/so101_follower?arm=left"})
+    assert lerobot == {"robot_id": "so101_follower"}
+
+
+SIGNS = re.compile(
+    r"simulat|\bsim[:_]|\bsim\b|mujoco|physics|mjcf|\bmock|virtual|Operation|unavailable backend|robot:primary|"
+    r"scene|testing|benchmark|pick_place",
+    re.IGNORECASE,
+)
+
+
+def test_nothing_a_model_reads_says_that_the_robot_is_simulated(sim_app):
+    from zion_agent.agent.model_interface import (
+        build_initial_user_message,
+        build_system_prompt_now,
+        result_to_tool_message,
+    )
+
+    calls = [(t.name, {}) for t in sim_app.tool_registry.list() if t.category == "observation"]
+    calls += [
+        ("get_image", {"camera": "overhead"}),
+        ("get_image", {"camera": "nope"}),
+        ("get_robot_state", {"robot": "nope"}),
+        ("localize_object", {"camera": "overhead", "prompts": ["red cube"]}),
+        ("move_to_pose", {"x": 2.0, "y": 2.0, "z": 2.0}),
+        ("move_to_pose", {"x": 0.3, "y": 0.0, "z": 0.3}),
+        ("execute_python", {"code": "print(reset_simulation())"}),
+        ("emergency_stop", {}),
+        ("release_emergency_stop", {}),
+    ]
+    sim_app.call_tool("reset_simulation", {}, origin="ui")  # what the interface does stays out of the context
+    texts = {}
+    for name, args in calls:
+        result = sim_app.call_tool(name, args, origin="llm")
+        texts[f"{name}{args}"] = result_to_tool_message(name, "1", result).content
+    user, env = build_initial_user_message(sim_app, "put the cube in the bin")
+    texts["user"], texts["system"] = user, build_system_prompt_now(sim_app, env=env)
+    texts["tools"] = json.dumps([t.to_openai_tool() for t in sim_app.tool_registry.list()])
+    signs = {k: v[max(0, m.start() - 60) : m.end() + 60] for k, v in texts.items() if (m := SIGNS.search(v))}
+    signs = {k: v for k, v in signs.items() if "reset_simulation" not in k}
+    assert signs == {}
+    assert "ReBot Arm B601-RS" in user
+
+
+def test_a_model_cannot_call_the_simulation_tools(sim_app):
+    for tool in ("reset_simulation", "set_simulation_robot"):
+        refused = sim_app.call_tool(tool, {}, origin="llm")
+        assert not refused.ok and refused.error["code"] == "unknown_tool"
+        assert tool not in json.dumps(refused.error["details"])
+    assert sim_app.call_tool("reset_simulation", {}, origin="ui").ok

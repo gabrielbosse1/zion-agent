@@ -159,7 +159,7 @@ def test_autonomous_attempt_uses_same_interface_and_verifies_independently(mock_
         # The autonomous driver used the same prompt/tools interface as production.
         first_call = provider.calls[0]
         assert first_call["messages"][0]["role"] == "system"
-        assert "reasoning agent of a robotics harness" in first_call["messages"][0]["content"]
+        assert "reasoning agent of a robot" in first_call["messages"][0]["content"]
         assert "move_to_pose" in first_call["tools"]
         assert first_call["messages"][1]["role"] == "user"
         # Second provider call saw the tool result message boundary.

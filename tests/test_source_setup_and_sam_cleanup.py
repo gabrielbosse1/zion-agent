@@ -266,7 +266,7 @@ def test_opencode_api_simulation_endpoint_shares_viewer_instance(sim_app):
             f"{base}/sessions/{sid}/tools/execute", json={"name": "get_robot_state", "arguments": {}}, timeout=10
         ).json()
         assert tool["ok"] and tool["tool_result"]["ok"]
-        assert tool["tool_result"]["data"]["robot_id"] == "arm:main"
+        assert tool["tool_result"]["data"]["robot_id"] == "rebot_b601_rs"
         reset = requests.post(f"{base}/environment/reset", timeout=10).json()
         assert reset["ok"] and reset["method"] == "simulation_reset"
         assert app.simulation_generation > r["simulation"]["generation"]

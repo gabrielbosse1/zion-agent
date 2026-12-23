@@ -395,7 +395,7 @@ class CameraManager:
             raise CameraError(
                 "unknown_camera",
                 f"Unknown camera {name!r}. Available: {', '.join(available)} "
-                "(aliases like 'overhead' or 'wrist' also work in simulation).",
+                "(aliases like 'overhead' or 'wrist' also work).",
                 {"available": available},
             )
         # Prefer enabled cameras, then simulation cameras, then insertion order.

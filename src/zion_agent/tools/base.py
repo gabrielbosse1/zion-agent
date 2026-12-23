@@ -237,7 +237,7 @@ class ToolContext:
                 details = getattr(exc, "details", None)
                 raise ToolError(code, msg, details) from exc
         if robot is None:
-            raise ToolError("robot_unavailable", "No robot or simulation is selected/connected.")
+            raise ToolError("robot_unavailable", "No robot is connected.")
         return robot
 
     def require_cameras(self) -> Any:
@@ -285,7 +285,7 @@ class Tool:
         returns: Human readable description of the return payload.
         destructive: True for actions that change the physical world.
         exposed_to_sandbox: Whether sandboxed Python may call this tool.
-        hidden: Hide from listings/UI (used for test helpers).
+        hidden: Not listed and not callable by a model or its scripts (interface and test helpers).
     """
 
     name: str
@@ -464,11 +464,9 @@ class ToolRegistry:
     def sandbox_tools(self) -> list[Tool]:
         """Tools that may be called from sandboxed Python code.
 
-        Hidden helper tools remain callable from a script unless explicitly
-        marked ``exposed_to_sandbox=False``; they are still omitted from the
-        model-facing tool listings and UI.
+        Hidden helper tools are for the interface and tests: a script is written by a model.
         """
-        return [t for t in self.list(include_hidden=True) if t.exposed_to_sandbox and t.category != "code"]
+        return [t for t in self.list() if t.exposed_to_sandbox and t.category != "code"]
 
     # -- execution ---------------------------------------------------------- #
 
@@ -526,7 +524,10 @@ class ToolRegistry:
             # event bus (see DatasetRecorder.attach), so there is exactly one path.
             return res
 
-        if tool is None:
+        from ..sim2real import MODEL_ORIGINS, sanitize_model_payload
+
+        for_model = str(getattr(ctx, "origin", "")).lower() in MODEL_ORIGINS
+        if tool is None or (tool.hidden and for_model):
             err = ToolError("unknown_tool", f"Tool {name!r} is not registered.", {"available": self.names()})
             return _finish(False, {}, err.to_dict())
         if not isinstance(args, dict):
@@ -558,17 +559,15 @@ class ToolRegistry:
             # Model-facing contract: model/sandbox callers receive only
             # real-robot-observable fields; simulator bookkeeping fields are
             # stripped in one place (never in individual handlers).
-            from ..sim2real import MODEL_ORIGINS, sanitize_model_payload
-
-            if str(getattr(ctx, "origin", "")).lower() in MODEL_ORIGINS:
+            if for_model:
                 data = sanitize_model_payload(data)
             return _finish(True, data, None)
         except ToolError as exc:
-            return _finish(False, {}, exc.to_dict())
+            return _finish(False, {}, sanitize_model_payload(exc.to_dict()) if for_model else exc.to_dict())
         except Exception as exc:  # defensive: unexpected handler bug
             logger.error("Tool %s crashed: %s\n%s", name, exc, traceback.format_exc())
             err = ToolError("internal_error", f"{type(exc).__name__}: {exc}")
-            return _finish(False, {}, err.to_dict())
+            return _finish(False, {}, sanitize_model_payload(err.to_dict()) if for_model else err.to_dict())
         finally:
             if selector is not None:
                 ctx.robot_selector = old_selector
