@@ -166,10 +166,12 @@ def _localize_object(
                         "status": "lost" if lost else "empty",
                         "lost_tracks": lost[:8],
                         "recovery_hint": (
-                            "No instance at this threshold; a previously tracked object exists. Lower box_threshold, "
+                            "No instance at this threshold; a previously tracked object exists. Lower box_threshold, name the "
+                            "shape as this camera sees it (from above, a cylinder is a circle), "
                             "try another camera/pose, or call get_tracked_objects to inspect the last known position."
                             if lost
-                            else "No instances returned. Try a lower box_threshold, a closer camera view, or another prompt."
+                            else "No instances returned. Name the shape as this camera sees it (from above, a cylinder is a "
+                            "circle), or try a closer camera view or a lower box_threshold."
                         ),
                     }
                 )
@@ -388,7 +390,8 @@ def perception_tools() -> list[Tool]:
                     "camera": CAMERA,
                     "prompts": {
                         "type": ["string", "array"],
-                        "description": "A text prompt or list of prompts, e.g. 'red cube' or ['red cube', 'green bin'].",
+                        "description": "A text prompt or list of prompts, e.g. 'red cube' or ['red cube', 'green bin']. Name the colour and the "
+                        "shape as this camera sees it: from above, a yellow cylinder is a 'yellow circle'.",
                         "items": {"type": "string", "minLength": 1},
                         "minItems": 1,
                         "maxItems": 8,
