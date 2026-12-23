@@ -230,8 +230,8 @@ class GeneralRLConfig(_Settings):
     num_envs: int = 16
     epochs: int = 2
     minibatch_size: int = 32
-    learning_rate: float = 3e-4
-    head_learning_rate: float = 3e-3
+    learning_rate: float = 1e-4
+    head_learning_rate: float = 2.5e-4
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     max_episode_steps: int = 40
@@ -258,9 +258,9 @@ class GeneralRLConfig(_Settings):
     replay_every: int = developer(2)
     replay_max_length: int = developer(24576)
     # The heads read the state after this many of the model's layers (0: all), and only the last
-    # ``train_layers`` of those learn. On a T4 that makes practice about four times cheaper.
-    policy_layers: int = developer(12)
-    train_layers: int = developer(12)
+    # ``train_layers`` of those learn. On a T4, 4 layers learned as well as 12 in half the time.
+    policy_layers: int = developer(4)
+    train_layers: int = developer(4)
     n_bins: int = developer(5)
     # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
     action_mode: str = developer("tcp_delta")

@@ -78,8 +78,11 @@ their weights are stored in `extra.pt`.
 
 - `rl.num_envs` simulations run side by side, spread over the CPU cores, and the model answers all of them in
   one batch. `rl.rollout_steps` counts the steps of all together.
-- The heads read the model's state after 12 of its layers, and these 12 learn
-  (`rl.policy_layers`, `rl.train_layers`). Practice with all 24 did not fit a T4.
+- The heads read the model's state after 4 of its layers, and these 4 learn (`rl.policy_layers`,
+  `rl.train_layers`). On a T4, 4 layers did as well as 12 after 12,288 steps, in half the time. This stage
+  therefore shows what the first layers and the heads learn, not the whole model.
+- The heads also read the encoded state directly, as in vision-language-action models. A part of the skill can
+  sit in them and not in the language model.
 - The default tasks are reaching with the reBot and five Meta-World tasks. Meta-World gives the policy the
   positions of hand, object and goal, so a score says nothing about seeing. Practice and test use different
   start states (`goal_set`).

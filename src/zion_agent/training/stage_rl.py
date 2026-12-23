@@ -140,15 +140,21 @@ def _robot_name(cfg: dict[str, Any]) -> str:
     return str(cfg.get("robot_model", "rebot_b601_rs"))
 
 
+STATE_WIDTH = 256
+# Weights that are not part of the language model; the first holds measured scales, the rest learn.
+HEADS = ("features", "state_encoder", "state_token", "policy_head", "value_head")
+
+
 class QwenDiscreteActorCritic:
     """Qwen3.5 hidden-state policy head over discrete action bins + value head.
 
-    The base model is shared with the loaded Qwen3.5 backbone.  Heads are
-    ``nn.Linear(hidden_size, action_dim * n_bins)`` and ``nn.Linear(hidden_size, 1)``.
-    Only heads + LoRA adapter parameters are trainable.
+    The base model is shared with the loaded Qwen3.5 backbone. Only the LoRA adapters, the two
+    heads and the encoder of the state are trainable.
 
-    A small network turns the robot's state into one more token behind the text. Written out as
+    The encoder turns the robot's state into one more token behind the text. Written out as
     digits, the same numbers were too hard to use: most tasks did not improve in 33,000 steps.
+    The heads are small networks that read the model's hidden state and the encoded state, as in
+    vision-language-action models, so exact positions need not survive the language layers.
 
     With ``policy_layers`` the heads read the hidden state after that many layers, and only the
     adapters of the last ``train_layers`` of them learn; the layers above stay as they are.
@@ -176,7 +182,6 @@ class QwenDiscreteActorCritic:
             hidden = int(getattr(text_cfg, "hidden_size", 0) or 0)
         if hidden <= 0:
             raise RLTrainingError("hidden_size_unknown", "Could not determine Qwen3.5 hidden size.")
-        self.hidden_size = hidden
         self.text = self.model.model.language_model
         count = len(self.text.layers)
         self.policy_layers = min(policy_layers or count, count)
@@ -188,22 +193,26 @@ class QwenDiscreteActorCritic:
             }
             for p in trainable_parameters(self.model):
                 p.requires_grad = id(p) in learning
+        width = hidden + STATE_WIDTH
         # Every value of the hidden state has its own offset and scale, most of them the same for all
         # observations. ``calibrate`` measures both; without it one step of the optimizer moves the
         # action probabilities completely.
         self.features = nn.Module()
-        self.features.register_buffer("mean", torch.zeros(hidden))
-        self.features.register_buffer("std", torch.ones(hidden))
+        self.features.register_buffer("mean", torch.zeros(width))
+        self.features.register_buffer("std", torch.ones(width))
         self.features.register_buffer("state_mean", torch.zeros(state_dim))
         self.features.register_buffer("state_std", torch.ones(state_dim))
-        self.state_encoder = nn.Sequential(nn.Linear(state_dim, 256), nn.Tanh(), nn.Linear(256, hidden))
+        self.state_encoder = nn.Sequential(nn.Linear(state_dim, STATE_WIDTH), nn.Tanh())
+        self.state_token = nn.Linear(STATE_WIDTH, hidden)
         # The new token should be about as large as the word tokens beside it.
         self.token_size = float(self.text.embed_tokens.weight.float().std())
-        self.policy_head = nn.Linear(hidden, self.action_dim * self.n_bins)
-        self.value_head = nn.Linear(hidden, 1)
+        self.policy_head, self.value_head = (
+            nn.Sequential(nn.Linear(width, STATE_WIDTH), nn.Tanh(), nn.Linear(STATE_WIDTH, out))
+            for out in (self.action_dim * self.n_bins, 1)
+        )
         with torch.no_grad():  # start with nearly equal chances for every bin, so all are tried
-            self.policy_head.weight.mul_(0.01)
-            self.policy_head.bias.zero_()
+            self.policy_head[-1].weight.mul_(0.01)
+            self.policy_head[-1].bias.zero_()
         self.to(next(self.model.parameters()).device)
 
     def parameters(self) -> list[Any]:
@@ -211,11 +220,11 @@ class QwenDiscreteActorCritic:
 
     def new_parameters(self) -> list[Any]:
         """Weights that are not part of the language model."""
-        return [p for part in (self.state_encoder, self.policy_head, self.value_head) for p in part.parameters()]
+        return [p for name in HEADS[1:] for p in getattr(self, name).parameters()]
 
     def to(self, device: Any) -> "QwenDiscreteActorCritic":
-        for part in (self.features, self.state_encoder, self.policy_head, self.value_head):
-            part.to(device)
+        for name in HEADS:
+            getattr(self, name).to(device)
         return self
 
     def calibrate_state(self, states: Any) -> None:
@@ -234,7 +243,9 @@ class QwenDiscreteActorCritic:
         self.features.std.copy_(spread.clamp_min(1e-3 * float(spread.max()) + 1e-6))
 
     def encode(self, prompt_ids: Any, attention_mask: Any, states: Any) -> Any:
-        """Return the hidden state of the state token, which stands at each prompt's last position.
+        """Return what the heads read: the hidden state of the state token, and the encoded state.
+
+        The state token stands at each prompt's last position.
 
         Only the text layers run, up to the one that the heads read: the language head would
         compute the whole vocabulary for every token.
@@ -243,7 +254,8 @@ class QwenDiscreteActorCritic:
         rows = torch.arange(prompt_ids.shape[0], device=prompt_ids.device)
         last = attention_mask.sum(dim=1) - 1
         known = (states - self.features.state_mean) / self.features.state_std
-        token = self.state_encoder(torch.nan_to_num(known).clamp(-5.0, 5.0)) * 3.0 * self.token_size
+        encoded = self.state_encoder(torch.nan_to_num(known).clamp(-5.0, 5.0))
+        token = self.state_token(encoded) * 3.0 * self.token_size
         embeds = self.text.embed_tokens(prompt_ids)
         embeds = embeds.index_put((rows, last), token.to(embeds.dtype))
         layers = self.text.layers
@@ -252,11 +264,10 @@ class QwenDiscreteActorCritic:
             out = self.text(inputs_embeds=embeds, attention_mask=attention_mask, use_cache=False)
         finally:
             self.text.layers = layers
-        return out.last_hidden_state[rows, last]
+        return torch.cat([out.last_hidden_state[rows, last].float(), encoded], dim=-1)
 
     def forward_heads(self, hidden: Any) -> tuple[Any, Any]:
         hidden = ((hidden.float() - self.features.mean) / self.features.std).clamp(-5.0, 5.0)
-        hidden = hidden / self.hidden_size**0.5
         logits = self.policy_head(hidden).view(-1, self.action_dim, self.n_bins)
         value = self.value_head(hidden).squeeze(-1)
         return logits, value
@@ -352,7 +363,7 @@ class GeneralRLTrainer(StageTrainer):
     def _heads(self) -> dict[str, Any]:
         return {
             name: {k: v.detach().cpu().clone() for k, v in getattr(self.actor_critic, name).state_dict().items()}
-            for name in ("features", "state_encoder", "policy_head", "value_head")
+            for name in HEADS
         }
 
     def _load_heads(self, heads: dict[str, Any]) -> None:
@@ -541,7 +552,7 @@ class GeneralRLTrainer(StageTrainer):
         cfg = self.config
         extra = torch.load(checkpoint / "extra.pt", map_location="cpu", weights_only=False)
         heads, self._layouts = extra["heads"], extra["layouts"]
-        action_dim = heads["policy_head"]["weight"].shape[0] // cfg.n_bins
+        action_dim = heads["policy_head"]["2.weight"].shape[0] // cfg.n_bins
         self.codec = TokenizedActionCodec(action_dim, n_bins=cfg.n_bins)
         self.loaded = self.model_loader(
             model_source["model_id"],
