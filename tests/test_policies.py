@@ -167,7 +167,15 @@ def test_one_arm_policy_with_two_robots_needs_to_know_which():
 
 def test_so101_policy_holds_the_extra_joint_of_a_b601():
     b = bind(spec(), PolicyProfile(), {"main": Arm(B601)}, Cameras("top"))
-    assert "wrist_yaw" not in b.targets(range(6))["main"] and "wrist_yaw is held" in b.notes[0]
+    assert "wrist_yaw is held" in b.notes[0]
+    assert b.targets([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])["main"] == {
+        "shoulder_pan": 1.0,
+        "shoulder_lift": 2.0,
+        "elbow_flex": 3.0,
+        "wrist_flex": 4.0,
+        "wrist_roll": 5.0,
+        "gripper": 6.0,
+    }
 
 
 def test_an_action_that_is_not_joints_is_refused():
