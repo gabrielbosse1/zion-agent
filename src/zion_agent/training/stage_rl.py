@@ -632,8 +632,9 @@ class GeneralRLTrainer(StageTrainer):
                     done = bool(term or trunc)
                     ep_reward += float(reward)
                     raw_rewards.append(float(reward))
-                    if trunc and not term:
+                    if trunc and not term and not info.get("failed"):
                         # The time limit is not a terminal state: credit the value of what follows.
+                        # Where running out of time is a failure, its penalty is final instead.
                         reward = float(reward) + self.config.gamma * self._state_value(next_obs, task, robot, device)
                     obs_list.append((ids.detach().cpu(), attn.detach().cpu()))
                     act_list.append(list(bins))

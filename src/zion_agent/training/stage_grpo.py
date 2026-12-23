@@ -30,7 +30,7 @@ from .prompt_variation import PromptVariationStore
 from .qwen35_chat import parse_qwen35_tool_calls_with_errors, policy_tools, render_qwen35_chat
 from .qwen35_collator import Qwen35LossMaskedCollator
 from .qwen35_model import LoadedQwen35, load_qwen35_model
-from .rewards import compute_grpo_rewards
+from .rewards import compute_grpo_rewards, speed_score
 from .settings import GRPOConfig
 from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
 from .tool_env import ToolTaskEnvironment
@@ -94,9 +94,7 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
             "close_gripper",
         }
     )
-    # Reward useful measurement/planning coverage only when paired with bounded action count.
     measurement = min(1.0, measured / 3.0) if names else 0.0
-    efficiency = 1.0 if 1 <= len(trace) <= 24 else (0.5 if 25 <= len(trace) <= 40 else 0.0)
     valid = 0
     for t in trace:
         if bool(t.get("ok")) and not t.get("parse_error"):
@@ -143,7 +141,6 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
         post_verify = 1.0 if any(n in obs_tools for n in names) else 0.0
     return {
         "physical_observation_coverage": round(measurement, 4),
-        "action_efficiency": round(efficiency, 4),
         "tool_validity_ratio": round(validity, 4),
         "post_action_verification": round(post_verify, 4),
         "motion_attempted": 1.0 if motion > 0 else 0.0,
@@ -157,6 +154,7 @@ def compute_stage2_reward(
     tool_trace: list[dict[str, Any]] | None = None,
     session_record: dict[str, Any] | None = None,
     thinking_text: str = "",
+    speed: float = 0.0,
     label: str | None = "one_shot",
     weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -167,6 +165,7 @@ def compute_stage2_reward(
         verification=verification,
         telemetry=telemetry,
         thinking_text=thinking_text,
+        speed=speed,
         label=label,
         weights=weights,
     )
@@ -177,7 +176,6 @@ def compute_stage2_reward(
     # Bounded shaping: process terms cannot outweigh independent success/safety.
     shaping = (
         0.05 * proc["physical_observation_coverage"]
-        + 0.03 * proc["action_efficiency"]
         + 0.04 * proc["post_action_verification"]
         + 0.02 * proc["tool_validity_ratio"]
     )
@@ -322,6 +320,7 @@ def collect_grpo_rollout(
     enable_thinking: bool = False,
     scene_options: dict[str, Any] | None = None,
     reward_weights: dict[str, float] | None = None,
+    speed_time_scale_s: float = 60.0,
 ) -> dict[str, Any]:
     """Run one policy rollout in the production tool environment.
 
@@ -422,11 +421,15 @@ def collect_grpo_rollout(
     verification_bundle = env.verify()
     verification = verification_bundle.get("verification") or {}
     telemetry = verification_bundle.get("telemetry") or {}
+    robot_time_s = float(verification_bundle["robot_time_s"])
     reward = compute_stage2_reward(
         verification=verification,
         telemetry=telemetry,
         tool_trace=tool_trace,
         thinking_text=" ".join(generated_texts),
+        speed=speed_score(
+            turns=len(segments), max_turns=max_turns, robot_time_s=robot_time_s, time_scale_s=speed_time_scale_s
+        ),
         label="one_shot",
         weights=reward_weights,
     )
@@ -451,6 +454,7 @@ def collect_grpo_rollout(
         "reward_details": reward["details"],
         "completion": "\n".join(generated_texts),
         "tool_call_count": total_calls,
+        "robot_time_s": robot_time_s,
     }
 
 
@@ -782,6 +786,7 @@ class GRPOTrainer(StageTrainer):
                             "depth_dropout": self.config.depth_dropout,
                         },
                         reward_weights=self.config.reward_weights,
+                        speed_time_scale_s=self.config.speed_time_scale_s,
                     )
                     rollouts.append(rollout)
                 # Normalise rewards/advantages within the group.

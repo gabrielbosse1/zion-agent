@@ -2,7 +2,7 @@
 
 from .env import RobotAgnosticRLEnv, available_environments, make_env
 from .spaces import Box, DictSpace, Space, flatten_box
-from .tasks import TASKS, RewardConfig, TaskSpec, check_success, compute_reward, get_task
+from .tasks import TASKS, RewardConfig, TaskSpec, check_success, compute_reward, get_task, task_progress
 from .train import (
     PPOConfig,
     RandomPolicy,
@@ -27,6 +27,7 @@ __all__ = [
     "RewardConfig",
     "get_task",
     "compute_reward",
+    "task_progress",
     "check_success",
     "PPOConfig",
     "RandomPolicy",
