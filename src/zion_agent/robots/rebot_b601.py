@@ -152,6 +152,7 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
         self._controller_factory = controller_factory
         self._mode_enum = mode_enum
         self._bus: Any = None
+        self._torque_on = False  # stays true until every motor is known to be off
         self._motors: dict[str, Any] = {}
         self._io_lock = threading.RLock()
         self._faults = 0
@@ -242,8 +243,11 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
                     motor = self._bus.add_robstride_motor(send_id, REBOT_RS_FEEDBACK_ID, model)
                     motor.ensure_mode(mode_enum.MIT)
                     self._motors[joint] = motor
+                self._refuse_when_latched()
+                self._torque_on = True
                 self._bus.enable_all()
                 self._read_state_locked()  # verify feedback is alive before reporting success
+                self._refuse_when_latched()  # pressed while the motors were being switched on
             except RobotError:
                 self._safe_close_locked()
                 raise
@@ -254,6 +258,10 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
             self._connected_at = time.time()
             self._faults = 0
             self._last_command_deg = {}
+
+    def _refuse_when_latched(self) -> None:
+        if self._estop.is_set():
+            raise RobotError("estop_latched", "Emergency stop is latched. Release it before connecting.")
 
     def disconnect(self) -> None:
         """Disable torque (per config), clear errors and close the CAN bus."""
@@ -271,10 +279,15 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
     def _safe_close_locked(self) -> None:
         if self._bus is None:
             return
+        off = bool(self._motors) and self.config.disable_torque_on_disconnect
         for motor in self._motors.values():
-            try:
-                if self.config.disable_torque_on_disconnect:
+            if self.config.disable_torque_on_disconnect:
+                try:
                     motor.disable()
+                except Exception:
+                    off = False
+                    logger.exception("A motor could not be disabled")
+            try:
                 motor.clear_error()
                 motor.close()
             except Exception:  # pragma: no cover - best effort cleanup
@@ -283,6 +296,8 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
             self._bus.close()
         except Exception:  # pragma: no cover
             logger.exception("Error while closing CAN controller")
+        if off:
+            self._torque_on = False
         self._motors = {}
         self._bus = None
 
@@ -552,9 +567,16 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
     def _send_target_locked(self, canonical_deg: dict[str, float]) -> None:
         offsets = self.config.joint_offsets_deg or {}
         for joint, motor in self._motors.items():
+            if self._estop.is_set():  # it can be pressed between two motors
+                raise RobotError("estop_latched", "Emergency stop latched during motion.")
             off = float(offsets.get(joint, 0.0) or 0.0)
             motor_pos_rad = math.radians(-(float(canonical_deg[joint]) + off))
-            motor.send_mit(motor_pos_rad, 0.0, float(self.config.kp[joint]), float(self.config.kd[joint]), 0.0)
+            try:
+                motor.send_mit(motor_pos_rad, 0.0, float(self.config.kp[joint]), float(self.config.kd[joint]), 0.0)
+            except Exception as exc:
+                if self._estop.is_set():
+                    raise RobotError("estop_latched", "Emergency stop latched during motion.") from exc
+                raise RobotError("hardware_error", f"Motor {joint} did not take the command: {exc}") from exc
 
     def _hold_current_locked(self) -> None:
         state = self._read_state_locked()
@@ -631,8 +653,11 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
                     time.sleep(max(0.0, next_tick - time.monotonic()))
                     state = self._read_state_locked()
                 except RobotError as exc:
-                    self._last_move_error = exc.message
-                    self._disable_all_quietly()
+                    if self._estop.is_set():
+                        aborted = "estop"
+                        break
+                    logger.error("Motion ended by a motor error; disabling torque: %s", exc.message)
+                    self._emergency_disable(exc.message)
                     return CommandResult(
                         ok=False,
                         message=exc.message,
@@ -648,6 +673,7 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
                         break
                 next_tick = max(next_tick + period, time.monotonic())
             if aborted == "estop":
+                self._disable_all()  # after the last command, in case it crossed the stop on the bus
                 ok, reached, msg = False, False, "Emergency stop latched during motion."
             elif aborted == "timeout":
                 ok, reached, msg = False, False, f"Motion timed out after {timeout_s:g} s."
@@ -755,18 +781,39 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
             pass
         return out
 
-    def _disable_all_quietly(self) -> None:
-        try:
-            if self._bus is not None:
-                self._bus.disable_all()
-        except Exception:  # pragma: no cover
-            logger.exception("Failed to disable motors")
+    def _disable_all(self) -> str:
+        """Remove torque from every motor. Returns what is wrong when that may not have worked."""
+        bus, motors = self._bus, dict(self._motors)
+        if bus is None:
+            return "The CAN connection is closed and the motors were left on." if self._torque_on else ""
+        for _ in range(3):
+            try:
+                bus.disable_all()
+                self._torque_on = False
+                return ""
+            except Exception:
+                logger.exception("Failed to disable all motors at once")
+        failed = []
+        for joint, motor in motors.items():
+            try:
+                motor.disable()
+            except Exception:
+                logger.exception("Failed to disable motor %s", joint)
+                failed.append(joint)
+        if not failed and motors:
+            self._torque_on = False
+            return ""
+        return f"These motors did not switch off: {', '.join(failed) or 'all'}."
 
-    def _emergency_disable(self, reason: str) -> None:
+    def _emergency_disable(self, reason: str) -> str:
         self._estop.set()
         self._stop.set()
         self._last_move_error = reason
-        self._disable_all_quietly()
+        problem = self._disable_all()
+        if problem:
+            self._last_error = f"{problem} Cut the power of {self.name}."
+            logger.critical(self._last_error)
+        return problem
 
     def stop_motion(self) -> None:
         self._stop.set()
@@ -776,16 +823,29 @@ class ReBotB601RSAdapter(ChainCartesianMixin):
 
         WARNING: the physical arm has no brake; it will fall when torque is
         removed.  Keep the workspace below the arm clear.
+
+        Raises:
+            RobotError: ``estop_incomplete`` when motors may still have torque.
         """
-        self._emergency_disable("emergency_stop")
+        if self._emergency_disable("emergency_stop"):
+            raise RobotError("estop_incomplete", self._last_error)
 
     def release_emergency_stop(self) -> None:
-        """Clear the latch and re-enable motors in MIT mode (does not move)."""
+        """Clear the latch, re-enable the motors in MIT mode and hold the pose the arm is in now."""
         with self._io_lock:
-            if self._connected:
-                try:
-                    self._bus.enable_all()
-                except Exception as exc:
-                    raise RobotError("hardware_error", f"Could not re-enable motors: {exc}") from exc
             self._estop.clear()
             self._stop.clear()
+            self._last_command_deg = {}  # the arm may have fallen since the last command
+            if not self._connected:
+                return
+            try:
+                self._torque_on = True
+                self._bus.enable_all()
+                self._hold_current_locked()
+                if self._estop.is_set():
+                    raise RobotError("estop_latched", "Emergency stop was pressed again.")
+            except Exception as exc:
+                self._emergency_disable("release_failed")
+                if isinstance(exc, RobotError):
+                    raise
+                raise RobotError("hardware_error", f"Could not re-enable motors: {exc}") from exc

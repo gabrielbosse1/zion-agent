@@ -140,7 +140,7 @@ ARM_MODELS: dict[str, ArmModel] = {
         _METAL,
         "Link6",
         _numbered("joint_{}", "JOINT{}", 6),
-        note="The model has no gripper frame. Set the tool offset to your gripper before using IK.",
+        note="The model has no gripper frame. Set the tool offset under Advanced to your gripper before using IK.",
     ),
     "omx_follower": ArmModel(
         _OMX, "end_effector_link", tuple(JointMap(j, f"joint{i}") for i, j in enumerate(_FIVE, start=1))

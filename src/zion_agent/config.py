@@ -201,6 +201,8 @@ class RobotSlotConfig:
         model_confirmed: A person compared the model with the real arm. Needed for Cartesian motion
             when no source documents that they match.
         gripper_max_width_m: Jaw gap when fully open; 0 when unknown.
+        start_pose_deg: Pose a person puts the arm in before connecting. Only for joints whose motors
+            report no position (degrees; the gripper in LeRobot's units).
         name: Optional human-readable label.
         max_velocity_deg_s: Alias for safety["max_velocity_deg_s"].
     """
@@ -219,6 +221,7 @@ class RobotSlotConfig:
     tool_offset_m: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
     model_confirmed: bool = False
     gripper_max_width_m: float = 0.0
+    start_pose_deg: dict[str, float] = field(default_factory=dict)
     name: str = ""
 
     def to_dict(self) -> dict[str, Any]:

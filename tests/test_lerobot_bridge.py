@@ -266,6 +266,100 @@ def test_emergency_stop_interrupts_a_motion_and_removes_torque(setup):
     assert arm.get_state().estop_latched is False
 
 
+def test_a_stop_reports_motors_it_could_not_reach(setup, worker):
+    s = setup("left")
+    arm = pwm_arm(s, shoulder_pan=0, elbow_flex=0, gripper=50)
+    arm.connect()
+    s.write("left", deaf=True)
+    with pytest.raises(RobotError) as err:
+        arm.emergency_stop()
+    assert err.value.code == "estop_incomplete" and "Cut the power" in err.value.message
+    assert arm.estop_latched
+    s.write("left", deaf=False)
+    arm.emergency_stop()  # pressing again tries again
+    assert s.device("left")["log"][-1] == "torque_off"
+
+
+def test_a_stop_after_the_connection_was_lost_does_not_claim_success(setup):
+    s = setup("left")
+    arm = pwm_arm(s, shoulder_pan=0, elbow_flex=0, gripper=50)
+    arm.connect()
+    real, arm._worker = arm._worker, LostWorker()
+    try:
+        with pytest.raises(RobotError):
+            arm.get_state()
+        assert not arm.is_connected
+        with pytest.raises(RobotError) as err:
+            arm.emergency_stop()
+        assert err.value.code == "estop_incomplete"
+    finally:
+        arm._worker = real
+
+
+def test_a_stop_pressed_while_connecting_leaves_the_motors_off(setup, monkeypatch):
+    s = setup("left")
+    arm = pwm_arm(s, shoulder_pan=0, elbow_flex=0, gripper=50)
+    load = arm._load_model
+    monkeypatch.setattr(arm, "_load_model", lambda: (load(), arm._estop.set()))
+    with pytest.raises(RobotError) as err:
+        arm.connect()
+    assert err.value.code == "estop_latched" and not arm.is_connected
+    assert s.device("left")["log"][-1] == "torque_off"
+
+
+class LostWorker:
+    def call(self, op, **_):
+        raise WorkerError("worker_lost", "LeRobot stopped unexpectedly.")
+
+    def release(self, _user):
+        pass
+
+
+def pwm_arm(s, **start_pose):
+    slot = s.config.hardware.usb_robots[0]
+    slot.kind, slot.start_pose_deg = "lerobot/pwm_arm", start_pose
+    s.manager.start("left")
+    s.wait("left", lambda st: st["status"] != "running")
+    return s.system().primary
+
+
+def test_a_robot_without_feedback_asks_for_its_start_pose(setup):
+    s = setup("left")
+    arm = pwm_arm(s)
+    with pytest.raises(RobotError) as err:
+        arm.connect()
+    assert err.value.code == "start_pose_required" and "elbow_flex" in err.value.message
+    assert s.device("left")["sent"] == 0 and s.device("left")["log"][-1] == "torque_off"
+
+
+def test_a_robot_without_feedback_moves_from_its_start_pose_and_says_nothing_was_measured(setup):
+    s = setup("left")
+    arm = pwm_arm(s, shoulder_pan=10, elbow_flex=-20, gripper=50)
+    arm.connect()
+    assert arm.get_state().joint_positions_deg == {"shoulder_pan": 10, "elbow_flex": -20, "gripper": 50}
+    moved = arm.command_joints({"elbow_flex": 5.0})
+    assert moved.ok and moved.details["arrival_measured"] is False and "not measured" in moved.message
+    assert s.device("left")["goal"] == {"shoulder_pan.pos": 10, "elbow_flex.pos": 5.0, "gripper.pos": 50}
+    assert arm.get_state().joint_positions_deg["elbow_flex"] == 5.0
+    caps = arm.get_capabilities()
+    assert caps.position_feedback == "none" and caps.force_source == "none"
+    assert "position_feedback=none" in caps.summary() and "last command" in caps.summary()
+
+
+def test_a_fallen_robot_without_feedback_is_not_released_by_a_command(setup):
+    s = setup("left")
+    arm = pwm_arm(s, shoulder_pan=0, elbow_flex=0, gripper=50)
+    arm.connect()
+    arm.emergency_stop()
+    with pytest.raises(RobotError) as err:
+        arm.release_emergency_stop()
+    assert err.value.code == "position_unknown" and arm.estop_latched
+    arm.disconnect()
+    arm.release_emergency_stop()
+    arm.connect()
+    assert arm.command_joints({"elbow_flex": 5.0}).ok
+
+
 def test_speed_limit_holds_even_for_a_short_requested_duration(setup):
     s = setup("left")
     s.calibrate("left")

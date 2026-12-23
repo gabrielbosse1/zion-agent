@@ -68,14 +68,16 @@ motor position [rad] = radians(-canonical_deg)        canonical_deg = -degrees(m
   `duration_s` (auto duration from `max_velocity_deg_s`), hold at the goal until arm joints are
   within `position_tolerance_deg` or the timeout expires. Each tick polls feedback
   (`request_feedback` + `poll_feedback_once`). Stops on `stop_motion`, `emergency_stop`,
-  timeout or feedback error (feedback error disables all motors).
+  timeout or feedback error (a feedback error latches the emergency stop).
 * `set_gripper(percent)` sends the raw gripper target with the LeRobot MIT gains. The
   force-limited impedance gripper mode of LeRobot is intentionally not reproduced (kept simple;
   hardware validation pending).
 * Thermal and fault protection: ≥ `fault_temperature_c` (95 °C MOS) or any non-zero motor
   fault code → latch e-stop and disable torque; ≥ 70 °C logs a warning.
 * `emergency_stop()`: latch, `disable_all()` — **the arm falls** (documented in the tool
-  description, UI banner and events). `release_emergency_stop()` re-enables torque.
+  description, UI banner and events). When `disable_all()` fails three times each motor is disabled alone;
+  motors that stay on raise `estop_incomplete`. `release_emergency_stop()` re-enables torque and holds the
+  pose the arm is in now.
 * **End-effector (IK) control** — `robots/b601_kinematics.py` parses the body/joint chain
   (`base_link → … → link6 → gripper_end`, TCP = `gripper_end` frame, identical to the
   simulation's `tcp` site) directly from the vendored MJCF with NumPy only (no MuJoCo, no

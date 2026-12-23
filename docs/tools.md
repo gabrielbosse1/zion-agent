@@ -122,7 +122,7 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `move_home`, `move_ready` | `duration_s?` | predefined safe poses (home = zeros; ready = [0,45,60,-15,0,0] deg) |
 | `stop_motion` | – | cooperative stop, hold pose |
 | `emergency_stop` | – | latches e-stop; simulation holds, hardware disables torque (arm falls) |
-| `release_emergency_stop` | – | clears latch, does not move |
+| `release_emergency_stop` | – | clears latch, does not move; a model can only release its own stop (`release_needs_person`) |
 | `wait_until` | `joint`/metric, `operator`, `value`, `timeout_s`, `poll_s` | metrics: joints, `gripper_open_percent`, `tcp_x_m/y_m/z_m`, `gripper_force_n`, `gripper_width_m` |
 | `grasp_object` | `expected_width_m?`, `target_force_n?` (4 N), `open_first?`, `open_percent?`, `step_percent?`, `fine_step_percent?`, `step_duration_s?`, `min_open_percent?`, `timeout_s?` | closes in steps reading force feedback after each step; stops at `target_force_n`; reports `state` (`force_reached`/`closed`/`timeout`), `final_opening_percent`, `final_width_m`, `prediction`, `width_error_m`, `prediction_matches`, `samples`; `confirmed` is always false until `verify_grasp` |
 | `verify_grasp` | `object_prompt?`, `camera?` (`overhead`), `lift_m?` (0.02), `min_force_n?`, `min_opening_percent?`, `lift_duration_s?`, `timeout_s?` | looks before confirming: force + opening evidence, and with `object_prompt` localises the object, lifts the TCP, localises again and checks it rose with the gripper; returns `confirmed`, `basis`, `force_ok`, `visual`, `lift` |
@@ -202,8 +202,8 @@ until the caller verifies the environment with fresh observations.
 Force sources are always labelled: simulation → `sim_contact` (normal contact forces summed
 over both fingers against non-robot geoms); physical B601-RS → `motor_torque` (estimate from
 RobStride actuator torque, no F/T sensor; untested on hardware); other/unsupported robots →
-`none`, in which case `grasp_object` refuses with `force_unavailable` and points to
-`set_gripper`. Clear jaw gap follows `0.100 m × opening_fraction` (0–100 mm; measured from
+`none`, in which case `grasp_object` closes to 4 mm less than `expected_width_m` and reports
+`closed_to_width`; without that argument it refuses with `force_unavailable`. Clear jaw gap follows `0.100 m × opening_fraction` (0–100 mm; measured from
 the simulation finger geometry).
 
 ### Code-as-policy scripts and `ask_model`

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -268,3 +269,28 @@ def test_option_values_follow_the_declared_type(qtbot):
         form.values()
     form.set_options(TYPES["so101_follower"]["options"], {"max_relative_target": 5.0}, skip=("port",))
     assert form.values() == {"max_relative_target": 5.0}
+
+
+@pytest.mark.parametrize(
+    ("kind", "hint"),
+    [("rebot_b601_rs", False), ("lerobot/rebot_b601", False), ("lerobot/so101", False), ("lerobot/new_arm", True)],
+)
+def test_a_urdf_is_only_mentioned_when_there_is_no_model(screen, tmp_path, kind, hint):
+    view = screen(App(tmp_path, [replace(slot("left"), kind=kind)]))
+    view.show()
+    assert not view.setup.urdf.isVisible() and not view.setup.tip.isVisible()
+    assert view.setup.model_hint.isHidden() is not hint and view.setup.confirmed.isHidden()
+    view.setup.advanced_button.click()
+    assert not view.setup.advanced.isHidden()
+
+
+def test_start_pose_is_read_back_and_mistakes_are_explained(screen, tmp_path):
+    view = screen(App(tmp_path, [slot("left", start_pose_deg={"elbow_flex": 90.0})]))
+    assert view.setup.advanced_button.isChecked()
+    assert view.setup.values()["start_pose_deg"] == {"elbow_flex": 90.0}
+    view.setup.start_pose.setText("shoulder_pan 0, elbow_flex=-20.5")
+    assert view.setup.values()["start_pose_deg"] == {"shoulder_pan": 0.0, "elbow_flex": -20.5}
+    for wrong in ("elbow_flex", "90", "elbow_flex up", "elbow_flex nan"):
+        view.setup.start_pose.setText(wrong)
+        with pytest.raises(ValueError, match="start pose"):
+            view.setup.values()
