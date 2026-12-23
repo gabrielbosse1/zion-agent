@@ -152,15 +152,16 @@ messages whenever the configured provider declares `capabilities.vision` (the
 OpenAI-compatible, Anthropic and mock providers do). A vision model can therefore see the
 masked, labelled, gridded image and write policies that refer to `#id` and `(x, y)` pixels.
 
-### WAM/VLA delegation (5 tools)
+### WAM/VLA delegation (6 tools)
 The tools follow the Agentic GR00T 2 naming (the module/package remains `zion_agent.vla`).
 | Tool | Key inputs | Notes |
 |---|---|---|
 | `wam_status` | `execution_id?` | without id: backend status + recent executions; with id: that execution record |
-| `wam_act` | `task`, `timeout_s?`, `max_steps?`, `wait?`, `cameras?` | starts async; returns execution record with `verification_notice` |
+| `wam_act` | `task`, `timeout_s?`, `max_steps?`, `wait?`, `cameras?`, `policy?` | starts async; returns execution record with `verification_notice` |
 | `wam_wait` | `execution_id`, `timeout_s?` | blocks until finished or wait timeout |
 | `stop_wam` | `execution_id?` | cooperative cancellation (current execution when id omitted) |
 | `wam_list_executions` | `limit?` | newest first |
+| `replay_episode` | `dataset`, `episode`, `arm?`, `units?`, `speed?` | repeats a recorded motion; objects are not put back |
 
 `state == "succeeded"` means *the backend finished*; `needs_verification` is always `true`
 until the caller verifies the environment with fresh observations.

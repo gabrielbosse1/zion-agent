@@ -106,6 +106,19 @@ def _wam_list_executions(ctx: ToolContext, limit: int = 10) -> dict[str, Any]:
     return {"count": len(executions), "executions": executions}
 
 
+def _replay_episode(
+    ctx: ToolContext, dataset: str, episode: int, arm: str = "", units: str = "robot", speed: float = 1.0
+) -> dict[str, Any]:
+    vla = ctx.require_vla()
+    try:
+        ex = vla.start_replay(dataset, episode, arm=arm, units=units, speed=speed, origin=ctx.origin)
+    except VLAError as exc:
+        _raise(exc)
+        raise AssertionError("unreachable")
+    ex["verification_notice"] = _notice(ex)
+    return ex
+
+
 def _stop_wam(ctx: ToolContext, execution_id: str | None = None) -> dict[str, Any]:
     """Stop a running WAM execution: the given id, or the currently running one when omitted."""
     vla = ctx.require_vla()
@@ -184,6 +197,31 @@ def vla_tools() -> list[Tool]:
             handler=_stop_wam,
             side_effects="Stops the delegated manipulation at the next safe checkpoint.",
             returns="execution record (state 'cancelled') or an idle notice",
+        ),
+        Tool(
+            name="replay_episode",
+            category="vla",
+            destructive=True,
+            description=(
+                "Move the robot through the recorded actions of one episode of a LeRobot dataset. Objects are not "
+                "put back where they were, so this repeats the motion, not the result. Returns an execution_id; "
+                "stop_wam stops it."
+            ),
+            input_schema=tool_schema(
+                {
+                    "dataset": prop("string", "Dataset on the Hub (owner/name) or its folder.", minLength=1),
+                    "episode": prop("integer", "Episode number, from 0.", minimum=0),
+                    "arm": prop("string", "Arm to move, when the recording does not name one."),
+                    "units": prop(
+                        "string",
+                        "Units of the recording: robot (degrees), gripper_percent or normalized.",
+                        enum=["robot", "gripper_percent", "normalized"],
+                    ),
+                    "speed": prop("number", "1 is the recorded speed.", minimum=0.05, maximum=1.0),
+                },
+                required=["dataset", "episode"],
+            ),
+            handler=_replay_episode,
         ),
         Tool(
             name="wam_status",

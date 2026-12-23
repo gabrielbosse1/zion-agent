@@ -244,6 +244,7 @@ class LeRobotConfig:
         start_timeout_s: Time allowed for LeRobot to load.
         call_timeout_s: Time allowed for one robot command.
         idle_stop_s: Stop LeRobot after this long without robots, to free memory; 0 keeps it.
+        trust_simulation_code: Allow benchmarks whose simulation is program code from the Hub.
     """
 
     python: str = ""
@@ -251,6 +252,7 @@ class LeRobotConfig:
     start_timeout_s: float = 60.0
     call_timeout_s: float = 10.0
     idle_stop_s: float = 300.0
+    trust_simulation_code: bool = False
 
 
 @dataclass

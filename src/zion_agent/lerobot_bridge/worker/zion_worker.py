@@ -28,6 +28,7 @@ from multiprocessing.connection import Listener
 from pathlib import Path
 from typing import Any, Callable
 
+import zion_dataset
 import zion_policy
 import zion_wire
 
@@ -53,12 +54,12 @@ def op(fn: Callable[..., Any]) -> Callable[..., Any]:
 
 # -- robot and camera types --------------------------------------------------- #
 
-_import_errors: dict[str, dict[str, str]] = {"robots": {}, "cameras": {}}
+_import_errors: dict[str, dict[str, str]] = {"robots": {}, "cameras": {}, "envs": {}}
 _types_lock = threading.Lock()
 
 
 def _config_class(group: str) -> Any:
-    """LeRobot's config registry of ``robots`` or ``cameras``, after importing every package and plugin."""
+    """LeRobot's config registry of ``robots``, ``cameras`` or ``envs``, after importing every package and plugin."""
     with _types_lock:
         package = importlib.import_module(f"lerobot.{group}")
         if not getattr(package, "_zion_imported", False):
@@ -72,7 +73,7 @@ def _config_class(group: str) -> Any:
             with contextlib.suppress(ImportError, AttributeError):
                 importlib.import_module("lerobot.utils.import_utils").register_third_party_plugins()
             package._zion_imported = True
-        return package.RobotConfig if group == "robots" else package.CameraConfig
+        return getattr(package, {"robots": "RobotConfig", "cameras": "CameraConfig", "envs": "EnvConfig"}[group])
 
 
 def _plain(value: Any) -> Any:
@@ -92,7 +93,7 @@ def _types(group: str) -> dict[str, Any]:
     for name, cls in _config_class(group).get_known_choices().items():
         options = []
         for f in dataclasses.fields(cls):
-            if f.name in ("id", "calibration_dir", "cameras", "color_mode"):
+            if f.name in ("id", "calibration_dir", "cameras", "color_mode", "features", "features_map"):
                 continue
             required = f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING
             default = None
@@ -325,6 +326,47 @@ def policy_reset() -> None:
 @op
 def policy_predict(images: dict, state: Any = None, task: str = "") -> Any:
     return _policy.predict(images, state, task)
+
+
+# -- datasets and simulations --------------------------------------------------- #
+
+
+@op
+def dataset_search(query: str = "", limit: int = 30) -> list[dict[str, Any]]:
+    """LeRobot datasets on the Hub."""
+    return zion_dataset.search(query, limit)
+
+
+@op
+def dataset_local() -> list[str]:
+    return zion_dataset.on_this_computer()
+
+
+@op
+def dataset_describe(path: str, revision: str = "", offset: int = 0, limit: int = 1000) -> dict[str, Any]:
+    return zion_dataset.describe(path, revision, offset, limit)
+
+
+@op
+def dataset_episode(path: str, episode: int, revision: str = "") -> dict[str, Any]:
+    return zion_dataset.episode_data(path, episode, revision)
+
+
+@op
+def dataset_frames(
+    path: str, episode: int, start: int, count: int, cameras: list, revision: str = "", width: int = 0
+) -> dict[str, Any]:
+    """Pictures of each camera, scaled down to ``width``."""
+    import numpy as np
+
+    pictures = zion_dataset.frames(path, episode, start, count, cameras, revision)
+    return {k: np.stack([_shrink(image, width, 0) for image in v]) for k, v in pictures.items()}
+
+
+@op
+def env_types() -> dict[str, Any]:
+    """Every simulation type of this LeRobot, with its options and their defaults."""
+    return _types("envs")
 
 
 # -- robots ----------------------------------------------------------------- #
@@ -786,7 +828,7 @@ def _serve(conn: Any) -> None:
                 if handler is None:
                     raise BridgeError("unknown_op", f"Unknown operation {request['op']!r}")
                 reply = {"ok": True, "result": handler(**request["args"])}
-            except (BridgeError, zion_policy.PolicyError) as exc:
+            except (BridgeError, zion_policy.PolicyError, zion_dataset.DatasetError) as exc:
                 reply = {"ok": False, "code": exc.code, "message": str(exc)}
             except Exception as exc:
                 traceback.print_exc()

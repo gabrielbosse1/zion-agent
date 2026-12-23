@@ -271,11 +271,12 @@ def shared_worker(config: Any, role: str = "robots") -> LeRobotWorker:
     """The application's worker for the current LeRobot settings (``AppConfig``).
 
     Robots and cameras share one process. Policies have another (``role="policy"``), because a model that
-    exhausts the memory ends its process, and a robot must not lose its connection for that.
+    exhausts the memory ends its process, and a robot must not lose its connection for that. Datasets are
+    read in a third (``role="data"``).
     """
     s = config.lerobot
     policy = role == "policy"
-    log_path = config.data_path("logs", "lerobot_policy.log" if policy else "lerobot.log")
+    log_path = config.data_path("logs", "lerobot.log" if role == "robots" else f"lerobot_{role}.log")
     memory_mb = config.vla.required_free_ram_mb if policy else s.min_free_memory_mb
     key = (s.python, str(log_path), memory_mb, s.start_timeout_s, s.call_timeout_s, s.idle_stop_s)
     with _shared_lock:

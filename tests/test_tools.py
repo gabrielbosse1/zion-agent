@@ -243,6 +243,7 @@ def test_builtin_tools_registered_with_unique_names_and_valid_schemas():
         "wam_wait",
         "stop_wam",
         "wam_list_executions",
+        "replay_episode",
         "todo_add",
         "todo_complete",
         "todo_list",
