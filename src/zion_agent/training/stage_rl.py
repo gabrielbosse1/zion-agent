@@ -410,7 +410,8 @@ class GeneralRLTrainer(StageTrainer):
         }
         loss, _, _ = _forward_loss(self.loaded.model, batch)
         if not torch.isfinite(loss):
-            raise RLTrainingError("replay_failed", "Stage-1 replay loss is not finite.")
+            print(f"[{self.stage}] WARNING at step {self.global_step}: replay loss is not finite, replay skipped")
+            return 0.0
         (self.config.replay_weight * loss).backward()
         return float(loss.detach())
 
@@ -698,12 +699,16 @@ class GeneralRLTrainer(StageTrainer):
                     for start in range(0, n_steps, max(1, int(self.config.minibatch_size))):
                         idxs = perm[start : start + max(1, int(self.config.minibatch_size))].tolist()
                         self._optimizer.zero_grad(set_to_none=True)
+                        usable = True
                         for idx in idxs:
                             ids_cpu, attn_cpu = obs_list[idx]
                             ids_d = ids_cpu.to(device)
                             attn_d = attn_cpu.to(device)
                             hidden = self.actor_critic.encode(ids_d, attn_d)
                             logits, value = self.actor_critic.forward_heads(hidden)
+                            usable = self._usable("policy output", float(logits.detach().abs().sum()))
+                            if not usable:
+                                break
                             dist = torch.distributions.Categorical(logits=logits)
                             bins_t = torch.tensor([act_list[idx]], dtype=torch.long, device=device)
                             new_logp = dist.log_prob(bins_t).sum(dim=-1)[0]
@@ -724,20 +729,25 @@ class GeneralRLTrainer(StageTrainer):
                                 + self.config.kl_coef * kl_val
                                 - self.config.entropy_coef * ent
                             )
-                            self._check_finite("loss", float(loss_i.detach()))
+                            usable = self._usable("loss", float(loss_i.detach()))
+                            if not usable:
+                                break
                             (loss_i / len(idxs)).backward()
+                            n_batches += 1
                             total_loss += float(loss_i.detach().cpu().item())
                             total_kl += float(kl_val.detach().cpu().item())
                             total_ent += float(ent.detach().cpu().item())
-                        n_batches += len(idxs)
+                        if not usable:
+                            continue
                         if replay_due:
                             replay_due = False
                             sample = self.replay_samples[self._update % len(self.replay_samples)]
                             replay_loss_val = self._add_replay_gradient(collator, sample, device)
                         norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
-                        self._check_finite("gradient", float(norm))
-                        grad_norm = max(grad_norm, float(norm))
-                        self._optimizer.step()
+                        if self._usable("gradient", float(norm)):
+                            grad_norm = max(grad_norm, float(norm))
+                            self._optimizer.step()
+                            self.skipped_updates = 0
                 self._optimizer.zero_grad(set_to_none=True)
                 self.global_step += n_steps
                 mean_reward = float(np.mean(raw_rewards))

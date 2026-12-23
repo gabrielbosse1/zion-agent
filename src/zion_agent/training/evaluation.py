@@ -568,7 +568,7 @@ def regression_gate(
         "ok": not regressions,
         "checked": checked,
         "regressions": regressions,
-        "action": "continue" if not regressions else "restore_best_checkpoint_and_stop",
+        "action": "continue" if not regressions else "warn",
     }
 
 

@@ -608,8 +608,10 @@ class GRPOTrainer(StageTrainer):
         replay_loss_val = 0.0
         # One optimizer step per epoch: the ratio only moves away from 1, and clipping only
         # matters, once the weights have changed since the rollouts were sampled.
+        used = 0
         for epoch in range(epochs):
             optim.zero_grad(set_to_none=True)
+            usable = True
             for i, item in enumerate(all_segments):
                 seg = item["segment"]
                 adv = float(item["advantage"])
@@ -633,12 +635,17 @@ class GRPOTrainer(StageTrainer):
                     kl_val = kl_tokens.mean()
                 ent_val = entropy.mean()
                 loss = pg_loss + self.config.kl_coef * kl_val - self.config.entropy_coef * ent_val
-                self._check_finite("loss", float(loss.detach()))
+                usable = self._usable("loss", float(loss.detach()))
+                if not usable:
+                    break
                 (loss / n).backward()
+                used += 1
                 total_loss += float(loss.detach().cpu().item())
                 total_kl += float(kl_val.detach().cpu().item())
                 total_ent += float(ent_val.detach().cpu().item())
                 total_ratio += float(ratio.mean().detach().cpu().item())
+            if not usable:
+                continue
             if (
                 epoch == 0
                 and replay_samples
@@ -647,12 +654,14 @@ class GRPOTrainer(StageTrainer):
             ):
                 replay_loss_val = self._add_replay_gradient(collator, replay_samples[step_idx % len(replay_samples)])
             norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
-            self._check_finite("gradient", float(norm))
-            grad_norm = max(grad_norm, float(norm))
-            optim.step()
+            if self._usable("gradient", float(norm)):
+                grad_norm = max(grad_norm, float(norm))
+                optim.step()
+                self.skipped_updates = 0
         optim.zero_grad(set_to_none=True)
-        n *= epochs
+        n = used
         return {
+            "skipped": used == 0,
             "loss": round(total_loss / max(1, n), 5),
             "kl": round(total_kl / max(1, n), 5),
             "entropy": round(total_ent / max(1, n), 5),
@@ -674,7 +683,8 @@ class GRPOTrainer(StageTrainer):
         }
         loss, _, _ = _forward_loss(self.loaded.model, batch)
         if not torch.isfinite(loss):
-            raise GRPOTrainingError("replay_failed", "Stage-1 replay loss is not finite.")
+            print(f"[{self.stage}] WARNING at step {self.global_step}: replay loss is not finite, replay skipped")
+            return 0.0
         (self.config.replay_weight * loss).backward()
         return float(loss.detach())
 

@@ -114,12 +114,11 @@ class SFTConfig(_Settings):
     eval_every: int = 25
     log_every: int = 5
     regression_gate: bool = True
-    gate_patience: int = developer(2)
+    # Problems only warn; the stage stops after this many bad checks in a row (0: never).
+    stop_after_bad_checks: int = 20
     adapter_mode: str = developer("lora")  # lora | qlora | full
     quantization: str = developer("none")
     gradient_checkpointing: bool = developer(True)
-    stop_on_kl_spike: bool = internal(False)
-    max_kl_spike: float = internal(0.5)
     include_images: bool = internal(False)
     image_base_dir: str = internal("")
     output_dir: str = internal("outputs/training/sft")
@@ -167,7 +166,8 @@ class GRPOConfig(_Settings):
     log_every: int = 1
     randomize_objects: bool = True
     regression_gate: bool = True
-    gate_patience: int = developer(2)
+    # Problems only warn; the stage stops after this many bad checks in a row (0: never).
+    stop_after_bad_checks: int = 20
     clip_eps: float = developer(0.2)
     kl_coef: float = developer(0.02)
     entropy_coef: float = developer(0.005)
@@ -183,7 +183,6 @@ class GRPOConfig(_Settings):
     depth_dropout: float = developer(0.0)
     render_width: int = developer(320)
     render_height: int = developer(240)
-    stop_on_kl_spike: bool = developer(True)
     max_kl_spike: float = developer(0.5)
     reward_weights: dict[str, float] = field(default_factory=dict, metadata={"level": "developer"})
     output_dir: str = internal("outputs/training/grpo")
@@ -226,7 +225,8 @@ class GeneralRLConfig(_Settings):
     eval_every: int = 32
     log_every: int = 8
     regression_gate: bool = True
-    gate_patience: int = developer(2)
+    # Problems only warn; the stage stops after this many bad checks in a row (0: never).
+    stop_after_bad_checks: int = 20
     gamma: float = developer(0.99)
     gae_lambda: float = developer(0.95)
     clip_eps: float = developer(0.2)
@@ -241,7 +241,6 @@ class GeneralRLConfig(_Settings):
     control_dt: float = developer(0.02)
     max_prompt_tokens: int = developer(1024)
     max_kl_spike: float = developer(0.5)
-    stop_on_kl_spike: bool = developer(True)
     output_dir: str = internal("outputs/training/rl")
     resume_from: str = internal("")
     seed: int = internal(3407)
@@ -278,7 +277,10 @@ class TrainingConfig(_Settings):
     checkpoint: CheckpointSettings = field(default_factory=CheckpointSettings)
 
     def __post_init__(self) -> None:
-        _require(all(c.gate_patience >= 1 for c in (self.sft, self.grpo, self.rl)), "gate_patience must be at least 1")
+        _require(
+            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo, self.rl)),
+            "stop_after_bad_checks must not be negative",
+        )
         order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
         _require(
             bool(self.stages) and self.stages == order,

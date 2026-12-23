@@ -1,0 +1,424 @@
+{
+ "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "label": "one_shot",
+ "objective": "plug the blue USB-A cable into the blue port and the green USB-C cable into the green port",
+ "provenance": {
+  "failed_attempts_before_success": 0,
+  "fingerprints": {
+   "control": "51e3d1eec579f6ed5ad0",
+   "observation": "69d7644a60a1e1a388ca",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "c1ab7a14b7050aaed92f",
+   "prompt": "e9deaf745ba6ec5c7fd9",
+   "rendering": "798e842ed5a401329dad",
+   "sample_format": "1",
+   "task": "fe20ba49bbeae22d7c29",
+   "tool_schema": "666eb93ac6e524b93325",
+   "tool_text": "c3a9b27a345dfdd32988",
+   "verifier": "73c8fd094d73154c0319"
+  },
+  "robot": "rebot_b601_rs",
+  "scene": "usb_port_matrix_a",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 109306,
+  "numpy_seed": 301427730,
+  "random_seed": 9303,
+  "scene_seed": 9303,
+  "task_variant_seed": 9303
+ },
+ "source": "scripted_expert",
+ "task_id": "usb_port_matrix_a",
+ "trajectory_id": "usb_port_matrix_a__scripted_expert",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "format": "stats",
+      "grid_cols": 120,
+      "grid_rows": 90,
+      "height": 240,
+      "width": 320
+     },
+     "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "blue plug"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 0.0,
+       "shoulder_lift": 0.0,
+       "shoulder_pan": 0.0,
+       "wrist_flex": -0.0,
+       "wrist_roll": -0.0,
+       "wrist_yaw": 0.0
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.9372040908139064,
+       -0.011384858468221553,
+       0.3485953252538767,
+       0.0004199648575877744
+      ],
+      "x": 0.4721,
+      "y": -0.042,
+      "z": 0.3171
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.6,
+      "positions": {
+       "elbow_flex": 110.536,
+       "shoulder_lift": 96.973,
+       "shoulder_pan": 7.236,
+       "wrist_flex": -54.361,
+       "wrist_roll": 5.962,
+       "wrist_yaw": 5.063
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "quaternion": [
+       0.9372040908139064,
+       -0.011384858468221553,
+       0.3485953252538767,
+       0.0004199648575877744
+      ],
+      "timeout_s": 12.0,
+      "x": 0.4721,
+      "y": -0.042,
+      "z": 0.2171
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.015,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 10.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.9658671422751959,
+       0.00020358951380653546,
+       0.2590378769399949,
+       -1.8299633143857352e-05
+      ],
+      "x": 0.4888,
+      "y": -0.0625,
+      "z": 0.2429
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "max_step_m": 0.0012,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.9658671422751959,
+       0.00020358951380653546,
+       0.2590378769399949,
+       -1.8299633143857352e-05
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.5088,
+      "y": -0.0625,
+      "z": 0.2109
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the actual plug housing into the matching real USB port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "move_ready"
+    }
+   ],
+   "text": "Plan: Return the arm clear of the panel before routing the next cable."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.957552648668703,
+       0.0012350501736400898,
+       0.2882254083242787,
+       -0.0041849342793927186
+      ],
+      "x": 0.4621,
+      "y": -0.1513,
+      "z": 0.2053
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.45,
+      "max_step_m": 0.004,
+      "quaternion": [
+       0.957552648668703,
+       0.0012350501736400898,
+       0.2882254083242787,
+       -0.0041849342793927186
+      ],
+      "timeout_s": 12.0,
+      "x": 0.4621,
+      "y": -0.1513,
+      "z": 0.1053
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "expected_width_m": 0.017,
+      "fine_step_percent": 1.0,
+      "step_percent": 4.0,
+      "target_force_n": 10.0,
+      "timeout_s": 14.0
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
+      "keep_orientation": true,
+      "max_step_m": 0.005,
+      "timeout_s": 12.0,
+      "x": 0.4619,
+      "y": -0.1515,
+      "z": 0.2424
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "quaternion": [
+       0.9658819420610418,
+       0.0015657827120556269,
+       0.2589769635532128,
+       -0.0007447641551317403
+      ],
+      "x": 0.4888,
+      "y": -0.1106,
+      "z": 0.2424
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "Plan: Check IK reachability and orientation for the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.9,
+      "max_step_m": 0.0012,
+      "position_tolerance_m": 0.0008,
+      "quaternion": [
+       0.9658819420610418,
+       0.0015657827120556269,
+       0.2589769635532128,
+       -0.0007447641551317403
+      ],
+      "rotation_tolerance_rad": 0.006,
+      "timeout_s": 12.0,
+      "x": 0.5088,
+      "y": -0.1106,
+      "z": 0.2104
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "Plan: Insert the actual plug housing into the matching real USB port."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.55,
+      "open_percent": 100.0
+     },
+     "name": "set_gripper"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {},
+     "name": "get_tcp_pose"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "all_usb_plugs_seated_in_matching_observed_ports",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "all_plugs_ok": true,
+   "all_plugs_type_matched": true,
+   "damage": false,
+   "force_limit_n": null,
+   "overload": false,
+   "peak_force_n": 10.4631,
+   "routed_plugs": 2,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

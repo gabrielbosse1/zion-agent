@@ -22,7 +22,7 @@ Read `docs/training.md`. The three stages subclass `StageTrainer` (`training/tra
 | Correct format, invented numbers | A needed value is missing from the shortened results |
 | GRPO reward is equal in the group | Task too hard or too easy, or temperature too low |
 | Reward rises, success does not | The model exploits a partial reward. Read rollouts, fix the reward |
-| KL jumps | Learning rate too high; the run stops at `max_kl_spike` |
+| KL jumps | Learning rate too high; the run warns above `max_kl_spike` |
 | General ability drops | Raise `replay_weight` or stop earlier; the regression gate shows it |
 
 Success from the verifier is the measure. Reward and loss are only hints.

@@ -296,31 +296,35 @@ class SFTTrainer(StageTrainer):
             batch = collator(batch_samples)
             batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items() if k != "_unlocated"}
             loss, ent_tensor, _logits = _forward_loss(model, batch)
-            if loss is None or not torch.isfinite(loss):
-                raise SFTTrainingError("non_finite_loss", f"Non-finite SFT loss at step {self.global_step}.")
-            (loss / accum).backward()
-            losses.append(float(loss.detach().cpu().item()))
-            micro += 1
-            if micro % accum != 0:
-                continue
-            grad_norm = torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip))
-            self._check_finite("gradient", float(grad_norm))
+            usable = self._usable("loss", float(loss.detach()))
+            if usable:
+                (loss / accum).backward()
+                losses.append(float(loss.detach()))
+                micro += 1
+                if micro % accum != 0:
+                    continue
+                grad_norm = float(torch.nn.utils.clip_grad_norm_(params, float(self.config.grad_clip)))
+                usable = self._usable("gradient", grad_norm)
+            else:
+                micro = 0  # drop the whole group of accumulated batches
             self.global_step += 1
             lr = self._set_lr(self.global_step, total_steps, warmup_steps)
-            self._optimizer.step()
+            if usable:
+                self._optimizer.step()
+                self.skipped_updates = 0
+                grad_norms.append(grad_norm)
             self._optimizer.zero_grad(set_to_none=True)
             lrs.append(lr)
-            grad_norms.append(float(grad_norm.detach().cpu().item() if hasattr(grad_norm, "detach") else grad_norm))
-            if ent_tensor is not None:
+            if usable and ent_tensor is not None:
                 try:
                     entropy_values.append(float(ent_tensor.cpu().item()))
                 except Exception:
                     pass
             entry = {
                 "step": self.global_step,
-                "loss": round(sum(losses[-accum:]) / max(1, len(losses[-accum:])), 5),
+                "loss": round(sum(losses[-accum:]) / accum, 5) if usable else None,
                 "lr": lr,
-                "grad_norm": grad_norms[-1],
+                "grad_norm": grad_norms[-1] if usable else None,
                 "unlocated_targets": len(batch.get("_unlocated") or []),
                 "elapsed_s": round(time.time() - started, 2),
             }

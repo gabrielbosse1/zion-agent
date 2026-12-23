@@ -74,20 +74,25 @@ deterministic, so expect close but not identical values.
 The untrained model is measured first (`eval.baseline`). Each stage then runs the held-out cases
 every `eval_every` steps, and `regression_gate` compares them with that baseline.
 
-| What went wrong | What happens |
+A failed check only prints a warning and is stored in `trainer_state.json`; training goes on.
+
+| Problem | What happens |
 |---|---|
-| Loss or gradient is NaN or infinite | The run fails before the weights change; resume from the last checkpoint |
-| KL above `max_kl_spike` (GRPO, PPO) | Stops at once |
-| Accuracy below the baseline, repeated or empty output, reward hacking | Stops after `gate_patience` failed evaluations in a row (2) |
-| Entropy under 15% of its start (GRPO, PPO) | The same |
+| Accuracy below the baseline, repeated or empty output, reward hacking | Warning |
+| KL above `max_kl_spike`, or entropy under 15% of its start (GRPO, PPO) | Warning |
+| Loss or gradient is NaN or infinite | Warning, and that update is skipped because it would ruin the weights |
+
+A stage stops only when the problem lasts `stop_after_bad_checks` checks in a row (20 by default,
+0 means never). Evaluations and updates are counted separately, and one good check starts the
+count again. With `eval_every: 25`, 20 failed evaluations are 500 SFT steps, so a default run of
+100 steps is never stopped by its evaluations.
 
 A drop of a single answer never counts, because some groups have only a few cases. Falling
-entropy does not stop SFT: becoming certain of the right tokens is what SFT teaches.
+entropy is not a problem in SFT: becoming certain of the right tokens is what it teaches.
 
-A stopped stage returns to its best checkpoint and the later stages do not run. The reason is
-printed and stored as `stop_reason` in `trainer_state.json`, and automatic resume will not
-continue past it. To go on anyway, set `checkpoint.resume` to a checkpoint or change `run_name`.
-If only the last evaluation failed, the best checkpoint is used and the next stage runs.
+If the last evaluation failed, the stage ends with its best checkpoint, when there is one. After
+a stop the later stages do not run and automatic resume does not continue. The reason is stored
+as `stop_reason`. To go on anyway, set `checkpoint.resume` to a checkpoint or change `run_name`.
 
 ## Problems
 

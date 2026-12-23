@@ -308,39 +308,39 @@ def test_healthy_sft_with_falling_entropy_runs_to_the_end(tmp_path, loader, monk
     assert result["stopped"] == "" and result["stages"]["sft"]["global_step"] == 4
 
 
-def test_one_bad_evaluation_continues_and_two_in_a_row_stop(tmp_path, monkeypatch):
-    trainer, _ = gated_trainer(tmp_path, monkeypatch)
-    for accuracy in (0.5, 0.8, 0.5):
-        trainer._apply_gate({}, scores(accuracy), accuracy)
-        assert not trainer.stopped_early
-    trainer._apply_gate({}, scores(0.5), 0.5)
-    assert trainer.stopped_early and trainer.stop_reason == "overall_accuracy"
-
-
-@pytest.mark.parametrize("kl", [0.9, float("nan"), float("inf")])
-def test_kl_spike_stops_at_once(tmp_path, monkeypatch, kl):
+@pytest.mark.parametrize("kl", [None, 0.9, float("nan"), float("inf")])
+def test_failed_checks_only_warn_until_they_last_too_long(tmp_path, monkeypatch, capsys, kl):
     trainer, _ = gated_trainer(tmp_path, monkeypatch, "grpo")
-    trainer._apply_gate({}, scores(), 0.8, kl=0.1)
+    limit = trainer.config.stop_after_bad_checks
+    accuracy = 0.5 if kl is None else 0.8
+    for _ in range(limit - 1):
+        trainer._apply_gate({}, scores(accuracy), accuracy, kl=kl)
+    assert not trainer.stopped_early and capsys.readouterr().out.count("WARNING") == limit - 1
+    trainer._apply_gate({}, scores(), 0.8, kl=0.1)  # one good check starts the count again
+    for _ in range(limit - 1):
+        trainer._apply_gate({}, scores(accuracy), accuracy, kl=kl)
     assert not trainer.stopped_early
-    trainer._apply_gate({}, scores(), 0.8, kl=kl)
-    assert trainer.stopped_early and trainer.stop_reason == "kl"
+    trainer._apply_gate({}, scores(accuracy), accuracy, kl=kl)
+    assert trainer.stopped_early and ("kl" if kl else "overall_accuracy") in trainer.stop_reason
 
 
-def test_non_finite_metric_stops_at_once(tmp_path, monkeypatch):
+def test_zero_never_stops(tmp_path, monkeypatch):
     trainer, _ = gated_trainer(tmp_path, monkeypatch)
-    trainer._apply_gate({}, scores(float("nan")), 0.0)
-    assert trainer.stopped_early
+    trainer.config.stop_after_bad_checks = 0
+    for _ in range(100):
+        trainer._apply_gate({}, scores(0.1), 0.1)
+        assert not trainer._usable("loss", float("nan"))
+    assert not trainer.stopped_early
 
 
-def test_failed_last_evaluation_never_hands_over_the_worse_weights(tmp_path, monkeypatch):
+def test_failed_last_evaluation_uses_the_best_weights_and_goes_on(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     trainer, saved = gated_trainer(tmp_path, monkeypatch)
     trainer._apply_gate({}, scores(0.5), 0.5)
     trainer._finish()
-    assert trainer.stopped_early and saved[-1]["complete"] is False
+    assert saved[-1]["complete"] is True
 
-    trainer, saved = gated_trainer(tmp_path, monkeypatch)
     restored = []
     monkeypatch.setattr(trainer.checkpoints, "load", lambda ref: SimpleNamespace(path=ref))
     monkeypatch.setattr(trainer, "_load_weights", restored.append)
@@ -369,32 +369,38 @@ def test_one_changed_answer_in_a_small_group_is_not_a_regression():
     assert not regression_gate(before, {**after, "portuguese_accuracy": 0.7143})["ok"]
 
 
-def test_non_finite_grpo_loss_fails_before_the_weights_change(tmp_path, loader, monkeypatch):
-    from zion_agent.training import stage_grpo
-    from zion_agent.training.trainer_base import TrainingDivergedError
+def test_updates_that_are_not_finite_are_skipped_and_training_finishes(tmp_path, loader, monkeypatch, capsys):
+    from zion_agent.training.trainer_base import StageTrainer
 
-    real = stage_grpo._forward_logprobs
+    real, seen = StageTrainer._usable, set()
 
-    def broken(*args, **kwargs):
-        logp, entropy = real(*args, **kwargs)
-        return logp * float("nan"), entropy
+    def first_of_each_is_nan(self, name, value):
+        new = (self.stage, name) not in seen
+        seen.add((self.stage, name))
+        return real(self, name, float("nan") if new else value)
 
-    monkeypatch.setattr(stage_grpo, "_forward_logprobs", broken)
-    with pytest.raises(TrainingDivergedError):
-        run(config(tmp_path), loader)
+    monkeypatch.setattr(StageTrainer, "_usable", first_of_each_is_nan)
+    result = run(config(tmp_path), loader)
+    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "rl"}
+    assert {("sft", "loss"), ("sft", "gradient"), ("grpo", "loss"), ("grpo", "gradient")} <= seen
+    assert {("rl", "policy output"), ("rl", "loss"), ("rl", "gradient")} <= seen
+    assert capsys.readouterr().out.count("update skipped") == len(seen)
+    assert all(torch.isfinite(value).all() for value in tensors(result).values())
 
 
-@pytest.mark.parametrize("stage", ["sft", "grpo", "rl"])
-def test_non_finite_gradient_fails_in_every_stage(tmp_path, loader, monkeypatch, stage):
-    from zion_agent.training.trainer_base import StageTrainer, TrainingDivergedError
+def test_real_nan_loss_leaves_the_weights_alone_and_stops_only_at_the_limit(tmp_path, loader, monkeypatch):
+    from zion_agent.training import stage_sft
 
-    real = StageTrainer._check_finite
-    monkeypatch.setattr(
-        StageTrainer,
-        "_check_finite",
-        lambda self, name, value: real(
-            self, name, float("nan") if (self.stage, name) == (stage, "gradient") else value
-        ),
-    )
-    with pytest.raises(TrainingDivergedError, match=f"{stage}: the gradient"):
-        run(config(tmp_path), loader)
+    real = stage_sft._forward_loss
+
+    def broken(model, batch):
+        loss, entropy, logits = real(model, batch)
+        return loss * float("nan"), entropy, logits
+
+    monkeypatch.setattr(stage_sft, "_forward_loss", broken)
+    cfg = config(tmp_path, sft__stop_after_bad_checks=3)
+    cfg.stages = ["sft"]
+    result = run(cfg, loader)
+    assert result["stages"]["sft"]["global_step"] == 3 and "loss is not finite" in result["stopped"]
+    state = tensors(result)
+    assert all(torch.isfinite(value).all() for value in state.values())
