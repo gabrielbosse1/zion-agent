@@ -4,9 +4,10 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **No useful model has been trained.** In CI the three stages run, save and resume on a tiny random
-  model, and SFT runs two steps on the real 0.8B model. Whether it learns, and its speed and
-  memory use on a GPU, are unknown. GRPO and PPO have not run with the real model.
+- **No useful model has been trained.** CI runs, saves and resumes the three stages on a tiny random
+  model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
+  removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
+  and PPO have not run with the real model.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - SFT does not teach the model when to stop; see [training.md](training.md).
