@@ -32,6 +32,23 @@ coordinates. No language model is involved. Recording then:
 Record only a new task, or one whose replay fails. Recording and replay run on the same kind of
 machine as CI: start the *Record trajectories* workflow, download its artifacts and commit them.
 
+The recordings with `grip_by_sight` in their id were written by hand, because the experts do not use that tool.
+They passed the same checks: a verified result, and the run without its motions or stopped half way rejected.
+
+### Mistakes and their correction
+
+A model that never saw an error repeats a refused call. So 16 recordings contain one, such as a wrong name for
+an argument, an unknown camera or a robot that does not exist, and the corrected call right after it. They were
+added by hand to a verified recording:
+
+```json
+{"name": "get_robot_state", "arguments": {"robot": 0}, "refused": "unknown_arm"}
+```
+
+The label of the recording is then `recovery`. On replay the tool really has to refuse the call with that
+error, before anything moves, and the error the model reads is the tool's own. The wrong call stays in the
+sample as context and is never a training target. Recording such a task again drops the mistake: add it again.
+
 ## Three kinds of validity
 
 Each trajectory stores fingerprints of what it was made with. A change marks only what

@@ -113,7 +113,9 @@ def unit(v: Any) -> np.ndarray:
     a = np.asarray(v, dtype=float).reshape(3)
     n = float(np.linalg.norm(a))
     if not math.isfinite(n) or n < 1e-9:
-        raise ValueError("direction must be a finite, non-zero [x, y, z].")
+        raise ValueError(
+            "direction must be a finite, non-zero [x, y, z]. It says which way to go: [0, 0, -1] is down, [1, 0, 0] forward."
+        )
     return a / n
 
 

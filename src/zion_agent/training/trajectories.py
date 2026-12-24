@@ -84,6 +84,8 @@ _OBSERVATION_SOURCES = (
 # What turns an episode into a row.
 _SAMPLE_SOURCES = ("training/exporter_v2.py", "sim2real.py")
 _VERIFIER_SOURCES = ("training/dataset_v2.py", "training/goals_v2.py")
+# Errors that a recorded mistake may show. The tools give them before anything moves.
+REFUSALS = ("invalid_arguments", "unknown_arm", "unknown_camera")
 # Wording-only task fields: changing them cannot affect whether the calls solve the task.
 _TASK_WORDING = {"prompt_variations", "prompt_variations_pt_br"}
 
@@ -331,8 +333,13 @@ def validate(record: dict[str, Any]) -> list[str]:
         if not turn.get("calls"):
             problems.append(f"turn {i} has no tool calls")
         for call in turn.get("calls") or []:
-            if set(call) != {"name", "arguments"} or not isinstance(call.get("arguments"), dict):
-                problems.append(f"turn {i} call must be exactly {{name, arguments}}")
+            if set(call) - {"refused"} != {"name", "arguments"} or not isinstance(call.get("arguments"), dict):
+                problems.append(f"turn {i} call must be {{name, arguments}}, and refused if the tool rejects it")
+            if call.get("refused", REFUSALS[0]) not in REFUSALS:
+                problems.append(f"turn {i}: a call may only be refused with one of {REFUSALS}")
+    refused = any("refused" in c for t in record.get("turns") or [] for c in t.get("calls") or [])
+    if (record.get("label") == "recovery") != refused:
+        problems.append("a trajectory has the label recovery if, and only if, a call in it is refused")
     missing = [k for k in TRAJECTORY_KEYS if not (record.get("provenance") or {}).get("fingerprints", {}).get(k)]
     if missing:
         problems.append(f"provenance lacks fingerprints: {missing}")

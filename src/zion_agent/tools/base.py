@@ -19,11 +19,12 @@ Categories:
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
 import traceback
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 from ..cameras.base import CameraError
@@ -140,9 +141,15 @@ def validate_schema(value: Any, schema: dict[str, Any], path: str = "arguments")
 
 
 def apply_defaults(value: Any, schema: dict[str, Any]) -> Any:
-    """Return a copy of ``value`` with schema defaults filled in for objects."""
+    """Return a copy of ``value`` with schema defaults filled in for objects.
+
+    A number where the schema wants a text becomes a text. Qwen writes all values without quotes, so ``0`` could
+    be either, and "Unknown robot '0'. Available arms: ..." helps a model more than "expected string, got int".
+    """
     if not isinstance(schema, dict):
         return value
+    if schema.get("type") == "string" and isinstance(value, (bool, int, float)):
+        return json.dumps(value)
     if isinstance(value, dict):
         props: dict[str, Any] = schema.get("properties", {})
         out = dict(value)
@@ -391,6 +398,30 @@ class ToolResult:
         return json_dumps(self.to_dict())
 
 
+def _with_robot_choices(tool: Tool, names: tuple[str, ...]) -> Tool:
+    """List the arms to choose from. With one robot there is nothing to select.
+
+    Only what is listed changes: the tool still accepts the argument, also as a robot_id. The small model sees
+    no descriptions of arguments, so the names have to be in the schema itself.
+    """
+    props = tool.input_schema.get("properties", {})
+    if props.get("robot") != ROBOT_SELECTOR:
+        return tool
+    listed = {k: v for k, v in props.items() if k != "robot"}
+    if len(names) > 1:
+        listed["robot"] = {**ROBOT_SELECTOR, "enum": list(names)}
+    return replace(tool, input_schema={**tool.input_schema, "properties": listed})
+
+
+ROBOT_SELECTOR = {
+    "type": "string",
+    "description": (
+        "Optional arm/robot selector for multi-robot systems (e.g. 'left', 'right', 'main', or a full robot_id). "
+        "Omit for the primary arm."
+    ),
+}
+
+
 class ToolRegistry:
     """Thread-safe registry that validates and executes tools.
 
@@ -403,6 +434,8 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._tools: dict[str, Tool] = {}
         self._conditions: dict[str, Callable[[], bool]] = {}
+        # Arms to choose from in the listed tools. None: not known, so the argument is listed as registered.
+        self.robot_names: Callable[[], tuple[str, ...]] | None = None
         self._lock = threading.RLock()
 
     # -- registration ------------------------------------------------------- #
@@ -431,15 +464,7 @@ class ToolRegistry:
                 schema = tool.input_schema
                 if isinstance(schema, dict) and schema.get("type") == "object":
                     props = schema.setdefault("properties", {})
-                    if "robot" not in props:
-                        props["robot"] = {
-                            "type": "string",
-                            "description": (
-                                "Optional arm/robot selector for multi-robot systems "
-                                "(e.g. 'left', 'right', 'main', or a full robot_id). "
-                                "Omit for the primary arm."
-                            ),
-                        }
+                    props.setdefault("robot", ROBOT_SELECTOR)
             self._tools[tool.name] = tool
 
     def unregister(self, name: str) -> None:
@@ -467,6 +492,9 @@ class ToolRegistry:
         with self._lock:
             tools = [t for t in self._tools.values() if category is None or t.category == category]
         tools = [t for t in tools if include_hidden or self.visible(t)]
+        if self.robot_names is not None:
+            names = self.robot_names()
+            tools = [_with_robot_choices(t, names) for t in tools]
         return sorted(tools, key=lambda t: (t.category, t.name))
 
     def names(self, *, include_hidden: bool = False) -> list[str]:
@@ -560,7 +588,10 @@ class ToolRegistry:
                 source="tools",
             )
 
-        prepared = apply_defaults(dict(args), tool.input_schema)
+        known = tool.input_schema.get("properties", {})
+        # Qwen sends an empty argument called "parameters" to tools that take none.
+        given = {k: v for k, v in args.items() if k in known or v not in ("", None, {}, [])}
+        prepared = apply_defaults(given, tool.input_schema)
         errors = validate_schema(prepared, tool.input_schema)
         if errors:
             err = ToolError("invalid_arguments", "Tool argument validation failed.", {"errors": errors})

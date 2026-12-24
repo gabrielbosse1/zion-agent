@@ -360,6 +360,7 @@ class AttemptResult:
     session_id: str = ""
     turns: list[dict[str, Any]] = field(default_factory=list)
     session_record: dict[str, Any] = field(default_factory=dict)
+    refused_ids: list[str] = field(default_factory=list)  # calls recorded as mistakes, which a tool refused again
     success: bool = False
     failure_reason: str = ""
     analysis: dict[str, Any] = field(default_factory=dict)
@@ -983,8 +984,15 @@ def replay_turns(
             if not calls:
                 continue
             res = runner._turn(session, calls, str(t.get("text") or ""))
-            # Check tool success for every replayed call.
-            bad = next((r for r in res if not _result_ok(r)), None)
+            # Every replayed call has to end as recorded: a mistake with the same refusal, all others with success.
+            bad = None
+            for number, (c, r) in enumerate(zip(t["calls"], res, strict=True)):
+                refusal = c.get("refused")
+                if refusal and not r.get("ok") and (r.get("error") or {}).get("code") == refusal:
+                    result.refused_ids.append(f"c{runner._call_seq}_{number}")
+                elif refusal or not _result_ok(r):
+                    bad = r
+                    break
             if bad is not None:
                 error, data = bad.get("error") or {}, bad.get("data") or {}
                 measured = {
@@ -1151,7 +1159,7 @@ def _trace_call_records(result: AttemptResult) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for t in result.turns or []:
         for c in t.get("calls") or []:
-            out.append({"name": c.get("name"), "arguments": c.get("arguments")})
+            out.append({"id": c.get("id"), "name": c.get("name"), "arguments": c.get("arguments")})
     # Results from session messages aligned with calls.
     msg_results: list[dict[str, Any]] = []
     for m in (result.session_record or {}).get("messages") or []:
@@ -1199,7 +1207,8 @@ def verify_attempt(
     ok_action = bool(goal["ok"])
     checks.extend(goal["checks"])
     metrics.update(goal["metrics"])
-    # All calls in the verified trajectory must be valid successful calls.
+    # All calls in the verified trajectory must be valid successful calls, except mistakes recorded on purpose.
+    calls = [c for c in calls if c["id"] not in result.refused_ids]
     valid_calls = 0
     for c in calls:
         r = c.get("result") or {}

@@ -1,21 +1,21 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "sort the red cube, blue block, and yellow cylinder into their matching colored zones",
  "provenance": {
   "failed_attempts_before_success": 0,
   "fingerprints": {
-   "control": "51e3d1eec579f6ed5ad0",
-   "observation": "69d7644a60a1e1a388ca",
-   "perception": "23cac52ca502d8ebbfe7",
+   "control": "bad648fc4504f930afbf",
+   "observation": "8574314d7a5a9c6d3097",
+   "perception": "5d77debd1ae7bb4562ea",
    "physics": "02f04ea223c9a947e18f",
-   "prompt": "e9deaf745ba6ec5c7fd9",
+   "prompt": "1b03c2a9c9ec2bda00bd",
    "rendering": "59d6799ea69baacb20e4",
-   "sample_format": "1",
+   "sample_format": "e19879b1ae2810cdb499",
    "task": "f968933ebea96e8d9d5a",
-   "tool_schema": "5a5204725b1cfdc2cd31",
-   "tool_text": "c3a9b27a345dfdd32988",
-   "verifier": "1c02f83711ecf98ed90b"
+   "tool_schema": "8528ff8233eb3359659b",
+   "tool_text": "1ccf0710ce9e55dc8fb3",
+   "verifier": "52941f4014f59c82fa0c"
   },
   "robot": "rebot_b601_rs",
   "scene": "sorting",
@@ -29,9 +29,9 @@
   "scene_seed": 1002,
   "task_variant_seed": 1002
  },
- "source": "scripted_expert",
+ "source": "written by hand, picks with grip_by_sight",
  "task_id": "sorting",
- "trajectory_id": "sorting__scripted_expert",
+ "trajectory_id": "sorting__grip_by_sight",
  "turns": [
   {
    "calls": [
@@ -63,108 +63,49 @@
      "arguments": {
       "camera": "overhead",
       "max_masks": 8,
+      "object_prompt": [
+       "red cube",
+       "red square frame",
+       "blue square frame",
+       "yellow square frame"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, and find the red cube and the three coloured frames."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
       "prompts": [
-       "red cube"
+       "red cube",
+       "red square frame",
+       "blue square frame",
+       "yellow square frame"
       ],
       "save_overlay": true
      },
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: localize_object needs prompts, not object_prompt. Repeat the search with prompts."
   },
   {
    "calls": [
     {
      "arguments": {
-      "joint_positions_deg": {
-       "elbow_flex": 0.0,
-       "shoulder_lift": 0.0,
-       "shoulder_pan": -0.0,
-       "wrist_flex": -0.0,
-       "wrist_roll": -0.0,
-       "wrist_yaw": 0.0
-      }
+      "object_prompt": "red cube"
      },
-     "name": "check_collision"
+     "name": "grip_by_sight"
     }
    ],
-   "text": "Plan: Verify the current staging configuration is collision-free before moving."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "approach_pitch_deg": 135.0,
-      "approach_yaw_deg": 0.0,
-      "x": 0.2397,
-      "y": -0.305,
-      "z": 0.198
-     },
-     "name": "solve_ik"
-    }
-   ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "duration_s": 0.4,
-      "open_percent": 100.0
-     },
-     "name": "set_gripper"
-    }
-   ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "approach_pitch_deg": 135.0,
-      "approach_yaw_deg": 0.0,
-      "duration_s": 0.45,
-      "max_step_m": 0.004,
-      "timeout_s": 12.0,
-      "x": 0.2397,
-      "y": -0.305,
-      "z": 0.123
-     },
-     "name": "move_linear"
-    }
-   ],
-   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "expected_width_m": 0.05529232788241373,
-      "fine_step_percent": 1.0,
-      "step_percent": 4.0,
-      "target_force_n": 1.5,
-      "timeout_s": 12.0
-     },
-     "name": "grasp_object"
-    }
-   ],
-   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "duration_s": 0.45,
-      "dx": 0.0,
-      "dy": 0.0,
-      "dz": 0.06,
-      "timeout_s": 10.0
-     },
-     "name": "move_relative"
-    }
-   ],
-   "text": "Plan: Lift slowly while preserving the commanded grip preload."
+   "text": "Plan: Pick up the red cube by sight."
   },
   {
    "calls": [
@@ -176,110 +117,32 @@
       "y": -0.1583,
       "z": 0.1895
      },
-     "name": "solve_ik"
+     "name": "move_to_pose"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: The cube is held. Move above the red frame."
   },
   {
    "calls": [
     {
      "arguments": {
-      "duration_s": 0.8,
-      "positions": {
-       "elbow_flex": 94.654,
-       "shoulder_lift": 106.092,
-       "shoulder_pan": 24.494,
-       "wrist_flex": -36.316,
-       "wrist_roll": 17.879,
-       "wrist_yaw": 17.048
-      },
-      "timeout_s": 14.0
-     },
-     "name": "move_to_joints"
-    }
-   ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "approach_pitch_deg": 135.0,
-      "approach_yaw_deg": 0.0,
-      "x": 0.34,
-      "y": 0.0586,
-      "z": 0.194
-     },
-     "name": "solve_ik"
-    }
-   ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "duration_s": 0.4,
       "open_percent": 100.0
      },
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Open the gripper to put the cube down."
   },
   {
    "calls": [
     {
      "arguments": {
-      "duration_s": 1.0,
-      "positions": {
-       "elbow_flex": 57.005,
-       "shoulder_lift": 62.909,
-       "shoulder_pan": -15.635,
-       "wrist_flex": -40.387,
-       "wrist_roll": -11.503,
-       "wrist_yaw": -10.63
-      },
-      "timeout_s": 18.0
+      "object_prompt": "blue block"
      },
-     "name": "move_to_joints"
+     "name": "grip_by_sight"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "approach_pitch_deg": 135.0,
-      "approach_yaw_deg": 0.0,
-      "duration_s": 0.45,
-      "max_step_m": 0.004,
-      "timeout_s": 12.0,
-      "x": 0.34,
-      "y": 0.0586,
-      "z": 0.119
-     },
-     "name": "move_linear"
-    }
-   ],
-   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "expected_width_m": 0.04806875709356506,
-      "fine_step_percent": 1.0,
-      "step_percent": 4.0,
-      "target_force_n": 1.5,
-      "timeout_s": 12.0
-     },
-     "name": "grasp_object"
-    }
-   ],
-   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+   "text": "Plan: Pick up the blue block by sight."
   },
   {
    "calls": [
@@ -291,125 +154,32 @@
       "y": 0.0,
       "z": 0.186
      },
-     "name": "solve_ik"
+     "name": "move_to_pose"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: The block is held. Move above the blue frame."
   },
   {
    "calls": [
     {
      "arguments": {
-      "duration_s": 0.8,
-      "positions": {
-       "elbow_flex": 81.196,
-       "shoulder_lift": 96.368,
-       "shoulder_pan": 0.0,
-       "wrist_flex": -29.767,
-       "wrist_roll": 0.0,
-       "wrist_yaw": 0.001
-      },
-      "timeout_s": 14.0
-     },
-     "name": "move_to_joints"
-    }
-   ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "approach_pitch_deg": 135.0,
-      "approach_yaw_deg": 0.0,
-      "x": 0.3295,
-      "y": -0.2038,
-      "z": 0.205
-     },
-     "name": "solve_ik"
-    }
-   ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "duration_s": 0.4,
       "open_percent": 100.0
      },
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Open the gripper to put the block down."
   },
   {
    "calls": [
     {
      "arguments": {
-      "duration_s": 1.0,
-      "positions": {
-       "elbow_flex": 76.306,
-       "shoulder_lift": 83.245,
-       "shoulder_pan": 47.146,
-       "wrist_flex": -48.973,
-       "wrist_roll": 37.396,
-       "wrist_yaw": 31.069
-      },
-      "timeout_s": 18.0
+      "object_prompt": "yellow cylinder"
      },
-     "name": "move_to_joints"
+     "name": "grip_by_sight"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "approach_pitch_deg": 135.0,
-      "approach_yaw_deg": 0.0,
-      "duration_s": 0.45,
-      "max_step_m": 0.004,
-      "timeout_s": 12.0,
-      "x": 0.3295,
-      "y": -0.2038,
-      "z": 0.13
-     },
-     "name": "move_linear"
-    }
-   ],
-   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "expected_width_m": 0.04522653743224095,
-      "fine_step_percent": 1.0,
-      "step_percent": 4.0,
-      "target_force_n": 1.5,
-      "timeout_s": 12.0
-     },
-     "name": "grasp_object"
-    }
-   ],
-   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "duration_s": 0.45,
-      "dx": 0.0,
-      "dy": 0.0,
-      "dz": 0.06,
-      "timeout_s": 10.0
-     },
-     "name": "move_relative"
-    }
-   ],
-   "text": "Plan: Lift slowly while preserving the commanded grip preload."
+   "text": "Plan: Pick up the yellow cylinder by sight."
   },
   {
    "calls": [
@@ -421,30 +191,21 @@
       "y": 0.1619,
       "z": 0.193
      },
-     "name": "solve_ik"
+     "name": "move_to_pose"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: The cylinder is held. Move above the yellow frame."
   },
   {
    "calls": [
     {
      "arguments": {
-      "duration_s": 0.8,
-      "positions": {
-       "elbow_flex": 94.903,
-       "shoulder_lift": 106.091,
-       "shoulder_pan": -24.911,
-       "wrist_flex": -36.445,
-       "wrist_roll": -18.13,
-       "wrist_yaw": -17.321
-      },
-      "timeout_s": 14.0
+      "open_percent": 100.0
      },
-     "name": "move_to_joints"
+     "name": "set_gripper"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+   "text": "Plan: Open the gripper to put the cylinder down."
   },
   {
    "calls": [
@@ -482,17 +243,18 @@
   ],
   "metrics": {
    "active_slip": false,
-   "blue_distance_to_zone_m": 0.0156,
+   "blue_distance_to_zone_m": 0.0221,
    "damage": false,
    "force_limit_n": null,
    "overload": false,
-   "peak_force_n": 2.5578,
-   "red_distance_to_zone_m": 0.0012,
+   "peak_force_n": 0.0,
+   "red_distance_to_zone_m": 0.0241,
    "slip_history": true,
-   "yellow_distance_to_zone_m": 0.0012
+   "yellow_distance_to_zone_m": 0.011
   },
   "outcome": "success",
   "rejected_variants": [
+   "result_undone",
    "observation_only",
    "stopped_half_way"
   ]

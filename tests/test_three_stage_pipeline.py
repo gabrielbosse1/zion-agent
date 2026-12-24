@@ -1,4 +1,4 @@
-"""Tests for the Qwen3.5 two-stage robotics training pipeline."""
+"""Tests for the Qwen3.5 three-stage robotics training pipeline."""
 
 from __future__ import annotations
 
@@ -281,6 +281,8 @@ def test_auxiliary_samples_and_result_compaction():
     assert instance["spatial"]["centroid_world_m"] == [0.4123, -0.1, 0.12]
     assert instance["grasp_suggestion"] == {"grasp_point_world_m": [0.41, -0.1, 0.12]}
     assert "mask_rle" not in instance and "overlay_path" not in seen["data"]
+    empty = {"tool": "localize_object", "ok": True, "data": {"instances": [], "tracking": {"recovery_hint": "h"}}}
+    assert json.loads(compact_tool_result(json.dumps(empty)))["data"]["tracking"] == {"recovery_hint": "h"}
     failed = {"tool": "move_linear", "ok": False, "error": {"code": "ik_unreachable", "message": "too far"}}
     assert json.loads(compact_tool_result(json.dumps(failed))) == {"ok": False, "error": failed["error"]}
     unknown = {"tool": "other", "ok": True, "data": {"depth_grid": {"values": [1] * 1000}, "x": 0.3}}

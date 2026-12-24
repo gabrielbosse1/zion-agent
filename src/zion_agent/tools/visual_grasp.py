@@ -21,7 +21,14 @@ from ..cameras.manager import CameraManager
 from ..mathutil import quat_to_mat
 from ..perception.base import PerceptionError, SegmentationInstance, rle_decode
 from ..perception.grip_watch import GripWatch, VisionModel, close_up
-from ..perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand
+from ..perception.hand_eye import (
+    HandEye,
+    changed_by_fingers,
+    edges_kept,
+    jaw_middle,
+    moves_with_the_hand,
+    stays_in_picture,
+)
 from ..perception.overlay import render_overlay
 from ..perception.wrist_eye import WristEye
 from ..robots.base import RobotError, RobotInterface
@@ -41,10 +48,12 @@ LONG = 1.25  # longer than wide by this much: turn the hand to the narrow side
 PITCHES = (135.0, 150.0, 120.0)
 SAME_PLACE = 0.015  # of the picture width: fingers that stay this still in the picture move with the camera
 DISAGREE_M = 0.045
+FLAT_M = 0.006  # height of the fingertips when they closed on nothing higher up
 BELOW_TOP_M = 0.03  # how far the fingers reach down beside an object whose height is measured
 HIGHER_M = 0.012  # less than this is measuring error
 DOUBTED = 0.12  # least score with which words can point at the object
 SAME_THING = 0.6  # share of two outlines that overlaps when they show the same thing
+ROOM_SEEN = 0.05  # of the picture width: an object nearer to the edge is easily lost in the next move
 CANNOT_GO = ("ik_unreachable", "unsafe_motion")
 LOST = ("object_not_seen", "hand_not_seen", "not_lined_up", "camera_unavailable", "no_depth")
 
@@ -56,6 +65,7 @@ class _Known:
     kind: str
     eye: HandEye | WristEye | None = None
     fingers_px: np.ndarray | None = None
+    pictures: tuple[tuple[np.ndarray, np.ndarray], ...] = ()  # of a camera on the hand: where the hand was, picture
 
 
 _known: weakref.WeakKeyDictionary[Any, dict[str, _Known]] = weakref.WeakKeyDictionary()
@@ -78,7 +88,8 @@ class Grip:
         self.cameras, self.perception = ctx.require_cameras(), ctx.require_perception()
         self.names = self._usable() if camera == "auto" else [self.cameras.resolve(camera)]
         self.model = VisionModel(getattr(ctx.services, "llm", None))
-        self.pitch, self.yaw = PITCHES[0], 0.0
+        self.base, self.facing = self._stands()
+        self.pitch, self.yaw = PITCHES[0], self.facing
         self.known = _known.setdefault(self.cameras, {})
         self.opening = LOOK_OPENINGS[0]
         self.gap_m = self.robot.gripper_gap_m(100.0)
@@ -124,6 +135,31 @@ class Grip:
             return result.data
         error = error or {"code": "motion_failed", "message": (result.data or {}).get("message", "")}
         raise ToolError(error["code"], f"{tool}: {error['message']}", error.get("details"))
+
+    def _stands(self) -> tuple[np.ndarray, float]:
+        """Where the first joint of the arm turns, seen from above, and which way the arm faces with all joints at zero."""
+        joints = self.robot.get_capabilities().arm_joint_names
+        try:
+            poses = [
+                self.robot.forward_kinematics({**dict.fromkeys(joints, 0.0), joints[0]: angle}) for angle in (0.0, 40.0)
+            ]
+            (a, turn_a), (b, turn_b) = (
+                (np.array(p["position_m"][:2], float), quat_to_mat(p["quaternion_wxyz"])) for p in poses
+            )
+        except (RobotError, LookupError, TypeError):
+            return np.zeros(2), 0.0
+        turn = (turn_b @ turn_a.T)[:2, :2]
+        if abs(np.linalg.det(np.eye(2) - turn)) < 0.1:  # the first joint does not turn about the vertical
+            return np.zeros(2), 0.0
+        base = np.linalg.solve(np.eye(2) - turn, b - turn @ a)
+        if np.linalg.norm(a - base) < 0.05:
+            return base, 0.0
+        return base, float(np.degrees(np.arctan2(*(a - base)[::-1])))
+
+    def ahead(self, far: float, turn_deg: float = 0.0) -> np.ndarray:
+        """The place ``far`` from the foot of the arm, turned to the left of where it faces."""
+        way = np.radians(self.facing + turn_deg)
+        return self.base + far * np.array([np.cos(way), np.sin(way)])
 
     def tcp(self) -> np.ndarray:
         return np.array(self.call("get_tcp_pose")["position_m"], float)
@@ -193,8 +229,8 @@ class Grip:
             raise ToolError("camera_unavailable", f"The camera '{self.label(camera)}' gave no colour picture.")
         return frame
 
-    def outlines(self, rgb: Any) -> list[SegmentationInstance]:
-        """What SAM 3.1 takes for the object.
+    def outlines(self, camera: str, rgb: Any) -> list[SegmentationInstance]:
+        """What SAM 3.1 takes for the object in a picture of this camera, taken where the hand is now.
 
         SAM goes by the shape in the picture, so a cylinder seen from above is hardly a "yellow cylinder" to it. It
         is sure of a "yellow object", but also of other things. Where it doubts the words, such a thing counts only
@@ -202,6 +238,7 @@ class Grip:
         """
         rgb = np.asarray(rgb)
         found = self.perception.segment_rgb(rgb, self.prompt, box_threshold=DOUBTED).instances
+        found = self._not_the_hand(camera, rgb, found)
         sure = [i for i in found if i.score >= self.perception.cfg.box_threshold]
         words = self.prompt.split()
         if sure:
@@ -209,7 +246,7 @@ class Grip:
         if sure or len(words) < 2 or not (found or self.colour is not None):
             return sure
         general = " ".join([*words[:-1], "object"])
-        things = self.perception.segment_rgb(rgb, general).instances
+        things = self._not_the_hand(camera, rgb, self.perception.segment_rgb(rgb, general).instances)
         for one in sorted(found, key=lambda i: -i.score):
             if any(_same_place(one, thing) for thing in things):
                 self.colour = _colour(rgb, one)
@@ -221,12 +258,23 @@ class Grip:
             self.note(f"SAM was not sure about '{self.prompt}', so it was also asked for '{general}'.")
         return things
 
-    def masks(self, rgb: Any) -> list[np.ndarray]:
-        return [rle_decode(i.mask_rle) for i in self.outlines(rgb)]
+    def _not_the_hand(
+        self, camera: str, rgb: np.ndarray, found: list[SegmentationInstance]
+    ) -> list[SegmentationInstance]:
+        """Leave out parts of the robot: they stay where they are in a picture that moves with the hand."""
+        known = self.known.get(camera)
+        if not found or known is None or not known.pictures:
+            return found
+        here = self.tcp()
+        other = max(known.pictures, key=lambda p: float(np.linalg.norm(p[0] - here)))[1]
+        return [i for i in found if not stays_in_picture(rle_decode(i.mask_rle), rgb, other)]
 
-    def find(self, rgb: Any, near_px: Any = None) -> np.ndarray:
+    def masks(self, camera: str, rgb: Any) -> list[np.ndarray]:
+        return [rle_decode(i.mask_rle) for i in self.outlines(camera, rgb)]
+
+    def find(self, camera: str, rgb: Any, near_px: Any = None) -> np.ndarray:
         """Outline of the object to grip. ``near_px`` is where it must be, when that is known."""
-        found = self.outlines(rgb)
+        found = self.outlines(camera, rgb)
         if not found:
             raise ToolError("object_not_seen", f"SAM does not see '{self.prompt}'. Use other words or another camera.")
         if near_px is not None:
@@ -266,8 +314,14 @@ class Grip:
             return
         start = self.tcp()
         frames, fingers = {c: self.frame(c) for c in new}, self.wiggle(new)
-        self.go(start + (PROBE_M, 0, 0), straight=False)
+        there = self.go(start + (*self.ahead(PROBE_M) - self.base, 0), straight=False)
         after, moved = {c: self.frame(c) for c in new}, self.wiggle(new)
+        kept = {c: edges_kept(np.array(frames[c].rgb), np.array(after[c].rgb)) for c in new}
+        doubted = [c for c in new if 0.35 < kept[c] < 0.65 and not after[c].camera_pose]
+        if doubted:  # long lines, such as the grain of wood, look the same after a move along them
+            self.go(start + (*self.ahead(PROBE_M, 90.0) - self.base, 0), straight=False)
+            for c in doubted:
+                kept[c] = min(kept[c], edges_kept(np.array(frames[c].rgb), np.array(self.frame(c).rgb)))
         for c in new:
             before, now, a, b = frames[c], after[c], fingers[c], moved[c]
             still = None
@@ -277,11 +331,12 @@ class Grip:
                 shift = np.subtract(now.camera_pose["position_m"], before.camera_pose["position_m"])
                 rides = bool(np.linalg.norm(shift) > PROBE_M / 2)
             else:
-                rides = moves_with_the_hand(np.array(before.rgb), np.array(now.rgb), still)
+                rides = moves_with_the_hand(kept[c], still)
             # What moves in the picture of a camera on the hand is not the fingers but their shadow.
             seen = a if rides and still else None
             tip = None if seen is None else _tip(seen, (float(before.width), float(before.height)))
-            self.known[c] = _Known("wrist" if rides else "fixed", fingers_px=tip)
+            pictures = ((start, np.array(before.rgb)), (there, np.array(now.rgb))) if rides else ()
+            self.known[c] = _Known("wrist" if rides else "fixed", fingers_px=tip, pictures=pictures)
         self.go(start, straight=False)
 
     def fixed_views(self) -> Iterator[FixedView | PlacedView]:
@@ -297,14 +352,15 @@ class Grip:
             self._learn_fixed(new)
         eyes = [(c, self.known[c].eye) for c in plain if c in self.known]
         views = [FixedView(self, c, eye) for c, eye in eyes if isinstance(eye, HandEye)]
-        views.sort(key=lambda v: -float(np.linalg.norm(v.eye.jacobian[:, :2])))  # the closest view first
+        views.sort(key=lambda v: -float(np.linalg.svd(v.eye.jacobian[:, :2])[1][1]))  # what shows both directions best
         yield from views
 
     def _learn_fixed(self, cameras: list[str]) -> None:
         """Learn from three short moves how the hand moves in these pictures."""
         start = self.tcp()
         positions, seen = [start], [self.wiggle(cameras)]
-        for step in ((PROBE_M, 0, 0), (0, PROBE_M, 0), (0, 0, PROBE_M)):
+        forward, left = self.ahead(PROBE_M) - self.base, self.ahead(PROBE_M, 90.0) - self.base
+        for step in ((*forward, 0), (*left, 0), (0, 0, PROBE_M)):
             positions.append(self.go(start + step, straight=False))
             seen.append(self.wiggle(cameras))
         self.go(start, straight=False)
@@ -324,15 +380,20 @@ class Grip:
         self.rise()
         self.meet()
         lost: ToolError | None = None
+        doubted: View | None = None
         for view in self.fixed_views():
             try:
                 view.look()
-                self.views = [view]
-                break
+                if self._in_reach(view.spot()):
+                    self.views = [view]
+                    break
+                doubted = doubted or view  # a slanting view can be far off, so another one is asked first
             except ToolError as exc:
                 if exc.code not in LOST:
                     raise
                 lost = self._without(view.camera, exc)
+        if not self.views and doubted is not None:
+            self.views = [doubted]
         for camera in [c for c in self.names if c in self.known and self.known[c].kind == "wrist"]:
             known = self.known[camera]
             wrist = WristView(self, camera, known.eye if isinstance(known.eye, WristEye) else None, known.fingers_px)
@@ -350,7 +411,7 @@ class Grip:
                 if exc.code not in LOST:
                     raise
                 lost = self._without(camera, exc)
-                self.yaw = 0.0
+                self.yaw = self.facing
                 continue
             if self.views and not self._agree(self.views[0], wrist):
                 self.note(
@@ -364,6 +425,16 @@ class Grip:
                 "hand_not_seen",
                 "No camera could be used. Point one at the table in front of the robot.",
             )
+
+    def _in_reach(self, spot: np.ndarray) -> bool:
+        """Whether the hand can get above a place in any way."""
+        found = False
+        for turn in (0.0, -45.0, 45.0):
+            for self.pitch in PITCHES:
+                self.yaw = self.facing + turn
+                found = found or self.reachable((*spot, self.table_z + HOVER_M))
+        self.yaw, self.pitch = self.facing, PITCHES[0]
+        return found
 
     def _agree(self, fixed: View, wrist: WristView) -> bool:
         """Whether both cameras mean the same object, judged from above it, where a fixed camera is most exact."""
@@ -381,26 +452,43 @@ class Grip:
         return exc
 
     def search(self, camera: str) -> None:
-        """Move the hand until the camera on it sees the object."""
-        if self.outlines(self.frame(camera).rgb):
-            return
+        """Move the hand until the camera on it sees the object, away from the edge of the picture if possible."""
         here = self.tcp()
-        turned = float(np.degrees(np.arctan2(here[1], here[0])))
-        for height, radius, pitch in ((0.24, 0.28, 135.0), (0.20, 0.22, 120.0), (0.24, 0.34, 150.0)):
-            for turn in sorted((0.0, -25.0, 25.0, -50.0, 50.0), key=lambda t: abs(t - turned)):
-                self.yaw, self.pitch = turn, pitch
-                way = np.radians(turn)
-                place = (radius * np.cos(way), radius * np.sin(way), self.table_z + height)
-                if not self.went(place):
-                    continue
-                turned = turn
-                if self.outlines(self.frame(camera).rgb):
-                    return
-        self.pitch = PITCHES[0]
-        self.yaw = 0.0
-        raise ToolError(
-            "object_not_seen", f"The camera on the wrist did not see '{self.prompt}' from any place it looked from."
-        )
+        around = _half_turn(float(np.degrees(np.arctan2(*(here[:2] - self.base)[::-1]))) - self.facing)
+        seen = self._room(camera)
+        best = None if seen is None else (seen, here, self.yaw, self.pitch)
+        rings = ((0.24, 0.28, 135.0), (0.20, 0.22, 120.0), (0.24, 0.34, 150.0))
+        left = [(ring, turn) for ring in range(3) for turn in (0.0, -25.0, 25.0, -50.0, 50.0)]
+        more = 3  # looks for a better picture, once the object was seen
+        while left and more and (best is None or best[0] < ROOM_SEEN):
+            ring, turn = left.pop(min(range(len(left)), key=lambda i: (left[i][0], abs(left[i][1] - around))))
+            height, radius, self.pitch = rings[ring]
+            self.yaw = self.facing + turn
+            place = np.array([*self.ahead(radius, turn), self.table_z + height])
+            if not self.went(place):
+                continue
+            more -= best is not None
+            seen = self._room(camera)
+            if seen is not None and (best is None or seen > best[0]):
+                best, around = (seen, place, self.yaw, self.pitch), turn
+        if best is None:
+            self.pitch = PITCHES[0]
+            self.yaw = self.facing
+            raise ToolError(
+                "object_not_seen", f"The camera on the wrist did not see '{self.prompt}' from any place it looked from."
+            )
+        _, place, self.yaw, self.pitch = best
+        if np.linalg.norm(self.tcp() - place) > 0.01:
+            self.go(place, straight=False)
+
+    def _room(self, camera: str) -> float | None:
+        """Share of the picture between the object and the nearest edge, or None when it is not seen."""
+        found = self.outlines(camera, self.frame(camera).rgb)
+        if not found:
+            return None
+        ys, xs = np.nonzero(rle_decode(max(found, key=lambda i: i.score).mask_rle))
+        height, width = found[0].mask_rle["size"]
+        return float(min(xs.min(), width - 1 - xs.max(), ys.min(), height - 1 - ys.max())) / width
 
     # -- steps --------------------------------------------------------------- #
 
@@ -410,28 +498,29 @@ class Grip:
         places = []
         for degrees in (-45.0, 45.0, -70.0, 70.0):
             c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
-            places.append(np.array([c * here[0] - s * here[1], s * here[0] + c * here[1]]))
+            x, y = here[:2] - self.base
+            places.append(self.base + (c * x - s * y, s * x + c * y))
         if spot is not None:
-            places.sort(key=lambda p: -min(beside_arm(spot, p), 2 * CLEAR_M))
+            places.sort(key=lambda p: -min(beside_arm(spot - self.base, p - self.base), 2 * CLEAR_M))
         for place in places:
             if self.went((*place, here[2])):
                 return True
         return False
 
     def rise(self) -> np.ndarray:
-        """Bring the hand to the height for looking, above where it is or above the middle of the workspace."""
+        """Bring the hand to the height for looking, above where it is or straight ahead of the arm."""
         self.open()
         here = self.tcp()
         height = self.table_z + HOVER_M
         places = [(here[0], here[1], height)]
-        reach = self.robot.get_capabilities().workspace or {}
-        if all(isinstance(reach.get(k), (list, tuple)) for k in ("x", "y")):
-            places.append((float(np.mean(reach["x"])), float(np.mean(reach["y"])), height))
-        places.append((0.30, 0.0, height))
+        places += [(*self.ahead(far), height) for far in (0.30, 0.40, 0.22)]
         for place in places:
             if self.went(place):
                 return self.tcp()
-        raise ToolError("ik_unreachable", "The hand cannot get above the table here. Move it there first.")
+        raise ToolError(
+            "ik_unreachable",
+            "The hand cannot get above the table from here. Move it above the object with move_to_pose first.",
+        )
 
     def line_up(self, height: float) -> float:
         """Move level until the hand would come down on the object. Returns the error left, in metres."""
@@ -474,6 +563,9 @@ class Grip:
         view = self.views[0]
         width, length, direction = view.shape()
         room = self.gap_m - ROOM_M
+        for other in self.views[1:]:
+            if width > room:  # a picture from the side makes flat things look wider
+                width, length, direction = min((width, length, direction), other.shape())
         if width > room:
             raise ToolError(
                 "too_wide",
@@ -481,7 +573,8 @@ class Grip:
                 f"{room * 100:.0f} cm.",
             )
         side = direction - 90.0  # the fingers close 90 degrees to the left of where the hand points
-        yaws = [side + 180.0 if side < -90.0 else side]
+        # All as turns from where the arm faces, within a quarter turn: the fingers can swap sides.
+        yaws = [(side - self.facing + 90.0) % 180.0 - 90.0]
         if length <= room:
             yaws.append(yaws[0] - 90.0 if yaws[0] > 0 else yaws[0] + 90.0)
             if length <= LONG * width:
@@ -489,12 +582,12 @@ class Grip:
             yaws.append(0.0)  # across the corners of a turned box it slips, so only when nothing else is in reach
         there = view.spot()
         ways = []
-        for yaw in yaws:
+        for yaw in (self.facing + turn for turn in yaws):
             for pitch in PITCHES:
                 self.yaw, self.pitch = yaw, pitch
                 if all(self.reachable((*there, self.table_z + h)) for h in (HOVER_M, GRIP_M)):
                     ways.append((yaw, pitch))
-        self.yaw, self.pitch = 0.0, PITCHES[0]
+        self.yaw, self.pitch = self.facing, PITCHES[0]
         if not ways:
             raise ToolError("ik_unreachable", f"The gripper cannot reach down to '{self.prompt}' where it is.")
         return ways
@@ -515,12 +608,22 @@ class Grip:
                 self.known[view.camera].eye = view.eye
         return beside
 
+    def lower(self) -> bool:
+        """Open again and come down once more, now to the table. False when the hand cannot."""
+        x, y, _ = self.tcp()
+        self.open()
+        if not self.reachable((x, y, self.table_z + FLAT_M)):
+            return False
+        for height in (NEAR_M, FLAT_M):  # from above, because very short moves end early
+            self.go((x, y, self.table_z + height))
+        return True
+
     def close(self, firmness: str) -> dict[str, Any]:
         view = self.views[0]
         middle, size = view.place_px()
 
         def outline(rgb: np.ndarray) -> np.ndarray | None:
-            found = self.outlines(rgb)
+            found = self.outlines(view.camera, rgb)
             near = min(found, key=lambda i: np.linalg.norm(np.subtract(i.centroid_px, middle)), default=None)
             return None if near is None else rle_decode(near.mask_rle)
 
@@ -534,11 +637,12 @@ class Grip:
     def came_along(self, lift_m: float) -> dict[str, Any]:
         """Lift, move sideways and look with every camera whether the object moved like the hand."""
         start = self.tcp()
-        side = -SIDEWAYS_M if start[1] > 0 else SIDEWAYS_M  # towards the middle, where there is room
+        forward, left = (self.ahead(SIDEWAYS_M, turn) - self.base for turn in (0.0, 90.0))
+        side = -left if (start[:2] - self.base) @ left > 0 else left  # towards the middle, where there is room
         now = self.go(start + (0, 0, lift_m))
-        for move in ((0, side, 0), (0, -side, 0), (side, 0, 0), (-side, 0, 0)):
+        for move in (side, -side, forward, -forward):
             try:
-                now = self.go(now + move)
+                now = self.go(now + (*move, 0))
                 break
             except ToolError as exc:
                 if exc.code not in CANNOT_GO:
@@ -581,6 +685,10 @@ def _same_colour(one: np.ndarray, other: np.ndarray) -> bool:
 def _same_place(one: SegmentationInstance, other: SegmentationInstance) -> bool:
     a, b = rle_decode(one.mask_rle).astype(bool), rle_decode(other.mask_rle).astype(bool)
     return bool(np.sum(a & b) > SAME_THING * np.sum(a | b))
+
+
+def _half_turn(degrees: float) -> float:
+    return (degrees + 180.0) % 360.0 - 180.0
 
 
 def _tip(points: np.ndarray, size: tuple[float, float]) -> np.ndarray:
@@ -669,7 +777,7 @@ def _width(robot: RobotInterface, opening: float | None) -> float | None:
 
 
 def _attempt(grip: Grip, firmness: str, lift_m: float) -> dict[str, Any]:
-    grip.pitch, grip.yaw = PITCHES[0], 0.0
+    grip.pitch, grip.yaw = PITCHES[0], grip.facing
     grip.locate()
     ways = grip.ways_to_grip()
     for grip.yaw, grip.pitch in ways:
@@ -679,9 +787,11 @@ def _attempt(grip: Grip, firmness: str, lift_m: float) -> dict[str, Any]:
         except ToolError as exc:
             if exc.code not in CANNOT_GO or (grip.yaw, grip.pitch) == ways[-1]:
                 raise
-            grip.pitch, grip.yaw = PITCHES[0], 0.0
+            grip.pitch, grip.yaw = PITCHES[0], grip.facing
             grip.rise()
     closed = grip.close(firmness)
+    if closed["state"] == "empty" and grip.lower():  # the fingers may have closed above something flat
+        closed = grip.close(firmness)
     outcome = {
         **closed,
         "width_m": None,

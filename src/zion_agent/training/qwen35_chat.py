@@ -257,6 +257,8 @@ def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         hidden = POLICY_HIDDEN_ARGUMENTS | (POSE_ARGUMENTS if name in POLICY_JOINTS_ONLY else frozenset())
         hidden -= set(schema.get("required", ()))
         schema["properties"] = {k: v for k, v in schema.get("properties", {}).items() if k not in hidden}
+        # Datasets are written with sorted keys. The prompt of a rollout has to read the same.
+        by_name[name]["function"]["parameters"] = json.loads(json.dumps(schema, sort_keys=True))
     return [by_name[n] for n in POLICY_TOOLS]
 
 
@@ -372,7 +374,8 @@ def _parse_parameter_value(raw: str) -> Any:
     if s == "":
         return ""
     try:
-        return json.loads(s)
+        # The chat template writes true as "True", so that is what the model learns to write.
+        return json.loads({"True": "true", "False": "false", "None": "null"}.get(s, s))
     except Exception:
         pass
     # Bare numbers/booleans/null are parsed above; leave arbitrary text as string.

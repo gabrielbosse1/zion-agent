@@ -41,7 +41,8 @@ class VisionModel:
     def __init__(self, llm: Any, timeout_s: float = 10.0):
         self.llm, self.timeout_s = llm, timeout_s
         provider = getattr(llm, "provider", None)
-        self.available = bool(provider is not None and provider.capabilities.vision)
+        answers = callable(getattr(provider, "complete", None))  # recordings only say that they can see
+        self.available = bool(answers and provider.capabilities.vision)
 
     def ask(self, question: str, name: str, rgb: np.ndarray) -> str:
         """The answer in capitals, or an empty string when the model does not answer."""

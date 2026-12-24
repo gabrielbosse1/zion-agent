@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "pull the drawer with the green handle open by about 5 cm",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 1534,
   "task_variant_seed": 1534
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "bench_drawer_5",
  "trajectory_id": "bench_drawer_5__scripted_expert",
  "turns": [
@@ -178,6 +178,20 @@
    "calls": [
     {
      "arguments": {
+      "target_force_n": 12.0,
+      "timeout_s": 12.0,
+      "width": 0.0104
+     },
+     "name": "grasp_object",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Close the fingers on the part with force feedback."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "expected_width_m": 0.0104,
       "target_force_n": 12.0,
       "timeout_s": 12.0
@@ -185,7 +199,7 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close the fingers on the part with force feedback."
+   "text": "Plan: The width belongs in expected_width_m. Grasp again with it."
   },
   {
    "calls": [

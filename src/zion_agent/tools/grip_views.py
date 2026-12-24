@@ -63,7 +63,7 @@ class View(Protocol):
 
 
 def beside_arm(spot: np.ndarray, hand: np.ndarray) -> float:
-    """How far a place is from the line between the robot base and the hand, seen from above."""
+    """How far a place is from the arm, seen from above. Both are measured from the foot of the arm."""
     share = float(np.clip(spot @ hand / max(1e-6, hand @ hand), 0.0, 1.0))
     return float(np.linalg.norm(spot - share * hand))
 
@@ -128,7 +128,7 @@ class _SeesTheHand:
         for last in (False, True):
             frame = self.grip.frame(self.camera, depth=True)
             try:
-                self.mask = self.grip.find(frame.rgb)
+                self.mask = self.grip.find(self.camera, frame.rgb)
             except ToolError:
                 if last:
                     raise
@@ -139,7 +139,7 @@ class _SeesTheHand:
             if last:
                 return
             here, spot = self.grip.tcp()[:2], self.spot()
-            if beside_arm(spot, here) > CLEAR_M or not self.grip.step_aside(spot):
+            if beside_arm(spot - self.grip.base, here - self.grip.base) > CLEAR_M or not self.grip.step_aside(spot):
                 return
 
     def measure(self, frame: CameraFrame) -> None:
@@ -191,7 +191,7 @@ class FixedView(_SeesTheHand):
 
     def followed(self, start: np.ndarray, now: np.ndarray) -> float | None:
         way = self.eye.pixels(now - start)
-        found = self.grip.outlines(self.grip.frame(self.camera).rgb)
+        found = self.grip.outlines(self.camera, self.grip.frame(self.camera).rgb)
         return _best([_share(np.subtract(i.centroid_px, self.target), way) for i in found])
 
     def place_px(self) -> tuple[np.ndarray, float]:
@@ -259,7 +259,7 @@ class PlacedView(_SeesTheHand):
     def followed(self, start: np.ndarray, now: np.ndarray) -> float | None:
         frame = self.grip.frame(self.camera, depth=True)
         before, shares = np.array([*self._box()[0], np.median(self.points[:, 2])]), []
-        for mask in self.grip.masks(frame.rgb):
+        for mask in self.grip.masks(self.camera, frame.rgb):
             seen = _depth_at(frame, mask)
             if seen is not None:
                 places = self._places(*seen)
@@ -301,7 +301,7 @@ class WristView:
             expected = self.eye.pixel(self.place, position, rotation)
         elif not self.looks:
             expected = self.eye.pixel(position, position, rotation) if self.eye.learned else self.fingers_px
-        mask = self.grip.find(frame.rgb, expected if self.looks or self.grip.near_hand else None)
+        mask = self.grip.find(self.camera, frame.rgb, expected if self.looks or self.grip.near_hand else None)
         pixel = _middle(mask)
         if self.error_m < 0.02 and np.linalg.norm(pixel - expected) > JUMP * self.eye.width:
             raise ToolError("object_not_seen", f"The camera '{self.grip.label(self.camera)}' lost sight of the object.")
@@ -401,7 +401,7 @@ class WristView:
                 self.grip.yaw = facing + side * turn
                 if self._try(np.array([around[0] + side * x, around[1] + side * y, height + z])):
                     break
-        self.grip.yaw = 0.0
+        self.grip.yaw = self.grip.facing
         if self.error_m > 3 * SURE_M:
             raise ToolError(
                 "not_lined_up",
@@ -434,7 +434,7 @@ class WristView:
         way = self.eye.pixel(self.place + (now - start), position, rotation) - stayed
         if np.linalg.norm(way) < 0.05 * self.eye.width:
             return None
-        found = self.grip.outlines(self.grip.frame(self.camera).rgb)
+        found = self.grip.outlines(self.camera, self.grip.frame(self.camera).rgb)
         return _best([_share(np.subtract(i.centroid_px, stayed), way) for i in found])
 
     def place_px(self) -> tuple[np.ndarray, float]:

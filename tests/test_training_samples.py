@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import re
 import time
 import zlib
+from types import SimpleNamespace
 
 import pytest
 
+from test_three_stage_pipeline import FakeQwenXMLTokenizer
 from zion_agent.robots import base as robot_base
 from zion_agent.tools import recovery
 from zion_agent.training import trajectories as store
@@ -20,7 +23,7 @@ from zion_agent.training.qwen35_chat import (
     build_qwen35_loss_mask,
 )
 from zion_agent.training.recording import task_runner
-from zion_agent.training.sft_formatting import build_sft_sample_set
+from zion_agent.training.sft_formatting import build_sft_sample_set, build_trajectory_samples
 
 
 def _row(task_id: str, **extra):
@@ -139,3 +142,108 @@ def test_a_slow_computer_replays_a_guarded_push_the_same_way(tmp_path, monkeypat
     with task_runner(record["task_id"], tmp_path) as runner:
         replay = replay_turns(runner, record["turns"], record["seeds"], final_text=record["final_text"])
     assert replay.success, replay.failure_reason
+
+
+class _PlainChat:
+    """Keeps a chat as JSON, so that two prompts can be compared piece by piece."""
+
+    def apply_chat_template(self, messages, tools=None, **_):
+        for m in messages:
+            for c in m.get("tool_calls") or []:
+                c.pop("id")
+            m.pop("tool_call_id", None)
+        return json.dumps([tools, messages])
+
+    def __call__(self, text, add_special_tokens=False):
+        return {"input_ids": [0]}
+
+
+def _as_qwen_writes(message) -> str:
+    """The text that the chat template of Qwen3.5 makes of an answer, and that training therefore teaches."""
+    text = message["content"]
+    for call in message.get("tool_calls") or []:
+        text += f"\n\n<tool_call>\n<function={call['name']}>\n"
+        for name, value in call["arguments"].items():
+            shown = json.dumps(value) if isinstance(value, (dict, list)) else str(value)
+            text += f"<parameter={name}>\n{shown}\n</parameter>\n"
+        text += "</function>\n</tool_call>"
+    return text.strip()
+
+
+# One arm; two arms and a mistake about their names; a mistake in the first of the tool's arguments.
+@pytest.mark.parametrize("task_id", ["bench_stop_button", "dual_hub_usb", "bench_knob_2"])
+def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
+    """The same episode, once as a training sample and once played: every prompt has to be the same."""
+    from zion_agent.training import reconstruct, stage_grpo
+    from zion_agent.training.tool_env import ToolTaskEnvironment
+
+    monkeypatch.setattr(reconstruct, "TARGET_TOLERANCE_M", 1.0)  # the colour segmenter finds other parts than SAM 3.1
+    record = store.load(task_id)
+    reconstruct.rebuild_task(record, tmp_path / "parts", allow_non_sam=True)
+    row = json.loads(next((tmp_path / "parts").rglob("sft.jsonl")).read_text(encoding="utf-8").splitlines()[0])
+    [sample] = build_trajectory_samples(row)
+    answers = [_as_qwen_writes(m) for m in sample["messages"] if m["role"] == "assistant"]
+    assert any("\nTrue\n" in a for a in answers)
+    playing = iter(answers)
+    monkeypatch.setattr(stage_grpo, "_generate_text", lambda *_, **__: (next(playing), [0], [0]))
+    env = ToolTaskEnvironment(record["task_id"], data_dir=tmp_path / "env")
+    try:
+        rollout = stage_grpo.collect_grpo_rollout(
+            env,
+            SimpleNamespace(tokenizer=_PlainChat(), model=None),
+            task_id=record["task_id"],
+            seed=record["seeds"]["scene_seed"],
+            max_turns=len(answers),
+            scene_options={"objective": record["objective"]},
+        )
+    finally:
+        env.close()
+    assert rollout["verification"]["outcome"] == "success"
+    taught = sample["messages"][:-1]
+    read = json.loads(rollout["segments"][-1]["prompt_text"])
+    same = json.loads(stage_grpo.render_qwen35_chat(taught, _PlainChat(), tools=sample["tools"])[0])
+    assert read[0] == same[0] and json.dumps(read[0]) == json.dumps(same[0])  # the order of the keys counts too
+    assert len(read[1]) == len(same[1])
+    for one, other in zip(read[1], same[1], strict=True):
+        assert json.dumps(one) == json.dumps(other)
+
+
+def test_a_refused_call_is_shown_but_not_taught(tmp_path, monkeypatch):
+    """The model has to see a mistake and its error, and learn only the call that corrects it."""
+    from zion_agent.training import reconstruct
+
+    monkeypatch.setattr(reconstruct, "TARGET_TOLERANCE_M", 1.0)
+    record = store.load("bench_drawer_3")
+    reconstruct.rebuild_task(record, tmp_path / "parts", allow_non_sam=True)
+    row = json.loads(next((tmp_path / "parts").rglob("sft.jsonl")).read_text(encoding="utf-8"))
+    [sample] = build_trajectory_samples(row)
+    calls = [c for m in sample["messages"] for c in m.get("tool_calls") or []]
+    [wrong] = [c for c in calls if c["arguments"].get("robot") == 0]
+    answer = next(m["content"] for m in sample["messages"] if m.get("tool_call_id") == wrong["id"])
+    assert json.loads(answer)["error"]["code"] == "unknown_arm" and "main" in answer
+    result = build_qwen35_loss_mask(
+        sample["messages"],
+        FakeQwenXMLTokenizer(),
+        tools=sample["tools"],
+        label=sample["metadata"]["label"],
+        masked_tool_call_ids=sample["metadata"]["masked_tool_call_ids"],
+        train_assistant_indices=sample["metadata"]["train_assistant_indices"],
+    )
+    taught = [s.call_id for s in result.spans if s.kind == "tool_call"]
+    assert not result.unlocated and taught == [c["id"] for c in calls if c is not wrong]
+
+
+@pytest.mark.parametrize("change", ["accepted", "other error", "unmarked"])
+def test_a_recorded_mistake_must_be_refused_again(change, tmp_path):
+    record = store.load("bench_drawer_3")
+    [wrong] = [c for t in record["turns"] for c in t["calls"] if "refused" in c]
+    if change == "accepted":
+        wrong["arguments"] = {}
+    elif change == "other error":
+        wrong["refused"] = "unknown_camera"
+    else:
+        del wrong["refused"]
+        assert store.validate(record), "the label no longer fits"
+    with task_runner(record["task_id"], tmp_path) as runner:
+        replay = replay_turns(runner, record["turns"], record["seeds"])
+    assert not replay.success and "get_robot_state" in replay.failure_reason

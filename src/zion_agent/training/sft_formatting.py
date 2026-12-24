@@ -98,6 +98,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "instances.*.grasp_suggestion.grasp_point_world_m",
         "instances.*.grasp_suggestion.expected_width_m",
         "spatial_note",
+        "tracking.recovery_hint",
     ),
     "solve_ik": (
         "converged",
@@ -209,7 +210,7 @@ def compact_tool_result(content: Any) -> str:
         out["error"] = _round(parsed["error"])
     if kept:
         out["data"] = kept
-    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"), sort_keys=True)  # datasets are sorted too
 
 
 def compact_user_message(content: str) -> str:
@@ -282,22 +283,25 @@ def build_trajectory_samples(
     rollout, and the long shared beginning is computed once instead of once per decision.
     """
     messages = list(row.get("messages") or [])
+    if not include_images:  # a note about pictures that this model does not get, in a rollout neither
+        messages = [m for m in messages if not (str(m.get("role")) == "user" and m.get("images"))]
     metadata = row.get("metadata") or {}
     row_id = str(
         row.get("sample_id")
         or metadata.get("sample_id")
         or hashlib.sha1(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:10]
     )
+    refused = set(metadata.get("masked_tool_call_ids") or [])
     targets: list[int] = []
     names: list[str] = []
     for i, m in enumerate(messages):
         if str(m.get("role")) != "assistant":
             continue
-        # A turn whose calls are all invalid is context, not something to learn.
+        # A turn whose calls are all invalid or refused is context, not something to learn.
         called = [
             str(c["name"])
             for c in m.get("tool_calls") or []
-            if isinstance(c, dict) and c.get("name") and not c.get("parse_error")
+            if isinstance(c, dict) and c.get("name") and not c.get("parse_error") and c.get("id") not in refused
         ]
         if called:
             targets.append(i)
@@ -338,7 +342,7 @@ def build_trajectory_samples(
             "task_id": str(metadata.get("task_id") or row.get("objective") or row_id),
             "scene_id": str(metadata.get("scene_id") or ""),
             "label": str(metadata.get("label") or row.get("label") or "one_shot"),
-            "masked_tool_call_ids": list(metadata.get("masked_tool_call_ids") or []),
+            "masked_tool_call_ids": sorted(refused),
             "allow_short_think": True,
             "auxiliary_target": False,
             "train_tool_call_tags": bool(train_tool_call_tags),

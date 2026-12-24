@@ -67,7 +67,7 @@ class Models:
     def _use(self, adapter: str) -> None:
         import torch
 
-        from zion_agent.training.checkpointing import MANIFEST, verify
+        from zion_agent.training.checkpointing import MANIFEST, verify_tool_user
         from zion_agent.training.lora_adapter import adapter_state_dict, load_adapter_state_dict
         from zion_agent.training.qwen35_model import load_qwen35_model
 
@@ -90,9 +90,7 @@ class Models:
         if adapter:  # a new run can write other weights to the same folder
             adapter, folder = f"{adapter} {(Path(adapter) / MANIFEST).stat().st_mtime_ns}", adapter
         if adapter not in self.adapters:
-            stage = verify(Path(folder))["stage"]
-            if stage not in ("sft", "grpo"):
-                raise ValueError(f"{folder} comes from the stage {stage!r}, which did not teach tool use.")
+            verify_tool_user(Path(folder))
             path = Path(folder) / "adapter_state.pt"
             self.adapters[adapter] = torch.load(path, map_location="cpu", weights_only=True)
         if adapter != self.adapter:

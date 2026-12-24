@@ -4,7 +4,7 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **No useful model has been trained.** CI runs, saves and resumes both stages on a tiny random
+- **No useful model has been trained.** CI runs, saves and resumes all stages on a tiny random
   model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
   removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
   has not run with the real model.
@@ -97,6 +97,8 @@ If something is listed here, do not claim that it works.
   camera, a wrist camera or both, with and without depth, each time in a new place or mounted anew (5 objects lay
   on top of another one). With the real SAM 3.1 eleven grips were tried and held. No real camera or arm was used, and no real
   vision model has watched a grip through it.
+  With the arm on a pedestal and perfect masks, a cup was held with all cameras, and a flat phone with the wrist
+  camera, but the phone slipped with the fixed cameras alone. Each was tried once or twice.
   SAM 3.1 doubts some names from above. The tool then looks for the same colour among more general things, so
   two objects of one colour side by side can be mixed up. This needs a name of two words or more.
   With a fixed camera without depth the hand came down up to 13 mm to one side of the object, so one finger

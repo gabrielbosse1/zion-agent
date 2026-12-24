@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "hold the grey USB hub with the left arm and plug the USB-C cable into it with the right arm",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 50936,
   "task_variant_seed": 50936
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "dual_hub_usb",
  "trajectory_id": "dual_hub_usb__scripted_expert",
  "turns": [
@@ -43,12 +43,24 @@
     },
     {
      "arguments": {
+      "robot": 0
+     },
+     "name": "get_robot_state",
+     "refused": "unknown_arm"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "robot": "left"
      },
      "name": "get_robot_state"
     }
    ],
-   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+   "text": "Plan: The arms are called left and right. Read the left one."
   },
   {
    "calls": [

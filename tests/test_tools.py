@@ -122,7 +122,7 @@ def test_execute_invalid_unknown_and_error_mapping():
     )
     r = reg.execute("echo", {"times": 1})
     assert not r.ok and "missing required property 'text'" in " ".join(r.error["details"]["errors"])
-    r = reg.execute("echo", {"text": 5})
+    r = reg.execute("echo", {"text": [5]})
     assert not r.ok
     r = reg.execute("nope", {})
     assert not r.ok and r.error["code"] == "unknown_tool" and "echo" in r.error["details"]["available"]
@@ -337,3 +337,15 @@ def test_list_tools_and_get_tool_schema():
     assert r2.ok and r2.data["input_schema"]["required"] == ["positions"] and r2.data["side_effects"]
     r3 = reg.execute("get_tool_schema", {"name": "missing"}, ctx)
     assert not r3.ok and r3.error["code"] == "unknown_tool"
+
+
+def test_one_robot_needs_no_selector_and_a_number_is_taken_as_its_name(sim_app):
+    registry = sim_app.tool_registry
+    listed = {t.name: t.input_schema["properties"] for t in registry.list()}
+    assert "robot" not in listed["get_joint_positions"] and "dx" in listed["move_relative"]
+    assert sim_app.call_tool("get_joint_positions", {"robot": sim_app.robot.robot_id}, origin="llm").ok
+    wrong = sim_app.call_tool("get_joint_positions", {"robot": 0}, origin="llm").error
+    assert "'0'" in wrong["message"] and "Available" in wrong["message"]
+    registry.robot_names = lambda: ("left", "right")
+    listed = {t.name: t.input_schema["properties"] for t in registry.list()}
+    assert listed["get_joint_positions"]["robot"]["enum"] == ["left", "right"]

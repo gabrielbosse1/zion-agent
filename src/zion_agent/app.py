@@ -158,6 +158,7 @@ class HarnessApp:
         )
         self.services.vla = self.vla
         self.tool_registry.show_category_when("vla", lambda: self.vla.enabled)
+        self.tool_registry.robot_names = lambda: tuple(self.robot_system.arm_names) if self.robot_system else ()
         self.object_tracker = ObjectTracker(
             self.config.perception.track_distance_m, self.config.perception.track_memory_s
         )
