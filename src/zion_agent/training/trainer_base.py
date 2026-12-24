@@ -88,7 +88,8 @@ class StageTrainer:
         import torch
 
         half = any(p.dtype == torch.float16 for p in self.loaded.model.parameters())
-        self._scaler = torch.amp.GradScaler("cuda", init_scale=4096.0, enabled=half)
+        # From 4096 the first imitation run on a T4 lost 4 of its first 15 updates on the way down to 256.
+        self._scaler = torch.amp.GradScaler("cuda", init_scale=256.0, enabled=half)
 
     def _clip_gradients(self, params: list[Any]) -> float | None:
         """Undo the scaling and clip. None when the gradients cannot be used."""
