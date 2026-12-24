@@ -324,6 +324,9 @@ class RobotInterface(abc.ABC):
     # What the gripper felt when grasp_object stopped: force_n, target_force_n, width_m, opening_percent.
     last_grasp: dict[str, float] | None = None
 
+    # The fastest a joint follows a stream. Adapters of real arms use the limits in their configuration.
+    stream_speed_deg_s = 60.0
+
     def __init__(self) -> None:
         self._connected = False
         self._estop = threading.Event()
@@ -714,7 +717,19 @@ class RobotInterface(abc.ABC):
         The step moves at constant speed, so consecutive steps join smoothly, and it does not wait for
         the arm to arrive. A step that is too fast for the speed limit ends short of its target.
         """
-        return self.command_joints(positions_deg, duration_s=duration_s, timeout_s=duration_s + 2.0)
+        targets, clipped = self._clip_to_limits(positions_deg)
+        limits, now = self.get_joint_limits(), self.get_state().joint_positions_deg
+        goal = {}
+        for joint, target in targets.items():
+            lo, hi = limits[joint]
+            # A gripper's numbers are not always degrees, so it may use its whole range in one second.
+            speed = hi - lo if joint == "gripper" or joint.endswith("_gripper") else self.stream_speed_deg_s
+            goal[joint] = max(now[joint] - speed * duration_s, min(now[joint] + speed * duration_s, target))
+        result = self.command_joints(goal, duration_s=duration_s, timeout_s=duration_s + 2.0)
+        result.clipped = clipped
+        if result.ok and any(abs(goal[j] - v) > 1e-6 for j, v in targets.items()):
+            result.reached, result.message = False, "slowed to the speed limit"
+        return result
 
     def stream_gripper(self, open_percent: float, duration_s: float) -> CommandResult:
         """Follow one step of a continuous gripper motion and return after ``duration_s``.
@@ -798,7 +813,7 @@ class RobotInterface(abc.ABC):
         return [ik] if getattr(ik, "converged", False) else []
 
     def forward_kinematics(self, positions_deg: dict[str, float]) -> dict[str, Any]:
-        """Return the TCP pose for a joint configuration without moving the robot.
+        """Return ``position_m`` and ``quaternion_wxyz`` of the TCP for a joint configuration, without moving.
 
         The base implementation reports ``supported=False``; adapters with a
         kinematic model override it.

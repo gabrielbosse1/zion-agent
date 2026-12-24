@@ -133,34 +133,6 @@ def test_no_gripper_menagerie_robot_and_new_model_contracts(make_config, tmp_pat
         app.shutdown()
 
 
-def test_rl_env_camera_and_depth_combinations():
-    from zion_agent.rl import make_env
-
-    for include_camera, include_depth, expect_rgb, expect_depth in [
-        (False, False, False, False),
-        (True, False, True, False),
-        (True, True, True, True),
-        # include_depth only applies when include_camera is enabled.
-        (False, True, False, False),
-    ]:
-        env = make_env(
-            "reach",
-            "rebot_b601_rs",
-            include_camera=include_camera,
-            include_depth=include_depth,
-            width=64,
-            height=48,
-            max_episode_steps=2,
-        )
-        try:
-            obs, _ = env.reset(seed=0)
-            has_rgb = any(k.startswith("camera_") for k in obs)
-            has_depth = any(k.startswith("depth_") for k in obs)
-            assert has_rgb is expect_rgb and has_depth is expect_depth
-        finally:
-            env.close()
-
-
 def test_spatial_without_camera_pose_has_only_camera_frame():
     from zion_agent.perception.base import SegmentationInstance, rle_encode
     from zion_agent.perception.spatial import compute_spatial

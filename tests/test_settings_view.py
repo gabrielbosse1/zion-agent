@@ -44,8 +44,8 @@ def test_every_setting_is_on_one_page_and_none_can_be_forgotten(screen):
                 missing.append(where)
 
     look(config, "")
-    # Only the budgets, which nothing enforces, and the environments of the PPO stage are left to the file.
-    assert [m for m in missing if not m.startswith("memory.")] == ["training.rl.train_envs", "training.rl.eval_envs"]
+    # Only the budgets, which nothing enforces, are left to the file.
+    assert [m for m in missing if not m.startswith("memory.")] == []
     assert "training.sft.resume_from" not in view.rows and "vla.backend" not in view.rows
 
 
@@ -78,9 +78,9 @@ def test_settings_that_do_not_fit_together_are_not_saved(screen):
     app, view = screen
     view.rows["training.stages"].field.setText("grpo, sft")
     view.save_button.click()
-    assert view.message.text().startswith("Not saved:") and app.config.training.stages == ["sft", "grpo", "rl"]
+    assert view.message.text().startswith("Not saved:") and app.config.training.stages == ["sft", "grpo"]
     view.undo_button.click()
-    assert view.rows["training.stages"].field.text() == "sft, grpo, rl" and not view.save_button.isEnabled()
+    assert view.rows["training.stages"].field.text() == "sft, grpo" and not view.save_button.isEnabled()
 
 
 def test_search_looks_on_every_page_and_developer_settings_are_hidden(screen):

@@ -22,8 +22,8 @@ from zion_agent.training.lora import (
 )
 from zion_agent.training.rewards import (
     DEFAULT_REWARD_WEIGHTS,
-    compute_grpo_group_advantages,
     compute_grpo_rewards,
+    group_advantages,
 )
 
 
@@ -295,9 +295,11 @@ def test_grpo_rewards_and_advantages_are_verification_backed():
         label="recovery",
     )
     assert rec["rewards"]["recovery_adaptation"] == 1.0
-    adv = compute_grpo_group_advantages([{"total": 1.0}, {"total": 0.0}, {"total": -1.0}])
-    assert round(sum(r["advantage"] for r in adv), 6) == 0.0
-    assert adv[0]["advantage"] > adv[1]["advantage"] > adv[2]["advantage"]
+    adv = group_advantages([1.0, 0.0, -1.0])
+    assert round(sum(adv), 6) == 0.0
+    assert adv[0] > 1.0 > adv[1] > adv[2]
+    # Nearly the same attempts teach nearly nothing.
+    assert max(group_advantages([0.40, 0.41, 0.40, 0.41])) < 0.1
     assert set(DEFAULT_REWARD_WEIGHTS) >= {"task_success", "safety", "tool_schema_validity"}
 
 

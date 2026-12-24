@@ -36,12 +36,12 @@ def pixel(point, cam):
     return [p["u"], p["v"]]
 
 
-def seen_box(cam, size, centre=OBJECT, label="box"):
-    """The outline of an upright box that stands on the table."""
+def seen_box(cam, size, centre=OBJECT, label="box", base=TABLE):
+    """The outline of an upright box, normally one that stands on the table."""
     import cv2
 
     corners = [
-        pixel((centre[0] + sx * size[0] / 2, centre[1] + sy * size[1] / 2, TABLE + z), cam)
+        pixel((centre[0] + sx * size[0] / 2, centre[1] + sy * size[1] / 2, base + z), cam)
         for sx in (-1, 1)
         for sy in (-1, 1)
         for z in (0, size[2])
@@ -96,6 +96,19 @@ def test_a_second_camera_measures_the_height():
         again = [a.to_dict()]
         assert combine_views(again, others, ABOVE, cam, TABLE, 0.106) == 0
         assert again[0]["spatial"]["method"] == "one_view_on_surface"
+
+
+def test_a_second_camera_corrects_an_object_that_is_far_above_the_surface():
+    size, raised = (0.08, 0.08, 0.03), 0.2
+    pair = []
+    for cam in (SIDE, ABOVE):
+        box = seen_box(cam, size, base=TABLE + raised)
+        estimate_on_surface([box], cam, TABLE, 0.106)
+        pair.append(box.to_dict())
+    assert combine_views(pair[:1], pair[1:], SIDE, ABOVE, TABLE, 0.106) == 1
+    spatial = pair[0]["spatial"]
+    off = np.abs(np.subtract(spatial["centroid_world_m"], (*OBJECT, TABLE + raised + 0.015)))
+    assert max(spatial["position_error_m"]) > 0.02 and (off <= np.array(spatial["position_error_m"]) + 1e-3).all()
 
 
 def test_a_pixel_on_the_table_has_a_position_and_the_sky_has_none():

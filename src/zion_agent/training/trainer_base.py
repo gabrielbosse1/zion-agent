@@ -1,4 +1,4 @@
-"""Behaviour shared by the SFT, GRPO and PPO stages: checkpoints, evaluation, gates."""
+"""Behaviour shared by the SFT and GRPO stages: checkpoints, evaluation, gates."""
 
 from __future__ import annotations
 
@@ -153,7 +153,7 @@ class StageTrainer:
     # -- checkpoints -------------------------------------------------------- #
 
     def _extra_state(self) -> dict[str, Any]:
-        """Stage-specific state: data cursor, reference policy, action heads."""
+        """Stage-specific state: data cursor, reference policy."""
         return {}
 
     def _load_extra_state(self, state: dict[str, Any]) -> None:

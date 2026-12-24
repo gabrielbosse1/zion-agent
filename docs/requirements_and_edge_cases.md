@@ -1,6 +1,6 @@
 # Requirements and edge cases (cameras, depth, missing hardware, new robots)
 
-This document describes what the current Zion Agent harness and three-stage training
+This document describes what the current Zion Agent harness and two-stage training
 pipeline require, and exactly what happens in degraded/edge configurations. It is based
 on code inspection plus executed checks on the PC (base `.venv` + MuJoCo, fallback
 perception provider, and a real Menagerie no-gripper arm). The regression tests for these
@@ -20,13 +20,12 @@ behaviours live in `tests/test_edge_cases.py`.
 | Perception | Explicit provider: `fallback` (classical colour, **NOT SAM 3.1**), `mock`, `remote`, `local_transformers`, `local_subprocess`, or `auto` (SAM 3.1 backends only) | `auto` never silently falls back to the colour segmenter. Missing/unavailable provider produces an explicit `unavailable` error. |
 | LLM / VLA / voice | Optional providers behind interfaces; heavy AI in `.venv-ai` | Nothing AI is loaded at startup. |
 
-### Three-stage Qwen 3.5 training
+### Two-stage Qwen 3.5 training
 
 | Stage | Requirements | Cameras / depth |
 |---|---|---|
 | SFT | Rebuilt dataset, PyTorch, Transformers | Images are optional (`data.include_images`) |
 | GRPO | The same, plus MuJoCo and SAM 3.1 | Simulation cameras and depth |
-| RL | The same as SFT, plus MuJoCo | Joint and TCP state by default; cameras are optional |
 
 See [training.md](training.md).
 
@@ -172,7 +171,7 @@ Status: **handled explicitly**.
    `scripts/fetch_menagerie_models.py`.
 3. The introspector (`sim/robot_introspection.py`) derives arm joints, actuator types,
    limits, gripper/tendon/equality calibration, TCP frame, cameras, home/ready poses and
-   IK seeds automatically. No per-robot branch is needed in engine/tools/RL.
+   IK seeds automatically. No per-robot branch is needed in engine or tools.
 4. If the robot has no wrist camera, a deterministic wrist camera is synthesized on the
    end-effector; scene overhead cameras are preserved. If it has no TCP site, a
    standardized `+X approach / ±Y finger` TCP is inserted.
@@ -180,8 +179,7 @@ Status: **handled explicitly**.
    dimensions reduce to arm DOF only, and `set_gripper`/`open_gripper`/`close_gripper`/
    `grasp_object` return code `unsupported` (verified with `dynamixel_2r`). `verify_grasp`
    returns `confirmed=false` rather than claiming a grasp.
-6. Validate with `tests/test_menagerie_rl.py` (load, limits, IK, state, cameras, RL
-   contracts) and add a robot-specific test for unusual actuators/grippers.
+6. Validate with `tests/test_menagerie_robots.py` (load, limits, IK, state, cameras) and add a robot-specific test for unusual actuators/grippers.
 
 Requirements/limitations for this path: fixed-base manipulator chain with actuated
 joints; dual-arm scenes require the same model on both mounts; non-fixed-base humanoids/
@@ -239,7 +237,7 @@ Handled well (tested):
   `spatial_available` vs `world_spatial_available`, `depth_available`, `spatial_note`).
 - Graceful partial failures in multi-view inspection and camera discovery.
 - Robot-agnostic fixed-base arm introspection, synthesized wrist cameras, no-gripper
-  handling, heterogeneous action dimensions, and optional camera/depth RL observations.
+  handling, and arms with different numbers of joints.
 
 Remaining limitations / not claimed:
 

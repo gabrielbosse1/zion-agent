@@ -1,97 +1,13 @@
 """What must not end a training run half way, and how episodes differ."""
 
-import os
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from zion_agent.rl import vector
-from zion_agent.rl.vector import VectorEnvs
 from zion_agent.training.checkpointing import CheckpointStore
 from zion_agent.training.settings import GRPOConfig
 from zion_agent.training.variation import SceneVariation, VariationSettings, draw
-
-# -- simulations that break -------------------------------------------------- #
-
-
-class Fragile:
-    """Counts steps. An action above 1 crashes the process, 1 raises, and -1 gives a NaN."""
-
-    class action_space:
-        shape = (1,)
-
-    def __init__(self, config, seed):
-        self.steps = 0
-
-    def reset(self, seed=None):
-        self.steps = 0
-        return {"steps": 0.0}, {}
-
-    def step(self, action):
-        value = float(action[0])
-        if value > 1:
-            os._exit(1)
-        if value == 1:
-            raise ValueError("the simulation broke")
-        self.steps += 1
-        return {"steps": float("nan") if value < 0 else float(self.steps)}, 1.0, False, False, {}
-
-    def close(self):
-        pass
-
-
-def act(**values):
-    return {int(k[1:]): np.array([v], dtype=float) for k, v in values.items()}
-
-
-@pytest.mark.parametrize("bad", [2.0, 1.0, -1.0])
-def test_a_broken_simulation_costs_its_episode_and_not_the_run(bad):
-    envs = VectorEnvs(Fragile, [{}] * 4, [0, 1, 2, 3], processes=2)
-    try:
-        envs.reset({i: i for i in range(4)})
-        out = envs.step(act(e0=bad, e1=0, e2=0, e3=0))
-        # A lost process takes its neighbour 2 along; a NaN only concerns its own simulation.
-        lost = {i for i, t in out.items() if t[4].get("lost")}
-        assert lost == ({0} if bad < 0 else {0, 2}) and envs.restarts == 1
-        for i, (obs, reward, terminated, truncated, info) in out.items():
-            assert np.isfinite(obs["steps"])
-            assert (reward, terminated, truncated) == ((0.0, False, True) if i in lost else (1.0, False, False))
-        again = envs.step(act(e0=0, e1=0, e2=0, e3=0))
-        assert [again[i][0]["steps"] for i in range(4)] == [1.0 if i in lost else 2.0 for i in range(4)]
-    finally:
-        envs.close()
-
-
-def test_a_simulation_that_hangs_is_replaced(monkeypatch):
-    envs = VectorEnvs(Fragile, [{}], [0], processes=1)
-    try:
-        envs.reset({0: 0})
-        real, calls = envs._pipes[0], []
-
-        class Silent:
-            def __getattr__(self, name):
-                return getattr(real, name)
-
-            def poll(self, limit):
-                calls.append(limit)
-                return False
-
-        envs._pipes[0] = Silent()
-        assert envs.step(act(e0=0))[0][4]["lost"] and calls == [vector.ANSWER_LIMIT_S]
-        assert not envs.step(act(e0=0))[0][4]
-    finally:
-        envs.close()
-
-
-def test_simulations_that_always_break_end_the_run_with_the_reason():
-    envs = VectorEnvs(Fragile, [{}], [0], processes=0)
-    envs.reset({0: 0})
-    with pytest.raises(RuntimeError, match="not finite"):
-        for _ in range(20):
-            envs.step(act(e0=-1))
-            envs.step(act(e0=0))
-
 
 # -- storage ----------------------------------------------------------------- #
 
@@ -186,20 +102,6 @@ def test_a_part_that_belongs_in_its_slot_is_not_moved():
         engine.close()
 
 
-def test_measured_positions_are_a_little_wrong_and_the_reward_is_not():
-    from zion_agent.rl.env import make_env
-
-    exact, wrong = make_env("reach"), make_env("reach", position_error_m=0.005)
-    try:
-        a, b = exact.reset(seed=4)[0], wrong.reset(seed=4)[0]
-        assert np.allclose(exact._reach_target, wrong._reach_target)
-        error = np.abs(a["goal"] - b["goal"]).max() * max(float(exact.engine.robot_model.reach_m), 0.2)
-        assert 0 < error < 0.03
-    finally:
-        exact.close()
-        wrong.close()
-
-
 # -- the tool environment ---------------------------------------------------- #
 
 
@@ -225,6 +127,35 @@ def test_the_tool_environment_varies_scenes_and_forgets_old_attempts(tmp_path):
         env.reset(seed=1)
         assert np.allclose(env.init_pose["position_m"], home, atol=1e-6)
         assert env.step(look)["results"][0]["ok"]
+    finally:
+        env.close()
+
+
+def test_a_finished_task_counts_although_a_call_failed_on_the_way(tmp_path):
+    from zion_agent.training.tool_env import ToolTaskEnvironment
+
+    def call(name, **arguments):
+        return env.step([{"id": name, "name": name, "arguments": arguments}])["results"][0]
+
+    def go(x, y, z):
+        found = call("solve_ik", x=x, y=y, z=z, approach_pitch_deg=135.0, approach_yaw_deg=0.0)
+        return call("move_to_joints", positions=found["data"]["joint_positions_deg"])["ok"]
+
+    env = ToolTaskEnvironment("reach_cube", data_dir=tmp_path, render_width=64, render_height=48)
+    try:
+        env.reset(seed=1)
+        x, y, z = env.init_pose["position_m"]
+        nothing = env.verify()
+        assert nothing["progress"] == 0.0 and not nothing["success"]
+        assert not call("move_to_joints", positions={"no_such_joint": 5.0})["ok"]
+        assert go(x, y + 0.05, z + 0.08)
+        near = env.verify()
+        assert not near["success"] and 0.0 < near["progress"] < 1.0
+        assert go(x, y, z + 0.08)
+        done = env.verify()
+        assert done["success"] and done["progress"] == 1.0
+        failed = [c["id"] for c in done["verification"]["checks"] if not c["passed"]]
+        assert failed == ["all_calls_valid"], "the failed call stays on record"
     finally:
         env.close()
 

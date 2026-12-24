@@ -66,7 +66,7 @@ ik = solve_ik(x=0.27, y=-0.22, z=0.12, approach_pitch_deg=135, approach_yaw_deg=
 move_to_pose(x=0.27, y=-0.22, z=0.24, approach_pitch_deg=135)
 move_linear(x=0.27, y=-0.22, z=0.12, approach_pitch_deg=135)
 close_gripper()
-move_linear(x=0.27, y=-0.22, z=0.26, approach_pitch_deg=135)   # lift, keeping orientation
+move_linear(x=0.27, y=-0.22, z=0.26, approach_pitch_deg=135)  # lift, keeping orientation
 ```
 
 ## What a tool may tell
@@ -230,7 +230,7 @@ estimates, marked `estimated: true`:
 | `method` | How | Height of the object |
 |---|---|---|
 | `one_view_on_surface` | The object stands on a level surface: the table (`perception.table_height_m`) or `surface_z_m` | Not known. The grasp point is low, at most 2 cm above the surface. |
-| `two_views` | `second_camera` sees the same object from another side, at least about 35 degrees apart | Measured to 2 cm or better, else the estimate from one view stays |
+| `two_views` | `second_camera` sees the same object from another side, at least about 35 degrees apart | Measured to 2 cm or better. A coarser measurement counts only when it shows that the object is not on that surface; otherwise the estimate from one view stays |
 
 The same estimates fill in for objects on which a depth map has a hole, such as shiny ones.
 
@@ -333,15 +333,22 @@ geometry, IK tuning and motion constraints **for one script execution only**:
 ```python
 cfg = configure_end_effector(
     name="scoop",
-    tcp_offset_m=[0.09, 0.0, -0.01],      # metres in the DEFAULT TCP frame (+X approach, +/-Y fingers)
-    tcp_rotation_rpy_deg=[0.0, 0.0, 90.0],# Rz(yaw)*Ry(pitch)*Rx(roll) relative to the default TCP
-    tool_geometry=[{"type": "box", "size_m": [0.03, 0.018, 0.06],
-                    "center_m": [0.06, 0.0, 0.0], "orientation_rpy_deg": [0, 0, 0], "name": "scoop"}],
+    tcp_offset_m=[0.09, 0.0, -0.01],  # metres in the DEFAULT TCP frame (+X approach, +/-Y fingers)
+    tcp_rotation_rpy_deg=[0.0, 0.0, 90.0],  # Rz(yaw)*Ry(pitch)*Rx(roll) relative to the default TCP
+    tool_geometry=[
+        {
+            "type": "box",
+            "size_m": [0.03, 0.018, 0.06],
+            "center_m": [0.06, 0.0, 0.0],
+            "orientation_rpy_deg": [0, 0, 0],
+            "name": "scoop",
+        }
+    ],
     ik_options={"position_tolerance_m": 0.002, "max_iterations": 250},
     constraints={"max_velocity_deg_s": 30.0, "min_limit_margin_deg": 2.0},
 )
-current = get_end_effector_config()     # inspect effective config + frames
-reset_end_effector_config()             # optional immediate restore
+current = get_end_effector_config()  # inspect effective config + frames
+reset_end_effector_config()  # optional immediate restore
 ```
 
 While active, pose tools (`get_tcp_pose`, `solve_ik`, `move_to_pose`, `move_linear`,

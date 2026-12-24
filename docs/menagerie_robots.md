@@ -1,7 +1,7 @@
-# Robot-Agnostic Simulations, MuJoCo Menagerie Integration and RL Environments
+# Simulated robots from MuJoCo Menagerie
 
 This document describes the robot-agnostic simulation layer, the sparse
-MuJoCo Menagerie asset source, and the RL training environments.  It also
+MuJoCo Menagerie asset source.  It also
 records the honest scope/limitations of the implementation.
 
 ## 1. MuJoCo Menagerie as a model source (no repository clone)
@@ -42,7 +42,7 @@ limits (it is never persisted or logged).
 
 `src/zion_agent/sim/robot_introspection.py` compiles each standalone robot MJCF
 with MuJoCo and derives a `RobotModelSpec` automatically — there is no
-per-robot Python branch in the engine, tools or RL code:
+per-robot Python branch in the engine or the tools:
 
 * **Kinematic chain:** actuated hinge/slide joints on the longest root-to-leaf
   arm chain in kinematic order (works for 2-DOF, 5-DOF, 6-DOF and 7-DOF arms).
@@ -92,63 +92,9 @@ Robot ids use the existing URI scheme with the model id:
 `RobotRegistry.discover()` lists all models/scenes; `set_simulation_robot`
 switches the model inside the current scene.
 
-## 3. Robot-agnostic RL environments
+## 3. Testing status
 
-`src/zion_agent/rl/` provides a dependency-light, Gymnasium-style API:
-
-```python
-from zion_agent.rl import make_env, available_environments, train_across_configs
-
-env = make_env("pick_place", "franka_emika_panda", width=160, height=120,
-               include_camera=True, include_depth=True)
-obs, info = env.reset(seed=0)
-obs, reward, terminated, truncated, info = env.step(action)
-env.close()
-```
-
-* **Spaces (`spaces.py`):** lightweight `Box`/`DictSpace` with `shape`, `dtype`,
-  `sample`, `contains`, `seed`; no `gymnasium` dependency required.
-* **Action space:** normalized `[-1, 1]` per arm joint plus optional gripper
-  scalar, automatically sized to the selected robot (`n_arm + has_gripper`).
-  `action_mode="joint_delta"` (default), `"joint_target"` or `"tcp_delta"` (the tool point); the gripper action
-  maps to 0–100 % opening.  Works with position-servo and torque robots.
-* **Observation space:** per-arm normalized joint positions/velocities, TCP
-  pose (7), TCP velocity (3), optional task goal (3, reach tasks), optional
-  camera RGB/depth images, and an explicit off-by-default
-  `include_privileged_state` option.  Ground-truth object coordinates are
-  **never** in default observations.
-* **Tasks (`tasks.py`):** `reach`, `reach_sorting`, `pick_place`,
-  `pick_place_blue`, `pick_place_yellow`, `sorting`, `connector_insert`.  All
-  tasks reuse existing simulation scenes and are robot-independent.
-* **Reward/termination:** progress made in the step (reach/grasp/transport), a success
-  bonus that grows with the time left, and a fixed failure penalty
-  ([details](training.md#speed-and-reward)), computed from evaluation-side task state, plus task success termination and
-  out-of-bounds termination; truncation at `max_episode_steps`.  No scripted
-  solutions, demonstrations, predefined action sequences or task-solving agents
-  are implemented.
-* **Reset/randomization:** configurable initial joint/object states via
-  `options={"object_poses": ..., "joint_positions_deg": ..., "gripper_percent":
-  ...}`; seeded domain randomization of object XY/yaw, friction, mass and
-  joint noise; reproducible with the same seed.
-* **Stepping/sensors:** consistent `control_dt`/`frame_skip` physics stepping;
-  `render()`, `camera_names()`, `camera_info()`, `get_robot_state()` and an
-  evaluation-only `get_ground_truth_state()`.
-* **Training (`train.py`):** `RandomPolicy`, `collect_rollout`,
-  `evaluate_policy`, a compact PyTorch PPO trainer (`train_ppo`, requires
-  PyTorch) and `train_across_configs(...)` to train/evaluate across different
-  simulations and robot configurations.  Without PyTorch it runs an honest
-  random-rollout smoke test and reports `trained=False` rather than fabricating
-  training results.
-
-## 4. DeepMind Control Suite and training
-
-`dm_control_env.py` wraps seven tasks of the DeepMind Control Suite behind the same interface;
-see [external_projects.md](external_projects.md). PPO training runs from the only training
-notebook; see [training.md](training.md).
-
-## 5. Testing status
-
-`tests/test_menagerie_rl.py` covers:
+`tests/test_menagerie_robots.py` covers:
 
 * catalog/manifest provenance and sparse-fetch behavior (mocked network,
   verifying only the requested directory is downloaded, no `.git`),
@@ -157,20 +103,13 @@ notebook; see [training.md](training.md).
   discovery, finite limits, TCP site, gripper capability/commands, camera
   init + RGB-D render, IK position/orientation solve, `SimRobot` state/control
   and reset,
-* robot substitution in the same RL task across different DOF/gripper
-  structures (2-DOF Dynamixel, 5-DOF SO-101, 6-DOF B601, 7-DOF Panda),
-* RL contracts: observation/action spaces, reset, step, reward, truncation,
-  success termination, configurable initial states, seeded randomization,
-  camera/depth observations, opt-in privileged observations and task/robot
-  discovery,
-
 Additional ad-hoc smoke checks fetched non-vendored catalog models
 (`ufactory_xarm7`, `fanuc_crx5ia`, `unitree_z1`, `flexiv_rizon4`,
 `trossen_vx300s`, `agilex_piper`, `arx_l5`, `i2rt_yam`, `robotis_omy_3m`,
 `flexiv_rizon4s`, `seeed_rebot_devarm`, `google_robot`) and verified load, TCP,
-IK and gripper control.  PPO was smoke-tested in `.venv-ai` (torch 2.9.1 CPU).
+IK and gripper control.
 
-## 6. Known limitations
+## 4. Known limitations
 
 * Supported Menagerie robots are fixed-base **arms** (not quadrupeds,
   humanoids, drones or dexterous hands).  The Google Robot is mounted as a
@@ -184,12 +123,7 @@ IK and gripper control.  PPO was smoke-tested in `.venv-ai` (torch 2.9.1 CPU).
 * Dual-arm scenes require both mounts to use the same robot model (the
   existing engine constraint); mixed-model dual-arm composition is not
   implemented.
-* RL reward functions use evaluation-side ground-truth object poses (never in
-  default observations); they are task-shaping rewards, not a learned or
-  hand-coded controller.  Visual policies require a CNN/visual policy and are
-  not trained in the notebook smoke mode.
 * Non-vendored Menagerie robots require network access to GitHub on first use
   (or pre-fetching); GitHub unauthenticated API rate limits apply to tree
   listing.
-* Local tests were run on CPU/software EGL; Colab/T4 PPO training beyond the
-  small smoke run and physical hardware execution were not verified here.
+* Physical hardware was not used for these checks.

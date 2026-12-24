@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import dataclasses
 import time
+import types
 
 import numpy as np
 import pytest
 
 from zion_agent.llm.providers import MockLLMProvider
 from zion_agent.mathutil import approach_quat, quat_to_mat
+from zion_agent.perception.base import rle_encode
 from zion_agent.perception.grip_watch import GripWatch, VisionModel, close_up
 from zion_agent.perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand, narrow_side
 from zion_agent.perception.wrist_eye import Look, WristEye
 from zion_agent.robots.base import RobotError
 from zion_agent.robots.closing import FIRMNESS, close_until_held
 from zion_agent.robots.mock import MockReBot
+from zion_agent.tools.visual_grasp import Grip
 
 # -- stopping the fingers ------------------------------------------------------------------------------ #
 
@@ -403,3 +406,61 @@ def test_a_robot_without_a_gripper_is_refused_before_it_moves(cameras, monkeypat
     monkeypatch.setattr(app.robot, "get_capabilities", lambda: can)
     result = grip(app, "red cube")
     assert not result.ok and result.error["code"] == "unsupported"
+
+
+# -- words that SAM doubts ----------------------------------------------------------------------------- #
+
+
+YELLOW, SHADE, WHITE, BLACK = (250, 240, 20), (190, 140, 10), (250, 250, 250), (15, 15, 15)
+
+
+class Words:
+    """The tool in front of squares 10 pixels wide. ``answers`` has (score, left edge) pairs for each phrase."""
+
+    def __init__(self, prompt, squares):
+        self.rgb = np.full((40, 80, 3), 128, np.uint8)
+        for left, colour in squares.items():
+            self.rgb[10:20, left : left + 10] = colour
+        self.asked, self.answers = [], {}
+        self.tool = object.__new__(Grip)
+        self.tool.prompt, self.tool.colour, self.tool.notes = prompt, None, []
+        config = types.SimpleNamespace(box_threshold=0.5)
+        self.tool.perception = types.SimpleNamespace(cfg=config, segment_rgb=self.segment_rgb)
+
+    def segment_rgb(self, rgb, words, box_threshold=0.5):
+        self.asked.append(words)
+        found = []
+        for score, left in self.answers.get(words, []):
+            mask = np.zeros((40, 80), bool)
+            mask[10:20, left : left + 10] = True
+            if score >= box_threshold:
+                found.append(types.SimpleNamespace(score=score, mask_rle=rle_encode(mask)))
+        return types.SimpleNamespace(instances=found)
+
+    def scores(self, **answers):
+        self.asked, self.answers = [], {k.replace("_", " "): v for k, v in answers.items()}
+        return [i.score for i in self.tool.outlines(self.rgb)]
+
+
+def test_words_that_sam_knows_are_asked_once():
+    see = Words("yellow cylinder", {5: YELLOW})
+    assert see.scores(yellow_cylinder=[(0.9, 5), (0.2, 40)]) == [0.9] and see.asked == ["yellow cylinder"]
+
+
+def test_a_doubted_object_counts_when_more_general_words_show_the_same_thing():
+    see = Words("yellow cylinder", {5: WHITE, 41: YELLOW, 60: WHITE})
+    assert see.scores(yellow_cylinder=[(0.2, 5), (0.15, 40)], yellow_object=[(0.95, 60), (0.9, 41)]) == [0.15]
+
+
+def test_general_words_alone_do_not_make_an_object():
+    see = Words("yellow banana", {5: YELLOW, 60: YELLOW})
+    assert see.scores(yellow_object=[(0.9, 5)]) == [] and see.asked == ["yellow banana"]
+    assert see.scores(yellow_banana=[(0.2, 60)], yellow_object=[(0.9, 5)]) == []
+    assert Words("cup", {5: WHITE}).scores(cup=[(0.2, 5)]) == []
+
+
+def test_an_object_seen_before_is_known_by_its_colour():
+    see = Words("yellow cylinder", {5: YELLOW, 25: SHADE, 45: WHITE, 65: BLACK})
+    assert see.scores(yellow_cylinder=[(0.9, 5)]) == [0.9]
+    assert see.scores(yellow_object=[(0.95, 45), (0.93, 25), (0.9, 65)]) == [0.93]
+    assert see.scores(yellow_object=[(0.95, 45), (0.9, 65)]) == []

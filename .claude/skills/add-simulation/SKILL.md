@@ -84,17 +84,11 @@ from an earlier result. Commit `trajectories/<id>.json`. No language model is ne
 When you change an existing simulation, do not record again. Push and let CI replay it. Record
 only if the replay is rejected and your change was meant to do that.
 
-## 9. Reinforcement learning
+## 9. Practice
 
-If the task should also train PPO, add a `TaskSpec` in `rl/tasks.py`:
-
-- observations hold no hidden state; actions are bounded and in physical units;
-- the reward grows with real progress, pays the bonus once, and cannot be earned by hovering,
-  shaking or dropping the object;
-- end on success and on leaving the workspace; cut off at `max_episode_steps`;
-- the same seed gives the same episode.
-
-Never store example action sequences for RL. `tests/test_rl_environments.py` picks the task up.
+GRPO practises every task in `grpo.tasks` (`training/settings.py`). The reward grows with the share of the
+verifier's checks that pass, so give each part of the goal its own check, and none that already passes
+without doing anything. The model acts through the tools; no task may need an action that they cannot do.
 
 ## 10. Tests and CI
 

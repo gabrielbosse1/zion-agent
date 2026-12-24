@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", default=str(ROOT / "configs/training.yaml"))
-    parser.add_argument("--stages", nargs="+", choices=("sft", "grpo", "rl"), help="only these stages")
+    parser.add_argument("--stages", nargs="+", choices=("sft", "grpo"), help="only these stages")
     args = parser.parse_args()
 
     from zion_agent.config import load_config

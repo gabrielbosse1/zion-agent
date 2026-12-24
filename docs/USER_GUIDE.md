@@ -130,9 +130,10 @@ from zion_agent.app import HarnessApp
 from zion_agent.config import AppConfig
 
 cfg = AppConfig()
-cfg.robot = "sim://rebot_b601_rs/cup_stack"   # single shared simulation source
-app = HarnessApp(cfg); app.start()
-ctx = app.tool_context(origin="cli")           # production ToolRegistry path
+cfg.robot = "sim://rebot_b601_rs/cup_stack"  # single shared simulation source
+app = HarnessApp(cfg)
+app.start()
+ctx = app.tool_context(origin="cli")  # production ToolRegistry path
 print(app.tool_registry.execute("get_robot_capabilities", {}, ctx).data)
 print(app.call_tool("reset_simulation", {}, origin="cli"))
 app.shutdown()

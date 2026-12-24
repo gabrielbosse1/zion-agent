@@ -4,12 +4,10 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **No useful model has been trained.** CI runs, saves and resumes the three stages on a tiny random
+- **No useful model has been trained.** CI runs, saves and resumes both stages on a tiny random
   model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
   removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
-  and PPO have not run with the real model.
-- The RL stage trains separate action heads on the state of the simulation. What they learn does not move the
-  robot through tools, and the policy sees no pictures there.
+  has not run with the real model.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
@@ -95,10 +93,12 @@ If something is listed here, do not claim that it works.
   camera.
 - `check_collision` in simulation knows every fixed obstacle exactly. On a real robot there is no such model.
 - Force in simulation comes from contact sensors on both fingers. The real B601 only estimates it from motor torque.
-- `grip_by_sight` was tested in one simulated scene with three objects and perfect masks. SAM 3.1 and a real vision
-  model have not watched a grip through it, and no real camera or arm was used. In the last test all 54
-  grips held the object: a fixed camera, a wrist camera or both, with and without depth, each time in a new place or
-  mounted anew (5 objects lay on top of another one).
+- `grip_by_sight` was tested in one simulated scene with three objects. With perfect masks all 54 grips held: a fixed
+  camera, a wrist camera or both, with and without depth, each time in a new place or mounted anew (5 objects lay
+  on top of another one). With the real SAM 3.1 eleven grips were tried and held. No real camera or arm was used, and no real
+  vision model has watched a grip through it.
+  SAM 3.1 doubts some names from above. The tool then looks for the same colour among more general things, so
+  two objects of one colour side by side can be mixed up. This needs a name of two words or more.
   With a fixed camera without depth the hand came down up to 13 mm to one side of the object, so one finger
   touched first and dragged the arm a little.
   It cannot use a fixed camera that does not see the fingers, unless that camera measures depth and its place is
@@ -119,10 +119,14 @@ If something is listed here, do not claim that it works.
   physical robot through this application, and the other policy types were not loaded.
 - LeRobot benchmarks were run for a few steps with an untrained policy: PushT, ALOHA, Meta-World, LIBERO and
   RoboCerebra in LeRobot's environment, and Meta-World, LIBERO-plus and VLABench on a simulation server, all on
-  a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboCasa, RoboMME,
-  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. The language model cannot act inside LeRobot's simulations;
-  only the RL stage's action heads can, in Meta-World and from state instead of pictures. The adapter was
-  checked by hand, because LeRobot is not installed in the tests.
+  a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboMME,
+  RoboTwin, RoboLab, RoboWild and Isaac Lab Arena were not run. In LeRobot's simulations the language model can
+  act only in Meta-World and RoboCasa, where the normal tools move the arm, and no model has been scored that way
+  yet. Neither arm has joint commands or force, and Meta-World's hand cannot turn, so many tools are refused there.
+- In RoboCasa, calls written by hand solved two tasks: the lever of a toaster and a pizza cutter put into the sink.
+  How well SAM 3.1 finds things in these kitchens was not measured. The driven base is not used, so most of
+  RoboCasa's tasks are left out. The tests use a stand-in for RoboCasa, because it needs its own environment,
+  and those for Meta-World are skipped where LeRobot is not installed. Both were run by hand.
 - Replay was tested with doubles, not on a physical robot.
 - The Datasets and Benchmarks screens were tested with stand-ins for LeRobot. How smoothly large videos play on a
   slow computer was not measured.

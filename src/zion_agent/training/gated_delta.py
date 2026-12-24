@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+SEGMENT = 1024  # tokens; a multiple of the chunk size
+
 
 def chunk_gated_delta_rule(
     query: Any,
@@ -71,8 +73,29 @@ def chunk_gated_delta_rule(
     return out, state if output_final_state else None
 
 
-def install() -> None:
+def in_segments(
+    query: Any, key: Any, value: Any, g: Any, beta: Any, initial_state: Any = None, **options: Any
+) -> tuple[Any, Any]:
+    """The same for a small graphics card: a segment at a time, each computed again on the way back."""
+    import torch
+    from torch.utils.checkpoint import checkpoint
+
+    length = value.shape[1]
+    if not torch.is_grad_enabled() or length <= SEGMENT:
+        return chunk_gated_delta_rule(query, key, value, g, beta, initial_state=initial_state, **options)
+    wanted, state, out = options.pop("output_final_state", False), initial_state, []
+
+    def segment(q: Any, k: Any, v: Any, g_i: Any, beta_i: Any, state: Any) -> tuple[Any, Any]:
+        return chunk_gated_delta_rule(q, k, v, g_i, beta_i, initial_state=state, output_final_state=True, **options)
+
+    for parts in zip(*(x.split(SEGMENT, dim=1) for x in (query, key, value, g, beta)), strict=True):
+        part, state = checkpoint(segment, *parts, state, use_reentrant=False)
+        out.append(part)
+    return torch.cat(out, dim=1), state if wanted else None
+
+
+def install(small_card: bool = False) -> None:
     """Let Qwen3.5 models use this version where ``transformers`` would use its own."""
     from transformers.models.qwen3_5 import modeling_qwen3_5
 
-    modeling_qwen3_5.torch_chunk_gated_delta_rule = chunk_gated_delta_rule
+    modeling_qwen3_5.torch_chunk_gated_delta_rule = in_segments if small_card else chunk_gated_delta_rule

@@ -131,3 +131,21 @@ def test_policies_act_on_observations_only(source):
             todo += functions[name]
     truth = {"engine", "body_pose", "_body_pose", "_body_final_pose", "_contact_with_target"}
     assert {n: functions[n] & truth for n in reachable if functions[n] & truth} == {}
+
+
+@pytest.mark.parametrize(
+    "tool, cube, touched, accepted",
+    [
+        ((0.31, -0.20, 0.20), (0.3, -0.2, 0.12), False, True),
+        ((0.38, -0.20, 0.20), (0.3, -0.2, 0.12), False, False),  # beside it
+        ((0.30, -0.20, 0.35), (0.3, -0.2, 0.12), False, False),  # far above it
+        ((0.30, -0.20, 0.13), (0.3, -0.2, 0.12), False, False),  # down at the cube
+        ((0.32, -0.20, 0.20), (0.32, -0.2, 0.12), False, False),  # pushed the cube, then went over it
+        ((0.30, -0.20, 0.20), (0.3, -0.2, 0.12), True, False),  # touched it on the way
+    ],
+)
+def test_reach_cube(tool, cube, touched, accepted):
+    scene = Scene(red_cube=cube)
+    scene.get_tcp_pose = lambda: {"position": list(tool)}
+    result = SimpleNamespace(privileged={"contact_seen_during_action": touched})
+    assert judge("reach_cube", scene, result)["ok"] is accepted

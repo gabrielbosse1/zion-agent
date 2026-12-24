@@ -1,7 +1,7 @@
 """Isolated, derived random streams.
 
 Every simulation, task and subsystem owns a stream derived from a root seed and a
-name path, e.g. ``generator(3407, "rl", "reach", "reset")``. Streams never share
+name path, e.g. ``generator(3407, "grpo", "scene")``. Streams never share
 state, so adding a draw to one of them cannot change what another one produces.
 The process-global ``random`` / ``numpy.random`` state is never seeded or used by
 library code; only :func:`seed_torch` touches a global (PyTorch layers such as
