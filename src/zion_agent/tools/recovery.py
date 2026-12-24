@@ -502,8 +502,8 @@ def _servo_contact_move(
     hint = {}
     if reason == "max_distance":
         hint["next_step"] = (
-            f"The force of {target_force_n:g} N was not reached, so nothing is pressed. To push in a button or a "
-            "switch use press_part: it feels whether the part moved. To touch a surface look again where it is."
+            f"The hand moved the whole distance and felt less than {target_force_n:g} N. If this should have pressed "
+            "something, check that it did. press_part feels whether a button or a switch moved."
         )
     return {
         "ok": reason in ("contact_force_reached", "max_distance") and not backed_off,
