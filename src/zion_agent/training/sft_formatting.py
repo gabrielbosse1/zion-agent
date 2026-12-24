@@ -127,6 +127,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "distance_moved_m",
         "contact_force_n",
         "final_tcp_pose.position_m",
+        "next_step",
     ),
     **{name: _CONTACT for name in CONTACT_SKILLS},
     "grasp_object": (

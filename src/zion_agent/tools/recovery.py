@@ -499,6 +499,12 @@ def _servo_contact_move(
         last_force = _contact_force(eff_final)
     except RobotError as exc:
         _robot_error(exc)
+    hint = {}
+    if reason == "max_distance":
+        hint["next_step"] = (
+            f"The force of {target_force_n:g} N was not reached, so nothing is pressed. To push in a button or a "
+            "switch use press_part: it feels whether the part moved. To touch a surface look again where it is."
+        )
     return {
         "ok": reason in ("contact_force_reached", "max_distance") and not backed_off,
         "reason": reason,
@@ -514,6 +520,7 @@ def _servo_contact_move(
         "steps": len(trace),
         "force_trace": trace[-20:],
         "final_tcp_pose": final_tcp,
+        **hint,
         "note": (
             "Guarded incremental contact motion; backs off on overload/spike. "
             "Re-observe and verify seating/grasp after contact."
