@@ -17,8 +17,10 @@ runs:
     - name: Install headless OpenGL and Qt libraries
       shell: bash
       run: |
-        sudo apt-get update -qq
-        sudo apt-get install -y -qq --no-install-recommends libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri \
+        # A package mirror that stops answering would otherwise hold the job until its time limit.
+        patient=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+        sudo apt-get "${patient[@]}" update -qq
+        sudo apt-get "${patient[@]}" install -y -qq --no-install-recommends libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri \
           libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64 \
           ffmpeg libva2 libva-drm2 libva-x11-2 libpulse0
     - name: Install Python dependencies
