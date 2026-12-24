@@ -108,8 +108,7 @@ def test_the_cameras_know_their_place(env, camera):
 def test_what_the_benchmark_cannot_do_is_refused(env):
     env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))
     assert not call(env, "move_home")["ok"]
-    sideways = call(env, "move_to_pose", x=0.6, y=0.0, z=0.2, approach_pitch_deg=90, approach_yaw_deg=0)
-    assert "always points down" in str(sideways)
+    assert "cannot turn" in str(call(env, "rotate_tcp", angle_deg=30))
     assert "move_to_pose" in str(call(env, "grip_by_sight", object_prompt="red puck"))
     assert env.episode.steps == 0
 
@@ -118,8 +117,8 @@ def test_a_pose_is_reached_by_a_hand_that_cannot_turn(env):
     env.reset(task_id="coffee-button-v3", seed=benchmark_seed("", 0))
     x, y, z = env.episode.tcp
     goal = {"x": float(x), "y": float(y) + 0.05, "z": float(z) + 0.03}
-    went = call(env, "move_to_pose", **goal, approach_pitch_deg=180, approach_yaw_deg=0)
-    assert went["ok"] and "cannot turn" in str(went)
+    went = call(env, "move_to_pose", **goal, approach_pitch_deg=135, approach_yaw_deg=0)
+    assert went["ok"] and "still points down" in went["data"]["message"]
     assert np.linalg.norm(env.episode.tcp - list(goal.values())) < 0.012
 
 

@@ -231,9 +231,9 @@ def _drop_useless_estimates(result: dict[str, Any]) -> None:
             dropped += 1
     if dropped:
         note = (
-            f"{dropped} of {len(result['instances'])} objects have no position: one camera alone cannot tell how far "
-            "away they are. Do not guess it. Search again with other words that name the object and its colour or "
-            "part, use another camera, or move the arm if it hides the object."
+            f"{dropped} of {len(result['instances'])} objects have no position in metres, because one camera alone "
+            "cannot tell how far away they are. Pixels are not metres. Call localize_object again with other words, "
+            "such as the colour and the part, or with another camera."
         )
         others = str(result.get("spatial_note") or "") if _estimated(result) else ""
         result["spatial_note"] = f"{note} {others}".strip()

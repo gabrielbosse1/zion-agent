@@ -265,12 +265,13 @@ class MetaWorldArm(BenchmarkArm):
         self._begin_motion()
         target, kept = np.asarray(position_m, dtype=float).reshape(3), ""
         if quaternion_wxyz is not None:
-            pointing = quat_to_mat(quaternion_wxyz)[:, 0]
-            if math.degrees(math.acos(float(np.clip(pointing @ HAND[:, 0], -1.0, 1.0)))) > MAX_TILT_DEG:
-                raise RobotError("unsupported", "This hand always points down. Move without giving an orientation.")
-            along = abs(float(quat_to_mat(quaternion_wxyz)[:, 1] @ HAND[:, 1]))
-            if along < math.cos(math.radians(MAX_TILT_DEG)):
-                kept = " The hand cannot turn: its fingers still open and close along X."
+            turn = np.trace(quat_to_mat(quaternion_wxyz).T @ HAND)
+            if math.degrees(math.acos(float(np.clip((turn - 1.0) / 2.0, -1.0, 1.0)))) > MAX_TILT_DEG:
+                if np.linalg.norm(target - self.episode.tcp) < ARRIVED_M:
+                    raise RobotError(
+                        "unsupported", "This hand cannot turn. It always points down and closes along X. Go on without."
+                    )
+                kept = " The hand cannot turn: it still points down and its fingers close along X."
         if self.episode.over:
             self._hold()  # says that the attempt is over
         start, best, since, stuck = self.clock_s(), math.inf, 0, 0
