@@ -5,6 +5,7 @@ scripts/trajectories.py list                          # task ids as JSON (used b
 scripts/trajectories.py phrases --tasks pick_place --phrases "red cube" "red block"
 scripts/trajectories.py record --tasks pick_place     # scripted experts + SAM 3.1; no LLM
 scripts/trajectories.py rebuild --out runtime/dataset # MuJoCo + SAM 3.1 -> samples
+scripts/trajectories.py vary --count 200 --out runtime/dataset  # short examples in changed scenes, SAM 3.1
 scripts/trajectories.py merge --out runtime/dataset   # combine parts rebuilt elsewhere
 """
 
@@ -66,6 +67,24 @@ def rebuild_dataset(args: argparse.Namespace) -> int:
     return 0
 
 
+def vary_scenes(args: argparse.Namespace) -> int:
+    """Let the scripted expert solve changed scenes and keep what the verifier accepts."""
+    from zion_agent.training.varied import make_cases, plan_cases
+
+    share, of = (int(n) for n in args.shard.split("/"))
+    cases = plan_cases(args.count, args.first_seed)[share - 1 :: of]
+    sam = load_sam(args)
+    started = time.time()
+
+    def log(row: dict[str, Any]) -> None:
+        print(json.dumps({**row, "minute": round((time.time() - started) / 60, 1)}, ensure_ascii=False), flush=True)
+
+    counts = make_cases(cases, Path(args.out) / "parts", sam=sam, log=log)
+    sam.release()
+    print(json.dumps(counts))
+    return 0 if counts["made"] + counts["there"] else 1
+
+
 def merge_dataset(args: argparse.Namespace) -> int:
     """Combine rebuilt parts, for example from several machines, into the training file."""
     from zion_agent.training.reconstruct import merge_parts
@@ -95,7 +114,12 @@ def main() -> int:
     rebuild.add_argument("--out", default=str(ROOT / "runtime" / "dataset"))
     rebuild.add_argument("--parts-only", action="store_true", help="do not merge the per-task parts")
     rebuild.add_argument("--check-negatives", action="store_true", help="also prove incomplete runs are rejected")
-    for command in (record, phrases, rebuild):
+    vary = sub.add_parser("vary")
+    vary.add_argument("--count", type=int, default=200, help="how many cases to try; about one in ten fails")
+    vary.add_argument("--first-seed", type=int, default=0, help="go on after the cases of an earlier run")
+    vary.add_argument("--shard", default="1/1", help="2/3 makes the second third, to run three side by side")
+    vary.add_argument("--out", default=str(ROOT / "runtime" / "dataset"))
+    for command in (record, phrases, rebuild, vary):
         command.add_argument("--sam-dir", default="models/sam3.1")
         command.add_argument("--server", default="", help="address of scripts/model_server.py, whose SAM 3.1 answers")
     args = parser.parse_args()
@@ -111,6 +135,8 @@ def main() -> int:
         return merge_dataset(args)
     if args.command == "rebuild":
         return rebuild_dataset(args)
+    if args.command == "vary":
+        return vary_scenes(args)
     sam = load_sam(args)
     if args.command == "phrases":
         from zion_agent.training.reconstruct import probe_phrases
