@@ -580,7 +580,10 @@ class ToolRegistry:
                 source="tools",
             )
 
-        prepared = apply_defaults(dict(args), tool.input_schema)
+        known = tool.input_schema.get("properties", {})
+        # Qwen sends an empty argument called "parameters" to tools that take none.
+        given = {k: v for k, v in args.items() if k in known or v not in ("", None, {}, [])}
+        prepared = apply_defaults(given, tool.input_schema)
         errors = validate_schema(prepared, tool.input_schema)
         if errors:
             err = ToolError("invalid_arguments", "Tool argument validation failed.", {"errors": errors})

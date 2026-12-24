@@ -417,10 +417,13 @@ def collect_grpo_rollout(
         done = iter(step_out.get("results") or [])
         unknown = {"ok": False, "data": {}, "error": {"code": "unknown_tool", "message": "There is no such tool."}}
         results = [next(done, None) if c["name"] in offered else unknown for c in normalized_calls]
+        said = text
+        for c in calls:  # the template writes the calls itself; twice in the history teaches to repeat them
+            said = said.replace(c["raw"], "")
         messages.append(
             {
                 "role": "assistant",
-                "content": assistant_text,
+                "content": said.strip(),
                 "tool_calls": normalized_calls,
             }
         )
@@ -438,7 +441,7 @@ def collect_grpo_rollout(
                     "parse_error": "",
                 }
             )
-            content = compact_tool_result(json.dumps(res, ensure_ascii=False, default=str))
+            content = compact_tool_result(json.dumps({**res, "tool": c["name"]}, ensure_ascii=False, default=str))
             messages.append(
                 {
                     "role": "tool",

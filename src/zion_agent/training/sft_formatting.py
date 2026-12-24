@@ -209,7 +209,7 @@ def compact_tool_result(content: Any) -> str:
         out["error"] = _round(parsed["error"])
     if kept:
         out["data"] = kept
-    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"), sort_keys=True)  # datasets are sorted too
 
 
 def compact_user_message(content: str) -> str:
@@ -282,6 +282,8 @@ def build_trajectory_samples(
     rollout, and the long shared beginning is computed once instead of once per decision.
     """
     messages = list(row.get("messages") or [])
+    if not include_images:  # a note about pictures that this model does not get, in a rollout neither
+        messages = [m for m in messages if not (str(m.get("role")) == "user" and m.get("images"))]
     metadata = row.get("metadata") or {}
     row_id = str(
         row.get("sample_id")
