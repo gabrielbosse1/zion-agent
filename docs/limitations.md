@@ -4,10 +4,11 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **No useful model has been trained.** CI runs, saves and resumes all stages on a tiny random
-  model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
-  removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
-  has not run with the real model.
+- **Only one real model has been trained, and only its imitation stage.** A LoRA adapter of
+  Qwen3.5-0.8B trained with SFT solved 24 of 30 changed scenes that no example shows, 1 of 10 on
+  five Meta-World tasks with an extra second camera, and 0 of 1 RoboCasa task. Whether later
+  imitation runs improve those scores is not measured. GRPO and `tool_rl` have run only with a
+  tiny random model in CI, not with the real model.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
@@ -56,7 +57,8 @@ If something is listed here, do not claim that it works.
   holds it. There is no click, spring, thread or lock, and the plug cannot tilt in its socket.
 - The rearranged benches (`bench_*_2` and up) change the order, the distances and the amount to turn, pull or slide.
   They never rotate a fixture, because no tool reports the direction of a part. Layouts 6 and 7 are for evaluation only.
-- No model has been trained on the force skills yet.
+- The first trained model saw force-skill examples in its SFT data, but how well it performs the force
+  skills on their own tasks has not been measured.
 
 ## Hardware
 
