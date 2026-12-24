@@ -13,12 +13,10 @@ attempt will still earn from where it stands, and a turn is praised when things 
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
 
 from ..rng import derive_seed
-from .rewards import DEFAULT_REWARD_WEIGHTS, group_advantages
+from .rewards import DEFAULT_REWARD_WEIGHTS, call_fault, group_advantages
 from .settings import ToolRLConfig
 from .stage_grpo import GRPOTrainer, _recompute_logprobs
 
@@ -36,7 +34,7 @@ def turn_rewards(rollout: dict[str, Any], weights: dict[str, float] | None = Non
     segments, trace = rollout["segments"], rollout["tool_trace"]
     rewards, before = [], 0.0
     for segment in segments:
-        failed = sum(1 for call in trace if call["turn"] == segment["turn"] and not call["ok"])
+        failed = sum(call_fault(call) for call in trace if call["turn"] == segment["turn"])
         cost = w["tool_schema_validity"] * failed / len(trace) if trace else 0.0
         rewards.append(w["progress"] * (segment["progress"] - before) - cost)
         before = segment["progress"]
@@ -56,25 +54,6 @@ def returns_and_advantages(
         advantage = rewards[i] + gamma * next_value - values[i] + gamma * gae_lambda * advantage
         returns[i], advantages[i], next_value = earned, advantage, values[i]
     return returns, advantages
-
-
-@contextmanager
-def last_prompt_states(model: Any) -> Iterator[list[Any]]:
-    """Collect the model's state right before its answer from every forward pass inside.
-
-    ``_forward_logprobs`` asks for the logits from the last token of the prompt on, so the output layer
-    receives that state first.
-    """
-    states: list[Any] = []
-
-    def keep(_module: Any, inputs: tuple[Any, ...]) -> None:
-        states.append(inputs[0][0, 0].detach().float())
-
-    hook = model.get_output_embeddings().register_forward_pre_hook(keep)
-    try:
-        yield states
-    finally:
-        hook.remove()
 
 
 class Critic:
@@ -195,16 +174,15 @@ class ToolRLTrainer(GRPOTrainer):
             )
         return plans
 
-    def _weigh(self, rollouts: list[dict[str, Any]]) -> list[Any]:
+    def _weigh(self, rollouts: list[dict[str, Any]]) -> dict[int, Any]:
         """Judge every turn with the critic as it was before it saw these attempts, then let it learn."""
         import torch
 
         assert self.critic is not None
         segments = [s for r in rollouts for s in r["segments"] if s["completion_ids"]]
         if not segments:
-            return []
-        with last_prompt_states(self.loaded.model) as states:
-            old = _recompute_logprobs(self.loaded, segments, temperature=self.config.temperature)
+            return {}
+        old = _recompute_logprobs(self.loaded, segments, temperature=self.config.temperature)
         extra = []
         for rollout in rollouts:
             progress, failed, calls = 0.0, 0, 0
@@ -213,7 +191,7 @@ class ToolRLTrainer(GRPOTrainer):
                     extra.append([segment["turn"] / self.config.max_turns, progress, failed / max(1, calls)])
                 mine = [call["ok"] for call in rollout["tool_trace"] if call["turn"] == segment["turn"]]
                 progress, failed, calls = segment["progress"], failed + mine.count(False), calls + len(mine)
-        features = torch.cat([torch.stack(states).cpu(), torch.tensor(extra)], dim=1)
+        features = torch.cat([torch.stack([o["state"] for o in old]).cpu(), torch.tensor(extra)], dim=1)
         values = iter(self.critic.values(features))
         returns: list[float] = []
         advantages: list[float] = []
@@ -229,7 +207,7 @@ class ToolRLTrainer(GRPOTrainer):
         for segment, advantage in zip(segments, group_advantages(advantages)):
             segment["advantage"] = advantage
         self.critic_error = self.critic.learn(features, returns)
-        return [o["logp"] for o in old]
+        return {i: o["logp"] for i, o in enumerate(old)}
 
     def _update(self, rollouts: list[dict[str, Any]], collator: Any, replay: Any, step_idx: int) -> dict[str, Any]:
         self.critic_error = 0.0

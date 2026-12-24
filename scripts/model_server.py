@@ -38,6 +38,7 @@ class Models:
         self.sam: Any = None
         self.adapters: dict[str, Any] = {}
         self.adapter = ""
+        self.prompt_cache: Any = None  # what Qwen has read with the present adapter
         self.counts = {"/generate": 0, "/segment": 0}
         self.seconds = {"/generate": 0.0, "/segment": 0.0}
         self.waiting, self.last_used = 0, time.monotonic()
@@ -94,16 +95,19 @@ class Models:
             path = Path(folder) / "adapter_state.pt"
             self.adapters[adapter] = torch.load(path, map_location="cpu", weights_only=True)
         if adapter != self.adapter:
+            self.prompt_cache = None
             self.adapter = "?"  # stays if loading breaks off, so that the next request loads again
             load_adapter_state_dict(self.qwen.model, self.adapters[adapter])
             self.adapter = adapter
 
     def generate(self, prompt: str, adapter: str = "", **options: Any) -> dict[str, Any]:
         """The model's answer to a finished prompt."""
+        from zion_agent.training.prompt_cache import PromptCache
         from zion_agent.training.stage_grpo import _generate_text
 
         self._use(adapter)
-        text, prompt_ids, completion_ids = _generate_text(self.qwen, prompt, **options)
+        self.prompt_cache = self.prompt_cache or PromptCache()
+        text, prompt_ids, completion_ids = _generate_text(self.qwen, prompt, prompt_cache=self.prompt_cache, **options)
         return {"text": text, "prompt_ids": prompt_ids, "completion_ids": completion_ids}
 
     def segment(self, image_base64: str, prompts: list[str], **options: Any) -> dict[str, Any]:

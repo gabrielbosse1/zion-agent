@@ -119,6 +119,11 @@ If something is listed here, do not claim that it works.
 
 - Learned policies were run with tiny ACT and diffusion models and with doubles. No trained policy has moved a
   physical robot through this application, and the other policy types were not loaded.
+- Where there is no depth, two pictures measure an object only if they show the same part of it. A tap handle seen from
+  nearly the same side by both was 7 cm off while the answer said 2.5 cm; seen from above and from the front it was
+  1 cm off. `perception.pair_cameras` also uses earlier pictures, which are wrong for an object that moved since.
+- `press_part`, `pull_part`, `turn_part`, `insert_part` and `plug_in` work by position on the arms of the benchmarks. They
+  do not search, and `search_hole`, `pull_test` and `slide_contact` stay refused there. No real arm works this way.
 - LeRobot benchmarks were run for a few steps with an untrained policy: PushT, ALOHA, Meta-World, LIBERO and
   RoboCerebra in LeRobot's environment, and Meta-World, LIBERO-plus and VLABench on a simulation server, all on
   a processor. Of the simulations on the Hub only `lerobot/so101-tabletop-mujoco` was run. RoboMME,

@@ -160,6 +160,49 @@ def test_a_finished_task_counts_although_a_call_failed_on_the_way(tmp_path):
         env.close()
 
 
+def test_attempts_that_solve_nothing_are_ranked_by_what_they_did(tmp_path):
+    from zion_agent.training.stage_grpo import compute_stage2_reward
+    from zion_agent.training.tool_env import ToolTaskEnvironment
+
+    env = ToolTaskEnvironment("bench_stop_button", data_dir=tmp_path, render_width=160, render_height=120)
+
+    def play(*calls):
+        env.reset(seed=1)
+        trace, progress = [], []
+        for name, arguments in calls:
+            if name == "go":
+                pose = {"approach_pitch_deg": 135.0, "approach_yaw_deg": 0.0}
+                found = env.step([{"id": "s", "name": "solve_ik", "arguments": {**arguments, **pose}}])["results"][0]
+                name, arguments = "move_to_joints", {"positions": found["data"]["joint_positions_deg"]}
+            result = env.step([{"id": "c", "name": name, "arguments": arguments}])["results"][0]
+            trace.append(
+                {"name": name, "arguments": arguments, "result": result, **{k: result[k] for k in ("ok", "error")}}
+            )
+            progress.append(env.progress())
+        end = env.verify()
+        kept = {k: end[k] for k in ("verification", "telemetry", "progress")}
+        return compute_stage2_reward(tool_trace=trace, **kept)["total"], progress
+
+    above = ("go", {"x": 0.29, "y": -0.26, "z": 0.222})
+    down = ("move_linear", {"x": 0.29, "y": -0.26, "z": 0.162, "keep_orientation": True})
+    closed = ("set_gripper", {"open_percent": 0.0})
+    weak, strong = (
+        ("press_part", {"direction": [0.0, 0.0, -1.0], "force_n": f, "max_distance_m": 0.03}) for f in (2.0, 8.0)
+    )
+    away = ("move_to_pose", {"x": 2.0, "y": 2.0, "z": 2.0})
+    pictures = [("get_image", {"camera": "overhead"}), ("inspect_multiview", {})]
+    try:
+        attempts = [[away] * 3, [closed] * 3, pictures, [above], [above, closed, down], [above, closed, down, weak]]
+        rewards = [play(*attempt)[0] for attempt in attempts]
+        assert rewards == sorted(rewards) and len(set(rewards)) == len(rewards), rewards
+        solved, progress = play(above, closed, down, strong)
+        assert solved > rewards[-1] + 0.5 and progress == sorted(progress)
+        drawer = ("go", {"x": 0.387, "y": 0.0195, "z": 0.2})
+        assert play(drawer)[1][0] < play(above)[1][0]
+    finally:
+        env.close()
+
+
 # -- GRPO rollouts ------------------------------------------------------------ #
 
 

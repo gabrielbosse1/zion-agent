@@ -52,6 +52,16 @@ A whole trajectory has 6,500 to 20,000 tokens. In `transformers`, the time of a 
 attention grows with the square of the length (110 s per trajectory on a T4), so `training/gated_delta.py`
 replaces that function with one that computes the same values in linear time.
 
+## Speed of GRPO and RL
+
+- The attempts of a step are played at the same time, and the model writes their answers together
+  (`play_together`, on by default). An attempt goes as it would alone. If the memory is too small for that, they are
+  played one by one.
+- The model reads each part of a prompt once: every prompt continues the one before (`training/prompt_cache.py`).
+- The learning step reads an attempt in one pass. An attempt starts a new pass only where its history was shortened
+  or rewritten, for example after a call that was not readable.
+- GRPO skips the learning of a step in which no attempt was better than the others.
+
 ## RL on tool calls
 
 GRPO praises every call of an attempt that beat the others. `tool_rl` asks which turn made the difference.
@@ -74,8 +84,13 @@ is the same whether it failed early or late.
 
 - "Fast" means few model turns and little robot time, half each.
 - The bonus for a success is `reward_weights.speed` (0.15) times the speed.
-- A failed run earns part of `reward_weights.progress` (0.20) for what it got done: touching the target, and
-  each check of the verifier that passes now and did not at the start. A success earns all of it.
+- A failed run earns part of `reward_weights.progress` (0.40) for what it got done. The simulation judges this, never
+  the model: `localize_object` gave the right place (0.10 of it), the gripper came nearer to the target (0.30), touched
+  it (0.15), and how far each check of the verifier got, for example half of the way of a button (0.45). For a target
+  that must not be touched it is 0.10, 0.40 and 0.50. A success earns all of it.
+- What was right at the start and is broken afterwards costs 0.30 of it, for example another part that was moved.
+- A call that ran without doing what was asked, such as a movement out of reach, costs half of a refused one.
+- Pictures from several sides count only for a success.
 - A failed call on the way does not spoil a finished task, because the policy has to learn to recover.
   The call still costs part of the reward. Recorded examples must have no failed calls.
 - Attempts of a group with nearly the same reward teach nearly nothing (`MIN_REWARD_SPREAD`).
