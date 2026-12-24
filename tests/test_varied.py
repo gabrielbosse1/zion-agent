@@ -12,7 +12,7 @@ from helpers import GroundTruthSegmentationProvider, _rle
 from zion_agent.perception.base import SegmentationInstance, SegmentationResponse
 from zion_agent.training import varied
 from zion_agent.training.reconstruct import merge_parts
-from zion_agent.training.sft_formatting import build_sft_sample_set
+from zion_agent.training.sft_formatting import build_sft_sample_set, compact_tool_result
 
 
 class CaseOutlines(GroundTruthSegmentationProvider):
@@ -136,3 +136,28 @@ def test_a_model_can_be_tested_in_changed_scenes(tmp_path):
         # Practice never sees a scene of a test.
         assert 5000 <= env.reset(task_id="varied_reach", seed=123_456_789)["seeds"]["scene_seed"] < 10_000
         assert env.reset(task_id="pick_place", seed=1)["objective"] != start["objective"] and env._stage is None
+
+
+def test_the_button_behind_the_arm_needs_another_yaw(tmp_path):
+    from zion_agent.training.tool_env import ToolTaskEnvironment
+
+    env = ToolTaskEnvironment("varied_table_button", data_dir=tmp_path)
+    try:
+        env.reset(task_id="varied_table_button", seed=10000)
+        x, y, z = map(float, env.runner.app.engine.data.geom("fixture_01__button_cap_col").xpos)
+
+        def go(pitch, yaw):
+            pose = {"x": x, "y": y, "z": z + 0.06, "approach_pitch_deg": pitch, "approach_yaw_deg": yaw}
+            return env.step([{"id": "c", "name": "move_to_pose", "arguments": pose}])["results"][0]
+
+        refused = go(135, 0)
+        answer = json.loads(compact_tool_result({**refused, "tool": "move_to_pose"}))
+        assert (
+            answer["ok"] is False and "approach_pitch_deg=135 and approach_yaw_deg=180" in answer["data"]["message"]
+        ), answer
+        assert json.loads(compact_tool_result({**go(135, 180), "tool": "move_to_pose"}))["ok"] is True
+        steep = go(180, 0)["data"]["message"]
+        assert "approach_pitch_deg=135 and approach_yaw_deg=180" in steep, steep
+        assert env.runner.app.cameras.resolve("overhead").endswith("cam_overhead")
+    finally:
+        env.close()

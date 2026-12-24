@@ -389,7 +389,8 @@ def _servo_contact_move(
         raise AssertionError("unreachable")
     if eff0.get("force_source", "none") == "none" and eff0.get("contact_force_n") is None:
         raise ToolError(
-            "force_unavailable", "Guarded contact move needs force feedback (or use short move_linear steps)."
+            "force_unavailable",
+            "This robot feels no force. Use press_part to press something, or move_linear to go down to a height.",
         )
     grip_at_start = float(eff0.get("contact_force_n") or 0.0)
     felt = robot.get_hand_force() is not None

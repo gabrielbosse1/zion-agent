@@ -429,6 +429,7 @@ class CameraManager:
                 str(getattr(src, "alias", "")).lower(),
                 str(getattr(src, "name", "")).lower(),
                 cid.split(":")[-1].lower(),
+                cid.split(":")[-1].lower().removeprefix("cam_"),
             }
             if key in candidates:
                 matches.append(cid)

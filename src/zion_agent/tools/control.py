@@ -1048,18 +1048,19 @@ def _move_to_pose(
 ) -> dict[str, Any]:
     robot = ctx.require_robot()
     _require_cartesian(robot)
+    orientation: dict[str, Any] = {
+        "quaternion": quaternion,
+        "euler_rpy_deg": euler_rpy_deg,
+        "approach_pitch_deg": approach_pitch_deg,
+        "approach_yaw_deg": approach_yaw_deg,
+        "roll_deg": roll_deg,
+        "approach_direction": approach_direction,
+        "keep_orientation": keep_orientation,
+    }
+    if not robot.get_capabilities().supports_ik:  # such an arm has one way to get there: straight
+        return _move_linear(ctx, x, y, z, **orientation, duration_s=duration_s, timeout_s=timeout_s)
     ee_cfg = current_config(ctx, robot)
-    q_eff, info = _resolve_orientation(
-        robot,
-        quaternion=quaternion,
-        euler_rpy_deg=euler_rpy_deg,
-        approach_pitch_deg=approach_pitch_deg,
-        approach_yaw_deg=approach_yaw_deg,
-        roll_deg=roll_deg,
-        approach_direction=approach_direction,
-        keep_orientation=keep_orientation,
-        ee_config=ee_cfg,
-    )
+    q_eff, info = _resolve_orientation(robot, **orientation, ee_config=ee_cfg)
     info = {**info, "frame": "effective_tcp" if not ee_cfg.is_default() else "tcp"}
     target_eff = [float(x), float(y), float(z)]
     zmin = _safety_dict(ctx, ee_cfg)["table_safety_z_m"]
@@ -1171,10 +1172,35 @@ def _move_to_pose(
             if opts:
                 extra["ik_options"] = opts
             res_payload = _motion_result(ctx, robot, res, "move_to_pose", targets=extra, extra=extra)
+            if approach_pitch_deg is not None and not default_ik.converged and not res.ok:
+                other = _approach_that_reaches(robot, target_eff, orientation, ee_cfg, opts)
+                if other is not None:
+                    res_payload["message"] = (
+                        f"{res_payload.get('message') or ''} The robot did not move. The arm can reach this place "
+                        f"with {other}."
+                    ).strip()
     except RobotError as exc:
         _raise_robot_error(exc)
         raise AssertionError("unreachable")
     return res_payload
+
+
+def _approach_that_reaches(
+    robot: Any, target: list[float], orientation: dict[str, Any], ee_cfg: Any, opts: dict[str, Any]
+) -> str | None:
+    """Another direction from which the arm gets there: turned for a place behind it, tilted for one at its limit."""
+    pitch, yaw = float(orientation["approach_pitch_deg"]), float(orientation["approach_yaw_deg"] or 0.0)
+    tilts = [t for t in (150.0, 135.0, 120.0) if t != pitch] if pitch >= 120.0 else []
+    for tilt in (pitch, *tilts):
+        for turn in (0.0, 180.0, 90.0, -90.0):
+            if (tilt, turn) == (pitch, 0.0):
+                continue
+            other = 180.0 - (180.0 - yaw - turn) % 360.0  # above -180, up to 180
+            asked = {**orientation, "approach_pitch_deg": tilt, "approach_yaw_deg": other}
+            q, _ = _resolve_orientation(robot, **asked, ee_config=ee_cfg)
+            if robot.solve_ik(*default_pose_from_effective(target, q, ee_cfg), **opts).converged:
+                return f"approach_pitch_deg={tilt:g} and approach_yaw_deg={other:g}"
+    return None
 
 
 def _move_linear(
