@@ -112,3 +112,27 @@ def test_a_failed_search_is_shown_but_not_learned(tmp_path):
     assert row["label"] == "recovery"
     assert row["metadata"]["masked_tool_call_ids"] == [c["id"] for c in searches[:-1]]
     assert searches[0]["arguments"]["prompts"] != searches[-1]["arguments"]["prompts"]
+
+
+def test_a_model_can_be_tested_in_changed_scenes(tmp_path):
+    from zion_agent.training.tool_env import ToolTaskEnvironment
+
+    with ToolTaskEnvironment("pick_place", render_width=320, render_height=240, data_dir=tmp_path) as env:
+        for skill in ("lift", "table_button"):
+            start = env.reset(task_id=f"varied_{skill}", seed=varied.FIRST_TEST_SEED + 1)
+            assert start["variant_id"] == f"varied_{skill}_10001" and start["scene"] in varied.SKILLS[skill].scenes
+            assert not env.verify()["success"] and env.progress() < 0.1
+            _use_outlines(env._stage)
+            numbers = iter(range(1000))
+
+            def turn(session, calls, text, env=env, numbers=numbers):  # as a model's calls arrive
+                env.step(
+                    [{"id": f"c{next(numbers)}", "name": n, "arguments": a} for n, a in calls], assistant_text=text
+                )
+
+            env.runner._turn = turn
+            text = varied.SKILLS[skill].act(varied.Expert(env.runner, env._stage.case, env.session))
+            assert text and env.verify()["success"]
+        # Practice never sees a scene of a test.
+        assert 5000 <= env.reset(task_id="varied_reach", seed=123_456_789)["seeds"]["scene_seed"] < 10_000
+        assert env.reset(task_id="pick_place", seed=1)["objective"] != start["objective"] and env._stage is None

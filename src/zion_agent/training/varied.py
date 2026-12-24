@@ -714,12 +714,8 @@ def scene_of(name: str, seed: int) -> str:
 # -- one case ----------------------------------------------------------------- #
 
 
-def play(stage: Stage, name: str, seed: int) -> tuple[Case, AttemptResult]:
-    """Set up one case, let the expert solve it, and return it with a verified attempt.
-
-    Raises:
-        CaseError: the expert failed, or the verifier rejected the result.
-    """
+def set_up(stage: Stage, name: str, seed: int) -> Case:
+    """Bring the scene and the runner's task into the state of one case."""
     skill, runner = SKILLS[name], stage.runner
     rng = generator(seed, "varied", name)
     case = Case(name, seed, str(rng.choice(["en", "pt-BR"])), rng, amount=float(rng.choice(skill.amounts)))
@@ -745,6 +741,17 @@ def play(stage: Stage, name: str, seed: int) -> tuple[Case, AttemptResult]:
         elif name == "sort":
             runner.task["places"] = {b: _middle(stage, z) for b, z in zip(SHAPES, ZONES, strict=True)}
     case.objective = _word(case, skill)
+    return case
+
+
+def play(stage: Stage, name: str, seed: int) -> tuple[Case, AttemptResult]:
+    """Set up one case, let the expert solve it, and return it with a verified attempt.
+
+    Raises:
+        CaseError: the expert failed, or the verifier rejected the result.
+    """
+    skill, runner = SKILLS[name], stage.runner
+    case = set_up(stage, name, seed)
     cap = _body_pose(runner.app, str(runner.task.get("fixture_cap") or ""))
     init_pose = _body_pose(runner.app, case.target)
     session = runner._new_session(case.objective, seeds_of(seed))
