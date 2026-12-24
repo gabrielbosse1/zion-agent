@@ -102,6 +102,13 @@ def test_rows_from_changed_scenes(tmp_path):
     assert sorted(s["messages"][1]["content"] for s in samples) == sorted(f"Objective: {r['objective']}" for r in rows)
 
 
+def test_the_gripper_goes_down_to_a_place(tmp_path):
+    log = []
+    cases = [("go_to", seed) for seed in range(6)]
+    counts = varied.make_cases(cases, tmp_path / "parts", prepare=_use_outlines, log=log.append)
+    assert counts["made"] >= 5, log
+
+
 def test_a_failed_search_is_shown_but_not_learned(tmp_path):
     counts = varied.make_cases(
         [("reach", 4)], tmp_path / "parts", prepare=lambda stage: _use_outlines(stage, only_plain=True)

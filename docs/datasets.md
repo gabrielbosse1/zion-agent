@@ -52,7 +52,7 @@ sample as context and is never a training target. Recording such a task again dr
 ### Many short examples in changed scenes
 
 One recording shows one scene, and a policy that sees only that scene learns its coordinates by heart.
-`scripts/trajectories.py vary` therefore makes short examples of simple skills (reach, lift, put into a box or a
+`scripts/trajectories.py vary` therefore makes short examples of simple skills (hover, go to, lift, put into a box or a
 frame, sort, press, open a drawer) in scenes that differ in places, colours, layout, starting pose, camera, wording
 and language. A scripted expert (`training/varied.py`) solves them. It reads only the compact tool results that the
 model reads, so each coordinate it sends stands in an earlier answer. The verifier checks every result in the
