@@ -325,6 +325,9 @@ def _render_with_budget(
     )
 
 
+UNREADABLE_CALL = "The call was cut off or not readable. Write one short line, then the complete call."
+
+
 def collect_grpo_rollout(
     env: ToolTaskEnvironment,
     loaded: LoadedQwen35 | ServedQwen,
@@ -398,7 +401,26 @@ def collect_grpo_rollout(
                 "completion_ids": completion_ids,
             }
         )
-        calls, parse_errors = parse_qwen35_tool_calls_with_errors(text)
+        calls, _ = parse_qwen35_tool_calls_with_errors(text)
+        if not calls and "<tool_call>" in text:  # cut off or misspelt; that is not how the model stops
+            error = {"code": "unreadable_call", "message": UNREADABLE_CALL}
+            said = text.split("<tool_call>")[0].strip()
+            answer = compact_tool_result({"ok": False, "error": error})
+            messages += [
+                {"role": "assistant", "content": said},
+                {"role": "tool", "tool_call_id": f"g{turn}_0", "name": "", "content": answer},
+            ]
+            tool_trace.append(
+                {
+                    "name": "unreadable_call",
+                    "arguments": {},
+                    "ok": False,
+                    "error": error,
+                    "result": {"ok": False, "error": error},
+                    "parse_error": "unreadable",
+                }
+            )
+            continue
         if not calls:
             break
         normalized_calls = []
@@ -420,6 +442,7 @@ def collect_grpo_rollout(
         said = text
         for c in calls:  # the template writes the calls itself; twice in the history teaches to repeat them
             said = said.replace(c["raw"], "")
+        said = said.split("<tool_call>")[0]  # a last one that was cut off
         messages.append(
             {
                 "role": "assistant",

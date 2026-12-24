@@ -498,3 +498,20 @@ def test_only_the_older_amd_cards_leave_pytorchs_fast_attention(monkeypatch, hip
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _: card)
     assert chunked_attention.needed() is wanted
+
+
+def test_a_call_that_was_cut_off_is_answered_and_the_attempt_goes_on(loader, monkeypatch):
+    from zion_agent.training import stage_grpo
+
+    call = "<tool_call>\n<function=get_robot_state>\n</function>\n</tool_call>"
+    answers = iter(["Plan: look.\n\n<tool_call>\n<function=get_robot_state>\n<parameter=a>\n0.", call, "Done."])
+    monkeypatch.setattr(stage_grpo, "_generate_text", lambda *a, **k: (next(answers), [1], [2]))
+    result = stage_grpo.collect_grpo_rollout(
+        ToyToolEnv(), loader("m", None), task_id="pick_place", max_prompt_tokens=100000
+    )
+    assert [(t["name"], t["ok"]) for t in result["tool_trace"]] == [
+        ("unreadable_call", False),
+        ("get_robot_state", True),
+    ]
+    prompt = result["segments"][1]["prompt_text"]
+    assert "unreadable_call" in prompt and "<parameter=a>" not in prompt

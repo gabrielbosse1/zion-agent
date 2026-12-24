@@ -163,7 +163,7 @@ class GRPOConfig(_Settings):
     robots: list[str] = field(default_factory=lambda: ["rebot_b601_rs"])
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     max_turns: int = 24
-    max_new_tokens: int = 192
+    max_new_tokens: int = 320
     max_prompt_tokens: int = 24576
     learning_rate: float = 2e-5
     weight_decay: float = 0.01
