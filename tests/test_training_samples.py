@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from test_two_stage_pipeline import FakeQwenXMLTokenizer
+from test_three_stage_pipeline import FakeQwenXMLTokenizer
 from zion_agent.robots import base as robot_base
 from zion_agent.tools import recovery
 from zion_agent.training import trajectories as store
