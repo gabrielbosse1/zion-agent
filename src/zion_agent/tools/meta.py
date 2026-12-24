@@ -41,10 +41,10 @@ def _registry(ctx: ToolContext) -> Any:
 
 def _get_tool_schema(ctx: ToolContext, name: str) -> dict[str, Any]:
     registry = _registry(ctx)
-    tool = registry.get(name)
-    if tool is None or not registry.visible(tool):
-        raise ToolError("unknown_tool", f"Tool {name!r} is not registered.", {"available": registry.names()})
-    return tool.to_dict()
+    listed = {t.name: t for t in registry.list()}
+    if name not in listed:
+        raise ToolError("unknown_tool", f"Tool {name!r} is not registered.", {"available": sorted(listed)})
+    return listed[name].to_dict()
 
 
 def _execute_python(ctx: ToolContext, code: str, timeout_s: float | None = None) -> dict[str, Any]:

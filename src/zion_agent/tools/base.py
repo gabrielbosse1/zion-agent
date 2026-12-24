@@ -19,11 +19,12 @@ Categories:
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
 import traceback
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 from ..cameras.base import CameraError
@@ -140,9 +141,15 @@ def validate_schema(value: Any, schema: dict[str, Any], path: str = "arguments")
 
 
 def apply_defaults(value: Any, schema: dict[str, Any]) -> Any:
-    """Return a copy of ``value`` with schema defaults filled in for objects."""
+    """Return a copy of ``value`` with schema defaults filled in for objects.
+
+    A number where the schema wants a text becomes a text. Qwen writes all values without quotes, so ``0`` could
+    be either, and "Unknown robot '0'. Available arms: ..." helps a model more than "expected string, got int".
+    """
     if not isinstance(schema, dict):
         return value
+    if schema.get("type") == "string" and isinstance(value, (bool, int, float)):
+        return json.dumps(value)
     if isinstance(value, dict):
         props: dict[str, Any] = schema.get("properties", {})
         out = dict(value)
@@ -391,6 +398,24 @@ class ToolResult:
         return json_dumps(self.to_dict())
 
 
+def _without_robot_selector(tool: Tool) -> Tool:
+    """With one robot there is nothing to select. The tool still accepts the argument."""
+    props = tool.input_schema.get("properties", {})
+    if props.get("robot") != ROBOT_SELECTOR:
+        return tool
+    left = {k: v for k, v in props.items() if k != "robot"}
+    return replace(tool, input_schema={**tool.input_schema, "properties": left})
+
+
+ROBOT_SELECTOR = {
+    "type": "string",
+    "description": (
+        "Optional arm/robot selector for multi-robot systems (e.g. 'left', 'right', 'main', or a full robot_id). "
+        "Omit for the primary arm."
+    ),
+}
+
+
 class ToolRegistry:
     """Thread-safe registry that validates and executes tools.
 
@@ -403,6 +428,7 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._tools: dict[str, Tool] = {}
         self._conditions: dict[str, Callable[[], bool]] = {}
+        self.several_robots: Callable[[], bool] = lambda: True  # otherwise the listed tools have no ``robot``
         self._lock = threading.RLock()
 
     # -- registration ------------------------------------------------------- #
@@ -431,15 +457,7 @@ class ToolRegistry:
                 schema = tool.input_schema
                 if isinstance(schema, dict) and schema.get("type") == "object":
                     props = schema.setdefault("properties", {})
-                    if "robot" not in props:
-                        props["robot"] = {
-                            "type": "string",
-                            "description": (
-                                "Optional arm/robot selector for multi-robot systems "
-                                "(e.g. 'left', 'right', 'main', or a full robot_id). "
-                                "Omit for the primary arm."
-                            ),
-                        }
+                    props.setdefault("robot", ROBOT_SELECTOR)
             self._tools[tool.name] = tool
 
     def unregister(self, name: str) -> None:
@@ -467,6 +485,8 @@ class ToolRegistry:
         with self._lock:
             tools = [t for t in self._tools.values() if category is None or t.category == category]
         tools = [t for t in tools if include_hidden or self.visible(t)]
+        if not self.several_robots():
+            tools = [_without_robot_selector(t) for t in tools]
         return sorted(tools, key=lambda t: (t.category, t.name))
 
     def names(self, *, include_hidden: bool = False) -> list[str]:

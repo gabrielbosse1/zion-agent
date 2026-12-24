@@ -32,6 +32,7 @@ def test_dual_simulation_app_tools_namespaces_collision_and_force(tmp_path):
         assert app.robot_error == "" and app.robot_system is not None
         assert app.robot_system.arm_names == ("left", "right")
         assert app.robot_system.is_dual
+        assert "robot" in {t.name: t for t in app.tool_registry.list()}["get_robot_state"].input_schema["properties"]
         assert len(app.robots) == 2
         # Per-arm state resolution through the unified tool registry.
         for arm in ("left", "right"):
