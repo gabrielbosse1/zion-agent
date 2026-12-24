@@ -16,6 +16,7 @@ from zion_agent.perception.grip_watch import GripWatch, VisionModel, close_up
 from zion_agent.perception.hand_eye import (
     HandEye,
     changed_by_fingers,
+    edges_kept,
     jaw_middle,
     moves_with_the_hand,
     narrow_side,
@@ -169,10 +170,11 @@ def test_a_camera_on_the_hand_sees_the_whole_picture_move():
     scene = np.stack([scene] * 3, axis=2)
     arm = scene.copy()
     arm[:, 200:300] = 30  # only the arm moved
-    assert not moves_with_the_hand(scene, arm, None)
-    assert moves_with_the_hand(scene, np.roll(scene, 25, axis=1), None)
+    assert not moves_with_the_hand(edges_kept(scene, arm), None)
+    assert moves_with_the_hand(edges_kept(scene, np.roll(scene, 25, axis=1)), None)
     empty = np.full_like(scene, 220)
-    assert moves_with_the_hand(empty, empty, True) and not moves_with_the_hand(empty, empty, False)
+    nothing = edges_kept(empty, empty)
+    assert moves_with_the_hand(nothing, True) and not moves_with_the_hand(nothing, False)
 
 
 # -- a camera that moves with the hand ------------------------------------------------------------------- #
@@ -480,3 +482,20 @@ def test_a_part_of_the_hand_stays_in_the_picture_and_an_object_does_not():
     motor, thing = np.zeros((2, 60, 100), bool)
     motor[:20, :15] = thing[36:56, 46:66] = True
     assert stays_in_picture(motor, after, before) and not stays_in_picture(thing, after, before)
+
+
+def test_the_tool_finds_where_the_arm_stands_and_faces():
+    """An arm on a pedestal at (0.15, -0.48) that faces +Y at zero."""
+
+    def forward_kinematics(positions):
+        angle = np.radians(90.0 + positions["pan"])
+        place = np.array([0.15, -0.48]) + 0.3 * np.array([np.cos(angle), np.sin(angle)])
+        return {"position_m": [*place, 0.9], "quaternion_wxyz": approach_quat(135.0, np.degrees(angle))}
+
+    tool = object.__new__(Grip)
+    can = types.SimpleNamespace(arm_joint_names=["pan", "lift"])
+    tool.robot = types.SimpleNamespace(get_capabilities=lambda: can, forward_kinematics=forward_kinematics)
+    base, facing = tool._stands()
+    assert base == pytest.approx([0.15, -0.48], abs=1e-6) and facing == pytest.approx(90.0)
+    tool.robot.forward_kinematics = lambda positions: {"supported": False}
+    assert tool._stands()[1] == 0.0  # an arm without a model is taken to stand at the origin

@@ -63,7 +63,7 @@ class View(Protocol):
 
 
 def beside_arm(spot: np.ndarray, hand: np.ndarray) -> float:
-    """How far a place is from the line between the robot base and the hand, seen from above."""
+    """How far a place is from the arm, seen from above. Both are measured from the foot of the arm."""
     share = float(np.clip(spot @ hand / max(1e-6, hand @ hand), 0.0, 1.0))
     return float(np.linalg.norm(spot - share * hand))
 
@@ -139,7 +139,7 @@ class _SeesTheHand:
             if last:
                 return
             here, spot = self.grip.tcp()[:2], self.spot()
-            if beside_arm(spot, here) > CLEAR_M or not self.grip.step_aside(spot):
+            if beside_arm(spot - self.grip.base, here - self.grip.base) > CLEAR_M or not self.grip.step_aside(spot):
                 return
 
     def measure(self, frame: CameraFrame) -> None:
@@ -401,7 +401,7 @@ class WristView:
                 self.grip.yaw = facing + side * turn
                 if self._try(np.array([around[0] + side * x, around[1] + side * y, height + z])):
                     break
-        self.grip.yaw = 0.0
+        self.grip.yaw = self.grip.facing
         if self.error_m > 3 * SURE_M:
             raise ToolError(
                 "not_lined_up",
