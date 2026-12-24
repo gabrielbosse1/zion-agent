@@ -111,6 +111,10 @@ class ToolTaskEnvironment:
         sam: SegmentationProvider | None = None,
         vla_backend: str = "none",
     ):
+        if str(task_id).startswith(VARIED):  # any of its scenes will do until reset() brings the seed
+            from .varied import SKILLS
+
+            task_id = SKILLS[str(task_id).removeprefix(VARIED)].scenes[0]
         if task_id not in TASKS_V2:
             raise KeyError(f"Unknown task {task_id!r}; available: {sorted(TASKS_V2)}")
         self.task_id = str(task_id)

@@ -117,7 +117,7 @@ def test_a_failed_search_is_shown_but_not_learned(tmp_path):
 def test_a_model_can_be_tested_in_changed_scenes(tmp_path):
     from zion_agent.training.tool_env import ToolTaskEnvironment
 
-    with ToolTaskEnvironment("pick_place", render_width=320, render_height=240, data_dir=tmp_path) as env:
+    with ToolTaskEnvironment("varied_lift", render_width=320, render_height=240, data_dir=tmp_path) as env:
         for skill in ("lift", "table_button"):
             start = env.reset(task_id=f"varied_{skill}", seed=varied.FIRST_TEST_SEED + 1)
             assert start["variant_id"] == f"varied_{skill}_10001" and start["scene"] in varied.SKILLS[skill].scenes
