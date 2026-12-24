@@ -13,7 +13,14 @@ from zion_agent.llm.providers import MockLLMProvider
 from zion_agent.mathutil import approach_quat, quat_to_mat
 from zion_agent.perception.base import rle_encode
 from zion_agent.perception.grip_watch import GripWatch, VisionModel, close_up
-from zion_agent.perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand, narrow_side
+from zion_agent.perception.hand_eye import (
+    HandEye,
+    changed_by_fingers,
+    jaw_middle,
+    moves_with_the_hand,
+    narrow_side,
+    stays_in_picture,
+)
 from zion_agent.perception.wrist_eye import Look, WristEye
 from zion_agent.robots.base import RobotError
 from zion_agent.robots.closing import FIRMNESS, close_until_held
@@ -423,7 +430,7 @@ class Words:
             self.rgb[10:20, left : left + 10] = colour
         self.asked, self.answers = [], {}
         self.tool = object.__new__(Grip)
-        self.tool.prompt, self.tool.colour, self.tool.notes = prompt, None, []
+        self.tool.prompt, self.tool.colour, self.tool.notes, self.tool.known = prompt, None, [], {}
         config = types.SimpleNamespace(box_threshold=0.5)
         self.tool.perception = types.SimpleNamespace(cfg=config, segment_rgb=self.segment_rgb)
 
@@ -439,7 +446,7 @@ class Words:
 
     def scores(self, **answers):
         self.asked, self.answers = [], {k.replace("_", " "): v for k, v in answers.items()}
-        return [i.score for i in self.tool.outlines(self.rgb)]
+        return [i.score for i in self.tool.outlines("camera", self.rgb)]
 
 
 def test_words_that_sam_knows_are_asked_once():
@@ -464,3 +471,12 @@ def test_an_object_seen_before_is_known_by_its_colour():
     assert see.scores(yellow_cylinder=[(0.9, 5)]) == [0.9]
     assert see.scores(yellow_object=[(0.95, 45), (0.93, 25), (0.9, 65)]) == [0.93]
     assert see.scores(yellow_object=[(0.95, 45), (0.9, 65)]) == []
+
+
+def test_a_part_of_the_hand_stays_in_the_picture_and_an_object_does_not():
+    before, after = np.full((2, 60, 100, 3), 250, np.uint8)
+    before[:20, :15] = after[:20, :15] = YELLOW  # a motor at the edge
+    before[30:50, 40:60] = after[36:56, 46:66] = YELLOW  # a small move of the hand
+    motor, thing = np.zeros((2, 60, 100), bool)
+    motor[:20, :15] = thing[36:56, 46:66] = True
+    assert stays_in_picture(motor, after, before) and not stays_in_picture(thing, after, before)
