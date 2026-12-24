@@ -26,7 +26,7 @@ gh run rerun <run id> --failed                         # after a failure: only t
 | Job | Proves |
 |---|---|
 | Tests (1 to 8) | Unit, integration, MuJoCo, tool, verifier, dataset and UI tests |
-| Training stages and resume | SFT and GRPO start, save, stop and continue with equal weights, also after a crash or without free memory |
+| Training stages and resume | SFT, GRPO and RL on tool calls start, save, stop and continue with equal weights, also after a crash or without free memory |
 | SFT/GRPO end to end, one per task | Replay in MuJoCo, real SAM 3.1, verifier, incomplete runs rejected, valid sample |
 | All checks | Every job of the chosen scope succeeded |
 

@@ -41,7 +41,7 @@ def main() -> int:
 
     from zion_agent.config import load_config
     from zion_agent.perception.sam31 import ensure_weights
-    from zion_agent.training.checkpointing import verify
+    from zion_agent.training.checkpointing import verify_tool_user
     from zion_agent.training.lora_adapter import adapter_state_dict, load_adapter_state_dict
     from zion_agent.training.qwen35_model import load_qwen35_model
     from zion_agent.training.reconstruct import SharedSam
@@ -52,7 +52,7 @@ def main() -> int:
     config = cfg.stage("grpo")
     folders = {m: Path(cfg.output_dir) / "checkpoints" / m for m in args.models if m != "base"}
     for folder in folders.values():
-        verify(folder)
+        verify_tool_user(folder)
     loaded: Any
     sam: Any
     if args.server:

@@ -1,8 +1,9 @@
 """Run the training stages in order, continuing from the newest valid checkpoint.
 
 SFT teaches tool use from reconstructed trajectories, GRPO improves it in the MuJoCo tool
-environment with rewards from the independent verifier. GRPO starts from the adapter that SFT
-produced. In both the model acts only by calling tools.
+environment with rewards from the independent verifier. tool_rl goes on with PPO, which
+rewards every turn. Each stage starts from the adapter of the one before. In all of them the model
+acts only by calling tools.
 """
 
 from __future__ import annotations
@@ -186,11 +187,12 @@ def run_pipeline(
     """
     from .stage_grpo import GRPOTrainer
     from .stage_sft import SFTTrainer
+    from .stage_tool_rl import ToolRLTrainer
 
     if cfg.sft.adapter_mode == "full" and len(cfg.stages) > 1:
-        raise PipelineError("Full fine-tuning supports the sft stage only; GRPO needs an adapter.")
-    if "grpo" in cfg.stages and cfg.data.require_sam31 and sam is None:
-        raise PipelineError("GRPO needs a SAM 3.1 provider for localize_object.")
+        raise PipelineError("Full fine-tuning supports the sft stage only; the others need an adapter.")
+    if {"grpo", "tool_rl"} & set(cfg.stages) and cfg.data.require_sam31 and sam is None:
+        raise PipelineError("GRPO and tool_rl need a SAM 3.1 provider for localize_object.")
     store = open_checkpoints(cfg, data.dataset_revision, hub)
     start = store.resolve(cfg.checkpoint.resume)
     result: dict[str, Any] = {
@@ -232,7 +234,8 @@ def run_pipeline(
         if name == "sft":
             outcome = SFTTrainer(stage_cfg, **shared).fit(data.sft_samples, **source)
         else:
-            outcome = GRPOTrainer(stage_cfg, sam=sam, **shared).fit(
+            trainer = {"grpo": GRPOTrainer, "tool_rl": ToolRLTrainer}[name]
+            outcome = trainer(stage_cfg, sam=sam, **shared).fit(
                 variation_store=data.variations,
                 replay_samples=data.sft_samples,
                 existing_adapter_state=adapter,

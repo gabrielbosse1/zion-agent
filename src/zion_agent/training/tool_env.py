@@ -359,6 +359,10 @@ class ToolTaskEnvironment:
             return round(share, 4)
         return round(0.5 * self._contact_seen + 0.5 * share, 4)
 
+    def progress(self) -> float:
+        """How much of the task is done now, from 0 to 1. Only the simulation knows this, never the model."""
+        return self._progress(verify_goal(self.app, self.task, self._attempt(), self.init_pose)["checks"])
+
     def verify(self) -> dict[str, Any]:
         """Independent post-attempt verification (privileged, never model-facing).
 

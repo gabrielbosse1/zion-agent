@@ -1,14 +1,16 @@
 # Training
 
-The pipeline trains a LoRA adapter for `Qwen/Qwen3.5-0.8B` in two stages. Each stage starts
+The pipeline trains a LoRA adapter for `Qwen/Qwen3.5-0.8B` in three stages. Each stage starts
 from the adapter of the previous one.
 
 | Stage | What it learns | Code |
 |---|---|---|
 | SFT | The next tool call, from verified trajectories | `training/stage_sft.py` |
-| GRPO | Whole tasks in MuJoCo, rewarded by the independent verifier | `training/stage_grpo.py` |
+| GRPO | Whole tasks in MuJoCo, rewarded by the independent verifier. Attempts at the same scene are compared | `training/stage_grpo.py` |
+| RL on tool calls (`tool_rl`) | The same tasks with PPO, where every turn gets its own reward | `training/stage_tool_rl.py` |
 
-Both share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
+In every stage the model acts only by calling tools. It never puts out joint angles or motor commands by itself.
+All share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
 
 ## Run it
 
@@ -49,6 +51,21 @@ message after the last check is a target too, which teaches it to stop.
 A whole trajectory has 6,500 to 20,000 tokens. In `transformers`, the time of a training step on Qwen3.5's linear
 attention grows with the square of the length (110 s per trajectory on a T4), so `training/gated_delta.py`
 replaces that function with one that computes the same values in linear time.
+
+## RL on tool calls
+
+GRPO praises every call of an attempt that beat the others. `tool_rl` asks which turn made the difference.
+
+- The rewards of the turns add up to the reward of the attempt, so both stages want the same. A turn gets what it
+  changed in the progress of the task and pays for its failed calls. The last turn gets the rest.
+- A small critic estimates what an attempt will still earn. It reads the model's state before the answer, and three
+  facts, one of which (the progress) only the simulation knows. A turn that ends better than expected is praised.
+- The critic has about 66,000 weights and runs beside the first pass over the answers, so it needs almost no memory. It is
+  saved with the checkpoint and is not part of the trained model.
+- In the first `tool_rl.critic_warmup_steps` steps only the critic learns.
+- `tool_rl.group_size` attempts per step play different tasks. All other settings mean the same as in `grpo`.
+- `critic_error` in the metrics compares the critic with always saying the average: near 1 it knows nothing.
+- Checkpoints of the stage called `rl`, which moved the arm without tools, are refused.
 
 ## Speed and reward
 

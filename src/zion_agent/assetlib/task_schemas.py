@@ -1,5 +1,5 @@
 """JSON-Schema definitions and lightweight builders for future evaluation,
-multimodal SFT and GRPO training data.
+multimodal SFT, GRPO and RL training data.
 
 Design rule: **model interaction trajectories** (system prompt, model-facing
 context, messages, images actually seen, SAM 3.1 outputs, tool definitions,

@@ -1,6 +1,6 @@
 # Requirements and edge cases (cameras, depth, missing hardware, new robots)
 
-This document describes what the current Zion Agent harness and two-stage training
+This document describes what the current Zion Agent harness and three-stage training
 pipeline require, and exactly what happens in degraded/edge configurations. It is based
 on code inspection plus executed checks on the PC (base `.venv` + MuJoCo, fallback
 perception provider, and a real Menagerie no-gripper arm). The regression tests for these
@@ -20,12 +20,12 @@ behaviours live in `tests/test_edge_cases.py`.
 | Perception | Explicit provider: `fallback` (classical colour, **NOT SAM 3.1**), `mock`, `remote`, `local_transformers`, `local_subprocess`, or `auto` (SAM 3.1 backends only) | `auto` never silently falls back to the colour segmenter. Missing/unavailable provider produces an explicit `unavailable` error. |
 | LLM / VLA / voice | Optional providers behind interfaces; heavy AI in `.venv-ai` | Nothing AI is loaded at startup. |
 
-### Two-stage Qwen 3.5 training
+### Three-stage Qwen 3.5 training
 
 | Stage | Requirements | Cameras / depth |
 |---|---|---|
 | SFT | Rebuilt dataset, PyTorch, Transformers | Images are optional (`data.include_images`) |
-| GRPO | The same, plus MuJoCo and SAM 3.1 | Simulation cameras and depth |
+| GRPO and `tool_rl` | The same, plus MuJoCo and SAM 3.1 | Simulation cameras and depth |
 
 See [training.md](training.md).
 
