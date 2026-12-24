@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", default=str(ROOT / "configs/training.yaml"))
-    parser.add_argument("--stages", nargs="+", choices=("sft", "grpo", "tool_rl", "rl"), help="only these stages")
+    parser.add_argument("--stages", nargs="+", choices=("sft", "grpo", "rl"), help="only these stages")
     args = parser.parse_args()
 
     from zion_agent.config import load_config
@@ -34,7 +34,7 @@ def main() -> int:
         cfg.stages = args.stages
     data = prepare_data(cfg, ROOT)
     print(json.dumps(data.counts), flush=True)
-    sam = SharedSam(ensure_weights(ROOT / "models/sam3.1")) if {"grpo", "tool_rl"} & set(cfg.stages) else None
+    sam = SharedSam(ensure_weights(ROOT / "models/sam3.1")) if "grpo" in cfg.stages else None
     try:
         result = run_pipeline(cfg, data, sam=sam)
         print(json.dumps(result, indent=2, default=str))

@@ -58,5 +58,6 @@ Contributors start with [AGENTS.md](AGENTS.md) and the
 
 ## Status
 
-What is untested is listed in [docs/limitations.md](docs/limitations.md). In short: no model has
-been trained yet, and no physical arm has been connected: they were tested against stand-ins.
+What is untested is listed in [docs/limitations.md](docs/limitations.md). In short: one Qwen3.5-0.8B SFT
+model has been trained and scored on tool tasks in our simulations, while no physical arm has been connected;
+LeRobot robots, cameras and benchmarks were tested against stand-ins and their own environments.

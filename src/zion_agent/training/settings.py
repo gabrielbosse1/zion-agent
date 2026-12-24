@@ -231,46 +231,37 @@ class GRPOConfig(_Settings):
         )
 
 
-@dataclass
-class ToolRLConfig(GRPOConfig):
-    """PPO on tool calls, where every turn is judged by a small critic.
-
-    The settings of GRPO mean the same here, except ``group_size``: so many attempts, at different
-    tasks, are played in one step.
-    """
-
-    learning_rate: float = 1e-5
-    gamma: float = developer(0.99)
-    gae_lambda: float = developer(0.95)
-    critic_learning_rate: float = developer(1e-3)
-    critic_epochs: int = developer(50)
-    critic_memory_turns: int = developer(1024)
-    # In the first steps only the critic learns.
-    critic_warmup_steps: int = developer(2)
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        _require(0 < self.gamma <= 1 and 0 <= self.gae_lambda <= 1, "tool_rl.gamma and gae_lambda are at most 1")
-        _require(self.critic_epochs >= 1 and self.critic_memory_turns >= 1, "the critic needs something to learn")
-        _require(
-            0 <= self.critic_warmup_steps < self.max_steps,
-            "tool_rl.critic_warmup_steps must be below tool_rl.max_steps, or the model never learns",
-        )
+# Menagerie arms with a parallel jaw gripper can do the handling tasks; the others train reaching.
+_GRIPPER_ARMS = ("franka_emika_panda", "robotstudio_so101", "trossen_wx250s")
+_REACH_ARMS = (
+    "franka_emika_panda",
+    "universal_robots_ur5e",
+    "kuka_iiwa_14",
+    "kinova_gen3",
+    "robotstudio_so101",
+    "trossen_wx250s",
+    "ufactory_lite6",
+)
 
 
-def _default_rl_envs(goal_set: int = 0, rebot_share: int = 3) -> list[dict[str, Any]]:
-    # Reaching with the reBot needs several times more practice than the other tasks.
-    # An untrained policy already closes the drawer, so that task would show nothing.
-    suite = ("reach-v3", "coffee-button-v3", "handle-press-v3", "window-open-v3", "button-press-topdown-v3")
+def _default_rl_envs() -> list[dict[str, Any]]:
+    """Stage 3 practice across Menagerie arms and tasks, independent of the ReBot scenes."""
     return [
-        *({"task": "reach", "robot_model": "rebot_b601_rs"} for _ in range(rebot_share)),
-        *({"task": f"metaworld/{name}", "goal_set": goal_set} for name in suite),
+        *({"task": "pick_place", "robot_model": arm} for arm in _GRIPPER_ARMS),
+        *({"task": "sorting", "robot_model": arm} for arm in _GRIPPER_ARMS),
+        *({"task": "connector_insert", "robot_model": arm} for arm in ("robotstudio_so101", "trossen_wx250s")),
+        *({"task": "reach", "robot_model": arm} for arm in _REACH_ARMS),
     ]
 
 
 def _default_rl_eval_envs() -> list[dict[str, Any]]:
-    """The same tasks with other start states and goals than in practice."""
-    return _default_rl_envs(goal_set=1, rebot_share=1)
+    """Held-out Menagerie arms, never reusing the practice combination."""
+    return [
+        {"task": "pick_place", "robot_model": "trs_so_arm100"},
+        {"task": "sorting", "robot_model": "trs_so_arm100"},
+        {"task": "reach", "robot_model": "trs_so_arm100"},
+        {"task": "reach", "robot_model": "dynamixel_2r"},
+    ]
 
 
 @dataclass
@@ -359,25 +350,24 @@ class TrainingConfig(_Settings):
     run_name: str = "qwen35-robotics"
     seed: int = 3407
     output_dir: str = "outputs/training"
-    stages: list[str] = field(default_factory=lambda: ["sft", "grpo", "tool_rl", "rl"])
+    stages: list[str] = field(default_factory=lambda: ["sft", "grpo", "rl"])
     model: ModelSettings = field(default_factory=ModelSettings)
     data: DataSettings = field(default_factory=DataSettings)
     sft: SFTConfig = field(default_factory=SFTConfig)
     grpo: GRPOConfig = field(default_factory=GRPOConfig)
-    tool_rl: ToolRLConfig = field(default_factory=ToolRLConfig)
     rl: GeneralRLConfig = field(default_factory=GeneralRLConfig)
     eval: EvalSettings = field(default_factory=EvalSettings)
     checkpoint: CheckpointSettings = field(default_factory=CheckpointSettings)
 
     def __post_init__(self) -> None:
         _require(
-            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo, self.tool_rl, self.rl)),
+            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo, self.rl)),
             "stop_after_bad_checks must not be negative",
         )
-        order = [s for s in ("sft", "grpo", "tool_rl", "rl") if s in self.stages]
+        order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
         _require(
             bool(self.stages) and self.stages == order,
-            "stages must be a non-empty subset of sft, grpo, tool_rl, rl in that order",
+            "stages must be a non-empty subset of sft, grpo, rl in that order",
         )
 
     def stage(self, name: str, **run_values: Any) -> Any:

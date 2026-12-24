@@ -69,7 +69,7 @@ stay in the row with their correction, but the loss leaves them out. Seeds from 
 `vary` refuses them.
 
 The same scenes test and train a policy: `scripts/evaluate_tasks.py --tasks varied_lift varied_drawer` plays seeds from
-10000 up, and `varied_...` among the tasks of GRPO or tool_rl plays seeds from 5000 to 9999.
+10000 up, and `varied_...` among the tasks of GRPO plays seeds from 5000 to 9999.
 
 ## Three kinds of validity
 

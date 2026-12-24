@@ -25,7 +25,7 @@ behaviours live in `tests/test_edge_cases.py`.
 | Stage | Requirements | Cameras / depth |
 |---|---|---|
 | SFT | Rebuilt dataset, PyTorch, Transformers | Images are optional (`data.include_images`) |
-| GRPO and `tool_rl` | The same, plus MuJoCo and SAM 3.1 | Simulation cameras and depth |
+| GRPO | The same, plus MuJoCo and SAM 3.1 | Simulation cameras and depth |
 
 See [training.md](training.md).
 
