@@ -327,3 +327,21 @@ def test_an_earlier_picture_measures_what_one_camera_sees_now(colour_app, monkey
         call(app, "localize_object", prompts=["blue block"], camera="wrist")["instances"][0]["spatial"]["method"]
         == "one_view_on_surface"
     )
+
+
+def test_an_object_that_may_be_anywhere_gets_no_position():
+    from zion_agent.tools.perception_tools import _drop_useless_estimates
+
+    def seen(error, **more):
+        spatial = {"valid": True, "estimated": True, "centroid_world_m": [1.0, 4.2, 0.1], "position_error_m": error}
+        return {"label": "button", "spatial": spatial | more, "grasp_suggestion": {"grasp_point_world_m": [1, 4.2, 0]}}
+
+    far, near = seen([1.8, 1.8, 1.5], height_known=False), seen([0.04, 0.04, 0.05], height_known=False)
+    measured = seen([0.3, 0.3, 0.1], height_known=True)
+    result = {"instances": [far, near, measured], "spatial_note": "Estimates."}
+    _drop_useless_estimates(result)
+    assert far == {"label": "button", "spatial": {"valid": False, "reason": "position_not_measured"}}
+    assert "centroid_world_m" in near["spatial"] and "grasp_suggestion" in near and "grasp_suggestion" in measured
+    assert (
+        result["spatial_note"].startswith("1 of 3 objects have no position") and "Estimates." in result["spatial_note"]
+    )

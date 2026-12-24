@@ -115,6 +115,7 @@ def _localize_object(
             result["spatial_note"] = (
                 "two_views is measured. one_view_on_surface is right only for an object that stands on the surface."
             )
+    _drop_useless_estimates(result)
     if not _estimated(result):  # nothing left to work out from the place of the camera
         result.pop("view", None)
         result.pop("surface_z_m", None)
@@ -209,6 +210,33 @@ def _localize_object(
 def _estimated(result: dict[str, Any]) -> list[dict[str, Any]]:
     """The objects whose position was not measured with depth."""
     return [i for i in result.get("instances") or [] if (i.get("spatial") or {}).get("estimated")]
+
+
+# An estimate that can be further off than this sideways does not bring the hand near the object.
+USELESS_ERROR_M = 0.25
+
+
+def _drop_useless_estimates(result: dict[str, Any]) -> None:
+    """Give no position for an object that may be anywhere, because a number looks like a place to go to.
+
+    It happens with an object that hangs on a wall or stands far away, when only one camera without depth sees it.
+    """
+    dropped = 0
+    for found in _estimated(result):
+        spatial = found["spatial"]
+        if not spatial.get("height_known") and max(spatial["position_error_m"][:2]) > USELESS_ERROR_M:
+            found["spatial"] = {"valid": False, "reason": "position_not_measured"}
+            for key in ("pose", "grasp_suggestion"):
+                found.pop(key, None)
+            dropped += 1
+    if dropped:
+        note = (
+            f"{dropped} of {len(result['instances'])} objects have no position: one camera alone cannot tell how far "
+            "away they are. Do not guess it. Search again with other words that name the object and its colour or "
+            "part, use another camera, or move the arm if it hides the object."
+        )
+        others = str(result.get("spatial_note") or "") if _estimated(result) else ""
+        result["spatial_note"] = f"{note} {others}".strip()
 
 
 def _unmeasured(result: dict[str, Any]) -> bool:
