@@ -24,7 +24,7 @@ def test_the_rewards_of_the_turns_add_up_to_the_reward_of_the_attempt():
     failed, touched, undone, solved, last = turn_rewards(rollout)
     assert sum((failed, touched, undone, solved, last)) == pytest.approx(1.1)
     assert failed == pytest.approx(-0.15 / 5)  # one of five calls was refused
-    assert touched == pytest.approx(0.1) and undone == pytest.approx(-0.1) and solved == pytest.approx(0.2)
+    assert touched == pytest.approx(0.2) and undone == pytest.approx(-0.2) and solved == pytest.approx(0.4)
     assert turn_rewards(attempt(-0.1, (0.0, []))) == [pytest.approx(-0.1)]
     assert turn_rewards(attempt(-0.1)) == []
 

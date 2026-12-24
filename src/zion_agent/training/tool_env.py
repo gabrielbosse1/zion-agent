@@ -15,6 +15,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from ..perception.base import SegmentationProvider
 from ..resources import release_memory
 from .dataset_v2 import (
@@ -63,6 +65,24 @@ def _turns_from_session(session_record: dict[str, Any]) -> list[dict[str, Any]]:
     return turns
 
 
+# The gripper has to stop about this far above the middle of a target that must not be touched.
+HANDS_OFF_HEIGHT_M = 0.08
+FOUND_WITHIN_M = 0.03
+
+
+def _degree(check: dict[str, Any]) -> float:
+    """How far a check of the verifier has come: 1 when it passes, part of it when it measures a movement."""
+    if check["passed"]:
+        return 1.0
+    seen = check.get("evidence") or {}
+    done, wanted = seen.get("peak_depression_m"), seen.get("min_travel_m")
+    if "range" in seen:
+        done, wanted = seen.get("value"), seen["range"][0]
+    if done is None or not wanted or wanted <= 0:
+        return 0.0
+    return 0.8 * min(max(float(done) / float(wanted), 0.0), 1.0)
+
+
 class ToolTaskEnvironment:
     """Reset/step/verify wrapper around one ``TASKS_V2`` task/scene.
 
@@ -108,6 +128,8 @@ class ToolTaskEnvironment:
         self._contact_seen = False
         self._cap_peak: dict[str, float] = {}
         self._passed_at_start: set[str] = set()
+        self._start_distance = self._closest = 0.0  # from the gripper to the target
+        self._found = False
         self._objective = str(self.task.get("objective") or "")
         self.language = "en"
         self.variant_id = ""
@@ -270,6 +292,8 @@ class ToolTaskEnvironment:
         # What holds before the first call, such as "nothing overloaded", is not progress.
         start = verify_goal(app, self.task, self._attempt(), self.init_pose)
         self._passed_at_start = {c["id"] for c in start["checks"] if c["passed"]}
+        self._found = False
+        self._start_distance = self._closest = min(map(self._distance, self._grippers()))
         snap = self.session.model_snapshot()
         mf = snap["model_facing"]
         return {
@@ -307,6 +331,8 @@ class ToolTaskEnvironment:
                 self._contact_seen = True
         except Exception:
             pass
+        self._closest = min(self._closest, *map(self._distance, self._grippers()))
+        self._found = self._found or any(map(self._points_at_target, out.get("results", [])))
         # The verifier must know about damage also when the policy never asked for the force.
         engine = self.app.engine
         engine.note_force_read(float(engine.get_force_telemetry().get("peak_force_n") or 0.0))
@@ -351,13 +377,72 @@ class ToolTaskEnvironment:
             privileged=privileged,
         )
 
-    def _progress(self, checks: list[dict[str, Any]]) -> float:
-        """How much of the task is done, from 0 to 1: the target touched, and the checks that now pass."""
-        open_checks = [c for c in checks if c["id"] not in self._passed_at_start]
-        share = sum(bool(c["passed"]) for c in open_checks) / len(open_checks) if open_checks else 0.0
+    def _grippers(self) -> list[np.ndarray]:
+        """Where the gripper of each arm is."""
+        engine = self.app.engine
+        engine.get_tcp_pose()  # brings the positions up to date
+        return [np.array(engine.data.site_xpos[arm.tcp_site]) for arm in engine._arms.values()]
+
+    def _distance(self, point: Any) -> float:
+        """Metres from a point to the surface of the target, or to the place above one that must not be touched."""
+        model, data = self.app.engine.model, self.app.engine.data
+        names = [model.body(i).name for i in range(model.nbody)]
+        target = str(self.task.get("target_body") or "")
+        if target not in names:
+            return 0.0
+        body = names.index(target)
+        point = np.asarray(point, dtype=float)
         if self.task.get("hands_off"):
-            return round(share, 4)
-        return round(0.5 * self._contact_seen + 0.5 * share, 4)
+            return float(np.linalg.norm(point - data.xpos[body] - [0.0, 0.0, HANDS_OFF_HEIGHT_M]))
+        parts = [g for g in range(model.ngeom) if model.geom_bodyid[g] == body]
+        parts = [g for g in parts if "handle" in model.geom(g).name] or parts
+        away = []
+        for g in parts:
+            middle, half = model.geom_aabb[g][:3], model.geom_aabb[g][3:]
+            inside = data.geom_xmat[g].reshape(3, 3).T @ (point - data.geom_xpos[g]) - middle
+            away.append(float(np.linalg.norm(np.maximum(np.abs(inside) - half, 0.0))))
+        return min(away, default=0.0)
+
+    def _points_at_target(self, result: dict[str, Any]) -> bool:
+        """Whether the policy asked where the target is and got the right place."""
+        if result.get("name") != "localize_object" or not result.get("ok"):
+            return False
+        pose = _body_pose(self.app, str(self.task.get("target_body") or ""))
+        seen = [
+            (instance.get("spatial") or {}).get("centroid_world_m")
+            for instance in (result.get("data") or {}).get("instances") or []
+        ]
+        reach = HANDS_OFF_HEIGHT_M if self.task.get("hands_off") else 0.0
+        return pose is not None and any(
+            self._distance(np.add(p, [0.0, 0.0, reach])) <= FOUND_WITHIN_M for p in seen if p
+        )
+
+    def _nearness(self) -> float:
+        """How much of the way to the target is done, from 0 to 1. The last centimetres count most."""
+        start = self._start_distance
+        if start < 0.01:
+            return 0.0
+
+        def closeness(distance: float) -> float:
+            return 0.5 * (1.0 - distance / start) + 0.5 * 0.05 / (0.05 + distance)
+
+        # Over a target that must not be touched the gripper has to stay. Otherwise it may leave again.
+        now = min(map(self._distance, self._grippers())) if self.task.get("hands_off") else self._closest
+        return max(0.0, (closeness(now) - closeness(start)) / (1.0 - closeness(start)))
+
+    def _progress(self, checks: list[dict[str, Any]]) -> float:
+        """How much of the task is done, up to 1. Below 0 when the attempt only broke what was right at the start.
+
+        Attempts that solve nothing still differ: the target found by the camera, the gripper nearer to it, the
+        target touched, and how far each check of the verifier has come.
+        """
+        open_checks = [c for c in checks if c["id"] not in self._passed_at_start]
+        done = sum(map(_degree, open_checks)) / len(open_checks) if open_checks else 0.0
+        broken = sum(1 for c in checks if c["id"] in self._passed_at_start and not c["passed"])
+        hands_off = bool(self.task.get("hands_off"))
+        progress = 0.1 * self._found + (0.4 if hands_off else 0.3) * self._nearness() - 0.3 * broken
+        progress += 0.5 * done if hands_off else 0.15 * self._contact_seen + 0.45 * done
+        return round(max(-0.5, progress), 4)
 
     def progress(self) -> float:
         """How much of the task is done now, from 0 to 1. Only the simulation knows this, never the model."""

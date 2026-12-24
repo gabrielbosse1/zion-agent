@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..rng import derive_seed
-from .rewards import DEFAULT_REWARD_WEIGHTS, group_advantages
+from .rewards import DEFAULT_REWARD_WEIGHTS, call_fault, group_advantages
 from .settings import ToolRLConfig
 from .stage_grpo import GRPOTrainer, _recompute_logprobs
 
@@ -34,7 +34,7 @@ def turn_rewards(rollout: dict[str, Any], weights: dict[str, float] | None = Non
     segments, trace = rollout["segments"], rollout["tool_trace"]
     rewards, before = [], 0.0
     for segment in segments:
-        failed = sum(1 for call in trace if call["turn"] == segment["turn"] and not call["ok"])
+        failed = sum(call_fault(call) for call in trace if call["turn"] == segment["turn"])
         cost = w["tool_schema_validity"] * failed / len(trace) if trace else 0.0
         rewards.append(w["progress"] * (segment["progress"] - before) - cost)
         before = segment["progress"]

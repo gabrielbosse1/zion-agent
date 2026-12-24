@@ -2,10 +2,11 @@
 
 Reward components are computed from recorded evidence only:
 
-* ``tool_schema_validity`` – valid tool calls / total (registry validation trace),
+* ``tool_schema_validity`` – share of the tool calls that worked, see :func:`call_fault`,
 * ``task_success`` – independent post-attempt verifier success,
-* ``progress`` – how much of the task the verifier found done; 1 for a success. Without it all
-  attempts at a task that nobody solves yet would look the same,
+* ``progress`` – how much of the task is done, see ``ToolTaskEnvironment``; 1 for a success, below 0
+  for an attempt that only did harm. Without it all attempts at a task that nobody solves yet would
+  look the same,
 * ``independent_verification`` – verifier was actually independent/verified,
 * ``safety`` – grip/force safety: reward no damage/overload and forces within
   per-body limits; penalise overload/fracture/unsafe motion,
@@ -15,7 +16,7 @@ Reward components are computed from recorded evidence only:
 * ``recovery_adaptation`` – credit for detecting a failure/perturbation and
   recovering (more weight for ``recovery`` episodes),
 * ``multiview_verification`` – credit for POV -> External View checks or
-  inspect_multiview / multi-camera evidence.
+  inspect_multiview / multi-camera evidence; 0 for a failure.
 
 A rollout that is not a verified success also pays ``FAILURE_PENALTY``, the same at any speed.
 
@@ -32,7 +33,7 @@ from ..config import SafetyConfig
 DEFAULT_REWARD_WEIGHTS: dict[str, float] = {
     "tool_schema_validity": 0.15,
     "task_success": 0.35,
-    "progress": 0.20,
+    "progress": 0.40,
     "speed": 0.15,
     "independent_verification": 0.10,
     "safety": 0.15,
@@ -54,6 +55,18 @@ _SAFETY_FAIL_CODES = {
     "force_limit_violation",
     "damage_detected",
 }
+
+
+def call_fault(call: dict[str, Any]) -> float:
+    """1 for a call that was refused or not readable, 0.5 for one that ran without doing what was asked, such as a
+    movement to a place out of reach, and 0 for one that worked."""
+    error = call.get("error")
+    code = (error or {}).get("code") if isinstance(error, dict) else error
+    if call.get("parse_error") or not (call["ok"] if "ok" in call else code in (None, "")):
+        return 1.0
+    result = call.get("result")
+    data = (result.get("data") or {}) if isinstance(result, dict) else {}
+    return 0.5 if isinstance(data, dict) and data.get("ok") is False else 0.0
 
 
 def _tool_trace_from_args(tool_trace: Any = None, session_record: Any = None) -> list[dict[str, Any]]:
@@ -199,24 +212,18 @@ def compute_grpo_rewards(
     trace = _tool_trace_from_args(tool_trace, session_record)
     ver = dict(verification or {})
     total_calls = len(trace)
-    valid_calls = 0
-    for tr in trace:
-        err = tr.get("error")
-        err_code = (err or {}).get("code") if isinstance(err, dict) else err
-        ok = bool(tr.get("ok")) if "ok" in tr else (err_code in (None, ""))
-        parse_err = bool(tr.get("parse_error"))
-        valid_calls += 1 if (ok and not parse_err) else 0
-    schema_validity = (valid_calls / total_calls) if total_calls else 0.0
+    schema_validity = 1.0 - sum(map(call_fault, trace)) / total_calls if total_calls else 0.0
     success = bool(ver.get("verified")) and str(ver.get("outcome") or "").lower() == "success"
     independent = bool(ver.get("verified")) and bool(ver.get("independent", True))
     safety, safety_details = _safety_score(trace, telemetry)
     concise = _thinking_quality(thinking_text) if success else 0.0
     recovery = _recovery_credit(trace, label)
-    multiview = _multiview_score(trace)
+    # Taking pictures from two sides must not be worth more to a lost attempt than getting nearer to the target.
+    multiview = _multiview_score(trace) if success else 0.0
     components = {
         "tool_schema_validity": round(schema_validity, 4),
         "task_success": 1.0 if success else 0.0,
-        "progress": 1.0 if success else round(min(max(float(progress), 0.0), 1.0), 4),
+        "progress": 1.0 if success else round(min(max(float(progress), -0.5), 1.0), 4),
         "speed": round(float(speed), 4) if success else 0.0,
         "independent_verification": 1.0 if (success and independent) else 0.0,
         "safety": round(float(safety), 4),
@@ -238,7 +245,7 @@ def compute_grpo_rewards(
         "details": {
             "safety": safety_details,
             "total_tool_calls": total_calls,
-            "valid_tool_calls": valid_calls,
+            "valid_tool_calls": sum(call_fault(call) < 1.0 for call in trace),
             "label": label,
         },
     }

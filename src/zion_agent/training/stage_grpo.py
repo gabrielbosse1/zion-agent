@@ -110,7 +110,7 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
         if bool(t.get("ok")) and not t.get("parse_error"):
             valid += 1
     validity = valid / max(1, len(trace)) if trace else 0.0
-    # Verification must happen after the last motion/grasp call.
+    # Verification must happen after the last motion/grasp call. Only looking verifies nothing.
     last_motion = max(
         [
             i
@@ -150,8 +150,6 @@ def _process_reward_components(rollout: dict[str, Any]) -> dict[str, float]:
             for n in after
         ):
             post_verify = 1.0
-    elif names:
-        post_verify = 1.0 if any(n in obs_tools for n in names) else 0.0
     return {
         "physical_observation_coverage": round(measurement, 4),
         "tool_validity_ratio": round(validity, 4),
