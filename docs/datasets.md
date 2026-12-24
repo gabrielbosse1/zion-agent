@@ -49,6 +49,25 @@ The label of the recording is then `recovery`. On replay the tool really has to 
 error, before anything moves, and the error the model reads is the tool's own. The wrong call stays in the
 sample as context and is never a training target. Recording such a task again drops the mistake: add it again.
 
+### Many short examples in changed scenes
+
+One recording shows one scene, and a policy that sees only that scene learns its coordinates by heart.
+`scripts/trajectories.py vary` therefore makes short examples of simple skills (reach, lift, put into a box or a
+frame, sort, press, open a drawer) in scenes that differ in places, colours, layout, starting pose, camera, wording
+and language. A scripted expert (`training/varied.py`) solves them. It reads only the compact tool results that the
+model reads, so each coordinate it sends stands in an earlier answer. The verifier checks every result in the
+simulation, and what it rejects is left out.
+
+```bash
+python scripts/trajectories.py vary --count 200 --out runtime/dataset   # adds parts beside the rebuilt ones
+python scripts/trajectories.py merge --out runtime/dataset              # one training file from all parts
+```
+
+A run that was stopped goes on where it was, and `--shard 1/3` to `3/3` share the work between three processes. The
+examples are not in Git: a skill, a seed and SAM 3.1 make the same one again. Searches and grips that fail on the way
+stay in the row with their correction, but the loss leaves them out. Seeds from 10000 up are reserved for tests, and
+`vary` refuses them.
+
 ## Three kinds of validity
 
 Each trajectory stores fingerprints of what it was made with. A change marks only what
