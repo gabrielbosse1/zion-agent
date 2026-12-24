@@ -1,4 +1,4 @@
-"""Behaviour shared by the SFT and GRPO stages: checkpoints, evaluation, gates."""
+"""Behaviour shared by the training stages: checkpoints, evaluation, gates."""
 
 from __future__ import annotations
 

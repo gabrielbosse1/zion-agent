@@ -1,4 +1,4 @@
-"""Tests for the Qwen3.5 two-stage robotics training pipeline."""
+"""Tests for the Qwen3.5 three-stage robotics training pipeline."""
 
 from __future__ import annotations
 

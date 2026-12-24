@@ -347,12 +347,14 @@ def collect_grpo_rollout(
     scene_options: dict[str, Any] | None = None,
     reward_weights: dict[str, float] | None = None,
     speed_time_scale_s: float = 60.0,
+    judge_turns: bool = False,
 ) -> dict[str, Any]:
     """Run one policy rollout in the production tool environment.
 
     ``seed`` fixes the scene; ``sampling_seed`` fixes the generated tokens. Members of one
     GRPO group share the first and differ in the second, otherwise their rewards would
-    compare different problems. ``scene_options`` go to the environment's ``reset``.
+    compare different problems. ``scene_options`` go to the environment's ``reset``. With
+    ``judge_turns`` every segment records how much of the task was done after it.
     """
     reset = env.reset(
         task_id=task_id,
@@ -399,6 +401,7 @@ def collect_grpo_rollout(
                 "completion_text": text,
                 "prompt_ids": prompt_ids2,
                 "completion_ids": completion_ids,
+                "progress": segments[-1]["progress"] if segments else 0.0,  # until a call changes it
             }
         )
         calls, _ = parse_qwen35_tool_calls_with_errors(text)
@@ -418,6 +421,7 @@ def collect_grpo_rollout(
                     "error": error,
                     "result": {"ok": False, "error": error},
                     "parse_error": "unreadable",
+                    "turn": turn,
                 }
             )
             continue
@@ -462,6 +466,7 @@ def collect_grpo_rollout(
                     "error": err,
                     "result": res,
                     "parse_error": "",
+                    "turn": turn,
                 }
             )
             content = compact_tool_result(json.dumps({**res, "tool": c["name"]}, ensure_ascii=False, default=str))
@@ -474,6 +479,8 @@ def collect_grpo_rollout(
                 }
             )
             total_calls += 1
+        if judge_turns:
+            segments[-1]["progress"] = env.progress()
         # A tool error from the environment is useful context; stop if too many calls.
         if total_calls >= 32:
             break
@@ -481,6 +488,8 @@ def collect_grpo_rollout(
     verification = verification_bundle.get("verification") or {}
     telemetry = verification_bundle.get("telemetry") or {}
     robot_time_s = float(verification_bundle["robot_time_s"])
+    if segments:
+        segments[-1]["progress"] = float(verification_bundle.get("progress") or 0.0)
     reward = compute_stage2_reward(
         verification=verification,
         telemetry=telemetry,
@@ -590,6 +599,7 @@ class GRPOTrainer(StageTrainer):
     """
 
     stage = "grpo"
+    min_rollouts = 2  # one attempt alone has nothing to be compared with
 
     def __init__(
         self,
@@ -657,7 +667,7 @@ class GRPOTrainer(StageTrainer):
             if not self.collected:
                 raise error
             print(
-                f"[GRPO] WARNING at step {self.global_step + 1}: rollout of {options['task_id']} thrown away, "
+                f"[{self.stage}] WARNING at step {self.global_step + 1}: rollout of {options['task_id']} thrown away, "
                 f"{type(error).__name__}: {error}"
             )
             error = None  # it holds the tensors of the failed step
@@ -666,7 +676,37 @@ class GRPOTrainer(StageTrainer):
             self.env = self._make_env(variation_store)
         return None
 
-    def _grpo_update(
+    def _prepare(self) -> None:
+        """Create what the stage needs besides the model, before a checkpoint is loaded."""
+        if self.config.kl_coef > 0:
+            self.reference = ReferenceAdapter(self.loaded.model)
+
+    def _attempts(self, step_idx: int) -> list[dict[str, Any]]:
+        """What to play in one step: the same scene and words for the whole group."""
+        c, seed = self.config, int(self.config.seed)
+        # Shifted by one in every round, or an even number of tasks would never change their language.
+        turn, place = divmod(step_idx - 1, len(c.tasks))
+        plan = {
+            "task_id": c.tasks[place],
+            "robot_model": c.robots[(step_idx - 1) % len(c.robots)],
+            "language": c.languages[(turn + place) % len(c.languages)],
+            "variation_index": step_idx,
+            "seed": derive_seed(seed, "grpo", step_idx, "scene"),
+        }
+        return [
+            {**plan, "sampling_seed": derive_seed(seed, "grpo", step_idx, "sample", g)}
+            for g in range(int(c.group_size))
+        ]
+
+    def _weigh(self, rollouts: list[dict[str, Any]]) -> list[Any]:
+        """Give every answer its ``advantage`` and return the log-probabilities it was sampled with."""
+        for rollout, advantage in zip(rollouts, group_advantages([float(r["reward"]) for r in rollouts])):
+            for segment in rollout["segments"]:
+                segment["advantage"] = advantage
+        used = [s for r in rollouts for s in r["segments"] if s["completion_ids"]]
+        return [v["logp"] for v in _recompute_logprobs(self.loaded, used, temperature=self.config.temperature)]
+
+    def _update(
         self,
         rollouts: list[dict[str, Any]],
         collator: Qwen35LossMaskedCollator,
@@ -677,26 +717,16 @@ class GRPOTrainer(StageTrainer):
 
         model = self.loaded.model
         device = next(model.parameters()).device
-        all_segments: list[dict[str, Any]] = []
-        for r in rollouts:
-            adv = float(r.get("advantage", 0.0))
-            for seg in r.get("segments") or []:
-                if seg.get("completion_ids"):
-                    all_segments.append({"rollout": r, "segment": seg, "advantage": adv})
+        all_segments = [seg for r in rollouts for seg in r["segments"] if seg["completion_ids"]]
         if not all_segments:
             return {**EMPTY_UPDATE, "reason": "no_generated_tokens"}
-        # Old policy log-probs (collection policy).
-        old = _recompute_logprobs(
-            self.loaded, [x["segment"] for x in all_segments], temperature=self.config.temperature
-        )
+        old = self._weigh(rollouts)
         ref_logp: list[Any] | None = None
         if self.reference is not None and self.config.kl_coef > 0:
             live = self.reference.swap_in()
             try:
                 with torch.no_grad():
-                    ref_vals = _recompute_logprobs(
-                        self.loaded, [x["segment"] for x in all_segments], temperature=self.config.temperature
-                    )
+                    ref_vals = _recompute_logprobs(self.loaded, all_segments, temperature=self.config.temperature)
                     ref_logp = [v["logp"].detach().clone() for v in ref_vals]
             finally:
                 self.reference.swap_out(live)
@@ -716,14 +746,13 @@ class GRPOTrainer(StageTrainer):
         for epoch in range(epochs):
             optim.zero_grad(set_to_none=True)
             usable = True
-            for i, item in enumerate(all_segments):
-                seg = item["segment"]
-                adv = float(item["advantage"])
+            for i, seg in enumerate(all_segments):
+                adv = float(seg["advantage"])
                 ids, clen = _segment_tensors(self.loaded, seg, device)
                 token_lp, entropy = _forward_logprobs(
                     model, ids, clen, temperature=self.config.temperature, requires_grad=True
                 )
-                old_lp = old[i]["logp"].detach().to(device)
+                old_lp = old[i].detach().to(device)
                 log_ratio = (token_lp - old_lp).clamp(-20.0, 20.0)
                 ratio = log_ratio.exp()
                 clipped = ratio.clamp(1.0 - self.config.clip_eps, 1.0 + self.config.clip_eps)
@@ -789,8 +818,6 @@ class GRPOTrainer(StageTrainer):
 
         if not self.config.tasks:
             raise GRPOTrainingError("no_tasks", "GRPO config has no tasks.")
-        if self.config.group_size < 2:
-            raise GRPOTrainingError("invalid_group_size", "GRPO group_size must be >= 2 for group advantages.")
         seed = int(self.config.seed)
         self.loaded = self.model_loader(
             model_id,
@@ -809,7 +836,7 @@ class GRPOTrainer(StageTrainer):
             lora_seed=derive_seed(seed, "adapter_init"),
             existing_adapter_state=existing_adapter_state,
         )
-        seed_torch(seed, "grpo")
+        seed_torch(seed, self.stage)
         model = self.loaded.model
         model.train()
         params = trainable_parameters(model)
@@ -819,8 +846,7 @@ class GRPOTrainer(StageTrainer):
             params, lr=float(self.config.learning_rate), weight_decay=float(self.config.weight_decay), betas=(0.9, 0.95)
         )
         self._start_loss_scaling()
-        if self.config.kl_coef > 0:
-            self.reference = ReferenceAdapter(model)
+        self._prepare()
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
         collator = Qwen35LossMaskedCollator(
@@ -841,22 +867,14 @@ class GRPOTrainer(StageTrainer):
         try:
             while self.global_step < int(self.config.max_steps) and not self.stopped_early:
                 step_idx = self.global_step + 1
-                task_id = self.config.tasks[(step_idx - 1) % len(self.config.tasks)]
-                robot = self.config.robots[(step_idx - 1) % len(self.config.robots)]
-                # Shifted by one in every round, or an even number of tasks would never change their language.
-                turn, place = divmod(step_idx - 1, len(self.config.tasks))
-                language = self.config.languages[(turn + place) % len(self.config.languages)]
-                scene_seed = derive_seed(seed, "grpo", step_idx, "scene")
+                plans = self._attempts(step_idx)
+                tasks = list(dict.fromkeys(p["task_id"] for p in plans))
+                task_id = tasks[0] if len(tasks) == 1 else tasks
                 rollouts: list[dict[str, Any]] = []
-                for g in range(int(self.config.group_size)):
+                for plan in plans:
                     rollout = self._rollout(
                         variation_store,
-                        task_id=task_id,
-                        robot_model=robot,
-                        seed=scene_seed,
-                        sampling_seed=derive_seed(seed, "grpo", step_idx, "sample", g),
-                        language=language,
-                        variation_index=step_idx,
+                        **plan,
                         max_turns=self.config.max_turns,
                         max_new_tokens=self.config.max_new_tokens,
                         max_prompt_tokens=self.config.max_prompt_tokens,
@@ -877,22 +895,19 @@ class GRPOTrainer(StageTrainer):
                     )
                     if rollout is not None:
                         rollouts.append(rollout)
-                if len(rollouts) < 2:  # nothing to compare
+                if len(rollouts) < self.min_rollouts:
                     self.global_step = step_idx
                     self.failed_steps += 1
                     self.history.append({"step": step_idx, "task": task_id, "update": {**EMPTY_UPDATE}})
-                    self._warn(f"no two rollouts of {task_id} could be collected", self.failed_steps)
+                    self._warn(f"too few attempts at {task_id} could be collected", self.failed_steps)
                     continue
                 self.failed_steps = 0
-                # Normalise rewards/advantages within the group.
                 vals = [float(r["reward"]) for r in rollouts]
                 mean_r = sum(vals) / len(vals)
                 std_r = math.sqrt(sum((v - mean_r) ** 2 for v in vals) / len(vals))
-                for r, advantage in zip(rollouts, group_advantages(vals)):
-                    r["advantage"] = advantage
                 update = None
                 try:
-                    update = self._grpo_update(rollouts, collator, replay, step_idx)
+                    update = self._update(rollouts, collator, replay, step_idx)
                 except torch.OutOfMemoryError:
                     pass
                 if update is None:
@@ -909,8 +924,8 @@ class GRPOTrainer(StageTrainer):
                 entry = {
                     "step": step_idx,
                     "task": task_id,
-                    "robot": robot,
-                    "language": language,
+                    "robot": plans[0]["robot_model"],
+                    "language": plans[0]["language"],
                     "variation": rollouts[0]["variation"],
                     "mean_reward": round(mean_r, 4),
                     "max_reward": round(max(vals), 4),
@@ -927,7 +942,7 @@ class GRPOTrainer(StageTrainer):
                 self.history.append(entry)
                 if step_idx % max(1, int(self.config.log_every)) == 0:
                     print(
-                        f"[GRPO] step {step_idx}/{self.config.max_steps} task={task_id} "
+                        f"[{self.stage}] step {step_idx}/{self.config.max_steps} task={task_id} "
                         f"reward={mean_r:.3f} solved={entry['success_rate']:.2f} kl={update.get('kl', 0):.4f} ent={update.get('entropy', 0):.3f}"
                     )
                 hacking = detect_reward_hacking(rollouts)
@@ -953,7 +968,7 @@ class GRPOTrainer(StageTrainer):
             self.env.close()
         final_ckpt = self._finish()
         out = {
-            "schema": "zion_agent.stage2_grpo_result.v1",
+            "schema": f"zion_agent.{self.stage}_result.v1",
             "config": self.config.to_dict(),
             "experiment_fingerprint": experiment_fingerprint(self.config.to_dict()),
             "model": self.loaded.summary(),
@@ -973,5 +988,5 @@ class GRPOTrainer(StageTrainer):
             "history": self.history,
             "elapsed_s": round(time.time() - started, 2),
         }
-        save_metrics(self.output_dir / "stage2_metrics.json", out)
+        save_metrics(self.output_dir / f"{self.stage}_metrics.json", out)
         return out

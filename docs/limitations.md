@@ -4,7 +4,7 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **No useful model has been trained.** CI runs, saves and resumes both stages on a tiny random
+- **No useful model has been trained.** CI runs, saves and resumes all stages on a tiny random
   model. The real 0.8B model has only done two SFT steps on a CPU, in a check that was
   removed because it was slow. Whether it learns, and its speed and memory use on a GPU, are unknown. GRPO
   has not run with the real model.

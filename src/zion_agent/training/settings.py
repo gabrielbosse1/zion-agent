@@ -40,7 +40,7 @@ def _require(ok: bool, message: str) -> None:
 
 @dataclass
 class ModelSettings(_Settings):
-    """Base model and its LoRA adapter, shared by both stages."""
+    """Base model and its LoRA adapter, shared by all stages."""
 
     model_id: str = QWEN35_MODEL_ID
     revision: str = QWEN35_REVISION
@@ -229,29 +229,57 @@ class GRPOConfig(_Settings):
 
 
 @dataclass
+class ToolRLConfig(GRPOConfig):
+    """Stage 3: PPO on tool calls, where every turn is judged by a small critic.
+
+    The settings of GRPO mean the same here, except ``group_size``: so many attempts, at different
+    tasks, are played in one step.
+    """
+
+    learning_rate: float = 1e-5
+    gamma: float = developer(0.99)
+    gae_lambda: float = developer(0.95)
+    critic_learning_rate: float = developer(1e-3)
+    critic_epochs: int = developer(50)
+    critic_memory_turns: int = developer(1024)
+    # In the first steps only the critic learns.
+    critic_warmup_steps: int = developer(2)
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _require(0 < self.gamma <= 1 and 0 <= self.gae_lambda <= 1, "tool_rl.gamma and gae_lambda are at most 1")
+        _require(self.critic_epochs >= 1 and self.critic_memory_turns >= 1, "the critic needs something to learn")
+        _require(
+            0 <= self.critic_warmup_steps < self.max_steps,
+            "tool_rl.critic_warmup_steps must be below tool_rl.max_steps, or the model never learns",
+        )
+
+
+@dataclass
 class TrainingConfig(_Settings):
     """Everything one training run needs, apart from credentials."""
 
     run_name: str = "qwen35-robotics"
     seed: int = 3407
     output_dir: str = "outputs/training"
-    stages: list[str] = field(default_factory=lambda: ["sft", "grpo"])
+    stages: list[str] = field(default_factory=lambda: ["sft", "grpo", "tool_rl"])
     model: ModelSettings = field(default_factory=ModelSettings)
     data: DataSettings = field(default_factory=DataSettings)
     sft: SFTConfig = field(default_factory=SFTConfig)
     grpo: GRPOConfig = field(default_factory=GRPOConfig)
+    tool_rl: ToolRLConfig = field(default_factory=ToolRLConfig)
     eval: EvalSettings = field(default_factory=EvalSettings)
     checkpoint: CheckpointSettings = field(default_factory=CheckpointSettings)
 
     def __post_init__(self) -> None:
         _require(
-            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo)),
+            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo, self.tool_rl)),
             "stop_after_bad_checks must not be negative",
         )
-        order = [s for s in ("sft", "grpo") if s in self.stages]
+        order = [s for s in ("sft", "grpo", "tool_rl") if s in self.stages]
         _require(
             bool(self.stages) and self.stages == order,
-            "stages must be a non-empty subset of sft, grpo in that order",
+            "stages must be a non-empty subset of sft, grpo, tool_rl in that order",
         )
 
     def stage(self, name: str, **run_values: Any) -> Any:

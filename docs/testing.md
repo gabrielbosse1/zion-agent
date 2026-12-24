@@ -20,7 +20,7 @@ The complete suite needs about 8 GB of free memory. The CI workflow, started by 
 | Physics and rendering | Real MuJoCo |
 | SAM 3.1 | Real weights in the end to end jobs. Unit tests use a labelled double in `tests/helpers.py` |
 | Verifiers | Real, with correct and incomplete runs |
-| Trainers | Real SFT and GRPO code on a tiny random Qwen3.5 with the real tokenizer |
+| Trainers | Real SFT, GRPO and tool-call RL code on a tiny random Qwen3.5 with the real tokenizer |
 | Hugging Face Hub | A folder that behaves like the Hub, including broken uploads |
 | Language model providers, robot motors, RealSense | Doubles that copy the real interface |
 
