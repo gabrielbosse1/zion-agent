@@ -325,6 +325,17 @@ def _reach(x: Expert) -> str:
     return f"The gripper is {round(x.case.amount * 100)} cm above the {phrase}."
 
 
+def _go_to(x: Expert) -> str:
+    phrase = x.case.names[x.case.target][0]
+    seen = x.find(x.case.target)[x.case.target]["spatial"]["centroid_world_m"]
+    x.call("set_gripper", {"open_percent": 100.0}, f"Open the gripper so that the {phrase} fits between the fingers.")
+    x.go(seen[0], seen[1], seen[2] + 0.08, f"Move above the {phrase}.")
+    down = {"x": round(seen[0], 4), "y": round(seen[1], 4), "z": round(seen[2], 4)}
+    x.call("move_linear", down, f"Go down to the place where the {phrase} was measured.")
+    x.call("get_tcp_pose", {}, f"Compare the gripper's position with that of the {phrase}.")
+    return f"The gripper is at the {phrase}."
+
+
 def _lift(x: Expert) -> str:
     phrase = x.case.names[x.case.target][0]
     x.find(x.case.target)
@@ -455,6 +466,10 @@ def _judge(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any
         checks.append(_check("at_the_height", abs(height - amount) <= 0.02, height_m=round(height, 4)))
         touched = result.privileged.get("contact_seen_during_action")
         checks.append(_check("nothing_touched", max(moved.values()) <= 0.005 and not touched))
+    elif skill == "go_to":
+        aside = float(np.linalg.norm(tool[:2] - now[target][:2]))
+        height = float(tool[2] - now[target][2] - task["half_height"])  # from its top
+        checks.append(_check("at_the_object", aside <= 0.02 and abs(height) <= 0.015, aside_m=round(aside, 4)))
     elif skill == "lift":
         up = float(now[target][2] - start[target][2])
         near = float(np.linalg.norm(tool - now[target]))
@@ -515,6 +530,24 @@ SKILLS = {
         },
         18,
         amounts=(0.05, 0.06, 0.07, 0.08),
+    ),
+    "go_to": Skill(
+        ("pick_place", "sorting"),
+        lambda s, c: (_loose_scene if s.runner.task_id == "pick_place" else _zone_scene)(s, c),
+        _go_to,
+        {
+            "en": (
+                "move the gripper to the {thing}",
+                "go to the {thing} with the open gripper",
+                "bring the gripper to the position of the {thing}",
+            ),
+            "pt-BR": (
+                "leva a garra até o {thing}",
+                "vai até o {thing} com a garra aberta",
+                "coloca a garra na posição do {thing}",
+            ),
+        },
+        12,
     ),
     "lift": Skill(
         ("pick_place", "sorting"),
