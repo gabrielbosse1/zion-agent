@@ -32,6 +32,9 @@ coordinates. No language model is involved. Recording then:
 Record only a new task, or one whose replay fails. Recording and replay run on the same kind of
 machine as CI: start the *Record trajectories* workflow, download its artifacts and commit them.
 
+The recordings with `grip_by_sight` in their id were written by hand, because the experts do not use that tool.
+They passed the same checks: a verified result, and the run without its motions or stopped half way rejected.
+
 ### Mistakes and their correction
 
 A model that never saw an error repeats a refused call. So 16 recordings contain one, such as a wrong name for
