@@ -98,6 +98,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "instances.*.grasp_suggestion.grasp_point_world_m",
         "instances.*.grasp_suggestion.expected_width_m",
         "spatial_note",
+        "tracking.recovery_hint",
     ),
     "solve_ik": (
         "converged",

@@ -398,13 +398,19 @@ class ToolResult:
         return json_dumps(self.to_dict())
 
 
-def _without_robot_selector(tool: Tool) -> Tool:
-    """With one robot there is nothing to select. The tool still accepts the argument."""
+def _with_robot_choices(tool: Tool, names: tuple[str, ...]) -> Tool:
+    """List the arms to choose from. With one robot there is nothing to select.
+
+    Only what is listed changes: the tool still accepts the argument, also as a robot_id. The small model sees
+    no descriptions of arguments, so the names have to be in the schema itself.
+    """
     props = tool.input_schema.get("properties", {})
     if props.get("robot") != ROBOT_SELECTOR:
         return tool
-    left = {k: v for k, v in props.items() if k != "robot"}
-    return replace(tool, input_schema={**tool.input_schema, "properties": left})
+    listed = {k: v for k, v in props.items() if k != "robot"}
+    if len(names) > 1:
+        listed["robot"] = {**ROBOT_SELECTOR, "enum": list(names)}
+    return replace(tool, input_schema={**tool.input_schema, "properties": listed})
 
 
 ROBOT_SELECTOR = {
@@ -428,7 +434,8 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._tools: dict[str, Tool] = {}
         self._conditions: dict[str, Callable[[], bool]] = {}
-        self.several_robots: Callable[[], bool] = lambda: True  # otherwise the listed tools have no ``robot``
+        # Arms to choose from in the listed tools. None: not known, so the argument is listed as registered.
+        self.robot_names: Callable[[], tuple[str, ...]] | None = None
         self._lock = threading.RLock()
 
     # -- registration ------------------------------------------------------- #
@@ -485,8 +492,9 @@ class ToolRegistry:
         with self._lock:
             tools = [t for t in self._tools.values() if category is None or t.category == category]
         tools = [t for t in tools if include_hidden or self.visible(t)]
-        if not self.several_robots():
-            tools = [_without_robot_selector(t) for t in tools]
+        if self.robot_names is not None:
+            names = self.robot_names()
+            tools = [_with_robot_choices(t, names) for t in tools]
         return sorted(tools, key=lambda t: (t.category, t.name))
 
     def names(self, *, include_hidden: bool = False) -> list[str]:
