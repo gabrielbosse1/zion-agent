@@ -7,8 +7,10 @@ If something is listed here, do not claim that it works.
 - **Only one real model has been trained, and only its imitation stage.** A LoRA adapter of
   Qwen3.5-0.8B trained with SFT solved 24 of 30 changed scenes that no example shows, 1 of 10 on
   five Meta-World tasks with an extra second camera, and 0 of 1 RoboCasa task. Whether later
-  imitation runs improve those scores is not measured. GRPO and `tool_rl` have run only with a
-  tiny random model in CI, not with the real model.
+  imitation runs improve those scores is not measured. GRPO, `tool_rl` and the general `rl` stage
+  have run only with a tiny random model in CI, not with the real model.
+- The RL stage trains separate action heads on the state of the simulation. What they learn does not move the
+  robot through tools, and the policy sees no pictures there.
 - The notebook has been checked for structure and configuration, not run on Colab.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from

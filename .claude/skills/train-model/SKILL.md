@@ -1,11 +1,11 @@
 ---
 name: train-model
-description: SFT, GRPO, RL on tool calls and checkpoint recovery for Qwen3.5-0.8B. Use when changing trainers, losses, rewards or settings, starting or resuming a run, or diagnosing a run that does not learn.
+description: SFT, GRPO, PPO, RL on tool calls and checkpoint recovery for Qwen3.5-0.8B. Use when changing trainers, losses, rewards or settings, starting or resuming a run, or diagnosing a run that does not learn.
 ---
 
 # Train the model
 
-Read `docs/training.md`. All stages subclass `StageTrainer` (`training/trainer_base.py`).
+Read `docs/training.md`. The stages subclass `StageTrainer` (`training/trainer_base.py`).
 
 ## Before a long run
 

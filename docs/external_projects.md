@@ -7,7 +7,8 @@ What was reviewed, what is used, and why the rest is not. Reviewed in December 2
 | Project | Version | Licence | Use |
 |---|---|---|---|
 | [MuJoCo](https://github.com/google-deepmind/mujoco) | `uv.lock` | Apache-2.0 | Physics and rendering |
-| [Meta-World](https://github.com/Farama-Foundation/Metaworld) | 3.1.2 or newer, `uv.lock` | MIT | Manipulation tasks as a benchmark, installed as the optional dependency group `metaworld` |
+| [DeepMind Control Suite](https://github.com/google-deepmind/dm_control) | 1.0.54 or newer, `uv.lock` | Apache-2.0 | Seven RL tasks, installed as the optional dependency group `rl` |
+| [Meta-World](https://github.com/Farama-Foundation/Metaworld) | 3.1.2 or newer, `uv.lock` | MIT | Manipulation tasks for the RL stage and as a benchmark, installed as the optional dependency groups `rl` and `metaworld` |
 | [RoboCasa](https://github.com/robocasa/robocasa) | `56e355c`, installed separately | MIT, assets CC BY 4.0 | Kitchen tasks as a benchmark, in an environment of its own |
 | [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) | file hashes in `sim/menagerie.py` | per robot, kept beside each model | Other robot arms |
 | [ARISE harness](https://github.com/BerkeleyAutomation/Berkeley-Agentic-Robotics-Toolkit) | commit `0ea9d87` | MIT | Depth sensor error model, reduced and seeded, in `cameras/depth_error.py` |
@@ -16,10 +17,16 @@ What was reviewed, what is used, and why the rest is not. Reviewed in December 2
 | [ReBot B601-RS](https://github.com/Seeed-Projects/reBot-DevArm) | vendored | beside the files | Robot model |
 | [LeRobot](https://github.com/huggingface/lerobot) | v0.7.1 | Apache-2.0 | Joint limits, gains and CAN ids that ours are checked against |
 
-## Not used for practice
+## DeepMind Control Suite
 
-[DeepMind Control Suite](https://github.com/google-deepmind/dm_control) and [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground) give a policy joint commands to
-learn. Our model acts through tools, so they would teach it nothing that it uses.
+`zion_agent.rl.dm_control_env` wraps the suite's own environments; no code was copied. The tasks
+are `reacher-easy`, `reacher-hard`, `finger-turn_easy`, `finger-turn_hard`,
+`manipulator-bring_ball`, `manipulator-insert_peg` and `stacker-stack_2`, named
+`dm_control/<domain>-<task>`. They were chosen because they train reaching, contact and stacking.
+Locomotion tasks do not match a fixed arm. Rewards and terminations are the suite's own.
+
+Not used: [MuJoCo Playground](https://github.com/google-deepmind/mujoco_playground) needs JAX and a
+GPU simulator, and its arm tasks overlap with the Menagerie arms already here.
 
 ## Berkeley Agentic Robotics Toolkit
 

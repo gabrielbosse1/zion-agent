@@ -59,10 +59,10 @@ def test_the_critic_must_not_be_all_that_learns():
     with pytest.raises(ValueError, match="critic_warmup_steps"):
         ToolRLConfig(max_steps=2, critic_warmup_steps=2)
     with pytest.raises(ValueError, match="in that order"):
-        TrainingConfig(stages=["sft", "rl"])
+        TrainingConfig(stages=["grpo", "sft"])
 
 
-def test_weights_of_the_old_stage_that_moved_the_arm_are_refused(tmp_path):
+def test_weights_of_the_general_rl_stage_are_refused_as_tool_users(tmp_path):
     from zion_agent.training.checkpointing import CheckpointError, CheckpointStore, verify_tool_user
 
     def write(folder):

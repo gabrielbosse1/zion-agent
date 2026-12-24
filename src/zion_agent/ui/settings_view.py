@@ -65,6 +65,7 @@ PAGES: dict[str, list[tuple[str, str, str]]] = {
         ("Supervised training", "training.sft", ""),
         ("Practice in simulation (GRPO)", "training.grpo", ""),
         ("Reinforcement learning on tool calls", "training.tool_rl", ""),
+        ("Practice of motions (PPO)", "training.rl", ""),
         ("Evaluation", "training.eval", ""),
         ("Checkpoints", "training.checkpoint", ""),
     ],

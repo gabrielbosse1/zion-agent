@@ -1,6 +1,6 @@
 # Training
 
-The pipeline trains a LoRA adapter for `Qwen/Qwen3.5-0.8B` in three stages. Each stage starts
+The pipeline trains a LoRA adapter for `Qwen/Qwen3.5-0.8B` in four stages. Each stage starts
 from the adapter of the previous one.
 
 | Stage | What it learns | Code |
@@ -8,9 +8,9 @@ from the adapter of the previous one.
 | SFT | The next tool call, from verified trajectories | `training/stage_sft.py` |
 | GRPO | Whole tasks in MuJoCo, rewarded by the independent verifier. Attempts at the same scene are compared | `training/stage_grpo.py` |
 | RL on tool calls (`tool_rl`) | The same tasks with PPO, where every turn gets its own reward | `training/stage_tool_rl.py` |
+| General RL (`rl`) | Short control tasks, among them Meta-World and DeepMind Control Suite, with separate action heads | `training/stage_rl.py` |
 
-In every stage the model acts only by calling tools. It never puts out joint angles or motor commands by itself.
-All share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
+SFT, GRPO and `tool_rl` act only by calling tools. The `rl` stage trains separate action heads that move the arm between joints or in tool-point deltas, across the robot-agnostic MuJoCo and Menagerie environments, and reads state rather than pictures. All stages share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
 
 ## Run it
 
@@ -75,7 +75,7 @@ GRPO praises every call of an attempt that beat the others. `tool_rl` asks which
 - In the first `tool_rl.critic_warmup_steps` steps only the critic learns.
 - `tool_rl.group_size` attempts per step play different tasks. All other settings mean the same as in `grpo`.
 - `critic_error` in the metrics compares the critic with always saying the average: near 1 it knows nothing.
-- Checkpoints of the stage called `rl`, which moved the arm without tools, are refused.
+- Checkpoints of the `rl` stage move the arm without tools; the model server and tool-use evaluation refuse them.
 
 ## Speed and reward
 
@@ -102,6 +102,29 @@ is the same whether it failed early or late.
 The weights are estimates; no long training run has tuned them. `grpo.speed_time_scale_s` sets the
 robot time at which the time half of the speed score has dropped to 0.5.
 
+## The RL stage
+
+The general `rl` stage trains separate action heads on top of the backbone, across the environments in
+`src/zion_agent/rl/` (robot-agnostic MuJoCo tasks including Menagerie robots, Meta-World and DeepMind Control Suite).
+
+- The model reads the task as text and the robot's state as one extra token, which a small network makes from
+  the numbers. Small heads on top choose one of five levels per action.
+- `rl.num_envs` simulations run side by side, spread over the CPU cores, and the model answers all of them in
+  one batch. `rl.rollout_steps` counts the steps of all together.
+- The heads read the model's state after 4 of its layers, and these 4 learn (`rl.policy_layers`,
+  `rl.train_layers`). On a T4, 4 layers did as well as 12 after 12,288 steps, in half the time.
+- The default tasks are reaching with the reBot, which gets three of every eight simulations, and five
+  Meta-World tasks. Meta-World gives the policy the positions of hand, object and goal, so a score says nothing
+  about seeing. Practice and test use different start states (`goal_set`).
+- Before practice, random actions show how the model's state varies, and the heads read it standardised. An
+  update ends early when the policy has moved further than `rl.target_kl`.
+- `rl.action_mode: tcp_delta` moves the tool point. `joint_delta` moves joints and needs far more practice.
+- Every `rl.eval_every` steps, and once before training, each task is played `rl.eval_episodes` times with
+  the same start states. Those scores are the learning curve, in `stage3_metrics.json`. Actions are drawn by
+  their probability, as in practice, with fixed random numbers.
+- `python scripts/record_rl_progress.py --steps 0 16384 81920` films these checkpoints on the same episodes.
+  Raise `checkpoint.keep_last` first, or older checkpoints are deleted.
+
 ## Variation between episodes
 
 Practice differs a little from episode to episode, so the policy cannot learn one scene by heart. The numbers
@@ -112,17 +135,23 @@ come from the episode's seed, so a resumed run sees the same episodes. Tests use
 | GRPO | Objects and mounted parts move, cables bend, and the arm starts elsewhere | `grpo.cable_bend_deg`, `start_noise_deg` |
 | GRPO | Cameras sit and look a little to one side, and their measured place is a little wrong | `grpo.camera_shift_m`, `camera_turn_deg`, `camera_place_error_m` |
 | GRPO | Some or all cameras have no 3D, and the others have errors and holes | `grpo.some_depth_episodes`, `no_depth_episodes`, `depth_noise_m`, `depth_scale_error`, `depth_dropout` |
+| RL | The start position differs, and measured positions are a little wrong | `rl.start_noise_deg`, `position_error_m` |
 
 - `grpo.clean_episodes` is the share of episodes without any change.
 - A part that has to sit in its slot is not moved (`starts_in_place` in the task). A move that would press things
   together is halved until it fits, or left out.
 - The reward always uses the true positions. The policy gets the measured ones.
+- With a small stand-in model, 24,576 RL steps gave about the same success with and without this noise.
 
 ## Testing a trained model
 
 - `python scripts/evaluate_tasks.py --models base sft/step_000100 --film` lets the untrained model and
   checkpoints attempt whole tasks with the real tools, on the same scenes. The independent verifier decides.
   `--film` keeps a video of every attempt. Run it again to continue an interrupted test.
+- `python scripts/evaluate_lerobot.py --steps 0 81920` plays LeRobot's 50 Meta-World tasks with the action heads
+  of the RL stage, with LeRobot's start states, step limit and success test. The heads read state, while
+  LeRobot's own policies see pictures, so those scores do not compare. LeRobot asks for other library versions:
+  install it with `pip install --no-deps lerobot==0.7.1` and add `draccus`.
 - `python scripts/model_server.py --vram-gb 6.8` loads one Qwen3.5 and one SAM 3.1 for all tests on a computer. With
   `--server http://127.0.0.1:8770` the tests above ask it instead of loading their own, so several can run side by
   side on a small graphics card. It swaps the checkpoint that a request names into the same model, refuses
@@ -169,7 +198,7 @@ python scripts/trajectories.py merge --out runtime/dataset
 
 A checkpoint is a folder `<stage>/step_000025` with the adapter, optimizer, scheduler, step,
 random streams, best result, configuration, and the model and dataset revisions. GRPO adds its
-task position.
+task position and the general RL stage adds its action heads.
 
 - `manifest.json` is written last and lists the SHA-256 of every file. A folder without a
   matching manifest is not a checkpoint.

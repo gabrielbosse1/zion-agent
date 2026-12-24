@@ -24,10 +24,11 @@ from pathlib import Path
 from typing import Any, Protocol
 
 CHECKPOINT_FORMAT = "zion_agent.checkpoint.v2"
-# "rl" was a stage that moved the arm without tools. Its old checkpoints are not accepted.
-STAGES = ("sft", "grpo", "tool_rl")
+# The general RL stage moves the arm directly, so its checkpoints are not tool-use models.
+TOOL_STAGES = ("sft", "grpo", "tool_rl")
+STAGES = (*TOOL_STAGES, "rl")
 MANIFEST = "manifest.json"
-_REF = re.compile(r"^(sft|grpo|tool_rl)/step_(\d{6,})$")
+_REF = re.compile(r"^(sft|grpo|tool_rl|rl)/step_(\d{6,})$")
 # Changing any of these makes stored tensors meaningless; everything else only warns.
 STRICT_KEYS = ("model_id", "model_revision", "adapter")
 
@@ -133,7 +134,7 @@ def verify(path: str | Path) -> dict[str, Any]:
 def verify_tool_user(path: str | Path) -> dict[str, Any]:
     """Like :func:`verify`, and refuse weights of a stage that did not teach tool use."""
     manifest = verify(Path(path))
-    if manifest["stage"] not in STAGES:
+    if manifest["stage"] not in TOOL_STAGES:
         raise CheckpointError(f"{path} comes from the stage {manifest['stage']!r}, which did not teach tool use.")
     return manifest
 
