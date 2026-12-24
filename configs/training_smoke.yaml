@@ -23,17 +23,9 @@ training:
     save_every: 1
     eval_every: 1
     regression_gate: false
-  tool_rl:
-    max_steps: 2
-    group_size: 2
-    tasks: [reach_cube]
-    max_turns: 2
-    max_new_tokens: 48
-    save_every: 1
-    eval_every: 2
-    critic_warmup_steps: 1
-    regression_gate: false
   rl:
+    train_envs: [{task: reach, robot_model: franka_emika_panda}]
+    eval_envs: [{task: reach, robot_model: franka_emika_panda}]
     total_steps: 8
     rollout_steps: 4
     num_envs: 2

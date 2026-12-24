@@ -34,7 +34,6 @@ from zion_agent.training.settings import (
     TrainingConfig,
 )
 from zion_agent.training.sft_formatting import SFT_SAMPLE_SCHEMA
-from zion_agent.training.stage_tool_rl import turn_rewards
 
 pytestmark = pytest.mark.ai
 
@@ -162,9 +161,6 @@ def config(tmp_path, **changes):
     cfg.model.lora_dropout = 0.1
     cfg.grpo.max_steps, cfg.grpo.group_size, cfg.grpo.tasks = 2, 2, ["pick_place"]
     cfg.grpo.save_every, cfg.grpo.eval_every, cfg.grpo.max_turns, cfg.grpo.max_new_tokens = 1, 100, 1, 6
-    for name in ("group_size", "tasks", "save_every", "eval_every", "max_turns", "max_new_tokens"):
-        setattr(cfg.tool_rl, name, getattr(cfg.grpo, name))
-    cfg.tool_rl.max_steps, cfg.tool_rl.critic_warmup_steps, cfg.tool_rl.critic_epochs = 3, 1, 2
     cfg.rl.total_steps, cfg.rl.rollout_steps, cfg.rl.minibatch_size, cfg.rl.epochs = 12, 6, 3, 2
     cfg.rl.save_every, cfg.rl.eval_every = 6, 12
     cfg.rl.num_envs, cfg.rl.eval_episodes = 2, 2
@@ -191,7 +187,6 @@ def run(cfg, loader, hub=None, samples=6):
 
     options = {
         "grpo": envs(),
-        "tool_rl": envs(),
         "rl": {"env_factory": lambda cfg, seed: ToyRLEnv()},
     }
     return pipeline.run_pipeline(cfg, data, sam=object(), model_loader=loader, hub=hub, trainer_options=options)
@@ -219,13 +214,10 @@ def interrupt_on(monkeypatch, stage, step):
     monkeypatch.setattr(CheckpointStore, "save", save)
 
 
-@pytest.mark.parametrize(
-    "stage,step",
-    [("sft", 2), ("sft", 4), ("grpo", 1), ("grpo", 2), ("tool_rl", 1), ("tool_rl", 2), ("rl", 6)],
-)
+@pytest.mark.parametrize("stage,step", [("sft", 2), ("sft", 4), ("grpo", 1), ("grpo", 2), ("rl", 6)])
 def test_interrupted_run_resumes_on_a_new_machine_with_identical_weights(tmp_path, loader, monkeypatch, stage, step):
     reference = run(config(tmp_path / "reference"), loader)
-    assert list(reference["stages"]) == ["sft", "grpo", "tool_rl", "rl"] and not reference["stopped"]
+    assert list(reference["stages"]) == ["sft", "grpo", "rl"] and not reference["stopped"]
 
     hub = FolderHub(tmp_path / "hub")
     with monkeypatch.context() as patch:
@@ -418,7 +410,7 @@ def test_updates_that_are_not_finite_are_skipped_and_training_finishes(tmp_path,
 
     monkeypatch.setattr(StageTrainer, "_usable", first_of_each_is_nan)
     result = run(config(tmp_path), loader)
-    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "tool_rl", "rl"}
+    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "rl"}
     assert {("sft", "loss"), ("sft", "gradient"), ("grpo", "loss"), ("grpo", "gradient")} <= seen
     assert {("rl", "policy output"), ("rl", "loss"), ("rl", "gradient")} <= seen
     assert capsys.readouterr().out.count("update skipped") == len(seen)
@@ -469,7 +461,7 @@ def test_full_gpu_memory_costs_updates_and_not_the_run(tmp_path, loader, monkeyp
 
     monkeypatch.setattr(stage_rl.GeneralRLTrainer, "_forward", rl_forward)
     result = run(config(tmp_path), loader)
-    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "tool_rl", "rl"}
+    assert result["stopped"] == "" and set(result["stages"]) == {"sft", "grpo", "rl"}
     assert capsys.readouterr().out.count("out of GPU memory during") == 3
     assert all(torch.isfinite(value).all() for value in tensors(result).values())
 
@@ -513,9 +505,7 @@ def test_a_full_disk_does_not_end_the_run(tmp_path, loader, monkeypatch, capsys)
 
     monkeypatch.setattr(CheckpointStore, "save", save)
     result = run(config(tmp_path), loader)
-    assert (
-        set(result["stages"]) == {"sft", "grpo", "tool_rl", "rl"} and "checkpoint not saved" in capsys.readouterr().out
-    )
+    assert set(result["stages"]) == {"sft", "grpo", "rl"} and "checkpoint not saved" in capsys.readouterr().out
 
 
 def test_only_offered_tools_are_executed(loader, monkeypatch):
@@ -609,7 +599,6 @@ def test_a_call_that_was_cut_off_is_answered_and_the_attempt_goes_on(loader, mon
         ("unreadable_call", False),
         ("get_robot_state", True),
     ]
-    assert [round(r, 3) for r in turn_rewards(result)][:2] == [-0.075, 0.0]  # half of the calls failed, in turn 1
     prompt = result["segments"][1]["prompt_text"]
     assert "unreadable_call" in prompt and "<parameter=a>" not in prompt
 
@@ -621,61 +610,6 @@ def test_a_call_that_was_cut_off_is_answered_and_the_attempt_goes_on(loader, mon
     )
     assert [t["name"] for t in result["tool_trace"]] == ["unreadable_call", "get_robot_state"]
     assert "at length" not in result["segments"][1]["prompt_text"]
-
-
-def test_rl_on_tool_calls_praises_the_call_that_helped(tmp_path, loader, monkeypatch):
-    """Two turns, two possible calls each, and only the choice in the second turn matters."""
-    from zion_agent.training import stage_grpo
-
-    def call(name):
-        return f"<tool_call>\n<function={name}>\n</function>\n</tool_call>"
-
-    answers = [call("move_home"), call("move_ready")]  # equally long, so that both start with the same chance
-    chosen: list[list[int]] = []
-
-    def chances(loaded, prompt):
-        """The model's own chance of each answer, if it had to give one of the two."""
-        encode = loaded.tokenizer
-        scores = []
-        for answer in answers:
-            segment = {"prompt_ids": encode(prompt)["input_ids"], "completion_ids": encode(answer)["input_ids"]}
-            scores.append(stage_grpo._recompute_logprobs(loaded, [segment], temperature=0.8)[0]["logp"].sum())
-        return torch.softmax(torch.stack(scores), dim=0)
-
-    def answer_one_of_two(loaded, prompt, *, seed, **_):
-        pick = int(torch.rand(1, generator=torch.Generator().manual_seed(seed)) < chances(loaded, prompt)[1])
-        chosen[-1].append(pick)
-        text = answers[pick]
-        return text, loaded.tokenizer(prompt)["input_ids"], loaded.tokenizer(text)["input_ids"]
-
-    class SecondTurnMatters(ToyToolEnv):
-        def reset(self, **options):
-            chosen.append([])
-            return super().reset(**options)
-
-        def progress(self):
-            return float(len(chosen[-1]) > 1 and chosen[-1][1] == 1)
-
-        def verify(self):
-            ok = bool(self.progress())
-            outcome = "success" if ok else "failure"
-            verification = {"verified": True, "independent": True, "outcome": outcome}
-            return {**super().verify(), "verification": verification, "success": ok, "progress": float(ok)}
-
-    offered = stage_grpo.policy_tools
-    two = ("move_home", "move_ready")
-    monkeypatch.setattr(
-        stage_grpo, "policy_tools", lambda tools: [t for t in offered(tools) if t["function"]["name"] in two]
-    )
-    monkeypatch.setattr(stage_grpo, "_generate_text", answer_one_of_two)
-    cfg = config(tmp_path, tool_rl__max_steps=7, tool_rl__group_size=8, tool_rl__max_turns=2)
-    cfg.stages, cfg.tool_rl.play_together = ["tool_rl"], False  # the answers are drawn one by one above
-    cfg.tool_rl.learning_rate, cfg.tool_rl.critic_epochs, cfg.tool_rl.save_every = 3e-3, 30, 100
-    cfg.tool_rl.kl_coef = cfg.tool_rl.replay_weight = 0.0
-    monkeypatch.setattr(sys.modules[__name__], "ToyToolEnv", SecondTurnMatters)
-    run(cfg, loader)
-    second = [turns[1] for turns in chosen]
-    assert sum(second[-16:]) > sum(second[:16]) + 4
 
 
 def test_attempts_played_together_go_as_they_would_alone(loader):

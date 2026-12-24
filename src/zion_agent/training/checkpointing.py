@@ -25,10 +25,10 @@ from typing import Any, Protocol
 
 CHECKPOINT_FORMAT = "zion_agent.checkpoint.v2"
 # The general RL stage moves the arm directly, so its checkpoints are not tool-use models.
-TOOL_STAGES = ("sft", "grpo", "tool_rl")
+TOOL_STAGES = ("sft", "grpo")
 STAGES = (*TOOL_STAGES, "rl")
 MANIFEST = "manifest.json"
-_REF = re.compile(r"^(sft|grpo|tool_rl|rl)/step_(\d{6,})$")
+_REF = re.compile(r"^(sft|grpo|rl)/step_(\d{6,})$")
 # Changing any of these makes stored tensors meaningless; everything else only warns.
 STRICT_KEYS = ("model_id", "model_revision", "adapter")
 

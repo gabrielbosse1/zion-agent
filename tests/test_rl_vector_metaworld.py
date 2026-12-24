@@ -7,7 +7,7 @@ import pytest
 
 from zion_agent.rl.env import make_env
 from zion_agent.rl.vector import VectorEnvs
-from zion_agent.training.settings import GeneralRLConfig
+from zion_agent.training.settings import GeneralRLConfig, TrainingConfig
 
 
 class Counter:
@@ -54,6 +54,21 @@ def test_an_error_that_does_not_go_away_is_reported():
                 envs.step({0: np.ones(2)})
     finally:
         envs.close()
+
+
+def test_default_rl_stage_uses_menagerie_arms_not_the_rebot_scenes():
+    from zion_agent.sim.menagerie import MENAGERIE_ROBOTS
+
+    cfg = TrainingConfig()
+    assert cfg.stages == ["sft", "grpo", "rl"]
+    assert len(cfg.rl.train_envs) == 15
+    for entry in [*cfg.rl.train_envs, *cfg.rl.eval_envs]:
+        assert entry["robot_model"] in MENAGERIE_ROBOTS, entry
+        assert entry["robot_model"] != "rebot_b601_rs"
+        assert not entry["task"].startswith(("metaworld/", "dm_control/")), entry
+    assert {e["task"] for e in cfg.rl.train_envs} >= {"reach", "pick_place", "sorting", "connector_insert"}
+    practice = {(e["task"], e["robot_model"]) for e in cfg.rl.train_envs}
+    assert all((e["task"], e["robot_model"]) not in practice for e in cfg.rl.eval_envs)
 
 
 def test_rollout_must_divide_evenly_over_the_environments():

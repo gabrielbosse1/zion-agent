@@ -1,16 +1,20 @@
 # Training
 
-The pipeline trains a LoRA adapter for `Qwen/Qwen3.5-0.8B` in four stages. Each stage starts
+The pipeline trains a LoRA adapter for `Qwen/Qwen3.5-0.8B` in three stages. Each stage starts
 from the adapter of the previous one.
 
 | Stage | What it learns | Code |
 |---|---|---|
-| SFT | The next tool call, from verified trajectories | `training/stage_sft.py` |
-| GRPO | Whole tasks in MuJoCo, rewarded by the independent verifier. Attempts at the same scene are compared | `training/stage_grpo.py` |
-| RL on tool calls (`tool_rl`) | The same tasks with PPO, where every turn gets its own reward | `training/stage_tool_rl.py` |
-| General RL (`rl`) | Short control tasks, among them Meta-World and DeepMind Control Suite, with separate action heads | `training/stage_rl.py` |
+| SFT | The next tool call, from verified trajectories made in our own simulations | `training/stage_sft.py` |
+| GRPO | Whole tasks in the same simulations, rewarded by the independent verifier. Attempts at the same scene are compared | `training/stage_grpo.py` |
+| RL (`rl`) | Robot-arm control with separate action heads across the MuJoCo Menagerie arms, starting with reaching, pick-and-place, sorting and connector tasks | `training/stage_rl.py` |
 
-SFT, GRPO and `tool_rl` act only by calling tools. The `rl` stage trains separate action heads that move the arm between joints or in tool-point deltas, across the robot-agnostic MuJoCo and Menagerie environments, and reads state rather than pictures. All stages share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
+SFT and GRPO act only by calling tools, with SAM 3.1 vision and Code-as-Policy scripts. The `rl`
+stage trains separate action heads that move the arm between joints or in tool-point deltas,
+without ReBot task scenes: its default practice and evaluation environments are Menagerie arms
+(`franka_emika_panda`, `robotstudio_so101`, `trossen_wx250s`, `universal_robots_ur5e`,
+`kuka_iiwa_14`, `kinova_gen3`, `ufactory_lite6`), with `trs_so_arm100` and `dynamixel_2r` held out for evaluation.
+All stages share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
 
 ## Run it
 
@@ -62,21 +66,6 @@ replaces that function with one that computes the same values in linear time.
   or rewritten, for example after a call that was not readable.
 - GRPO skips the learning of a step in which no attempt was better than the others.
 
-## RL on tool calls
-
-GRPO praises every call of an attempt that beat the others. `tool_rl` asks which turn made the difference.
-
-- The rewards of the turns add up to the reward of the attempt, so both stages want the same. A turn gets what it
-  changed in the progress of the task and pays for its failed calls. The last turn gets the rest.
-- A small critic estimates what an attempt will still earn. It reads the model's state before the answer, and three
-  facts, one of which (the progress) only the simulation knows. A turn that ends better than expected is praised.
-- The critic has about 66,000 weights and runs beside the first pass over the answers, so it needs almost no memory. It is
-  saved with the checkpoint and is not part of the trained model.
-- In the first `tool_rl.critic_warmup_steps` steps only the critic learns.
-- `tool_rl.group_size` attempts per step play different tasks. All other settings mean the same as in `grpo`.
-- `critic_error` in the metrics compares the critic with always saying the average: near 1 it knows nothing.
-- Checkpoints of the `rl` stage move the arm without tools; the model server and tool-use evaluation refuse them.
-
 ## Speed and reward
 
 Among successful runs the faster one earns more. A failed run gets nothing for speed: its penalty
@@ -113,9 +102,12 @@ The general `rl` stage trains separate action heads on top of the backbone, acro
   one batch. `rl.rollout_steps` counts the steps of all together.
 - The heads read the model's state after 4 of its layers, and these 4 learn (`rl.policy_layers`,
   `rl.train_layers`). On a T4, 4 layers did as well as 12 after 12,288 steps, in half the time.
-- The default tasks are reaching with the reBot, which gets three of every eight simulations, and five
-  Meta-World tasks. Meta-World gives the policy the positions of hand, object and goal, so a score says nothing
-  about seeing. Practice and test use different start states (`goal_set`).
+- The default environments use Menagerie arms only, never the ReBot scenes: pick-and-place and sorting on
+  `franka_emika_panda`, `robotstudio_so101` and `trossen_wx250s`, connector insertion on `robotstudio_so101`
+  and `trossen_wx250s`, and reaching across seven Menagerie arms (also `universal_robots_ur5e`,
+  `kuka_iiwa_14`, `kinova_gen3` and `ufactory_lite6`). Evaluation holds out `trs_so_arm100` and
+  `dynamixel_2r`. Meta-World and DeepMind Control Suite remain available through `rl.train_envs` and
+  `rl.eval_envs`, but they are not the default.
 - Before practice, random actions show how the model's state varies, and the heads read it standardised. An
   update ends early when the policy has moved further than `rl.target_kl`.
 - `rl.action_mode: tcp_delta` moves the tool point. `joint_delta` moves joints and needs far more practice.
