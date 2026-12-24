@@ -40,22 +40,29 @@ def changed_by_fingers(before: np.ndarray, after: np.ndarray) -> np.ndarray | No
     return np.stack([xs, ys], axis=1).astype(float)
 
 
-def moves_with_the_hand(before: np.ndarray, after: np.ndarray, fingers_still: bool | None) -> bool:
-    """Whether a camera sits on the hand, from pictures before and after a short move of the hand.
-
-    A camera that stands still sees most edges in the same place again; the arm hides a few. A camera on
-    the hand sees them elsewhere. ``fingers_still`` decides when the edges do not.
-    """
+def edges_kept(before: np.ndarray, after: np.ndarray) -> float:
+    """Share of the edges in one picture that are in the same place in another. 0.5 when there are hardly any."""
     import cv2
 
     a, b = (
         cv2.GaussianBlur(cv2.cvtColor(p, cv2.COLOR_RGB2GRAY), (5, 5), 0).astype(np.float32) for p in (before, after)
     )
-    edges = np.hypot(cv2.Sobel(a, cv2.CV_32F, 1, 0), cv2.Sobel(a, cv2.CV_32F, 0, 1)) > 2 * MIN_CHANGE
-    share = float((np.abs(a - b)[edges] < MIN_CHANGE * 2 / 3).mean()) if edges.mean() > 0.002 else 0.5
-    if 0.4 < share < 0.6 and fingers_still is not None:
+    strength = np.hypot(cv2.Sobel(a, cv2.CV_32F, 1, 0), cv2.Sobel(a, cv2.CV_32F, 0, 1))
+    edges = strength > 2 * MIN_CHANGE
+    if edges.mean() < 0.002:
+        return 0.5
+    return float((np.abs(a - b)[edges] < np.maximum(8.0, strength[edges] / 12)).mean())
+
+
+def moves_with_the_hand(kept: float, fingers_still: bool | None) -> bool:
+    """Whether a camera sits on the hand, from the edges kept in its picture after a short move of the hand.
+
+    A camera that stands still sees most edges in the same place again; the arm hides a few. A camera on
+    the hand sees them elsewhere. ``fingers_still`` decides when the edges do not.
+    """
+    if 0.4 < kept < 0.6 and fingers_still is not None:
         return fingers_still
-    return share < 0.5
+    return kept < 0.5
 
 
 def stays_in_picture(mask: np.ndarray, rgb: np.ndarray, other: np.ndarray) -> bool:
