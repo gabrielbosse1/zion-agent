@@ -72,7 +72,7 @@ def vary_scenes(args: argparse.Namespace) -> int:
     from zion_agent.training.varied import make_cases, plan_cases
 
     share, of = (int(n) for n in args.shard.split("/"))
-    cases = plan_cases(args.count, args.first_seed)[share - 1 :: of]
+    cases = plan_cases(args.count, args.first_seed, args.skills)[share - 1 :: of]
     sam = load_sam(args)
     started = time.time()
 
@@ -117,6 +117,7 @@ def main() -> int:
     vary = sub.add_parser("vary")
     vary.add_argument("--count", type=int, default=200, help="how many cases to try; about one in ten fails")
     vary.add_argument("--first-seed", type=int, default=0, help="go on after the cases of an earlier run")
+    vary.add_argument("--skills", nargs="*", default=[], help="only these, such as knob cover plug")
     vary.add_argument("--shard", default="1/1", help="2/3 makes the second third, to run three side by side")
     vary.add_argument("--out", default=str(ROOT / "runtime" / "dataset"))
     for command in (record, phrases, rebuild, vary):
