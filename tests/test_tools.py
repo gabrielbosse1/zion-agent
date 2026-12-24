@@ -346,5 +346,6 @@ def test_one_robot_needs_no_selector_and_a_number_is_taken_as_its_name(sim_app):
     assert sim_app.call_tool("get_joint_positions", {"robot": sim_app.robot.robot_id}, origin="llm").ok
     wrong = sim_app.call_tool("get_joint_positions", {"robot": 0}, origin="llm").error
     assert "'0'" in wrong["message"] and "Available" in wrong["message"]
-    registry.several_robots = lambda: True
-    assert "robot" in {t.name: t for t in registry.list()}["get_joint_positions"].input_schema["properties"]
+    registry.robot_names = lambda: ("left", "right")
+    listed = {t.name: t.input_schema["properties"] for t in registry.list()}
+    assert listed["get_joint_positions"]["robot"]["enum"] == ["left", "right"]
