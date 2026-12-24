@@ -60,7 +60,7 @@ jobs:
           SLOW: "any_setup|asset_library|attempt_feedback|autonomous_evaluation|cable_scenarios|cameras|\
             campaign_simulation_tasks|colour_only|contact_skills|edge_cases|integration|live_view|\
             policy_workflow|pov_session|safety_gates|script_end_effector|sim2real_contract|\
-            source_setup_and_sam_cleanup|task_eval|testing_ui|vla"
+            source_setup_and_sam_cleanup|task_eval|testing_ui|varied|vla"
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_($SLOW)\.py")
           python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" $files
