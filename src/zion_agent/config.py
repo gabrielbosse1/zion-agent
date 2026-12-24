@@ -503,6 +503,11 @@ class PerceptionConfig:
         high=2,
         unit="m",
     )
+    pair_cameras: bool = setting(
+        False,
+        "Measure with two cameras",
+        "Where depth is missing, a second camera with a known place is used without being asked for. It takes twice as long.",
+    )
     track_distance_m: float = setting(
         0.18,
         "Farthest move that is still the same object",

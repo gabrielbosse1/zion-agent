@@ -272,3 +272,58 @@ def test_a_second_camera_measures_the_height_through_the_tool(colour_app, monkey
     assert same.error["code"] == "invalid_arguments"
     lost = call(app, "localize_object", prompts=["red cube"], second_camera="nowhere")
     assert lost["second_view"]["error"]["code"] == "unknown_camera" and lost["instances"][0]["spatial"]["valid"]
+
+
+def test_cameras_are_paired_without_being_asked(colour_app, monkeypatch):
+    app = colour_app
+    provider, capture = app.perception._provider, app.cameras.capture
+    asked = []
+
+    def look(camera, **arguments):
+        provider.camera = app.cameras.resolve(camera).split(":")[-1]
+        asked.append(provider.camera)
+        return capture(camera, **arguments)
+
+    monkeypatch.setattr(app.cameras, "capture", look)
+    x, y, z = app.engine.data.body("blue_block").xpos.copy()
+    call(app, "move_to_pose", x=x - 0.16, y=y, z=z + 0.12, approach_pitch_deg=110, approach_yaw_deg=0)
+    asked.clear()
+    call(app, "localize_object", prompts=["blue block"])
+    assert set(asked) == {"overhead_rgb"}  # only when it is switched on
+
+    app.config.perception.pair_cameras = True
+    found = call(app, "localize_object", prompts=["blue block"])
+    spatial = found["instances"][0]["spatial"]
+    assert spatial["method"] == "two_views" and "two_views is measured" in found["spatial_note"]
+    assert (np.abs(np.subtract(spatial["centroid_world_m"], (x, y, z))) <= spatial["position_error_m"]).all()
+
+
+def test_an_earlier_picture_measures_what_one_camera_sees_now(colour_app, monkeypatch):
+    app = colour_app
+    provider, capture = app.perception._provider, app.cameras.capture
+    hidden = set()
+
+    def look(camera, **arguments):
+        provider.camera = app.cameras.resolve(camera).split(":")[-1]
+        if provider.camera in hidden:
+            raise CameraError("hidden", "The arm is in the way.")
+        return capture(camera, **arguments)
+
+    monkeypatch.setattr(app.cameras, "capture", look)
+    app.config.perception.pair_cameras = True
+    x, y, z = app.engine.data.body("blue_block").xpos.copy()
+    wrist = next(n for n in (c["name"] for c in app.cameras.list_cameras()) if "wrist" in n)
+    hidden.add(wrist)
+    call(app, "localize_object", prompts=["blue block"])
+    hidden.symmetric_difference_update({wrist, "overhead_rgb"})
+    call(app, "move_to_pose", x=x - 0.16, y=y, z=z + 0.12, approach_pitch_deg=110, approach_yaw_deg=0)
+    found = call(app, "localize_object", prompts=["blue block"], camera="wrist")
+    assert found["second_view"]["measured"] == 1 and "not moved" in found["second_view"]["note"]
+    spatial = found["instances"][0]["spatial"]
+    assert np.abs(np.subtract(spatial["centroid_world_m"], (x, y, z))).max() < 0.03
+
+    app.perception.clear_last_result(reason="another scene")
+    assert (
+        call(app, "localize_object", prompts=["blue block"], camera="wrist")["instances"][0]["spatial"]["method"]
+        == "one_view_on_surface"
+    )

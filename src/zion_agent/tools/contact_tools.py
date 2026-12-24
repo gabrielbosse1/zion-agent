@@ -15,6 +15,7 @@ from typing import Any, Callable
 
 import numpy as np
 
+from ..mathutil import quat_mul, quat_rotate
 from ..robots import contact_skills as skills
 from ..robots.base import RobotError
 from ..robots.end_effector import current_config, effective_pose_from_default
@@ -26,6 +27,9 @@ PUSH_PER_GRIP = 0.3
 MAX_PUSH_PER_GRIP = 0.6
 LIGHT_PUSH_N = 2.0
 SKILL_TIME_S = 40.0
+TURN_STEP_DEG = 15.0  # by position, a turn is made of short straight pieces
+LOOK = "Look to confirm the new state."
+CORRECT = "Something blocks it. Pull back, look again and correct the position."
 
 
 def _limit(ctx: ToolContext, wanted_n: float) -> float:
@@ -54,6 +58,59 @@ def _run(
         {"robot_id": robot.robot_id, "tool": tool, "targets": shown, "ok": report["ok"], "message": report["result"]},
     )
     return report
+
+
+def _by_position(
+    ctx: ToolContext, tool: str, done: skills.Outcome, blocked: skills.Outcome, *,
+    way: np.ndarray | None = None, axis: Any = None, angle_deg: float = 0.0, point: Any = None,
+) -> dict[str, Any] | None:  # fmt: skip
+    """Do the work of a force skill without feeling a force, on an arm that stops when it is blocked.
+
+    ``way`` is a straight movement; otherwise the hand turns about ``axis`` through ``point``. None when the arm
+    feels forces, or does not stop by itself: then the force skill decides, or refuses.
+    """
+    robot = ctx.require_robot()
+    if not robot.yields or robot.get_hand_force() is not None:
+        return None
+    if robot.estop_latched:
+        raise ToolError("estop_latched", "The emergency stop is active.")
+    turned, steps = 0.0, 1 if way is not None else max(1, math.ceil(abs(angle_deg) / TURN_STEP_DEG))
+    try:
+        start = robot.get_state().tcp_pose
+        assert start is not None
+        home, facing = np.asarray(start.position), np.asarray(start.quaternion)
+        for step in range(1, steps + 1):
+            if way is not None:
+                moved = robot.move_linear_cartesian((home + way).tolist())
+            else:
+                angle = math.radians(angle_deg) * step / steps
+                turn = np.array([math.cos(angle / 2.0), *(math.sin(angle / 2.0) * np.asarray(axis))])
+                centre = home if point is None else np.asarray(point, dtype=float)
+                moved = robot.move_linear_cartesian(
+                    (centre + quat_rotate(turn, home - centre)).tolist(), list(quat_mul(turn, facing))
+                )
+            if not moved.ok:
+                break
+            turned = angle_deg * step / steps if way is None else 0.0
+        end = robot.get_state().tcp_pose
+        assert end is not None
+    except RobotError as exc:
+        raise ToolError(exc.code, exc.message, exc.details) from exc
+    outcome = done if moved.ok else blocked
+    ctx.emit(
+        "robot.command",
+        {"robot_id": robot.robot_id, "tool": tool, "ok": outcome.ok, "message": outcome.result},
+    )
+    return {
+        "ok": outcome.ok,
+        "result": outcome.result,
+        "next_step": outcome.next_step,
+        "moved_m": round(float(np.linalg.norm(np.asarray(end.position) - home)), 5),
+        "turned_deg": round(turned, 2),
+        "force_source": "none",
+        "note": "This arm feels no force, so it went by position until it arrived or was blocked.",
+        "tcp_position_m": [round(float(v), 5) for v in end.position],
+    }
 
 
 def _direction(direction: list[float]) -> list[float]:
@@ -92,7 +149,11 @@ def _plug_in(
     push_n: float | None = None,
     search_radius_m: float = 0.005,
 ) -> dict[str, Any]:
-    axis, push = _direction(direction), _held_push(ctx, push_n)
+    axis = _direction(direction)
+    inserted, stuck = skills.Outcome(True, "inserted", LOOK), skills.Outcome(False, "jammed", CORRECT)
+    if report := _by_position(ctx, "plug_in", inserted, stuck, way=distance_m * np.asarray(axis)):
+        return report
+    push = _held_push(ctx, push_n)
     limits = {"max_force_n": _limit(ctx, push), "max_travel_m": distance_m + 0.01, "time_limit_s": SKILL_TIME_S}
 
     def skill(arm: skills.ContactArm, bias: Any) -> dict[str, Any]:
@@ -137,7 +198,11 @@ def _search_hole(
 def _insert_part(
     ctx: ToolContext, direction: list[float], distance_m: float, push_n: float | None = None
 ) -> dict[str, Any]:
-    axis, push = _direction(direction), _held_push(ctx, push_n)
+    axis = _direction(direction)
+    inserted, stuck = skills.Outcome(True, "inserted", LOOK), skills.Outcome(False, "jammed", CORRECT)
+    if report := _by_position(ctx, "insert_part", inserted, stuck, way=distance_m * np.asarray(axis)):
+        return report
+    push = _held_push(ctx, push_n)
     skill = skills.Insert(
         axis,
         depth_m=distance_m,
@@ -153,6 +218,10 @@ def _press_part(
     ctx: ToolContext, direction: list[float], force_n: float = 5.0, max_distance_m: float = 0.03, hold_s: float = 0.3
 ) -> dict[str, Any]:
     axis = _direction(direction)
+    far = skills.Outcome(True, "moved", "It went the whole distance. " + LOOK)
+    pressed = skills.Outcome(True, "pressed", "Something stopped it. " + LOOK)
+    if report := _by_position(ctx, "press_part", far, pressed, way=max_distance_m * np.asarray(axis)):
+        return report
     skill = skills.Press(
         axis,
         force_n=force_n,
@@ -166,6 +235,12 @@ def _press_part(
 
 def _pull_part(ctx: ToolContext, direction: list[float], distance_m: float, force_n: float = 8.0) -> dict[str, Any]:
     axis = _direction(direction)
+    came, stuck = (
+        skills.Outcome(True, "moved", "Check that the part came along."),
+        skills.Outcome(False, "stuck", CORRECT),
+    )
+    if report := _by_position(ctx, "pull_part", came, stuck, way=distance_m * np.asarray(axis)):
+        return report
     skill = skills.Pull(
         axis,
         distance_m=distance_m,
@@ -196,6 +271,12 @@ def _turn_part(
     line = _direction(axis)
     if abs(angle_deg) < 1.5:
         raise ToolError("invalid_arguments", "angle_deg must be at least 1.5 degrees either way.")
+    turned, tight = (
+        skills.Outcome(True, "turned", LOOK),
+        skills.Outcome(False, "torque_limit", "It is tight or blocked. " + LOOK),
+    )
+    if by := _by_position(ctx, "turn_part", turned, tight, axis=line, angle_deg=angle_deg, point=point):
+        return by
     robot = ctx.require_robot()
     if point is None:
         pose = robot.get_state().tcp_pose

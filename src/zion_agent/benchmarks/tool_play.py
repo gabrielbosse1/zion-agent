@@ -67,6 +67,7 @@ class BenchmarkArm(RobotInterface):
     """
 
     kind = "simulation"
+    yields = True  # a hand that is blocked stays where it is and the movement ends
     jaw_m = 0.0  # between the open fingers
     near_enough = 0.0  # share of the opening within which a half-open gripper has arrived
 
@@ -229,6 +230,7 @@ def attach(app: Any, arm: RobotInterface, cameras: list[BenchmarkCamera]) -> Non
     for camera in cameras:
         camera.connect()
     app.cameras._sources = {camera.camera_id: camera for camera in cameras}
+    app.perception.clear_last_result(reason="a new attempt")
 
 
 class BenchmarkToolEnvironment:
@@ -251,6 +253,7 @@ class BenchmarkToolEnvironment:
         cfg = AppConfig()
         cfg.robot, cfg.vla.backend, cfg.perception.provider = "none", "none", "fallback"
         cfg.perception.table_height_m = self.table_height_m
+        cfg.perception.pair_cameras = True  # these cameras have no depth
         if self.picture_px is not None:
             cfg.cameras.width = cfg.cameras.height = self.picture_px
         if self.lowest_m is not None:

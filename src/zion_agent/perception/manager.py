@@ -22,6 +22,7 @@ import logging
 import threading
 import time
 import uuid
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -189,10 +190,13 @@ class PerceptionManager:
         self._provider: SegmentationProvider = self._build_provider(self.cfg.provider)
         self._last_result: dict[str, Any] | None = None
         self._last_overlay_path: str | None = None
+        # Camera, where objects were in its picture, and from where it was taken; see ``pair_cameras``
+        self.earlier_views: deque[tuple[str, list[dict[str, Any]], dict[str, Any]]] = deque(maxlen=12)
         self._segment_lock = threading.Lock()  # one inference at a time
 
     def clear_last_result(self, *, reason: str = "") -> None:
         """Forget the cached last segmentation result/overlay (stale after scene changes/resets)."""
+        self.earlier_views.clear()
         with self._lock:
             self._last_result = None
             self._last_overlay_path = None
