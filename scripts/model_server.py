@@ -44,10 +44,9 @@ class Models:
 
     def health(self) -> dict[str, Any]:
         """What is loaded, how much was done and how full the card is."""
-        import torch
-
+        torch = sys.modules.get("torch")  # comes with the first model
         card = {}
-        if torch.cuda.is_available():
+        if torch is not None and torch.cuda.is_available():
             card = {
                 "vram_gb": round(torch.cuda.memory_reserved() / 1024**3, 2),
                 "peak_vram_gb": round(torch.cuda.max_memory_reserved() / 1024**3, 2),
@@ -145,9 +144,8 @@ class Models:
     @staticmethod
     def _give_back() -> None:
         """Memory that one model no longer uses must be free for the other and for the screen."""
-        import torch
-
-        if torch.cuda.is_available():
+        torch = sys.modules.get("torch")
+        if torch is not None and torch.cuda.is_available():
             torch.cuda.empty_cache()
 
 
