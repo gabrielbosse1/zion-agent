@@ -118,6 +118,8 @@ class SFTConfig(_Settings):
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
     stop_after_bad_checks: int = 20
+    # A checkpoint folder whose weights a new run starts from, to go on learning with other examples.
+    start_weights: str = ""
     adapter_mode: str = developer("lora")  # lora | qlora | full
     quantization: str = developer("none")
     gradient_checkpointing: bool = developer(True)

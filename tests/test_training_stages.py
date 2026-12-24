@@ -146,9 +146,9 @@ def config(tmp_path, **changes):
     return cfg
 
 
-def run(cfg, loader, hub=None):
+def run(cfg, loader, hub=None, samples=6):
     data = pipeline.TrainingData(
-        [sample(i) for i in range(6)],
+        [sample(i) for i in range(samples)],
         build_evaluation_suite([])[:1],
         PromptVariationStore(build_prompt_variation_set()),
         cfg.output_dir,
@@ -210,6 +210,22 @@ def test_finished_run_does_not_train_again(tmp_path, loader):
     first = run(cfg, loader)
     second = run(cfg, loader)
     assert not second["stages"] and second["final_checkpoint"] == first["final_checkpoint"]
+
+
+def test_a_new_run_starts_from_the_weights_of_another_with_other_examples(tmp_path, loader):
+    def learned(folder, count, **changes):
+        cfg = config(tmp_path / folder, **changes)
+        cfg.stages = ["sft"]
+        result = run(cfg, loader, samples=count)
+        return result, tensors(result)
+
+    first, taught = learned("first", 6)
+    options = {"sft__start_weights": first["final_checkpoint"], "sft__weight_decay": 0.0}
+    second, same = learned("second", 9, **options, sft__learning_rate=0.0)
+    assert second["stages"]["sft"]["global_step"] == 4 and not second["resumed_from"]
+    assert all(torch.equal(taught[k], same[k]) for k in taught)
+    _, further = learned("third", 9, **options)
+    assert any(not torch.equal(taught[k], further[k]) for k in taught)
 
 
 def test_grpo_group_shares_scene_and_prompt(tmp_path, loader):

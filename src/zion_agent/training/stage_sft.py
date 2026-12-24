@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import math
 import time
+from pathlib import Path
 from typing import Any, Callable
 
 from ..rng import derive_seed, python_random, seed_torch
-from .checkpointing import CheckpointError
+from .checkpointing import CheckpointError, verify
 from .evaluation import (
     experiment_fingerprint,
     save_metrics,
@@ -272,6 +273,10 @@ class SFTTrainer(StageTrainer):
         self._start_loss_scaling()
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
+        elif self.config.start_weights:
+            verify(Path(self.config.start_weights))
+            self._load_weights(Path(self.config.start_weights))
+            print(f"[{self.stage}] a new run that starts from the weights in {self.config.start_weights}")
 
         collator = Qwen35LossMaskedCollator(
             processor,

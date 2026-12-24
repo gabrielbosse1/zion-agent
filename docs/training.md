@@ -177,6 +177,10 @@ task position.
   upload leaves the previous checkpoint in place and is retried at the next save.
 - `checkpoint.keep_last` limits how many are kept per stage. The best one always stays.
 
+A run continues only with the examples it began with. To go on learning with others, give a new run
+`sft: {start_weights: outputs/<run>/checkpoints/sft/step_000115}`: it starts from those weights, with its own steps and
+learning rate.
+
 ## Recover
 
 | You want to | Do this |
