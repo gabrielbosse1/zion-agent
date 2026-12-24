@@ -21,7 +21,7 @@ from ..cameras.manager import CameraManager
 from ..mathutil import quat_to_mat
 from ..perception.base import PerceptionError, SegmentationInstance, rle_decode
 from ..perception.grip_watch import GripWatch, VisionModel, close_up
-from ..perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand
+from ..perception.hand_eye import HandEye, changed_by_fingers, jaw_middle, moves_with_the_hand, stays_in_picture
 from ..perception.overlay import render_overlay
 from ..perception.wrist_eye import WristEye
 from ..robots.base import RobotError, RobotInterface
@@ -45,6 +45,7 @@ BELOW_TOP_M = 0.03  # how far the fingers reach down beside an object whose heig
 HIGHER_M = 0.012  # less than this is measuring error
 DOUBTED = 0.12  # least score with which words can point at the object
 SAME_THING = 0.6  # share of two outlines that overlaps when they show the same thing
+ROOM_SEEN = 0.05  # of the picture width: an object nearer to the edge is easily lost in the next move
 CANNOT_GO = ("ik_unreachable", "unsafe_motion")
 LOST = ("object_not_seen", "hand_not_seen", "not_lined_up", "camera_unavailable", "no_depth")
 
@@ -56,6 +57,7 @@ class _Known:
     kind: str
     eye: HandEye | WristEye | None = None
     fingers_px: np.ndarray | None = None
+    pictures: tuple[tuple[np.ndarray, np.ndarray], ...] = ()  # of a camera on the hand: where the hand was, picture
 
 
 _known: weakref.WeakKeyDictionary[Any, dict[str, _Known]] = weakref.WeakKeyDictionary()
@@ -193,8 +195,8 @@ class Grip:
             raise ToolError("camera_unavailable", f"The camera '{self.label(camera)}' gave no colour picture.")
         return frame
 
-    def outlines(self, rgb: Any) -> list[SegmentationInstance]:
-        """What SAM 3.1 takes for the object.
+    def outlines(self, camera: str, rgb: Any) -> list[SegmentationInstance]:
+        """What SAM 3.1 takes for the object in a picture of this camera, taken where the hand is now.
 
         SAM goes by the shape in the picture, so a cylinder seen from above is hardly a "yellow cylinder" to it. It
         is sure of a "yellow object", but also of other things. Where it doubts the words, such a thing counts only
@@ -202,6 +204,7 @@ class Grip:
         """
         rgb = np.asarray(rgb)
         found = self.perception.segment_rgb(rgb, self.prompt, box_threshold=DOUBTED).instances
+        found = self._not_the_hand(camera, rgb, found)
         sure = [i for i in found if i.score >= self.perception.cfg.box_threshold]
         words = self.prompt.split()
         if sure:
@@ -209,7 +212,7 @@ class Grip:
         if sure or len(words) < 2 or not (found or self.colour is not None):
             return sure
         general = " ".join([*words[:-1], "object"])
-        things = self.perception.segment_rgb(rgb, general).instances
+        things = self._not_the_hand(camera, rgb, self.perception.segment_rgb(rgb, general).instances)
         for one in sorted(found, key=lambda i: -i.score):
             if any(_same_place(one, thing) for thing in things):
                 self.colour = _colour(rgb, one)
@@ -221,12 +224,23 @@ class Grip:
             self.note(f"SAM was not sure about '{self.prompt}', so it was also asked for '{general}'.")
         return things
 
-    def masks(self, rgb: Any) -> list[np.ndarray]:
-        return [rle_decode(i.mask_rle) for i in self.outlines(rgb)]
+    def _not_the_hand(
+        self, camera: str, rgb: np.ndarray, found: list[SegmentationInstance]
+    ) -> list[SegmentationInstance]:
+        """Leave out parts of the robot: they stay where they are in a picture that moves with the hand."""
+        known = self.known.get(camera)
+        if not found or known is None or not known.pictures:
+            return found
+        here = self.tcp()
+        other = max(known.pictures, key=lambda p: float(np.linalg.norm(p[0] - here)))[1]
+        return [i for i in found if not stays_in_picture(rle_decode(i.mask_rle), rgb, other)]
 
-    def find(self, rgb: Any, near_px: Any = None) -> np.ndarray:
+    def masks(self, camera: str, rgb: Any) -> list[np.ndarray]:
+        return [rle_decode(i.mask_rle) for i in self.outlines(camera, rgb)]
+
+    def find(self, camera: str, rgb: Any, near_px: Any = None) -> np.ndarray:
         """Outline of the object to grip. ``near_px`` is where it must be, when that is known."""
-        found = self.outlines(rgb)
+        found = self.outlines(camera, rgb)
         if not found:
             raise ToolError("object_not_seen", f"SAM does not see '{self.prompt}'. Use other words or another camera.")
         if near_px is not None:
@@ -266,7 +280,7 @@ class Grip:
             return
         start = self.tcp()
         frames, fingers = {c: self.frame(c) for c in new}, self.wiggle(new)
-        self.go(start + (PROBE_M, 0, 0), straight=False)
+        there = self.go(start + (PROBE_M, 0, 0), straight=False)
         after, moved = {c: self.frame(c) for c in new}, self.wiggle(new)
         for c in new:
             before, now, a, b = frames[c], after[c], fingers[c], moved[c]
@@ -281,7 +295,8 @@ class Grip:
             # What moves in the picture of a camera on the hand is not the fingers but their shadow.
             seen = a if rides and still else None
             tip = None if seen is None else _tip(seen, (float(before.width), float(before.height)))
-            self.known[c] = _Known("wrist" if rides else "fixed", fingers_px=tip)
+            pictures = ((start, np.array(before.rgb)), (there, np.array(now.rgb))) if rides else ()
+            self.known[c] = _Known("wrist" if rides else "fixed", fingers_px=tip, pictures=pictures)
         self.go(start, straight=False)
 
     def fixed_views(self) -> Iterator[FixedView | PlacedView]:
@@ -381,26 +396,43 @@ class Grip:
         return exc
 
     def search(self, camera: str) -> None:
-        """Move the hand until the camera on it sees the object."""
-        if self.outlines(self.frame(camera).rgb):
-            return
+        """Move the hand until the camera on it sees the object, away from the edge of the picture if possible."""
         here = self.tcp()
-        turned = float(np.degrees(np.arctan2(here[1], here[0])))
-        for height, radius, pitch in ((0.24, 0.28, 135.0), (0.20, 0.22, 120.0), (0.24, 0.34, 150.0)):
-            for turn in sorted((0.0, -25.0, 25.0, -50.0, 50.0), key=lambda t: abs(t - turned)):
-                self.yaw, self.pitch = turn, pitch
-                way = np.radians(turn)
-                place = (radius * np.cos(way), radius * np.sin(way), self.table_z + height)
-                if not self.went(place):
-                    continue
-                turned = turn
-                if self.outlines(self.frame(camera).rgb):
-                    return
-        self.pitch = PITCHES[0]
-        self.yaw = 0.0
-        raise ToolError(
-            "object_not_seen", f"The camera on the wrist did not see '{self.prompt}' from any place it looked from."
-        )
+        around = float(np.degrees(np.arctan2(here[1], here[0])))
+        seen = self._room(camera)
+        best = None if seen is None else (seen, here, self.yaw, self.pitch)
+        rings = ((0.24, 0.28, 135.0), (0.20, 0.22, 120.0), (0.24, 0.34, 150.0))
+        left = [(ring, turn) for ring in range(3) for turn in (0.0, -25.0, 25.0, -50.0, 50.0)]
+        more = 3  # looks for a better picture, once the object was seen
+        while left and more and (best is None or best[0] < ROOM_SEEN):
+            ring, turn = left.pop(min(range(len(left)), key=lambda i: (left[i][0], abs(left[i][1] - around))))
+            height, radius, self.pitch = rings[ring]
+            self.yaw, way = turn, np.radians(turn)
+            place = np.array([radius * np.cos(way), radius * np.sin(way), self.table_z + height])
+            if not self.went(place):
+                continue
+            more -= best is not None
+            seen = self._room(camera)
+            if seen is not None and (best is None or seen > best[0]):
+                best, around = (seen, place, turn, self.pitch), turn
+        if best is None:
+            self.pitch = PITCHES[0]
+            self.yaw = 0.0
+            raise ToolError(
+                "object_not_seen", f"The camera on the wrist did not see '{self.prompt}' from any place it looked from."
+            )
+        _, place, self.yaw, self.pitch = best
+        if np.linalg.norm(self.tcp() - place) > 0.01:
+            self.go(place, straight=False)
+
+    def _room(self, camera: str) -> float | None:
+        """Share of the picture between the object and the nearest edge, or None when it is not seen."""
+        found = self.outlines(camera, self.frame(camera).rgb)
+        if not found:
+            return None
+        ys, xs = np.nonzero(rle_decode(max(found, key=lambda i: i.score).mask_rle))
+        height, width = found[0].mask_rle["size"]
+        return float(min(xs.min(), width - 1 - xs.max(), ys.min(), height - 1 - ys.max())) / width
 
     # -- steps --------------------------------------------------------------- #
 
@@ -520,7 +552,7 @@ class Grip:
         middle, size = view.place_px()
 
         def outline(rgb: np.ndarray) -> np.ndarray | None:
-            found = self.outlines(rgb)
+            found = self.outlines(view.camera, rgb)
             near = min(found, key=lambda i: np.linalg.norm(np.subtract(i.centroid_px, middle)), default=None)
             return None if near is None else rle_decode(near.mask_rle)
 

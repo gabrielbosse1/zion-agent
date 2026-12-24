@@ -58,6 +58,18 @@ def moves_with_the_hand(before: np.ndarray, after: np.ndarray, fingers_still: bo
     return share < 0.5
 
 
+def stays_in_picture(mask: np.ndarray, rgb: np.ndarray, other: np.ndarray) -> bool:
+    """Whether something looks the same all along its outline in a picture taken from another place."""
+    import cv2
+
+    inside = mask.astype(np.uint8)
+    rim = (inside > 0) & (cv2.erode(inside, np.ones((9, 9), np.uint8)) == 0)
+    if not rim.any():
+        return False
+    changed = np.abs(np.asarray(rgb)[rim].astype(int) - np.asarray(other)[rim].astype(int)).max(axis=1)
+    return bool((changed > 2 * MIN_CHANGE).mean() < 0.15)
+
+
 class HandEye:
     """How the picture of the hand moves with the hand: ``pixel change = jacobian @ metres``."""
 
