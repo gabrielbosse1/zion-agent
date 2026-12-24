@@ -16,7 +16,7 @@ import json
 import math
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -411,6 +411,16 @@ def _cover(x: Expert) -> str:
     return f"The cover is moved {round(x.case.amount * 100)} cm to the left."
 
 
+def _plug(x: Expert) -> str:
+    _, seen = _approach(x, "plug", -0.012, open_percent=30.0)
+    _grasp(x, seen, 16.0)
+    push = {"direction": [0.0, 0.0, -1.0], "distance_m": 0.012, "push_n": 7.0}
+    x.call("plug_in", push, "Push the plug the rest of the way in.")
+    x.call("pull_test", {"direction": [0.0, 0.0, 1.0], "force_n": 2.0}, "Tug lightly to check that it holds.")
+    _leave(x)
+    return "The plug is all the way in and holds."
+
+
 def _table_button(x: Expert) -> str:
     at = x.find("fixture_01_button_cap")["fixture_01_button_cap"]["spatial"]["centroid_world_m"]
     x.call("set_gripper", {"open_percent": 0.0}, "Close the fingers to press with them.")
@@ -479,10 +489,11 @@ class Skill:
     stage: Callable[[Stage, Case], None]
     act: Callable[[Expert], str]
     wordings: dict[str, tuple[str, ...]]
-    share: int  # of 100 cases
+    share: int  # how often it comes, compared with the others
     fixture: str = ""
     phrase: tuple[str, str] = ("", "")
-    amounts: tuple[float, ...] = (0.0,)
+    amounts: tuple[float, ...] = (0.0,)  # metres, or degrees from 1 up
+    goal: tuple[str, str, float] | None = None  # the task's fields for the amount and for the least that counts
 
 
 SKILLS = {
@@ -583,6 +594,65 @@ SKILLS = {
         "drawer",
         ("green handle", "green rectangle"),
         (0.04, 0.05, 0.06),
+        ("open_m", "min_open_m", 0.008),
+    ),
+    "knob": Skill(
+        ("bench_knob",),
+        _bench_scene,
+        _knob,
+        {
+            "en": (
+                "turn the purple knob about {n} degrees counterclockwise",
+                "turn the purple knob left by {n} degrees",
+            ),
+            "pt-BR": (
+                "gira o botão roxo uns {n} graus no sentido anti-horário",
+                "gira o botão roxo {n} graus para a esquerda",
+            ),
+        },
+        6,
+        "knob",
+        ("purple bar", "purple rectangle"),
+        (25.0, 30.0, 35.0, 40.0, 45.0),
+        ("turn_deg", "min_turn_deg", 7.0),
+    ),
+    "cover": Skill(
+        ("bench_cover",),
+        _bench_scene,
+        _cover,
+        {
+            "en": (
+                "press on the blue cover and slide it about {n} cm to the left",
+                "slide the blue cover {n} cm to the left",
+            ),
+            "pt-BR": (
+                "aperta a tampa azul e desliza uns {n} cm para a esquerda",
+                "desliza a tampa azul {n} cm para a esquerda",
+            ),
+        },
+        6,
+        "cover",
+        ("blue cover", "blue rectangle"),
+        (0.02, 0.03, 0.04),
+        ("slide_m", "min_slide_m", 0.01),
+    ),
+    "plug": Skill(
+        ("bench_plug",),
+        _bench_scene,
+        _plug,
+        {
+            "en": (
+                "push the loose orange plug all the way in and tug it to check that it holds",
+                "seat the orange plug and check that it holds",
+            ),
+            "pt-BR": (
+                "empurra o plugue laranja até o fundo e puxa de leve para ver se está firme",
+                "encaixa o plugue laranja até o fim e confere se ficou preso",
+            ),
+        },
+        6,
+        "plug",
+        ("small orange block", "orange square"),
     ),
     "table_button": Skill(
         ("table_button_press",),
@@ -618,18 +688,19 @@ def _word(case: Case, skill: Skill) -> str:
 
     known = {} if skill.fixture else {"thing": name(case.target), "place": name(case.place)}
     text = str(case.rng.choice(skill.wordings[case.language]))
-    return text.format(n=round(abs(case.amount) * 100), **known)
+    return text.format(n=round(case.amount * (1 if case.amount >= 1 else 100)), **known)
 
 
-def plan_cases(count: int, first_seed: int = 0) -> list[tuple[str, int]]:
+def plan_cases(count: int, first_seed: int = 0, only: Iterable[str] = ()) -> list[tuple[str, int]]:
     """``count`` skills in their shares, evenly mixed, each with its own seed."""
-    due = dict.fromkeys(SKILLS, 0.0)
+    skills = {name: skill for name, skill in SKILLS.items() if not only or name in only}
+    due = dict.fromkeys(skills, 0.0)
     out = []
     for seed in range(first_seed, first_seed + count):
-        for name, skill in SKILLS.items():
+        for name, skill in skills.items():
             due[name] += skill.share
         name = max(due, key=lambda k: due[k])
-        due[name] -= sum(s.share for s in SKILLS.values())
+        due[name] -= sum(s.share for s in skills.values())
         out.append((name, seed))
     return out
 
@@ -658,8 +729,9 @@ def play(stage: Stage, name: str, seed: int) -> tuple[Case, AttemptResult]:
     if skill.fixture:
         case.target, case.names = skill.fixture, {skill.fixture: skill.phrase}
         runner.task = {"task_id": runner.task_id, **copy.deepcopy(TASKS_V2[runner.task_id])}
-        if name == "drawer":
-            runner.task.update(open_m=case.amount, min_open_m=case.amount - 0.008)
+        if skill.goal:
+            wanted, least, below = skill.goal
+            runner.task.update({wanted: case.amount, least: case.amount - below})
     else:
         runner.task = {"task_id": "varied", "skill": name, "target_body": case.target, "amount": case.amount}
     stage.finish(seed)

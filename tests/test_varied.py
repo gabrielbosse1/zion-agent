@@ -67,7 +67,8 @@ def test_the_skills_keep_their_shares_and_every_seed_is_another_case():
     cases = varied.plan_cases(200)
     counts = Counter(name for name, _ in cases)
     assert len({seed for _, seed in cases}) == 200
-    assert all(abs(counts[name] - 2 * skill.share) <= 1 for name, skill in varied.SKILLS.items())
+    whole = sum(skill.share for skill in varied.SKILLS.values())
+    assert all(abs(counts[name] - 200 * skill.share / whole) <= 1 for name, skill in varied.SKILLS.items())
     # The first part of a run is already a good mixture, so it can be used while the rest is made.
     assert set(varied.SKILLS) == {name for name, _ in cases[:30]}
 
