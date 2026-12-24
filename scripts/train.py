@@ -29,12 +29,21 @@ def main() -> int:
     from zion_agent.training.pipeline import export_final, prepare_data, run_pipeline
     from zion_agent.training.reconstruct import SharedSam
 
-    cfg = load_config(args.config).training
+    app = load_config(args.config)
+    cfg = app.training
     if args.stages:
         cfg.stages = args.stages
     data = prepare_data(cfg, ROOT)
     print(json.dumps(data.counts), flush=True)
-    sam = SharedSam(ensure_weights(ROOT / "models/sam3.1")) if "grpo" in cfg.stages else None
+    sam = (
+        SharedSam(
+            ensure_weights(ROOT / "models/sam3.1"),
+            dtype=app.perception.local_dtype,
+            device=app.perception.local_device,
+        )
+        if "grpo" in cfg.stages
+        else None
+    )
     try:
         result = run_pipeline(cfg, data, sam=sam)
         print(json.dumps(result, indent=2, default=str))
