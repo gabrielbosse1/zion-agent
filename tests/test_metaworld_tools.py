@@ -55,6 +55,25 @@ def test_the_gripper_picks_up_the_puck(env):
     assert where(env)[2] > 0.08
 
 
+def test_the_hand_stays_where_it_arrived(env):
+    """It follows its target with a delay, and once ran 4 cm past the goal after the movement had ended."""
+    env.reset(task_id="coffee-button-v3", seed=2000)
+    for goal in ([0.5, 0.2, 0.2], [0.48, 0.2, 0.2], [0.45, -0.2, 0.05], [0.45, -0.2, 0.3]):
+        assert call(env, "move_linear", **dict(zip("xyz", goal, strict=True)))["ok"]
+        for _ in range(12):
+            env.app.robot._hold()
+        assert np.linalg.norm(env.episode.tcp - goal) < 0.012
+
+
+def test_the_button_is_pressed_without_feeling_it(env):
+    env.reset(task_id="button-press-topdown-v3", seed=2000)
+    x, y, z = map(float, where(env))
+    call(env, "set_gripper", open_percent=0)
+    call(env, "move_linear", x=x, y=y, z=z + 0.01)
+    pressed = call(env, "press_part", direction=[0, 0, -1], max_distance_m=0.1)
+    assert pressed["ok"] and env.verify()["success"]
+
+
 def test_only_the_goal_dot_that_the_task_names_is_shown(env):
     package = env.reset(task_id="pick-place-v3", seed=benchmark_seed("", 0))
     assert "blue ball" in package["objective"]

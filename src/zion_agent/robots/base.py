@@ -523,6 +523,10 @@ class RobotInterface(abc.ABC):
         """
         return None
 
+    # A movement ends by itself, and without harm, when something is in its way. Such an arm can press, pull and
+    # turn by position although it feels no force. Never set it for motors that go on pushing.
+    yields = False
+
     def run_contact_skill(self, skill: Any, *, timeout_s: float, max_joint_speed_deg_s: float) -> dict[str, Any]:
         """Run ``skill(arm, bias)`` with this robot as its ``ContactArm`` (see ``contact_skills``)."""
         raise RobotError(

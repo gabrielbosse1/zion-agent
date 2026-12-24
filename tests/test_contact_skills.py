@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 from types import SimpleNamespace
 
@@ -187,6 +188,46 @@ def test_a_robot_without_the_signal_says_so():
     with pytest.raises(RobotError) as caught:
         RobotInterface.run_contact_skill(robot, lambda arm, bias: {}, timeout_s=1.0, max_joint_speed_deg_s=10.0)
     assert caught.value.code == "force_unavailable"
+
+
+class YieldingArm:
+    """Feels nothing, and stops at a wall at x = 0.45."""
+
+    yields, estop_latched, robot_id, name = True, False, "yielding", "Yielding arm"
+
+    def __init__(self):
+        self.position, self.quaternion = np.array([0.4, 0.0, 0.2]), np.array([1.0, 0.0, 0.0, 0.0])
+
+    def get_hand_force(self):
+        return None
+
+    def get_state(self):
+        return SimpleNamespace(tcp_pose=SimpleNamespace(position=self.position, quaternion=self.quaternion))
+
+    def move_linear_cartesian(self, position_m, quaternion_wxyz=None):
+        wanted = np.asarray(position_m)
+        self.position = np.array([min(0.45, wanted[0]), *wanted[1:]])
+        if quaternion_wxyz is not None:
+            self.quaternion = np.asarray(quaternion_wxyz)
+        return SimpleNamespace(ok=bool(wanted[0] <= 0.45))
+
+
+def test_an_arm_that_yields_works_by_position():
+
+    contact_tools = sys.modules["zion_agent.tools.contact_tools"]
+
+    arm = YieldingArm()
+    ctx = SimpleNamespace(require_robot=lambda: arm, emit=lambda *_: None)
+    pressed = contact_tools._press_part(ctx, [1, 0, 0], max_distance_m=0.1)
+    assert pressed["ok"] and pressed["result"] == "pressed" and abs(pressed["moved_m"] - 0.05) < 1e-6
+    assert contact_tools._insert_part(ctx, [1, 0, 0], 0.02)["result"] == "jammed"
+    pulled = contact_tools._pull_part(ctx, [-1, 0, 0], 0.1)
+    assert pulled["ok"] and pulled["force_source"] == "none" and abs(arm.position[0] - 0.35) < 1e-6
+    centre = [0.35, 0.1, 0.2]
+    turned = contact_tools._turn_part(ctx, [0, 0, 1], 90.0, point=centre)
+    assert turned["result"] == "turned" and turned["turned_deg"] == 90.0
+    np.testing.assert_allclose(arm.position, [0.45, 0.1, 0.2], atol=1e-6)
+    np.testing.assert_allclose(arm.quaternion, [np.sqrt(0.5), 0, 0, np.sqrt(0.5)], atol=1e-6)
 
 
 def test_every_skill_is_a_tool_and_counts_as_a_motion():

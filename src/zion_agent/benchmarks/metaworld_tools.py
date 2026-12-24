@@ -44,7 +44,12 @@ TO_WORLD = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # Met
 HAND = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, -1.0], [-1.0, 0.0, 0.0]])
 STEP_M = 0.01  # a full action moves the hand's target this far
 ARRIVED_M = 0.004
-STALLED_STEPS = 12
+SETTLED_M = 0.0015  # in one step; a faster hand would run past the goal
+SLOW_M = 0.003  # in one step
+NEAR_M, PUSH_GAIN = 0.05, 0.08  # close to the goal, a slow hand needs a little more pull
+MAX_PUSH_M = 0.12
+STALLED_STEPS = 16  # standing still for so long, something blocks the hand
+LOST_STEPS = 40  # moving, but coming no nearer
 OPEN_M, CLOSED_M = 0.1, 0.03  # between the finger centres; the benchmark reports it as a share of OPEN_M
 MAX_TILT_DEG = 15.0
 PICTURE = 480  # what LeRobot renders
@@ -108,6 +113,14 @@ class MetaWorldEpisode:
     def tcp(self) -> np.ndarray:
         """The point between the fingertips."""
         return TO_WORLD @ np.asarray(self._env._env.tcp_center, dtype=float)
+
+    @property
+    def reach(self) -> tuple[np.ndarray, np.ndarray]:
+        """The corners of the box in which the benchmark lets the hand's target move."""
+        env = self._env._env
+        # The benchmark guides a point above the fingertips. Its lowest place puts them on the table.
+        corners = [TO_WORLD @ (c - [0.0, 0.0, env.mocap_low[2]]) for c in (env.mocap_low, env.mocap_high)]
+        return np.minimum(*corners), np.maximum(*corners)
 
     @property
     def opening(self) -> float:
@@ -174,6 +187,11 @@ class MetaWorldArm(BenchmarkArm):
     jaw_m = OPEN_M - CLOSED_M
     episode: MetaWorldEpisode
 
+    def __init__(self, episode: MetaWorldEpisode):
+        super().__init__(episode)
+        self._target = episode.tcp  # what the actions so far ask for; the hand follows up to 4 cm behind
+        self._push = np.zeros(3)  # how far beyond a goal the target has to be for the hand to get there
+
     # -- introspection ------------------------------------------------------ #
 
     def get_info(self) -> dict[str, Any]:
@@ -218,17 +236,21 @@ class MetaWorldArm(BenchmarkArm):
 
     # -- motion ------------------------------------------------------------- #
 
-    def _step(self, move: np.ndarray) -> None:
+    def _step(self, towards: np.ndarray) -> None:
+        """One step that brings the hand's target closer to ``towards``."""
         if self.stop_requested:
             raise RobotError("stopped", "Motion was stopped.")
         # The benchmark's action is a force, so the wanted opening is held by pushing towards it.
         squeeze = -1.0 if self._opening >= 1.0 else 1.0 if self._opening <= 0.0 else None
         if squeeze is None:
             squeeze = float(np.clip(10.0 * (self.episode.opening - self._opening), -1.0, 1.0))
+        move = (np.clip(towards, *self.episode.reach) - self._target) / STEP_M
+        move /= max(1.0, float(np.abs(move).max()))
         self.episode.step(move, squeeze)
+        self._target = self._target + move * STEP_M
 
     def _hold(self) -> None:
-        self._step(np.zeros(3))
+        self._step(self._target)
 
     def move_linear_cartesian(
         self,
@@ -249,21 +271,34 @@ class MetaWorldArm(BenchmarkArm):
                 raise RobotError(
                     "unsupported", "This hand always points down and cannot turn. Move without giving an orientation."
                 )
-        start, best, since = self.clock_s(), math.inf, 0
-        while (distance := float(np.linalg.norm(way := target - self.episode.tcp))) > ARRIVED_M:
+        if self.episode.over:
+            self._hold()  # says that the attempt is over
+        start, best, since, stuck = self.clock_s(), math.inf, 0, 0
+        push, before = self._push, self.episode.tcp
+        while True:
+            way = target - self.episode.tcp
+            distance = float(np.linalg.norm(way))
+            speed = float(np.linalg.norm(self.episode.tcp - before))
+            if self.episode.over or (distance <= ARRIVED_M and speed <= SETTLED_M):
+                break
             since = 0 if distance < best - 5e-4 else since + 1
             best = min(best, distance)
-            if since >= STALLED_STEPS:
+            stuck = stuck + 1 if since and speed < SETTLED_M else 0
+            if stuck >= STALLED_STEPS or since >= LOST_STEPS:
+                self._push = np.zeros(3)
                 return self._finished(
                     start, False, f"The hand stopped {distance * 1000:.0f} mm before the target: something blocks "
                     "it, or the target is outside its range.", position_error_m=round(distance, 4),
                 )  # fmt: skip
-            # The hand follows its target with a delay, so the last part is made slower.
-            move = way / STEP_M
-            self._step(move / max(1.0, float(np.abs(move).max())))
-            if self.episode.over:
-                break
+            if stuck >= STALLED_STEPS // 2:
+                push = push + way / distance * STEP_M  # push harder
+            elif speed < SLOW_M and distance < NEAR_M:
+                push = push + PUSH_GAIN * way
+            push = push * min(1.0, MAX_PUSH_M / max(1e-9, float(np.linalg.norm(push))))
+            before = self.episode.tcp
+            self._step(target + push)
         reached = distance <= ARRIVED_M
+        self._push = push
         message = "Target reached." if reached else "The attempt ended during this movement."
         return self._finished(start, reached or self.episode.success, message, position_error_m=round(distance, 4))
 

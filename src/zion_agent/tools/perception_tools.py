@@ -104,8 +104,17 @@ def _localize_object(
                 str(result.get("note") or "") + " Threshold relaxed automatically from "
                 f"{relax_meta['from']} to {relax_meta['to']} after an empty strict pass."
             ).strip()
-    if second_camera and result.get("instances") and compute_spatial:
-        result["second_view"] = _measure_with_second_camera(ctx, result, second_camera, box_threshold, timeout_s)
+    pair = pcfg is not None and pcfg.pair_cameras
+    others = [second_camera] if second_camera else _other_cameras(cams, result["camera"]) if pair else []
+    for other in others if compute_spatial else []:
+        if result.get("instances") and (second_camera or _unmeasured(result)):
+            result["second_view"] = _measure_with_second_camera(ctx, result, other, box_threshold, timeout_s)
+    if pair and compute_spatial:
+        _measure_with_earlier_pictures(ctx, result)
+        if any(i["spatial"].get("height_known") for i in _estimated(result)):
+            result["spatial_note"] = (
+                "two_views is measured. one_view_on_surface is right only for an object that stands on the surface."
+            )
     if not _estimated(result):  # nothing left to work out from the place of the camera
         result.pop("view", None)
         result.pop("surface_z_m", None)
@@ -202,6 +211,55 @@ def _estimated(result: dict[str, Any]) -> list[dict[str, Any]]:
     return [i for i in result.get("instances") or [] if (i.get("spatial") or {}).get("estimated")]
 
 
+def _unmeasured(result: dict[str, Any]) -> bool:
+    """No object has a measured height yet."""
+    return bool(_estimated(result)) and not any(i["spatial"].get("height_known") for i in _estimated(result))
+
+
+def _other_cameras(cameras: Any, used: str) -> list[str]:
+    """The other cameras whose place is known."""
+    return [
+        str(info["camera_id"])
+        for info in cameras.list_cameras()
+        if info["camera_id"] != used and info.get("camera_pose")
+    ]
+
+
+def _lowest_grasp(ctx: ToolContext) -> float:
+    config = getattr(ctx.services, "config", None)
+    return float(config.safety.table_safety_z_m if config is not None else 0.105) + 0.001
+
+
+def _remember(ctx: ToolContext, result: dict[str, Any]) -> None:
+    """Keep where objects were in a picture and from where it was taken."""
+    if result.get("view") and result.get("instances"):
+        seen = [{"label": i["label"], "centroid_px": i["centroid_px"]} for i in result["instances"]]
+        ctx.require_perception().earlier_views.append((result["camera"], seen, result["view"]))
+
+
+def _measure_with_earlier_pictures(ctx: ToolContext, result: dict[str, Any]) -> None:
+    """Measure what one camera alone sees now with pictures from before, taken from another place.
+
+    A camera on the hand gets there by moving. An arm that hides the object from one camera had not always
+    done so. It holds only for an object that stayed where it was, and the answer says so.
+    """
+    perception = ctx.require_perception()
+    earlier = list(perception.earlier_views)
+    _remember(ctx, result)
+    if not _unmeasured(result) or not result.get("view"):
+        return
+    for camera, seen, view in reversed(earlier):
+        count = combine_views(_estimated(result), seen, result["view"], view, result["surface_z_m"], _lowest_grasp(ctx))
+        if count:
+            result["second_view"] = {
+                "camera": camera,
+                "found": len(seen),
+                "measured": count,
+                "note": "Measured with a picture from before. Right only if the object has not moved since.",
+            }
+            return
+
+
 def _measure_with_second_camera(
     ctx: ToolContext, result: dict[str, Any], camera: str, box_threshold: float | None, timeout_s: float | None
 ) -> dict[str, Any]:
@@ -213,12 +271,18 @@ def _measure_with_second_camera(
     if not first:
         return {"measured": 0, "note": "Not used: the place of the first camera is not known."}
     surface = result["surface_z_m"]
+    # The name was already found once, and only what both views place at the same point counts. So here a lower
+    # certainty is enough: the same button scored 0.75 in one picture and 0.496 in the other.
+    certainty = (result.get("thresholds") or {}).get("box_threshold", box_threshold)
+    settings = getattr(getattr(ctx.services, "config", None), "perception", None)
+    if certainty is not None and settings is not None:
+        certainty = min(certainty, settings.relaxed_box_threshold)
     try:
         other = ctx.require_perception().segment(
             ctx.require_cameras(),
             camera,
             result["prompts"],
-            box_threshold=(result.get("thresholds") or {}).get("box_threshold", box_threshold),
+            box_threshold=certainty,
             compute_spatial_info=True,
             save_overlay=False,
             save_source=False,
@@ -232,9 +296,8 @@ def _measure_with_second_camera(
         raise ToolError("invalid_arguments", "second_camera must be another camera than camera.")
     if not other.get("view"):
         return {"measured": 0, "note": "Not used: the place of the second camera is not known."}
-    config = getattr(ctx.services, "config", None)
-    lowest = (config.safety.table_safety_z_m if config is not None else 0.105) + 0.001
-    count = combine_views(estimates, other["instances"], first, other["view"], surface, lowest)
+    _remember(ctx, other)
+    count = combine_views(estimates, other["instances"], first, other["view"], surface, _lowest_grasp(ctx))
     note = "" if count == len(estimates) else (
         "Objects with method one_view_on_surface were not matched: not found in the second picture, too close to "
         "another object with the same name, or seen from almost the same direction."
