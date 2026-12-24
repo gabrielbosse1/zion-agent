@@ -67,6 +67,8 @@ def _turns_from_session(session_record: dict[str, Any]) -> list[dict[str, Any]]:
 
 # The gripper has to stop about this far above the middle of a target that must not be touched.
 HANDS_OFF_HEIGHT_M = 0.08
+# Tasks with this prefix, such as "varied_lift", are the skills of training/varied.py in changing scenes.
+VARIED = "varied_"
 FOUND_WITHIN_M = 0.03
 
 
@@ -109,6 +111,10 @@ class ToolTaskEnvironment:
         sam: SegmentationProvider | None = None,
         vla_backend: str = "none",
     ):
+        if str(task_id).startswith(VARIED):  # any of its scenes will do until reset() brings the seed
+            from .varied import SKILLS
+
+            task_id = SKILLS[str(task_id).removeprefix(VARIED)].scenes[0]
         if task_id not in TASKS_V2:
             raise KeyError(f"Unknown task {task_id!r}; available: {sorted(TASKS_V2)}")
         self.task_id = str(task_id)
@@ -137,6 +143,7 @@ class ToolTaskEnvironment:
         self._robot_time_s = 0.0
         self._started = time.time()
         self._scene: SceneVariation | None = None
+        self._stage: Any = None  # the scene of varied cases, while one is loaded
         self.variation: Variation | None = None
 
     def _ensure_app(self) -> Any:
@@ -212,31 +219,10 @@ class ToolTaskEnvironment:
         ``variation`` takes the fields of :class:`~zion_agent.training.variation.VariationSettings`.
         ``randomize_objects`` moves the target by up to ``randomization_m`` and is its ``move_m``.
         """
+        if str(task_id).startswith(VARIED):
+            return self._reset_varied(str(task_id).removeprefix(VARIED), int(seed or 0))
         settings = VariationSettings(move_m=randomization_m if randomize_objects else 0.0, **variation)
-        if task_id is not None and str(task_id) != self.task_id:
-            self.close()
-            self.__init__(
-                str(task_id),
-                robot_model or self.robot_model,
-                variation_store=self.variation_store,
-                data_dir=self.data_dir,
-                render_width=self.render_width,
-                render_height=self.render_height,
-                sam=self.sam,
-                vla_backend=self.vla_backend,
-            )
-        elif robot_model is not None and str(robot_model) != self.robot_model:
-            self.close()
-            self.__init__(
-                self.task_id,
-                str(robot_model),
-                variation_store=self.variation_store,
-                data_dir=self.data_dir,
-                render_width=self.render_width,
-                render_height=self.render_height,
-                sam=self.sam,
-                vla_backend=self.vla_backend,
-            )
+        self._load(str(task_id or self.task_id), str(robot_model or self.robot_model))
         app = self._ensure_app()
         runner, scene = self.runner, self._scene
         assert runner is not None and scene is not None
@@ -266,9 +252,6 @@ class ToolTaskEnvironment:
                 variations[int(variation_index) % len(variations)] if variations else self.task.get("objective") or ""
             )
             self.variant_id = f"{self.task_id}__{language}__fallback_{variation_index}"
-        self._objective = obj
-        self._contact_seen = False
-        self._cap_peak = {}
         cameras = [c["camera_id"] for c in app.cameras.list_cameras()]
         self.variation = draw(int(self.seeds["random_seed"]), cameras, settings)
         if settings != VariationSettings():
@@ -280,13 +263,58 @@ class ToolTaskEnvironment:
             scene.move_arms(self.variation)
             app.engine.settle(0.1)
         set_cameras(app, self.variation if settings != VariationSettings() else None)
+        return self._begin(obj)
+
+    def _load(self, scene: str, robot_model: str, varied: bool = False) -> None:
+        """Another scene, or the same one without the changes of a varied case, needs a new simulation."""
+        if (scene, robot_model, varied) != (self.task_id, self.robot_model, self._stage is not None):
+            self.close()
+            self.__init__(  # type: ignore[misc]
+                scene,
+                robot_model,
+                variation_store=self.variation_store,
+                data_dir=self.data_dir,
+                render_width=self.render_width,
+                render_height=self.render_height,
+                sam=self.sam,
+                vla_backend=self.vla_backend,
+            )
+
+    def _reset_varied(self, skill: str, seed: int) -> dict[str, Any]:
+        """Start a changed scene of :mod:`zion_agent.training.varied`. The seed decides everything, also the language.
+
+        Seeds for tests are used as they are. All others become one between 5000 and 9999, which are neither tests
+        nor, unless somebody makes that many, examples.
+        """
+        from .varied import FIRST_TEST_SEED, Stage, scene_of, seeds_of, set_up
+
+        if not FIRST_TEST_SEED <= seed < 2 * FIRST_TEST_SEED:
+            seed = FIRST_TEST_SEED // 2 + seed % (FIRST_TEST_SEED // 2)
+        self._load(scene_of(skill, seed), self.robot_model, varied=True)
+        self._ensure_app()
+        assert self.runner is not None
+        self._forget_last_attempt()
+        self._stage = self._stage or Stage(self.runner)
+        case = set_up(self._stage, skill, seed)
+        self.task = {**self.runner.task, "hands_off": skill == "reach"}
+        self.seeds, self.language, self.variant_id = seeds_of(seed), case.language, f"{VARIED}{skill}_{seed:05d}"
+        self.variation = None
+        return self._begin(case.objective)
+
+    def _begin(self, objective: str) -> dict[str, Any]:
+        """Open the session of an attempt in the scene as it is now."""
+        app, runner = self.app, self.runner
+        assert runner is not None
+        self._objective = objective
+        self._contact_seen = False
+        self._cap_peak = {}
         # After the movement: the verifier measures from here.
         self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
         cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
         if cap:
             z = float(cap["position_m"][2])
             self._cap_peak = {"init_z": z, "peak_z": z, "final_z": z}
-        self.session = runner._new_session(obj, self.seeds)
+        self.session = runner._new_session(objective, self.seeds)
         self.turn_index = 0
         self._robot_time_s = 0.0
         # What holds before the first call, such as "nothing overloaded", is not progress.
@@ -300,7 +328,7 @@ class ToolTaskEnvironment:
             "task_id": self.task_id,
             "scene": self.task_id,
             "robot_model": self.robot_model,
-            "objective": obj,
+            "objective": objective,
             "language": self.language,
             "variant_id": self.variant_id,
             "session_id": self.session.session_id,
@@ -501,7 +529,7 @@ class ToolTaskEnvironment:
             self.app = None
         self.runner = None
         self.session = None
-        self._scene = None
+        self._scene = self._stage = None
         release_memory()
 
     def __enter__(self) -> "ToolTaskEnvironment":

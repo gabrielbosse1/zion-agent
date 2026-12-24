@@ -718,6 +718,14 @@ def _grip_by_sight(
     attempts: int = 2,
     surface_z_m: float | None = None,
 ) -> dict[str, Any]:
+    robot = ctx.require_robot()
+    if not robot.get_capabilities().supports_ik:
+        raise ToolError(
+            "unsupported",
+            f"{robot.name} cannot turn its hand, so grip_by_sight cannot work with it. Find the object with "
+            "localize_object, open the gripper, go above it with move_to_pose, go down with move_linear and close with "
+            "grasp_object.",
+        )
     config = ctx.services.config
     table = float(config.perception.table_height_m if surface_z_m is None else surface_z_m)
     try:

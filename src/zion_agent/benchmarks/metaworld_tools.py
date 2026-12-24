@@ -30,7 +30,7 @@ from typing import Any
 
 import numpy as np
 
-from ..mathutil import mat_to_quat
+from ..mathutil import mat_to_quat, quat_to_mat
 from ..robots.base import CommandResult, Pose, RobotError, RobotState
 from .tool_play import BenchmarkArm, BenchmarkCamera, BenchmarkToolEnvironment
 from .tool_play import benchmark_seed as benchmark_seed
@@ -263,14 +263,15 @@ class MetaWorldArm(BenchmarkArm):
         ik_options: dict[str, Any] | None = None,
     ) -> CommandResult:
         self._begin_motion()
-        target = np.asarray(position_m, dtype=float).reshape(3)
+        target, kept = np.asarray(position_m, dtype=float).reshape(3), ""
         if quaternion_wxyz is not None:
-            q = np.asarray(quaternion_wxyz, dtype=float) / np.linalg.norm(quaternion_wxyz)
-            turn = 2.0 * math.degrees(math.acos(min(1.0, abs(float(q @ mat_to_quat(HAND))))))
-            if turn > MAX_TILT_DEG:
-                raise RobotError(
-                    "unsupported", "This hand always points down and cannot turn. Move without giving an orientation."
-                )
+            turn = np.trace(quat_to_mat(quaternion_wxyz).T @ HAND)
+            if math.degrees(math.acos(float(np.clip((turn - 1.0) / 2.0, -1.0, 1.0)))) > MAX_TILT_DEG:
+                if np.linalg.norm(target - self.episode.tcp) < ARRIVED_M:
+                    raise RobotError(
+                        "unsupported", "This hand cannot turn. It always points down and closes along X. Go on without."
+                    )
+                kept = " The hand cannot turn: it still points down and its fingers close along X."
         if self.episode.over:
             self._hold()  # says that the attempt is over
         start, best, since, stuck = self.clock_s(), math.inf, 0, 0
@@ -299,7 +300,7 @@ class MetaWorldArm(BenchmarkArm):
             self._step(target + push)
         reached = distance <= ARRIVED_M
         self._push = push
-        message = "Target reached." if reached else "The attempt ended during this movement."
+        message = ("Target reached." if reached else "The attempt ended during this movement.") + kept
         return self._finished(start, reached or self.episode.success, message, position_error_m=round(distance, 4))
 
     def solve_ik(self, *_: Any, **__: Any) -> Any:

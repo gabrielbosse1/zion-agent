@@ -430,7 +430,9 @@ class CameraManager:
                 str(getattr(src, "name", "")).lower(),
                 cid.split(":")[-1].lower(),
             }
-            if key in candidates:
+            # Some scenes call it "cam_overhead" and others "overhead_rgb".
+            candidates |= {c.removeprefix("cam_") for c in candidates}
+            if key in candidates or key.removeprefix("cam_") in candidates:
                 matches.append(cid)
         if not matches:
             # Try display names from info().

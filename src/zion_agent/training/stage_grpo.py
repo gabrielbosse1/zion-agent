@@ -459,6 +459,7 @@ def _play(
         variation_index=variation_index,
         **(scene_options or {}),
     )
+    language = str(reset.get("language") or language)  # a changed scene chooses its own
     messages = _prompt_messages(reset)
     tools = policy_tools(reset["tools"])
     offered = {t["function"]["name"] for t in tools}
@@ -1040,7 +1041,7 @@ class GRPOTrainer(StageTrainer):
                     "step": step_idx,
                     "task": task_id,
                     "robot": plans[0]["robot_model"],
-                    "language": plans[0]["language"],
+                    "language": rollouts[0].get("language", plans[0]["language"]),
                     "variation": rollouts[0]["variation"],
                     "mean_reward": round(mean_r, 4),
                     "max_reward": round(max(vals), 4),

@@ -15,7 +15,8 @@ from typing import Any
 from ..rng import derive_seed
 from ..testing.attempt_recorder import AttemptRecorder
 from .settings import GRPOConfig
-from .tool_env import ToolTaskEnvironment
+from .tool_env import VARIED, ToolTaskEnvironment
+from .varied import FIRST_TEST_SEED
 
 
 class FilmedEnvironment(ToolTaskEnvironment):
@@ -101,7 +102,12 @@ def evaluate_tasks(
                 continue
             folder.mkdir(parents=True, exist_ok=True)
             env.film = folder if film else None
-            seed = seeds(task, attempt) if seeds else derive_seed(int(config.seed), "task_eval", task, attempt)
+            if seeds:
+                seed = seeds(task, attempt)
+            elif task.startswith(VARIED):
+                seed = FIRST_TEST_SEED + attempt
+            else:
+                seed = derive_seed(int(config.seed), "task_eval", task, attempt)
             try:
                 result = attempt_task(
                     env,

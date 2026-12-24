@@ -483,6 +483,7 @@ def test_camera_manager_attach_resolve_capture_and_overrides(make_config, engine
     assert mgr.resolve("OVERHEAD_RGB") == "sim:pick_place:overhead_rgb"
     assert mgr.resolve("sim:pick_place:wrist_rgb") == "sim:pick_place:wrist_rgb"
     assert mgr.resolve("wrist") == "sim:pick_place:wrist_rgb"
+    assert mgr.resolve("cam_overhead") == "sim:pick_place:overhead_rgb"
     with pytest.raises(CameraError) as exc:
         mgr.resolve("ceiling")
     assert "overhead" in exc.value.message

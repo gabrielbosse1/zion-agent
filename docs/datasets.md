@@ -68,6 +68,9 @@ examples are not in Git: a skill, a seed and SAM 3.1 make the same one again. Se
 stay in the row with their correction, but the loss leaves them out. Seeds from 10000 up are reserved for tests, and
 `vary` refuses them.
 
+The same scenes test and train a policy: `scripts/evaluate_tasks.py --tasks varied_lift varied_drawer` plays seeds from
+10000 up, and `varied_...` among the tasks of GRPO or tool_rl plays seeds from 5000 to 9999.
+
 ## Three kinds of validity
 
 Each trajectory stores fingerprints of what it was made with. A change marks only what

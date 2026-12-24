@@ -389,7 +389,8 @@ def _servo_contact_move(
         raise AssertionError("unreachable")
     if eff0.get("force_source", "none") == "none" and eff0.get("contact_force_n") is None:
         raise ToolError(
-            "force_unavailable", "Guarded contact move needs force feedback (or use short move_linear steps)."
+            "force_unavailable",
+            "This robot feels no force. Use press_part to press something, or move_linear to go down to a height.",
         )
     grip_at_start = float(eff0.get("contact_force_n") or 0.0)
     felt = robot.get_hand_force() is not None
@@ -498,6 +499,12 @@ def _servo_contact_move(
         last_force = _contact_force(eff_final)
     except RobotError as exc:
         _robot_error(exc)
+    hint = {}
+    if reason == "max_distance":
+        hint["next_step"] = (
+            f"The hand moved the whole distance and felt less than {target_force_n:g} N. If this should have pressed "
+            "something, check that it did. press_part feels whether a button or a switch moved."
+        )
     return {
         "ok": reason in ("contact_force_reached", "max_distance") and not backed_off,
         "reason": reason,
@@ -513,6 +520,7 @@ def _servo_contact_move(
         "steps": len(trace),
         "force_trace": trace[-20:],
         "final_tcp_pose": final_tcp,
+        **hint,
         "note": (
             "Guarded incremental contact motion; backs off on overload/spike. "
             "Re-observe and verify seating/grasp after contact."

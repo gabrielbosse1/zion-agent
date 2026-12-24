@@ -93,6 +93,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "instances.*.spatial.centroid_world_m",
         "instances.*.spatial.extent_m",
         "instances.*.spatial.yaw_deg",
+        "instances.*.spatial.reason",
         "instances.*.spatial.method",
         "instances.*.spatial.position_error_m",
         "instances.*.grasp_suggestion.grasp_point_world_m",
@@ -126,6 +127,7 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "distance_moved_m",
         "contact_force_n",
         "final_tcp_pose.position_m",
+        "next_step",
     ),
     **{name: _CONTACT for name in CONTACT_SKILLS},
     "grasp_object": (
@@ -205,7 +207,9 @@ def compact_tool_result(content: Any) -> str:
     data = parsed.get("data") or {}
     fields = RESULT_FIELDS.get(str(parsed.get("tool")))
     kept = _select(data, [f.split(".") for f in fields]) if fields and parsed.get("ok") else _round(data)
-    out: dict[str, Any] = {"ok": parsed.get("ok")}
+    # A tool can run without doing what was asked, such as a movement to a place out of reach.
+    done = parsed.get("ok") and not (isinstance(data, dict) and data.get("ok") is False)
+    out: dict[str, Any] = {"ok": done}
     if parsed.get("error"):
         out["error"] = _round(parsed["error"])
     if kept:

@@ -29,6 +29,7 @@ files with :mod:`xml.etree.ElementTree` keeps module import lightweight.
 
 from __future__ import annotations
 
+import copy
 import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -269,8 +270,24 @@ def lerobot_config_dict() -> dict[str, Any]:
     }
 
 
+_complete_report: dict[str, dict[str, Any]] = {}
+
+
 def model_files_report() -> dict[str, Any]:
-    """Verify the repository's real B601 model files and referenced meshes exist."""
+    """Verify the repository's real B601 model files and referenced meshes exist.
+
+    Once all are there it does not look again: every movement asks several times.
+    """
+    files = f"{URDF_PATH}|{MJCF_LIGHT_PATH}|{MJCF_FULL_PATH}"
+    if files not in _complete_report:
+        report = _look_for_model_files()
+        if report["missing"]:
+            return report
+        _complete_report[files] = report
+    return copy.deepcopy(_complete_report[files])
+
+
+def _look_for_model_files() -> dict[str, Any]:
     missing: list[str] = []
     for p in (URDF_PATH, MJCF_LIGHT_PATH, MJCF_FULL_PATH):
         if not p.is_file():
