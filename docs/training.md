@@ -52,6 +52,16 @@ A whole trajectory has 6,500 to 20,000 tokens. In `transformers`, the time of a 
 attention grows with the square of the length (110 s per trajectory on a T4), so `training/gated_delta.py`
 replaces that function with one that computes the same values in linear time.
 
+## Speed of GRPO and RL
+
+- The attempts of a step are played at the same time, and the model writes their answers together
+  (`play_together`, on by default). An attempt goes as it would alone. If the memory is too small for that, they are
+  played one by one.
+- The model reads each part of a prompt once: every prompt continues the one before (`training/prompt_cache.py`).
+- The learning step reads an attempt in one pass. An attempt starts a new pass only where its history was shortened
+  or rewritten, for example after a call that was not readable.
+- GRPO skips the learning of a step in which no attempt was better than the others.
+
 ## RL on tool calls
 
 GRPO praises every call of an attempt that beat the others. `tool_rl` asks which turn made the difference.

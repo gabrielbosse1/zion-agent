@@ -174,14 +174,14 @@ class ToolRLTrainer(GRPOTrainer):
             )
         return plans
 
-    def _weigh(self, rollouts: list[dict[str, Any]]) -> list[Any]:
+    def _weigh(self, rollouts: list[dict[str, Any]]) -> dict[int, Any]:
         """Judge every turn with the critic as it was before it saw these attempts, then let it learn."""
         import torch
 
         assert self.critic is not None
         segments = [s for r in rollouts for s in r["segments"] if s["completion_ids"]]
         if not segments:
-            return []
+            return {}
         old = _recompute_logprobs(self.loaded, segments, temperature=self.config.temperature)
         extra = []
         for rollout in rollouts:
@@ -207,7 +207,7 @@ class ToolRLTrainer(GRPOTrainer):
         for segment, advantage in zip(segments, group_advantages(advantages)):
             segment["advantage"] = advantage
         self.critic_error = self.critic.learn(features, returns)
-        return [o["logp"] for o in old]
+        return {i: o["logp"] for i, o in enumerate(old)}
 
     def _update(self, rollouts: list[dict[str, Any]], collator: Any, replay: Any, step_idx: int) -> dict[str, Any]:
         self.critic_error = 0.0

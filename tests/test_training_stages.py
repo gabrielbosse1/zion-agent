@@ -4,6 +4,7 @@ The model is a randomly initialised Qwen3.5 architecture with a few thousand par
 and the real pinned tokenizer, so templates, loss masks and layers are the production ones.
 """
 
+import json
 import sys
 
 import pytest
@@ -89,12 +90,12 @@ def sample(i):
 
 
 class ToyToolEnv:
-    """Test double of the tool environment; rewards a fixed fraction of rollouts."""
+    """Test double of the tool environment. Every second attempt of all that share ``count`` succeeds."""
 
     resets: list = []
 
-    def __init__(self, **_):
-        self.count = 0
+    def __init__(self, count=None):
+        self.count = [0] if count is None else count
 
     def reset(self, **options):
         ToyToolEnv.resets.append((options["task_id"], options["seed"], options["variation_index"]))
@@ -111,8 +112,8 @@ class ToyToolEnv:
         return 0.5
 
     def verify(self):
-        self.count += 1
-        ok = self.count % 2 == 0
+        self.count[0] += 1
+        ok = self.count[0] % 2 == 0
         outcome = "success" if ok else "failure"
         return {
             "verification": {"verified": True, "independent": True, "outcome": outcome},
@@ -154,10 +155,12 @@ def run(cfg, loader, hub=None):
         "dataset-1",
         {},
     )
-    options = {
-        "grpo": {"env_factory": lambda variation_store: ToyToolEnv()},
-        "tool_rl": {"env_factory": lambda variation_store: ToyToolEnv()},
-    }
+
+    def envs():
+        count = [0]
+        return {"env_factory": lambda variation_store: ToyToolEnv(count)}
+
+    options = {"grpo": envs(), "tool_rl": envs()}
     return pipeline.run_pipeline(cfg, data, sam=object(), model_loader=loader, hub=hub, trainer_options=options)
 
 
@@ -585,10 +588,62 @@ def test_rl_on_tool_calls_praises_the_call_that_helped(tmp_path, loader, monkeyp
     )
     monkeypatch.setattr(stage_grpo, "_generate_text", answer_one_of_two)
     cfg = config(tmp_path, tool_rl__max_steps=7, tool_rl__group_size=8, tool_rl__max_turns=2)
-    cfg.stages = ["tool_rl"]
+    cfg.stages, cfg.tool_rl.play_together = ["tool_rl"], False  # the answers are drawn one by one above
     cfg.tool_rl.learning_rate, cfg.tool_rl.critic_epochs, cfg.tool_rl.save_every = 3e-3, 30, 100
     cfg.tool_rl.kl_coef = cfg.tool_rl.replay_weight = 0.0
     monkeypatch.setattr(sys.modules[__name__], "ToyToolEnv", SecondTurnMatters)
     run(cfg, loader)
     second = [turns[1] for turns in chosen]
     assert sum(second[-16:]) > sum(second[:16]) + 4
+
+
+def test_attempts_played_together_go_as_they_would_alone(loader):
+    from zion_agent.training import stage_grpo
+
+    class Broken(ToyToolEnv):
+        def step(self, calls, **options):
+            raise RuntimeError("the simulation broke")
+
+    loaded = loader("m", None)
+    loaded.model.eval()
+    plans = [{"task_id": "pick_place", "seed": i, "sampling_seed": i} for i in range(3)]
+    options = {"max_turns": 3, "max_new_tokens": 8, "max_prompt_tokens": 100000, "temperature": 0.8, "top_p": 0.95}
+    alone = [stage_grpo.collect_grpo_rollout(ToyToolEnv(), loaded, **plan, **options) for plan in plans]
+    together = stage_grpo.collect_together([ToyToolEnv() for _ in plans], loaded, plans, **options)
+    assert together == alone and len({r["completion"] for r in alone}) == 3
+    call = "<tool_call>\n<function=get_robot_state>\n</function>\n</tool_call>"
+    loaded.tokenizer = SayAlways(loaded.tokenizer, call)
+    envs = [ToyToolEnv(), Broken(), ToyToolEnv()]
+    good, broken, last = stage_grpo.collect_together(envs, loaded, plans, **options)
+    assert isinstance(broken, RuntimeError) and len(good["segments"]) == len(last["segments"]) == 3
+
+
+class SayAlways:
+    """A tokenizer that reads every answer as the same text."""
+
+    def __init__(self, tokenizer, text):
+        self.tokenizer, self.text = tokenizer, text
+
+    def __call__(self, *args, **options):
+        return self.tokenizer(*args, **options)
+
+    def __getattr__(self, name):
+        return getattr(self.tokenizer, name)
+
+    def decode(self, *_, **__):
+        return self.text
+
+
+def test_a_step_in_which_all_attempts_are_equal_costs_no_learning(tmp_path, loader, monkeypatch):
+    class AlwaysFails(ToyToolEnv):
+        def verify(self):
+            self.count[0] = 0
+            return super().verify()
+
+    monkeypatch.setattr(sys.modules[__name__], "ToyToolEnv", AlwaysFails)
+    cfg = config(tmp_path)
+    cfg.stages = ["grpo"]
+    result = run(cfg, loader)
+    assert result["stages"]["grpo"]["global_step"] == 2 and result["stopped"] == ""
+    history = json.loads((tmp_path / "grpo" / "grpo_metrics.json").read_text())["history"]
+    assert [entry["update"]["reason"] for entry in history] == ["no_attempt_was_better"] * 2

@@ -15,7 +15,7 @@ import json
 import math
 import time
 from dataclasses import fields
-from typing import Any, Callable
+from typing import Any, Callable, Generator
 
 from ..perception.base import SegmentationProvider
 from ..resources import release_memory
@@ -29,7 +29,7 @@ from .evaluation import (
     training_stability_metrics,
 )
 from .lora_adapter import ReferenceAdapter, trainable_parameters
-from .prompt_cache import PromptCache
+from .prompt_cache import TOP_K, PromptCache, generate_together
 from .prompt_variation import PromptVariationStore
 from .qwen35_chat import parse_qwen35_tool_calls_with_errors, policy_tools, render_qwen35_chat
 from .qwen35_collator import Qwen35LossMaskedCollator
@@ -263,7 +263,7 @@ def _generate_text(
         "eos_token_id": tok.eos_token_id,
     }
     if temperature and temperature > 0:
-        kwargs.update(do_sample=True, temperature=float(temperature), top_p=float(top_p))
+        kwargs.update(do_sample=True, temperature=float(temperature), top_p=float(top_p), top_k=TOP_K)
         if seed is not None:
             torch.manual_seed(int(seed))
     else:
@@ -340,6 +340,97 @@ def collect_grpo_rollout(
     env: ToolTaskEnvironment,
     loaded: LoadedQwen35 | ServedQwen,
     *,
+    max_new_tokens: int = 192,
+    temperature: float = 0.8,
+    top_p: float = 0.95,
+    prompt_cache: PromptCache | None = None,
+    **options: Any,
+) -> dict[str, Any]:
+    """Run one policy rollout in the production tool environment.
+
+    ``options`` are those of :func:`_play`. Attempts with the same weights can share a ``prompt_cache``.
+    """
+    prompt_cache = prompt_cache or PromptCache()
+    attempt = _play(env, loaded.tokenizer, max_new_tokens=max_new_tokens, **options)
+    prompt, seed = next(attempt)
+    while True:
+        answer = _generate_text(
+            loaded,
+            prompt,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            top_p=top_p,
+            seed=seed,
+            prompt_cache=prompt_cache,
+        )
+        try:
+            prompt, seed = attempt.send(answer)
+        except StopIteration as finished:
+            return finished.value
+
+
+def collect_together(
+    envs: list[ToolTaskEnvironment],
+    loaded: LoadedQwen35,
+    plans: list[dict[str, Any]],
+    *,
+    max_new_tokens: int,
+    temperature: float,
+    top_p: float,
+    **options: Any,
+) -> list[dict[str, Any] | Exception]:
+    """Play one attempt in each environment. The model writes the answers of all of them at once.
+
+    Every attempt goes as it would alone. One that fails gives its error and does not stop the others.
+    """
+    import torch
+
+    model, tok = loaded.model, loaded.tokenizer
+    device = next(model.parameters()).device
+    first = PromptCache()
+    caches = [first, *(PromptCache(first) for _ in plans[1:])]
+    attempts = [
+        _play(env, tok, max_new_tokens=max_new_tokens, **options, **plan) for env, plan in zip(envs, plans, strict=True)
+    ]
+    results: list[Any] = [None] * len(plans)
+    waiting: dict[int, tuple[str, int]] = {}
+
+    def go_on(number: int, answer: Any) -> None:
+        try:
+            waiting[number] = attempts[number].send(answer)
+        except StopIteration as finished:
+            results[number] = finished.value
+        except Exception as exc:
+            results[number] = exc.with_traceback(None)  # it holds the tensors of the failed step
+
+    for number in range(len(plans)):
+        go_on(number, None)
+    while waiting:
+        numbers = sorted(waiting)
+        asked = [waiting.pop(number) for number in numbers]
+        prompts = [
+            tok(text, add_special_tokens=False, return_tensors="pt")["input_ids"].to(device) for text, _ in asked
+        ]
+        with generation_mode(model), torch.no_grad():
+            answers = generate_together(
+                model,
+                prompts,
+                [caches[number] for number in numbers],
+                [seed for _, seed in asked],
+                max_new_tokens=max_new_tokens,
+                temperature=temperature,
+                top_p=top_p,
+                end=tok.eos_token_id,
+            )
+        for number, prompt, ids in zip(numbers, prompts, answers, strict=True):
+            go_on(number, (tok.decode(ids, skip_special_tokens=True).strip(), prompt[0].tolist(), ids))
+    return results
+
+
+def _play(
+    env: ToolTaskEnvironment,
+    tok: Any,
+    *,
     task_id: str,
     robot_model: str = "rebot_b601_rs",
     seed: int = 1000,
@@ -349,22 +440,18 @@ def collect_grpo_rollout(
     max_turns: int = 8,
     max_new_tokens: int = 192,
     max_prompt_tokens: int = 4096,
-    temperature: float = 0.8,
-    top_p: float = 0.95,
     enable_thinking: bool = False,
     scene_options: dict[str, Any] | None = None,
     reward_weights: dict[str, float] | None = None,
     speed_time_scale_s: float = 60.0,
     judge_turns: bool = False,
-    prompt_cache: PromptCache | None = None,
-) -> dict[str, Any]:
-    """Run one policy rollout in the production tool environment.
+) -> Generator[tuple[str, int], tuple[str, list[int], list[int]], dict[str, Any]]:
+    """Play one attempt. Yields a prompt with its seed, takes the answer with its tokens, returns the rollout.
 
     ``seed`` fixes the scene; ``sampling_seed`` fixes the generated tokens. Members of one
     GRPO group share the first and differ in the second, otherwise their rewards would
     compare different problems. ``scene_options`` go to the environment's ``reset``. With
-    ``judge_turns`` every segment records how much of the task was done after it. Attempts with the
-    same weights can share a ``prompt_cache``.
+    ``judge_turns`` every segment records how much of the task was done after it.
     """
     reset = env.reset(
         task_id=task_id,
@@ -381,8 +468,6 @@ def collect_grpo_rollout(
     segments: list[dict[str, Any]] = []
     generated_texts: list[str] = []
     total_calls = 0
-    prompt_cache = prompt_cache or PromptCache()
-    tok = loaded.tokenizer
     for turn in range(max(1, int(max_turns))):
         try:
             prompt_text, prompt_ids, messages = _render_with_budget(
@@ -396,15 +481,7 @@ def collect_grpo_rollout(
             if turn == 0 or exc.code != "prompt_too_long":
                 raise
             break  # one huge tool result: judge what was done so far
-        text, prompt_ids2, completion_ids = _generate_text(
-            loaded,
-            prompt_text,
-            max_new_tokens=max_new_tokens,
-            temperature=temperature,
-            top_p=top_p,
-            seed=derive_seed(sampling_seed, "turn", turn),
-            prompt_cache=prompt_cache,
-        )
+        text, prompt_ids2, completion_ids = yield prompt_text, derive_seed(sampling_seed, "turn", turn)
         generated_texts.append(text)
         segments.append(
             {
@@ -607,6 +684,15 @@ def _recompute_logprobs(
     return [found[i] for i in range(len(segments))]
 
 
+def _broken_perception(rollout: dict[str, Any]) -> list[dict[str, Any]]:
+    """Errors of SAM 3.1 itself, which say nothing about the policy."""
+    return [
+        t["error"]
+        for t in rollout["tool_trace"]
+        if t["name"] == "localize_object" and (t["error"] or {}).get("code") in _BROKEN_PERCEPTION
+    ]
+
+
 class GRPOTrainer(StageTrainer):
     """Online GRPO trainer with reference KL, replay SFT and regression gates.
 
@@ -632,6 +718,7 @@ class GRPOTrainer(StageTrainer):
         self.sam = sam
         self.reference: ReferenceAdapter | None = None
         self.env: Any = None
+        self.other_envs: list[Any] = []  # for attempts that are played together
         self.collected = 0
         self.failed_steps = 0
 
@@ -644,14 +731,14 @@ class GRPOTrainer(StageTrainer):
                 raise CheckpointError("checkpoint has no reference policy but kl_coef > 0")
             self.reference.state = state["reference"]
 
-    def _make_env(self, variation_store: PromptVariationStore | None) -> ToolTaskEnvironment:
+    def _make_env(self, variation_store: PromptVariationStore | None, number: int = 0) -> ToolTaskEnvironment:
         if self.env_factory is not None:
             return self.env_factory(variation_store=variation_store)
         return ToolTaskEnvironment(
             self.config.tasks[0],
             robot_model=self.config.robots[0],
             variation_store=variation_store,
-            data_dir=self.output_dir / "env",
+            data_dir=self.output_dir / (f"env_{number}" if number else "env"),
             render_width=self.config.render_width,
             render_height=self.config.render_height,
             sam=self.sam,
@@ -669,11 +756,7 @@ class GRPOTrainer(StageTrainer):
             error: Exception | None = None
             try:
                 rollout = collect_grpo_rollout(self.env, self.loaded, **options)
-                broken = [
-                    t["error"]
-                    for t in rollout["tool_trace"]
-                    if t["name"] == "localize_object" and (t["error"] or {}).get("code") in _BROKEN_PERCEPTION
-                ]
+                broken = _broken_perception(rollout)
                 if not broken:
                     self.collected += 1
                     return rollout
@@ -691,6 +774,33 @@ class GRPOTrainer(StageTrainer):
             release_memory()
             self.env = self._make_env(variation_store)
         return None
+
+    def _collect(
+        self, variation_store: PromptVariationStore | None, plans: list[dict[str, Any]], **options: Any
+    ) -> list[dict[str, Any]]:
+        """Play the attempts of one step, together if possible. One that fails is repeated alone."""
+        results: list[Any] = [None] * len(plans)
+        if self.config.play_together and len(plans) > 1:
+            while len(self.other_envs) < len(plans) - 1:
+                self.other_envs.append(self._make_env(variation_store, len(self.other_envs) + 1))
+            try:
+                results = collect_together([self.env, *self.other_envs], self.loaded, plans, **options)
+            except Exception as exc:  # above all too little memory
+                print(f"[{self.stage}] step {self.global_step + 1}: playing one by one, {type(exc).__name__}: {exc}")
+            release_memory()
+        prompt_cache = PromptCache()  # the weights are new in every step
+        rollouts = []
+        for plan, result in zip(plans, results, strict=True):
+            if isinstance(result, dict) and not _broken_perception(result):
+                self.collected += 1
+                rollouts.append(result)
+                continue
+            if isinstance(result, Exception):
+                print(f"[{self.stage}] step {self.global_step + 1}: {plan['task_id']} is repeated, {result!r}")
+            alone = self._rollout(variation_store, **plan, **options, prompt_cache=prompt_cache)
+            if alone is not None:
+                rollouts.append(alone)
+        return rollouts
 
     def _prepare(self) -> None:
         """Create what the stage needs besides the model, before a checkpoint is loaded."""
@@ -714,13 +824,12 @@ class GRPOTrainer(StageTrainer):
             for g in range(int(c.group_size))
         ]
 
-    def _weigh(self, rollouts: list[dict[str, Any]]) -> list[Any]:
-        """Give every answer its ``advantage`` and return the log-probabilities it was sampled with."""
+    def _weigh(self, rollouts: list[dict[str, Any]]) -> dict[int, Any]:
+        """Give every answer its ``advantage``. Returns log-probabilities it already had to compute."""
         for rollout, advantage in zip(rollouts, group_advantages([float(r["reward"]) for r in rollouts])):
             for segment in rollout["segments"]:
                 segment["advantage"] = advantage
-        used = [s for r in rollouts for s in r["segments"] if s["completion_ids"]]
-        return [v["logp"] for v in _recompute_logprobs(self.loaded, used, temperature=self.config.temperature)]
+        return {}
 
     def _update(
         self,
@@ -737,6 +846,8 @@ class GRPOTrainer(StageTrainer):
         if not all_segments:
             return {**EMPTY_UPDATE, "reason": "no_generated_tokens"}
         old = self._weigh(rollouts)
+        if not any(segment["advantage"] for segment in all_segments):
+            return {**EMPTY_UPDATE, "reason": "no_attempt_was_better"}  # minutes of work that teach nothing
         sequences = _sequences(all_segments)
         ref_logp: list[Any] | None = None
         if self.reference is not None and self.config.kl_coef > 0:
@@ -767,7 +878,8 @@ class GRPOTrainer(StageTrainer):
                 loss = torch.zeros((), device=device)
                 for i, value in values.items():
                     adv, token_lp = float(all_segments[i]["advantage"]), value["logp"]
-                    ratio = (token_lp - old[i]).clamp(-20.0, 20.0).exp()
+                    # Until the first update the weights are those that wrote the answer.
+                    ratio = (token_lp - old.setdefault(i, token_lp.detach())).clamp(-20.0, 20.0).exp()
                     clipped = ratio.clamp(1.0 - self.config.clip_eps, 1.0 + self.config.clip_eps)
                     pg_loss = -torch.min(ratio * adv, clipped * adv).mean()
                     kl_val = torch.zeros((), device=device)
@@ -879,33 +991,27 @@ class GRPOTrainer(StageTrainer):
                 plans = self._attempts(step_idx)
                 tasks = list(dict.fromkeys(p["task_id"] for p in plans))
                 task_id = tasks[0] if len(tasks) == 1 else tasks
-                rollouts: list[dict[str, Any]] = []
-                prompt_cache = PromptCache()  # the weights are new in every step
-                for plan in plans:
-                    rollout = self._rollout(
-                        variation_store,
-                        **plan,
-                        max_turns=self.config.max_turns,
-                        max_new_tokens=self.config.max_new_tokens,
-                        max_prompt_tokens=self.config.max_prompt_tokens,
-                        temperature=self.config.temperature,
-                        top_p=self.config.top_p,
-                        enable_thinking=self.config.enable_thinking,
-                        scene_options={
-                            "randomize_objects": self.config.randomize_objects,
-                            "randomization_m": self.config.randomization_m,
-                            **{
-                                f.name: getattr(self.config, f.name)
-                                for f in fields(VariationSettings)
-                                if f.name != "move_m"
-                            },
+                rollouts = self._collect(
+                    variation_store,
+                    plans,
+                    max_turns=self.config.max_turns,
+                    max_new_tokens=self.config.max_new_tokens,
+                    max_prompt_tokens=self.config.max_prompt_tokens,
+                    temperature=self.config.temperature,
+                    top_p=self.config.top_p,
+                    enable_thinking=self.config.enable_thinking,
+                    scene_options={
+                        "randomize_objects": self.config.randomize_objects,
+                        "randomization_m": self.config.randomization_m,
+                        **{
+                            f.name: getattr(self.config, f.name)
+                            for f in fields(VariationSettings)
+                            if f.name != "move_m"
                         },
-                        reward_weights=self.config.reward_weights,
-                        speed_time_scale_s=self.config.speed_time_scale_s,
-                        prompt_cache=prompt_cache,
-                    )
-                    if rollout is not None:
-                        rollouts.append(rollout)
+                    },
+                    reward_weights=self.config.reward_weights,
+                    speed_time_scale_s=self.config.speed_time_scale_s,
+                )
                 if len(rollouts) < self.min_rollouts:
                     self.global_step = step_idx
                     self.failed_steps += 1
@@ -976,7 +1082,8 @@ class GRPOTrainer(StageTrainer):
                 if step_idx % max(1, int(self.config.save_every)) == 0 and step_idx < int(self.config.max_steps):
                     self._save_on_the_way()
         finally:
-            self.env.close()
+            for env in (self.env, *self.other_envs):
+                env.close()
         final_ckpt = self._finish()
         out = {
             "schema": f"zion_agent.{self.stage}_result.v1",
