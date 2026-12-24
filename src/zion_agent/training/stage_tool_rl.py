@@ -13,8 +13,6 @@ attempt will still earn from where it stands, and a turn is praised when things 
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
 
 from ..rng import derive_seed
@@ -56,25 +54,6 @@ def returns_and_advantages(
         advantage = rewards[i] + gamma * next_value - values[i] + gamma * gae_lambda * advantage
         returns[i], advantages[i], next_value = earned, advantage, values[i]
     return returns, advantages
-
-
-@contextmanager
-def last_prompt_states(model: Any) -> Iterator[list[Any]]:
-    """Collect the model's state right before its answer from every forward pass inside.
-
-    ``_forward_logprobs`` asks for the logits from the last token of the prompt on, so the output layer
-    receives that state first.
-    """
-    states: list[Any] = []
-
-    def keep(_module: Any, inputs: tuple[Any, ...]) -> None:
-        states.append(inputs[0][0, 0].detach().float())
-
-    hook = model.get_output_embeddings().register_forward_pre_hook(keep)
-    try:
-        yield states
-    finally:
-        hook.remove()
 
 
 class Critic:
@@ -203,8 +182,7 @@ class ToolRLTrainer(GRPOTrainer):
         segments = [s for r in rollouts for s in r["segments"] if s["completion_ids"]]
         if not segments:
             return []
-        with last_prompt_states(self.loaded.model) as states:
-            old = _recompute_logprobs(self.loaded, segments, temperature=self.config.temperature)
+        old = _recompute_logprobs(self.loaded, segments, temperature=self.config.temperature)
         extra = []
         for rollout in rollouts:
             progress, failed, calls = 0.0, 0, 0
@@ -213,7 +191,7 @@ class ToolRLTrainer(GRPOTrainer):
                     extra.append([segment["turn"] / self.config.max_turns, progress, failed / max(1, calls)])
                 mine = [call["ok"] for call in rollout["tool_trace"] if call["turn"] == segment["turn"]]
                 progress, failed, calls = segment["progress"], failed + mine.count(False), calls + len(mine)
-        features = torch.cat([torch.stack(states).cpu(), torch.tensor(extra)], dim=1)
+        features = torch.cat([torch.stack([o["state"] for o in old]).cpu(), torch.tensor(extra)], dim=1)
         values = iter(self.critic.values(features))
         returns: list[float] = []
         advantages: list[float] = []

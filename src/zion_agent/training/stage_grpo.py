@@ -29,6 +29,7 @@ from .evaluation import (
     training_stability_metrics,
 )
 from .lora_adapter import ReferenceAdapter, trainable_parameters
+from .prompt_cache import PromptCache
 from .prompt_variation import PromptVariationStore
 from .qwen35_chat import parse_qwen35_tool_calls_with_errors, policy_tools, render_qwen35_chat
 from .qwen35_collator import Qwen35LossMaskedCollator
@@ -37,6 +38,7 @@ from .rewards import compute_grpo_rewards, group_advantages, speed_score
 from .served import ServedQwen
 from .settings import GRPOConfig
 from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
+from .stage_sft import LOSS_CHUNK
 from .tool_env import ToolTaskEnvironment
 from .trainer_base import StageTrainer, generation_mode
 from .variation import VariationSettings
@@ -234,6 +236,7 @@ def _generate_text(
     temperature: float,
     top_p: float,
     seed: int | None = None,
+    prompt_cache: PromptCache | None = None,
 ) -> tuple[str, list[int], list[int]]:
     if isinstance(loaded, ServedQwen):
         return loaded.generate_text(
@@ -266,7 +269,12 @@ def _generate_text(
     else:
         kwargs.update(do_sample=False)
     with generation_mode(model), torch.no_grad():
+        if prompt_cache is not None and input_ids.shape[1] > 1:
+            kwargs["past_key_values"] = prompt_cache.read(model, input_ids)
         gen = model.generate(input_ids=input_ids, attention_mask=attention, **kwargs)
+        if "past_key_values" in kwargs:
+            assert prompt_cache is not None
+            prompt_cache.answered(gen[0].tolist(), kwargs["past_key_values"])
     new_ids = gen[0, input_ids.shape[1] :].tolist()
     text = tok.decode(new_ids, skip_special_tokens=True).strip()
     return text, input_ids[0].tolist(), new_ids
@@ -348,13 +356,15 @@ def collect_grpo_rollout(
     reward_weights: dict[str, float] | None = None,
     speed_time_scale_s: float = 60.0,
     judge_turns: bool = False,
+    prompt_cache: PromptCache | None = None,
 ) -> dict[str, Any]:
     """Run one policy rollout in the production tool environment.
 
     ``seed`` fixes the scene; ``sampling_seed`` fixes the generated tokens. Members of one
     GRPO group share the first and differ in the second, otherwise their rewards would
     compare different problems. ``scene_options`` go to the environment's ``reset``. With
-    ``judge_turns`` every segment records how much of the task was done after it.
+    ``judge_turns`` every segment records how much of the task was done after it. Attempts with the
+    same weights can share a ``prompt_cache``.
     """
     reset = env.reset(
         task_id=task_id,
@@ -371,6 +381,7 @@ def collect_grpo_rollout(
     segments: list[dict[str, Any]] = []
     generated_texts: list[str] = []
     total_calls = 0
+    prompt_cache = prompt_cache or PromptCache()
     tok = loaded.tokenizer
     for turn in range(max(1, int(max_turns))):
         try:
@@ -392,6 +403,7 @@ def collect_grpo_rollout(
             temperature=temperature,
             top_p=top_p,
             seed=derive_seed(sampling_seed, "turn", turn),
+            prompt_cache=prompt_cache,
         )
         generated_texts.append(text)
         segments.append(
@@ -536,61 +548,63 @@ def collect_grpo_rollout(
 # --------------------------------------------------------------------------- #
 
 
+def _sequences(segments: list[dict[str, Any]]) -> list[tuple[list[int], list[tuple[int, int, int]]]]:
+    """Join the answers of an attempt whose prompts continue each other.
+
+    Returns token lists, each with the ``(number of the segment, first token, end)`` of its answers. As the
+    model never sees what comes later, reading them once gives the same values as one pass for each answer.
+    """
+    joined: list[tuple[list[int], list[tuple[int, int, int]]]] = []
+    for number, segment in enumerate(segments):
+        prompt, answer = list(segment["prompt_ids"]), list(segment["completion_ids"])
+        if not prompt or not answer:
+            raise GRPOTrainingError("empty_generation", "An answer or its prompt has no tokens.")
+        if not joined or prompt[: len(joined[-1][0])] != joined[-1][0]:
+            joined.append(([], []))
+        joined[-1][0][:] = prompt + answer
+        joined[-1][1].append((number, len(prompt), len(prompt) + len(answer)))
+    return joined
+
+
 def _forward_logprobs(
-    model: Any, input_ids: Any, completion_len: int, *, temperature: float = 1.0, requires_grad: bool = False
-) -> tuple[Any, Any]:
-    """Return per-token completion logprobs and entropy of the sampling distribution."""
+    model: Any, ids: list[int], answers: list[tuple[int, int, int]], *, temperature: float = 1.0
+) -> dict[int, dict[str, Any]]:
+    """Log-probability and entropy of each token of the answers, and the model's state before each answer."""
     import torch
+    from torch.utils.checkpoint import checkpoint
 
-    if completion_len <= 0:
-        raise GRPOTrainingError("empty_completion", "Cannot compute log-probs for an empty completion.")
-    keep = int(completion_len) + 1
-    if keep >= input_ids.shape[1]:
-        keep = input_ids.shape[1]
-    with torch.set_grad_enabled(bool(requires_grad)):
-        out = model(input_ids=input_ids, logits_to_keep=keep, use_cache=False)
-        logits = out.logits
-        # logits slice covers positions total-keep .. total-1. We need predictions
-        # for completion tokens starting at position p = total - completion_len;
-        # predictions come from positions p-1 .. total-2, i.e. first
-        # completion_len rows of the slice.
-        pred_logits = logits[:, :completion_len, :].float() / max(float(temperature), 1e-3)
-        targets = input_ids[:, -completion_len:]
-        log_probs = torch.log_softmax(pred_logits, dim=-1)
-        token_lp = log_probs.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
-        probs = log_probs.exp()
-        entropy = -(probs * log_probs).sum(dim=-1)
-    return token_lp, entropy
+    tokens = torch.tensor([ids], dtype=torch.long, device=next(model.parameters()).device)
+    hidden = model.model(input_ids=tokens, use_cache=False).last_hidden_state[0]
 
+    def score(part: Any, wanted: Any) -> tuple[Any, Any]:
+        log_probs = torch.log_softmax(model.lm_head(part).float() / max(float(temperature), 1e-3), dim=-1)
+        entropy = -(log_probs.exp() * log_probs).sum(dim=-1)
+        return log_probs.gather(-1, wanted.unsqueeze(-1)).squeeze(-1), entropy
 
-def _segment_tensors(loaded: LoadedQwen35, segment: dict[str, Any], device: Any) -> tuple[Any, int]:
-    import torch
-
-    tok = loaded.tokenizer
-    prompt_ids = segment.get("prompt_ids")
-    completion_ids = segment.get("completion_ids")
-    if not prompt_ids:
-        prompt_ids = tok(str(segment["prompt_text"]), add_special_tokens=False)["input_ids"]
-    if not completion_ids:
-        completion_ids = tok(str(segment["completion_text"]), add_special_tokens=False)["input_ids"]
-    if not completion_ids:
-        raise GRPOTrainingError("empty_generation", "Model generated zero completion tokens.")
-    ids = list(prompt_ids) + list(completion_ids)
-    return torch.tensor([ids], dtype=torch.long, device=device), len(completion_ids)
+    out = {}
+    for number, start, end in answers:
+        # The scores of 248k words take the most memory, so only a few tokens have theirs at a time.
+        parts = zip(hidden[start - 1 : end - 1].split(LOSS_CHUNK), tokens[0, start:end].split(LOSS_CHUNK), strict=True)
+        scored = [checkpoint(score, *part, use_reentrant=False) for part in parts]
+        out[number] = {
+            "logp": torch.cat([logp for logp, _ in scored]),
+            "entropy": torch.cat([entropy for _, entropy in scored]),
+            "state": hidden[start - 1].detach().float(),
+        }
+    return out
 
 
 def _recompute_logprobs(
-    loaded: LoadedQwen35, segments: list[dict[str, Any]], *, temperature: float = 1.0, requires_grad: bool = False
+    loaded: LoadedQwen35, segments: list[dict[str, Any]], *, temperature: float = 1.0
 ) -> list[dict[str, Any]]:
-    device = next(loaded.model.parameters()).device
-    out = []
-    for seg in segments:
-        ids, clen = _segment_tensors(loaded, seg, device)
-        token_lp, entropy = _forward_logprobs(
-            loaded.model, ids, clen, temperature=temperature, requires_grad=requires_grad
-        )
-        out.append({"ids": ids, "clen": clen, "logp": token_lp, "entropy": entropy})
-    return out
+    """The values of :func:`_forward_logprobs` for every segment, without gradients."""
+    import torch
+
+    found: dict[int, dict[str, Any]] = {}
+    with torch.no_grad():
+        for ids, answers in _sequences(segments):
+            found.update(_forward_logprobs(loaded.model, ids, answers, temperature=temperature))
+    return [found[i] for i in range(len(segments))]
 
 
 class GRPOTrainer(StageTrainer):
@@ -723,13 +737,13 @@ class GRPOTrainer(StageTrainer):
         if not all_segments:
             return {**EMPTY_UPDATE, "reason": "no_generated_tokens"}
         old = self._weigh(rollouts)
+        sequences = _sequences(all_segments)
         ref_logp: list[Any] | None = None
         if self.reference is not None and self.config.kl_coef > 0:
             live = self.reference.swap_in()
             try:
-                with torch.no_grad():
-                    ref_vals = _recompute_logprobs(self.loaded, all_segments, temperature=self.config.temperature)
-                    ref_logp = [v["logp"].detach().clone() for v in ref_vals]
+                ref_vals = _recompute_logprobs(self.loaded, all_segments, temperature=self.config.temperature)
+                ref_logp = [v["logp"] for v in ref_vals]
             finally:
                 self.reference.swap_out(live)
         optim = self._optimizer
@@ -748,38 +762,31 @@ class GRPOTrainer(StageTrainer):
         for epoch in range(epochs):
             optim.zero_grad(set_to_none=True)
             usable = True
-            for i, seg in enumerate(all_segments):
-                adv = float(seg["advantage"])
-                ids, clen = _segment_tensors(self.loaded, seg, device)
-                token_lp, entropy = _forward_logprobs(
-                    model, ids, clen, temperature=self.config.temperature, requires_grad=True
-                )
-                old_lp = old[i].detach().to(device)
-                log_ratio = (token_lp - old_lp).clamp(-20.0, 20.0)
-                ratio = log_ratio.exp()
-                clipped = ratio.clamp(1.0 - self.config.clip_eps, 1.0 + self.config.clip_eps)
-                surr1 = ratio * adv
-                surr2 = clipped * adv
-                pg_loss = -torch.min(surr1, surr2).mean()
-                kl_val = torch.tensor(0.0, device=device)
-                if ref_logp is not None:
-                    ref_lp = ref_logp[i].to(device)
-                    # k3 unbiased KL estimator (non-negative, low variance)
-                    # Clamped before exp(): infinity would turn the gradient into NaN.
-                    delta = (ref_lp - token_lp).clamp(-20.0, 2.5)
-                    kl_tokens = delta.exp() - delta - 1.0
-                    kl_val = kl_tokens.mean()
-                ent_val = entropy.mean()
-                loss = pg_loss + self.config.kl_coef * kl_val - self.config.entropy_coef * ent_val
+            for ids, answers in sequences:
+                values = _forward_logprobs(model, ids, answers, temperature=self.config.temperature)
+                loss = torch.zeros((), device=device)
+                for i, value in values.items():
+                    adv, token_lp = float(all_segments[i]["advantage"]), value["logp"]
+                    ratio = (token_lp - old[i]).clamp(-20.0, 20.0).exp()
+                    clipped = ratio.clamp(1.0 - self.config.clip_eps, 1.0 + self.config.clip_eps)
+                    pg_loss = -torch.min(ratio * adv, clipped * adv).mean()
+                    kl_val = torch.zeros((), device=device)
+                    if ref_logp is not None:
+                        # k3 unbiased KL estimator (non-negative, low variance)
+                        # Clamped before exp(): infinity would turn the gradient into NaN.
+                        delta = (ref_logp[i] - token_lp).clamp(-20.0, 2.5)
+                        kl_val = (delta.exp() - delta - 1.0).mean()
+                    ent_val = value["entropy"].mean()
+                    loss = loss + pg_loss + self.config.kl_coef * kl_val - self.config.entropy_coef * ent_val
+                    total_kl += float(kl_val.detach())
+                    total_ent += float(ent_val.detach())
+                    total_ratio += float(ratio.detach().mean())
                 usable = self._usable("loss", float(loss.detach()))
                 if not usable:
                     break
                 self._scaler.scale(loss / n).backward()
-                used += 1
-                total_loss += float(loss.detach().cpu().item())
-                total_kl += float(kl_val.detach().cpu().item())
-                total_ent += float(ent_val.detach().cpu().item())
-                total_ratio += float(ratio.mean().detach().cpu().item())
+                used += len(answers)
+                total_loss += float(loss.detach())
             if not usable:
                 continue
             if (
@@ -873,6 +880,7 @@ class GRPOTrainer(StageTrainer):
                 tasks = list(dict.fromkeys(p["task_id"] for p in plans))
                 task_id = tasks[0] if len(tasks) == 1 else tasks
                 rollouts: list[dict[str, Any]] = []
+                prompt_cache = PromptCache()  # the weights are new in every step
                 for plan in plans:
                     rollout = self._rollout(
                         variation_store,
@@ -894,6 +902,7 @@ class GRPOTrainer(StageTrainer):
                         },
                         reward_weights=self.config.reward_weights,
                         speed_time_scale_s=self.config.speed_time_scale_s,
+                        prompt_cache=prompt_cache,
                     )
                     if rollout is not None:
                         rollouts.append(rollout)
