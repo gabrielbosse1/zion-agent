@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "turn the purple knob about 30 degrees counterclockwise",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 1233,
   "task_variant_seed": 1233
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "bench_knob_2",
  "trajectory_id": "bench_knob_2__scripted_expert",
  "turns": [
@@ -63,6 +63,23 @@
      "arguments": {
       "camera": "overhead",
       "max_masks": 8,
+      "object_prompt": [
+       "purple bar"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
       "prompts": [
        "purple bar"
       ],
@@ -71,7 +88,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: The argument is called prompts. Search again with it."
   },
   {
    "calls": [

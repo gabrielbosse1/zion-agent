@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "stack the blue, red, and yellow cups into one nested stack",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 63741,
   "task_variant_seed": 63741
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "cup_stack",
  "trajectory_id": "cup_stack__scripted_expert",
  "turns": [
@@ -61,6 +61,23 @@
     },
     {
      "arguments": {
+      "camera": "top",
+      "max_masks": 8,
+      "prompts": [
+       "blue cup"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object",
+     "refused": "unknown_camera"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "camera": "cam_robot_pov",
       "max_masks": 8,
       "prompts": [
@@ -71,7 +88,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: There is no camera called top. Search in a camera from the list in the error."
   },
   {
    "calls": [

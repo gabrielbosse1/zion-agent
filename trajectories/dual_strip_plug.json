@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "hold the dark power strip with the left arm and plug the US power plug into its outlet with the right arm",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 51012,
   "task_variant_seed": 51012
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "dual_strip_plug",
  "trajectory_id": "dual_strip_plug__scripted_expert",
  "turns": [
@@ -67,6 +67,23 @@
      "arguments": {
       "camera": "cam_overhead",
       "max_masks": 8,
+      "object_prompt": [
+       "dark power strip"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "cam_overhead",
+      "max_masks": 8,
       "prompts": [
        "dark power strip"
       ],
@@ -75,7 +92,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: The missing argument is prompts. Send the same words in it."
   },
   {
    "calls": [

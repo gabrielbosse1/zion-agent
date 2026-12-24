@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "sort the red cube, blue block, and yellow cylinder into their matching colored zones",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 1002,
   "task_variant_seed": 1002
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "sorting",
  "trajectory_id": "sorting__scripted_expert",
  "turns": [
@@ -63,6 +63,23 @@
      "arguments": {
       "camera": "overhead",
       "max_masks": 8,
+      "object_prompt": [
+       "red cube"
+      ],
+      "save_overlay": true
+     },
+     "name": "localize_object",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
       "prompts": [
        "red cube"
       ],
@@ -71,7 +88,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: localize_object needs prompts, not object_prompt. Repeat the search with prompts."
   },
   {
    "calls": [

@@ -291,16 +291,17 @@ def build_trajectory_samples(
         or metadata.get("sample_id")
         or hashlib.sha1(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:10]
     )
+    refused = set(metadata.get("masked_tool_call_ids") or [])
     targets: list[int] = []
     names: list[str] = []
     for i, m in enumerate(messages):
         if str(m.get("role")) != "assistant":
             continue
-        # A turn whose calls are all invalid is context, not something to learn.
+        # A turn whose calls are all invalid or refused is context, not something to learn.
         called = [
             str(c["name"])
             for c in m.get("tool_calls") or []
-            if isinstance(c, dict) and c.get("name") and not c.get("parse_error")
+            if isinstance(c, dict) and c.get("name") and not c.get("parse_error") and c.get("id") not in refused
         ]
         if called:
             targets.append(i)
@@ -341,7 +342,7 @@ def build_trajectory_samples(
             "task_id": str(metadata.get("task_id") or row.get("objective") or row_id),
             "scene_id": str(metadata.get("scene_id") or ""),
             "label": str(metadata.get("label") or row.get("label") or "one_shot"),
-            "masked_tool_call_ids": list(metadata.get("masked_tool_call_ids") or []),
+            "masked_tool_call_ids": sorted(refused),
             "allow_short_think": True,
             "auxiliary_target": False,
             "train_tool_call_tags": bool(train_tool_call_tags),

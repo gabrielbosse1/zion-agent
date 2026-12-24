@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "pick up the flat dark phone from the table and hold it upright",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 53322,
   "task_variant_seed": 53322
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "flat_phone_grasp",
  "trajectory_id": "flat_phone_grasp__scripted_expert",
  "turns": [
@@ -111,12 +111,25 @@
     {
      "arguments": {
       "duration_s": 0.4,
+      "position": 100.0
+     },
+     "name": "set_gripper",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Open the gripper clear of the object before approaching."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.4,
       "open_percent": 100.0
      },
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: The argument is called open_percent. Open the gripper with it."
   },
   {
    "calls": [
