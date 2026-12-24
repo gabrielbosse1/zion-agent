@@ -24,7 +24,8 @@ sandboxed code and a language model can do goes through **one tool registry**.
 | Resources | `resources.py` | psutil-based memory/CPU monitor, bounded history, admission checks, capability detection, model footprint registry. |
 | UI | `ui/main_window.py`, `operate_view.py`, `robots_view.py`, `cameras_view.py`, `policies_view.py`, `datasets_view.py`, `recordings_view.py`, `benchmarks_view.py`, `activity_view.py`, `testing_view.py`, `model_view.py`, `console_view.py`, `system_view.py`, `settings_view.py`, `widgets.py`, `theme.py` | PyQt6 desktop app, one screen per subject; worker threads via `TaskRunner`; events marshalled to the Qt thread. |
 | Testing / POV | `testing/manager.py`, `interaction.py`, `observations.py`, `scenarios.py`, `evaluation.py`, `training_data.py`, `opencode_api.py`, `versioning.py`; `agent/model_interface.py`; `ui/testing_view.py` | Manual model-POV sessions with exact production prompt/tools/execution, multimodal observation inspection, Code-as-Policy traces, autonomous evaluation + independent verification + diagnosis + guarded fixes, reviewed training dataset/exports, localhost HTTP API for OpenCode. |
-| Training | `training/` | Trajectories, reconstruction with SAM 3.1, verifiers, SFT, GRPO, checkpoints. See [training.md](training.md) and [datasets.md](datasets.md). |
+| Training | `training/` | Trajectories, reconstruction with SAM 3.1, verifiers, SFT, GRPO, tool RL, general RL, checkpoints. See [training.md](training.md) and [datasets.md](datasets.md). |
+| Reinforcement learning | `rl/` | Gymnasium-style environments for the arm, Menagerie robots, Meta-World and the DeepMind Control Suite. See [robot_agnostic_rl.md](robot_agnostic_rl.md). |
 | Benchmarks | `benchmarks/runner.py`, `startup_probe.py`, `scenarios.py` | Resource benchmark and seven simulation scenarios that score against ground truth. |
 
 ## 2. Data and control flow
@@ -153,7 +154,7 @@ Each step uses only what the ones before it explain.
 | 7 | `sandbox.py`, `sandbox_worker.py`, `script_library.py`, `tools/script_tools.py` | Code as Policy |
 | 8 | `vla/`, `lerobot_bridge/` | Learned policies and LeRobot |
 | 9 | `ui/main_window.py`, then the screen you need | The window |
-| 10 | `trajectories/`, `training/trajectories.py`, `reconstruct.py`, `pipeline.py`, `stage_*.py`, `rewards.py` | Training |
+| 10 | `trajectories/`, `training/trajectories.py`, `reconstruct.py`, `pipeline.py`, `stage_*.py`, `rewards.py`, `rl/` | Training |
 | 11 | `testing/`, `tests/`, `.github/workflows/` | How all of this is checked |
 
 `sim/engine.py`, `tools/control.py` and `assetlib/procedural_assets.py` are long: open them for one function,

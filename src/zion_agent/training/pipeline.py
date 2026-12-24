@@ -1,9 +1,9 @@
 """Run the training stages in order, continuing from the newest valid checkpoint.
 
 SFT teaches tool use from reconstructed trajectories, GRPO improves it in the MuJoCo tool
-environment with rewards from the independent verifier. tool_rl goes on with PPO, which
-rewards every turn. Each stage starts from the adapter of the one before. In all of them the model
-acts only by calling tools.
+environment with rewards from the independent verifier, tool_rl goes on with PPO over tool turns,
+and rl trains discrete action heads across the robot-agnostic RL environments. Each stage starts
+from the adapter of the one before.
 """
 
 from __future__ import annotations
@@ -186,6 +186,7 @@ def run_pipeline(
         model_loader, hub, trainer_options: Replacements used by tests.
     """
     from .stage_grpo import GRPOTrainer
+    from .stage_rl import GeneralRLTrainer
     from .stage_sft import SFTTrainer
     from .stage_tool_rl import ToolRLTrainer
 
@@ -233,6 +234,10 @@ def run_pipeline(
         }
         if name == "sft":
             outcome = SFTTrainer(stage_cfg, **shared).fit(data.sft_samples, **source)
+        elif name == "rl":
+            outcome = GeneralRLTrainer(stage_cfg, replay_samples=data.sft_samples, **shared).fit(
+                existing_adapter_state=adapter, **source
+            )
         else:
             trainer = {"grpo": GRPOTrainer, "tool_rl": ToolRLTrainer}[name]
             outcome = trainer(stage_cfg, sam=sam, **shared).fit(
