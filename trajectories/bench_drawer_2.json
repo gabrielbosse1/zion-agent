@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "pull the drawer with the green handle open by about 3 cm",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 1234,
   "task_variant_seed": 1234
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "bench_drawer_2",
  "trajectory_id": "bench_drawer_2__scripted_expert",
  "turns": [
@@ -191,6 +191,20 @@
    "calls": [
     {
      "arguments": {
+      "direction": "-x",
+      "distance_m": 0.03,
+      "force_n": 8.0
+     },
+     "name": "pull_part",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Pull the handle straight out of the cabinet."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "direction": [
        -1.0,
        0.0,
@@ -202,7 +216,7 @@
      "name": "pull_part"
     }
    ],
-   "text": "Plan: Pull the handle straight out of the cabinet."
+   "text": "Plan: The direction has to be a vector. Pull along minus X with [-1, 0, 0]."
   },
   {
    "calls": [

@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "turn the purple knob about 35 degrees counterclockwise",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 1533,
   "task_variant_seed": 1533
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "bench_knob_5",
  "trajectory_id": "bench_knob_5__scripted_expert",
  "turns": [
@@ -225,6 +225,20 @@
     {
      "arguments": {
       "duration_s": 0.8,
+      "dz": 0.04,
+      "timeout_s": 10.0
+     },
+     "name": "move_relative",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Make a small measured relative move while preserving safety."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 0.8,
       "dx": 0.0,
       "dy": 0.0,
       "dz": 0.04,
@@ -233,7 +247,7 @@
      "name": "move_relative"
     }
    ],
-   "text": "Plan: Make a small measured relative move while preserving safety."
+   "text": "Plan: dx and dy are required too. Set them to 0 and move up."
   },
   {
    "calls": [

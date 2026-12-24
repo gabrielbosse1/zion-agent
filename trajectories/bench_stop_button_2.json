@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "press the red stop button until it stays down",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 1232,
   "task_variant_seed": 1232
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "bench_stop_button_2",
  "trajectory_id": "bench_stop_button_2__scripted_expert",
  "turns": [
@@ -130,6 +130,27 @@
     {
      "arguments": {
       "duration_s": 1.4,
+      "joint_positions_deg": {
+       "elbow_flex": 82.118,
+       "shoulder_lift": 85.28,
+       "shoulder_pan": -60.43,
+       "wrist_flex": -60.33,
+       "wrist_roll": -51.092,
+       "wrist_yaw": -37.978
+      },
+      "timeout_s": 18.0
+     },
+     "name": "move_to_joints",
+     "refused": "invalid_arguments"
+    }
+   ],
+   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "duration_s": 1.4,
       "positions": {
        "elbow_flex": 82.118,
        "shoulder_lift": 85.28,
@@ -143,7 +164,7 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+   "text": "Plan: move_to_joints calls its argument positions. Send the same angles in it."
   },
   {
    "calls": [

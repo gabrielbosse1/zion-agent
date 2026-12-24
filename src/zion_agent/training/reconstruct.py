@@ -105,7 +105,8 @@ def _tool_results(attempt: AttemptResult) -> list[tuple[str, dict[str, Any]]]:
     for message in attempt.session_record.get("messages") or []:
         if message.get("role") == "tool":
             payload = json.loads(message.get("content") or "{}")
-            results.append((str(message.get("name")), payload.get("data") or {}))
+            if message.get("tool_call_id") not in attempt.refused_ids:
+                results.append((str(message.get("name")), payload.get("data") or {}))
     return results
 
 
@@ -274,6 +275,7 @@ def rebuild_task(
             "sample_id": f"{task_id}__{record['label']}",
             "task_id": task_id,
             "label": record["label"],
+            "masked_tool_call_ids": attempt.refused_ids,
             "objective": record["objective"],
             "final_session_record": attempt.session_record,
             "seeds": record["seeds"],

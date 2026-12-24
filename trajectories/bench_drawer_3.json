@@ -1,6 +1,6 @@
 {
  "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
- "label": "one_shot",
+ "label": "recovery",
  "objective": "pull the drawer with the green handle open by about 4 cm",
  "provenance": {
   "failed_attempts_before_success": 0,
@@ -29,7 +29,7 @@
   "scene_seed": 1334,
   "task_variant_seed": 1334
  },
- "source": "scripted_expert",
+ "source": "scripted_expert, with a mistake and its correction added by hand",
  "task_id": "bench_drawer_3",
  "trajectory_id": "bench_drawer_3__scripted_expert",
  "turns": [
@@ -40,11 +40,23 @@
      "name": "get_robot_capabilities"
     },
     {
+     "arguments": {
+      "robot": 0
+     },
+     "name": "get_robot_state",
+     "refused": "unknown_arm"
+    }
+   ],
+   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+  },
+  {
+   "calls": [
+    {
      "arguments": {},
      "name": "get_robot_state"
     }
    ],
-   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+   "text": "Plan: There is only one arm. Read its state without the argument robot."
   },
   {
    "calls": [

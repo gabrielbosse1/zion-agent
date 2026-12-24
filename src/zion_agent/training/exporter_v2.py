@@ -354,7 +354,9 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
     messages = _raw_messages(session)
     masked_history = list(ep.get("masked_history_messages") or [])
     masked_ids: list[str] = []
-    if label == "recovery":
+    if label == "recovery" and ep.get("masked_tool_call_ids"):
+        masked_ids = list(ep["masked_tool_call_ids"])  # the mistakes are part of the session itself
+    elif label == "recovery":
         if not masked_history:
             raise DatasetV2Error(
                 "recovery_history_missing", f"{sample_id} recovery episode has no masked failure history"
