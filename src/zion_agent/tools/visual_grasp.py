@@ -517,7 +517,10 @@ class Grip:
         for place in places:
             if self.went(place):
                 return self.tcp()
-        raise ToolError("ik_unreachable", "The hand cannot get above the table here. Move it there first.")
+        raise ToolError(
+            "ik_unreachable",
+            "The hand cannot get above the table from here. Move it above the object with move_to_pose first.",
+        )
 
     def line_up(self, height: float) -> float:
         """Move level until the hand would come down on the object. Returns the error left, in metres."""

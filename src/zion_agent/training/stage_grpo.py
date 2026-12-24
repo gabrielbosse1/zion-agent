@@ -405,9 +405,11 @@ def collect_grpo_rollout(
             }
         )
         calls, _ = parse_qwen35_tool_calls_with_errors(text)
-        if not calls and "<tool_call>" in text:  # cut off or misspelt; that is not how the model stops
+        started = "<tool_call>" in text
+        # Cut off or misspelt; that is not how the model stops.
+        if not calls and (started or len(completion_ids) >= max_new_tokens):
             error = {"code": "unreadable_call", "message": UNREADABLE_CALL}
-            said = text.split("<tool_call>")[0].strip()
+            said = text.split("<tool_call>")[0].strip() if started else ""
             answer = compact_tool_result({"ok": False, "error": error})
             messages += [
                 {"role": "assistant", "content": said},

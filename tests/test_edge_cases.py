@@ -155,3 +155,14 @@ def test_spatial_without_camera_pose_has_only_camera_frame():
     assert "centroid_camera_m" in inst.spatial
     assert "centroid_world_m" not in inst.spatial
     assert "grasp_point_world_m" not in inst.spatial
+
+
+def test_a_gripper_target_in_degrees_is_refused():
+    from types import SimpleNamespace
+
+    from zion_agent.tools.base import ToolError
+    from zion_agent.tools.control import _move_to_joints
+
+    robot = SimpleNamespace(normalize_joint_name=lambda name: name)
+    with pytest.raises(ToolError, match="percent"):
+        _move_to_joints(SimpleNamespace(require_robot=lambda: robot), {"gripper": 270})

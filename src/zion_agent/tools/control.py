@@ -790,6 +790,11 @@ def _move_to_joints(
     for raw_name, value in positions.items():
         name = _normalize_joint_for_robot(robot, raw_name)
         if name == "gripper" or name.endswith("_gripper"):
+            if not -0.5 <= float(value) <= 100.5:
+                raise ToolError(
+                    "invalid_arguments",
+                    f"{raw_name} is given in percent, from 0 (closed) to 100 (open), not in degrees. Got {value}.",
+                )
             targets[name] = robot.gripper_percent_to_raw(float(value))  # open percent -> raw joint target
         else:
             targets[name] = float(value)

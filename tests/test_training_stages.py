@@ -529,6 +529,15 @@ def test_a_call_that_was_cut_off_is_answered_and_the_attempt_goes_on(loader, mon
     prompt = result["segments"][1]["prompt_text"]
     assert "unreadable_call" in prompt and "<parameter=a>" not in prompt
 
+    # The same when the limit came before any call began.
+    answers = iter([("I first explain at length", [2] * 8), (call, [2]), ("Done.", [2])])
+    monkeypatch.setattr(stage_grpo, "_generate_text", lambda *a, **k: (lambda t, ids: (t, [1], ids))(*next(answers)))
+    result = stage_grpo.collect_grpo_rollout(
+        ToyToolEnv(), loader("m", None), task_id="pick_place", max_prompt_tokens=100000, max_new_tokens=8
+    )
+    assert [t["name"] for t in result["tool_trace"]] == ["unreadable_call", "get_robot_state"]
+    assert "at length" not in result["segments"][1]["prompt_text"]
+
 
 def test_rl_on_tool_calls_praises_the_call_that_helped(tmp_path, loader, monkeypatch):
     """Two turns, two possible calls each, and only the choice in the second turn matters."""
