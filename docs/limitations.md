@@ -4,6 +4,32 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
+- **No Stage-2 RTPO or Stage-3 RL model has been trained during this expansion.** RTPO was
+  validated with a tiny random Qwen3.5 model and mock datasets, not trained on Qwen3.5-0.8B; RL
+  execution remains disabled. Do not treat RTPO or the new data as proven improvements until a
+  real training/evaluation run happens.
+- **Hinged tasks use a horizontal lid hinge** (not a vertical cabinet door yet); opening and
+  closing are verified by angle and release. Fragile objects lower the configured force limit
+  rather than deform; cloth/soft bodies and meaningful pouring remain unsupported.
+- **New simulation coverage is real-SAM verified where rows exist, but uneven.** The organized
+  dataset has 622 verified, replay-identical rows (520 more than the 102-row baseline), and 405
+  use the current prompt protocol. Real SAM 3.1 runs on `zion-pc` produced verified rows for
+  `open_retrieve_close`, `push_to_wall`, `push_long`, `part_open_stiff`, `close_two_drawers`,
+  `close_two_partial`, `insert_two_close`, `press_two_buttons`, `open_lid`, `close_lid`,
+  `stack_four`, `place_upright`, `slot_bin`, `fragile_object`, `sort_by_shape_four`,
+  `push_to_block`, `place_on_platform`, `place_on_shelf`, `stack_three`, `pick_bigger` and the
+  negative/clarification families. `open_retrieve_close_stiff` and `push_angled` failed their
+  real-SAM expert attempts on the tried seeds and remain Outlines/CPU-validated only. Several new
+  scenarios have only one or two rows, and the dataset is skewed toward cheap truthful-failure
+  negative rows (350 of 622); do not treat it as balanced coverage. Failed attempts stay in
+  `runtime/targeted/logs/` and are not counted as training data.
+- **Legacy background rows keep older metadata.** 217 of the 622 rows came from pre-existing
+  background generation jobs and lack `metadata.protocol_compliant` (they are replay-identical
+  and physically verified, but preference construction prefers the 405 current-protocol rows).
+- **Base Qwen3.5-0.8B is a weak baseline on practice tasks.** In eight fair practice attempts (4 negative/clarification, 4 positive; 320 max new tokens, 6 turns, no truncation) it
+  solved 0 and made 0 false-success claims; failure attribution was `model_decision` for all 8.
+  An earlier 3-attempt batch at 128 tokens also solved 0 and was truncated. These are baseline
+  measurements only; no SFT/RTPO/RL training was run and no improvement is claimed.
 - **Only one real model has been trained, and only its imitation stage.** A LoRA adapter of
   Qwen3.5-0.8B trained with SFT solved 24 of 30 changed scenes that no example shows, 1 of 10 on
   five Meta-World tasks with an extra second camera, and 0 of 1 RoboCasa task. Whether later
@@ -11,7 +37,8 @@ If something is listed here, do not claim that it works.
   have run only with a tiny random model in CI, not with the real model.
 - The RL stage trains separate action heads on the state of the simulation across Menagerie arms. What they learn
   does not move the robot through tools, and the policy sees no pictures there.
-- The notebook has been checked for structure and configuration, not run on Colab.
+- The notebook has been checked for structure, configuration and CPU-only mocked workflows, not
+  run on Colab with a GPU or a real Hub repository.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
   the depth image, which the model receives only as an image. The rebuild reports this as

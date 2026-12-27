@@ -6,10 +6,10 @@ from the adapter of the previous one.
 | Stage | What it learns | Code |
 |---|---|---|
 | SFT | The next tool call, from verified trajectories made in our own simulations | `training/stage_sft.py` |
-| GRPO | Whole tasks in the same simulations, rewarded by the independent verifier. Attempts at the same scene are compared | `training/stage_grpo.py` |
-| RL (`rl`) | Robot-arm control with separate action heads across the MuJoCo Menagerie arms, starting with reaching, pick-and-place, sorting and connector tasks | `training/stage_rl.py` |
+| RTPO | Offline Reasoning and Tool-Use Preference Optimization on chosen/rejected decisions; no simulator, SAM 3.1 or online rewards | `training/stage_rtpo.py` |
+| RL (`rl`) | Robot-arm control with separate action heads across the MuJoCo Menagerie arms, starting with reaching, pick-and-place, sorting and connector tasks; tool-policy RL adapters/rewards are prepared | `training/stage_rl.py`, `rl/tool_adapter.py` |
 
-SFT and GRPO act only by calling tools, with SAM 3.1 vision and Code-as-Policy scripts. The `rl`
+SFT and RTPO act only by calling tools; legacy online GRPO remains available only when explicitly selected as stage `grpo`. Stage 2 in new runs is RTPO (`training/stage_rtpo.py`, [rtpo.md](rtpo.md)). The `rl`
 stage trains separate action heads that move the arm between joints or in tool-point deltas,
 without ReBot task scenes: its default practice and evaluation environments are Menagerie arms
 (`franka_emika_panda`, `robotstudio_so101`, `trossen_wx250s`, `universal_robots_ur5e`,
@@ -18,7 +18,7 @@ All stages share `training/trainer_base.py` for the loop, evaluation, saving and
 
 ## Run it
 
-Use `notebooks/train_zion_agent.ipynb`. Only its first cell needs editing. Put a Hugging Face
+Use `notebooks/train_zion_agent.ipynb`. Only its first cell needs editing. The notebook has independent Stage 1 SFT, Stage 2 RTPO and guarded Stage 3 RL cells; `STAGE`, `INITIAL_CHECKPOINT`, `VALIDATE_ONLY` and `ALLOW_RL_TRAINING` select what runs. Validation is CPU-only and starts no training. Put a Hugging Face
 token with write access in Colab's *Secrets* panel as `HF_TOKEN`; without `hf_repo_id` the
 checkpoints stay on the machine and are lost with it. Set `SMOKE_TEST = True` first: it runs a
 few steps of each stage to prove the setup.
@@ -265,3 +265,14 @@ as `stop_reason`. To go on anyway, set `checkpoint.resume` to a checkpoint or ch
 | `No sample can be trained on` | Raise `sft.max_length` or shorten the tools' fields |
 | `learned nothing` | Every update was skipped, for example because the graphics card is too small; the warnings above it say why |
 | Out of memory | Lower `grpo.max_prompt_tokens` and `grpo.group_size`; keep `sft.gradient_checkpointing` on. On a CPU keep `model.dtype` at `auto` (bfloat16) and set `MALLOC_ARENA_MAX=1` |
+
+
+## Stage 2 RTPO and dataset organization
+
+RTPO and the organized datasets are documented in [rtpo.md](rtpo.md) and
+[dataset_organization.md](dataset_organization.md). Checkpoint folders now also store tokenizer,
+chat template, adapter config and stage provenance; see `training/checkpoint_interop.py`.
+Cross-stage start is selected with `checkpoint.initial_checkpoint` (a checkpoint folder or ref):
+base → SFT → RTPO → RL, SFT → RTPO, RTPO → RL, resume interrupted same-stage runs, or continue
+SFT/RTPO from a merged model folder as a new base (documented limitation: merged models need a
+new adapter).

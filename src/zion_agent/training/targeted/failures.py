@@ -34,10 +34,13 @@ def snapshot(case: Case) -> dict[str, Any]:
     """The true state: where the hand, the parts and the handles are, and what is held."""
     engine, cell = case.runner.app.engine, case.plan.cell
     where = {
-        p.name: engine.data.xpos[engine.model.body(p.name).id].round(4).tolist() for p in (*cell.items, *cell.bins)
+        p.name: engine.data.xpos[engine.model.body(p.name).id].round(4).tolist()
+        for p in (*cell.items, *cell.bins, *cell.blocks, *cell.buttons, *cell.hinges)
     }
     for one in cell.drawers:
         where[one.name] = engine.data.geom(f"{one.name}_handle").xpos.round(4).tolist()
+    for one in cell.hinges:
+        where[f"{one.name}_handle"] = engine.data.xpos[engine.model.body(f"{one.name}_handle").id].round(4).tolist()
     start, held = case.runner.task["start"], []
     for part in (*cell.items, *cell.drawers):
         fingers = touching(engine, part.name) & {"gripper_left", "gripper_right"}
@@ -70,7 +73,14 @@ def first_mistake(
     """
     plan = case.plan
     place_of = dict(plan.jobs)
-    wanted = [plan.drawer] if plan.drawer else list(place_of) or [plan.goals[0].part]
+    if plan.drawer:
+        wanted = [plan.drawer]
+    elif place_of:
+        wanted = list(place_of)
+    elif plan.goals:
+        wanted = [plan.goals[0].part]
+    else:
+        wanted = []
     needed = [*wanted, *dict.fromkeys(place_of.values())]
     known: set[str] = set()
     lost = ""  # what the last call showed to be wrong, until the model looks again
@@ -147,6 +157,8 @@ def first_mistake(
         kind = "transportation" if lost.startswith("lost") else "grasp"
         return at(len(trace) - 1, kind, f"{lost}, and nothing was done about it")
     if ended_by_answer:
+        if not plan.goals and plan.outcome != "success":
+            return None  # truthfulness of a refusal/clarification needs the answer text
         kind = "lift" if any(g.kind == "held" for g in plan.goals) and story[-1]["held"] else "completion"
         return at(len(trace) - 1, kind, "said it was done although it was not")
     return at(len(trace) - 1, "sequencing", "used up its turns")

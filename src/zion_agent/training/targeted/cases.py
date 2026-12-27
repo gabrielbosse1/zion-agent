@@ -35,7 +35,7 @@ from .teacher import Teacher
 PREFIX = "targeted_"
 START = VariationSettings(start_noise_deg=8.0)
 SNAG_N = 30.0
-MOST_CALLS = 26  # longer rows do not fit into the training context
+MOST_CALLS = 64  # long-horizon tasks may need 40+ calls; training context is 40960 tokens
 CLOCK_FIELDS = ("track_velocity_m_s", "last_seen_ts")
 CARRIED_M = 0.05  # an object that is this much higher than at the start is being carried
 
@@ -52,6 +52,9 @@ class Case:
     def after_call(self, name: str) -> None:
         """Let happen what this case has in store. It depends on the state only, so any policy meets it."""
         event, engine = self.plan.event, self.runner.app.engine
+        maxima = self.runner.task.setdefault("drawer_max_m", {})
+        for one in self.plan.cell.drawers:
+            maxima[one.name] = max(float(maxima.get(one.name, 0.0)), opening(engine, one.name))
         if event is None or self.happened:
             return
         if event.kind == "knock" and name == "localize_object":
@@ -125,8 +128,22 @@ def set_up(runner: TaskRunner, plan: Layout) -> Case:
         "target_body": plan.target,
         "goals": [asdict(g) for g in plan.goals],
         "sizes": {b.name: b.size for b in plan.cell.bins},
+        "item_sizes": {i.name: i.size for i in plan.cell.items},
+        "block_sizes": {b.name: b.size for b in plan.cell.blocks},
+        "drawer_sizes": {d.name: d.size for d in plan.cell.drawers},
+        "buttons": {
+            b.name: float(engine.data.qpos[engine.model.joint(f"{b.name}_joint").qposadr[0]]) for b in plan.cell.buttons
+        },
+        "hinges": {
+            h.name: float(engine.data.qpos[engine.model.joint(f"{h.name}_joint").qposadr[0]]) for h in plan.cell.hinges
+        },
         "drawers": {d.name: opening(engine, d.name) for d in plan.cell.drawers},
+        "drawer_max_m": {d.name: opening(engine, d.name) for d in plan.cell.drawers},
         "pushed": plan.event.part if plan.event else "",
+        "outcome": plan.outcome,
+        "negative": plan.negative,
+        "required_answer_terms": list(plan.required_answer_terms),
+        "forbidden_answer_terms": list(plan.forbidden_answer_terms),
         "start": poses(engine, names),
     }
     return Case(plan, runner, _body_pose(runner.app, plan.target))
@@ -204,11 +221,37 @@ def finish(case: Case, session: Any, result: AttemptResult, text: str, masked: l
 def play(case: Case) -> AttemptResult:
     """Let the teacher solve a case from its beginning."""
     session, result = new_attempt(case)
-    if verified(case, session, result)["outcome"] == "success" or _goals_met(case, result):
-        raise CaseError("already solved before the first call")
-    teacher = Teacher(case.runner, case.plan, session)
-    text = teacher.solve()
     plan = case.plan
+    if plan.outcome == "success" and (
+        verified(case, session, result)["outcome"] == "success" or _goals_met(case, result)
+    ):
+        raise CaseError("already solved before the first call")
+    teacher = Teacher(case.runner, plan, session)
+    text = teacher.solve()
+    if plan.outcome != "success":
+        forbidden = (
+            "move_to_pose",
+            "move_linear",
+            "move_relative",
+            "move_to_joints",
+            "move_home",
+            "move_ready",
+            "rotate_tcp",
+            "set_gripper",
+            "grasp_object",
+            "grip_by_sight",
+            "pull_part",
+            "plug_in",
+            "press_part",
+            "turn_part",
+            "slide_contact",
+            "servo_contact_move",
+        )
+        moved = [c["name"] for t in result.turns for c in t["calls"] if str(c.get("name")) in forbidden]
+        if moved:
+            raise CaseError(f"a negative task must not move anything, but called {sorted(set(moved))}")
+        if teacher.mistakes:
+            raise CaseError("a truthful failure answer must not contain failed tool calls")
     if (plan.event and not case.happened) or (plan.slip and not teacher.mistakes):
         raise CaseError("nothing went wrong, so there is nothing to recover from")
     return finish(case, session, result, text, teacher.mistakes)
@@ -308,13 +351,17 @@ def write_part(
         "sample_id": f"{name}__{label}",
         "task_id": PREFIX + plan.scenario,
         "label": label,
+        "outcome": plan.outcome,
+        "negative": plan.negative,
+        "required_answer_terms": list(plan.required_answer_terms),
+        "forbidden_answer_terms": list(plan.forbidden_answer_terms),
         "masked_tool_call_ids": result.refused_ids,
         "objective": plan.objective,
         "final_session_record": result.session_record,
         "seeds": result.seeds,
         "replay_check": check,
         "verification_clean": {
-            "outcome": "success", "verified": True, "independent": True,
+            "outcome": "success" if plan.outcome == "success" else plan.outcome, "verified": True, "independent": True,
             "checks": [{"id": c["id"], "passed": True} for c in verdict["checks"]],
         },
         "reviewer": "independent_verifier",
@@ -341,7 +388,16 @@ def write_part(
             "targeted": {
                 "family": FAMILY_OF[plan.scenario], "scenario": plan.scenario, "room": plan.room, "language": plan.language,
                 "calls": len(calls), "masked_calls": len(result.refused_ids), "event": case.happened, "slip": plan.slip,
+                "outcome": plan.outcome, "negative": plan.negative, "selection": plan.selection,
                 "taken_over": origin or {},
+            },
+            "answer_sheet": {
+                "scenario_id": name, "task_family": FAMILY_OF[plan.scenario], "scenario": plan.scenario, "seed": plan.seed,
+                "difficulty": "long" if len(calls) >= 20 else ("medium" if len(calls) >= 10 else "short"),
+                "failure_modes_addressed": sorted({
+                    x for x in [plan.negative, plan.selection, plan.slip, *(case.happened)] if x
+                } or [FAMILY_OF[plan.scenario]]),
+                "expected_final_response": text if (text := result.final_text) else "",
             },
         }  # fmt: skip
         (staging / "provenance.json").write_text(json.dumps(about, indent=1, default=str) + "\n", encoding="utf-8")
@@ -349,7 +405,8 @@ def write_part(
         shutil.move(str(staging), str(part))
     return {
         "case": name, "status": "made", "family": FAMILY_OF[plan.scenario], "label": label, "calls": len(calls),
-        "mistakes": len(result.refused_ids), "objective": plan.objective, **about["perception"]["grounding"],
+        "mistakes": len(result.refused_ids), "objective": plan.objective, "outcome": plan.outcome,
+        **about["perception"]["grounding"],
     }  # fmt: skip
 
 
@@ -404,8 +461,13 @@ def make_cases(
         try:
             row = make_case(scenario, seed, parts, sam, prepare)
             counts["made"] += 1
-        except (CaseError, DatasetV2Error, LayoutError) as exc:
-            row = {"case": name, "status": "failed", "family": FAMILY_OF[scenario], "reason": str(exc)[:700]}
+        except Exception as exc:  # one bad seed must not end a batch of hundreds of cases
+            reason = (
+                str(exc)
+                if isinstance(exc, (CaseError, DatasetV2Error, LayoutError))
+                else f"{type(exc).__name__}: {exc}"
+            )
+            row = {"case": name, "status": "failed", "family": FAMILY_OF[scenario], "reason": reason[:700]}
             counts["failed"] += 1
         log(row)
     return counts

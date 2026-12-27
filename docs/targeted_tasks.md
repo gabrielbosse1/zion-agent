@@ -129,3 +129,61 @@ pictures an hour on an RX 6600), because their renderers fill the memory of the 
 `--cool-c` makes the server wait while an AMD card is hotter than that. The card of `zion-pc` reached 100 degrees without it.
 With its fan at 100 % and `power_dpm_force_performance_level` at `profile_standard` it stayed under 90. Both need root
 and are lost at a restart.
+
+
+## Expansion (27 December 2026)
+
+New task families and scenarios added to `training/targeted/layouts.py`:
+
+| Family | Added scenarios |
+|---|---|
+| `drawer` | `close_drawer`, `close_stiff_drawer`, `two_drawers_open`, `open_retrieve_close`, `open_insert_close`, `open_close_drawer` |
+| `bin` | `narrow_bin` |
+| `sort` | `sort_except_colour`, `sort_with_extra_bin`, `objects_in_bin` |
+| `select` | `pick_bigger`, `pick_smaller`, `pick_left`, `pick_right`, `pick_behind`, `pick_tallest` |
+| `precision` | `stack_two`, `stack_three`, `place_on_platform`, `place_on_shelf` |
+| `contact` | `press_button`, `push_to_wall` |
+| `negative` | `missing_object`, `ambiguous_object`, `ambiguous_destination`, `impossible_fit`, `out_of_reach`, `unsafe_request`, `unsupported_action` |
+
+Positive teacher runs now start with the prompt-required inspection (`get_robot_capabilities`,
+`get_robot_state`, `get_image`) before localizing. Negative tasks inspect, localize and answer
+truthfully without moving anything; their verifier checks the scene stayed unchanged and the
+answer satisfies the required/forbidden answer contract. `comb` tasks use a `cycle` goal that
+checks both the maximum opening reached and the final closed state from simulator history
+(`drawer_max_m`). The `press_button` object is a latched sliding cap. See the updated
+`targeted/teacher.py`, `targeted/goals.py`, and `sim/workcell.py`.
+
+
+## Second expansion (27 December 2026)
+
+Added families/scenarios and verifier support:
+
+- Drawers: `close_two_drawers`, `close_two_partial`, `insert_two_close`, `open_retrieve_close_stiff`, `part_open_stiff`; `stiff_drawer`/`part_open` teacher retries up to eight short pulls so partial progress continues instead of terminating.
+- Contact: `push_long`, `push_angled`, `push_to_block`, `press_two_buttons`, `open_lid`, `close_lid` (new `Hinge` workcell part with a horizontal lid, hinge joint + handle, physical angle verification).
+- Precision: `stack_four`, `place_upright`, `slot_bin`, `fragile_object` (force-limited fragile object using existing force telemetry).
+- Negative: `missing_object_in_bin`; `unsupported_action` now uses a simple cube target for real-SAM reliability.
+- `open_retrieve_close` grips tray items with the measured surface height passed to `grip_by_sight` and verifies retrieval before closing.
+- `push_*` uses a table-clear control move and a midpoint derived from two observed positions before wall contact; long pushes repeat with repositioning and avoid pressing into the wall.
+- Teacher long episodes can reach 64 calls.
+
+Benchmark-only scenarios (`bench_*`) are defined separately and never offered to the training
+generator. See [benchmark_suite.md](benchmark_suite.md).
+
+
+### Real-SAM generation and recovery result (27 December 2026)
+
+On `zion-pc` the expanded targeted set produced 622 verified, replay-identical answer sheets
+(520 additional demonstrations over the 102-row baseline); 405 have the current
+`protocol_compliant` metadata. Real SAM 3.1 verified rows include the new families and scenarios
+listed above (for example `open_retrieve_close` 1, `insert_two_close` 1, `stack_four` 1,
+`place_upright` 1, `slot_bin` 1, `fragile_object` 1, `sort_by_shape_four` 1, `press_two_buttons` 1,
+`push_to_wall` 1, `push_long` 2, `part_open_stiff` 1, `open_lid` 3, `close_lid` 2).
+`out_of_reach_edge` and `unsafe_request_edge` were moved away from the camera boundary after
+real-SAM failures; their rewritten layouts passed 120/120 negative generation. Two scenarios,
+`open_retrieve_close_stiff` and `push_angled`, did not pass real-SAM expert generation on the
+tried seeds and are not counted as verified data.
+
+Failure-driven takeover produced five recovery rows from real base-Qwen practice failures
+(`missing_object`, `ambiguous_same_bins`, `missing_object_in_bin`, `out_of_reach_edge`,
+`place_on_platform`). Replay comparison in takeover now tolerates small perception measurement
+jitter between runs while still rejecting real state differences.

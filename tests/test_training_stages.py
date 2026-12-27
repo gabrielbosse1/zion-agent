@@ -155,6 +155,8 @@ class ToyRLEnv:
 
 def config(tmp_path, **changes):
     cfg = TrainingConfig(output_dir=str(tmp_path))
+    # These tests exercise the legacy online GRPO path; RTPO has its own tests below.
+    cfg.stages = ["sft", "grpo", "rl"]
     cfg.eval.baseline = False
     cfg.eval.max_cases, cfg.eval.max_new_tokens = 1, 4
     cfg.sft.max_steps, cfg.sft.save_every, cfg.sft.eval_every, cfg.sft.gradient_accumulation_steps = 4, 2, 100, 2
@@ -662,3 +664,75 @@ def test_a_step_in_which_all_attempts_are_equal_costs_no_learning(tmp_path, load
     assert result["stages"]["grpo"]["global_step"] == 2 and result["stopped"] == ""
     history = json.loads((tmp_path / "grpo" / "grpo_metrics.json").read_text())["history"]
     assert [entry["update"]["reason"] for entry in history] == ["no_attempt_was_better"] * 2
+
+
+def test_rtpo_stage_trains_resumes_and_saves_metadata(tmp_path, loader):
+    """Stage 2 RTPO: offline preference pairs, tiny model, independent checkpoint metadata."""
+    from zion_agent.training.rtpo_data import RTPO_SCHEMA
+
+    cfg = config(tmp_path / "rtpo")
+    cfg.stages = ["rtpo"]
+    cfg.rtpo.max_steps, cfg.rtpo.gradient_accumulation_steps = 2, 1
+    cfg.rtpo.save_every, cfg.rtpo.eval_every, cfg.rtpo.regression_gate = 1, 1, False
+    cfg.rtpo.max_length = 512
+    prefs = []
+    for i in range(4):
+        prefs.append(
+            {
+                "schema": RTPO_SCHEMA,
+                "pair_id": f"p{i}",
+                "task_id": "targeted_one_bin",
+                "objective": "put cube in bin",
+                "messages": [
+                    {"role": "system", "content": "You control a robot."},
+                    {"role": "user", "content": "Objective: put the cube in the bin."},
+                ],
+                "tools": [],
+                "chosen": {
+                    "role": "assistant",
+                    "content": "Plan: look.",
+                    "tool_calls": [
+                        {
+                            "id": "c1",
+                            "name": "localize_object",
+                            "arguments": {"camera": "overhead", "prompts": ["red cube"]},
+                        }
+                    ],
+                },
+                "rejected": {
+                    "role": "assistant",
+                    "content": "Plan: wrong.",
+                    "tool_calls": [{"id": "c1", "name": "move_relative", "arguments": {"dx": 0.1}}],
+                },
+                "metadata": {
+                    "task_family": "bin",
+                    "scenario": "one_bin",
+                    "seed": i,
+                    "failure_category": "wrong_tool_selection",
+                    "source": f"s{i}",
+                    "split": "train" if i < 3 else "eval_heldout",
+                    "weight": 1.0,
+                    "difficulty": "short",
+                    "failure_modes_addressed": ["wrong_tool_selection"],
+                },
+            }
+        )
+    data = pipeline.TrainingData(
+        [],
+        build_evaluation_suite([])[:1],
+        PromptVariationStore(build_prompt_variation_set()),
+        cfg.output_dir,
+        "dataset-1",
+        {},
+        rtpo_preferences=[p for p in prefs if p["metadata"]["split"] == "train"],
+        rtpo_eval_preferences=[p for p in prefs if p["metadata"]["split"] == "eval_heldout"],
+    )
+    result = pipeline.run_pipeline(cfg, data, model_loader=loader)
+    assert list(result["stages"]) == ["rtpo"] and result["stages"]["rtpo"]["global_step"] == 2
+    final = pipeline.Path(result["final_checkpoint"])
+    metadata = json.loads((final / "stage_metadata.json").read_text(encoding="utf-8"))
+    assert metadata["stage"] == "rtpo" and metadata["base_model_id"] == QWEN35_MODEL_ID
+    assert json.loads((final / "adapter_config.json").read_text())["mode"] == "lora"
+    assert (final / "checkpoint_metadata.json").is_file() and (final / "tokenizer_state.json").is_file()
+    again = pipeline.run_pipeline(cfg, data, model_loader=loader)
+    assert not again["stages"] and again["final_checkpoint"] == result["final_checkpoint"]

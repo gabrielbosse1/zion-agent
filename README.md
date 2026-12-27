@@ -48,7 +48,7 @@ results are rebuilt from them when training starts.
 | Design | [Architecture](docs/architecture.md), [configuration](docs/configuration.md), [tools](docs/tools.md) |
 | Simulation | [Simulation](docs/simulation.md), [simulated robots](docs/menagerie_robots.md), [robots and RL environments](docs/robot_agnostic_rl.md), [two arms](docs/multi_robot.md), [robot models and IK](docs/robot_models.md), [LeRobot robots and cameras](docs/lerobot.md), [learned policies](docs/policies.md), [LeRobot datasets and benchmarks](docs/lerobot_datasets.md), [asset library](docs/asset_library/README.md), [task library](docs/task_library/README.md), [targeted tasks](docs/targeted_tasks.md), [simulation roadmap](docs/simulation_roadmap.md) |
 | Perception | [SAM 3.1 and other models](docs/models.md), [cameras and edge cases](docs/requirements_and_edge_cases.md) |
-| Training | [Training and recovery](docs/training.md), [trajectories and datasets](docs/datasets.md) |
+| Training | [Training and recovery](docs/training.md), [RTPO](docs/rtpo.md), [dataset organization and answer sheets](docs/dataset_organization.md), [trajectories and datasets](docs/datasets.md), [future tool-policy RL](docs/rl_tool_policy.md), [evaluation benchmark and future benchmarks](docs/benchmark_suite.md) |
 | Quality | [Tests](docs/testing.md), [CI](docs/ci.md), [known limitations](docs/limitations.md) |
 | Hardware | [ReBot B601-RS](docs/hardware_rebot_b601.md) |
 | Outside work reused | [External projects](docs/external_projects.md) |

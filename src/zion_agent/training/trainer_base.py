@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from collections.abc import Callable, Iterator
@@ -58,8 +59,10 @@ class StageTrainer:
         baseline_metrics: dict[str, Any] | None = None,
         eval_fn: EvalFn | None = None,
         checkpoints: CheckpointStore | None = None,
+        previous_stage_metadata: dict[str, Any] | None = None,
     ):
         self.config = config
+        self.previous_stage_metadata = dict(previous_stage_metadata or {})
         self.output_dir = Path(config.output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoints = checkpoints or CheckpointStore(self.output_dir / "checkpoints", {})
@@ -80,6 +83,7 @@ class StageTrainer:
         self.failed_evaluations = 0
         self.skipped_updates = 0
         self.applied_updates = 0
+        self.epoch = 0
 
     # -- updates ------------------------------------------------------------- #
 
@@ -160,6 +164,137 @@ class StageTrainer:
     def _load_extra_state(self, state: dict[str, Any]) -> None:
         """Inverse of :meth:`_extra_state`."""
 
+    def _version_info(self) -> dict[str, Any]:
+        """Model, library and runtime versions stored with every checkpoint."""
+        info: dict[str, Any] = {"runtime": "colab_or_local", "python": None, "torch": None, "transformers": None}
+        import platform
+        import sys
+
+        info["python"] = platform.python_version()
+        info["platform"] = platform.platform()
+        info["executable"] = sys.executable
+        try:
+            import torch
+
+            info["torch"] = getattr(torch, "__version__", None)
+            try:
+                info["cuda_available"] = bool(torch.cuda.is_available())
+                info["rocket_gpu"] = str(torch.version.hip or "")
+            except Exception:
+                pass
+        except Exception:
+            pass
+        try:
+            import transformers
+
+            info["transformers"] = getattr(transformers, "__version__", None)
+        except Exception:
+            pass
+        try:
+            from .trajectories import software_versions
+
+            info["software"] = software_versions()
+        except Exception:
+            info["software"] = {}
+        return info
+
+    def _write_metadata(self, folder: Path) -> None:
+        """Save tokenizer, adapter config, chat template metadata and stage provenance."""
+        loaded = self.loaded
+        tokenizer = getattr(loaded, "tokenizer", None)
+        processor = getattr(loaded, "processor", None)
+        chat_template = getattr(tokenizer, "chat_template", None) if tokenizer is not None else None
+        tokenizer_meta: dict[str, Any] = {
+            "vocab_size": None,
+            "pad_token_id": None,
+            "eos_token_id": None,
+            "chat_template_sha256": hashlib.sha256(str(chat_template).encode()).hexdigest() if chat_template else None,
+            "saved_with_save_pretrained": False,
+        }
+        if tokenizer is not None:
+            for key in ("vocab_size", "pad_token_id", "eos_token_id"):
+                try:
+                    tokenizer_meta[key] = getattr(tokenizer, key, None)
+                except Exception:
+                    pass
+            try:
+                (folder / "tokenizer").mkdir(exist_ok=True)
+                tokenizer.save_pretrained(str(folder / "tokenizer"))
+                tokenizer_meta["saved_with_save_pretrained"] = True
+                if chat_template:
+                    (folder / "chat_template.jinja").write_text(str(chat_template), encoding="utf-8")
+            except Exception as exc:
+                tokenizer_meta["save_error"] = f"{type(exc).__name__}: {exc}"[:200]
+        elif processor is not None:
+            try:
+                (folder / "tokenizer").mkdir(exist_ok=True)
+                processor.save_pretrained(str(folder / "tokenizer"))
+                tokenizer_meta["saved_with_save_pretrained"] = True
+            except Exception as exc:
+                tokenizer_meta["save_error"] = f"{type(exc).__name__}: {exc}"[:200]
+        (folder / "tokenizer_state.json").write_text(
+            json.dumps(tokenizer_meta, indent=1, default=str), encoding="utf-8"
+        )
+        cfg_dict = self.config.to_dict() if hasattr(self.config, "to_dict") else {}
+        adapter_config = {
+            "mode": getattr(self.config, "adapter_mode", getattr(loaded, "adapter_mode", "lora")),
+            "rank": getattr(self.config, "lora_rank", None),
+            "alpha": getattr(self.config, "lora_alpha", None),
+            "dropout": getattr(self.config, "lora_dropout", None),
+            "include_vision": getattr(self.config, "include_vision", None),
+            "train_linear_attention": getattr(self.config, "train_linear_attention", None),
+            "base_model_id": getattr(loaded, "model_id", None),
+            "base_model_revision": getattr(loaded, "revision", None),
+            "quantization": getattr(loaded, "quantization", "none"),
+            "backend": (
+                (getattr(loaded, "adapter_report", {}) or {}).get("backend")
+                if isinstance(getattr(loaded, "adapter_report", {}), dict)
+                else None
+            ),
+        }
+        (folder / "adapter_config.json").write_text(json.dumps(adapter_config, indent=1, default=str), encoding="utf-8")
+        dataset_cfg = {}
+        try:
+            dataset_cfg = dict(self.previous_stage_metadata.get("dataset_config") or {})
+        except Exception:
+            dataset_cfg = {}
+        stage_meta = {
+            "schema": "zion_agent.stage_metadata.v1",
+            "stage": self.stage,
+            "base_model_id": getattr(loaded, "model_id", None),
+            "base_model_revision": getattr(loaded, "revision", None),
+            "adapter_mode": adapter_config["mode"],
+            "previous_stage": self.previous_stage_metadata.get("previous_stage", ""),
+            "previous_checkpoint": self.previous_stage_metadata.get("previous_checkpoint", ""),
+            "source": self.previous_stage_metadata.get("source", ""),
+            "dataset_config": dataset_cfg,
+            "dataset_revision": self.previous_stage_metadata.get("dataset_revision", ""),
+            "training_config": cfg_dict,
+            "scheduler": {
+                "type": "cosine_with_warmup_steps",
+                "resume": "deterministic from global_step, total_steps and warmup_ratio; no external scheduler state",
+                "global_step": self.global_step,
+            },
+            "versions": self._version_info(),
+            "limitations": [
+                "Token-level RNG/optimizer/scheduler resumes deterministically; custom CUDA kernels may differ at the last bits across devices.",
+                "Full fine-tuning checkpoints store a model folder instead of a LoRA adapter_state.pt.",
+            ],
+        }
+        (folder / "stage_metadata.json").write_text(json.dumps(stage_meta, indent=1, default=str), encoding="utf-8")
+        note = {
+            "format": "zion_agent.checkpoint_metadata.v1",
+            "tokenizer": "tokenizer/ when save_pretrained is available; tokenizer_state.json always",
+            "chat_template": "chat_template.jinja when available; sha256 in tokenizer_state.json",
+            "adapter_config": "adapter_config.json",
+            "stage_metadata": "stage_metadata.json",
+            "optimizer": "optimizer.pt",
+            "scaler_and_optimizer_step": "trainer_state.json",
+            "rng": "rng.pt",
+            "extra_stage_tensors": "extra.pt",
+        }
+        (folder / "checkpoint_metadata.json").write_text(json.dumps(note, indent=1), encoding="utf-8")
+
     def _save_checkpoint(self, *, complete: bool = False, best: bool = False) -> Path:
         """Save everything needed to continue with the next step as if never interrupted."""
         import torch
@@ -176,9 +311,11 @@ class StageTrainer:
             torch.save(self._optimizer.state_dict(), folder / "optimizer.pt")
             torch.save(self._extra_state(), folder / "extra.pt")
             torch.save(capture_rng_state(**self.rng_streams), folder / "rng.pt")
+            self._write_metadata(folder)
             state = {
                 "stage": self.stage,
                 "global_step": self.global_step,
+                "epoch": int(getattr(self, "epoch", 0)),
                 "config": self.config.to_dict(),
                 "best_metric": self.best_metric,
                 "best_checkpoint": self.best_checkpoint,
@@ -229,6 +366,7 @@ class StageTrainer:
         self._scaler.load_state_dict(state["grad_scaler"])
         rng = torch.load(path / "rng.pt", map_location="cpu", weights_only=False)
         self.global_step = int(state["global_step"])
+        self.epoch = int(state.get("epoch", 0))
         self.best_metric = float(state["best_metric"])
         self.best_checkpoint = str(state["best_checkpoint"])
         self.failed_evaluations = int(state.get("failed_evaluations", 0))

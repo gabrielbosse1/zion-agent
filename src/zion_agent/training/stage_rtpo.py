@@ -1,0 +1,638 @@
+"""Stage 2 — Reasoning and Tool-Use Preference Optimization (RTPO).
+
+RTPO is an offline preference-optimization stage between SFT and real RL.  It trains a
+LoRA adapter on chosen/rejected tool-use decisions at observation prefixes, using a frozen
+reference adapter (the SFT adapter, or the base model when explicitly configured to start
+from base).  It is not GRPO and it runs no simulator, SAM 3.1, online rewards or rollouts.
+
+The objective is a token-masked DPO-style pairwise logistic loss over the supervised
+assistant tokens of the decision turn (short plan + tool-call XML/arguments), with optional
+down-weighting of free-form plan tokens so the actual tool selection and arguments remain
+the primary target.  Process-supervised preference categories are weighted so rare failure
+modes (truthful failure admission, recovery, skipped inspection) are not drowned out.
+"""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+from ..rng import derive_seed, python_random, seed_torch
+from .checkpointing import CheckpointError, verify
+from .evaluation import experiment_fingerprint, save_metrics, training_stability_metrics
+from .lora_adapter import adapter_state_dict, load_adapter_state_dict, trainable_parameters
+from .qwen35_chat import build_qwen35_loss_mask, normalize_tool_list
+from .qwen35_collator import Qwen35LossMaskedCollator, SequenceTooLongError
+from .qwen35_model import LoadedQwen35, load_qwen35_model
+from .rtpo_data import validate_preference
+from .settings import RTPOConfig
+from .sft_formatting import SFT_SAMPLE_SCHEMA, validate_sft_sample_basic
+from .stage_sft import LOSS_CHUNK
+from .trainer_base import StageTrainer, generation_mode
+
+
+class RTPOTrainingError(Exception):
+    """Structured Stage-2 RTPO training error."""
+
+    def __init__(self, code: str, message: str, details: dict[str, Any] | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.details = details or {}
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"code": self.code, "message": self.message, "details": self.details}
+
+
+PROCESS_WEIGHTS: dict[str, float] = {
+    "skipped_inspection": 1.5,
+    "wrong_tool_selection": 1.2,
+    "wrong_numerical_argument": 1.0,
+    "wrong_object": 1.2,
+    "premature_completion": 1.5,
+    "hallucinated_success": 1.8,
+    "truthful_failure_admission": 1.6,
+    "clarification_request": 1.4,
+    "repeated_failed_action": 1.5,
+    "recovery_after_failure": 1.5,
+    "unsafe_or_impossible_action": 1.6,
+}
+
+
+def pair_weight(record: dict[str, Any], weighting: str = "process") -> float:
+    meta = record.get("metadata") or {}
+    base = float(meta.get("weight") or 1.0)
+    if weighting == "uniform":
+        return max(1e-3, base)
+    category = str(meta.get("failure_category") or "")
+    return max(1e-3, base * PROCESS_WEIGHTS.get(category, 1.0))
+
+
+def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:
+    """Turn one chosen/rejected side of a preference pair into a one-turn SFT-compatible sample."""
+    if side not in ("chosen", "rejected"):
+        raise ValueError("side must be chosen or rejected")
+    message = record[side]
+    calls = []
+    for index, call in enumerate(message.get("tool_calls") or []):
+        if not isinstance(call, dict):
+            continue
+        calls.append(
+            {
+                "id": str(call.get("id") or f"{side}_{index}"),
+                "name": str(call.get("name") or ""),
+                "arguments": dict(call.get("arguments") or {}),
+            }
+        )
+    assistant: dict[str, Any] = {"role": "assistant", "content": str(message.get("content") or "")}
+    if calls:
+        assistant["tool_calls"] = calls
+    messages = [*record["messages"], assistant]
+    metadata = {
+        "label": "one_shot",
+        "masked_tool_call_ids": [],
+        "allow_short_think": True,
+        "auxiliary_target": False,
+        "train_assistant_indices": [len(record["messages"])],
+        "pair_id": record.get("pair_id"),
+        "side": side,
+        "task_id": record.get("task_id"),
+        "failure_category": (record.get("metadata") or {}).get("failure_category"),
+    }
+    return {
+        "schema": SFT_SAMPLE_SCHEMA,
+        "sample_id": f"{record.get('pair_id', 'pair')}__{side}",
+        "messages": messages,
+        "tools": record.get("tools") or [],
+        "images": [],
+        "images_by_message": {},
+        "metadata": metadata,
+    }
+
+
+def pair_token_weights(
+    record: dict[str, Any], sample: dict[str, Any], tokenizer: Any, plan_weight: float
+) -> list[float] | None:
+    """Per-token weights for one side: 1 for tool-call tokens, ``plan_weight`` for short plan tokens."""
+    if abs(float(plan_weight) - 1.0) < 1e-6:
+        return None
+    try:
+        messages = sample["messages"]
+        tools = normalize_tool_list(sample.get("tools") or [])
+        res = build_qwen35_loss_mask(
+            messages,
+            tokenizer,
+            tools=tools,
+            label="one_shot",
+            allow_short_think=True,
+            train_assistant_indices=sample["metadata"].get("train_assistant_indices"),
+        )
+        if res.unlocated:
+            return None
+        plan_spans = [span for span in res.spans if span.kind == "short_plan"]
+        if not plan_spans:
+            return None
+        enc = tokenizer(res.text, add_special_tokens=False, return_offsets_mapping=True)
+        offsets = [(int(a), int(b)) for a, b in enc.get("offset_mapping") or []]
+        if len(offsets) != len(res.input_ids):
+            return None
+        weights: list[float] = []
+        for index, (start, end) in enumerate(offsets):
+            if not res.loss_mask[index]:
+                weights.append(0.0)
+            elif any(span.start < end and span.end > start for span in plan_spans):
+                weights.append(float(plan_weight))
+            else:
+                weights.append(1.0)
+        return weights
+    except Exception:
+        return None
+
+
+def _sequence_logprobs(model: Any, batch: dict[str, Any], weights: dict[str, Any] | None = None) -> Any:
+    """Sum masked target-token log-probabilities for each row of a collator batch."""
+    import torch
+    import torch.nn.functional as F
+    from torch.utils.checkpoint import checkpoint
+
+    kwargs: dict[str, Any] = {}
+    for key in (
+        "input_ids",
+        "attention_mask",
+        "pixel_values",
+        "image_grid_thw",
+        "mm_token_type_ids",
+        "token_type_ids",
+        "pixel_attention_mask",
+    ):
+        if key in batch:
+            kwargs[key] = batch[key]
+    labels = batch.get("labels")
+    if labels is None:
+        raise RTPOTrainingError("missing_labels", "RTPO batch has no labels tensor.")
+    if labels.shape[1] < 2:
+        raise RTPOTrainingError("short_sequence", "RTPO batch has fewer than two tokens.")
+    hidden = model.model(**kwargs).last_hidden_state[:, :-1]
+    shift_labels = labels[:, 1:].contiguous()
+    mask = shift_labels.ne(-100)
+    if not bool(mask.any()):
+        raise RTPOTrainingError("no_target_tokens", "RTPO batch contains no trainable target tokens.")
+    row_index, _ = mask.nonzero(as_tuple=True)
+    flat_hidden = hidden[mask]
+    targets = shift_labels[mask]
+    sums = hidden.new_zeros(hidden.shape[0], dtype=torch.float32)
+    token_weights = None
+    if weights is not None:
+        w = weights.get("token_weights")
+        if w is not None:
+            token_weights = w[:, 1:].contiguous()[mask].float()
+    step = LOSS_CHUNK
+    for start in range(0, targets.numel(), step):
+        part = flat_hidden[start : start + step]
+        wanted = targets[start : start + step]
+        rows = row_index[start : start + step]
+        w_chunk = token_weights[start : start + step] if token_weights is not None else None
+
+        def chunk(part_in: Any, wanted_in: Any, weight_in: Any) -> Any:
+            logp = -F.cross_entropy(model.lm_head(part_in).float(), wanted_in, reduction="none")
+            if weight_in is not None:
+                logp = logp * weight_in
+            return logp
+
+        if torch.is_grad_enabled():
+            values = checkpoint(chunk, part, wanted, w_chunk, use_reentrant=False)
+        else:
+            values = chunk(part, wanted, w_chunk)
+        sums = sums.index_add(0, rows, values)
+    return sums
+
+
+def dpo_loss(
+    policy_chosen: Any,
+    policy_rejected: Any,
+    reference_chosen: Any,
+    reference_rejected: Any,
+    *,
+    beta: float,
+    weight: Any,
+    label_smoothing: float = 0.0,
+    loss_type: str = "sigmoid",
+) -> tuple[Any, Any, Any]:
+    """DPO-style pairwise loss with optional smoothing and per-pair weights."""
+    import torch
+    import torch.nn.functional as F
+
+    chosen_logratio = policy_chosen - reference_chosen
+    rejected_logratio = policy_rejected - reference_rejected
+    logits = (chosen_logratio - rejected_logratio) * float(beta)
+    if loss_type == "hinge":
+        loss = torch.relu(1.0 - logits)
+    else:
+        loss = -(1.0 - float(label_smoothing)) * F.logsigmoid(logits) - float(label_smoothing) * F.logsigmoid(-logits)
+    loss = loss * weight
+    margin = chosen_logratio - rejected_logratio
+    accuracy = (chosen_logratio > rejected_logratio).float()
+    return loss, margin, accuracy
+
+
+def _collator_for(processor: Any, tokenizer: Any, max_length: int, base_dir: str | None) -> Qwen35LossMaskedCollator:
+    return Qwen35LossMaskedCollator(
+        processor,
+        tokenizer=tokenizer,
+        max_length=max_length,
+        include_images=False,
+        pad_to_multiple_of=8,
+        base_dir=base_dir,
+        enable_thinking=False,
+    )
+
+
+def _collate_pair(
+    record: dict[str, Any],
+    collator: Qwen35LossMaskedCollator,
+    tokenizer: Any,
+    plan_weight: float,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None]:
+    chosen_sample = pair_sample(record, "chosen")
+    rejected_sample = pair_sample(record, "rejected")
+    for sample in (chosen_sample, rejected_sample):
+        errs = validate_sft_sample_basic(sample)
+        if errs:
+            raise RTPOTrainingError("invalid_pair_sample", f"{sample['sample_id']}: {errs}")
+    chosen = collator([chosen_sample])
+    rejected = collator([rejected_sample])
+    unlocated = [*chosen.pop("_unlocated", []), *rejected.pop("_unlocated", [])]
+    if unlocated:
+        raise RTPOTrainingError("unlocated_targets", f"{record.get('pair_id')}: {unlocated[:2]}")
+    weights: dict[str, Any] | None = None
+    w_chosen = pair_token_weights(record, chosen_sample, tokenizer, plan_weight)
+    w_rejected = pair_token_weights(record, rejected_sample, tokenizer, plan_weight)
+    if w_chosen is not None and w_rejected is not None:
+        import torch
+
+        def pad(values: list[float], length: int) -> list[float]:
+            return values + [0.0] * max(0, length - len(values))
+
+        tc = torch.tensor([pad(w_chosen, chosen["input_ids"].shape[1])], dtype=torch.float32)
+        tr = torch.tensor([pad(w_rejected, rejected["input_ids"].shape[1])], dtype=torch.float32)
+        if tc.shape[1] == chosen["input_ids"].shape[1] and tr.shape[1] == rejected["input_ids"].shape[1]:
+            weights = {"chosen": {"token_weights": tc}, "rejected": {"token_weights": tr}}
+    return chosen, rejected, weights
+
+
+def evaluate_preference_records(
+    loaded: Any,
+    records: list[dict[str, Any]],
+    *,
+    max_cases: int = 64,
+    max_length: int = 40960,
+    plan_weight: float = 1.0,
+) -> dict[str, Any]:
+    """Tool-selection preference accuracy of a loaded policy on held-out pairs."""
+    import torch
+
+    tokenizer = loaded.tokenizer
+    processor = loaded.processor
+    collator = _collator_for(processor, tokenizer, max_length, None)
+    scored: list[dict[str, Any]] = []
+    with torch.no_grad(), generation_mode(loaded.model):
+        for record in records[: max(0, int(max_cases))]:
+            try:
+                chosen, rejected, _weights = _collate_pair(record, collator, tokenizer, 1.0)
+            except (SequenceTooLongError, RTPOTrainingError):
+                continue
+            device = next(loaded.model.parameters()).device
+            batch_chosen = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in chosen.items()}
+            batch_rejected = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in rejected.items()}
+            try:
+                lc = float(_sequence_logprobs(loaded.model, batch_chosen)[0].detach().cpu().item())
+                lr = float(_sequence_logprobs(loaded.model, batch_rejected)[0].detach().cpu().item())
+            except RTPOTrainingError:
+                continue
+            scored.append(
+                {
+                    "pair_id": record.get("pair_id"),
+                    "category": (record.get("metadata") or {}).get("failure_category"),
+                    "chosen_logprob": round(lc, 5),
+                    "rejected_logprob": round(lr, 5),
+                    "margin": round(lc - lr, 5),
+                    "correct": lc > lr,
+                }
+            )
+    total = len(scored)
+    correct = sum(1 for item in scored if item["correct"])
+    by_category: dict[str, dict[str, Any]] = {}
+    for item in scored:
+        key = str(item.get("category") or "unknown")
+        entry = by_category.setdefault(key, {"total": 0, "correct": 0})
+        entry["total"] += 1
+        entry["correct"] += int(bool(item["correct"]))
+    for entry in by_category.values():
+        entry["accuracy"] = round(entry["correct"] / max(1, entry["total"]), 4)
+    accuracy = round(correct / max(1, total), 4)
+    margin = round(sum(item["margin"] for item in scored) / max(1, total), 5)
+    return {
+        "overall_accuracy": accuracy,
+        "preference_accuracy": accuracy,
+        "preference_pairs": total,
+        "mean_margin": margin,
+        "by_failure_category": by_category,
+        "per_case": scored,
+    }
+
+
+class RTPOTrainer(StageTrainer):
+    """Resumable offline preference-optimization trainer for Stage 2 (RTPO)."""
+
+    stage = "rtpo"
+
+    def __init__(
+        self,
+        config: RTPOConfig | dict[str, Any],
+        *,
+        model_loader: Callable[..., LoadedQwen35] | None = None,
+        **shared: Any,
+    ):
+        super().__init__(config if isinstance(config, RTPOConfig) else RTPOConfig(**config), **shared)
+        self.model_loader = model_loader or load_qwen35_model
+        self._order: list[int] = []
+        self._cursor = 0
+        self.reference_state: dict[str, Any] = {}
+        self.left_out: dict[str, str] = {}
+        self.preference_records: list[dict[str, Any]] = []
+        self.eval_records: list[dict[str, Any]] = []
+
+    def _extra_state(self) -> dict[str, Any]:
+        return {
+            "order": self._order,
+            "cursor": self._cursor,
+            "reference_adapter": {k: v.detach().cpu().clone() for k, v in self.reference_state.items()},
+        }
+
+    def _load_extra_state(self, state: dict[str, Any]) -> None:
+        if len(state.get("order", [])) != len(self._order):
+            raise CheckpointError(
+                f"checkpoint was trained on {len(state.get('order', []))} pairs, this run has {len(self._order)}"
+            )
+        self._order, self._cursor = list(state["order"]), int(state["cursor"])
+        if state.get("reference_adapter"):
+            self.reference_state = dict(state["reference_adapter"])
+
+    def _next_indices(self, count: int) -> list[int]:
+        out: list[int] = []
+        while len(out) < count:
+            if self._cursor >= len(self._order):
+                self.rng_streams["order"].shuffle(self._order)
+                self._cursor = 0
+            out.append(self._order[self._cursor])
+            self._cursor += 1
+        return out
+
+    def _set_lr(self, step: int, total_steps: int, warmup_steps: int) -> float:
+        from .stage_sft import cosine_lr
+
+        lr = cosine_lr(step, total_steps=total_steps, base_lr=self.config.learning_rate, warmup_steps=warmup_steps)
+        for group in self._optimizer.param_groups:
+            group["lr"] = lr
+        return lr
+
+    def _reference_logprobs(self, batch: dict[str, Any], weights: dict[str, Any] | None) -> Any:
+        import torch
+
+        live = adapter_state_dict(self.loaded.model)
+        try:
+            with torch.no_grad():
+                load_adapter_state_dict(self.loaded.model, self.reference_state)
+                return _sequence_logprobs(self.loaded.model, batch, weights)
+        finally:
+            load_adapter_state_dict(self.loaded.model, live)
+
+    def _evaluate_rtpo(self) -> dict[str, Any]:
+        return evaluate_preference_records(
+            self.loaded,
+            self.eval_records,
+            max_cases=int(self.config.max_eval_cases),
+            max_length=int(self.config.max_length),
+            plan_weight=float(self.config.plan_token_weight),
+        )
+
+    def fit(
+        self,
+        preferences: list[dict[str, Any]],
+        *,
+        model_id: str = "Qwen/Qwen3.5-0.8B",
+        revision: str | None = None,
+        local_files_only: bool = False,
+        existing_adapter_state: dict[str, Any] | None = None,
+        eval_preferences: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Run Stage 2 RTPO; returns metrics, checkpoints and history."""
+        try:
+            import torch
+        except Exception as exc:
+            raise RTPOTrainingError("torch_missing", "PyTorch is required for RTPO training.") from exc
+        if not preferences:
+            raise RTPOTrainingError("empty_dataset", "No RTPO preference pairs supplied.")
+        invalid = []
+        for i, record in enumerate(preferences):
+            errs = validate_preference(record)
+            if errs:
+                invalid.append(
+                    {"index": i, "pair_id": record.get("pair_id") if isinstance(record, dict) else None, "errors": errs}
+                )
+        if invalid:
+            raise RTPOTrainingError(
+                "invalid_preferences",
+                "RTPO preference pairs failed structural validation.",
+                {"count": len(invalid), "first": invalid[:5]},
+            )
+        train_records = [r for r in preferences if (r.get("metadata") or {}).get("split", "train") == "train"]
+        held_records = list(
+            eval_preferences or [r for r in preferences if (r.get("metadata") or {}).get("split") == "eval_heldout"]
+        )
+        if not train_records:
+            raise RTPOTrainingError("no_train_preferences", "Preference file has no train-split pairs.")
+        self.preference_records, self.eval_records = train_records, held_records
+        seed = int(self.config.seed)
+        self.rng_streams = {"order": python_random(seed, "rtpo", "order")}
+        self._order = list(range(len(train_records)))
+        self._cursor = len(train_records)
+        loader_kwargs: dict[str, Any] = {
+            "adapter_mode": self.config.adapter_mode,
+            "quantization": self.config.quantization,
+            "lora_rank": self.config.lora_rank,
+            "lora_alpha": self.config.lora_alpha,
+            "lora_dropout": self.config.lora_dropout,
+            "include_vision": self.config.include_vision,
+            "train_linear_attention": self.config.train_linear_attention,
+            "dtype": self.config.dtype,
+            "local_files_only": bool(local_files_only),
+            "gradient_checkpointing": bool(self.config.gradient_checkpointing),
+            "lora_seed": derive_seed(seed, "adapter_init"),
+        }
+        if existing_adapter_state is not None:
+            loader_kwargs["existing_adapter_state"] = existing_adapter_state
+        self.loaded = self.model_loader(model_id, revision, **loader_kwargs)
+        seed_torch(seed, "rtpo")
+        model = self.loaded.model
+        tokenizer, processor = self.loaded.tokenizer, self.loaded.processor
+        model.train()
+        params = trainable_parameters(model)
+        if not params:
+            raise RTPOTrainingError("no_trainable_parameters", "Loaded model has no trainable parameters.")
+        self._optimizer = torch.optim.AdamW(
+            params,
+            lr=float(self.config.learning_rate),
+            weight_decay=float(self.config.weight_decay),
+            betas=(0.9, 0.95),
+        )
+        self._start_loss_scaling()
+        if self.config.resume_from:
+            self._load_checkpoint(self.config.resume_from)
+        else:
+            if self.config.start_weights:
+                start = Path(self.config.start_weights)
+                verify(start)
+                self._load_weights(start)
+                print(f"[rtpo] a new run that starts from the adapter in {start}")
+            if existing_adapter_state is not None:
+                restored = load_adapter_state_dict(model, existing_adapter_state)
+                if restored <= 0:
+                    raise RTPOTrainingError("adapter_mismatch", "The previous stage's adapter has no matching layers.")
+            self.reference_state = {k: v.detach().cpu().clone() for k, v in adapter_state_dict(model).items()}
+        collator = _collator_for(processor, tokenizer, int(self.config.max_length), self.config.image_base_dir or None)
+        total_steps = int(self.config.max_steps)
+        warmup_steps = int(round(total_steps * float(self.config.warmup_ratio)))
+        accum = max(1, int(self.config.gradient_accumulation_steps))
+        device = next(model.parameters()).device
+        started = time.time()
+        losses: list[float] = []
+        margins: list[float] = []
+        lrs: list[float] = []
+        grad_norms: list[float] = []
+        entropy_values: list[float] = []
+        micro = 0
+        self._optimizer.zero_grad(set_to_none=True)
+        skipped = 0
+        while self.global_step < total_steps and not self.stopped_early:
+            index = self._next_indices(1)[0]
+            record = train_records[index]
+            try:
+                chosen, rejected, weights = _collate_pair(
+                    record, collator, tokenizer, float(self.config.plan_token_weight)
+                )
+            except (SequenceTooLongError, RTPOTrainingError) as exc:
+                name = str(record.get("pair_id"))
+                if name not in self.left_out:
+                    self.left_out[name] = str(exc)
+                    print(f"[rtpo] WARNING: {name} left out: {exc}")
+                skipped += 1
+                if skipped >= len(train_records):
+                    raise RTPOTrainingError(
+                        "no_usable_pairs", "No preference pair can be trained on.", {"left_out": self.left_out}
+                    )
+                continue
+            skipped = 0
+            batch_chosen = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in chosen.items()}
+            batch_rejected = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in rejected.items()}
+            weight_chosen = {"token_weights": weights["chosen"]["token_weights"].to(device)} if weights else None
+            weight_rejected = {"token_weights": weights["rejected"]["token_weights"].to(device)} if weights else None
+            out_of_memory = False
+            loss: Any = None
+            usable = False
+            try:
+                ref_chosen = self._reference_logprobs(batch_chosen, weight_chosen)
+                ref_rejected = self._reference_logprobs(batch_rejected, weight_rejected)
+                policy_chosen = _sequence_logprobs(model, batch_chosen, weight_chosen)
+                policy_rejected = _sequence_logprobs(model, batch_rejected, weight_rejected)
+                weight = torch.tensor([pair_weight(record, self.config.weighting)], dtype=torch.float32, device=device)
+                loss, margin, acc = dpo_loss(
+                    policy_chosen,
+                    policy_rejected,
+                    ref_chosen,
+                    ref_rejected,
+                    beta=float(self.config.beta),
+                    weight=weight,
+                    label_smoothing=float(self.config.label_smoothing),
+                    loss_type=self.config.loss_type,
+                )
+                mean_loss = loss.mean()
+                value = float(mean_loss.detach().cpu().item())
+                usable = self._usable("loss", value)
+                if usable:
+                    self._scaler.scale(mean_loss / accum).backward()
+                    losses.append(value)
+                    margins.append(float(margin.mean().detach().cpu().item()))
+            except torch.OutOfMemoryError:
+                usable, out_of_memory = False, True
+            if out_of_memory:
+                self._out_of_memory("a preference pair")
+            if usable:
+                micro += 1
+                if micro % accum != 0:
+                    continue
+                norm = self._clip_gradients(params)
+                usable = norm is not None
+            else:
+                micro = 0
+                norm = None
+            self.global_step += 1
+            lr = self._set_lr(self.global_step, total_steps, warmup_steps)
+            if usable and norm is not None:
+                self._apply_gradients()
+                grad_norms.append(norm)
+            self._optimizer.zero_grad(set_to_none=True)
+            lrs.append(lr)
+            entry = {
+                "step": self.global_step,
+                "loss": round(sum(losses[-accum:]) / max(1, min(accum, len(losses))), 5) if usable else None,
+                "margin": round(sum(margins[-accum:]) / max(1, min(accum, len(margins))), 5)
+                if usable and margins
+                else None,
+                "lr": lr,
+                "grad_norm": grad_norms[-1] if usable and norm is not None else None,
+                "pair_id": record.get("pair_id"),
+                "category": (record.get("metadata") or {}).get("failure_category"),
+                "elapsed_s": round(time.time() - started, 2),
+            }
+            self.history.append(entry)
+            if self.global_step % max(1, int(self.config.log_every)) == 0:
+                print(
+                    f"[rtpo] step {self.global_step}/{total_steps} loss={entry['loss']} margin={entry['margin']} lr={lr:.2e}"
+                )
+            if self.eval_records and self.global_step % max(1, int(self.config.eval_every)) == 0:
+                metrics = self._evaluate_rtpo()
+                metrics["step"] = self.global_step
+                metrics["training_stability"] = training_stability_metrics(
+                    losses=losses, entropy_values=entropy_values, grad_norms=grad_norms, lr_values=lrs
+                )
+                self._apply_gate(entry, metrics, float(metrics.get("preference_accuracy", 0.0)))
+            if self.global_step % max(1, int(self.config.save_every)) == 0 and self.global_step < total_steps:
+                self._save_on_the_way()
+        final_ckpt = self._finish()
+        metrics_out = {
+            "schema": "zion_agent.stage2_rtpo_result.v1",
+            "method": "RTPO",
+            "objective": "offline process-supervised tool-use preference optimization (DPO-style)",
+            "config": self.config.to_dict(),
+            "experiment_fingerprint": experiment_fingerprint(self.config.to_dict()),
+            "model": self.loaded.summary(),
+            "global_step": self.global_step,
+            "train_pairs": len(train_records),
+            "eval_pairs": len(self.eval_records),
+            "left_out": self.left_out,
+            "stopped_early": self.stopped_early,
+            "stop_reason": self.stop_reason,
+            "best_checkpoint": self.best_checkpoint,
+            "best_metric": self.best_metric,
+            "final_checkpoint": str(final_ckpt),
+            "stability": training_stability_metrics(
+                losses=losses, entropy_values=entropy_values, grad_norms=grad_norms, lr_values=lrs
+            ),
+            "history": self.history,
+            "elapsed_s": round(time.time() - started, 2),
+        }
+        save_metrics(self.output_dir / "stage2_metrics.json", metrics_out)
+        save_metrics(self.output_dir / "rtpo_metrics.json", metrics_out)
+        return metrics_out

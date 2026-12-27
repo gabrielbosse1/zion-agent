@@ -76,11 +76,11 @@ def test_changed_settings_are_checked_saved_and_applied(screen, qtbot):
 
 def test_settings_that_do_not_fit_together_are_not_saved(screen):
     app, view = screen
-    view.rows["training.stages"].field.setText("grpo, sft")
+    view.rows["training.stages"].field.setText("rtpo, sft")
     view.save_button.click()
-    assert view.message.text().startswith("Not saved:") and app.config.training.stages == ["sft", "grpo", "rl"]
+    assert view.message.text().startswith("Not saved:") and app.config.training.stages == ["sft", "rtpo", "rl"]
     view.undo_button.click()
-    assert view.rows["training.stages"].field.text() == "sft, grpo, rl" and not view.save_button.isEnabled()
+    assert view.rows["training.stages"].field.text() == "sft, rtpo, rl" and not view.save_button.isEnabled()
 
 
 def test_search_looks_on_every_page_and_developer_settings_are_hidden(screen):

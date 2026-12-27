@@ -184,6 +184,7 @@ class SFTTrainer(StageTrainer):
             if self._cursor >= len(self._order):
                 self.rng_streams["order"].shuffle(self._order)
                 self._cursor = 0
+                self.epoch += 1
             out.append(self._order[self._cursor])
             self._cursor += 1
         return out
@@ -218,6 +219,7 @@ class SFTTrainer(StageTrainer):
         model_id: str = "Qwen/Qwen3.5-0.8B",
         revision: str | None = None,
         local_files_only: bool = False,
+        existing_adapter_state: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Run SFT on compact samples; returns metrics, checkpoints and history."""
         try:
@@ -241,21 +243,22 @@ class SFTTrainer(StageTrainer):
         self.rng_streams = {"order": python_random(seed, "sft", "order")}
         self._order = list(range(len(samples)))
         self._cursor = len(samples)  # forces a shuffle before the first batch
-        self.loaded = self.model_loader(
-            model_id,
-            revision,
-            adapter_mode=self.config.adapter_mode,
-            quantization=self.config.quantization,
-            lora_rank=self.config.lora_rank,
-            lora_alpha=self.config.lora_alpha,
-            lora_dropout=self.config.lora_dropout,
-            include_vision=self.config.include_vision,
-            train_linear_attention=self.config.train_linear_attention,
-            dtype=self.config.dtype,
-            local_files_only=bool(local_files_only),
-            gradient_checkpointing=bool(self.config.gradient_checkpointing),
-            lora_seed=derive_seed(seed, "adapter_init"),
-        )
+        loader_kwargs: dict[str, Any] = {
+            "adapter_mode": self.config.adapter_mode,
+            "quantization": self.config.quantization,
+            "lora_rank": self.config.lora_rank,
+            "lora_alpha": self.config.lora_alpha,
+            "lora_dropout": self.config.lora_dropout,
+            "include_vision": self.config.include_vision,
+            "train_linear_attention": self.config.train_linear_attention,
+            "dtype": self.config.dtype,
+            "local_files_only": bool(local_files_only),
+            "gradient_checkpointing": bool(self.config.gradient_checkpointing),
+            "lora_seed": derive_seed(seed, "adapter_init"),
+        }
+        if existing_adapter_state is not None:
+            loader_kwargs["existing_adapter_state"] = existing_adapter_state
+        self.loaded = self.model_loader(model_id, revision, **loader_kwargs)
         seed_torch(seed, "sft")
         model = self.loaded.model
         tokenizer = self.loaded.tokenizer
