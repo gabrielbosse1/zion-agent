@@ -1,0 +1,522 @@
+"""Dataset organization, answer sheets and versioned splits for all training stages.
+
+Scans verified dataset parts, writes one complete answer sheet per scenario, separates
+verified successes, recovery demonstrations, truthful failure/clarification examples and
+failed/unverified attempts, and records reproducible scenario configurations.  Verified
+files are never overwritten in place.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from collections import Counter
+from pathlib import Path
+from typing import Any, Iterable
+
+from .targeted.layouts import FAMILY_OF, layout
+
+ANSWER_SHEET_SCHEMA = "zion_agent.sft_answer_sheet.v1"
+CATEGORIES = ("success", "recovery", "truthful_failure", "unverified", "failed")
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _row_of_part(part: Path) -> dict[str, Any]:
+    for candidate in (part / "dataset" / "sft.jsonl", part / "sft.jsonl"):
+        if candidate.is_file():
+            lines = [line for line in candidate.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if lines:
+                return json.loads(lines[0])
+    raise FileNotFoundError(f"no sft.jsonl in {part}")
+
+
+def _message_calls(
+    row: dict[str, Any], objective: str
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str, list[dict[str, Any]]]:
+    messages = row.get("messages") or []
+    results_by_id: dict[str, dict[str, Any]] = {}
+    for message in messages:
+        if str(message.get("role")) != "tool":
+            continue
+        try:
+            payload = json.loads(str(message.get("content") or "{}"))
+        except ValueError:
+            payload = {"ok": False, "error": {"code": "unparseable"}}
+        if message.get("tool_call_id") is not None:
+            results_by_id[str(message["tool_call_id"])] = payload
+    calls: list[dict[str, Any]] = []
+    expected_results: list[dict[str, Any]] = []
+    final_text = ""
+    refused = {str(x) for x in ((row.get("metadata") or {}).get("masked_tool_call_ids") or [])}
+    recovery_steps: list[dict[str, Any]] = []
+    for message in messages:
+        if str(message.get("role")) != "assistant":
+            continue
+        message_calls = message.get("tool_calls") or []
+        if not message_calls:
+            if str(message.get("content") or "").strip():
+                final_text = str(message.get("content") or "").strip()
+            continue
+        for call in message_calls:
+            cid = str(call.get("id") or "")
+            entry = {"id": cid, "name": str(call.get("name") or ""), "arguments": call.get("arguments") or {}}
+            calls.append(entry)
+            payload = results_by_id.get(cid, {})
+            expected_results.append({"tool_call_id": cid, "name": entry["name"], "result": payload})
+            if cid in refused:
+                recovery_steps.append({"kind": "masked_unrewarded_call", "call": entry, "result": payload})
+    return calls, expected_results, final_text, recovery_steps
+
+
+def _answer_sheet(part: Path, provenance: dict[str, Any], row: dict[str, Any], category: str) -> dict[str, Any]:
+    scenario_id = str(provenance.get("task_id") or part.name)
+    targeted = dict(provenance.get("targeted") or {})
+    meta = row.get("metadata") or {}
+    scenario = str(targeted.get("scenario") or meta.get("task_id") or "").removeprefix("targeted_")
+    seed = int((provenance.get("seeds") or {}).get("scene_seed") or meta.get("seed") or 0)
+    objective = str(meta.get("objective") or row.get("objective") or "")
+    calls, expected_results, final_text, recovery_steps = _message_calls(row, objective)
+    messages = row.get("messages") or []
+    public_observations = [
+        {"role": m.get("role"), "content": m.get("content")}
+        for m in messages
+        if str(m.get("role")) in ("system", "user", "tool")
+    ]
+    inspection = [
+        c["name"]
+        for c in calls
+        if c["name"]
+        in (
+            "get_robot_capabilities",
+            "get_robot_state",
+            "get_image",
+            "inspect_multiview",
+            "get_depth_map",
+            "localize_object",
+        )
+    ]
+    outcome = str(targeted.get("outcome") or meta.get("outcome") or "success")
+    label = str(row.get("label") or meta.get("label") or "one_shot")
+    if category == "truthful_failure":
+        expected_inspection = inspection
+    else:
+        expected_inspection = inspection
+    layout_info: dict[str, Any] = {
+        "room": targeted.get("room") or "",
+        "language": targeted.get("language") or meta.get("language") or "",
+        "robot": "rebot_b601_rs",
+        "camera": "overhead",
+    }
+    goals: list[dict[str, Any]] = []
+    required_terms: list[str] = []
+    forbidden_terms: list[str] = []
+    try:
+        if scenario and scenario in FAMILY_OF:
+            plan = layout(scenario, seed)
+            layout_info.update(
+                {
+                    "room": plan.room,
+                    "language": plan.language,
+                    "objective": plan.objective,
+                    "outcome": plan.outcome,
+                    "negative": plan.negative,
+                    "selection": plan.selection,
+                    "drawer": plan.drawer,
+                    "amount_m": plan.amount_m,
+                    "drawer_jobs": list(plan.drawer_jobs),
+                    "selection_candidates": list(plan.candidates),
+                    "layout": {
+                        "items": [
+                            {
+                                "name": i.name,
+                                "kind": i.kind,
+                                "colour": i.colour,
+                                "size_m": list(i.size),
+                                "xy_m": list(i.xy),
+                                "yaw_deg": i.yaw_deg,
+                                "z_m": i.z,
+                                "mass_kg": i.mass_kg,
+                                "friction": i.friction,
+                            }
+                            for i in plan.cell.items
+                        ],
+                        "bins": [
+                            {
+                                "name": b.name,
+                                "colour": b.colour,
+                                "size_m": list(b.size),
+                                "xy_m": list(b.xy),
+                                "yaw_deg": b.yaw_deg,
+                                "z_m": b.z,
+                            }
+                            for b in plan.cell.bins
+                        ],
+                        "drawers": [
+                            {
+                                "name": d.name,
+                                "colour": d.colour,
+                                "handle": d.handle,
+                                "size_m": list(d.size),
+                                "xy_m": list(d.xy),
+                                "yaw_deg": d.yaw_deg,
+                                "start_m": d.start_m,
+                                "travel_m": d.travel_m,
+                                "friction_n": d.friction_n,
+                            }
+                            for d in plan.cell.drawers
+                        ],
+                        "blocks": [
+                            {"name": b.name, "size_m": list(b.size), "xy_m": list(b.xy), "yaw_deg": b.yaw_deg}
+                            for b in plan.cell.blocks
+                        ],
+                        "look": {
+                            "eye": list(plan.cell.look.eye),
+                            "at": list(plan.cell.look.at),
+                            "fovy_deg": plan.cell.look.fovy_deg,
+                            "roll_deg": plan.cell.look.roll_deg,
+                        },
+                    },
+                }
+            )
+            goals = [
+                {"kind": g.kind, "part": g.part, "place": g.place, "low_m": g.low_m, "high_m": g.high_m}
+                for g in plan.goals
+            ]
+            required_terms = list(plan.required_answer_terms)
+            forbidden_terms = list(plan.forbidden_answer_terms)
+    except Exception as exc:
+        layout_info["layout_error"] = str(exc)[:200]
+    physical = {
+        "verification_outcome": (provenance.get("verification") or {}).get("outcome"),
+        "checks": (provenance.get("verification") or {}).get("checks") or [],
+        "metrics": (provenance.get("verification") or {}).get("metrics") or {},
+        "goals": goals,
+        "negative_contract": {
+            "outcome": outcome,
+            "required_answer_terms": list(meta.get("required_answer_terms") or required_terms),
+            "forbidden_answer_terms": list(meta.get("forbidden_answer_terms") or forbidden_terms),
+        }
+        if outcome != "success"
+        else {},
+    }
+    difficulty = "long" if len(calls) >= 20 else ("medium" if len(calls) >= 10 else "short")
+    failure_modes = list(targeted.get("failure_modes_addressed") or [])
+    if not failure_modes:
+        failure_modes = sorted(
+            {x for x in [targeted.get("negative"), targeted.get("selection"), targeted.get("slip")] if x}
+        ) or [targeted.get("family") or "general"]
+    return {
+        "schema": ANSWER_SHEET_SCHEMA,
+        "scenario_id": scenario_id,
+        "task_family": targeted.get("family") or meta.get("task_family") or "",
+        "environment_config": {
+            **layout_info,
+            "seeds": provenance.get("seeds") or {},
+            "robot": "rebot_b601_rs",
+            "sam": provenance.get("sam") or {},
+            "versions": provenance.get("versions") or {},
+            "fingerprints": provenance.get("fingerprints") or {},
+        },
+        "initial_public_observations": public_observations,
+        "user_instruction": objective,
+        "expected_inspection_steps": expected_inspection,
+        "tool_calls": calls,
+        "tool_arguments": [
+            {"step": i + 1, "name": c["name"], "arguments": c["arguments"]} for i, c in enumerate(calls)
+        ],
+        "expected_tool_results": expected_results,
+        "recovery_steps": recovery_steps,
+        "final_verification": {
+            "outcome": outcome,
+            "label": label,
+            "verification": provenance.get("verification") or {},
+            "replay": provenance.get("replay") or {},
+            "grounding": provenance.get("perception", {}).get("grounding") or {},
+        },
+        "correct_final_response": final_text,
+        "physical_success_criteria": physical,
+        "replay_verification_result": provenance.get("replay") or {},
+        "difficulty": difficulty,
+        "failure_modes_addressed": failure_modes,
+        "metadata": {
+            "category": category,
+            "label": label,
+            "scenario": targeted.get("scenario") or scenario,
+            "seed": seed,
+            "language": targeted.get("language") or meta.get("language") or "",
+            "room": targeted.get("room") or "",
+            "calls": len(calls),
+            "masked_calls": len(
+                [
+                    c
+                    for c in calls
+                    if c.get("id") in {str(x) for x in ((row.get("metadata") or {}).get("masked_tool_call_ids") or [])}
+                ]
+            ),
+            "outcome": outcome,
+            "dataset_split": "eval_heldout" if seed >= 10_000 else "train",
+        },
+    }
+
+
+def _category(outcome: str, label: str) -> str:
+    if outcome in ("truthful_failure", "clarification"):
+        return "truthful_failure"
+    if label == "recovery":
+        return "recovery"
+    return "success"
+
+
+def _copy_media(part: Path, out_media: Path, row: dict[str, Any], prefix: str) -> dict[str, Any]:
+    """Copy media refs into the flat dataset and rewrite paths. Returns updated row."""
+    updated = json.loads(json.dumps(row, default=str))
+    old_to_new: dict[str, str] = {}
+    for ref in updated.get("images") or []:
+        if not isinstance(ref, dict) or not ref.get("path"):
+            continue
+        old = str(ref["path"])
+        if old in old_to_new:
+            ref["path"] = old_to_new[old]
+            continue
+        source = part / "dataset" / old
+        if not source.is_file():
+            source = part / old
+        if source.is_file():
+            target_name = f"{prefix}__{Path(old).name}"
+            target = out_media / target_name
+            out_media.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                shutil.copy2(source, target)
+            old_to_new[old] = f"media/{target_name}"
+            ref["path"] = old_to_new[old]
+    for message in updated.get("messages") or []:
+        for ref in message.get("images") or []:
+            if isinstance(ref, dict) and ref.get("path") in old_to_new:
+                ref["path"] = old_to_new[ref["path"]]
+    if updated.get("media_files"):
+        updated["media_files"] = list(old_to_new.values())
+    return updated
+
+
+def organize_datasets(
+    parts_dir: str | Path,
+    out_dir: str | Path,
+    *,
+    failure_logs: Iterable[str | Path] = (),
+    include_unverified: bool = True,
+) -> dict[str, Any]:
+    """Build the versioned datasets, answer sheets and manifests from generated parts."""
+    parts = Path(parts_dir)
+    out = Path(out_dir)
+    for sub in (
+        "answer_sheets/success",
+        "answer_sheets/recovery",
+        "answer_sheets/truthful_failure",
+        "answer_sheets/unverified",
+        "answer_sheets/failed",
+        "sft",
+        "scenario_configs",
+        "rtpo",
+    ):
+        (out / sub).mkdir(parents=True, exist_ok=True)
+    media_dir = out / "sft" / "media"
+    media_dir.mkdir(parents=True, exist_ok=True)
+    rows_by_category: dict[str, list[dict[str, Any]]] = {key: [] for key in ("success", "recovery", "truthful_failure")}
+    sheet_counts: Counter = Counter()
+    task_counts: Counter = Counter()
+    family_counts: Counter = Counter()
+    answered_ids: list[str] = []
+    part_dirs = sorted(p for p in parts.iterdir() if p.is_dir()) if parts.is_dir() else []
+    dataset_digest_items: list[str] = []
+    for part in part_dirs:
+        provenance_file = part / "provenance.json"
+        if not provenance_file.is_file():
+            if include_unverified:
+                sheet = {
+                    "schema": ANSWER_SHEET_SCHEMA,
+                    "scenario_id": part.name,
+                    "metadata": {"category": "unverified"},
+                    "physical_success_criteria": {"verified": False, "reason": "no provenance.json"},
+                }
+                target = out / "answer_sheets" / "unverified" / f"{part.name}.json"
+                if not target.exists():
+                    target.write_text(json.dumps(sheet, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+                sheet_counts["unverified"] += 1
+            continue
+        try:
+            provenance = _read_json(provenance_file)
+            row = _row_of_part(part)
+        except Exception as exc:
+            sheet = {
+                "schema": ANSWER_SHEET_SCHEMA,
+                "scenario_id": part.name,
+                "metadata": {"category": "unverified"},
+                "physical_success_criteria": {"verified": False, "reason": f"unreadable part: {exc}"},
+            }
+            target = out / "answer_sheets" / "unverified" / f"{part.name}.json"
+            if not target.exists():
+                target.write_text(json.dumps(sheet, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            sheet_counts["unverified"] += 1
+            continue
+        outcome = str(
+            (provenance.get("targeted") or {}).get("outcome") or (row.get("metadata") or {}).get("outcome") or "success"
+        )
+        label = str(row.get("label") or (row.get("metadata") or {}).get("label") or "one_shot")
+        category = _category(outcome, label)
+        sheet = _answer_sheet(part, provenance, row, category)
+        sheet_path = out / "answer_sheets" / category / f"{part.name}.json"
+        if not sheet_path.exists():  # never overwrite an already verified answer sheet
+            sheet_path.write_text(json.dumps(sheet, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+        sheet_counts[category] += 1
+        answered_ids.append(str(sheet["scenario_id"]))
+        config_path = out / "scenario_configs" / f"{part.name}.json"
+        if not config_path.exists():
+            config_path.write_text(
+                json.dumps(
+                    {
+                        "scenario_id": sheet["scenario_id"],
+                        "scenario": sheet["metadata"].get("scenario"),
+                        "seed": sheet["metadata"].get("seed"),
+                        "room": sheet["metadata"].get("room"),
+                        "objective": sheet.get("user_instruction"),
+                        "environment_config": sheet.get("environment_config"),
+                        "physical_success_criteria": sheet.get("physical_success_criteria"),
+                    },
+                    indent=1,
+                    ensure_ascii=False,
+                    default=str,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+        updated = _copy_media(part, media_dir, row, part.name)
+        updated.setdefault("metadata", {})
+        updated["metadata"].update(
+            {
+                "category": category,
+                "outcome": outcome,
+                "scenario_id": part.name,
+                "dataset_split": "train",
+                "difficulty": sheet["difficulty"],
+                "failure_modes_addressed": sheet["failure_modes_addressed"],
+                "verified": True,
+                "replayed": bool((provenance.get("replay") or {}).get("identical")),
+            }
+        )
+        rows_by_category[category].append(updated)
+        task_counts[str(updated["metadata"].get("task_id") or "")] += 1
+        family_counts[str(sheet.get("task_family") or "")] += 1
+        dataset_digest_items.append(f"{part.name}:{provenance.get('replay', {}).get('canonical_signature', '')}")
+    # Failed attempts from generation logs stay in a separate non-training category.
+    for log_path in failure_logs:
+        file = Path(log_path)
+        if not file.is_file():
+            continue
+        for number, line in enumerate(file.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if str(entry.get("status")) != "failed":
+                continue
+            case = str(entry.get("case") or f"failed_{file.stem}_{number}")
+            sheet = {
+                "schema": ANSWER_SHEET_SCHEMA,
+                "scenario_id": case,
+                "task_family": str(entry.get("family") or ""),
+                "physical_success_criteria": {"verified": False, "reason": str(entry.get("reason") or "")},
+                "metadata": {"category": "failed", "status": "failed"},
+            }
+            target = out / "answer_sheets" / "failed" / f"{case}.json"
+            if not target.exists():
+                target.write_text(json.dumps(sheet, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            sheet_counts["failed"] += 1
+    # Write separated JSONL files (sorted, deterministic).
+    for category, rows in rows_by_category.items():
+        rows.sort(key=lambda r: (str((r.get("metadata") or {}).get("task_id")), str(r.get("sample_id"))))
+        path = out / "sft" / f"{category}.jsonl"
+        with path.open("w", encoding="utf-8") as handle:
+            for row in rows:
+                handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True, default=str) + "\n")
+    all_rows = sorted(
+        [*rows_by_category["success"], *rows_by_category["recovery"], *rows_by_category["truthful_failure"]],
+        key=lambda r: (str((r.get("metadata") or {}).get("task_id")), str(r.get("sample_id"))),
+    )
+    with (out / "sft" / "sft.jsonl").open("w", encoding="utf-8") as handle:
+        for row in all_rows:
+            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True, default=str) + "\n")
+    # Combined training file used by pipeline.prepare_data (same path layout as reconstruct parts).
+    combined = out / "sft"
+    revision = _sha("\n".join(sorted(dataset_digest_items)) or "empty")
+    provenance = {
+        "schema": "zion_agent.dataset_manifest.v1",
+        "dataset_revision": f"organized-{revision[:16]}",
+        "all_sam31": True,
+        "total": len(all_rows),
+        "counts": {
+            "success": len(rows_by_category["success"]),
+            "recovery": len(rows_by_category["recovery"]),
+            "truthful_failure": len(rows_by_category["truthful_failure"]),
+            "total": len(all_rows),
+        },
+        "categories": dict(sheet_counts),
+        "families": dict(sorted(family_counts.items())),
+        "tasks": dict(sorted(task_counts.items())),
+        "scenario_ids": sorted(answered_ids + [p.name for p in (out / "answer_sheets" / "failed").glob("*.json")]),
+        "files": {
+            "sft": "sft/sft.jsonl",
+            "success": "sft/success.jsonl",
+            "recovery": "sft/recovery.jsonl",
+            "truthful_failure": "sft/truthful_failure.jsonl",
+            "answer_sheets": "answer_sheets/{category}/<scenario_id>.json",
+            "scenario_configs": "scenario_configs/<scenario_id>.json",
+            "rtpo": "rtpo/",
+        },
+        "split_policy": "examples use seeds 0..4999; held-out evaluation uses seeds >= 10000; practice seeds 5000..9999 never enter verified datasets",
+        "answer_sheet_fields": [
+            "scenario_id",
+            "task_family",
+            "environment_config",
+            "initial_public_observations",
+            "user_instruction",
+            "expected_inspection_steps",
+            "tool_calls",
+            "tool_arguments",
+            "expected_tool_results",
+            "recovery_steps",
+            "final_verification",
+            "correct_final_response",
+            "physical_success_criteria",
+            "replay_verification_result",
+            "difficulty",
+            "failure_modes_addressed",
+        ],
+    }
+    (combined / "provenance.json").write_text(
+        json.dumps(provenance, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    manifest = {
+        "schema": "zion_agent.organized_dataset.v1",
+        "dataset_revision": provenance["dataset_revision"],
+        "counts": provenance["counts"],
+        "answer_sheets": dict(sheet_counts),
+        "families": provenance["families"],
+        "tasks": provenance["tasks"],
+        "verified_answer_sheets": sum(sheet_counts[k] for k in ("success", "recovery", "truthful_failure")),
+        "not_verified": sheet_counts["unverified"] + sheet_counts["failed"],
+    }
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return manifest

@@ -12,13 +12,13 @@ import json
 import os
 import shutil
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from ..perception.base import SegmentationProvider
 from ..resources import release_memory
-from .checkpointing import STAGES, Checkpoint, CheckpointStore, Hub, HuggingFaceHub
+from .checkpointing import STAGE_ORDER, Checkpoint, CheckpointStore, Hub, HuggingFaceHub, verify_tool_user
 from .evaluation import EvalCase, build_evaluation_suite, evaluate_suite, make_qwen35_generate_fn, save_metrics
 from .physical_reasoning import generate_physical_reasoning_rows
 from .prompt_variation import PromptVariationStore, build_prompt_variation_set
@@ -42,6 +42,8 @@ class TrainingData:
     dataset_dir: Path
     dataset_revision: str
     counts: dict[str, int]
+    rtpo_preferences: list[dict[str, Any]] = field(default_factory=list)
+    rtpo_eval_preferences: list[dict[str, Any]] = field(default_factory=list)
 
 
 def prepare_data(cfg: TrainingConfig, root: str | Path = ".") -> TrainingData:
@@ -77,14 +79,50 @@ def prepare_data(cfg: TrainingConfig, root: str | Path = ".") -> TrainingData:
         seed=cfg.seed,
     )
     cases = build_evaluation_suite(held_out)
+    prefs: list[dict[str, Any]] = []
+    eval_prefs: list[dict[str, Any]] = []
+    prefs_file = Path(root) / cfg.rtpo.preferences_file
+    if prefs_file.is_file():
+        from .rtpo_data import load_preferences
+
+        records = load_preferences(prefs_file)
+        prefs = [r for r in records if (r.get("metadata") or {}).get("split", "train") == "train"]
+        eval_prefs = [r for r in records if (r.get("metadata") or {}).get("split") == "eval_heldout"]
     return TrainingData(
         samples["samples"],
         cases,
         variations,
         dataset,
         provenance["dataset_revision"],
-        {"trajectories": len(rows), "eval_cases": len(cases), **samples["counts"]},
+        {
+            "trajectories": len(rows),
+            "eval_cases": len(cases),
+            "rtpo_pair_count": len(prefs) + len(eval_prefs),
+            **samples["counts"],
+        },
+        rtpo_preferences=prefs,
+        rtpo_eval_preferences=eval_prefs,
     )
+
+
+def prepare_rtpo_data(cfg: TrainingConfig, root: str | Path = ".") -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Load RTPO train/eval preference pairs from the configured dataset."""
+    from .rtpo_data import RTPODataError, load_preferences
+
+    path = Path(root) / cfg.rtpo.preferences_file
+    if not path.is_file():
+        raise PipelineError(
+            f"No RTPO preference dataset in {path}. Build it with: python scripts/datasets.py rtpo --rows <sft.jsonl> --out runtime/datasets/rtpo"
+        )
+    try:
+        records = load_preferences(path)
+    except RTPODataError as exc:
+        raise PipelineError(str(exc)) from exc
+    train = [r for r in records if (r.get("metadata") or {}).get("split", "train") == "train"]
+    held = [r for r in records if (r.get("metadata") or {}).get("split") == "eval_heldout"]
+    if not train:
+        raise PipelineError("The RTPO dataset has no train-split preference pairs.")
+    return train, held
 
 
 def run_identity(cfg: TrainingConfig, dataset_revision: str) -> dict[str, Any]:
@@ -165,6 +203,43 @@ def _adapter_of(checkpoint: Path) -> dict[str, Any]:
     return torch.load(checkpoint / "adapter_state.pt", map_location="cpu", weights_only=True)
 
 
+def _checkpoint_adapter(source: str, store: CheckpointStore) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """Load an adapter state and metadata from a checkpoint folder or checkpoint reference."""
+    import torch
+
+    text = str(source or "").strip()
+    if not text:
+        return None, {}
+    candidates = [Path(text), store.root / text, Path(store.root) / text]
+    folder = next(
+        (candidate for candidate in candidates if candidate.is_dir() and (candidate / "manifest.json").is_file()), None
+    )
+    if folder is None:
+        # Try the checkpoint store (also consults the Hub when configured).
+        try:
+            checkpoint = store.load(text)
+            folder = checkpoint.path
+        except Exception as exc:
+            raise PipelineError(f"initial_checkpoint {text!r} is not a readable checkpoint folder: {exc}") from exc
+    verify_tool_user(folder)
+    state_path = folder / "adapter_state.pt"
+    if not state_path.is_file():
+        raise PipelineError(
+            f"{folder} has no adapter_state.pt; merged/full models need explicit conversion to an adapter."
+        )
+    state = torch.load(state_path, map_location="cpu", weights_only=True)
+    metadata: dict[str, Any] = {}
+    for name in ("stage_metadata.json", "trainer_state.json", "adapter_config.json"):
+        file = folder / name
+        if file.is_file():
+            try:
+                metadata[name.removesuffix(".json")] = json.loads(file.read_text(encoding="utf-8"))
+            except ValueError:
+                pass
+    stage = str((metadata.get("stage_metadata") or {}).get("stage") or folder.parent.name)
+    return dict(state), {"previous_stage": stage, "previous_checkpoint": str(folder), "source": text}
+
+
 def _previous_stop(checkpoint: Checkpoint) -> str:
     state = json.loads((checkpoint.path / "trainer_state.json").read_text(encoding="utf-8"))
     return str(state.get("stop_reason") or "")
@@ -187,12 +262,15 @@ def run_pipeline(
     """
     from .stage_grpo import GRPOTrainer
     from .stage_rl import GeneralRLTrainer
+    from .stage_rtpo import RTPOTrainer
     from .stage_sft import SFTTrainer
 
     if cfg.sft.adapter_mode == "full" and len(cfg.stages) > 1:
         raise PipelineError("Full fine-tuning supports the sft stage only; the others need an adapter.")
     if "grpo" in cfg.stages and cfg.data.require_sam31 and sam is None:
-        raise PipelineError("GRPO needs a SAM 3.1 provider for localize_object.")
+        raise PipelineError("Legacy GRPO needs a SAM 3.1 provider for localize_object.")
+    if "rtpo" in cfg.stages and not data.rtpo_preferences:
+        data.rtpo_preferences, data.rtpo_eval_preferences = prepare_rtpo_data(cfg)
     store = open_checkpoints(cfg, data.dataset_revision, hub)
     start = store.resolve(cfg.checkpoint.resume)
     result: dict[str, Any] = {
@@ -212,10 +290,21 @@ def run_pipeline(
         return result
     baseline = _baseline(cfg, data, model_loader) if cfg.eval.baseline else {}
     adapter: dict[str, Any] | None = None
+    previous_meta: dict[str, Any] = {}
+    if start is None and cfg.checkpoint.initial_checkpoint:
+        adapter, previous_meta = _checkpoint_adapter(cfg.checkpoint.initial_checkpoint, store)
+    if start is not None and cfg.stages and STAGE_ORDER.get(start.stage, 1) < STAGE_ORDER.get(cfg.stages[0], 1):
+        # Selecting a later stage alone resumes from the adapter of an earlier completed stage
+        # (for example SFT adapter -> RTPO, or RTPO adapter -> RL) in the same run directory.
+        adapter = _adapter_of(start.path)
+        previous_meta = {"previous_stage": start.stage, "previous_checkpoint": str(start.path), "source": start.ref}
     final = start.path if start else None
     for name in cfg.stages:
-        if start and (STAGES.index(start.stage) > STAGES.index(name) or (start.stage == name and start.complete)):
+        if start and (
+            STAGE_ORDER.get(start.stage, 1) > STAGE_ORDER.get(name, 1) or (start.stage == name and start.complete)
+        ):
             adapter = _adapter_of(start.path)
+            previous_meta = {"previous_stage": start.stage, "previous_checkpoint": str(start.path), "source": start.ref}
             continue
         resume = str(start.path) if start and start.stage == name else ""
         stage_cfg = cfg.stage(name, resume_from=resume, image_base_dir=str(data.dataset_dir))
@@ -224,6 +313,11 @@ def run_pipeline(
             "eval_cases": data.eval_cases,
             "baseline_metrics": baseline,
             "model_loader": model_loader,
+            "previous_stage_metadata": {
+                **previous_meta,
+                "dataset_config": cfg.data.to_dict(),
+                "dataset_revision": data.dataset_revision,
+            },
             **(trainer_options or {}).get(name, {}),
         }
         source: dict[str, Any] = {
@@ -232,7 +326,14 @@ def run_pipeline(
             "local_files_only": cfg.model.local_files_only,
         }
         if name == "sft":
-            outcome = SFTTrainer(stage_cfg, **shared).fit(data.sft_samples, **source)
+            outcome = SFTTrainer(stage_cfg, **shared).fit(data.sft_samples, existing_adapter_state=adapter, **source)
+        elif name == "rtpo":
+            outcome = RTPOTrainer(stage_cfg, **shared).fit(
+                data.rtpo_preferences,
+                existing_adapter_state=adapter,
+                eval_preferences=data.rtpo_eval_preferences,
+                **source,
+            )
         elif name == "grpo":
             outcome = GRPOTrainer(stage_cfg, sam=sam, **shared).fit(
                 variation_store=data.variations,
@@ -252,6 +353,7 @@ def run_pipeline(
             break
         if cfg.sft.adapter_mode != "full":
             adapter = _adapter_of(final)
+            previous_meta = {"previous_stage": name, "previous_checkpoint": str(final), "source": "pipeline"}
     result["final_checkpoint"] = str(final or "")
     # Before the upload, which can fail: hours of results must not depend on the network.
     save_metrics(Path(cfg.output_dir) / "pipeline_result.json", result)

@@ -129,3 +129,26 @@ pictures an hour on an RX 6600), because their renderers fill the memory of the 
 `--cool-c` makes the server wait while an AMD card is hotter than that. The card of `zion-pc` reached 100 degrees without it.
 With its fan at 100 % and `power_dpm_force_performance_level` at `profile_standard` it stayed under 90. Both need root
 and are lost at a restart.
+
+
+## Expansion (27 December 2026)
+
+New task families and scenarios added to `training/targeted/layouts.py`:
+
+| Family | Added scenarios |
+|---|---|
+| `drawer` | `close_drawer`, `close_stiff_drawer`, `two_drawers_open`, `open_retrieve_close`, `open_insert_close`, `open_close_drawer` |
+| `bin` | `narrow_bin` |
+| `sort` | `sort_except_colour`, `sort_with_extra_bin`, `objects_in_bin` |
+| `select` | `pick_bigger`, `pick_smaller`, `pick_left`, `pick_right`, `pick_behind`, `pick_tallest` |
+| `precision` | `stack_two`, `stack_three`, `place_on_platform`, `place_on_shelf` |
+| `contact` | `press_button`, `push_to_wall` |
+| `negative` | `missing_object`, `ambiguous_object`, `ambiguous_destination`, `impossible_fit`, `out_of_reach`, `unsafe_request`, `unsupported_action` |
+
+Positive teacher runs now start with the prompt-required inspection (`get_robot_capabilities`,
+`get_robot_state`, `get_image`) before localizing. Negative tasks inspect, localize and answer
+truthfully without moving anything; their verifier checks the scene stayed unchanged and the
+answer satisfies the required/forbidden answer contract. `comb` tasks use a `cycle` goal that
+checks both the maximum opening reached and the final closed state from simulator history
+(`drawer_max_m`). The `press_button` object is a latched sliding cap. See the updated
+`targeted/teacher.py`, `targeted/goals.py`, and `sim/workcell.py`.

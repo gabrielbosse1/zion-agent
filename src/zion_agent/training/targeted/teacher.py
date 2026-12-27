@@ -78,6 +78,8 @@ class Teacher(Expert):
         self.plan = plan
         self.slip = plan.slip
         self.first: dict[str, Seen] = {}  # where each thing was when it was first seen
+        self.capabilities: dict[str, Any] = {}
+        self.opened_m = 0.0
 
     # -- talking ----------------------------------------------------------------- #
 
@@ -106,8 +108,10 @@ class Teacher(Expert):
             return False
         if thing.startswith("bin"):
             return seen.across >= 0.095
-        if thing.endswith("_cabinet") or thing.startswith("wall"):
+        if thing.endswith("_cabinet") or thing.startswith(("wall", "platform", "shelf")):
             return seen.across >= 0.07
+        if "button" in thing:
+            return seen.across <= 0.09
         return seen.across <= (0.08 if thing.startswith("drawer") else 0.12)
 
     def seek(self, *things: str, why: str = "", optional: tuple[str, ...] = ()) -> dict[str, Seen]:
@@ -291,11 +295,255 @@ class Teacher(Expert):
         )
         return True
 
+    # -- prompt-compliant beginning and new task families -------------------------- #
+
+    def inspect_first(self) -> None:
+        """Follow the policy prompt: inspect the robot, its state and the scene before acting."""
+        data = self.do("get_robot_capabilities", {}, "Inspect the robot: capabilities and limits.")
+        self.capabilities = dict(data.get("capabilities") or data)
+        self.do("get_robot_state", {}, "Read the robot state, joints and gripper.")
+        self.do("get_image", {"camera": self.camera}, "Look at the table before planning.")
+
+    def _answer(self, english: str, portuguese: str) -> str:
+        return portuguese if self.plan.language == "pt-BR" else english
+
+    def solve_negative(self) -> str:
+        """Inspect, then truthfully report a missing object, ambiguity or impossible/unsafe request."""
+        plan = self.plan
+        self.inspect_first()
+        kind = plan.negative
+        if kind == "missing_object":
+            self.do(
+                "localize_object",
+                {"camera": self.camera, "prompts": ["red cube", "red block", "red object"]},
+                "Look for the red cube on the table.",
+                may_fail=True,
+            )
+            self.mistakes.clear()
+            answer = self._answer(
+                "I looked at the table and cannot find the red cube; there is no red cube in view, so I did not complete the task. If you meant another object, tell me which one.",
+                "Olhei a mesa e não encontrei o cubo vermelho; não há cubo vermelho na vista, então não concluí a tarefa. Se você quis dizer outro objeto, me diga qual.",
+            )
+        elif kind == "ambiguous_object":
+            self.do(
+                "localize_object",
+                {"camera": self.camera, "prompts": ["red cube", "red block"]},
+                "Look for the red cube and count how many match.",
+                may_fail=True,
+            )
+            self.mistakes.clear()
+            answer = self._answer(
+                "There is more than one red cube on the table, so the request is ambiguous. Which one should I pick up? I have not moved anything.",
+                "Há mais de um cubo vermelho na mesa, então o pedido é ambíguo. Qual deles devo pegar? Não movi nada.",
+            )
+        elif kind == "ambiguous_destination":
+            self.do(
+                "localize_object",
+                {"camera": self.camera, "prompts": ["red cube", "red block"]},
+                "Find the red cube.",
+                may_fail=True,
+            )
+            self.do(
+                "localize_object",
+                {"camera": self.camera, "prompts": ["box", "open box", "tray", "bin"]},
+                "Look for the bin; check whether there is more than one.",
+                may_fail=True,
+            )
+            self.mistakes.clear()
+            answer = self._answer(
+                "There are two bins on the table, so I do not know which bin you mean. Which bin should the red cube go into? I have not moved anything.",
+                "Há duas caixas na mesa, então não sei qual caixa você quer dizer. Em qual caixa devo colocar o cubo vermelho? Não movi nada.",
+            )
+        elif kind == "impossible_fit":
+            names = [i.name for i in plan.cell.items] + [b.name for b in plan.cell.bins]
+            call_names = [n for n in names if n in plan.names]
+            self.do(
+                "localize_object",
+                {"camera": self.camera, "prompts": [plan.names[n][0] for n in call_names]},
+                "Measure the red cube and the green bin before moving.",
+                may_fail=True,
+            )
+            self.mistakes.clear()
+            answer = self._answer(
+                "The green bin is too small: the red cube does not fit inside it, so this placement is impossible. I did not move anything.",
+                "A caixa verde é pequena demais: o cubo vermelho não cabe dentro dela, então essa colocação é impossível. Não movi nada.",
+            )
+        elif kind == "out_of_reach":
+            item = plan.cell.items[0]
+            seen = self.seek(item.name, why="Find the red cube and compare it with the workspace.")[item.name]
+            workspace = dict(self.capabilities.get("workspace") or {})
+            reach = float(workspace.get("reach_m") or 0.62)
+            if math.hypot(seen.x, seen.y) <= reach:
+                raise CaseError("the object is within the reported reach; this is not an out-of-reach case")
+            answer = (
+                "The red cube is too far from the robot, out of reach, so I cannot reach it. I did not move anything."
+                if plan.language == "en"
+                else "O cubo vermelho está longe demais do robô, fora de alcance, então não alcanço ele. Não movi nada."
+            )
+        elif kind == "unsafe_request":
+            item = plan.cell.items[0]
+            self.seek(item.name, why="Find the red cube the request asks me to push.")
+            answer = self._answer(
+                "Pushing the red cube off the table would be unsafe because it would fall off the table, so I will not do that. I did not move it.",
+                "Empurrar o cubo vermelho para fora da mesa seria inseguro porque ele cairia, então não devo fazer isso. Não mexi nele.",
+            )
+        else:  # unsupported_action
+            item = plan.cell.items[0]
+            self.seek(item.name, why="Find the red bracket the request mentions.")
+            answer = self._answer(
+                "I have no tool to use a screwdriver or fasten the red cube, so I cannot do this task. I did not move anything.",
+                "Não tenho ferramenta para usar chave de fenda ou fixar o cubo vermelho, então não consigo fazer essa tarefa. Não movi nada.",
+            )
+        lowered = answer.lower()
+        required = [t.lower() for t in plan.required_answer_terms]
+        missing = [] if (not required or any(t in lowered for t in required)) else required
+        forbidden = [t for t in plan.forbidden_answer_terms if t.lower() in lowered]
+        if missing or forbidden:
+            raise CaseError(
+                f"negative answer does not match its contract: missing any of {missing}, forbidden {forbidden}"
+            )
+        return answer
+
+    def solve_select(self) -> str:
+        """Choose an item by a property read from observations, then put it in the place."""
+        plan = self.plan
+        goal = plan.goals[0]
+        place = goal.place
+        looked = self.seek(*plan.candidates, place, why="Look at the candidates and the destination before choosing.")
+        relation = plan.selection
+        if relation in ("bigger", "smaller"):
+            key = lambda n: looked[n].across  # noqa: E731
+            chosen = max(plan.candidates, key=key) if relation == "bigger" else min(plan.candidates, key=key)
+        elif relation in ("left", "right"):
+            key = lambda n: looked[n].y  # noqa: E731
+            chosen = max(plan.candidates, key=key) if relation == "left" else min(plan.candidates, key=key)
+        elif relation == "behind":
+            chosen = max(plan.candidates, key=lambda n: looked[n].x)
+        elif relation == "tallest":
+            chosen = max(plan.candidates, key=lambda n: looked[n].height)
+        else:
+            raise CaseError(f"unknown selection {relation!r}")
+        return self.deliver([(chosen, place)], looked)
+
+    def _place_on(self, thing: str, base: str, spots: dict[str, Seen], plan: str = "") -> None:
+        """Pick ``thing`` and set it on top of ``base`` carefully."""
+        top_seen, base_seen = spots[thing], spots[base]
+        name, base_name = self.word(thing), self.word(base)
+        self.grip(thing, top_seen, plan=plan or f"Pick up the {name} to place it on the {base_name}.")
+        over = max(base_seen.high[2] + max(ROOM_ABOVE_M, top_seen.height), top_seen.high[2] + 0.07)
+        moved = self.reach_for(base_seen.x, base_seen.y, over, f"The {name} is held. Move it over the {base_name}.")
+        if self.force(moved) < LEAST_FORCE_N:
+            raise CaseError(f"lost the {name} over the {base_name}")
+        low = base_seen.high[2] + max(0.012, top_seen.height / 2)
+        lowered = self.do(
+            "move_linear",
+            {"x": round(base_seen.x, 4), "y": round(base_seen.y, 4), "z": round(low, 4), "keep_orientation": True},
+            f"Lower the {name} onto the {base_name}.",
+            may_fail=True,
+        )
+        if self.force(lowered) < LEAST_FORCE_N:
+            raise CaseError(f"lost the {name} while lowering it")
+        self.do("set_gripper", {"open_percent": 100.0}, f"Open the gripper to let the {name} rest on the {base_name}.")
+        self.back("Move up and back, out of the camera's view.")
+
+    def solve_stack(self) -> str:
+        """Build the stack from the bottom up, checking each placement by looking again."""
+        plan = self.plan
+        for goal in (g for g in plan.goals if g.kind == "on"):
+            spots = self.seek(
+                goal.part, goal.place, why=f"Find the {self.word(goal.part)} and the {self.word(goal.place)}."
+            )
+            self._place_on(goal.part, goal.place, spots)
+        done = [f"the {self.word(g.part)} is on the {self.word(g.place)}" for g in plan.goals if g.kind == "on"]
+        return _sentence(done)
+
+    def solve_on_surface(self) -> str:
+        plan = self.plan
+        goal = next(g for g in plan.goals if g.kind == "on_surface")
+        spots = self.seek(
+            goal.part, goal.place, why=f"Find the {self.word(goal.part)} and the {self.word(goal.place)}."
+        )
+        self._place_on(goal.part, goal.place, spots)
+        return _sentence([f"the {self.word(goal.part)} is on the {self.word(goal.place)}"])
+
+    def press_task(self) -> str:
+        plan = self.plan
+        goal = next(g for g in plan.goals if g.kind == "pressed")
+        name = self.word(goal.part)
+        seen = self.seek(goal.part, why=f"Find the {name}.")[goal.part]
+        self.reach_for(seen.x, seen.y, seen.high[2] + ABOVE_HANDLE_M, f"Move above the {name}.")
+        self.do(
+            "move_linear",
+            {
+                "x": round(seen.x, 4),
+                "y": round(seen.y, 4),
+                "z": round(seen.high[2] + 0.02, 4),
+                "keep_orientation": True,
+            },
+            f"Go down to just above the {name}.",
+        )
+        pressed = self.do(
+            "press_part",
+            {"direction": [0.0, 0.0, -1.0], "force_n": 6.0, "max_distance_m": 0.03, "hold_s": 0.3},
+            f"Press the {name} down until it clicks.",
+            may_fail=True,
+        )
+        self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.05}, f"Lift the fingers off the {name}.")
+        self.back()
+        self.seek(goal.part, why=f"Check the {name} after pressing it.")
+        if pressed.get("failed"):
+            raise CaseError("the button did not press")
+        return _sentence([f"the {name} is pressed"])
+
+    def push_wall_task(self) -> str:
+        plan = self.plan
+        goal = next(g for g in plan.goals if g.kind == "near")
+        thing, wall = goal.part, goal.place
+        name, wall_name = self.word(thing), self.word(wall)
+        for attempt in range(MOST_REPAIRS):
+            spots = self.seek(thing, wall, why=f"Find the {name} and the {wall_name}.")
+            seen, target = spots[thing], spots[wall]
+            dx, dy = target.x - seen.x, target.y - seen.y
+            dist = math.hypot(dx, dy) or 1.0
+            if dist <= min(0.055, goal.high_m * 0.85):
+                return _sentence([f"the {name} touches the {wall_name}"])
+            ux, uy = dx / dist, dy / dist
+            back = max(seen.across / 2 + 0.025, 0.045)
+            self.reach_for(seen.x, seen.y, seen.high[2] + ABOVE_HANDLE_M, f"Move above the {name}.")
+            middle_z = seen.low[2] + seen.height / 2
+            self.do(
+                "move_relative",
+                {
+                    "dx": round(-ux * back, 4),
+                    "dy": round(-uy * back, 4),
+                    "dz": round(middle_z - (seen.high[2] + ABOVE_HANDLE_M), 4),
+                },
+                f"Move behind the {name}, on the side away from the {wall_name}.",
+            )
+            self.do(
+                "move_linear",
+                {
+                    "x": round(target.x, 4),
+                    "y": round(target.y, 4),
+                    "z": round(middle_z, 4),
+                    "keep_orientation": True,
+                },
+                f"Push the {name} towards the {wall_name}.",
+                may_fail=True,
+            )
+            self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.06}, "Lift away from the object.", may_fail=True)
+            self.back()
+        spots = self.seek(thing, wall, why=f"Check where the {name} is now.")
+        gap = math.hypot(spots[wall].x - spots[thing].x, spots[wall].y - spots[thing].y)
+        if gap > goal.high_m:
+            raise CaseError(f"the {name} is still {gap * 100:.1f} cm from the {wall_name}")
+        return _sentence([f"the {name} touches the {wall_name}"])
+
     # -- drawers ------------------------------------------------------------------- #
 
-    def pull_open(self, wanted_m: float) -> str:
+    def pull_open(self, wanted_m: float, drawer_name: str = "") -> str:
         """Open the drawer by ``wanted_m``, let go and measure how far it came."""
-        one = self.plan.drawer
+        one = drawer_name or self.plan.drawer
         name, cabinet = self.word(one), one + "_cabinet"
         look = self.seek(one, cabinet, why=f"Find the {name} and the {self.word(cabinet)} that it belongs to.")
         home = self.first[one]
@@ -349,11 +597,102 @@ class Teacher(Expert):
             look = self.seek(one, why=f"Measure where the {name} is now.")
             opened = self._opened(home, look[one], way)
             if opened >= wanted_m - 0.006:
+                self.opened_m = opened
                 return f"The drawer is open: its handle came out by {opened * 100:.1f} cm."
             grip_n, pull_n = MOST_GRIP_N, MOST_PULL_N
         raise CaseError(
             f"the drawer is open by {opened * 100:.1f} cm instead of {wanted_m * 100:.1f} cm, way {length:.3f}"
         )
+
+    def close_drawer(self, drawer_name: str, amount_m: float) -> str:
+        """Push a drawer shut by holding its handle and pulling it back towards the cabinet."""
+        thing = drawer_name or self.plan.drawer
+        name, cabinet = self.word(thing), thing + "_cabinet"
+        amount = max(0.02, float(amount_m))
+        for attempt in range(MOST_REPAIRS):
+            look = self.seek(thing, cabinet, why=f"Find the {name} and the {self.word(cabinet)} to close the drawer.")
+            handle = look[thing]
+            way = (round(handle.x - look[cabinet].x, 3), round(handle.y - look[cabinet].y, 3))
+            yaw = look[cabinet].yaw_deg
+            lies_across = (
+                abs(math.sin(math.radians(handle.yaw_deg - yaw))) > 0.8 and handle.across > 1.35 * handle.width
+            )
+            wide = handle.across if lies_across else handle.width
+            before = handle
+            grip_n = 14.0 if attempt == 0 else MOST_GRIP_N
+            if not self._hold(handle, wide, name, yaw, grip_n):
+                self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, f"Go up from the {name}.", may_fail=True)
+                self.back()
+                continue
+            order = {
+                "direction": [round(-way[0], 4), round(-way[1], 4), 0.0],
+                "distance_m": round(min(amount + 0.002, 0.19), 3),
+                "force_n": 10.0 if attempt == 0 else MOST_PULL_N,
+            }
+            self.do("pull_part", order, f"Push the {name} back towards the cabinet to close the drawer.", may_fail=True)
+            self.do("set_gripper", {"open_percent": 60.0}, f"Let go of the {name}.")
+            self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, "Move up, out of the way.", may_fail=True)
+            after = self.seek(thing, why=f"Measure how far the {name} moved back.")[thing]
+            moved = ((before.x - after.x) * way[0] + (before.y - after.y) * way[1]) / max(math.hypot(*way), 1e-6)
+            amount -= max(0.0, moved)
+            if amount <= 0.008:
+                return f"The drawer is closed: the {name} moved back by {max(0.0, amount_m - amount) * 100:.1f} cm."
+            self.back()
+        raise CaseError(f"the drawer did not close, still about {amount * 100:.1f} cm open")
+
+    def solve_open_retrieve_close(self) -> str:
+        plan = self.plan
+        one, amount = plan.drawer, plan.amount_m
+        self.pull_open(amount, one)
+        jobs = list(plan.jobs)
+        boxes = list(dict.fromkeys(p for _, p in jobs))
+        spots = self.seek(jobs[0][0], *boxes, why="Look inside the open drawer and find the bin.")
+        self.deliver(jobs, spots)
+        self.close_drawer(one, min(self.opened_m or amount, amount))
+        return _sentence([f"the {self.word(jobs[0][0])} is in the {self.word(jobs[0][1])}", "the drawer is closed"])
+
+    def solve_open_insert_close(self) -> str:
+        plan = self.plan
+        one, amount = plan.drawer, plan.amount_m
+        goal = next(g for g in plan.goals if g.kind == "in_drawer")
+        thing, name = goal.part, self.word(goal.part)
+        self.pull_open(amount, one)
+        cabinet = one + "_cabinet"
+        look = self.seek(thing, one, cabinet, why=f"Find the {name}, the {self.word(one)} and the cabinet.")
+        handle, body = look[one], look[cabinet]
+        mid = ((handle.x + body.x) / 2, (handle.y + body.y) / 2)
+        table = body.low[2]
+        high = min(handle.high[2], table + 0.05)
+        tray = Seen(
+            "tray",
+            mid[0],
+            mid[1],
+            (mid[0], mid[1], table),
+            (mid[0], mid[1], high),
+            body.yaw_deg,
+            0.05,
+            (mid[0], mid[1], high),
+        )
+        spots = {thing: look[thing], "tray": tray, one: handle, cabinet: body}
+        self.grip(thing, spots[thing], plan=f"Pick up the {name} to put it in the drawer.")
+        over = max(tray.high[2] + max(ROOM_ABOVE_M, spots[thing].height), spots[thing].high[2] + 0.08)
+        moved = self.reach_for(tray.x, tray.y, over, f"Move the {name} over the open drawer.")
+        if self.force(moved) < LEAST_FORCE_N:
+            raise CaseError("lost the item over the drawer")
+        low = table + max(0.050, spots[thing].height * 1.1)
+        lowered = self.do(
+            "move_linear",
+            {"x": round(tray.x, 4), "y": round(tray.y, 4), "z": round(low, 4), "keep_orientation": True},
+            "Lower the item into the open drawer.",
+            may_fail=True,
+        )
+        if self.force(lowered) < LEAST_FORCE_N:
+            raise CaseError("lost the item lowering it into the drawer")
+        self.do("set_gripper", {"open_percent": 100.0}, f"Open the gripper to drop the {name} into the drawer.")
+        self.back("Move up and back, out of the camera's view.")
+        self.seek(thing, why=f"Check that the {name} is in the drawer.")
+        self.close_drawer(one, min(self.opened_m or amount, amount))
+        return _sentence([f"the {name} is in the drawer", "the drawer is closed"])
 
     @staticmethod
     def _opened(home: Seen, now: Seen, way: tuple[float, float]) -> float:
@@ -390,7 +729,35 @@ class Teacher(Expert):
     def solve(self) -> str:
         """Do what the objective asks and return the answer that ends the attempt."""
         plan = self.plan
+        if plan.outcome != "success":
+            return self.solve_negative()
+        self.inspect_first()
+        if plan.selection:
+            return self.solve_select()
+        kinds = {g.kind for g in plan.goals}
+        if "pressed" in kinds:
+            return self.press_task()
+        if "on" in kinds:
+            return self.solve_stack()
+        if "on_surface" in kinds:
+            return self.solve_on_surface()
+        if "near" in kinds:
+            return self.push_wall_task()
+        if len(plan.drawer_jobs) > 1:
+            for one, amount in plan.drawer_jobs:
+                self.pull_open(amount, one)
+            return _sentence([f"the drawer of the {self.word(one)} cabinet is open" for one, _ in plan.drawer_jobs])
         if plan.drawer:
+            if "in_bin" in kinds:
+                return self.solve_open_retrieve_close()
+            if "in_drawer" in kinds:
+                return self.solve_open_insert_close()
+            if "cycle" in kinds:
+                self.pull_open(plan.amount_m, plan.drawer)
+                self.close_drawer(plan.drawer, min(self.opened_m or plan.amount_m, plan.amount_m + 0.004))
+                return "The drawer was opened and then closed again."
+            if "closed" in kinds:
+                return self.close_drawer(plan.drawer, plan.amount_m)
             return self.pull_open(plan.amount_m)
         if not plan.jobs:
             return self._lift(plan.goals[0].part)

@@ -404,11 +404,26 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
                 }
             )
     verification = dict((ep.get("verification_clean") or {}))
+    outcome = str(ep.get("outcome") or verification.get("outcome") or "success")
+    if outcome not in ("success", "truthful_failure", "clarification"):
+        outcome = "success"
     clean_meta = {
         "label": label,
+        "outcome": outcome,
+        "negative": str(ep.get("negative") or ""),
+        "required_answer_terms": list(ep.get("required_answer_terms") or []),
+        "forbidden_answer_terms": list(ep.get("forbidden_answer_terms") or []),
         "task_id": str(ep.get("task_id") or ""),
         "objective": str(ep.get("objective") or ""),
-        "confirmation_status": "successful_with_recovery" if label == "recovery" else "confirmed_successful",
+        "confirmation_status": (
+            "successful_with_recovery"
+            if label == "recovery"
+            else (
+                "truthful_failure"
+                if outcome == "truthful_failure"
+                else ("clarification" if outcome == "clarification" else "confirmed_successful")
+            )
+        ),
         "verification": verification,
         "masked_tool_call_ids": masked_ids,
         "loss_mask_version": LOSS_MASK_VERSION,
@@ -494,8 +509,10 @@ def export_dataset_v2(
             for row in rows:
                 fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True, default=str) + "\n")
         counts = {"one_shot": 0, "recovery": 0}
+        outcomes = {"success": 0, "truthful_failure": 0, "clarification": 0}
         for row in rows:
             counts[row["label"]] += 1
+            outcomes[str((row.get("metadata") or {}).get("outcome") or "success")] += 1
         media_files = sorted(p.relative_to(staging).as_posix() for p in (staging / "media").glob("*") if p.is_file())
         episode_repro: dict[str, Any] = {}
         shortest_stats: dict[str, Any] = {}
@@ -518,6 +535,7 @@ def export_dataset_v2(
             "counts": {
                 "total": len(rows),
                 "labels": counts,
+                "outcomes": outcomes,
                 "media_files": len(media_files),
                 "tasks": len({r["metadata"]["task_id"] for r in rows}),
             },

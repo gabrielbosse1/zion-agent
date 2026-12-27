@@ -129,3 +129,13 @@ it yet. Each row names where its action comes from in `action_source`:
 | `state_hold` | the current state, because nothing was recorded afterwards |
 
 Joint values are degrees in the order given by `joint_names`; the gripper is its raw joint, not percent.
+
+
+## Organized datasets, answer sheets and RTPO preferences
+
+`python scripts/datasets.py organize --parts runtime/targeted/dataset/parts --out runtime/datasets`
+writes separated verified/recovery/truthful-failure answer sheets, scenario configs, SFT splits
+and provenance. `python scripts/datasets.py rtpo --rows runtime/datasets/sft/sft.jsonl --out
+runtime/datasets/rtpo` builds chosen/rejected preference pairs with a held-out split by
+scenario+seed. `python scripts/datasets.py validate --datasets runtime/datasets` checks all of it.
+See [dataset_organization.md](dataset_organization.md) and [rtpo.md](rtpo.md).

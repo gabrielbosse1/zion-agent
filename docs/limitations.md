@@ -4,6 +4,16 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
+- **No Stage-2 RTPO or Stage-3 RL model has been trained during this expansion.** RTPO was
+  validated with a tiny random Qwen3.5 model and mock datasets, not trained on Qwen3.5-0.8B; RL
+  execution remains disabled. Do not treat RTPO or the new data as proven improvements until a
+  real training/evaluation run happens.
+- **New simulation coverage is uneven.** `close_drawer`, `open_close_drawer`,
+  `open_insert_close`, `stack_two`, `place_on_platform`, `pick_bigger`, `press_button` and the
+  negative/clarification tasks have CPU/Outlines checks; `push_to_wall` and
+  `open_retrieve_close` did not yet pass a full expert run during this task and are not counted
+  as verified data. SAM 3.1 generation for the new families runs on `zion-pc` and its results are
+  separated into verified/failed categories; check `runtime/datasets/manifest.json` for counts.
 - **Only one real model has been trained, and only its imitation stage.** A LoRA adapter of
   Qwen3.5-0.8B trained with SFT solved 24 of 30 changed scenes that no example shows, 1 of 10 on
   five Meta-World tasks with an extra second camera, and 0 of 1 RoboCasa task. Whether later
@@ -11,7 +21,8 @@ If something is listed here, do not claim that it works.
   have run only with a tiny random model in CI, not with the real model.
 - The RL stage trains separate action heads on the state of the simulation across Menagerie arms. What they learn
   does not move the robot through tools, and the policy sees no pictures there.
-- The notebook has been checked for structure and configuration, not run on Colab.
+- The notebook has been checked for structure, configuration and CPU-only mocked workflows, not
+  run on Colab with a GPU or a real Hub repository.
 - Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
   the depth image, which the model receives only as an image. The rebuild reports this as

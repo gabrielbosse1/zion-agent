@@ -60,7 +60,7 @@ def test_default_rl_stage_uses_menagerie_arms_not_the_rebot_scenes():
     from zion_agent.sim.menagerie import MENAGERIE_ROBOTS
 
     cfg = TrainingConfig()
-    assert cfg.stages == ["sft", "grpo", "rl"]
+    assert cfg.stages == ["sft", "rtpo", "rl"]
     assert len(cfg.rl.train_envs) == 15
     for entry in [*cfg.rl.train_envs, *cfg.rl.eval_envs]:
         assert entry["robot_model"] in MENAGERIE_ROBOTS, entry

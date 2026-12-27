@@ -96,6 +96,8 @@ class CheckpointSettings(_Settings):
     # "auto" continues the newest valid checkpoint, "none" starts fresh, and a reference
     # such as "grpo/step_000010" continues from exactly that one.
     resume: str = "auto"
+    # Optional cross-run checkpoint folder or Hugging Face path loaded before the selected stage.
+    initial_checkpoint: str = ""
     token_env: str = developer("HF_TOKEN")
 
 
@@ -110,8 +112,8 @@ class SFTConfig(_Settings):
     weight_decay: float = 0.01
     grad_clip: float = 1.0
     warmup_ratio: float = 0.05
-    # The longest of the 28 recorded trajectories has 20,211 tokens.
-    max_length: int = 24576
+    # Long-horizon targeted tasks can exceed 20k tokens; keep room for 20-30 calls.
+    max_length: int = 40960
     save_every: int = 15
     eval_every: int = 15
     log_every: int = 1
@@ -186,7 +188,7 @@ class GRPOConfig(_Settings):
     epochs_per_group: int = developer(2)
     replay_weight: float = developer(0.1)
     replay_every: int = developer(1)
-    replay_max_length: int = developer(24576)
+    replay_max_length: int = developer(40960)
     enable_thinking: bool = developer(False)
     randomization_m: float = developer(0.015)
     # What differs between episodes, see training/variation.py. Shares of all episodes come first:
@@ -229,6 +231,71 @@ class GRPOConfig(_Settings):
             min(shares) >= 0 and self.clean_episodes <= 1 and sum(shares[1:]) <= 1,
             "grpo.clean_episodes, no_depth_episodes and some_depth_episodes are shares between 0 and 1",
         )
+
+
+@dataclass
+class RTPOConfig(_Settings):
+    """Stage 2: Reasoning and Tool-Use Preference Optimization (offline DPO over decision points).
+
+    RTPO compares an observation-conditioned tool decision against a worse alternative
+    (wrong tool, wrong arguments, skipped inspection, redundant action, premature or false
+    completion) using a frozen reference adapter. It uses only saved observations and
+    preferences; it never runs SAM 3.1, MuJoCo rollouts or online rewards.
+    """
+
+    # Preference jsonl written by scripts/datasets.py or training/rtpo_data.py
+    preferences_file: str = "runtime/datasets/rtpo/preferences.jsonl"
+    max_steps: int = 60
+    per_device_batch_size: int = 1
+    gradient_accumulation_steps: int = 4
+    learning_rate: float = 5e-5
+    weight_decay: float = 0.01
+    grad_clip: float = 1.0
+    warmup_ratio: float = 0.05
+    # The longest long-horizon reasoning rows are about 20k tokens before the RTPO turn.
+    max_length: int = 40960
+    save_every: int = 15
+    eval_every: int = 15
+    log_every: int = 1
+    regression_gate: bool = True
+    stop_after_bad_checks: int = 20
+    # DPO temperature: beta = 0.1 is a good starting point for a 0.8B LoRA adapter.
+    beta: float = 0.1
+    label_smoothing: float = 0.0
+    loss_type: str = "sigmoid"  # sigmoid | hinge
+    # "process" weights each category/decision equally; "uniform" uses raw pair weights.
+    weighting: str = "process"
+    # Regularise free-form plan tokens less than the actual tool-call XML/arguments.
+    plan_token_weight: float = 0.25
+    # Freeze the reference to the adapter at stage start; "base" compares against base Qwen.
+    reference: str = "frozen_adapter"
+    # A compatible checkpoint folder (SFT or RTPO) to start from; empty starts from base Qwen
+    # with a fresh adapter (explicitly allowed, reference then stays at the base distribution).
+    start_weights: str = ""
+    adapter_mode: str = developer("lora")  # lora | qlora
+    quantization: str = developer("none")
+    gradient_checkpointing: bool = developer(True)
+    include_images: bool = internal(False)
+    image_base_dir: str = internal("")
+    output_dir: str = internal("outputs/training/rtpo")
+    resume_from: str = internal("")
+    seed: int = internal(3407)
+    dtype: str = internal("auto")
+    lora_rank: int = internal(16)
+    lora_alpha: int = internal(32.0)
+    lora_dropout: float = internal(0.05)
+    include_vision: bool = internal(True)
+    train_linear_attention: bool = internal(True)
+    max_eval_cases: int = internal(64)
+    eval_max_new_tokens: int = internal(64)
+    regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
+
+    def __post_init__(self) -> None:
+        _require(float(self.beta) > 0.0, "rtpo.beta must be above 0")
+        _require(self.loss_type in ("sigmoid", "hinge"), "rtpo.loss_type must be sigmoid or hinge")
+        _require(self.weighting in ("process", "uniform"), "rtpo.weighting must be process or uniform")
+        _require(0.0 <= float(self.plan_token_weight) <= 1.0, "rtpo.plan_token_weight must be in [0, 1]")
+        _require(self.adapter_mode in ("lora", "qlora"), "rtpo.adapter_mode must be lora or qlora")
 
 
 # Menagerie arms with a parallel jaw gripper can do the handling tasks; the others train reaching.
@@ -300,7 +367,7 @@ class GeneralRLConfig(_Settings):
     kl_coef: float = developer(0.0)
     replay_weight: float = developer(0.05)
     replay_every: int = developer(2)
-    replay_max_length: int = developer(24576)
+    replay_max_length: int = developer(40960)
     # The heads read the state after this many of the model's layers (0: all), and only the last
     # ``train_layers`` of those learn. On a T4, 4 layers learned as well as 12 in half the time.
     policy_layers: int = developer(4)
@@ -344,30 +411,74 @@ class GeneralRLConfig(_Settings):
 
 
 @dataclass
+class ToolRLConfig(_Settings):
+    """Stage 3 preparation: interactive tool-policy RL over the modular environment adapters.
+
+    Prepared architecturally only; rollout collection and training stay disabled until a future
+    Stage-3 run explicitly sets ``allow_training_rollouts``.
+    """
+
+    environment: str = "targeted"
+    tasks: list[str] = field(
+        default_factory=lambda: ["targeted_one_bin", "targeted_straight_drawer", "targeted_two_colours"]
+    )
+    robot_model: str = "rebot_b601_rs"
+    max_turns: int = 30
+    max_episodes: int = 20
+    rollout_steps: int = 512
+    max_tool_calls_per_turn: int = 4
+    max_concurrent_envs: int = 1
+    render_width: int = 320
+    render_height: int = 240
+    max_memory_mb: int = 4096
+    allow_training_rollouts: bool = False
+    trajectory_dir: str = "runtime/rl/episodes"
+    reward_weights: dict[str, float] = field(default_factory=dict)
+    benchmark_python: str = ""
+    second_camera: bool = False
+    seed: int = 3407
+
+    def __post_init__(self) -> None:
+        _require(
+            self.environment
+            in ("targeted", "varied", "custom", "simulation", "metagen", "menagerie", "metaworld", "robocasa"),
+            "rl_tool.environment is not supported",
+        )
+        _require(self.max_turns >= 1 and self.max_episodes >= 1, "rl_tool budgets must be positive")
+        _require(self.max_concurrent_envs >= 1, "rl_tool.max_concurrent_envs must be at least 1")
+
+
+@dataclass
 class TrainingConfig(_Settings):
     """Everything one training run needs, apart from credentials."""
 
     run_name: str = "qwen35-robotics"
     seed: int = 3407
     output_dir: str = "outputs/training"
-    stages: list[str] = field(default_factory=lambda: ["sft", "grpo", "rl"])
+    stages: list[str] = field(default_factory=lambda: ["sft", "rtpo", "rl"])
     model: ModelSettings = field(default_factory=ModelSettings)
     data: DataSettings = field(default_factory=DataSettings)
     sft: SFTConfig = field(default_factory=SFTConfig)
+    rtpo: RTPOConfig = field(default_factory=RTPOConfig)
+    # Legacy online GRPO stage kept for compatibility; new runs use rtpo.
     grpo: GRPOConfig = field(default_factory=GRPOConfig)
     rl: GeneralRLConfig = field(default_factory=GeneralRLConfig)
+    rl_tool: ToolRLConfig = field(default_factory=ToolRLConfig)
     eval: EvalSettings = field(default_factory=EvalSettings)
     checkpoint: CheckpointSettings = field(default_factory=CheckpointSettings)
 
     def __post_init__(self) -> None:
         _require(
-            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.grpo, self.rl)),
+            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.rtpo, self.grpo, self.rl)),
             "stop_after_bad_checks must not be negative",
         )
-        order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
+        _require(not ("rtpo" in self.stages and "grpo" in self.stages), "choose either rtpo or legacy grpo, not both")
+        order = [s for s in ("sft", "rtpo", "grpo", "rl") if s in self.stages]
+        if "grpo" in self.stages and "rtpo" not in self.stages:
+            order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
         _require(
             bool(self.stages) and self.stages == order,
-            "stages must be a non-empty subset of sft, grpo, rl in that order",
+            "stages must be a non-empty ordered subset of sft, rtpo (or legacy grpo), rl",
         )
 
     def stage(self, name: str, **run_values: Any) -> Any:

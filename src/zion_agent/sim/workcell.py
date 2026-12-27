@@ -108,6 +108,21 @@ class Block:
 
 
 @dataclass(frozen=True)
+class Button:
+    """A fixed switch or push button that latches when it is pressed far enough."""
+
+    name: str
+    colour: str
+    radius: float
+    height: float
+    xy: tuple[float, float]
+    yaw_deg: float = 0.0
+    z: float = TABLE_Z
+    travel_m: float = 0.014
+    friction_n: float = 2.0
+
+
+@dataclass(frozen=True)
 class Look:
     """Light and camera. The camera looks from ``eye`` to ``at`` and is rolled a little."""
 
@@ -129,6 +144,7 @@ class Cell:
     bins: tuple[Bin, ...] = ()
     drawers: tuple[Drawer, ...] = ()
     blocks: tuple[Block, ...] = ()
+    buttons: tuple[Button, ...] = ()
     look: Look = field(default_factory=Look)
 
 
@@ -289,6 +305,50 @@ def _add_drawer(world: ET.Element, one: Drawer, shell: str, inside: str, materia
     _add_handle(drawer, one, -0.004, material)
 
 
+def _add_button(world: ET.Element, one: Button, material: str) -> None:
+    """A fixed housing with a springless cap that slides down and stays where it was pressed."""
+    body = _body(world, one.name, (*one.xy, one.z), one.yaw_deg)
+    base_h = one.height * 0.45
+    cap_h = one.height * 0.55
+    support_h = max(0.004, base_h - one.travel_m)
+    _geom(
+        body,
+        "cylinder",
+        (one.radius * 1.25, support_h / 2),
+        (0, 0, support_h / 2),
+        "cell_grey",
+        name=f"{one.name}_base",
+        density="0",
+    )
+    cap = ET.SubElement(
+        body, "body", {"name": f"{one.name}_cap", "pos": _numbers((0, 0, base_h + cap_h / 2)), "gravcomp": "1"}
+    )
+    ET.SubElement(
+        cap,
+        "joint",
+        {
+            "name": f"{one.name}_joint",
+            "type": "slide",
+            "axis": "0 0 -1",
+            "limited": "true",
+            "range": _numbers((0, one.travel_m)),
+            "frictionloss": f"{one.friction_n:.4g}",
+            "damping": "0.5",
+        },
+    )
+    _geom(
+        cap,
+        "cylinder",
+        (one.radius, cap_h / 2),
+        (0, 0, 0),
+        material,
+        name=f"{one.name}_cap_geom",
+        mass="0.03",
+        friction="0.8 0.006 0.0003",
+        priority="1",
+    )
+
+
 def _axes(look: Look) -> str:
     """The camera's x and y axis. Its picture has the robot's X to the right and Y up, before the roll."""
     back = np.subtract(look.eye, look.at).astype(float)
@@ -317,7 +377,7 @@ def furnish(root: ET.Element, cell: Cell) -> None:
     assert asset is not None and world is not None
     if custom is None:
         custom = ET.SubElement(root, "custom")
-    parts = [*cell.items, *cell.bins, *cell.drawers, *cell.blocks]
+    parts = [*cell.items, *cell.bins, *cell.drawers, *cell.blocks, *cell.buttons]
     names = [p.name for p in parts]
     if len(set(names)) != len(names):
         raise ValueError(f"two parts of a cell share a name: {sorted(names)}")
@@ -325,7 +385,7 @@ def furnish(root: ET.Element, cell: Cell) -> None:
         {p.colour for p in parts}
         | {b.lining for b in cell.bins if b.lining}
         | {d.body_colour for d in cell.drawers}
-        | ({"grey"} if cell.drawers else set())
+        | ({"grey"} if cell.drawers or cell.buttons else set())
     )
     for colour in sorted(colours):
         rgba = _numbers((*COLOURS[colour], 1))
@@ -352,6 +412,9 @@ def furnish(root: ET.Element, cell: Cell) -> None:
         body = _body(world, block.name, (*block.xy, block.z + block.size[2] / 2), block.yaw_deg)
         half = tuple(v / 2 for v in block.size)
         _geom(body, "box", half, (0, 0, 0), f"cell_{block.colour}", name=f"{block.name}_0", friction="0.6 0.006 0.0003")
+    for button in cell.buttons:
+        _add_button(world, button, f"cell_{button.colour}")
+        limit(button.name, 30.0)
 
     _light(root, cell.look)
     for camera in world.findall("camera"):

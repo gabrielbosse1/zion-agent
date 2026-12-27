@@ -47,10 +47,25 @@ class _Shown:
                 self.angles.append(float(value))
 
     def at(self, x: float, y: float) -> bool:
-        return any(math.dist((x, y), p[:2]) <= SAME_M for p in self.places)
+        if any(math.dist((x, y), p[:2]) <= SAME_M for p in self.places):
+            return True
+        # A midpoint of two shown places is a quantity the model can compute from what it read.
+        for i, one in enumerate(self.places):
+            for other in self.places[i + 1 :]:
+                middle = ((one[0] + other[0]) / 2, (one[1] + other[1]) / 2)
+                if math.dist((x, y), middle) <= SAME_M:
+                    return True
+        return False
 
     def height(self, z: float) -> bool:
         return any(-0.03 <= z - p[2] <= _SPAN_M for p in self.places)
+
+    def span(self) -> float:
+        most = 0.0
+        for i, one in enumerate(self.places):
+            for other in self.places[i + 1 :]:
+                most = max(most, math.dist(one[:2], other[:2]))
+        return most
 
     def way(self, x: float, y: float) -> bool:
         pairs = itertools.permutations(self.places, 2)
@@ -77,11 +92,15 @@ def _strange(name: str, given: dict[str, Any], shown: _Shown, colours: set[str],
         abs(given["expected_width_m"] - w) <= SAME_M for w in shown.widths
     ):
         out.append(f"{name} expects {given['expected_width_m']} m")
-    if name == "pull_part":
-        if not shown.way(*given["direction"][:2]):
-            out.append(f"{name} pulls along {given['direction']}")
-        if given["distance_m"] > most_m + 0.006:
-            out.append(f"{name} pulls {given['distance_m']} m")
+    if name in ("pull_part", "press_part"):
+        direction = given.get("direction") or [0.0, 0.0, 0.0]
+        unit_axis = sum(abs(float(v)) for v in direction) <= 1.001 and sum(abs(float(v)) for v in direction) >= 0.999
+        if not shown.way(*direction[:2]) and not unit_axis:
+            out.append(f"{name} pushes along {direction}")
+    if name == "pull_part" and given["distance_m"] > most_m + 0.006:
+        out.append(f"{name} pulls {given['distance_m']} m")
+    if name == "press_part" and float(given.get("max_distance_m", 0.0)) > max(most_m, shown.span()) + 0.006:
+        out.append(f"{name} pushes {given.get('max_distance_m')} m")
     for word in [*(given.get("prompts") or []), given.get("object_prompt") or ""]:
         said = {c for c in PT if c in str(word).split()}
         if not said <= colours:
