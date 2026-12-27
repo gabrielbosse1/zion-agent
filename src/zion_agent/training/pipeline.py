@@ -59,6 +59,9 @@ def prepare_data(cfg: TrainingConfig, root: str | Path = ".") -> TrainingData:
     if cfg.data.require_sam31 and not provenance["all_sam31"]:
         raise PipelineError("The dataset contains detections that do not come from SAM 3.1.")
     rows = [json.loads(line) for line in (dataset / "sft.jsonl").read_text(encoding="utf-8").splitlines()]
+    compliant = [r for r in rows if (r.get("metadata") or {}).get("protocol_compliant") is True]
+    if cfg.data.prefer_protocol_compliant and compliant:
+        rows = compliant
     if cfg.data.max_train_rows:
         rows = rows[: cfg.data.max_train_rows]
     variations = PromptVariationStore(build_prompt_variation_set())
@@ -96,6 +99,7 @@ def prepare_data(cfg: TrainingConfig, root: str | Path = ".") -> TrainingData:
         provenance["dataset_revision"],
         {
             "trajectories": len(rows),
+            "protocol_compliant_available": len(compliant),
             "eval_cases": len(cases),
             "rtpo_pair_count": len(prefs) + len(eval_prefs),
             **samples["counts"],

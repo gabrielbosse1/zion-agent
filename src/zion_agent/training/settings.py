@@ -71,6 +71,8 @@ class DataSettings(_Settings):
     max_auxiliary: int = 400
     physical_rows_per_type: int = 12
     max_train_rows: int = developer(0)
+    # Prefer rows whose teacher followed the prompt's initial robot inspection when any exist.
+    prefer_protocol_compliant: bool = True
 
     def __post_init__(self) -> None:
         _require(0.0 <= self.auxiliary_ratio < 1.0, "data.auxiliary_ratio must be in [0, 1)")

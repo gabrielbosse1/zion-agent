@@ -103,6 +103,8 @@ def _answer_sheet(part: Path, provenance: dict[str, Any], row: dict[str, Any], c
             "localize_object",
         )
     ]
+    first_names = [c["name"] for c in calls[:3]]
+    protocol_compliant = {"get_robot_capabilities", "get_robot_state", "get_image"} <= set(first_names)
     outcome = str(targeted.get("outcome") or meta.get("outcome") or "success")
     label = str(row.get("label") or meta.get("label") or "one_shot")
     if category == "truthful_failure":
@@ -262,6 +264,7 @@ def _answer_sheet(part: Path, provenance: dict[str, Any], row: dict[str, Any], c
                 ]
             ),
             "outcome": outcome,
+            "protocol_compliant": protocol_compliant,
             "dataset_split": "eval_heldout" if seed >= 10_000 else "train",
         },
     }
@@ -334,6 +337,7 @@ def organize_datasets(
     task_counts: Counter = Counter()
     family_counts: Counter = Counter()
     answered_ids: list[str] = []
+    protocol_compliant_count = 0
     part_dirs = sorted(p for p in parts.iterdir() if p.is_dir()) if parts.is_dir() else []
     dataset_digest_items: list[str] = []
     for part in part_dirs:
@@ -375,7 +379,21 @@ def organize_datasets(
         sheet_path = out / "answer_sheets" / category / f"{part.name}.json"
         if not sheet_path.exists():  # never overwrite an already verified answer sheet
             sheet_path.write_text(json.dumps(sheet, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+        else:
+            # Add newly derived metadata without replacing the verified demonstration itself.
+            try:
+                existing = json.loads(sheet_path.read_text(encoding="utf-8"))
+                meta_existing = existing.setdefault("metadata", {})
+                if "protocol_compliant" not in meta_existing:
+                    meta_existing["protocol_compliant"] = sheet["metadata"]["protocol_compliant"]
+                    sheet_path.write_text(
+                        json.dumps(existing, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8"
+                    )
+            except ValueError:
+                pass
         sheet_counts[category] += 1
+        if sheet.get("metadata", {}).get("protocol_compliant"):
+            protocol_compliant_count += 1
         answered_ids.append(str(sheet["scenario_id"]))
         config_path = out / "scenario_configs" / f"{part.name}.json"
         if not config_path.exists():
@@ -402,6 +420,7 @@ def organize_datasets(
         updated["metadata"].update(
             {
                 "category": category,
+                "protocol_compliant": bool(sheet.get("metadata", {}).get("protocol_compliant")),
                 "outcome": outcome,
                 "scenario_id": part.name,
                 "dataset_split": "train",
@@ -473,6 +492,12 @@ def organize_datasets(
         "categories": dict(sheet_counts),
         "families": dict(sorted(family_counts.items())),
         "tasks": dict(sorted(task_counts.items())),
+        "protocol_compliant_rows": protocol_compliant_count,
+        "protocol_compliance": {
+            "require_initial_calls": ["get_robot_capabilities", "get_robot_state", "get_image"],
+            "compliant_rows": protocol_compliant_count,
+            "note": "new teacher rows follow the prompt's initial inspection; older rows may be non-compliant and can be filtered with data.prefer_protocol_compliant",
+        },
         "scenario_ids": sorted(answered_ids + [p.name for p in (out / "answer_sheets" / "failed").glob("*.json")]),
         "files": {
             "sft": "sft/sft.jsonl",

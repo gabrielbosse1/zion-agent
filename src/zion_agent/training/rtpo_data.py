@@ -354,6 +354,35 @@ def preferences_from_row(
     # The objective is the first user message, kept as context.
     assistant_positions = [i for i, m in enumerate(messages) if str(m.get("role")) == "assistant"]
     last_assistant = assistant_positions[-1] if assistant_positions else -1
+    # Every row must at least prefer inspecting the robot before acting. Older rows start directly
+    # with a localization/action; pair that first action with the required initial inspection.
+    first_pos = assistant_positions[0] if assistant_positions else -1
+    if first_pos >= 0 and str(messages[first_pos].get("role")) == "assistant" and messages[first_pos].get("tool_calls"):
+        first_names = _tool_names(messages[first_pos])
+        if "get_robot_capabilities" not in first_names:
+            prefix = _clean_prefix(messages, first_pos)
+            chosen_inspection = _assistant(
+                "Plan: inspect the robot's capabilities before acting.",
+                [_call("get_robot_capabilities", {}, "inspect_cap")],
+            )
+            pairs.append(
+                _record(
+                    prefix,
+                    chosen_inspection,
+                    messages[first_pos],
+                    tools,
+                    task_id=meta["task_id"],
+                    task_family=meta["family"],
+                    scenario=meta["scenario"],
+                    seed=meta["seed"],
+                    category="skipped_inspection",
+                    source=meta["sample_id"],
+                    split=split,
+                    weight=1.5,
+                    failure_modes=["skipped_inspection"],
+                    index=len(pairs),
+                )
+            )
     previous_calls: list[tuple[str, dict[str, Any], bool]] = []
     for pos in assistant_positions:
         msg = messages[pos]
