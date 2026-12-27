@@ -133,6 +133,30 @@ def test_rejects_payload_perched_on_the_rim(pilot):
     assert data.body(_CUBE).xpos[2] == pytest.approx(0.085, abs=0.001)
 
 
+def test_floor_contact_from_below_is_not_upward_support(pilot):
+    model, data, verifier = pilot
+    model.body(_RED_BIN).pos[2] = 0.15
+    mujoco.mj_forward(model, data)
+    _place(model, data, _CUBE, _RED_BIN, (0, 0, -0.0169))
+    _place(model, data, _CYLINDER, _BLUE_BIN, (0, 0, 0.09))
+    data.xfrc_applied[model.body(_CUBE).id, 2] = 1.0
+    _settle(model, data)
+    floor_id = model.geom("scene_geom_02").id
+    cube_id = model.geom("scene_geom_06").id
+    force = np.zeros(6)
+    downward_load = 0.0
+    for idx in range(data.ncon):
+        contact = data.contact[idx]
+        if {contact.geom1, contact.geom2} == {floor_id, cube_id}:
+            mujoco.mj_contactForce(model, data, idx, force)
+            downward_load += float(force[0])
+    assert downward_load > 0.5
+    result = verifier.evaluate(data)
+    assert result.cylinder.ok and not result.ok
+    assert not result.cube.floor_supported
+    assert result.cube.floor_load_n == 0
+
+
 def test_rejects_single_completed_placement(pilot):
     model, data, verifier = pilot
     _place(model, data, _CYLINDER, _BLUE_BIN, (0, 0, 0.09))
