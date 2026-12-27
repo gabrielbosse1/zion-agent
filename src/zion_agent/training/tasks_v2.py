@@ -71,6 +71,41 @@ TASKS_V2: dict[str, dict] = {
         "force_n": 1.5,
         "scene_seed": 1002,
     },
+    "bin_sort_two_step": {
+        "objective": "Put the red cube in the red bin and the blue cylinder in the blue bin. Release both objects.",
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "scene_object_03",
+        "verification_bodies": ["scene_object_03", "scene_object_04"],
+        "target_prompt": "red cube",
+        "cameras": ["overhead", "wrist"],
+        "selector": {"color": "red", "color_min": 0.25, "max_extent": 0.08, "min_cells": 2},
+        "pitch_candidates": [135, 150, 120],
+        "yaw_candidates": [0, 90, -90],
+        "force_n": 1.5,
+        "scene_seed": 1041,
+    },
+    "narrow_clearance_pick": {
+        "objective": "Pick up the orange cylinder between the two blocks and hold it completely above them.",
+        "action": "grasp_lift",
+        "arm": "main",
+        "target_body": "scene_object_04",
+        "target_prompt": "orange cylinder",
+        "cameras": ["overhead", "wrist"],
+        "selector": {"color": "orange", "color_min": 0.25, "max_extent": 0.08, "min_cells": 2},
+        "pitch_candidates": [160],
+        "yaw_candidates": [0],
+        "force_n": 2.0,
+        "clearance_approach_pitch_deg": 160.0,
+        "start_center_tolerance_m": 0.008,
+        "start_support_tolerance_m": 0.003,
+        "min_flank_clearance_m": 0.003,
+        "min_pad_load_n": 0.08,
+        "max_approach_gap_m": 0.048,
+        "max_hold_speed_m_s": 0.025,
+        "max_hold_spin_rad_s": 0.35,
+        "scene_seed": 1042,
+    },
     "connector": {
         "objective": (
             "Inspect the workspace from the robot cameras, locate the blue Ethernet plug housing "
@@ -739,6 +774,8 @@ TASKS_V2: dict[str, dict] = {
 PROMPTS: dict[str, str] = {
     "pick_place": "pick up the red cube and put it in the green bin",
     "sorting": "sort the red cube, blue block, and yellow cylinder into their matching colored zones",
+    "bin_sort_two_step": "put the red cube in the red bin and the blue cylinder in the blue bin",
+    "narrow_clearance_pick": "lift the orange cylinder out of the gap and hold it above both blocks",
     "connector": "plug the blue ethernet cable into the port on the server",
     "upgrade_pc_cpu": "put the small silver CPU into the socket on the motherboard",
     "upgrade_eu_plug": "plug the white EU power plug into the outlet on the power strip",
@@ -782,6 +819,16 @@ for _task_id, _prompt in PROMPTS.items():
 
 # Alternative English prompt paraphrases and Brazilian Portuguese prompt variants.
 PROMPT_VARIATIONS: dict[str, list[str]] = {
+    "narrow_clearance_pick": [
+        "lift the orange cylinder from the narrow gap and hold it above the blocks",
+        "pick the orange cylinder up from between the blocks and keep holding it clear",
+        "hold the orange cylinder completely above both blocks",
+    ],
+    "bin_sort_two_step": [
+        "sort the red cube and blue cylinder into their matching bins",
+        "put the cube in the red bin and the cylinder in the blue bin, then let go",
+        "leave both pieces resting in the bins of the same color",
+    ],
     "pick_place": [
         "grab the red cube and drop it in the green bin",
         "put the red cube inside the green bin",
@@ -970,6 +1017,16 @@ PROMPT_VARIATIONS: dict[str, list[str]] = {
 }
 
 PROMPT_VARIATIONS_PT_BR: dict[str, list[str]] = {
+    "narrow_clearance_pick": [
+        "levanta o cilindro laranja da abertura e segura acima dos blocos",
+        "pega o cilindro laranja entre os blocos e mantém ele no alto",
+        "segura o cilindro laranja completamente acima dos dois blocos",
+    ],
+    "bin_sort_two_step": [
+        "coloca o cubo vermelho na caixa vermelha e o cilindro azul na caixa azul",
+        "separa o cubo e o cilindro nas caixas da mesma cor e solta os dois",
+        "deixa cada peça apoiada dentro da caixa da cor correspondente",
+    ],
     "pick_place": [
         "pega o cubo vermelho e coloca na caixa verde",
         "coloca o cubo vermelho dentro da caixa verde",

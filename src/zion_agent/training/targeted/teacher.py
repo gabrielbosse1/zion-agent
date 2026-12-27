@@ -1,0 +1,509 @@
+"""The teacher of the targeted tasks: looks, acts, checks what came of it and corrects itself.
+
+It acts through a normal session and reads only the shortened tool results that the model reads. So it can also
+take over in the middle of an attempt that a model spoiled. Every number it sends is one that it was shown, or
+a sum or difference of such numbers; :mod:`.numbers` checks that.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Any
+
+from ..dataset_v2 import TaskRunner
+from ..varied import CaseError, Expert
+from .layouts import Layout
+
+ROOM_ABOVE_M = 0.05  # between the edge of a box and the hand, or the object's height if that is more
+ABOVE_HANDLE_M = 0.07
+BELOW_HANDLE_TOP_M = 0.02
+MOST_GRIP_N, MOST_PULL_N = 16.0, 12.0  # the gripper presses with 17 to 20 N at most
+ON_TABLE_M = 0.27  # what is higher is a part of the arm
+LEAST_FORCE_N = 0.3
+MOST_REPAIRS = 3
+
+
+@dataclass(frozen=True)
+class Seen:
+    """One thing as ``localize_object`` reported it."""
+
+    label: str
+    x: float
+    y: float
+    low: tuple[float, float, float]
+    high: tuple[float, float, float]
+    yaw_deg: float
+    width: float
+    grasp: tuple[float, float, float]
+
+    @property
+    def height(self) -> float:
+        return self.high[2] - self.low[2]
+
+    @property
+    def across(self) -> float:
+        return max(self.high[0] - self.low[0], self.high[1] - self.low[1])
+
+    def covers(self, other: Seen) -> bool:
+        """Whether something lies inside the outline of this box."""
+        return all(self.low[i] + 0.008 < (other.x, other.y)[i] < self.high[i] - 0.008 for i in (0, 1))
+
+
+def _sentence(done: list[str]) -> str:
+    """What the last picture showed, as the closing answer."""
+    text = ", ".join(done)
+    return f"{text[0].upper()}{text[1:]}. The last picture shows it there."
+
+
+def _seen(instance: dict[str, Any]) -> Seen | None:
+    spatial, grasp = instance.get("spatial") or {}, instance.get("grasp_suggestion") or {}
+    middle, low, high = (spatial.get(k) for k in ("centroid_world_m", "bbox_3d_min_m", "bbox_3d_max_m"))
+    if not (middle and low and high):
+        return None
+    point = grasp.get("grasp_point_world_m") or middle
+    width = float(grasp.get("expected_width_m") or min(high[0] - low[0], high[1] - low[1]))
+    return Seen(
+        instance["label"], middle[0], middle[1], tuple(low), tuple(high), float(spatial.get("yaw_deg") or 0.0), width, tuple(point)
+    )  # fmt: skip
+
+
+class Teacher(Expert):
+    """Solves one layout."""
+
+    def __init__(self, runner: TaskRunner, plan: Layout, session: Any):
+        super().__init__(runner, SimpleNamespace(names=plan.names), session)  # type: ignore[arg-type]
+        self.plan = plan
+        self.slip = plan.slip
+        self.first: dict[str, Seen] = {}  # where each thing was when it was first seen
+
+    # -- talking ----------------------------------------------------------------- #
+
+    def do(
+        self, name: str, arguments: dict[str, Any], plan: str, *, wrong: bool = False, may_fail: bool = False
+    ) -> dict[str, Any]:
+        """One call. ``wrong`` marks a mistake made on purpose: it is shown to the model and never taught."""
+        data = self.call(name, arguments, plan, may_fail=may_fail or wrong)
+        last = [m for m in self.session.to_dict(include_image_data=False)["messages"] if m.get("role") == "tool"][-1]
+        whole = json.loads(last["content"]).get("data") or {}
+        # A motion can arrive although its solver gave up. The model does not see that, so it is not taught either.
+        if wrong or whole.get("converged") is False:
+            if str(last["tool_call_id"]) not in self.mistakes:
+                self.mistakes.append(str(last["tool_call_id"]))
+        return data
+
+    def word(self, thing: str) -> str:
+        """The name of a thing in the plans."""
+        return self.plan.names[thing][0]
+
+    # -- looking ----------------------------------------------------------------- #
+
+    def _is(self, thing: str, seen: Seen) -> bool:
+        """Whether something found has the size of what was looked for."""
+        if seen.high[2] > ON_TABLE_M:
+            return False
+        if thing.startswith("bin"):
+            return seen.across >= 0.095
+        if thing.endswith("_cabinet") or thing.startswith("wall"):
+            return seen.across >= 0.07
+        return seen.across <= (0.08 if thing.startswith("drawer") else 0.12)
+
+    def seek(self, *things: str, why: str = "", optional: tuple[str, ...] = ()) -> dict[str, Seen]:
+        """Find things from above. What is missing is looked for again under other words, then with the arm out of the way."""
+        found: dict[str, Seen] = {}
+        plan = why or f"Find the {self._list(things)}."
+        for look, version in enumerate((0, 1, 0, 2)):
+            missing = [t for t in things if t not in found]
+            words = {t: self.plan.names[t][version] for t in missing}
+            asked = list(dict.fromkeys(words.values()))
+            answer = self.do("localize_object", {"camera": self.camera, "prompts": asked}, plan, may_fail=True)
+            for thing in missing:
+                fits = [i for i in answer.get("instances") or [] if i.get("label") == words[thing]]
+                fits = [(float(i["score"]), s) for i in fits if (s := _seen(i)) and self._is(thing, s)]
+                fits = [f for f in fits if not any(f[1] == other for other in found.values())]
+                handle = found.get(thing.removesuffix("_cabinet")) if thing.endswith("_cabinet") else None
+                if fits and handle:  # several cabinets can look alike: the right one is where the handle is
+                    found[thing] = min((s for _, s in fits), key=lambda s: math.dist((s.x, s.y), (handle.x, handle.y)))
+                elif fits:
+                    found[thing] = max(fits, key=lambda f: f[0])[1]
+            missing = [t for t in things if t not in found]
+            if not missing or (look >= 1 and set(missing) <= set(optional)):
+                break
+            lost = self._list(missing)
+            if look == 1:
+                self.back(f"The {lost} is still not found. The arm may hide it: move it out of the picture.")
+                plan = f"Look for the {lost} again with the arm out of the way."
+            else:
+                other = self.plan.names[missing[0]][1 if look == 0 else 2]
+                plan = f"The {lost} was not found, so its place is not known. Look again for a {other}."
+        else:
+            raise CaseError(f"not found: {self._list([t for t in things if t not in found])}")
+        for thing, seen in found.items():
+            self.first.setdefault(thing, seen)
+        return found
+
+    def _list(self, things: Any) -> str:
+        return " and the ".join(self.word(t) for t in things)
+
+    # -- moving ------------------------------------------------------------------ #
+
+    def back(self, plan: str = "Move up and back, out of the camera's view.") -> None:
+        """Free the view of the camera above."""
+        for dx, dz in ((-0.12, 0.08), (-0.08, 0.03)):
+            move = {"dx": dx, "dy": 0.0, "dz": dz}
+            if not self.do("move_relative", move, plan, may_fail=True).get("failed"):
+                return
+            plan = "The arm cannot go there. Try another way out of the view."
+        self.do("move_home", {}, "No short way out of the view is free. Go back to the resting place.", may_fail=True)
+
+    def reach_for(
+        self, x: float, y: float, z: float, plan: str, *, yaws: tuple[float, ...] = (0.0,), wrong: bool = False
+    ) -> dict[str, Any]:
+        """Go to a place above the table, with another tilt or turn if the arm cannot reach it with the first."""
+        tries = [(yaw, pitch) for yaw in yaws for pitch in (135.0, 150.0, 120.0)]
+        for number, (yaw, pitch) in enumerate(tries):
+            pose = {
+                "x": round(x, 4),
+                "y": round(y, 4),
+                "z": round(z, 4),
+                "approach_pitch_deg": pitch,
+                "approach_yaw_deg": yaw,
+            }
+            data = self.do("move_to_pose", pose, plan, wrong=wrong, may_fail=number < len(tries) - 1)
+            if not data.get("failed"):
+                return data
+            plan = "The arm cannot reach that pose. Try another tilt at the same place."
+        raise CaseError("out of reach")
+
+    @staticmethod
+    def force(data: dict[str, Any]) -> float:
+        """The force between the fingers after a movement."""
+        return float(((data.get("final_state") or {}).get("force_telemetry") or {}).get("contact_force_n") or 0.0)
+
+    # -- gripping ---------------------------------------------------------------- #
+
+    def close_beside(self, seen: Seen, aim: tuple[float, float], plan: str, opening: float = 50.0) -> None:
+        """A mistake: go down at a wrong place and close the fingers on nothing."""
+        self.do("set_gripper", {"open_percent": opening}, "Open the fingers.", wrong=True)
+        x, y = seen.x + aim[0], seen.y + aim[1]
+        self.reach_for(x, y, seen.high[2] + ABOVE_HANDLE_M, plan, wrong=True)
+        down = {"x": round(x, 4), "y": round(y, 4), "z": round(max(seen.grasp[2], 0.115), 4)}
+        self.do("move_linear", down, "Go down to it.", wrong=True)
+        closed = self.do(
+            "grasp_object",
+            {"expected_width_m": round(seen.width, 4), "target_force_n": 6.0, "open_first": False},
+            "Close the fingers.",
+            wrong=True,
+        )
+        if closed.get("state") == "force_reached":
+            raise CaseError("the mistake did not happen: something was between the fingers")
+
+    def grip(self, thing: str, seen: Seen, lift_m: float = 0.0, plan: str = "") -> Seen:
+        """Pick a thing up and make sure that it is held. Returns where it was seen last before that."""
+        plan = plan or f"Pick up the {self.word(thing)}."
+        firm = False
+        for attempt in range(MOST_REPAIRS):
+            order: dict[str, Any] = {"object_prompt": seen.label}
+            if lift_m > 0.06:
+                order["lift_m"] = round(min(lift_m, 0.15), 2)
+            if firm:
+                order["firmness"] = "firm"
+            data = self.do("grip_by_sight", order, plan, may_fail=attempt < MOST_REPAIRS - 1)
+            if data.get("held"):
+                return seen
+            self.back(f"The {self.word(thing)} is not held. Move out of the view before looking again.")
+            seen = self.seek(thing, why=f"See where the {self.word(thing)} is now.")[thing]
+            firm = data.get("state") == "held"  # it was between the fingers and slid out
+            plan = f"Pick up the {self.word(thing)} at its new place" + (", more firmly." if firm else ".")
+        raise CaseError("not held")
+
+    # -- putting things into boxes ----------------------------------------------- #
+
+    def deliver(self, jobs: list[tuple[str, str]], spots: dict[str, Seen]) -> str:
+        """Bring each thing into its box, one after the other, and look after each one."""
+        for number, (thing, place) in enumerate(jobs):
+            name, box = self.word(thing), self.word(place)
+            for repair in range(MOST_REPAIRS + 1):
+                if repair == MOST_REPAIRS:
+                    raise CaseError(f"the {name} did not get into the {box}")
+                if self._bring(thing, place, spots):
+                    self.back()
+                    after = [t for t, _ in jobs[number + 1 : number + 2]]
+                    why = f"Check that the {name} is in the {box}" + (
+                        f", and find the {self.word(after[0])}." if after else "."
+                    )
+                    spots.update(self.seek(thing, place, *after, why=why))
+                    if spots[place].covers(spots[thing]):
+                        break
+                    self.told = f"The {name} lies beside the {box}. Pick it up again."
+                else:
+                    self.back(f"The fingers are empty: the {name} fell on the way. Move out of the view.")
+                    spots.update(self.seek(thing, place, why=f"Find out where the {name} fell."))
+                    self.told = f"Pick up the {name} where it fell."
+        done = [f"the {self.word(t)} is in the {self.word(p)}" for t, p in jobs]
+        return _sentence(done)
+
+    told = ""
+
+    def _bring(self, thing: str, place: str, spots: dict[str, Seen]) -> bool:
+        """Grip, carry and let go. False when the thing was lost on the way."""
+        name, box, seen = self.word(thing), self.word(place), spots[thing]
+        said, self.told = self.told, ""
+        room = max(ROOM_ABOVE_M, seen.height)
+        over = max(spots[place].high[2], spots[self.plan.wall].high[2] if self.plan.wall else 0.0) + room
+        lift = over - seen.low[2] - 0.014 if self.plan.wall or spots[place].height > 0.07 else 0.0
+        if self.slip == "grasp":
+            self.slip = ""
+            self.close_beside(seen, self.plan.aim, f"Move above the {name}.")
+            self.back("The fingers closed on nothing. Move out of the view before looking again.")
+            seen = spots[thing] = self.seek(thing, why=f"See where the {name} is.")[thing]
+        elif self.slip == "stale":
+            self.slip = ""
+            self.close_beside(seen, (0.0, 0.0), f"Move above the place where the {name} was seen.")
+            self.back(f"The fingers closed on nothing: the {name} is not there any more. Move out of the view.")
+            spots.update(self.seek(thing, place, why=f"See where the {name} is now."))
+            seen = spots[thing]
+        self.grip(thing, seen, lift, said)
+        return self._carry(thing, place, spots, over, name, box)
+
+    def _carry(self, thing: str, place: str, spots: dict[str, Seen], over: float, name: str, box: str) -> bool:
+        spot = spots[place]
+        x, y, wrong = spot.x, spot.y, self.slip == "release"
+        if wrong:
+            self.slip = ""
+            x, y = x + self.plan.aim[0], y + self.plan.aim[1]
+        moved = self.reach_for(x, y, over, f"The {name} is held. Move it over the {box}.", wrong=wrong)
+        if self.force(moved) < LEAST_FORCE_N:
+            return False
+        low = spot.high[2] + max(ROOM_ABOVE_M, spots[thing].height)
+        if over - low > 0.02:
+            down = {"x": round(x, 4), "y": round(y, 4), "z": round(low, 4)}
+            moved = self.do("move_linear", down, f"Go down to just above the edge of the {box}.", wrong=wrong)
+            if self.force(moved) < LEAST_FORCE_N:
+                return False
+        self.do(
+            "set_gripper",
+            {"open_percent": 100.0},
+            f"Open the gripper to let the {name} fall into the {box}.",
+            wrong=wrong,
+        )
+        return True
+
+    # -- drawers ------------------------------------------------------------------- #
+
+    def pull_open(self, wanted_m: float) -> str:
+        """Open the drawer by ``wanted_m``, let go and measure how far it came."""
+        one = self.plan.drawer
+        name, cabinet = self.word(one), one + "_cabinet"
+        look = self.seek(one, cabinet, why=f"Find the {name} and the {self.word(cabinet)} that it belongs to.")
+        home = self.first[one]
+        # From the cabinet to its handle is the way in which the drawer opens.
+        way = (round(look[one].x - look[cabinet].x, 3), round(look[one].y - look[cabinet].y, 3))
+        length = math.hypot(*way)
+        yaw = look[cabinet].yaw_deg
+        grip_n, pull_n = 14.0, 8.0
+        opened = self._opened(home, look[one], way)
+        for _ in range(MOST_REPAIRS):
+            handle, left = look[one], wanted_m - opened
+            if self.slip == "handle":
+                self.slip = ""
+                turn = math.radians(yaw)
+                aside = (-self.plan.aim[1] * math.sin(turn), self.plan.aim[1] * math.cos(turn))
+                self.close_beside(handle, aside, f"Move above the {name}.", 35.0)
+                self.do(
+                    "move_relative",
+                    {"dx": 0.0, "dy": 0.0, "dz": 0.08},
+                    f"The fingers closed on nothing beside the {name}. Go up.",
+                )
+                self.back()
+                look = self.seek(one, why=f"See where the {name} is.")
+                continue
+            # A handle that lies across the drawer is held at its ends, so its long side goes between the fingers.
+            lies_across = (
+                abs(math.sin(math.radians(handle.yaw_deg - yaw))) > 0.8 and handle.across > 1.35 * handle.width
+            )
+            wide = handle.across if lies_across else handle.width
+            if not self._hold(handle, wide, name, yaw, 1.5 if self.slip == "weak" else grip_n):
+                self.do(
+                    "move_relative",
+                    {"dx": 0.0, "dy": 0.0, "dz": 0.08},
+                    f"The fingers closed on nothing beside the {name}. Go up.",
+                )
+                self.back()
+                look = self.seek(one, why=f"See where the {name} is.")
+                continue
+            self.slip = "" if self.slip == "weak" else self.slip
+            order = {"direction": [*way, 0.0], "distance_m": round(left, 3), "force_n": pull_n}
+            pulled = self.do("pull_part", order, f"Pull the {name} away from the {self.word(cabinet)}.", may_fail=True)
+            if pulled.get("failed"):  # stuck or slid off
+                grip_n, pull_n = MOST_GRIP_N, MOST_PULL_N
+                moved = float(pulled.get("moved_m") or 0.0)
+                if pulled.get("result") == "stuck" and left - moved > 0.012:
+                    self.do("grasp_object", {"expected_width_m": round(wide, 4), "target_force_n": grip_n, "open_first": False}, "It is stiff. Hold the handle more firmly.")  # fmt: skip
+                    order.update(distance_m=round(left - moved, 3), force_n=pull_n)
+                    self.do("pull_part", order, "Pull with more force for the rest of the way.", may_fail=True)
+            self.do("set_gripper", {"open_percent": 60.0}, f"Open the fingers to let go of the {name}.")
+            self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, "Move up, out of the way.", may_fail=True)
+            look = self.seek(one, why=f"Measure where the {name} is now.")
+            opened = self._opened(home, look[one], way)
+            if opened >= wanted_m - 0.006:
+                return f"The drawer is open: its handle came out by {opened * 100:.1f} cm."
+            grip_n, pull_n = MOST_GRIP_N, MOST_PULL_N
+        raise CaseError(
+            f"the drawer is open by {opened * 100:.1f} cm instead of {wanted_m * 100:.1f} cm, way {length:.3f}"
+        )
+
+    @staticmethod
+    def _opened(home: Seen, now: Seen, way: tuple[float, float]) -> float:
+        return ((now.x - home.x) * way[0] + (now.y - home.y) * way[1]) / max(math.hypot(*way), 1e-6)
+
+    def _hold(self, handle: Seen, wide: float, name: str, yaw: float, force_n: float) -> bool:
+        opening = round(min(100.0, (wide + 0.03) * 1000))
+        self.do("set_gripper", {"open_percent": float(opening)}, f"Open the fingers a little wider than the {name}.")
+        yaws = (yaw,) if abs(yaw) < 5 else (yaw, 0.0)
+        self.reach_for(
+            handle.x,
+            handle.y,
+            handle.high[2] + ABOVE_HANDLE_M,
+            f"Move above the {name}, turned like the drawer.",
+            yaws=yaws,
+        )
+        down = {
+            "x": round(handle.x, 4),
+            "y": round(handle.y, 4),
+            "z": round(handle.high[2] - BELOW_HANDLE_TOP_M, 4),
+            "keep_orientation": True,
+        }
+        self.do("move_linear", down, "Go straight down around it.")
+        order = {"expected_width_m": round(wide, 4), "target_force_n": force_n, "open_first": False}
+        closed = self.do("grasp_object", order, f"Close the fingers on the {name}.", wrong=force_n < 2.0, may_fail=True)
+        # Less force than asked for is enough as long as something is between the fingers.
+        return (
+            float(closed.get("contact_force_n") or 0.0) >= LEAST_FORCE_N
+            and float(closed.get("final_width_m") or 0.0) > 0.004
+        )
+
+    # -- whole tasks ----------------------------------------------------------------- #
+
+    def solve(self) -> str:
+        """Do what the objective asks and return the answer that ends the attempt."""
+        plan = self.plan
+        if plan.drawer:
+            return self.pull_open(plan.amount_m)
+        if not plan.jobs:
+            return self._lift(plan.goals[0].part)
+        jobs = list(plan.jobs)
+        boxes = list(dict.fromkeys(p for _, p in jobs))
+        first = [plan.wall] * bool(plan.wall)
+        return self.deliver(jobs, self.seek(jobs[0][0], *boxes, *first))
+
+    def _lift(self, thing: str) -> str:
+        name = self.word(thing)
+        seen = self.seek(thing)[thing]
+        if self.slip in ("grasp", "stale"):
+            stale, self.slip = self.slip == "stale", ""
+            self.close_beside(seen, (0.0, 0.0) if stale else self.plan.aim, f"Move above the {name}.")
+            self.back("The fingers closed on nothing. Move out of the view before looking again.")
+            seen = self.seek(thing, why=f"See where the {name} is now.")[thing]
+        for _ in range(MOST_REPAIRS):
+            self.grip(thing, seen)
+            up = self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.05}, f"The {name} is held. Lift it higher.")
+            if self.force(up) >= LEAST_FORCE_N:
+                break
+            self.back(f"The fingers are empty: the {name} fell. Move out of the view.")
+            seen = self.seek(thing, why=f"Find out where the {name} fell.")[thing]
+        held = self.do("get_force_telemetry", {}, f"Check that the fingers still hold the {name}.")
+        if float(held.get("contact_force_n") or 0.0) < LEAST_FORCE_N:
+            raise CaseError("lost in the end")
+        return f"The {name} is lifted and held: the fingers still press on it."
+
+    def take_over(self) -> str:
+        """Go on from wherever an attempt was left, after finding out what the state is."""
+        plan = self.plan
+        self._remember()
+        felt = self.do(
+            "get_force_telemetry", {}, "Something went wrong. First check whether the fingers hold anything."
+        )
+        holding = (
+            float(felt.get("contact_force_n") or 0.0) >= LEAST_FORCE_N and float(felt.get("width_m") or 0.0) > 0.008
+        )
+        if plan.drawer:
+            if holding:
+                self.do("set_gripper", {"open_percent": 60.0}, "Let go before looking again.")
+            self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, "Go up, away from the drawer.", may_fail=True)
+            self.back()
+            return self.pull_open(plan.amount_m)
+        things = [t for t, _ in plan.jobs] or [plan.goals[0].part]
+        boxes = list(dict.fromkeys(p for _, p in plan.jobs))
+        if not holding:
+            self.back("The fingers hold nothing. Move out of the camera's view.")
+        else:
+            held = self._what_is_held(things)
+            if held and not plan.jobs:
+                up = self.do(
+                    "move_relative",
+                    {"dx": 0.0, "dy": 0.0, "dz": 0.05},
+                    f"The {self.word(held)} is held. Lift it higher.",
+                )
+                if self.force(up) >= LEAST_FORCE_N:
+                    self.do("get_force_telemetry", {}, f"Check that the fingers still hold the {self.word(held)}.")
+                    return f"The {self.word(held)} is lifted and held: the fingers still press on it."
+            elif held:
+                return self._finish_held(held, things, boxes)
+            self.do("set_gripper", {"open_percent": 100.0}, "This is not what was asked for. Put it down.")
+            self.back()
+        if not plan.jobs:
+            return self._lift(things[0])
+        spots = self.seek(*things, *boxes, *[plan.wall] * bool(plan.wall), why="Look where everything is now.")
+        left = [(t, p) for t, p in plan.jobs if not spots[p].covers(spots[t])]
+        if not left:
+            raise CaseError("everything is already in its place")
+        return self.deliver(left, spots)
+
+    def _what_is_held(self, things: list[str]) -> str:
+        """Which of the wanted things is between the fingers."""
+        hand = self.do("get_tcp_pose", {}, "The fingers hold something. See where the hand is.")["position_m"]
+        seen = self.seek(*things, optional=tuple(things), why="Compare it with where the objects are.")
+        near = {t: math.dist((s.x, s.y), hand[:2]) for t, s in seen.items() if s.high[2] > hand[2] - 0.03}
+        best = min(near, key=lambda t: near[t], default="")
+        return best if best and near[best] < 0.05 else ""
+
+    def _finish_held(self, held: str, things: list[str], boxes: list[str]) -> str:
+        place = dict(self.plan.jobs)[held]
+        spots = self.seek(
+            place,
+            *[self.plan.wall] * bool(self.plan.wall),
+            why=f"The {self.word(held)} is held. Find the {self.word(place)}.",
+        )
+        spots[held] = self.first[held]
+        over = max(s.high[2] for t, s in spots.items() if t != held) + max(ROOM_ABOVE_M, spots[held].height)
+        if self.plan.wall:
+            self.do(
+                "move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, "Lift it higher, over the wall.", may_fail=True
+            )
+        self._carry(held, place, spots, over, self.word(held), self.word(place))
+        self.back()
+        spots = self.seek(*things, *boxes, why="Look what is in its place and what is left.")
+        left = [(t, p) for t, p in self.plan.jobs if not spots[p].covers(spots[t])]
+        if left:
+            return self.deliver(left, spots)
+        done = [f"the {self.word(t)} is in the {self.word(p)}" for t, p in self.plan.jobs]
+        return _sentence(done)
+
+    def _remember(self) -> None:
+        """What the attempt so far has already shown: the first place of each thing."""
+        from ..sft_formatting import compact_tool_result
+
+        words = {word: thing for thing, versions in self.plan.names.items() for word in versions}
+        for message in self.session.to_dict(include_image_data=False)["messages"]:
+            if message.get("role") != "tool":
+                continue
+            data = json.loads(compact_tool_result(message["content"])).get("data") or {}
+            for instance in data.get("instances") or [] if isinstance(data, dict) else []:
+                if not isinstance(instance, dict):
+                    continue
+                thing, seen = words.get(str(instance.get("label"))), _seen(instance)
+                if thing and seen and self._is(thing, seen):
+                    self.first.setdefault(thing, seen)

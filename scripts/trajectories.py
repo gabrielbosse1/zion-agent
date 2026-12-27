@@ -6,6 +6,8 @@ scripts/trajectories.py phrases --tasks pick_place --phrases "red cube" "red blo
 scripts/trajectories.py record --tasks pick_place     # scripted experts + SAM 3.1; no LLM
 scripts/trajectories.py rebuild --out runtime/dataset # MuJoCo + SAM 3.1 -> samples
 scripts/trajectories.py vary --count 200 --out runtime/dataset  # short examples in changed scenes, SAM 3.1
+scripts/trajectories.py target --count 200 --out runtime/targeted/dataset  # drawers, bins, sorting, recovery
+scripts/trajectories.py takeover --attempts runtime/mined --model sft/step_000120  # from what a model got wrong
 scripts/trajectories.py merge --out runtime/dataset   # combine parts rebuilt elsewhere
 """
 
@@ -85,6 +87,34 @@ def vary_scenes(args: argparse.Namespace) -> int:
     return 0 if counts["made"] + counts["there"] else 1
 
 
+def target_tasks(args: argparse.Namespace) -> int:
+    """Let the teacher solve targeted cases and keep those that verify and replay identically."""
+    from zion_agent.training.targeted.cases import make_cases, plan_cases
+
+    share, of = (int(n) for n in args.shard.split("/"))
+    cases = plan_cases(args.count, args.first_seed, args.only)[share - 1 :: of]
+    sam = load_sam(args)
+
+    def log(row: dict[str, Any]) -> None:
+        print(json.dumps(row, ensure_ascii=False), flush=True)
+
+    counts = make_cases(cases, Path(args.out) / "parts", sam=sam, log=log)
+    sam.release()
+    print(json.dumps(counts))
+    return 0 if counts["made"] + counts["there"] else 1
+
+
+def take_over_attempts(args: argparse.Namespace) -> int:
+    """Turn a model's failed attempts into recovery examples."""
+    from zion_agent.training.targeted.takeover import take_over_all
+
+    sam = load_sam(args)
+    counts = take_over_all(args.attempts, Path(args.out) / "parts", sam, model=args.model)
+    sam.release()
+    print(json.dumps(counts))
+    return 0
+
+
 def merge_dataset(args: argparse.Namespace) -> int:
     """Combine rebuilt parts, for example from several machines, into the training file."""
     from zion_agent.training.reconstruct import merge_parts
@@ -120,7 +150,19 @@ def main() -> int:
     vary.add_argument("--skills", nargs="*", default=[], help="only these, such as knob cover plug")
     vary.add_argument("--shard", default="1/1", help="2/3 makes the second third, to run three side by side")
     vary.add_argument("--out", default=str(ROOT / "runtime" / "dataset"))
-    for command in (record, phrases, rebuild, vary):
+    target = sub.add_parser("target")
+    target.add_argument("--count", type=int, default=200, help="how many cases to try, taking the scenarios in turn")
+    target.add_argument("--first-seed", type=int, default=0)
+    target.add_argument("--only", nargs="*", default=[], help="families such as drawer, or scenarios such as tall_bin")
+    target.add_argument("--shard", default="1/1", help="2/4 makes the second quarter")
+    takeover = sub.add_parser("takeover")
+    takeover.add_argument(
+        "--attempts", required=True, help="folder that evaluate_tasks.py wrote with seeds from 5000 to 9999"
+    )
+    takeover.add_argument("--model", required=True, help="which model made the attempts")
+    for command in (target, takeover):
+        command.add_argument("--out", default=str(ROOT / "runtime" / "targeted" / "dataset"))
+    for command in (record, phrases, rebuild, vary, target, takeover):
         command.add_argument("--sam-dir", default="models/sam3.1")
         command.add_argument("--server", default="", help="address of scripts/model_server.py, whose SAM 3.1 answers")
     args = parser.parse_args()
@@ -138,6 +180,10 @@ def main() -> int:
         return rebuild_dataset(args)
     if args.command == "vary":
         return vary_scenes(args)
+    if args.command == "target":
+        return target_tasks(args)
+    if args.command == "takeover":
+        return take_over_attempts(args)
     sam = load_sam(args)
     if args.command == "phrases":
         from zion_agent.training.reconstruct import probe_phrases

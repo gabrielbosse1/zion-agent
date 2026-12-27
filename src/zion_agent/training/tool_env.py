@@ -23,6 +23,7 @@ from .dataset_v2 import (
     AttemptResult,
     TaskRunner,
     _body_pose,
+    _initial_goal_pose,
     verify_attempt,
 )
 from .goals_v2 import verify_goal
@@ -69,6 +70,8 @@ def _turns_from_session(session_record: dict[str, Any]) -> list[dict[str, Any]]:
 HANDS_OFF_HEIGHT_M = 0.08
 # Tasks with this prefix, such as "varied_lift", are the skills of training/varied.py in changing scenes.
 VARIED = "varied_"
+# Tasks with this prefix, such as "targeted_one_bin", are the scenarios of training/targeted. Each seed is a scene.
+TARGETED = "targeted_"
 FOUND_WITHIN_M = 0.03
 
 
@@ -115,7 +118,9 @@ class ToolTaskEnvironment:
             from .varied import SKILLS
 
             task_id = SKILLS[str(task_id).removeprefix(VARIED)].scenes[0]
-        if task_id not in TASKS_V2:
+        if str(task_id).startswith(TARGETED):
+            task_id = "pick_place"  # until reset() builds the scene of the seed
+        if task_id not in TASKS_V2 and not str(task_id).startswith("cell_"):
             raise KeyError(f"Unknown task {task_id!r}; available: {sorted(TASKS_V2)}")
         self.task_id = str(task_id)
         self.robot_model = str(robot_model)
@@ -128,7 +133,7 @@ class ToolTaskEnvironment:
         self.app: Any = None
         self.runner: TaskRunner | None = None
         self.session: Any = None
-        self.task: dict[str, Any] = {"task_id": self.task_id, **dict(TASKS_V2[self.task_id])}
+        self.task: dict[str, Any] = {"task_id": self.task_id, **dict(TASKS_V2.get(self.task_id, {}))}
         self.init_pose: dict[str, Any] | None = None
         self.seeds: dict[str, Any] = {}
         self._contact_seen = False
@@ -144,6 +149,8 @@ class ToolTaskEnvironment:
         self._started = time.time()
         self._scene: SceneVariation | None = None
         self._stage: Any = None  # the scene of varied cases, while one is loaded
+        self._case: Any = None  # the targeted case, while one is loaded
+        self._story: list[dict[str, Any]] = []  # its true state before the first turn and after each one
         self.variation: Variation | None = None
 
     def _ensure_app(self) -> Any:
@@ -170,7 +177,7 @@ class ToolTaskEnvironment:
                 f"{getattr(self.app, 'robot_error', '')}"
             )
         self._scene = SceneVariation(self.app.engine)
-        self.runner = TaskRunner(self.app, self.task_id, dict(TASKS_V2[self.task_id]), self.data_dir)
+        self.runner = TaskRunner(self.app, self.task_id, dict(TASKS_V2.get(self.task_id, {})), self.data_dir)
         return self.app
 
     def _select_variant(self, language: str, structure: str | None, variation_index: int) -> PromptVariant | None:
@@ -221,6 +228,8 @@ class ToolTaskEnvironment:
         """
         if str(task_id).startswith(VARIED):
             return self._reset_varied(str(task_id).removeprefix(VARIED), int(seed or 0))
+        if str(task_id).startswith(TARGETED):
+            return self._reset_targeted(str(task_id).removeprefix(TARGETED), int(seed or 0))
         settings = VariationSettings(move_m=randomization_m if randomize_objects else 0.0, **variation)
         self._load(str(task_id or self.task_id), str(robot_model or self.robot_model))
         app = self._ensure_app()
@@ -301,6 +310,39 @@ class ToolTaskEnvironment:
         self.variation = None
         return self._begin(case.objective)
 
+    def _reset_targeted(self, scenario: str, seed: int) -> dict[str, Any]:
+        """Build the scene of a seed of :mod:`zion_agent.training.targeted`.
+
+        Seeds for practice and for tests are used as they are, and all others become one for practice.
+        """
+        from .targeted.cases import register, set_up
+        from .targeted.failures import snapshot
+        from .targeted.layouts import FIRST_MINING_SEED, FIRST_TEST_SEED, layout
+        from .varied import seeds_of
+
+        if not FIRST_MINING_SEED <= seed < 2 * FIRST_TEST_SEED:
+            seed = FIRST_MINING_SEED + seed % (FIRST_TEST_SEED - FIRST_MINING_SEED)
+        plan = layout(scenario, seed)
+        self.close()  # also when it is the same scene: what the tools learned about its cameras must not stay
+        self._load(register(plan), self.robot_model)
+        self._ensure_app()
+        assert self.runner is not None
+        self._case = set_up(self.runner, plan)
+        self.task = self.runner.task
+        self.seeds, self.language, self.variant_id = seeds_of(seed), plan.language, f"{TARGETED}{scenario}_{seed:05d}"
+        self.variation = None
+        start = self._begin(plan.objective)
+        self._story = [snapshot(self._case)]
+        return start
+
+    def diagnose(self, trace: list[dict[str, Any]], ended_by_answer: bool) -> dict[str, Any] | None:
+        """The first wrong decision of a failed attempt at a targeted task. For scoring only."""
+        if self._case is None:
+            return None
+        from .targeted.failures import first_mistake
+
+        return first_mistake(self._case, trace, self._story, ended_by_answer)
+
     def _begin(self, objective: str) -> dict[str, Any]:
         """Open the session of an attempt in the scene as it is now."""
         app, runner = self.app, self.runner
@@ -309,7 +351,7 @@ class ToolTaskEnvironment:
         self._contact_seen = False
         self._cap_peak = {}
         # After the movement: the verifier measures from here.
-        self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
+        self.init_pose = _initial_goal_pose(app, self.task)
         cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
         if cap:
             z = float(cap["position_m"][2])
@@ -349,6 +391,11 @@ class ToolTaskEnvironment:
             return {"status": "active", "results": [], "turn_index": self.turn_index}
         before = float(self.app.engine.data.time)
         out = self.session.submit_tool_calls(tool_calls, assistant_text=assistant_text, metadata=metadata or {})
+        if self._case is not None:
+            from .targeted.failures import snapshot
+
+            self._case.after_call(str(tool_calls[-1].get("name")))
+            self._story.append(snapshot(self._case))
         after = float(self.app.engine.data.time)
         # The clock restarts when the scene is reset; the time already spent still counts.
         self._robot_time_s += after - before if after >= before else after
@@ -527,6 +574,11 @@ class ToolTaskEnvironment:
             except Exception:
                 pass
             self.app = None
+        if self._case is not None:
+            from ..sim.scenes import SCENES
+
+            SCENES.pop(self.task_id, None)
+            self._case = None
         self.runner = None
         self.session = None
         self._scene = self._stage = None

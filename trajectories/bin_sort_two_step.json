@@ -1,0 +1,336 @@
+{
+ "final_text": "The red cube is in the red bin and the blue cylinder is in the blue bin. I released both and moved the gripper clear.",
+ "label": "one_shot",
+ "objective": "put the red cube in the red bin and the blue cylinder in the blue bin",
+ "provenance": {
+  "fingerprints": {
+   "control": "8f8e7347fbeff35c7294",
+   "observation": "dd3219da1b7194029a86",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "7aeb0c4c05a32cf900f9",
+   "prompt": "1b03c2a9c9ec2bda00bd",
+   "rendering": "b2252755476efaec1415",
+   "sample_format": "e19879b1ae2810cdb499",
+   "task": "584d33eeb7af2d96766f",
+   "tool_schema": "550c21775e1d30672abe",
+   "tool_text": "1ccf0710ce9e55dc8fb3",
+   "verifier": "1bf3c826143925f96dbe"
+  },
+  "image_sha256": [
+   "cba8234717621ba9e4c2ac85fef10d56f2c87474d6136da1f8e9d64f797a9e24",
+   "a5a0ad170730ab1293fe3ca915f0c8fbab9a58102002e915010ed743b09533a9",
+   "12e4c07c833b3cc188baba38b45e6bd76e790a9408fb94bc217aa1c59778ebc4",
+   "ecc15e9bf2286dbc0f5004767d8c9366f58a231a8d018e7a02e8562c9a4d37bb"
+  ],
+  "model": "arena/arena-auto",
+  "replay_signature": "98c0de5dec48c78edb25e55836e46f79b729d1f1821dfbc194439bc666bd5063",
+  "robot": "rebot_b601_rs",
+  "scene": "bin_sort_two_step",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 101044,
+  "numpy_seed": 1603657159,
+  "random_seed": 1041,
+  "scene_seed": 1041,
+  "task_variant_seed": 1041
+ },
+ "source": "model_demonstration",
+ "task_id": "bin_sort_two_step",
+ "trajectory_id": "bin_sort_two_step__model_demonstration_16bca9679354a58a6b3b",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    },
+    {
+     "arguments": {
+      "camera": "overhead"
+     },
+     "name": "get_image"
+    },
+    {
+     "arguments": {
+      "camera": "overhead"
+     },
+     "name": "get_depth_map"
+    }
+   ],
+   "text": "I’ll check the robot, take an overhead image and measure depth before picking anything up."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "prompts": [
+       "red cube",
+       "blue circle",
+       "red open box",
+       "blue bin"
+      ]
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "I’ll locate the red cube, the round blue piece and the two open bins."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 145,
+      "approach_yaw_deg": 0,
+      "x": 0.348,
+      "y": 0.1066,
+      "z": 0.207
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "I’ll solve the cube pre-grasp pose without moving the arm."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 78.577,
+       "gripper": 62,
+       "shoulder_lift": 79.803,
+       "shoulder_pan": -24.619,
+       "wrist_flex": -56.206,
+       "wrist_roll": -20.553,
+       "wrist_yaw": -13.826
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "I’ll check the solved approach with the jaws set to the intended opening."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "open_percent": 62
+     },
+     "name": "set_gripper"
+    },
+    {
+     "arguments": {
+      "approach_pitch_deg": 145,
+      "approach_yaw_deg": 0,
+      "x": 0.348,
+      "y": 0.1066,
+      "z": 0.207
+     },
+     "name": "move_to_pose"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.348,
+      "y": 0.1066,
+      "z": 0.119
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "expected_width_m": 0.034,
+      "open_first": false,
+      "target_force_n": 3
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "I’ll open the gripper, approach from above, and descend to pick up the red cube."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.348,
+      "y": 0.1066,
+      "z": 0.227
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.4868,
+      "y": 0.1385,
+      "z": 0.227
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.4868,
+      "y": 0.1385,
+      "z": 0.191
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "open_percent": 55
+     },
+     "name": "set_gripper"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.4868,
+      "y": 0.1385,
+      "z": 0.227
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "I’ll lift the cube above the bin rims, then bring it over the center of the red bin."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.348,
+      "y": -0.1019,
+      "z": 0.227
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.348,
+      "y": -0.1019,
+      "z": 0.116
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "expected_width_m": 0.034,
+      "open_first": false,
+      "target_force_n": 3
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "I’ll move over the blue cylinder and close the gripper at its measured grasp height."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.348,
+      "y": -0.1019,
+      "z": 0.227
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.4846,
+      "y": -0.1358,
+      "z": 0.227
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.4846,
+      "y": -0.1358,
+      "z": 0.191
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "open_percent": 55
+     },
+     "name": "set_gripper"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.4846,
+      "y": -0.1358,
+      "z": 0.227
+     },
+     "name": "move_linear"
+    }
+   ],
+   "text": "I’ll lift the cylinder clear, move to the matching blue bin, then release it and retreat."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead"
+     },
+     "name": "get_image"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "I’ll take a fresh overhead image and check the robot state and forces after release."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "cube_inside_footprint",
+   "cube_inside_height",
+   "cube_floor_supported",
+   "cube_released",
+   "cube_stationary",
+   "cube_started_outside",
+   "cylinder_inside_footprint",
+   "cylinder_inside_height",
+   "cylinder_floor_supported",
+   "cylinder_released",
+   "cylinder_stationary",
+   "cylinder_started_outside",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "cube_floor_load_n": 0.40220999993119094,
+   "cylinder_floor_load_n": 0.31391286776910665,
+   "damage": false,
+   "force_limit_n": null,
+   "overload": false,
+   "peak_force_n": 3.7735,
+   "slip_history": true
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}

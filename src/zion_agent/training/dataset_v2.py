@@ -395,6 +395,15 @@ def _body_pose(app: Any, body: str) -> dict[str, Any] | None:
     return None
 
 
+def _initial_goal_pose(app: Any, task: dict[str, Any]) -> dict[str, Any] | None:
+    """Capture verifier-only initial poses, including secondary payloads if requested."""
+    primary = _body_pose(app, str(task.get("target_body") or ""))
+    bodies = task.get("verification_bodies")
+    if not bodies:
+        return primary
+    return {**(primary or {}), "bodies": {name: _body_pose(app, name) for name in bodies}}
+
+
 def _force_limit(app: Any, task: dict[str, Any]) -> float | None:
     scene = task["task_id"]
     body = task.get("target_body") or ""
@@ -601,7 +610,7 @@ class TaskRunner:
         pitch = float(plan.get("pitch", task["pitch_candidates"][0]))
         yaw = float(plan.get("yaw", task["yaw_candidates"][0]))
         started = time.time()
-        init_pose = _body_pose(self.app, str(task.get("target_body") or ""))
+        init_pose = _initial_goal_pose(self.app, task)
         result = AttemptResult(
             task_id=self.task_id,
             objective=objective,
@@ -965,7 +974,7 @@ def replay_turns(
     objective = str(runner.task["objective"])
     session = runner._new_session(objective, seeds)
     started = time.time()
-    init_pose = _body_pose(runner.app, str(runner.task.get("target_body") or ""))
+    init_pose = _initial_goal_pose(runner.app, runner.task)
     result = AttemptResult(
         task_id=runner.task_id,
         objective=objective,

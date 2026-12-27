@@ -3063,6 +3063,27 @@ class MuJoCoEngine:
         finally:
             self._active_arm = prev
 
+    def _least_distance(self, moving: list[int], fixed: list[int], limit: float) -> float | None:
+        """Smallest distance between two groups of geoms, or ``limit`` when all are further apart.
+
+        The distance between two bounding spheres is never more than that of the geoms inside. Pairs are taken in
+        that order, so the search ends as soon as no pair that is left can be nearer.
+        """
+        if not moving or not fixed:
+            return None
+        a, b = np.asarray(moving), np.asarray(fixed)
+        apart = np.linalg.norm(self.data.geom_xpos[a][:, None] - self.data.geom_xpos[b][None], axis=2)
+        apart -= self.model.geom_rbound[a][:, None] + self.model.geom_rbound[b][None]
+        endless = (self.model.geom_rbound[a] <= 0)[:, None] | (self.model.geom_rbound[b] <= 0)[None]
+        apart[endless] = -np.inf  # a plane has no sphere around it
+        least, fromto = float(limit), np.zeros(6, dtype=float)
+        for flat in np.argsort(apart, axis=None):
+            i, j = divmod(int(flat), len(b))
+            if apart[i, j] >= least:
+                break
+            least = min(least, float(mujoco.mj_geomDistance(self.model, self.data, a[i], b[j], limit, fromto)))
+        return least
+
     def _collision_impl_locked(
         self, q_deg: dict[str, float] | None, margin_m: float, ee_config: Any = None
     ) -> dict[str, Any]:
@@ -3249,18 +3270,10 @@ class MuJoCoEngine:
             min_clearance = None
             if static_env:
                 distmax = max(0.15, float(margin_m) + 0.10)
-                fromto = np.zeros(6, dtype=float)
                 check_geoms = [
                     rg for rg in self._robot_geoms if not self._is_base_body(self._geom_body_name(rg))
                 ] + list(active_tool)
-                for rg in check_geoms:
-                    for eg in static_env:
-                        try:
-                            dist = float(mujoco.mj_geomDistance(self.model, self.data, rg, eg, distmax, fromto))
-                        except Exception:  # pragma: no cover - older mujoco bindings
-                            continue
-                        if min_clearance is None or dist < min_clearance:
-                            min_clearance = dist
+                min_clearance = self._least_distance(check_geoms, sorted(static_env), distmax)
             collision_free = not collisions and not self_collisions and not inter_robot_collisions
             tool_checked = bool(ee_config is not None and getattr(ee_config, "tool_geometry", None))
             out: dict[str, Any] = {

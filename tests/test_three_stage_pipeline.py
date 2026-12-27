@@ -43,6 +43,7 @@ from zion_agent.training.sft_formatting import (
 )
 from zion_agent.training.stage_grpo import compute_stage2_reward
 from zion_agent.training.stage_sft import cosine_lr
+from zion_agent.training.tasks_v2 import TASKS_V2
 
 
 class FakeQwenXMLTokenizer:
@@ -90,11 +91,13 @@ class FakeQwenXMLTokenizer:
 
 def test_prompt_variation_bilingual_semantics_and_splits():
     data = build_prompt_variation_set()
-    assert data["tasks"] == 67
-    assert data["count"] == 1273
+    assert data["tasks"] == len(TASKS_V2)
+    assert data["count"] == 19 * len(TASKS_V2)
     store = PromptVariationStore(data)
-    for task_id in store.tasks()[:5]:
+    assert set(store.tasks()) == set(TASKS_V2)
+    for task_id in store.tasks():
         variants = store.variants_for(task_id)
+        assert len(variants) == 19
         langs = {v.language for v in variants}
         assert langs == {"en", "pt-BR"}
         assert {v.split for v in variants} == {"train", "eval_heldout"}
