@@ -51,6 +51,7 @@ class Item:
     z: float = TABLE_Z
     mass_kg: float = 0.06
     friction: float = 0.7
+    fragile: bool = False
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,28 @@ class Button:
 
 
 @dataclass(frozen=True)
+class Hinge:
+    """A flat lid or door panel on a fixed hinge with a handle near its free edge.
+
+    ``start_open_deg`` is 0 when closed (panel pointing along +X and lying flat) and positive
+    when the free edge is raised. Rotation is about the local Y axis.
+    """
+
+    name: str
+    colour: str
+    handle_colour: str
+    size: tuple[float, float, float]  # length from hinge, width, thickness
+    xy: tuple[float, float]  # hinge point on the table
+    yaw_deg: float = 0.0
+    z: float = TABLE_Z
+    start_open_deg: float = 0.0
+    max_open_deg: float = 85.0
+    friction_n: float = 0.065  # hinge friction torque, N*m
+    handle_radius: float = 0.015
+    handle_height: float = 0.040
+
+
+@dataclass(frozen=True)
 class Look:
     """Light and camera. The camera looks from ``eye`` to ``at`` and is rolled a little."""
 
@@ -145,6 +168,7 @@ class Cell:
     drawers: tuple[Drawer, ...] = ()
     blocks: tuple[Block, ...] = ()
     buttons: tuple[Button, ...] = ()
+    hinges: tuple[Hinge, ...] = ()
     look: Look = field(default_factory=Look)
 
 
@@ -349,6 +373,75 @@ def _add_button(world: ET.Element, one: Button, material: str) -> None:
     )
 
 
+def _add_hinge(world: ET.Element, one: Hinge, material: str, handle_material: str) -> None:
+    """A flat hinged lid with a small upright handle near its far edge."""
+    length, width, thick = one.size
+    body = _body(world, one.name + "_mount", (*one.xy, one.z + 0.032), one.yaw_deg)
+    _geom(
+        body, "box", (length / 2, width / 2, 0.032 / 2), (length / 2, 0, -0.016), "cell_grey", name=f"{one.name}_base"
+    )
+    start = max(0.0, min(one.start_open_deg, one.max_open_deg - 1.0))
+    lid = ET.SubElement(
+        body,
+        "body",
+        {"name": one.name, "pos": "0 0 0.006", "euler": _numbers((0, -math.radians(start), 0))},
+    )
+    low = -math.radians(one.max_open_deg - start)
+    high = math.radians(start)
+    ET.SubElement(
+        lid,
+        "joint",
+        {
+            "name": f"{one.name}_joint",
+            "type": "hinge",
+            "axis": "0 1 0",
+            "limited": "true",
+            "range": _numbers((low, high)),
+            "frictionloss": f"{one.friction_n:.4g}",
+            "damping": "0.08",
+            "armature": "0.002",
+        },
+    )
+    mass = 0.05 + 18.0 * length * width * thick
+    ET.SubElement(
+        lid,
+        "inertial",
+        {
+            "pos": _numbers((length / 2, 0, 0)),
+            "mass": f"{mass:.4g}",
+            "diaginertia": _numbers(
+                (mass / 12 * width**2, mass / 12 * (length**2 + width**2), mass / 12 * (length**2 + 4 * thick**2))
+            ),
+        },
+    )
+    _geom(
+        lid,
+        "box",
+        (length / 2, width / 2, thick / 2),
+        (length / 2, 0, 0),
+        material,
+        name=f"{one.name}_panel",
+        friction="0.7 0.006 0.0003",
+        priority="1",
+    )
+    handle_body = ET.SubElement(
+        lid,
+        "body",
+        {"name": f"{one.name}_handle", "pos": _numbers((length * 0.78, 0, thick / 2 + one.handle_height * 0.5))},
+    )
+    _geom(
+        handle_body,
+        "cylinder",
+        (one.handle_radius, one.handle_height / 2),
+        (0, 0, 0),
+        handle_material,
+        name=f"{one.name}_handle_geom",
+        mass="0.015",
+        friction="0.8 0.006 0.0003",
+        priority="1",
+    )
+
+
 def _axes(look: Look) -> str:
     """The camera's x and y axis. Its picture has the robot's X to the right and Y up, before the roll."""
     back = np.subtract(look.eye, look.at).astype(float)
@@ -377,7 +470,7 @@ def furnish(root: ET.Element, cell: Cell) -> None:
     assert asset is not None and world is not None
     if custom is None:
         custom = ET.SubElement(root, "custom")
-    parts = [*cell.items, *cell.bins, *cell.drawers, *cell.blocks, *cell.buttons]
+    parts = [*cell.items, *cell.bins, *cell.drawers, *cell.blocks, *cell.buttons, *cell.hinges]
     names = [p.name for p in parts]
     if len(set(names)) != len(names):
         raise ValueError(f"two parts of a cell share a name: {sorted(names)}")
@@ -385,7 +478,8 @@ def furnish(root: ET.Element, cell: Cell) -> None:
         {p.colour for p in parts}
         | {b.lining for b in cell.bins if b.lining}
         | {d.body_colour for d in cell.drawers}
-        | ({"grey"} if cell.drawers or cell.buttons else set())
+        | {h.handle_colour for h in cell.hinges}
+        | ({"grey"} if cell.drawers or cell.buttons or cell.hinges else set())
     )
     for colour in sorted(colours):
         rgba = _numbers((*COLOURS[colour], 1))
@@ -401,7 +495,7 @@ def furnish(root: ET.Element, cell: Cell) -> None:
         body = _body(world, item.name, (*item.xy, item.z + item.size[2] / 2), item.yaw_deg)
         ET.SubElement(body, "freejoint", {"name": f"{item.name}_joint"})
         _shape(asset, body, item, f"cell_{item.colour}")
-        limit(item.name, 45.0)
+        limit(item.name, 12.0 if item.fragile else 45.0)
     for one in cell.bins:
         _add_bin(world, one, f"cell_{one.colour}", f"cell_{one.lining or one.colour}")
         limit(one.name, 40.0)
@@ -415,6 +509,9 @@ def furnish(root: ET.Element, cell: Cell) -> None:
     for button in cell.buttons:
         _add_button(world, button, f"cell_{button.colour}")
         limit(button.name, 30.0)
+    for hinge in cell.hinges:
+        _add_hinge(world, hinge, f"cell_{hinge.colour}", f"cell_{hinge.handle_colour}")
+        limit(hinge.name, 25.0)
 
     _light(root, cell.look)
     for camera in world.findall("camera"):

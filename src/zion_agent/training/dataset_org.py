@@ -147,6 +147,7 @@ def _answer_sheet(part: Path, provenance: dict[str, Any], row: dict[str, Any], c
                                 "z_m": i.z,
                                 "mass_kg": i.mass_kg,
                                 "friction": i.friction,
+                                "fragile": i.fragile,
                             }
                             for i in plan.cell.items
                         ],
@@ -178,6 +179,33 @@ def _answer_sheet(part: Path, provenance: dict[str, Any], row: dict[str, Any], c
                         "blocks": [
                             {"name": b.name, "size_m": list(b.size), "xy_m": list(b.xy), "yaw_deg": b.yaw_deg}
                             for b in plan.cell.blocks
+                        ],
+                        "buttons": [
+                            {
+                                "name": b.name,
+                                "colour": b.colour,
+                                "radius_m": b.radius,
+                                "height_m": b.height,
+                                "xy_m": list(b.xy),
+                                "travel_m": b.travel_m,
+                                "friction_n": b.friction_n,
+                            }
+                            for b in plan.cell.buttons
+                        ],
+                        "hinges": [
+                            {
+                                "name": h.name,
+                                "colour": h.colour,
+                                "handle_colour": h.handle_colour,
+                                "size_m": list(h.size),
+                                "xy_m": list(h.xy),
+                                "yaw_deg": h.yaw_deg,
+                                "z_m": h.z,
+                                "start_open_deg": h.start_open_deg,
+                                "max_open_deg": h.max_open_deg,
+                                "friction_n": h.friction_n,
+                            }
+                            for h in plan.cell.hinges
                         ],
                         "look": {
                             "eye": list(plan.cell.look.eye),

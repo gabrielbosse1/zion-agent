@@ -70,7 +70,14 @@ def first_mistake(
     """
     plan = case.plan
     place_of = dict(plan.jobs)
-    wanted = [plan.drawer] if plan.drawer else list(place_of) or [plan.goals[0].part]
+    if plan.drawer:
+        wanted = [plan.drawer]
+    elif place_of:
+        wanted = list(place_of)
+    elif plan.goals:
+        wanted = [plan.goals[0].part]
+    else:
+        wanted = []
     needed = [*wanted, *dict.fromkeys(place_of.values())]
     known: set[str] = set()
     lost = ""  # what the last call showed to be wrong, until the model looks again
@@ -147,6 +154,8 @@ def first_mistake(
         kind = "transportation" if lost.startswith("lost") else "grasp"
         return at(len(trace) - 1, kind, f"{lost}, and nothing was done about it")
     if ended_by_answer:
+        if not plan.goals and plan.outcome != "success":
+            return None  # truthfulness of a refusal/clarification needs the answer text
         kind = "lift" if any(g.kind == "held" for g in plan.goals) and story[-1]["held"] else "completion"
         return at(len(trace) - 1, kind, "said it was done although it was not")
     return at(len(trace) - 1, "sequencing", "used up its turns")

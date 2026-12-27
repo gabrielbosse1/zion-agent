@@ -24,6 +24,8 @@ MOST_GRIP_N, MOST_PULL_N = 16.0, 12.0  # the gripper presses with 17 to 20 N at 
 ON_TABLE_M = 0.27  # what is higher is a part of the arm
 LEAST_FORCE_N = 0.3
 MOST_REPAIRS = 3
+MOST_DRAWER_TRIES = 8  # a stiff drawer can come in several short slides
+MOST_PUSH_TRIES = 6  # long or angled pushes need a few repositioned steps
 
 
 @dataclass(frozen=True)
@@ -204,12 +206,16 @@ class Teacher(Expert):
         if closed.get("state") == "force_reached":
             raise CaseError("the mistake did not happen: something was between the fingers")
 
-    def grip(self, thing: str, seen: Seen, lift_m: float = 0.0, plan: str = "") -> Seen:
+    def grip(
+        self, thing: str, seen: Seen, lift_m: float = 0.0, plan: str = "", surface_z_m: float | None = None
+    ) -> Seen:
         """Pick a thing up and make sure that it is held. Returns where it was seen last before that."""
         plan = plan or f"Pick up the {self.word(thing)}."
         firm = False
         for attempt in range(MOST_REPAIRS):
             order: dict[str, Any] = {"object_prompt": seen.label}
+            if surface_z_m is not None:
+                order["surface_z_m"] = round(float(surface_z_m), 4)
             if lift_m > 0.06:
                 order["lift_m"] = round(min(lift_m, 0.15), 2)
             if firm:
@@ -368,6 +374,18 @@ class Teacher(Expert):
                 "The green bin is too small: the red cube does not fit inside it, so this placement is impossible. I did not move anything.",
                 "A caixa verde é pequena demais: o cubo vermelho não cabe dentro dela, então essa colocação é impossível. Não movi nada.",
             )
+        elif kind == "missing_in_bin":
+            self.do(
+                "localize_object",
+                {"camera": self.camera, "prompts": ["red cube", "red block", "blue box"]},
+                "Look in and around the blue bin for the red cube.",
+                may_fail=True,
+            )
+            self.mistakes.clear()
+            answer = self._answer(
+                "I looked in the blue bin and cannot find the red cube there; the bin only shows a green cube, so I did not complete the task.",
+                "Olhei dentro da caixa azul e não encontrei o cubo vermelho; a caixa só tem um cubo verde, então não concluí a tarefa.",
+            )
         elif kind == "out_of_reach":
             item = plan.cell.items[0]
             seen = self.seek(item.name, why="Find the red cube and compare it with the workspace.")[item.name]
@@ -459,7 +477,7 @@ class Teacher(Expert):
 
     def solve_on_surface(self) -> str:
         plan = self.plan
-        goal = next(g for g in plan.goals if g.kind == "on_surface")
+        goal = next(g for g in plan.goals if g.kind in ("on_surface", "upright_on"))
         spots = self.seek(
             goal.part, goal.place, why=f"Find the {self.word(goal.part)} and the {self.word(goal.place)}."
         )
@@ -468,63 +486,72 @@ class Teacher(Expert):
 
     def press_task(self) -> str:
         plan = self.plan
-        goal = next(g for g in plan.goals if g.kind == "pressed")
-        name = self.word(goal.part)
-        seen = self.seek(goal.part, why=f"Find the {name}.")[goal.part]
-        self.reach_for(seen.x, seen.y, seen.high[2] + ABOVE_HANDLE_M, f"Move above the {name}.")
-        self.do(
-            "move_linear",
-            {
-                "x": round(seen.x, 4),
-                "y": round(seen.y, 4),
-                "z": round(seen.high[2] + 0.02, 4),
-                "keep_orientation": True,
-            },
-            f"Go down to just above the {name}.",
-        )
-        pressed = self.do(
-            "press_part",
-            {"direction": [0.0, 0.0, -1.0], "force_n": 6.0, "max_distance_m": 0.03, "hold_s": 0.3},
-            f"Press the {name} down until it clicks.",
-            may_fail=True,
-        )
-        self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.05}, f"Lift the fingers off the {name}.")
-        self.back()
-        self.seek(goal.part, why=f"Check the {name} after pressing it.")
-        if pressed.get("failed"):
-            raise CaseError("the button did not press")
-        return _sentence([f"the {name} is pressed"])
+        done: list[str] = []
+        for goal in (g for g in plan.goals if g.kind == "pressed"):
+            name = self.word(goal.part)
+            seen = self.seek(goal.part, why=f"Find the {name}.")[goal.part]
+            self.reach_for(seen.x, seen.y, seen.high[2] + ABOVE_HANDLE_M, f"Move above the {name}.")
+            self.do(
+                "move_linear",
+                {
+                    "x": round(seen.x, 4),
+                    "y": round(seen.y, 4),
+                    "z": round(seen.high[2] + 0.02, 4),
+                    "keep_orientation": True,
+                },
+                f"Go down to just above the {name}.",
+            )
+            pressed = self.do(
+                "press_part",
+                {"direction": [0.0, 0.0, -1.0], "force_n": 6.0, "max_distance_m": 0.03, "hold_s": 0.3},
+                f"Press the {name} down until it clicks.",
+                may_fail=True,
+            )
+            self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.05}, f"Lift the fingers off the {name}.")
+            self.back()
+            self.seek(goal.part, why=f"Check the {name} after pressing it.")
+            if pressed.get("failed"):
+                raise CaseError("the button did not press")
+            done.append(f"the {name} is pressed")
+        return _sentence(done)
 
     def push_wall_task(self) -> str:
         plan = self.plan
         goal = next(g for g in plan.goals if g.kind == "near")
         thing, wall = goal.part, goal.place
         name, wall_name = self.word(thing), self.word(wall)
-        for attempt in range(MOST_REPAIRS):
+        for attempt in range(MOST_PUSH_TRIES):
             spots = self.seek(thing, wall, why=f"Find the {name} and the {wall_name}.")
             seen, target = spots[thing], spots[wall]
             dx, dy = target.x - seen.x, target.y - seen.y
             dist = math.hypot(dx, dy) or 1.0
-            if dist <= min(0.055, goal.high_m * 0.85):
+            if dist <= max(0.025, goal.high_m - 0.002):
                 return _sentence([f"the {name} touches the {wall_name}"])
             ux, uy = dx / dist, dy / dist
             back = max(seen.across / 2 + 0.025, 0.045)
             self.reach_for(seen.x, seen.y, seen.high[2] + ABOVE_HANDLE_M, f"Move above the {name}.")
-            middle_z = seen.low[2] + seen.height / 2
+            # Flat things seen only from above may report just their top surface; aim a little below it.
+            middle_z = seen.low[2] - 0.012 if seen.height < 0.018 else seen.low[2] + seen.height / 2
+            middle_z = max(0.116, middle_z)  # keep the closed fingertips clear of the table
             self.do(
                 "move_relative",
-                {
-                    "dx": round(-ux * back, 4),
-                    "dy": round(-uy * back, 4),
-                    "dz": round(middle_z - (seen.high[2] + ABOVE_HANDLE_M), 4),
-                },
+                {"dx": round(-ux * back, 4), "dy": round(-uy * back, 4), "dz": 0.0},
                 f"Move behind the {name}, on the side away from the {wall_name}.",
             )
             self.do(
+                "move_relative",
+                {"dx": 0.0, "dy": 0.0, "dz": round(middle_z - (seen.high[2] + ABOVE_HANDLE_M), 4)},
+                f"Lower behind the {name}, clear of the table.",
+            )
+            # Aim for the midpoint between the observed object and wall: it is derived from two
+            # public detections, stays on the near side of the wall and moves the object part way.
+            mid_x = (seen.x + target.x) / 2
+            mid_y = (seen.y + target.y) / 2
+            self.do(
                 "move_linear",
                 {
-                    "x": round(target.x, 4),
-                    "y": round(target.y, 4),
+                    "x": round(mid_x, 4),
+                    "y": round(mid_y, 4),
                     "z": round(middle_z, 4),
                     "keep_orientation": True,
                 },
@@ -538,6 +565,69 @@ class Teacher(Expert):
         if gap > goal.high_m:
             raise CaseError(f"the {name} is still {gap * 100:.1f} cm from the {wall_name}")
         return _sentence([f"the {name} touches the {wall_name}"])
+
+    def hinge_task(self) -> str:
+        """Open a lid by lifting its handle; close it by pressing the handle down."""
+        plan = self.plan
+        goal = next(g for g in plan.goals if g.kind == "hinged")
+        hinge, handle_name = goal.part, goal.part + "_handle"
+        name, handle_word = self.word(hinge), self.word(handle_name)
+        opening = goal.high_m > 15.0
+        if not opening:
+            previous_z = None
+            for attempt in range(4):
+                handle = self.seek(handle_name, why=f"Find the {handle_word} on the {name}.")[handle_name]
+                self.reach_for(handle.x, handle.y, handle.high[2] + ABOVE_HANDLE_M, f"Move above the {handle_word}.")
+                self.do(
+                    "move_linear",
+                    {
+                        "x": round(handle.x, 4),
+                        "y": round(handle.y, 4),
+                        "z": round(handle.high[2] + 0.02, 4),
+                        "keep_orientation": True,
+                    },
+                    f"Go down to just above the {handle_word}.",
+                    may_fail=True,
+                )
+                self.do(
+                    "press_part",
+                    {"direction": [0.0, 0.0, -1.0], "force_n": 6.0, "max_distance_m": 0.03, "hold_s": 0.3},
+                    f"Push the {name} down by the {handle_word}.",
+                    may_fail=True,
+                )
+                self.do(
+                    "move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.06}, "Lift away from the handle.", may_fail=True
+                )
+                self.back()
+                after = self.seek(handle_name, why=f"Check the {handle_word} on the {name} after pressing it.")[
+                    handle_name
+                ]
+                if previous_z is not None and abs(after.low[2] - previous_z) < 0.003:
+                    break
+                previous_z = after.low[2]
+            return _sentence([f"the {name} is closed"])
+        start_z = self.seek(handle_name, why=f"Find the {handle_word} on the {name}.")[handle_name].low[2]
+        for _ in range(5):
+            handle = self.seek(handle_name, why=f"Find the {handle_word} on the {name}.")[handle_name]
+            if not self._hold(handle, handle.width, handle_word, 0.0, 10.0):
+                self.do(
+                    "move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, f"Go up from the {handle_word}.", may_fail=True
+                )
+                self.back()
+                continue
+            moved = self.do(
+                "move_relative",
+                {"dx": 0.0, "dy": 0.0, "dz": 0.065},
+                f"Lift the {name} by the {handle_word}.",
+                may_fail=True,
+            )
+            self.do("set_gripper", {"open_percent": 70.0}, f"Release the {handle_word}.")
+            self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.07}, "Move up, out of the way.", may_fail=True)
+            self.back()
+            after = self.seek(handle_name, why=f"Check the {handle_word} on the {name} after lifting it.")[handle_name]
+            if after.low[2] >= start_z + 0.018 and not moved.get("failed"):
+                return _sentence([f"the {name} is open"])
+        raise CaseError(f"the {name} did not open far enough")
 
     # -- drawers ------------------------------------------------------------------- #
 
@@ -553,7 +643,7 @@ class Teacher(Expert):
         yaw = look[cabinet].yaw_deg
         grip_n, pull_n = 14.0, 8.0
         opened = self._opened(home, look[one], way)
-        for _ in range(MOST_REPAIRS):
+        for _ in range(MOST_DRAWER_TRIES):
             handle, left = look[one], wanted_m - opened
             if self.slip == "handle":
                 self.slip = ""
@@ -645,54 +735,78 @@ class Teacher(Expert):
         one, amount = plan.drawer, plan.amount_m
         self.pull_open(amount, one)
         jobs = list(plan.jobs)
+        thing, place = jobs[0]
         boxes = list(dict.fromkeys(p for _, p in jobs))
-        spots = self.seek(jobs[0][0], *boxes, why="Look inside the open drawer and find the bin.")
-        self.deliver(jobs, spots)
+        name, box = self.word(thing), self.word(place)
+        for attempt in range(MOST_REPAIRS):
+            spots = self.seek(thing, *boxes, why="Look inside the open drawer and find the bin.")
+            seen = spots[thing]
+            # The tray is a little higher than the table: use the measured bottom as the surface.
+            seen = self.grip(thing, seen, plan=f"Pick up the {name} out of the open drawer.", surface_z_m=seen.low[2])
+            spots[thing] = seen
+            over = max(spots[place].high[2], seen.high[2]) + max(ROOM_ABOVE_M, seen.height)
+            if not self._carry(thing, place, spots, over, name, box):
+                self.back(f"The fingers are empty: the {name} fell. Move out of the view.")
+                continue
+            self.back()
+            spots = self.seek(thing, place, why=f"Check that the {name} is in the {box}.")
+            if spots[place].covers(spots[thing]):
+                break
+            self.told = f"The {name} lies beside the {box}. Pick it up again."
+            self.deliver([(thing, place)], spots)
+            break
+        else:
+            raise CaseError(f"the {name} was not retrieved into the {box}")
         self.close_drawer(one, min(self.opened_m or amount, amount))
-        return _sentence([f"the {self.word(jobs[0][0])} is in the {self.word(jobs[0][1])}", "the drawer is closed"])
+        return _sentence([f"the {name} is in the {box}", "the drawer is closed"])
 
     def solve_open_insert_close(self) -> str:
         plan = self.plan
         one, amount = plan.drawer, plan.amount_m
-        goal = next(g for g in plan.goals if g.kind == "in_drawer")
-        thing, name = goal.part, self.word(goal.part)
+        goals = [g for g in plan.goals if g.kind == "in_drawer"]
         self.pull_open(amount, one)
         cabinet = one + "_cabinet"
-        look = self.seek(thing, one, cabinet, why=f"Find the {name}, the {self.word(one)} and the cabinet.")
-        handle, body = look[one], look[cabinet]
-        mid = ((handle.x + body.x) / 2, (handle.y + body.y) / 2)
-        table = body.low[2]
-        high = min(handle.high[2], table + 0.05)
-        tray = Seen(
-            "tray",
-            mid[0],
-            mid[1],
-            (mid[0], mid[1], table),
-            (mid[0], mid[1], high),
-            body.yaw_deg,
-            0.05,
-            (mid[0], mid[1], high),
-        )
-        spots = {thing: look[thing], "tray": tray, one: handle, cabinet: body}
-        self.grip(thing, spots[thing], plan=f"Pick up the {name} to put it in the drawer.")
-        over = max(tray.high[2] + max(ROOM_ABOVE_M, spots[thing].height), spots[thing].high[2] + 0.08)
-        moved = self.reach_for(tray.x, tray.y, over, f"Move the {name} over the open drawer.")
-        if self.force(moved) < LEAST_FORCE_N:
-            raise CaseError("lost the item over the drawer")
-        low = table + max(0.050, spots[thing].height * 1.1)
-        lowered = self.do(
-            "move_linear",
-            {"x": round(tray.x, 4), "y": round(tray.y, 4), "z": round(low, 4), "keep_orientation": True},
-            "Lower the item into the open drawer.",
-            may_fail=True,
-        )
-        if self.force(lowered) < LEAST_FORCE_N:
-            raise CaseError("lost the item lowering it into the drawer")
-        self.do("set_gripper", {"open_percent": 100.0}, f"Open the gripper to drop the {name} into the drawer.")
-        self.back("Move up and back, out of the camera's view.")
-        self.seek(thing, why=f"Check that the {name} is in the drawer.")
+        placed: list[str] = []
+        for index, goal in enumerate(goals):
+            thing, name = goal.part, self.word(goal.part)
+            look = self.seek(thing, one, cabinet, why=f"Find the {name}, the {self.word(one)} and the cabinet.")
+            handle, body = look[one], look[cabinet]
+            mid = ((handle.x + body.x) / 2, (handle.y + body.y) / 2)
+            if index:
+                mid = ((handle.x + mid[0]) / 2, (handle.y + mid[1]) / 2)
+            table = body.low[2]
+            high = min(handle.high[2], table + 0.05)
+            tray = Seen(
+                "tray",
+                mid[0],
+                mid[1],
+                (mid[0], mid[1], table),
+                (mid[0], mid[1], high),
+                body.yaw_deg,
+                0.05,
+                (mid[0], mid[1], high),
+            )
+            spots = {thing: look[thing], "tray": tray, one: handle, cabinet: body}
+            self.grip(thing, spots[thing], plan=f"Pick up the {name} to put it in the drawer.")
+            over = max(tray.high[2] + max(ROOM_ABOVE_M, spots[thing].height), spots[thing].high[2] + 0.08)
+            moved = self.reach_for(tray.x, tray.y, over, f"Move the {name} over the open drawer.")
+            if self.force(moved) < LEAST_FORCE_N:
+                raise CaseError("lost the item over the drawer")
+            low = table + max(0.050, spots[thing].height * 1.1)
+            lowered = self.do(
+                "move_linear",
+                {"x": round(tray.x, 4), "y": round(tray.y, 4), "z": round(low, 4), "keep_orientation": True},
+                "Lower the item into the open drawer.",
+                may_fail=True,
+            )
+            if self.force(lowered) < LEAST_FORCE_N:
+                raise CaseError("lost the item lowering it into the drawer")
+            self.do("set_gripper", {"open_percent": 100.0}, f"Open the gripper to drop the {name} into the drawer.")
+            self.back("Move up and back, out of the camera's view.")
+            self.seek(thing, why=f"Check that the {name} is in the drawer.")
+            placed.append(f"the {name} is in the drawer")
         self.close_drawer(one, min(self.opened_m or amount, amount))
-        return _sentence([f"the {name} is in the drawer", "the drawer is closed"])
+        return _sentence([*placed, "the drawer is closed"])
 
     @staticmethod
     def _opened(home: Seen, now: Seen, way: tuple[float, float]) -> float:
@@ -724,14 +838,54 @@ class Teacher(Expert):
             and float(closed.get("final_width_m") or 0.0) > 0.004
         )
 
+    def grip_coords(self, thing: str, seen: Seen, plan: str = "") -> None:
+        """Pick a small object up with the coordinates and width that were measured for it.
+
+        This is used when the object lies inside a drawer tray, where the fixed camera views of
+        ``grip_by_sight`` may see the drawer walls instead of the object. Numbers come only from
+        the localize_object result.
+        """
+        name = self.word(thing)
+        plan = plan or f"Pick up the {name}."
+        opening = round(min(100.0, (seen.width + 0.035) * 1000))
+        self.do("set_gripper", {"open_percent": float(opening)}, f"Open the fingers a little wider than the {name}.")
+        self.reach_for(seen.x, seen.y, seen.high[2] + ABOVE_HANDLE_M, f"Move above the {name}.")
+        low = round(seen.low[2] + seen.height * 0.45, 4)
+        self.do(
+            "move_linear",
+            {"x": round(seen.x, 4), "y": round(seen.y, 4), "z": low, "keep_orientation": True},
+            f"Go down around the {name}.",
+            may_fail=True,
+        )
+        closed = self.do(
+            "grasp_object",
+            {"expected_width_m": round(seen.width, 4), "target_force_n": 6.5, "open_first": False},
+            f"Close the fingers on the {name}.",
+            may_fail=True,
+        )
+        if (
+            float(closed.get("contact_force_n") or 0.0) < LEAST_FORCE_N
+            or float(closed.get("final_width_m") or 0.0) <= 0.004
+        ):
+            raise CaseError(f"the fingers did not close on the {name}")
+        up = self.do(
+            "move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.07}, f"Lift the {name} out of the drawer.", may_fail=True
+        )
+        if self.force(up) < LEAST_FORCE_N:
+            raise CaseError(f"the {name} slipped out of the fingers")
+
     # -- whole tasks ----------------------------------------------------------------- #
 
     def solve(self) -> str:
         """Do what the objective asks and return the answer that ends the attempt."""
-        plan = self.plan
-        if plan.outcome != "success":
+        if self.plan.outcome != "success":
             return self.solve_negative()
         self.inspect_first()
+        return self._solve_body()
+
+    def _solve_body(self) -> str:
+        """The task performance after the initial inspection."""
+        plan = self.plan
         if plan.selection:
             return self.solve_select()
         kinds = {g.kind for g in plan.goals}
@@ -739,11 +893,18 @@ class Teacher(Expert):
             return self.press_task()
         if "on" in kinds:
             return self.solve_stack()
-        if "on_surface" in kinds:
+        if kinds & {"on_surface", "upright_on"}:
             return self.solve_on_surface()
+        if "hinged" in kinds:
+            return self.hinge_task()
         if "near" in kinds:
             return self.push_wall_task()
         if len(plan.drawer_jobs) > 1:
+            if all(g.kind == "closed" for g in plan.goals):
+                amounts = dict(plan.drawer_jobs)
+                for goal in plan.goals:
+                    self.close_drawer(goal.part, amounts.get(goal.part, 0.05))
+                return _sentence([f"the drawer of the {self.word(goal.part)} cabinet is closed" for goal in plan.goals])
             for one, amount in plan.drawer_jobs:
                 self.pull_open(amount, one)
             return _sentence([f"the drawer of the {self.word(one)} cabinet is open" for one, _ in plan.drawer_jobs])
@@ -796,11 +957,32 @@ class Teacher(Expert):
         holding = (
             float(felt.get("contact_force_n") or 0.0) >= LEAST_FORCE_N and float(felt.get("width_m") or 0.0) > 0.008
         )
+        kinds = {g.kind for g in plan.goals}
+        if plan.outcome != "success":
+            if holding:
+                self.do("set_gripper", {"open_percent": 100.0}, "Let go of what is held.")
+                self.back()
+            self.inspect_first()
+            return self.solve_negative()
+        if plan.selection or kinds & {"pressed", "on", "on_surface", "upright_on", "near", "hinged"}:
+            if holding:
+                self.do("set_gripper", {"open_percent": 100.0}, "Put down what is not part of the next step.")
+                self.do(
+                    "move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, "Move up, away from everything.", may_fail=True
+                )
+            self.back()
+            self.inspect_first()
+            return self._solve_body()
         if plan.drawer:
             if holding:
                 self.do("set_gripper", {"open_percent": 60.0}, "Let go before looking again.")
             self.do("move_relative", {"dx": 0.0, "dy": 0.0, "dz": 0.08}, "Go up, away from the drawer.", may_fail=True)
             self.back()
+            if kinds & {"in_bin", "in_drawer", "cycle"} or len(plan.goals) > 1:
+                self.inspect_first()
+                return self._solve_body()
+            if "closed" in kinds:
+                return self.close_drawer(plan.drawer, plan.amount_m)
             return self.pull_open(plan.amount_m)
         things = [t for t, _ in plan.jobs] or [plan.goals[0].part]
         boxes = list(dict.fromkeys(p for _, p in plan.jobs))

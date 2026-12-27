@@ -204,12 +204,35 @@ def judge(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any]
             checks += _in_drawer(engine, goal, task["sizes"], task.get("drawer_sizes") or {})
         elif goal["kind"] == "on":
             checks += _on_top(engine, goal, task.get("item_sizes") or {})
-        elif goal["kind"] == "on_surface":
+        elif goal["kind"] in ("on_surface", "upright_on"):
             checks += _on_surface(engine, goal, task.get("item_sizes") or {}, task.get("block_sizes") or {})
+            if goal["kind"] == "upright_on":
+                body = engine.model.body(goal["part"]).id
+                rotation = engine.data.xmat[body].reshape(3, 3)
+                up_component = float(rotation[2, 2])
+                checks.append(
+                    _check(
+                        f"{goal['part']}_upright",
+                        up_component >= math.cos(math.radians(12.0)),
+                        up_component=round(up_component, 4),
+                    )
+                )
         elif goal["kind"] == "near":
             checks += _near(engine, goal)
         elif goal["kind"] == "pressed":
             checks += _pressed(engine, goal)
+        elif goal["kind"] == "hinged":
+            name = goal["part"]
+            mount = engine.data.xmat[engine.model.body(f"{name}_mount").id].reshape(3, 3)
+            lid = engine.data.xmat[engine.model.body(name).id].reshape(3, 3)
+            rel = mount.T @ lid
+            angle = -math.degrees(math.atan2(-float(rel[2, 0]), float(rel[0, 0])))
+            limits = [goal["low_m"], goal["high_m"]]
+            checks.append(
+                _check(f"{name}_open_deg", limits[0] <= angle <= limits[1] + 3.0, value=round(angle, 2), range=limits)
+            )
+            by = {b for b in touching(engine, name) if b.startswith(("gripper", "link"))}
+            checks.append(_check(f"{name}_let_go", not by, touching=sorted(by)))
         elif goal["kind"] in ("opened", "closed", "cycle"):
             drawer = goal["part"]
             now = opening(engine, drawer)
@@ -237,7 +260,9 @@ def judge(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any]
             by = {b for b in touching(engine, drawer) if b.startswith(("gripper", "link"))}
             checks.append(_check(f"{drawer}_let_go", not by, touching=sorted(by)))
     wanted = {g["part"] for g in task["goals"]}
-    wanted |= {g["place"] for g in task["goals"] if g["kind"] in ("on", "on_surface", "near", "in_drawer")}
+    wanted |= {
+        g["place"] for g in task["goals"] if g["kind"] in ("on", "on_surface", "upright_on", "near", "in_drawer")
+    }
     now = poses(engine, [n for n in start if n not in wanted])
     moved, tilted = {}, {}
     for name, pose in now.items():
@@ -252,6 +277,16 @@ def judge(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, Any]
     shut = {d: round(opening(engine, d) - was, 4) for d, was in task["drawers"].items() if d not in wanted}
     if shut:
         checks.append(_check("other_drawers_left_alone", all(abs(v) <= 0.005 for v in shut.values()), moved_m=shut))
+    moved_hinges = {}
+    for name, was in (task.get("hinges") or {}).items():
+        if name in wanted:
+            continue
+        joint = engine.model.joint(f"{name}_joint")
+        moved_hinges[name] = round(-math.degrees(float(engine.data.qpos[joint.qposadr[0]]) - float(was)), 2)
+    if moved_hinges:
+        checks.append(
+            _check("other_hinges_left_alone", all(abs(v) <= 2.0 for v in moved_hinges.values()), moved_deg=moved_hinges)
+        )
     moved_buttons = {}
     for name, was in (task.get("buttons") or {}).items():
         if name in wanted:

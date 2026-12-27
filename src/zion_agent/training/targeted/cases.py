@@ -35,7 +35,7 @@ from .teacher import Teacher
 PREFIX = "targeted_"
 START = VariationSettings(start_noise_deg=8.0)
 SNAG_N = 30.0
-MOST_CALLS = 40  # long-horizon tasks need up to 30+ calls; training context is 40960 tokens
+MOST_CALLS = 64  # long-horizon tasks may need 40+ calls; training context is 40960 tokens
 CLOCK_FIELDS = ("track_velocity_m_s", "last_seen_ts")
 CARRIED_M = 0.05  # an object that is this much higher than at the start is being carried
 
@@ -133,6 +133,9 @@ def set_up(runner: TaskRunner, plan: Layout) -> Case:
         "drawer_sizes": {d.name: d.size for d in plan.cell.drawers},
         "buttons": {
             b.name: float(engine.data.qpos[engine.model.joint(f"{b.name}_joint").qposadr[0]]) for b in plan.cell.buttons
+        },
+        "hinges": {
+            h.name: float(engine.data.qpos[engine.model.joint(f"{h.name}_joint").qposadr[0]]) for h in plan.cell.hinges
         },
         "drawers": {d.name: opening(engine, d.name) for d in plan.cell.drawers},
         "drawer_max_m": {d.name: opening(engine, d.name) for d in plan.cell.drawers},

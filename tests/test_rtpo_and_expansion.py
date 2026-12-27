@@ -127,11 +127,31 @@ def test_new_scenarios_carry_metadata_for_combined_drawers_selection_and_negativ
     assert ambiguous.outcome == "clarification" and ambiguous.negative == "ambiguous_object"
     button = layout("press_button", 2)
     assert button.cell.buttons and button.goals[0].kind == "pressed"
+    two = layout("press_two_buttons", 2)
+    assert len(two.cell.buttons) == 2 and {g.part for g in two.goals} == {b.name for b in two.cell.buttons}
+    lid = layout("open_lid", 2)
+    assert lid.cell.hinges and lid.goals[0].kind == "hinged"
+    closed_lid = layout("close_lid", 2)
+    assert closed_lid.cell.hinges[0].start_open_deg > 0 and closed_lid.goals[0].high_m < 15
+    fragile = layout("fragile_object", 2)
+    assert fragile.cell.items[0].fragile is True
+    long_push = layout("push_long", 2)
+    assert long_push.goals[0].kind == "near" and long_push.cell.blocks
+    close_two = layout("close_two_drawers", 2)
+    assert len(close_two.cell.drawers) == 2 and all(g.kind == "closed" for g in close_two.goals)
+    missing_bin = layout("missing_object_in_bin", 2)
+    assert missing_bin.negative == "missing_in_bin" and missing_bin.outcome != "success"
 
 
 def test_benchmark_metrics_keep_false_claims_and_failure_admissions_separate():
-    cases = benchmark_cases(families=["drawer_closing", "impossible_tasks"], attempts=1)
+    cases = benchmark_cases(
+        families=["drawer_closing", "impossible_tasks", "combined_drawer", "hinged_and_mechanisms"], attempts=1
+    )
     assert cases and all(c.seed >= 10000 for c in cases) and len({c.seed for c in cases}) == len(cases)
+    from zion_agent.training.targeted.layouts import BENCHMARK_SCENARIOS, SCENARIOS
+
+    assert not set(BENCHMARK_SCENARIOS) & set(SCENARIOS)
+    assert any(c.task_id.startswith("targeted_bench_") for c in cases)
     false_case = next(c for c in cases if c.family == "drawer_closing")
     metrics = case_metrics(
         case=false_case,

@@ -7,6 +7,8 @@ same computer. Training needs the model in its own process and does not use this
 from __future__ import annotations
 
 import base64
+import copy
+import hashlib
 import io
 import json
 import urllib.error
@@ -40,11 +42,14 @@ def ask(url: str, path: str, payload: dict[str, Any] | None = None, timeout_s: f
 class ServedSam(Sam31LocalProvider):
     """SAM 3.1 of the server, used like a :class:`~.reconstruct.SharedSam`. It never loads the model itself."""
 
-    def __init__(self, url: str):
+    def __init__(self, url: str, *, cache_size: int = 512):
         info = ask(url, "/health", timeout_s=600)  # the server can be resting to cool the card
         super().__init__(info["sam_dir"], dtype=info["sam_dtype"])
         self.url = url
         self._loaded = True
+        # Replay renders the same pixels again: exact image+prompt caching avoids asking SAM twice.
+        self._cache: dict[str, SegmentationResponse] = {}
+        self.cache_size = max(0, int(cache_size))
 
     @property
     def is_loaded(self) -> bool:
@@ -74,6 +79,11 @@ class ServedSam(Sam31LocalProvider):
         png = io.BytesIO()
         Image.fromarray(image, mode="RGB").save(png, format="PNG", compress_level=1)
         settings = {k: v for k, v in options.items() if k != "timeout_s"}
+        key = hashlib.sha256(
+            image.tobytes() + repr((image.shape, wanted, sorted(settings.items()))).encode()
+        ).hexdigest()
+        if self.cache_size and key in self._cache:
+            return copy.deepcopy(self._cache[key])
         try:
             found = ask(
                 self.url,
@@ -83,7 +93,12 @@ class ServedSam(Sam31LocalProvider):
         except ModelServerError as exc:
             raise PerceptionError("inference_failed", str(exc)) from exc
         found["instances"] = [SegmentationInstance(**one) for one in found["instances"]]
-        return SegmentationResponse(**found)
+        response = SegmentationResponse(**found)
+        if self.cache_size:
+            if len(self._cache) >= self.cache_size:
+                self._cache.pop(next(iter(self._cache)))
+            self._cache[key] = copy.deepcopy(response)
+        return response
 
 
 class ServedQwen:

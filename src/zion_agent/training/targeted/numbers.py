@@ -49,12 +49,14 @@ class _Shown:
     def at(self, x: float, y: float) -> bool:
         if any(math.dist((x, y), p[:2]) <= SAME_M for p in self.places):
             return True
-        # A midpoint of two shown places is a quantity the model can compute from what it read.
+        # A point interpolated between two shown places is arithmetic the model can do from its readings.
+        fractions = (0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75)
         for i, one in enumerate(self.places):
             for other in self.places[i + 1 :]:
-                middle = ((one[0] + other[0]) / 2, (one[1] + other[1]) / 2)
-                if math.dist((x, y), middle) <= SAME_M:
-                    return True
+                for fraction in fractions:
+                    middle = (one[0] + (other[0] - one[0]) * fraction, one[1] + (other[1] - one[1]) * fraction)
+                    if math.dist((x, y), middle) <= SAME_M:
+                        return True
         return False
 
     def height(self, z: float) -> bool:
@@ -84,6 +86,8 @@ def _strange(name: str, given: dict[str, Any], shown: _Shown, colours: set[str],
             out.append(f"{name} goes to {given['x']}, {given['y']}")
         if not shown.height(given["z"]):
             out.append(f"{name} goes to height {given['z']}")
+    if given.get("surface_z_m") is not None and not shown.height(float(given["surface_z_m"])):
+        out.append(f"{name} uses surface height {given['surface_z_m']}")
     if given.get("approach_yaw_deg") is not None and not any(
         abs(given["approach_yaw_deg"] - a) <= SAME_DEG for a in shown.angles
     ):

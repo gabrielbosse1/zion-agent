@@ -8,6 +8,9 @@ If something is listed here, do not claim that it works.
   validated with a tiny random Qwen3.5 model and mock datasets, not trained on Qwen3.5-0.8B; RL
   execution remains disabled. Do not treat RTPO or the new data as proven improvements until a
   real training/evaluation run happens.
+- **Hinged tasks use a horizontal lid hinge** (not a vertical cabinet door yet); opening and
+  closing are verified by angle and release. Fragile objects lower the configured force limit
+  rather than deform; cloth/soft bodies and meaningful pouring remain unsupported.
 - **New simulation coverage is uneven.** `close_drawer`, `open_close_drawer`,
   `open_insert_close`, `stack_two`, `place_on_platform`, `pick_bigger`, `press_button` and the
   negative/clarification tasks have CPU/Outlines checks; `push_to_wall` and

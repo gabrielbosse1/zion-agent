@@ -152,3 +152,19 @@ answer satisfies the required/forbidden answer contract. `comb` tasks use a `cyc
 checks both the maximum opening reached and the final closed state from simulator history
 (`drawer_max_m`). The `press_button` object is a latched sliding cap. See the updated
 `targeted/teacher.py`, `targeted/goals.py`, and `sim/workcell.py`.
+
+
+## Second expansion (27 December 2026)
+
+Added families/scenarios and verifier support:
+
+- Drawers: `close_two_drawers`, `close_two_partial`, `insert_two_close`, `open_retrieve_close_stiff`, `part_open_stiff`; `stiff_drawer`/`part_open` teacher retries up to eight short pulls so partial progress continues instead of terminating.
+- Contact: `push_long`, `push_angled`, `push_to_block`, `press_two_buttons`, `open_lid`, `close_lid` (new `Hinge` workcell part with a horizontal lid, hinge joint + handle, physical angle verification).
+- Precision: `stack_four`, `place_upright`, `slot_bin`, `fragile_object` (force-limited fragile object using existing force telemetry).
+- Negative: `missing_object_in_bin`; `unsupported_action` now uses a simple cube target for real-SAM reliability.
+- `open_retrieve_close` grips tray items with the measured surface height passed to `grip_by_sight` and verifies retrieval before closing.
+- `push_*` uses a table-clear control move and a midpoint derived from two observed positions before wall contact; long pushes repeat with repositioning and avoid pressing into the wall.
+- Teacher long episodes can reach 64 calls.
+
+Benchmark-only scenarios (`bench_*`) are defined separately and never offered to the training
+generator. See [benchmark_suite.md](benchmark_suite.md).

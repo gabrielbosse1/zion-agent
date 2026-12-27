@@ -106,12 +106,12 @@ def test_every_seed_gives_its_own_layout_and_the_same_one_again(scenario):
     plans = [layout(scenario, seed) for seed in range(25)]
     assert plans[3] == layout(scenario, 3)
     assert len({p.room for p in plans}) == 3 and len({p.language for p in plans}) == 2
-    assert len({repr((p.cell.items, p.cell.drawers, p.cell.buttons, p.cell.look)) for p in plans}) == 25
+    assert len({repr((p.cell.items, p.cell.drawers, p.cell.buttons, p.cell.hinges, p.cell.look)) for p in plans}) == 25
     for plan in plans:
         assert plan.objective[0] != " " and "{" not in plan.objective and "*" not in plan.objective
         assert {g.part for g in plan.goals} <= {i.name for i in plan.cell.items} | {
             d.name for d in plan.cell.drawers
-        } | {b.name for b in plan.cell.buttons}
+        } | {b.name for b in plan.cell.buttons} | {h.name for h in plan.cell.hinges}
 
 
 @pytest.mark.parametrize("scenario", ["in_corner", "raised_bin", "three_colours", "choose_drawer"])
