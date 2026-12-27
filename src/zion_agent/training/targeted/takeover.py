@@ -8,6 +8,7 @@ conversation. All calls of the model stay in the row as context and none is ever
 from __future__ import annotations
 
 import json
+import math
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -31,9 +32,24 @@ def _turns(attempt: dict[str, Any], last_call: int) -> list[dict[str, Any]]:
     return list(turns.values())
 
 
+def _same_value(then: Any, now: Any) -> bool:
+    """Compare compact results, allowing measurement jitter from repeated perception."""
+    if isinstance(then, bool) or isinstance(now, bool):
+        return then is now
+    if isinstance(then, (int, float)) and isinstance(now, (int, float)):
+        return math.isclose(float(then), float(now), rel_tol=0.005, abs_tol=0.01)
+    if isinstance(then, dict) and isinstance(now, dict):
+        return then.keys() == now.keys() and all(_same_value(then[k], now[k]) for k in then)
+    if isinstance(then, list) and isinstance(now, list):
+        return len(then) == len(now) and all(_same_value(a, b) for a, b in zip(then, now, strict=True))
+    return then == now
+
+
 def _same(then: dict[str, Any], now: dict[str, Any], name: str) -> bool:
     """Whether a repeated call answered as before."""
-    return compact_tool_result({**then, "tool": name}) == compact_tool_result({**now, "tool": name})
+    before = json.loads(compact_tool_result({**then, "tool": name}))
+    after = json.loads(compact_tool_result({**now, "tool": name}))
+    return _same_value(before, after)
 
 
 def take_over(

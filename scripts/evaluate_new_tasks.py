@@ -259,8 +259,12 @@ def main() -> int:
                     "seed": seed,
                     "language": args.language,
                     "success": success,
-                    "outcome": bundle.get("outcome"),
-                    "classification": bundle.get("classification"),
+                    "outcome": expected_outcome
+                    if (expected_outcome != "success" and success)
+                    else ("failure" if expected_outcome != "success" else bundle.get("outcome")),
+                    "classification": ("success" if success else "failure")
+                    if expected_outcome != "success"
+                    else bundle.get("classification"),
                     "progress": bundle.get("progress"),
                     "reason": str(result.get("verification", {}).get("reason") or ""),
                     "turns": len(result.get("segments") or []),

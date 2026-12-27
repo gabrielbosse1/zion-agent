@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -141,6 +142,24 @@ def test_new_scenarios_carry_metadata_for_combined_drawers_selection_and_negativ
     assert len(close_two.cell.drawers) == 2 and all(g.kind == "closed" for g in close_two.goals)
     missing_bin = layout("missing_object_in_bin", 2)
     assert missing_bin.negative == "missing_in_bin" and missing_bin.outcome != "success"
+    for seed in range(5000, 5050):
+        edge = layout("out_of_reach_edge", seed)
+        assert math.hypot(*edge.cell.items[0].xy) > 0.635
+    same_bins = layout("ambiguous_same_bins", 2)
+    assert same_bins.outcome == "clarification" and len(same_bins.cell.bins) == 2
+    narrow = layout("impossible_fit_narrow", 2)
+    cube, bin_part = narrow.cell.items[0], narrow.cell.bins[0]
+    assert bin_part.size[1] < cube.size[0]
+
+
+def test_takeover_replay_accepts_perception_jitter_but_not_real_changes():
+    from zion_agent.training.targeted.takeover import _same
+
+    then = {"ok": True, "data": {"instances": [{"score": 0.3942, "spatial": {"centroid_world_m": [0.4339, 0.1658]}}]}}
+    jitter = {"ok": True, "data": {"instances": [{"score": 0.3944, "spatial": {"centroid_world_m": [0.4341, 0.1657]}}]}}
+    moved = {"ok": True, "data": {"instances": [{"score": 0.3942, "spatial": {"centroid_world_m": [0.49, 0.1658]}}]}}
+    assert _same(then, jitter, "localize_object")
+    assert not _same(then, moved, "localize_object")
 
 
 def test_benchmark_metrics_keep_false_claims_and_failure_admissions_separate():

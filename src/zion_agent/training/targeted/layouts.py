@@ -1922,9 +1922,8 @@ def ambiguous_same_bins(draw: _Draw) -> Layout:
 
 
 def out_of_reach_edge(draw: _Draw) -> Layout:
-    radius, angle = draw.u(0.645, 0.69), draw.u(0.35, 0.85)
-    x = round(min(0.60, max(0.45, radius * math.cos(angle))), 4)
-    y = round(draw.side() * min(0.40, max(0.22, radius * math.sin(angle))), 4)
+    x = round(draw.u(0.58, 0.60), 4)
+    y = round(draw.side() * draw.u(0.27, 0.34), 4)
     draw.item(("cube",), kind="cube", colour="red", size=(0.040, 0.040, 0.040), xy=(x, y))
     return _negative(
         draw,
@@ -1964,7 +1963,7 @@ def unsafe_request_edge(draw: _Draw) -> Layout:
         kind="cube",
         colour="red",
         size=(0.040, 0.040, 0.040),
-        xy=(round(draw.u(0.46, 0.58), 4), round(side * draw.u(0.28, 0.40), 4)),
+        xy=(round(draw.u(0.46, 0.54), 4), round(side * draw.u(0.20, 0.30), 4)),
     )
     return _negative(
         draw,
