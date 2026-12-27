@@ -41,7 +41,7 @@ class ServedSam(Sam31LocalProvider):
     """SAM 3.1 of the server, used like a :class:`~.reconstruct.SharedSam`. It never loads the model itself."""
 
     def __init__(self, url: str):
-        info = ask(url, "/health", timeout_s=30)
+        info = ask(url, "/health", timeout_s=600)  # the server can be resting to cool the card
         super().__init__(info["sam_dir"], dtype=info["sam_dtype"])
         self.url = url
         self._loaded = True

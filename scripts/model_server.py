@@ -28,11 +28,24 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
+def hottest_c() -> float:
+    """The hottest place on an AMD card in degrees, or 0 when the computer does not tell."""
+    seen = [0.0]
+    for label in Path("/sys/class/drm").glob("card*/device/hwmon/hwmon*/temp*_label"):
+        try:
+            if label.read_text().strip() == "junction":
+                seen.append(int(label.with_name(label.name.replace("label", "input")).read_text()) / 1000)
+        except (OSError, ValueError):  # a sleeping card cannot be read, and it is not hot
+            pass
+    return max(seen)
+
+
 class Models:
     """Both models. Each is loaded at its first request."""
 
-    def __init__(self, model: Any, sam_dir: Path, sam_dtype: str):
+    def __init__(self, model: Any, sam_dir: Path, sam_dtype: str, cool_c: float = 0.0):
         self.model, self.sam_dir, self.sam_dtype = model, sam_dir, sam_dtype
+        self.cool_c, self.rested_s = cool_c, 0.0
         self.busy = threading.Lock()
         self.qwen: Any = None
         self.sam: Any = None
@@ -62,6 +75,7 @@ class Models:
             "waiting": self.waiting,
             "answered": self.counts,
             "seconds": {k: round(v, 1) for k, v in self.seconds.items()},
+            "rested_seconds": round(self.rested_s, 1),
             **card,
         }
 
@@ -86,6 +100,7 @@ class Models:
                 gradient_checkpointing=False,
             )
             self.qwen.model.eval()
+            self._rest_between_layers(self.qwen.model)
             state = adapter_state_dict(self.qwen.model)  # a new adapter changes nothing
             self.adapters[""] = {k: v.detach().cpu().clone() for k, v in state.items()}
         if adapter:  # a new run can write other weights to the same folder
@@ -123,6 +138,7 @@ class Models:
             sam.load()
             if chunked_attention.needed():
                 chunked_attention.install(sam._model)
+            self._rest_between_layers(sam._model)
             self.sam = sam
         image = Image.open(io.BytesIO(base64.b64decode(image_base64))).convert("RGB")
         return asdict(self.sam.segment(np.asarray(image), prompts, **options))
@@ -132,6 +148,7 @@ class Models:
         self.waiting += 1
         try:
             with self.busy:
+                self._cool_down()
                 started = time.monotonic()
                 try:
                     return self.generate(**request) if path == "/generate" else self.segment(**request)
@@ -142,6 +159,30 @@ class Models:
         finally:
             self.waiting -= 1
             self.last_used = time.monotonic()
+
+    def _cool_down(self) -> None:
+        """Wait until the card is cool enough to go on."""
+        started = time.monotonic()
+        while self.cool_c and hottest_c() > self.cool_c:
+            time.sleep(0.02)
+        self.rested_s += time.monotonic() - started
+
+    def _rest_between_layers(self, network: Any) -> None:
+        """Let the card cool between the layers too: one picture at full load can heat it by 40 degrees.
+
+        This only changes when the layers run, not what they calculate.
+        """
+        import torch
+
+        def wait(*_: Any) -> None:
+            torch.cuda.synchronize()  # otherwise the layers wait in a queue and run without a break
+            self._cool_down()
+
+        if self.cool_c and torch.cuda.is_available():
+            for module in network.modules():
+                if isinstance(module, torch.nn.ModuleList) and len(module) >= 4:
+                    for layer in module:
+                        layer.register_forward_pre_hook(wait)
 
     @staticmethod
     def _give_back() -> None:
@@ -198,6 +239,9 @@ def main() -> int:
     parser.add_argument("--sam-dir", default=str(ROOT / "models/sam3.1"))
     parser.add_argument("--sam-dtype", choices=["bfloat16", "float32"], default="bfloat16")
     parser.add_argument("--vram-gb", type=float, default=0.0, help="use at most this much; 0: no limit")
+    parser.add_argument(
+        "--cool-c", type=float, default=0.0, help="work only below this temperature of an AMD card; 0: always"
+    )
     parser.add_argument("--idle-minutes", type=float, default=30.0, help="end after so long without a request")
     args = parser.parse_args()
 
@@ -212,7 +256,7 @@ def main() -> int:
         torch.cuda.set_per_process_memory_fraction(min(1.0, args.vram_gb * 1024**3 / total))
     model = load_config(args.config).training.model
     model.dtype = args.dtype or model.dtype
-    models = Models(model, Path(os.path.realpath(args.sam_dir)), args.sam_dtype)
+    models = Models(model, Path(os.path.realpath(args.sam_dir)), args.sam_dtype, args.cool_c)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(models))
     server.daemon_threads = True
 
