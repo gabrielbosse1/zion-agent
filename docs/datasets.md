@@ -78,6 +78,12 @@ stay in the row with their correction, but the loss leaves them out. Seeds from 
 The same scenes test and train a policy: `scripts/evaluate_tasks.py --tasks varied_lift varied_drawer` plays seeds from
 10000 up, and `varied_...` among the tasks of GRPO plays seeds from 5000 to 9999.
 
+### Grasping, bins, drawers, sorting and recovery
+
+`scripts/trajectories.py target` makes whole tasks in scenes with their own geometry, and `takeover` makes recovery
+examples from what a model got wrong. Unlike `vary`, which writes its rows after one verified run, both repeat every
+run in a new simulation and keep it only when it is identical. See [targeted_tasks.md](targeted_tasks.md).
+
 ## Three kinds of validity
 
 Each trajectory stores fingerprints of what it was made with. A change marks only what

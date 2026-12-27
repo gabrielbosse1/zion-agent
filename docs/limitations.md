@@ -45,6 +45,10 @@ If something is listed here, do not claim that it works.
   Room swaps and physical robot validation are untested. Their verifiers measure the final state;
   they do not certify that no flank contact occurred earlier. The placement pad and drawer pull
   have Blender exports but no robot task replay.
+- The [targeted tasks](targeted_tasks.md) use simple solid shapes. Masses, friction and drawer resistance are estimates,
+  drawers run on one joint without play, and nothing was compared with a real object. Flat things under about 25 mm
+  are left out, because `grip_by_sight` often closed above them or lost them.
+- Rows of `vary` say that a replay succeeded, but `vary` never repeats a run. Rows of `target` and `takeover` are repeated.
 - A straight-down grasp is out of reach in most of the workspace because the wrist is limited to
   about 90 degrees.
 - These tasks have an expert that does not solve them yet, so they have no trajectory:

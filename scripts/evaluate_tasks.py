@@ -33,6 +33,9 @@ def main() -> int:
     parser.add_argument("--server", default="", help="address of scripts/model_server.py; load nothing here")
     parser.add_argument("--tasks", nargs="+", help="default: the tasks of the GRPO stage, or the whole benchmark")
     parser.add_argument("--attempts", type=int, default=2, help="per task")
+    parser.add_argument(
+        "--first-seed", type=int, default=10_000, help="varied_ and targeted_ tasks: 5000 to 9999 are for practice"
+    )
     parser.add_argument("--film", action="store_true", help="record every attempt")
     parser.add_argument("--out", default="runtime/task-eval")
     args = parser.parse_args()
@@ -88,7 +91,15 @@ def main() -> int:
             env = robocasa_tools.RoboCasaToolEnvironment(out / "env", sam=sam, python=args.benchmark_python)
         options = {"seeds": benchmark_seed}
     else:
-        tasks = args.tasks or config.tasks
+        from zion_agent.training.targeted.cases import PREFIX, scenarios_of
+        from zion_agent.training.targeted.layouts import FAMILIES
+
+        options = {"first_seed": args.first_seed}
+        tasks = []
+        for task in args.tasks or config.tasks:  # "targeted_bin" stands for all scenarios of the family
+            family = task.removeprefix(PREFIX)
+            whole = task.startswith(PREFIX) and family in FAMILIES
+            tasks += [PREFIX + name for name in scenarios_of([family])] if whole else [task]
         env = FilmedEnvironment(
             tasks[0],
             robot_model=config.robots[0],

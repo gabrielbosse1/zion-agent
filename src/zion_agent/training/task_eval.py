@@ -15,7 +15,7 @@ from typing import Any
 from ..rng import derive_seed
 from ..testing.attempt_recorder import AttemptRecorder
 from .settings import GRPOConfig
-from .tool_env import VARIED, ToolTaskEnvironment
+from .tool_env import TARGETED, VARIED, ToolTaskEnvironment
 from .varied import FIRST_TEST_SEED
 
 
@@ -63,6 +63,9 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "mean_turns": round(sum(r["turns"] for r in some) / len(some), 2) if some else 0.0,
             "mean_reward": round(sum(r["reward"] for r in some) / len(some), 4) if some else 0.0,
             "errors": dict(errors.most_common(8)),
+            "stopped_too_early": sum(bool(r.get("stopped_too_early")) for r in some),
+            "ended_by_turn_limit": sum(r.get("ended") == "turn_limit" for r in some),
+            "first_mistakes": dict(Counter(r["first_mistake"]["category"] for r in some if r.get("first_mistake"))),
         }
 
     tasks = list(dict.fromkeys(r["task"] for r in rows))
@@ -80,13 +83,15 @@ def evaluate_tasks(
     film: bool = False,
     rollout: Callable[..., dict[str, Any]] | None = None,
     seeds: Callable[[str, int], int] | None = None,
+    first_seed: int = FIRST_TEST_SEED,
 ) -> dict[str, Any]:
     """Let the model try every task ``attempts`` times and write ``results.json`` and the traces.
 
     The model always takes its likeliest answer. The start scenes depend only on the task and the
     attempt, so two models can be compared, and none of them is used by GRPO. Attempts that are
     already in ``out`` are not repeated, so an interrupted test continues. ``seeds`` chooses the
-    start scene from task and attempt, for a benchmark that prescribes it.
+    start scene from task and attempt, for a benchmark that prescribes it. ``first_seed`` is that of the first
+    attempt at a varied or targeted task; those below the seeds for tests are for finding mistakes to learn from.
     """
     from .stage_grpo import collect_grpo_rollout
 
@@ -104,8 +109,8 @@ def evaluate_tasks(
             env.film = folder if film else None
             if seeds:
                 seed = seeds(task, attempt)
-            elif task.startswith(VARIED):
-                seed = FIRST_TEST_SEED + attempt
+            elif task.startswith((VARIED, TARGETED)):
+                seed = first_seed + attempt
             else:
                 seed = derive_seed(int(config.seed), "task_eval", task, attempt)
             try:
@@ -146,6 +151,14 @@ def evaluate_tasks(
                 "robot_time_s": result["robot_time_s"],
             }
             answers = [s["completion_text"] for s in result["segments"]]
+            answered = bool(answers) and "<tool_call>" not in answers[-1]
+            row["ended"] = "answer" if answered else "turn_limit"
+            row["stopped_too_early"] = answered and not row["success"]
+            row["had_to_recover"] = row["calls_ok"] < row["calls"] or bool(
+                getattr(env, "_case", None) and env._case.happened
+            )
+            if not row["success"] and hasattr(env, "diagnose"):
+                row["first_mistake"] = env.diagnose(trace, answered)
             saved.write_text(
                 json.dumps({"row": row, "answers": answers, "trace": trace}, indent=1, default=str), encoding="utf-8"
             )

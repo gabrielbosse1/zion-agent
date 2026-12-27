@@ -49,7 +49,7 @@ def c_numeric_locale():
 
 
 from ..mathutil import quat_mul, quat_to_mat
-from . import bench_layouts
+from . import bench_layouts, workcell
 from .models import RobotModelSpec
 from .scenes import SceneSpec
 
@@ -276,6 +276,8 @@ def prepare_scene_root(scene_spec: SceneSpec, *, keep_scene_contact: bool = Fals
     _ = keep_scene_contact
     if scene_spec.layout:
         bench_layouts.place(root, scene_spec.layout)
+    if scene_spec.cell is not None:
+        workcell.furnish(root, scene_spec.cell)
     return root
 
 

@@ -16,6 +16,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .bench_layouts import LAYOUTS
+from .workcell import ROOMS, SHOWCASE, Cell
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
@@ -30,6 +31,7 @@ class SceneSpec:
         xml_file: MJCF file name inside :data:`ASSETS_DIR`.
         description: What the scene contains and which benchmark it supports.
         layout: Number of a rearranged contact bench, or 0 for the scene as its file has it.
+        cell: What stands in a room for one episode, or None for the scene as its file has it.
     """
 
     name: str
@@ -43,6 +45,7 @@ class SceneSpec:
     library_scene_id: str = ""
     reference_task_id: str = ""
     layout: int = 0
+    cell: Cell | None = None
 
     @property
     def xml_path(self) -> Path:
@@ -159,6 +162,27 @@ SCENES.update(
         for n in LAYOUTS
     }
 )
+
+
+# Rooms of the targeted tasks. The training code furnishes them anew for every episode (sim/workcell.py).
+SCENES.update(
+    {
+        f"room_{room}": SceneSpec(
+            name=f"room_{room}",
+            label=f"{room.capitalize()} workcell",
+            xml_file=f"scene_room_{room}.xml",
+            description=f"A {room} with loose objects, an open bin and a drawer on the task table.",
+            cell=SHOWCASE,
+        )
+        for room in ROOMS
+    }
+)
+
+
+def cell_scene(room: str, name: str, cell: Cell) -> str:
+    """Register a room with its own furnishing under ``name`` and return that name."""
+    SCENES[name] = replace(SCENES[f"room_{room}"], name=name, label=name, cell=cell)
+    return name
 
 
 def _library_scene(name: str, label: str, scene_id: str, description: str, *, dual: bool = False) -> SceneSpec:

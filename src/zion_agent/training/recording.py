@@ -47,15 +47,24 @@ def task_runner(task_id: str, work_dir: str | Path, *, sam: SegmentationProvider
     Without ``sam`` detections come from the colour segmenter, which is only good for
     tests: anything recorded or rebuilt for training must pass a SAM 3.1 provider.
     """
+    if task_id not in TASKS_V2:
+        raise KeyError(f"Unknown task {task_id!r}")
+    with scene_runner(task_id, work_dir, sam=sam, task=TASKS_V2[task_id]) as runner:
+        yield runner
+
+
+@contextmanager
+def scene_runner(
+    scene: str, work_dir: str | Path, *, sam: SegmentationProvider | None = None, task: dict[str, Any] | None = None
+) -> Iterator[TaskRunner]:
+    """The same for any registered scene. Without ``task`` the caller sets ``runner.task`` itself."""
     from ..app import HarnessApp
     from ..config import AppConfig
 
-    if task_id not in TASKS_V2:
-        raise KeyError(f"Unknown task {task_id!r}")
-    data_dir = Path(work_dir) / task_id
+    data_dir = Path(work_dir) / scene
     data_dir.mkdir(parents=True, exist_ok=True)
     cfg = AppConfig()
-    cfg.robot = f"sim://rebot_b601_rs/{task_id}"
+    cfg.robot = f"sim://rebot_b601_rs/{scene}"
     cfg.storage.data_dir = str(data_dir)
     cfg.storage.config_file = str(data_dir / "config.yaml")
     cfg.perception.provider = "fallback"
@@ -66,7 +75,7 @@ def task_runner(task_id: str, work_dir: str | Path, *, sam: SegmentationProvider
     try:
         if sam is not None:
             app.perception.use_provider(sam)
-        yield TaskRunner(app, task_id, TASKS_V2[task_id], data_dir)
+        yield TaskRunner(app, scene, task or {}, data_dir)
     finally:
         app.shutdown()
 
