@@ -32,6 +32,13 @@ coordinates. No language model is involved. Recording then:
 Record only a new task, or one whose replay fails. Recording and replay run on the same kind of
 machine as CI: start the *Record trajectories* workflow, download its artifacts and commit them.
 
+A model-run demonstration uses the same replay gate. `admit_model_demonstration` takes the public
+assistant tool calls, exact task seeds and model name, then replays the calls twice with SAM 3.1.
+It rejects failed calls, non-public arguments, changed images, and runs that do not pass the
+independent verifier or that still pass after the physical result is undone. The trajectory
+records its `model_demonstration` source. A saved session or a successful model claim is not
+itself an SFT example.
+
 The recordings with `grip_by_sight` in their id were written by hand, because the experts do not use that tool.
 They passed the same checks: a verified result, and the run without its motions or stopped half way rejected.
 

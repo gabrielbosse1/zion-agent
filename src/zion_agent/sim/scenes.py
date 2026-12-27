@@ -107,6 +107,18 @@ SCENES: dict[str, SceneSpec] = {
         xml_file="scene_pick_place.xml",
         description="Three loose objects on the table and an open-top green bin.",
     ),
+    "bin_sort_two_step": SceneSpec(
+        name="bin_sort_two_step",
+        label="Two-bin Sorting",
+        xml_file="scene_bin_sort_two_step.xml",
+        description="A red cube and a blue cylinder with matching open bins on the workbench.",
+    ),
+    "narrow_clearance_pick": SceneSpec(
+        name="narrow_clearance_pick",
+        label="Narrow Clearance Pick",
+        xml_file="scene_narrow_clearance_pick.xml",
+        description="An orange cylinder on a spacer between two fixture blocks.",
+    ),
     "reach_cube": SceneSpec(
         name="reach_cube",
         label="Reach the Cube",

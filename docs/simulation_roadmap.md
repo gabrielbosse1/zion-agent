@@ -40,7 +40,9 @@ The 25 proposals target four reusable room layouts. Room swaps are a design goal
 The authoring sources and serial exporter are in `scripts/assets/blender/`.
 Export from one empty Blender session through the [Blender MCP setup](asset_library/blender_setup.md).
 Keep editable `.blend` files and previews under `runtime/roadmap_blender/`. The two-bin
-MuJoCo pilot uses the exported bin mesh for appearance, with separate contact geometry.
+MuJoCo pilot and the registered `bin_sort_two_step` task use the exported bin mesh for appearance,
+with separate contact geometry. `narrow_clearance_pick` uses the exported spacer on the same
+workbench layout.
 Reuse the existing colored blocks, wooden cylinder and small shipping carton before
 building duplicates. See [known limitations](limitations.md) for what still needs replay.
 

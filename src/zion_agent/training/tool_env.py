@@ -23,6 +23,7 @@ from .dataset_v2 import (
     AttemptResult,
     TaskRunner,
     _body_pose,
+    _initial_goal_pose,
     verify_attempt,
 )
 from .goals_v2 import verify_goal
@@ -309,7 +310,7 @@ class ToolTaskEnvironment:
         self._contact_seen = False
         self._cap_peak = {}
         # After the movement: the verifier measures from here.
-        self.init_pose = _body_pose(app, str(self.task.get("target_body") or ""))
+        self.init_pose = _initial_goal_pose(app, self.task)
         cap = _body_pose(app, str(self.task.get("fixture_cap") or ""))
         if cap:
             z = float(cap["position_m"][2])

@@ -1,10 +1,10 @@
-"""Record new trajectories with the scripted observation-driven experts (no LLM).
+"""Record scripted trajectories or admit public turns from a model demonstration.
 
-Each task is attempted through the production ``HarnessApp -> POVSession -> ToolRegistry``
-path. A verified success is minimised by remove-and-replay, replayed once more from a
-clean reset to prove determinism, and only then returned as a trajectory record.
-Use this when a trajectory is missing or its replay fails; otherwise reuse the
-committed file (see :mod:`zion_agent.training.trajectories`).
+Both paths use the production ``HarnessApp -> POVSession -> ToolRegistry`` path
+and require deterministic, independently verified replays. Scripted recordings
+are minimised by remove-and-replay; model demonstrations keep the public turns.
+Reuse existing trajectories unless their replay fails (see
+:mod:`zion_agent.training.trajectories`).
 """
 
 from __future__ import annotations
@@ -17,11 +17,12 @@ from pathlib import Path
 from typing import Any
 
 from ..perception.base import SegmentationProvider
+from ..sim2real import audit_payload
 from .dataset_v2 import (
     MOTION_TOOLS,
     AttemptResult,
     TaskRunner,
-    _body_pose,
+    _initial_goal_pose,
     canonical_signature,
     evidence_ok,
     image_hashes,
@@ -30,8 +31,9 @@ from .dataset_v2 import (
     seeds_for_task,
     verify_attempt,
 )
+from .qwen35_chat import POLICY_HIDDEN_ARGUMENTS, POLICY_JOINTS_ONLY, POLICY_TOOLS, POSE_ARGUMENTS
 from .tasks_v2 import TASKS_V2
-from .trajectories import TRAJECTORY_SCHEMA, current_fingerprints
+from .trajectories import TRAJECTORY_SCHEMA, current_fingerprints, digest
 
 
 class RecordingError(Exception):
@@ -127,10 +129,151 @@ def check_undone_rejected(runner: TaskRunner, attempt: AttemptResult, seeds: dic
     if runner.task.get("ends_at_start"):
         return []
     runner.reset_and_seed(seeds)
-    init_pose = _body_pose(runner.app, str(runner.task.get("target_body") or ""))
+    init_pose = _initial_goal_pose(runner.app, runner.task)
     if verify_attempt(runner.app, runner.task, attempt, init_pose)["outcome"] == "success":
         raise RecordingError(f"{runner.task_id}: verifier accepted a scene where the result was undone")
     return ["result_undone"]
+
+
+def _trajectory_record(
+    runner: TaskRunner,
+    replay: AttemptResult,
+    turns: list[dict[str, Any]],
+    rejected: list[str],
+    *,
+    trajectory_id: str,
+    source: str,
+    final_text: str,
+    provenance: dict[str, Any],
+) -> dict[str, Any]:
+    verification = replay.privileged["verification"]
+    used = {c["name"] for t in turns for c in t["calls"]}
+    return {
+        "schema": TRAJECTORY_SCHEMA,
+        "trajectory_id": trajectory_id,
+        "task_id": runner.task_id,
+        "objective": runner.task["objective"],
+        "source": source,
+        "label": "one_shot",
+        "seeds": replay.seeds,
+        "turns": turns,
+        "final_text": final_text,
+        "verification": {
+            "outcome": verification["outcome"],
+            "checks": [c["id"] for c in verification["checks"]],
+            "metrics": verification["metrics"],
+            "rejected_variants": rejected,
+        },
+        "provenance": {
+            "scene": runner.task_id,
+            "robot": "rebot_b601_rs",
+            "timestep_s": float(runner.app.engine.model.opt.timestep),
+            "fingerprints": current_fingerprints(runner.app, runner.task, runner.tool_definitions(), used),
+            **provenance,
+        },
+    }
+
+
+def admit_model_demonstration(
+    task_id: str,
+    turns: list[dict[str, Any]],
+    seeds: dict[str, int],
+    work_dir: str | Path,
+    sam: SegmentationProvider,
+    *,
+    model: str,
+    final_text: str,
+) -> dict[str, Any]:
+    """Return a trajectory only after independently replaying a model demonstration.
+
+    The caller supplies the public assistant tool-call turns (``text`` and ``calls``),
+    final answer, model identifier and exact seeds from a live POV run of this task.
+    Pass the same SAM 3.1 provider used for that run; this function does not run an
+    LLM, select a segmentation model, or save a trajectory. Supplied tool results
+    and model claims are not evidence of success. No failed calls or hidden tool
+    arguments are admitted, and no turns are minimised or substituted.
+    """
+    from .reconstruct import ReconstructionError, check_perception
+
+    task = TASKS_V2[task_id]
+    if task.get("held_out"):
+        raise RecordingError(f"{task_id}: this layout is held out for evaluation")
+    expected = seeds_for_task({"task_id": task_id, **task})
+    if (
+        seeds.keys() != expected.keys()
+        or any(type(seed) is not int or seed < 0 for seed in seeds.values())
+        or any(seeds[key] != value for key, value in expected.items() if key != "exploration_seed")
+    ):
+        raise RecordingError(f"{task_id}: supply the exact task seeds used for the live demonstration")
+    if not model.strip() or not final_text.strip():
+        raise RecordingError(f"{task_id}: supply the model identifier and its public final answer")
+
+    for turn in turns:
+        if not isinstance(turn.get("text", ""), str) or not isinstance(turn.get("calls"), list) or not turn["calls"]:
+            raise RecordingError(f"{task_id}: expected public assistant tool-call turns")
+        for call in turn["calls"]:
+            if call.get("name") not in POLICY_TOOLS or not isinstance(call.get("arguments"), dict) or "refused" in call:
+                raise RecordingError(f"{task_id}: expected a public policy tool call with arguments")
+            hidden = POLICY_HIDDEN_ARGUMENTS | (POSE_ARGUMENTS if call["name"] in POLICY_JOINTS_ONLY else frozenset())
+            if hidden.intersection(call["arguments"]):
+                raise RecordingError(f"{task_id}: demonstration uses hidden policy arguments")
+    turns = strip_turns(turns)
+    try:
+        public = json.dumps([turns, final_text], allow_nan=False)
+    except (ValueError, TypeError) as exc:
+        raise RecordingError(f"{task_id}: demonstration must contain JSON tool arguments") from exc
+    target = str(task.get("target_body") or "")
+    if (
+        audit_payload([turns, final_text])
+        or any(path in public for path in ("/home/", "/tmp/", "/var/folders/"))
+        or (target and target not in task["objective"] and target in public)
+    ):
+        raise RecordingError(f"{task_id}: demonstration contains non-public information")
+    ok, reason = evidence_ok([c for t in turns for c in t["calls"]])
+    if not ok:
+        raise RecordingError(f"{task_id}: demonstration lacks required evidence: {reason}")
+
+    if sam is None:
+        raise RecordingError(f"{task_id}: SAM 3.1 is required")
+    with task_runner(task_id, work_dir, sam=sam) as runner:
+        status = runner.app.perception.status()
+        if not status["is_sam31"] or not status["available"]:
+            raise RecordingError(f"{task_id}: available SAM 3.1 is required, got {status['name']}")
+
+        def verified_replay() -> AttemptResult:
+            attempt = replay_turns(runner, turns, seeds, final_text=final_text)
+            verification = attempt.privileged.get("verification", {})
+            if not (
+                attempt.success
+                and verification.get("verified")
+                and verification.get("independent")
+                and verification.get("outcome") == "success"
+            ):
+                raise RecordingError(f"{task_id}: model demonstration replay rejected: {attempt.failure_reason}")
+            return attempt
+
+        first = verified_replay()
+        try:
+            check_perception(first, None)
+        except ReconstructionError as exc:
+            raise RecordingError(f"{task_id}: {exc}") from exc
+        signature, images = canonical_signature(first), image_hashes(first)
+        repeat = verified_replay()
+        if not images or not all(images) or image_hashes(repeat) != images or canonical_signature(repeat) != signature:
+            raise RecordingError(f"{task_id}: model demonstration replay messages or images were not identical")
+        rejected = check_undone_rejected(runner, repeat, seeds)
+        rejected += check_incomplete_rejected(runner, turns, seeds)
+        key = digest([model, seeds, turns, final_text])
+        return _trajectory_record(
+            runner,
+            repeat,
+            turns,
+            rejected,
+            trajectory_id=f"{task_id}__model_demonstration_{key}",
+            source="model_demonstration",
+            final_text=final_text,
+            provenance={"model": model, "replay_signature": signature, "image_sha256": images},
+        )
 
 
 def record_trajectory(
@@ -180,31 +323,14 @@ def record_trajectory(
             raise RecordingError(f"{task_id}: replay was not identical to the recorded run")
         rejected = check_undone_rejected(runner, replay, attempt.seeds)
         rejected += check_incomplete_rejected(runner, turns, attempt.seeds)
-        tools = runner.tool_definitions()
-        used = {c["name"] for t in turns for c in t["calls"]}
-        verification = replay.privileged["verification"]
         print(f"[{task_id}] {stats['calls_before']} -> {stats['calls_after']} calls", flush=True)
-        return {
-            "schema": TRAJECTORY_SCHEMA,
-            "trajectory_id": f"{task_id}__scripted_expert",
-            "task_id": task_id,
-            "objective": runner.task["objective"],
-            "source": "scripted_expert",
-            "label": "one_shot",
-            "seeds": attempt.seeds,
-            "turns": turns,
-            "final_text": replay.final_text,
-            "verification": {
-                "outcome": verification["outcome"],
-                "checks": [c["id"] for c in verification["checks"]],
-                "metrics": verification["metrics"],
-                "rejected_variants": rejected,
-            },
-            "provenance": {
-                "scene": task_id,
-                "robot": "rebot_b601_rs",
-                "timestep_s": float(runner.app.engine.model.opt.timestep),
-                "failed_attempts_before_success": len(failures),
-                "fingerprints": current_fingerprints(runner.app, runner.task, tools, used),
-            },
-        }
+        return _trajectory_record(
+            runner,
+            replay,
+            turns,
+            rejected,
+            trajectory_id=f"{task_id}__scripted_expert",
+            source="scripted_expert",
+            final_text=replay.final_text,
+            provenance={"failed_attempts_before_success": len(failures)},
+        )

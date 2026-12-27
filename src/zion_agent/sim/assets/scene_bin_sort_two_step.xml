@@ -1,0 +1,93 @@
+<mujoco model="bin_sort_two_step">
+  <!-- Reuse the B601-RS and its calibrated wrist camera; the engine substitutes the selected robot. -->
+  <include file="rebot_rs/mjcf/rs_arm_light.xml" />
+  <compiler angle="radian" meshdir="rebot_rs/meshes" />
+  <option timestep="0.001" iterations="100" solver="Newton" integrator="Euler" />
+  <contact>
+    <exclude body1="world" body2="link1" />
+    <exclude body1="base_link" body2="link1" />
+    <exclude body1="link1" body2="link2" />
+    <exclude body1="link2" body2="link3" />
+    <exclude body1="link2" body2="link5" />
+    <exclude body1="link3" body2="link4" />
+    <exclude body1="link3" body2="link5" />
+    <exclude body1="link4" body2="link5" />
+    <exclude body1="link5" body2="link6" />
+  </contact>
+  <visual>
+    <headlight diffuse="0.22 0.23 0.25" ambient="0.22 0.23 0.25" specular="0.10 0.10 0.11" />
+    <global azimuth="130" elevation="-22" />
+  </visual>
+  <asset>
+    <!-- In-repository Blender mesh from the standalone two-bin sorting pilot. -->
+    <mesh name="scene_mesh_01" file="../../roadmap_sorting_bin.obj" />
+  </asset>
+  <custom>
+    <!-- Estimated engineering limits for plastic bins and solid loose parts. -->
+    <numeric name="force_limit_N__scene_object_01" data="28" />
+    <numeric name="force_limit_N__scene_object_02" data="28" />
+    <numeric name="force_limit_N__scene_object_03" data="45" />
+    <numeric name="force_limit_N__scene_object_04" data="45" />
+    <numeric name="force_fragile_N__scene_object_01" data="42" />
+    <numeric name="force_fragile_N__scene_object_02" data="42" />
+    <numeric name="force_fragile_N__scene_object_03" data="65" />
+    <numeric name="force_fragile_N__scene_object_04" data="65" />
+    <numeric name="force_torque_limit_Nm__scene_object_01" data="1.5" />
+    <numeric name="force_torque_limit_Nm__scene_object_02" data="1.5" />
+    <numeric name="force_torque_limit_Nm__scene_object_03" data="4" />
+    <numeric name="force_torque_limit_Nm__scene_object_04" data="4" />
+  </custom>
+  <default>
+    <default class="sorting_look">
+      <geom group="1" contype="0" conaffinity="0" density="0" />
+    </default>
+    <default class="sorting_contact">
+      <!-- Estimates for dry plastic contact; not measured. -->
+      <geom group="3" rgba="0 0 0 0" friction="0.35 0.003 0.0001" />
+    </default>
+  </default>
+  <worldbody>
+    <light pos="0.38 0 1.38" dir="0 0 -1" diffuse="0.72 0.74 0.78" specular="0.20 0.21 0.23" />
+    <light pos="0.7 -0.55 0.9" dir="-0.3 0.5 -0.8" directional="true"
+           diffuse="0.34 0.40 0.48" castshadow="false" />
+    <camera name="overhead_rgb" mode="fixed" pos="0.34 0 0.82" xyaxes="1 0 0 0 1 0" fovy="50" />
+    <!-- Match the built-in pick-and-place bench's tabletop and base-relative height. -->
+    <geom type="plane" size="1 1 0.01" rgba="0.39 0.40 0.41 1" />
+    <body name="task_table" pos="0.38 0 0.085">
+      <geom class="sorting_look" type="box" size="0.25 0.45 0.015" rgba="0.75 0.74 0.71 1" />
+      <geom name="task_table_geom" class="sorting_contact" type="box" size="0.25 0.45 0.015"
+            friction="0.4 0.003 0.0001" solref="0.003 1" solimp="0.98 0.995 0.0005" />
+    </body>
+    <!-- Open bins: 146 x 116 x 68 mm outside, 4 mm walls, 7 mm floor. -->
+    <body name="scene_object_01" pos="0.48 0.13 0.10" euler="0 0 0.34906585">
+      <geom class="sorting_look" type="mesh" mesh="scene_mesh_01" rgba="0.67 0.10 0.11 1" />
+      <geom name="scene_geom_02" class="sorting_contact" type="box" pos="0 0 0.0035" size="0.069 0.054 0.0035" />
+      <geom name="scene_geom_03" class="sorting_contact" type="box" pos="0.071 0 0.034" size="0.002 0.058 0.034" />
+      <geom class="sorting_contact" type="box" pos="-0.071 0 0.034" size="0.002 0.058 0.034" />
+      <geom class="sorting_contact" type="box" pos="0 0.056 0.034" size="0.069 0.002 0.034" />
+      <geom class="sorting_contact" type="box" pos="0 -0.056 0.034" size="0.069 0.002 0.034" />
+    </body>
+    <body name="scene_object_02" pos="0.48 -0.13 0.10" euler="0 0 -0.43633231">
+      <geom class="sorting_look" type="mesh" mesh="scene_mesh_01" rgba="0.07 0.25 0.69 1" />
+      <geom name="scene_geom_04" class="sorting_contact" type="box" pos="0 0 0.0035" size="0.069 0.054 0.0035" />
+      <geom name="scene_geom_05" class="sorting_contact" type="box" pos="0.071 0 0.034" size="0.002 0.058 0.034" />
+      <geom class="sorting_contact" type="box" pos="-0.071 0 0.034" size="0.002 0.058 0.034" />
+      <geom class="sorting_contact" type="box" pos="0 0.056 0.034" size="0.069 0.002 0.034" />
+      <geom class="sorting_contact" type="box" pos="0 -0.056 0.034" size="0.069 0.002 0.034" />
+    </body>
+    <!-- Keep the loose pieces in front of the openings, clear of the home wrist camera's near edge.
+         Estimated solid ABS mass and primitive inertia (kg m^2), as in the pilot. -->
+    <body name="scene_object_03" pos="0.35 0.105 0.117">
+      <freejoint />
+      <inertial pos="0 0 0" mass="0.041" diaginertia="7.90e-6 7.90e-6 7.90e-6" />
+      <geom class="sorting_look" type="box" size="0.017 0.017 0.017" rgba="0.90 0.12 0.13 1" />
+      <geom name="scene_geom_06" class="sorting_contact" type="box" size="0.017 0.017 0.017" />
+    </body>
+    <body name="scene_object_04" pos="0.35 -0.105 0.115">
+      <freejoint />
+      <inertial pos="0 0 0" mass="0.032" diaginertia="4.992e-6 4.992e-6 5.184e-6" />
+      <geom class="sorting_look" type="cylinder" size="0.018 0.015" rgba="0.08 0.36 0.95 1" />
+      <geom name="scene_geom_07" class="sorting_contact" type="cylinder" size="0.018 0.015" />
+    </body>
+  </worldbody>
+</mujoco>

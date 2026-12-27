@@ -41,9 +41,10 @@ If something is listed here, do not claim that it works.
 - Cables and latches are rigid approximations. Object masses and friction are estimates.
 - Contact-heavy tasks can end differently on another CPU or graphics driver.
 - Rendering is rasterised, without physically based light.
-- The roadmap two-bin scene is a physics and verifier pilot, not a robot task. It has no robot,
-  SAM 3.1 phrase measurements, or recorded trajectory. The new spacer, placement pad and drawer
-  handle have Blender exports but no confirmed grasp clearances or robot replays.
+- The roadmap sorting and narrow-clearance tasks use a single ReBot workbench layout each.
+  Room swaps and physical robot validation are untested. Their verifiers measure the final state;
+  they do not certify that no flank contact occurred earlier. The placement pad and drawer pull
+  have Blender exports but no robot task replay.
 - A straight-down grasp is out of reach in most of the workspace because the wrist is limited to
   about 90 degrees.
 - These tasks have an expert that does not solve them yet, so they have no trajectory:

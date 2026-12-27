@@ -1,0 +1,268 @@
+{
+ "final_text": "I lifted the orange cylinder clear of both blocks and am holding it above the gap.",
+ "label": "one_shot",
+ "objective": "lift the orange cylinder out of the gap and hold it above both blocks",
+ "provenance": {
+  "fingerprints": {
+   "control": "8f8e7347fbeff35c7294",
+   "observation": "dd3219da1b7194029a86",
+   "perception": "23cac52ca502d8ebbfe7",
+   "physics": "459b9c8d1677933329f0",
+   "prompt": "1b03c2a9c9ec2bda00bd",
+   "rendering": "8b6a5c524998ea6f1802",
+   "sample_format": "e19879b1ae2810cdb499",
+   "task": "0cd31daec8c2dc8b1082",
+   "tool_schema": "550c21775e1d30672abe",
+   "tool_text": "1ccf0710ce9e55dc8fb3",
+   "verifier": "accdc794896dd0280e75"
+  },
+  "image_sha256": [
+   "a904d3a28fb9fd76aa898ce243098084fea322a828aad5ca6720d1082145121a",
+   "3df8fbd3ae2b1340e539574554dfc5c50dd589825d038c6bf544e7a691a838da",
+   "59af4aa68756a5ff67ead198326838e78fde403f495d97fb43470c0308d1aa18",
+   "4ea58e35d9ac313dc79e9687bfc517d52922c4a7168002b1dcd003a0c5c0ad1f"
+  ],
+  "model": "arena/arena-auto",
+  "replay_signature": "0863282b4595449d9a28401ce91cdc53af52f1dfba07161efd37de62678c95a0",
+  "robot": "rebot_b601_rs",
+  "scene": "narrow_clearance_pick",
+  "timestep_s": 0.001
+ },
+ "schema": "zion_agent.tool_trajectory.v1",
+ "seeds": {
+  "exploration_seed": 101045,
+  "numpy_seed": 2110609273,
+  "random_seed": 1042,
+  "scene_seed": 1042,
+  "task_variant_seed": 1042
+ },
+ "source": "model_demonstration",
+ "task_id": "narrow_clearance_pick",
+ "trajectory_id": "narrow_clearance_pick__model_demonstration_ccf18d69c8235bb2edb6",
+ "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {},
+     "name": "get_robot_capabilities"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    },
+    {
+     "arguments": {
+      "camera": "overhead"
+     },
+     "name": "get_image"
+    },
+    {
+     "arguments": {
+      "camera": "overhead"
+     },
+     "name": "get_depth_map"
+    }
+   ],
+   "text": "I’ll inspect the workspace and the gripper opening range before approaching the gap."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "camera": "overhead",
+      "prompts": [
+       "orange cylinder",
+       "orange circle",
+       "gray block"
+      ]
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "I’ll measure the orange cylinder and the two flanking blocks from above."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 160,
+      "approach_yaw_deg": 0,
+      "x": 0.3191,
+      "y": 0.0012,
+      "z": 0.216
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "The measured cylinder is about 35 mm across the jaws. I’ll check a steep, centered approach that keeps the jaw opening narrow."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 160,
+      "approach_yaw_deg": 0,
+      "x": 0.326,
+      "y": 0.0012,
+      "z": 0.218
+     },
+     "name": "solve_ik"
+    },
+    {
+     "arguments": {
+      "approach_pitch_deg": 160,
+      "approach_yaw_deg": 0,
+      "x": 0.326,
+      "y": 0.0012,
+      "z": 0.1195
+     },
+     "name": "solve_ik"
+    }
+   ],
+   "text": "I’ll check inverse kinematics at the approach and grasp endpoints before moving into the slot."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 97.204,
+       "gripper": 45,
+       "shoulder_lift": 88.094,
+       "shoulder_pan": -0.266,
+       "wrist_flex": -79.023,
+       "wrist_roll": -0.25,
+       "wrist_yaw": -0.091
+      }
+     },
+     "name": "check_collision"
+    },
+    {
+     "arguments": {
+      "joint_positions_deg": {
+       "elbow_flex": 67.267,
+       "gripper": 45,
+       "shoulder_lift": 82.01,
+       "shoulder_pan": -0.267,
+       "wrist_flex": -55.204,
+       "wrist_roll": -0.25,
+       "wrist_yaw": -0.091
+      }
+     },
+     "name": "check_collision"
+    }
+   ],
+   "text": "I’ll check the fixture clearance at both poses with a 45 mm jaw gap."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "approach_pitch_deg": 160,
+      "approach_yaw_deg": 0,
+      "x": 0.326,
+      "y": 0.0012,
+      "z": 0.218
+     },
+     "name": "move_to_pose"
+    },
+    {
+     "arguments": {
+      "open_percent": 45
+     },
+     "name": "set_gripper"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "x": 0.326,
+      "y": 0.0012,
+      "z": 0.1195
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "expected_width_m": 0.038,
+      "open_first": false,
+      "target_force_n": 3
+     },
+     "name": "grasp_object"
+    }
+   ],
+   "text": "Both poses clear the fixtures. I’ll move above the gap, set the narrow jaw opening, then descend straight into the grasp."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "max_step_m": 0.003,
+      "x": 0.326,
+      "y": 0.0012,
+      "z": 0.218
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "keep_orientation": true,
+      "x": 0.311,
+      "y": 0.0012,
+      "z": 0.218
+     },
+     "name": "move_linear"
+    },
+    {
+     "arguments": {
+      "camera": "overhead"
+     },
+     "name": "get_image"
+    },
+    {
+     "arguments": {},
+     "name": "get_robot_state"
+    },
+    {
+     "arguments": {},
+     "name": "get_force_telemetry"
+    }
+   ],
+   "text": "I’ll lift straight up without widening the jaws, then hold still and check the cylinder is clear."
+  }
+ ],
+ "verification": {
+  "checks": [
+   "started_on_pedestal",
+   "fully_clear_of_flanks",
+   "held_by_both_pads",
+   "weight_supported_by_pads",
+   "held_still",
+   "target_not_attached",
+   "all_calls_valid",
+   "safety_and_force_limits"
+  ],
+  "metrics": {
+   "active_slip": false,
+   "damage": false,
+   "flank_top_z_m": 0.165,
+   "force_limit_n": null,
+   "left_pad_load_n": 1.673449850241897,
+   "overload": false,
+   "pad_upward_force_n": 0.21553572902454854,
+   "peak_force_n": 3.3472,
+   "right_pad_load_n": 1.6737497255567475,
+   "slip_history": true,
+   "target_bottom_z_m": 0.2127269528774231,
+   "target_speed_m_s": 0.004537317930425208,
+   "target_spin_rad_s": 0.010064924486375752
+  },
+  "outcome": "success",
+  "rejected_variants": [
+   "result_undone",
+   "observation_only",
+   "stopped_half_way"
+  ]
+ }
+}
