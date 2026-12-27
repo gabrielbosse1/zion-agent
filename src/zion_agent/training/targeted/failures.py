@@ -34,10 +34,13 @@ def snapshot(case: Case) -> dict[str, Any]:
     """The true state: where the hand, the parts and the handles are, and what is held."""
     engine, cell = case.runner.app.engine, case.plan.cell
     where = {
-        p.name: engine.data.xpos[engine.model.body(p.name).id].round(4).tolist() for p in (*cell.items, *cell.bins)
+        p.name: engine.data.xpos[engine.model.body(p.name).id].round(4).tolist()
+        for p in (*cell.items, *cell.bins, *cell.blocks, *cell.buttons, *cell.hinges)
     }
     for one in cell.drawers:
         where[one.name] = engine.data.geom(f"{one.name}_handle").xpos.round(4).tolist()
+    for one in cell.hinges:
+        where[f"{one.name}_handle"] = engine.data.xpos[engine.model.body(f"{one.name}_handle").id].round(4).tolist()
     start, held = case.runner.task["start"], []
     for part in (*cell.items, *cell.drawers):
         fingers = touching(engine, part.name) & {"gripper_left", "gripper_right"}

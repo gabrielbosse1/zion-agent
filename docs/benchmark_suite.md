@@ -31,6 +31,16 @@ schemas, answers, tool calls/results, verification, first mistake, failure attri
 success claims. Practice seeds `5000..9999` produce `attempt.json` files compatible with
 `scripts/trajectories.py takeover`.
 
+## Baseline evaluation on new practice tasks
+
+Base Qwen3.5-0.8B was evaluated without training using practice seeds `5000..` and saved under
+`runtime/evaluation/qwen_practice_fair*`. In the eight non-truncated attempts (320 max new tokens,
+6 turns; negative, clarification, drawer, hinge and placement tasks) it solved 0, made 0
+false-success claims, and every failure was attributed to `model_decision`; see
+`summary.json` in each folder. An earlier 128-token batch also solved 0/3 and was truncated, so it
+is reported separately. `targeted_open_lid` takeover failed because the masked model text
+contained a banned term; the other attempted takeovers that failed were recorded with reasons.
+
 ## Integration status
 
 | Target | Status |

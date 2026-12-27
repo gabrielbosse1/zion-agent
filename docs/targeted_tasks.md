@@ -168,3 +168,22 @@ Added families/scenarios and verifier support:
 
 Benchmark-only scenarios (`bench_*`) are defined separately and never offered to the training
 generator. See [benchmark_suite.md](benchmark_suite.md).
+
+
+### Real-SAM generation and recovery result (27 December 2026)
+
+On `zion-pc` the expanded targeted set produced 622 verified, replay-identical answer sheets
+(520 additional demonstrations over the 102-row baseline); 405 have the current
+`protocol_compliant` metadata. Real SAM 3.1 verified rows include the new families and scenarios
+listed above (for example `open_retrieve_close` 1, `insert_two_close` 1, `stack_four` 1,
+`place_upright` 1, `slot_bin` 1, `fragile_object` 1, `sort_by_shape_four` 1, `press_two_buttons` 1,
+`push_to_wall` 1, `push_long` 2, `part_open_stiff` 1, `open_lid` 3, `close_lid` 2).
+`out_of_reach_edge` and `unsafe_request_edge` were moved away from the camera boundary after
+real-SAM failures; their rewritten layouts passed 120/120 negative generation. Two scenarios,
+`open_retrieve_close_stiff` and `push_angled`, did not pass real-SAM expert generation on the
+tried seeds and are not counted as verified data.
+
+Failure-driven takeover produced five recovery rows from real base-Qwen practice failures
+(`missing_object`, `ambiguous_same_bins`, `missing_object_in_bin`, `out_of_reach_edge`,
+`place_on_platform`). Replay comparison in takeover now tolerates small perception measurement
+jitter between runs while still rejecting real state differences.
