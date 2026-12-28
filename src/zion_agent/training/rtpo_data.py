@@ -74,6 +74,50 @@ def _clean_prefix(messages: list[dict[str, Any]], upto: int) -> list[dict[str, A
     return [_copy_message(m) for m in messages[:upto]]
 
 
+def _row_image_refs(row: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every image attached to a source row, indexed by message and deduplicated."""
+    seen: set[tuple[int, str]] = set()
+    refs: list[dict[str, Any]] = []
+    for img in row.get("images") or []:
+        if not isinstance(img, dict):
+            continue
+        mi = int(img.get("message_index", -1))
+        path = str(img.get("path") or "")
+        if mi < 0 or not path or (mi, path) in seen:
+            continue
+        seen.add((mi, path))
+        refs.append(
+            {
+                "message_index": mi,
+                "path": path,
+                "kind": img.get("kind") or "tool_result_image",
+                "caption": str(img.get("caption") or "")[:160],
+                "media_type": img.get("media_type") or "image/jpeg",
+            }
+        )
+    for mi, message in enumerate(row.get("messages") or []):
+        if not isinstance(message, dict):
+            continue
+        for img in message.get("images") or []:
+            if not isinstance(img, dict):
+                continue
+            path = str(img.get("path") or "")
+            if not path or (mi, path) in seen:
+                continue
+            seen.add((mi, path))
+            refs.append(
+                {
+                    "message_index": mi,
+                    "path": path,
+                    "kind": img.get("kind") or "tool_result_image",
+                    "caption": str(img.get("caption") or "")[:160],
+                    "media_type": img.get("media_type") or "image/jpeg",
+                }
+            )
+    refs.sort(key=lambda ref: int(ref["message_index"]))
+    return refs
+
+
 def _valid_chosen(message: dict[str, Any]) -> bool:
     if not isinstance(message, dict) or message.get("role") != "assistant":
         return False
@@ -537,9 +581,12 @@ def preferences_from_row(
         elif pos == last_assistant and outcome == "success" and str(msg.get("content") or "").strip():
             # Do not train a closing summary against an intermediate action; keep it out of pairs.
             continue
-    # Deduplicate by pair_id and validate.
+    # Deduplicate by pair_id, attach only images visible in that prefix, and validate.
     unique: dict[str, dict[str, Any]] = {}
+    row_images = _row_image_refs(row)
     for pair in pairs:
+        prefix_len = len(pair.get("messages") or [])
+        pair["images"] = [dict(ref) for ref in row_images if int(ref["message_index"]) < prefix_len]
         unique[pair["pair_id"]] = pair
     return [p for p in unique.values() if not validate_preference(p)]
 

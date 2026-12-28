@@ -14,7 +14,7 @@ from .qwen35_chat import (
 
 
 def _load_images_for_sample(
-    sample: dict[str, Any], base_dir: str | Path | None, *, max_images: int = 4
+    sample: dict[str, Any], base_dir: str | Path | None, *, max_images: int | None = None
 ) -> dict[int, list[Any]]:
     by_msg = sample.get("images_by_message")
     if isinstance(by_msg, dict) and by_msg:
@@ -23,9 +23,10 @@ def _load_images_for_sample(
 
     out: dict[int, list[Any]] = {}
     root = Path(base_dir) if base_dir is not None else None
-    refs = sample.get("images") or []
-    # Prefer the most recent image references.
-    refs = [r for r in refs if isinstance(r, dict)][-max(1, int(max_images)) :]
+    refs = [r for r in (sample.get("images") or []) if isinstance(r, dict)]
+    if max_images is not None and int(max_images) > 0:
+        # Prefer the most recent image references when an explicit cap is requested.
+        refs = refs[-int(max_images) :]
     for ref in refs:
         raw = str(ref.get("path") or "")
         if not raw:

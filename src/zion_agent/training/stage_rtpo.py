@@ -105,14 +105,18 @@ def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:
         "sample_id": f"{record.get('pair_id', 'pair')}__{side}",
         "messages": messages,
         "tools": record.get("tools") or [],
-        "images": [],
+        "images": [dict(ref) for ref in (record.get("images") or []) if isinstance(ref, dict)],
         "images_by_message": {},
         "metadata": metadata,
     }
 
 
 def pair_token_weights(
-    record: dict[str, Any], sample: dict[str, Any], tokenizer: Any, plan_weight: float
+    record: dict[str, Any],
+    sample: dict[str, Any],
+    tokenizer: Any,
+    plan_weight: float,
+    target_ids: list[int] | None = None,
 ) -> list[float] | None:
     """Per-token weights for one side: 1 for tool-call tokens, ``plan_weight`` for short plan tokens."""
     if abs(float(plan_weight) - 1.0) < 1e-6:
@@ -145,7 +149,17 @@ def pair_token_weights(
                 weights.append(float(plan_weight))
             else:
                 weights.append(1.0)
-        return weights
+        if target_ids is None or len(target_ids) == len(res.input_ids):
+            return weights
+        from .qwen35_chat import _positions_without_insertions
+
+        positions = _positions_without_insertions(res.input_ids, [int(x) for x in target_ids])
+        if positions is None:
+            return None
+        expanded = [0.0] * len(target_ids)
+        for position, weight in zip(positions, weights, strict=True):
+            expanded[position] = weight
+        return expanded
     except Exception:
         return None
 
@@ -241,7 +255,7 @@ def _collator_for(processor: Any, tokenizer: Any, max_length: int, base_dir: str
         processor,
         tokenizer=tokenizer,
         max_length=max_length,
-        include_images=False,
+        include_images=True,
         pad_to_multiple_of=8,
         base_dir=base_dir,
         enable_thinking=False,
@@ -266,8 +280,12 @@ def _collate_pair(
     if unlocated:
         raise RTPOTrainingError("unlocated_targets", f"{record.get('pair_id')}: {unlocated[:2]}")
     weights: dict[str, Any] | None = None
-    w_chosen = pair_token_weights(record, chosen_sample, tokenizer, plan_weight)
-    w_rejected = pair_token_weights(record, rejected_sample, tokenizer, plan_weight)
+    w_chosen = pair_token_weights(
+        record, chosen_sample, tokenizer, plan_weight, target_ids=[int(x) for x in chosen["input_ids"][0].tolist()]
+    )
+    w_rejected = pair_token_weights(
+        record, rejected_sample, tokenizer, plan_weight, target_ids=[int(x) for x in rejected["input_ids"][0].tolist()]
+    )
     if w_chosen is not None and w_rejected is not None:
         import torch
 
@@ -288,13 +306,14 @@ def evaluate_preference_records(
     max_cases: int = 64,
     max_length: int = 40960,
     plan_weight: float = 1.0,
+    base_dir: str | None = None,
 ) -> dict[str, Any]:
     """Tool-selection preference accuracy of a loaded policy on held-out pairs."""
     import torch
 
     tokenizer = loaded.tokenizer
     processor = loaded.processor
-    collator = _collator_for(processor, tokenizer, max_length, None)
+    collator = _collator_for(processor, tokenizer, max_length, base_dir)
     scored: list[dict[str, Any]] = []
     with torch.no_grad(), generation_mode(loaded.model):
         for record in records[: max(0, int(max_cases))]:
@@ -415,6 +434,7 @@ class RTPOTrainer(StageTrainer):
             max_cases=int(self.config.max_eval_cases),
             max_length=int(self.config.max_length),
             plan_weight=float(self.config.plan_token_weight),
+            base_dir=self.config.image_base_dir or None,
         )
 
     def fit(

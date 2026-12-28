@@ -247,3 +247,36 @@ def test_a_recorded_mistake_must_be_refused_again(change, tmp_path):
     with task_runner(record["task_id"], tmp_path) as runner:
         replay = replay_turns(runner, record["turns"], record["seeds"])
     assert not replay.success and "get_robot_state" in replay.failure_reason
+
+
+def test_all_visible_images_are_kept_without_a_cap_or_duplicates(tmp_path):
+    from PIL import Image
+
+    media = tmp_path / "media"
+    media.mkdir()
+    refs = []
+    for index in range(3):
+        name = f"img{index}.jpeg"
+        Image.new("RGB", (8, 6), (index * 40, 20, 30)).save(media / name)
+        refs.append({"message_index": 3 if index < 2 else 4, "path": f"media/{name}", "kind": "tool_result_image"})
+    row = _row("t", images=refs)
+    # The row index and message attachments describe the same pictures.
+    row["messages"][3]["images"] = [{"path": refs[0]["path"], "kind": "tool_result_image"}]
+    row["messages"].insert(
+        4,
+        {
+            "role": "user",
+            "content": "Images returned",
+            "images": [{"path": refs[2]["path"], "kind": "tool_result_image"}],
+        },
+    )
+    samples = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
+    assert len(samples) == 1
+    sample = samples[0]
+    assert len(sample["images"]) == 3
+    assert len(sample["images_by_message"][3]) == 2
+    assert len(sample["images_by_message"][4]) == 1
+    from zion_agent.training.qwen35_collator import _load_images_for_sample
+
+    loaded = _load_images_for_sample(sample, tmp_path)
+    assert {k: len(v) for k, v in loaded.items()} == {3: 2, 4: 1}

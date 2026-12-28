@@ -64,7 +64,7 @@ class DataSettings(_Settings):
 
     dataset_dir: str = "runtime/dataset/sft"
     require_sam31: bool = True
-    include_images: bool = False
+    include_images: bool = True
     languages: list[str] = field(default_factory=lambda: ["en", "pt-BR"])
     variants_per_task: int = 4
     auxiliary_ratio: float = 0.15

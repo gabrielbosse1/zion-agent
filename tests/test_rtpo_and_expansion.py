@@ -319,3 +319,21 @@ def test_checkpoint_interop_reports_supported_transitions(tmp_path):
     assert info["ok"] and info["stage"] == "rtpo" and info["has_adapter"] and info["has_optimizer"]
     assert transition_supported("sft", "rtpo") and transition_supported("rtpo", "rl")
     assert not transition_supported("rl", "rtpo")
+
+
+def test_rtpo_preferences_keep_every_prefix_image(tmp_path):
+    row = _row("targeted_one_bin_00003")
+    row["images"] = [
+        {"message_index": 3, "path": "media/a.jpg", "kind": "tool_result_image"},
+        {"message_index": 4, "path": "media/b.jpg", "kind": "tool_result_image"},
+    ]
+    row["messages"][4]["images"] = [dict(row["images"][1])]
+    records = build_preferences([row])
+    assert records
+    for record in records:
+        visible = [int(r["message_index"]) for r in record.get("images") or []]
+        assert all(index < len(record["messages"]) for index in visible)
+        sample = pair_sample(record, "chosen")
+        assert sample["images"] == record["images"]
+        assert sample["images_by_message"] == {}
+    assert any(record["images"] for record in records)

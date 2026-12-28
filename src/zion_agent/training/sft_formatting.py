@@ -232,29 +232,41 @@ def compact_user_message(content: str) -> str:
 
 
 def _collect_image_refs(
-    row: dict[str, Any], message_indices: set[int], base_dir: str | Path | None = None, max_images: int = 2
+    row: dict[str, Any],
+    message_indices: set[int],
+    base_dir: str | Path | None = None,
+    max_images: int | None = None,
 ) -> tuple[dict[int, list[Any]], list[dict[str, Any]]]:
-    """Load optional PIL images for selected messages and keep compact refs."""
+    """Load every optional PIL image for selected messages and keep compact refs."""
     from PIL import Image
 
     by_msg: dict[int, list[Any]] = {}
     refs: list[dict[str, Any]] = []
     root = Path(base_dir) if base_dir is not None else None
     candidates: list[tuple[int, dict[str, Any]]] = []
+    seen: set[tuple[int, str]] = set()
     for img in row.get("images") or []:
         if isinstance(img, dict):
             mi = int(img.get("message_index", -1))
             if mi in message_indices:
-                candidates.append((mi, img))
-    # Also collect images attached directly to messages.
+                key = (mi, str(img.get("path") or ""))
+                if key not in seen:
+                    seen.add(key)
+                    candidates.append((mi, img))
+    # Also collect images attached directly to messages that the row index does not list.
     for mi, m in enumerate(row.get("messages") or []):
         if mi not in message_indices:
             continue
         for img in m.get("images") or []:
             if isinstance(img, dict):
-                candidates.append((mi, img))
-    # Prefer the most recent images.
-    candidates = candidates[-max(1, int(max_images)) :]
+                key = (mi, str(img.get("path") or ""))
+                if key not in seen:
+                    seen.add(key)
+                    candidates.append((mi, img))
+    candidates.sort(key=lambda item: item[0])
+    if max_images is not None and int(max_images) > 0:
+        # Prefer the most recent images when an explicit cap is requested.
+        candidates = candidates[-int(max_images) :]
     for mi, ref in candidates:
         raw_path = str(ref.get("path") or "")
         if not raw_path:
@@ -342,7 +354,7 @@ def build_trajectory_samples(
     image_refs: list[dict[str, Any]] = []
     if include_images:
         image_msgs = {i for i, m in enumerate(context) if str(m.get("role")) in ("user", "tool")}
-        images_by_msg, image_refs = _collect_image_refs(row, image_msgs, base_dir=base_dir, max_images=1)
+        images_by_msg, image_refs = _collect_image_refs(row, image_msgs, base_dir=base_dir)
     base = {
         "messages": context,
         "tools": row.get("tools") or [],

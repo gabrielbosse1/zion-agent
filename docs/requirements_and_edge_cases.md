@@ -219,9 +219,10 @@ human spotter; current real hardware is B601-only and untested on physical hardw
   gripper can be used for reach tasks; pick/place tasks requiring a gripper will not
   succeed. Unavailable Menagerie assets are reported/skipped explicitly, never silently
   replaced.
-- **Stage 1 missing image files:** image collection skips missing files; with
-  `include_images=False` (default) samples are text-only and unaffected. Missing dataset
-  JSONL/prompts raise explicit pipeline errors.
+- **Stage 1 missing image files:** with `include_images=True` (default) every visible picture
+  is loaded and a missing file raises an explicit error, because training without an expected
+  picture would teach the model to act without looking. With `include_images=False` samples are
+  text-only and unaffected. Missing dataset JSONL/prompts raise explicit pipeline errors.
 - **G1 humanoid:** not integrated; see §3.8. Stage 3 currently covers fixed-base
   manipulator arms only (25 models × 7 tasks = 175 environment combinations), with the
   notebook default intentionally using B601 for training and B601/Franka for evaluation.
