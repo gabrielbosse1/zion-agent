@@ -463,6 +463,7 @@ class Teacher(Expert):
             raise CaseError(f"lost the {name} while lowering it")
         self.do("set_gripper", {"open_percent": 100.0}, f"Open the gripper to let the {name} rest on the {base_name}.")
         self.back("Move up and back, out of the camera's view.")
+        spots.update(self.seek(thing, base, why=f"Check that the {name} is on the {base_name}."))
 
     def solve_stack(self) -> str:
         """Build the stack from the bottom up, checking each placement by looking again."""
