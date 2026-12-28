@@ -98,6 +98,18 @@ def test_rtpo_preferences_are_grounded_valid_and_hold_out_by_scenario_seed(tmp_p
     assert pair_weight(records[0], "process") >= pair_weight(records[0], "uniform") or True
 
 
+def test_rtpo_preferences_prefer_protocol_compliant_rows_when_any_exist():
+    compliant = _row("targeted_one_bin_00001")
+    compliant["metadata"]["protocol_compliant"] = True
+    legacy = _row("targeted_one_bin_00002")
+    records = build_preferences([legacy, compliant])
+    assert records
+    assert {r["metadata"]["source"] for r in records} == {"targeted_one_bin_00001"}
+    # Without any protocol metadata, older datasets still build preferences.
+    fallback = build_preferences([legacy])
+    assert fallback and {r["metadata"]["source"] for r in fallback} == {"targeted_one_bin_00002"}
+
+
 def test_rtpo_dpo_loss_prefers_chosen_when_margin_positive():
     torch = pytest.importorskip("torch")
     policy_c, policy_r = torch.tensor([-1.0]), torch.tensor([-3.0])

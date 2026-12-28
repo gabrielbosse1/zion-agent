@@ -547,9 +547,16 @@ def preferences_from_row(
 def build_preferences(
     rows: Iterable[dict[str, Any]], *, split_fraction: float = 0.1, max_pairs_per_row: int = 8
 ) -> list[dict[str, Any]]:
+    items = list(rows)
+    compliant = [
+        row for row in items if isinstance(row, dict) and (row.get("metadata") or {}).get("protocol_compliant") is True
+    ]
+    if compliant:
+        # Prefer rows whose teacher followed the prompt's initial inspection, as SFT does.
+        items = compliant
     out: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    for row in rows:
+    for row in items:
         if not isinstance(row, dict) or not row.get("messages"):
             continue
         if str((row.get("metadata") or {}).get("split") or "") == "eval_heldout":
