@@ -56,17 +56,19 @@ def test_an_error_that_does_not_go_away_is_reported():
         envs.close()
 
 
-def test_default_rl_stage_uses_menagerie_arms_not_the_rebot_scenes():
+def test_default_rl_stage_uses_all_supported_arms():
     from zion_agent.sim.menagerie import MENAGERIE_ROBOTS
 
     cfg = TrainingConfig()
     assert cfg.stages == ["sft", "rtpo", "rl"]
-    assert len(cfg.rl.train_envs) == 15
+    allowed = set(MENAGERIE_ROBOTS) | {"rebot_b601_rs"}
+    assert len(cfg.rl.train_envs) == 11 * 3 + 23
     for entry in [*cfg.rl.train_envs, *cfg.rl.eval_envs]:
-        assert entry["robot_model"] in MENAGERIE_ROBOTS, entry
-        assert entry["robot_model"] != "rebot_b601_rs"
+        assert entry["robot_model"] in allowed, entry
         assert not entry["task"].startswith(("metaworld/", "dm_control/")), entry
     assert {e["task"] for e in cfg.rl.train_envs} >= {"reach", "pick_place", "sorting", "connector_insert"}
+    reach_arms = {e["robot_model"] for e in cfg.rl.train_envs if e["task"] == "reach"}
+    assert set(MENAGERIE_ROBOTS) - {"trs_so_arm100", "dynamixel_2r"} <= reach_arms
     practice = {(e["task"], e["robot_model"]) for e in cfg.rl.train_envs}
     assert all((e["task"], e["robot_model"]) not in practice for e in cfg.rl.eval_envs)
 

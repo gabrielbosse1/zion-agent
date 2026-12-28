@@ -11,9 +11,9 @@ from the adapter of the previous one.
 
 SFT and RTPO act only by calling tools; legacy online GRPO remains available only when explicitly selected as stage `grpo`. Stage 2 in new runs is RTPO (`training/stage_rtpo.py`, [rtpo.md](rtpo.md)). The `rl`
 stage trains separate action heads that move the arm between joints or in tool-point deltas,
-without ReBot task scenes: its default practice and evaluation environments are Menagerie arms
-(`franka_emika_panda`, `robotstudio_so101`, `trossen_wx250s`, `universal_robots_ur5e`,
-`kuka_iiwa_14`, `kinova_gen3`, `ufactory_lite6`), with `trs_so_arm100` and `dynamixel_2r` held out for evaluation.
+across all supported arms: the 24 Menagerie catalog arms plus the vendored ReBot B601. Practice uses
+all gripper arms for pick-and-place, sorting and connector insertion and every other arm for reaching,
+with `trs_so_arm100` and `dynamixel_2r` held out for evaluation.
 All stages share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
 
 ## Run it
@@ -102,11 +102,10 @@ The general `rl` stage trains separate action heads on top of the backbone, acro
   one batch. `rl.rollout_steps` counts the steps of all together.
 - The heads read the model's state after 4 of its layers, and these 4 learn (`rl.policy_layers`,
   `rl.train_layers`). On a T4, 4 layers did as well as 12 after 12,288 steps, in half the time.
-- The default environments use Menagerie arms only, never the ReBot scenes: pick-and-place and sorting on
-  `franka_emika_panda`, `robotstudio_so101` and `trossen_wx250s`, connector insertion on `robotstudio_so101`
-  and `trossen_wx250s`, and reaching across seven Menagerie arms (also `universal_robots_ur5e`,
-  `kuka_iiwa_14`, `kinova_gen3` and `ufactory_lite6`). Evaluation holds out `trs_so_arm100` and
-  `dynamixel_2r`. Meta-World and DeepMind Control Suite remain available through `rl.train_envs` and
+- The default environments cover every supported arm: pick-and-place, sorting and connector insertion
+  on all 11 parallel-jaw gripper arms (the 10 Menagerie gripper arms plus the ReBot B601) and reaching
+  on all 23 supported arms except the held-out evaluation arms. Evaluation holds out `trs_so_arm100`
+  and `dynamixel_2r`. Meta-World and DeepMind Control Suite remain available through `rl.train_envs` and
   `rl.eval_envs`, but they are not the default.
 - Before practice, random actions show how the model's state varies, and the heads read it standardised. An
   update ends early when the policy has moved further than `rl.target_kl`.

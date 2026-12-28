@@ -106,9 +106,10 @@ obs, reward, terminated, truncated, info = env.step(action)
 env.close()
 ```
 
-Stage 3 practice defaults to Menagerie arms only: pick-and-place, sorting and connector insertion on the
-gripper arms (`franka_emika_panda`, `robotstudio_so101`, `trossen_wx250s`) and reaching on all seven
-practice arms. `trs_so_arm100` and `dynamixel_2r` are held out for evaluation. ReBot scenes remain for
+Stage 3 practice covers every supported arm: pick-and-place, sorting and connector insertion on all
+parallel-jaw gripper arms (the 10 Menagerie gripper arms plus the ReBot B601) and reaching on every
+supported arm except the two held-out evaluation arms. `trs_so_arm100` and `dynamixel_2r` are held out
+for evaluation. ReBot task scenes remain for
 SFT/GRPO, not for the RL stage. Meta-World and DeepMind Control Suite environments can still be listed
 explicitly in `rl.train_envs`/`rl.eval_envs`.
 

@@ -300,25 +300,44 @@ class RTPOConfig(_Settings):
         _require(self.adapter_mode in ("lora", "qlora"), "rtpo.adapter_mode must be lora or qlora")
 
 
-# Menagerie arms with a parallel jaw gripper can do the handling tasks; the others train reaching.
-_GRIPPER_ARMS = ("franka_emika_panda", "robotstudio_so101", "trossen_wx250s")
-_REACH_ARMS = (
+# All supported gripper arms (Menagerie parallel-jaw catalog plus the ReBot B601) train handling
+# tasks; every supported arm except the two held-out eval arms trains reaching.
+_GRIPPER_ARMS = (
+    "rebot_b601_rs",
     "franka_emika_panda",
+    "ufactory_xarm7",
+    "robotstudio_so101",
+    "low_cost_robot_arm",
+    "agilex_piper",
+    "arx_l5",
+    "trossen_wx250s",
+    "trossen_vx300s",
+    "i2rt_yam",
+    "google_robot",
+)
+_REACH_ARMS = (
+    *_GRIPPER_ARMS,
     "universal_robots_ur5e",
+    "universal_robots_ur10e",
     "kuka_iiwa_14",
     "kinova_gen3",
-    "robotstudio_so101",
-    "trossen_wx250s",
     "ufactory_lite6",
+    "unitree_z1",
+    "fanuc_crx5ia",
+    "flexiv_rizon4",
+    "flexiv_rizon4s",
+    "robotis_omy_3m",
+    "seeed_rebot_devarm",
+    "rethink_robotics_sawyer",
 )
 
 
 def _default_rl_envs() -> list[dict[str, Any]]:
-    """Stage 3 practice across Menagerie arms and tasks, independent of the ReBot scenes."""
+    """Stage 3 practice across all supported arms and tasks."""
     return [
         *({"task": "pick_place", "robot_model": arm} for arm in _GRIPPER_ARMS),
         *({"task": "sorting", "robot_model": arm} for arm in _GRIPPER_ARMS),
-        *({"task": "connector_insert", "robot_model": arm} for arm in ("robotstudio_so101", "trossen_wx250s")),
+        *({"task": "connector_insert", "robot_model": arm} for arm in _GRIPPER_ARMS),
         *({"task": "reach", "robot_model": arm} for arm in _REACH_ARMS),
     ]
 
