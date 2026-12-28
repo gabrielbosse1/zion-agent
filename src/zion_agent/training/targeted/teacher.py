@@ -776,7 +776,7 @@ class Teacher(Expert):
             if index:
                 mid = ((handle.x + mid[0]) / 2, (handle.y + mid[1]) / 2)
             table = body.low[2]
-            high = min(handle.high[2], table + 0.05)
+            high = max(handle.high[2], body.high[2], table + 0.05)
             tray = Seen(
                 "tray",
                 mid[0],
