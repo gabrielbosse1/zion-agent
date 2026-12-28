@@ -337,3 +337,42 @@ def test_rtpo_preferences_keep_every_prefix_image(tmp_path):
         assert sample["images"] == record["images"]
         assert sample["images_by_message"] == {}
     assert any(record["images"] for record in records)
+
+
+def test_organized_rows_keep_scenario_language_seed_and_room(tmp_path):
+    from zion_agent.training.dataset_org import organize_datasets
+
+    part = tmp_path / "parts" / "targeted_one_bin_00002"
+    (part / "dataset").mkdir(parents=True)
+    row = _row("targeted_one_bin_00002")
+    row["objective"] = "coloque o cubo vermelho na caixa azul"
+    part_row = {
+        "schema": "zion_agent.tool_sft_sample.v1",
+        "sample_id": row["sample_id"],
+        "messages": row["messages"],
+        "tools": row["tools"],
+        "images": [],
+        "metadata": {**row["metadata"], "outcome": "success", "objective": row["objective"]},
+    }
+    (part / "dataset" / "sft.jsonl").write_text(json.dumps(part_row) + "\n", encoding="utf-8")
+    (part / "provenance.json").write_text(
+        json.dumps(
+            {
+                "task_id": "targeted_one_bin_00002",
+                "seeds": {"scene_seed": 2},
+                "sam": {"is_sam31": True},
+                "versions": {},
+                "fingerprints": {},
+                "verification": {"outcome": "success", "checks": []},
+                "replay": {"identical": True},
+                "targeted": {"scenario": "one_bin", "family": "bin", "language": "pt-BR", "room": "workshop"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    organize_datasets(tmp_path / "parts", tmp_path / "out")
+    rows = [json.loads(line) for line in (tmp_path / "out" / "sft" / "sft.jsonl").read_text().splitlines()]
+    assert len(rows) == 1
+    meta = rows[0]["metadata"]
+    assert meta["scenario"] == "one_bin" and meta["seed"] == 2
+    assert meta["language"] == "pt-BR" and meta["room"] == "workshop"
