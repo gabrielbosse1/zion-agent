@@ -40,6 +40,7 @@ _NOUNS = {
     "open box": ("caixa aberta", "f"),
     "bin": ("caixa", "f"),
     "handle": ("puxador", "m"),
+    "handle cabinet": ("armário", "m"),
     "wall": ("muro", "m"),
     "bracket": ("peça", "f"),
     "piece": ("peça", "f"),
@@ -69,7 +70,7 @@ def _name_pt(english: str) -> str:
     if text.endswith(" handle cabinet"):
         colour = text[: -len(" handle cabinet")].strip()
         if colour in _COLORS:
-            return f"armário com puxador {_COLORS[colour][0]}"
+            return f"o armário com puxador {_COLORS[colour][0]}"
     for colour, forms in _COLORS.items():
         prefix = colour + " "
         if text.startswith(prefix):
