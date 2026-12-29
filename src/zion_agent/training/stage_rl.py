@@ -678,7 +678,10 @@ class GeneralRLTrainer(StageTrainer):
             )
         eval_tasks, eval_skipped = self._available(cfg.eval_envs or cfg.train_envs)
         # Every task gets the same share of the environments, whatever its episodes' length.
-        train_configs = [train_tasks[i % len(train_tasks)] for i in range(cfg.num_envs)]
+        if len(train_tasks) <= cfg.num_envs:
+            train_configs = [train_tasks[i % len(train_tasks)] for i in range(cfg.num_envs)]
+        else:
+            train_configs = [train_tasks[(i * len(train_tasks)) // cfg.num_envs] for i in range(cfg.num_envs)]
         eval_configs = [t for t in eval_tasks for _ in range(min(2, cfg.eval_episodes))]
         # Test environments exist only during a test, to leave the memory to practice.
         tests = self._open(eval_configs, "eval_env")

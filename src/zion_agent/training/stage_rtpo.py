@@ -29,7 +29,7 @@ from .rtpo_data import validate_preference
 from .settings import RTPOConfig
 from .sft_formatting import SFT_SAMPLE_SCHEMA, validate_sft_sample_basic
 from .stage_sft import LOSS_CHUNK
-from .trainer_base import StageTrainer, generation_mode
+from .trainer_base import StageTrainer, generation_mode, is_oom_error
 
 
 class RTPOTrainingError(Exception):
@@ -250,12 +250,14 @@ def dpo_loss(
     return loss, margin, accuracy
 
 
-def _collator_for(processor: Any, tokenizer: Any, max_length: int, base_dir: str | None) -> Qwen35LossMaskedCollator:
+def _collator_for(
+    processor: Any, tokenizer: Any, max_length: int, base_dir: str | None, *, include_images: bool = True
+) -> Qwen35LossMaskedCollator:
     return Qwen35LossMaskedCollator(
         processor,
         tokenizer=tokenizer,
         max_length=max_length,
-        include_images=True,
+        include_images=include_images,
         pad_to_multiple_of=8,
         base_dir=base_dir,
         enable_thinking=False,
@@ -307,13 +309,14 @@ def evaluate_preference_records(
     max_length: int = 40960,
     plan_weight: float = 1.0,
     base_dir: str | None = None,
+    include_images: bool = True,
 ) -> dict[str, Any]:
     """Tool-selection preference accuracy of a loaded policy on held-out pairs."""
     import torch
 
     tokenizer = loaded.tokenizer
     processor = loaded.processor
-    collator = _collator_for(processor, tokenizer, max_length, base_dir)
+    collator = _collator_for(processor, tokenizer, max_length, base_dir, include_images=include_images)
     scored: list[dict[str, Any]] = []
     with torch.no_grad(), generation_mode(loaded.model):
         for record in records[: max(0, int(max_cases))]:
@@ -435,6 +438,7 @@ class RTPOTrainer(StageTrainer):
             max_length=int(self.config.max_length),
             plan_weight=float(self.config.plan_token_weight),
             base_dir=self.config.image_base_dir or None,
+            include_images=bool(self.config.include_images),
         )
 
     def fit(
@@ -521,7 +525,13 @@ class RTPOTrainer(StageTrainer):
                 if restored <= 0:
                     raise RTPOTrainingError("adapter_mismatch", "The previous stage's adapter has no matching layers.")
             self.reference_state = {k: v.detach().cpu().clone() for k, v in adapter_state_dict(model).items()}
-        collator = _collator_for(processor, tokenizer, int(self.config.max_length), self.config.image_base_dir or None)
+        collator = _collator_for(
+            processor,
+            tokenizer,
+            int(self.config.max_length),
+            self.config.image_base_dir or None,
+            include_images=bool(self.config.include_images),
+        )
         total_steps = int(self.config.max_steps)
         warmup_steps = int(round(total_steps * float(self.config.warmup_ratio)))
         accum = max(1, int(self.config.gradient_accumulation_steps))
@@ -584,7 +594,9 @@ class RTPOTrainer(StageTrainer):
                     self._scaler.scale(mean_loss / accum).backward()
                     losses.append(value)
                     margins.append(float(margin.mean().detach().cpu().item()))
-            except torch.OutOfMemoryError:
+            except Exception as exc:
+                if not is_oom_error(exc):
+                    raise
                 usable, out_of_memory = False, True
             if out_of_memory:
                 self._out_of_memory("a preference pair")

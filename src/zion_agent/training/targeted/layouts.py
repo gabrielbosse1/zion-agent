@@ -2250,7 +2250,8 @@ def layout(scenario: str, seed: int) -> Layout:
         raise KeyError(f"unknown scenario {scenario!r}, choose from {sorted(SCENARIOS)}")
     for attempt in range(20):  # some draws do not fit on the table
         try:
-            return makes[scenario](_Draw(scenario, seed + 1_000_000 * attempt))
+            plan = makes[scenario](_Draw(scenario, seed + 1_000_000 * attempt))
+            return replace(plan, seed=seed) if plan.seed != seed else plan
         except LayoutError:
             continue
     raise LayoutError(f"{scenario} {seed} does not fit on the table")

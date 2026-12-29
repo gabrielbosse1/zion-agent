@@ -519,7 +519,11 @@ def preferences_from_row(
                 categories.append("premature_completion")
             categories.append("wrong_tool_selection")
             categories.append("wrong_numerical_argument")
-            if any("prompt" in c.get("arguments", {}) for c in trainable_calls if isinstance(c.get("arguments"), dict)):
+            if any(
+                any(key in c.get("arguments", {}) for key in ("prompts", "object_prompt"))
+                for c in trainable_calls
+                if isinstance(c.get("arguments"), dict)
+            ):
                 categories.append("wrong_object")
             # Recovery / repeated failed action when the previous call failed.
             if not previous_tool_ok and previous_calls:
