@@ -39,7 +39,8 @@ def judge(task_id, scene, result=None, start=(0.3, -0.2, 0.12)):
 
 
 def test_every_task_has_a_verifier_and_a_way_to_solve_it():
-    assert set(TASK_VERIFIERS) - {"varied"} == set(TASKS_V2)  # training/varied.py adds its own when it is loaded
+    # varied/targeted add their own verifier entries when those modules are loaded.
+    assert set(TASK_VERIFIERS) - {"varied", "targeted"} == set(TASKS_V2)
     assert set(TASKS_V2) - set(TASK_POLICIES) == {"table_button_press"}  # the standard press action
 
 

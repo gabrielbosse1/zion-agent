@@ -703,6 +703,7 @@ def test_tool_trajectory_schema_and_digest(tmp_path):
 
 
 def test_notebook_validation_is_lightweight_and_covers_core_workflows(tmp_path):
+    pytest.importorskip("torch")
     from zion_agent.training.notebook_validation import (
         validate_config_parsing,
         validate_notebook_structure,
@@ -724,6 +725,7 @@ def test_notebook_validation_is_lightweight_and_covers_core_workflows(tmp_path):
 
 
 def test_checkpoint_interop_reports_supported_transitions(tmp_path):
+    pytest.importorskip("torch")
     from zion_agent.training.checkpoint_interop import inspect_checkpoint, transition_supported
     from zion_agent.training.checkpointing import CheckpointStore
     from zion_agent.training.notebook_validation import _write_dummy_checkpoint

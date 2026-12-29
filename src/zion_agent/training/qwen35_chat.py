@@ -226,7 +226,6 @@ POLICY_HIDDEN_ARGUMENTS = frozenset(
         "orientation_weight",
         "proposed_increment_n",
         "quality",
-        "robot",
         "search_radius_m",
         "speed_m_s",
         "try_restarts",
@@ -251,6 +250,8 @@ def default_policy_tools() -> list[dict[str, Any]]:
         from ..tools import ToolRegistry, register_builtin_tools
 
         registry = register_builtin_tools(ToolRegistry())
+        # A single-arm policy has no arm to choose; match the schemas stored in SFT rows.
+        registry.robot_names = lambda: ("main",)
         _DEFAULT_POLICY_TOOLS = policy_tools([tool.to_dict() for tool in registry.list()])
     return [json.loads(json.dumps(tool)) for tool in _DEFAULT_POLICY_TOOLS]
 
@@ -271,7 +272,13 @@ def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         schema = by_name[name]["function"]["parameters"]
         hidden = POLICY_HIDDEN_ARGUMENTS | (POSE_ARGUMENTS if name in POLICY_JOINTS_ONLY else frozenset())
         hidden -= set(schema.get("required", ()))
-        schema["properties"] = {k: v for k, v in schema.get("properties", {}).items() if k not in hidden}
+        properties = {k: v for k, v in schema.get("properties", {}).items() if k not in hidden}
+        # A bare registry injects a generic robot selector; a single-arm policy has no arm to select.
+        # Multi-arm registries keep the selector with their enum of arm names.
+        robot = properties.get("robot")
+        if isinstance(robot, dict) and "enum" not in robot:
+            properties.pop("robot", None)
+        schema["properties"] = properties
         # Datasets are written with sorted keys. The prompt of a rollout has to read the same.
         by_name[name]["function"]["parameters"] = json.loads(json.dumps(schema, sort_keys=True))
     return [by_name[n] for n in POLICY_TOOLS]
