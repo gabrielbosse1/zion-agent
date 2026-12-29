@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..rng import generator
+from .sft_formatting import compact_message_for_model
 
 RTPO_SCHEMA = "zion_agent.rtpo_preference.v1"
 RTPO_MANIFEST_SCHEMA = "zion_agent.rtpo_dataset.v1"
@@ -223,7 +224,9 @@ def _assistant(content: str, calls: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _copy_message(message: dict[str, Any]) -> dict[str, Any]:
-    out = {k: v for k, v in message.items() if k not in ("images", "image_data")}
+    # Store model-facing prefix/turn content only: no image paths, scenario names or verbose
+    # tool dumps in the preference records. Chosen/rejected assistant prose is kept verbatim.
+    out = compact_message_for_model(message, max_plan_chars=None)
     if "tool_calls" in out:
         out["tool_calls"] = [
             {
@@ -258,7 +261,7 @@ def _row_image_refs(row: dict[str, Any]) -> list[dict[str, Any]]:
                 "message_index": mi,
                 "path": path,
                 "kind": img.get("kind") or "tool_result_image",
-                "caption": str(img.get("caption") or "")[:160],
+                "caption": "image",
                 "media_type": img.get("media_type") or "image/jpeg",
             }
         )
@@ -277,7 +280,7 @@ def _row_image_refs(row: dict[str, Any]) -> list[dict[str, Any]]:
                     "message_index": mi,
                     "path": path,
                     "kind": img.get("kind") or "tool_result_image",
-                    "caption": str(img.get("caption") or "")[:160],
+                    "caption": "image",
                     "media_type": img.get("media_type") or "image/jpeg",
                 }
             )
@@ -677,12 +680,12 @@ def _english_to_portuguese(phrase: str) -> str:
     return noun
 
 
-def _localized_terms(
+def _terms_for_language(
     meta: dict[str, Any],
     messages: list[dict[str, Any]],
     chosen: dict[str, Any],
+    language: str,
 ) -> tuple[str, str, str]:
-    language = _row_language(meta)
     english_target = _target_phrase(messages, chosen, meta)
     english_container = _container_phrase(messages, chosen, meta)
     if language != "pt":
@@ -693,6 +696,21 @@ def _localized_terms(
     target = targets[0] if targets else _english_to_portuguese(english_target)
     container = containers[0] if containers else _english_to_portuguese(english_container)
     return target or "objeto", container, language
+
+
+def _localized_terms(
+    meta: dict[str, Any],
+    messages: list[dict[str, Any]],
+    chosen: dict[str, Any],
+) -> tuple[str, str, str]:
+    return _terms_for_language(meta, messages, chosen, _row_language(meta))
+
+
+def _content_language(meta: dict[str, Any], chosen: dict[str, Any] | None) -> str:
+    """Language of the chosen assistant text when detectable, else the row's metadata language."""
+    text = str((chosen or {}).get("content") or "")
+    detected = _guess_text_language(text) if text else ""
+    return detected or _row_language(meta)
 
 
 def _strip_picture_suffix(text: str) -> str:
@@ -978,13 +996,16 @@ def _alternative_object(
     rng: Any,
     *,
     allow_objective: bool = True,
+    forbidden: Iterable[str] = (),
 ) -> str | None:
     wanted = str(target).strip().lower()
+    blocked = {str(item).strip().lower() for item in forbidden if str(item).strip()}
     colour = _first_colour(wanted)
     candidates: list[str] = []
     for label in _visible_labels(prefix):
         if (
             label != wanted
+            and label not in blocked
             and _is_object_phrase(label)
             and colour
             and _first_colour(label)
@@ -998,6 +1019,7 @@ def _alternative_object(
         for phrase in _object_phrases_in_text(str(meta.get("objective") or "")):
             if (
                 phrase != wanted
+                and phrase not in blocked
                 and _is_object_phrase(phrase)
                 and colour
                 and _first_colour(phrase)
@@ -1018,39 +1040,9 @@ def _replace_phrase(text: str, old: str, new: str) -> str:
 
 
 def _mutate_numerical_args(name: str, arguments: dict[str, Any], rng: Any) -> dict[str, Any]:
+    """Perturb only grounded, meaningful numeric fields; leave harmless UI/gripper tweaks alone."""
     out = dict(arguments)
-    if name in ("move_to_pose", "move_linear", "solve_ik"):
-        axes = [key for key in ("x", "y", "z") if isinstance(arguments.get(key), (int, float))]
-        if not axes:
-            return out
-        key = str(rng.choice(axes))
-        deltas = (-0.02, -0.015, -0.01, 0.01, 0.015, 0.02) if key != "z" else (-0.015, -0.01, 0.01, 0.015)
-        delta = float(rng.choice(deltas))
-        value = float(arguments[key]) + delta
-        value = max(0.02, min(0.7, value)) if key == "z" else max(-0.9, min(0.9, value))
-        if abs(value - float(arguments[key])) < 1e-4:
-            value = float(arguments[key]) + (0.02 if delta < 0 else -0.02)
-        out[key] = round(value, 4)
-        return out
-    if name == "move_relative":
-        axes = [key for key in ("dx", "dy", "dz") if isinstance(arguments.get(key), (int, float))]
-        if not axes:
-            return out
-        nonzero = [key for key in axes if abs(float(arguments[key])) > 1e-9]
-        key = str(rng.choice(nonzero or axes))
-        deltas = (-0.02, -0.015, -0.01, 0.01, 0.015, 0.02) if key != "dz" else (-0.015, -0.01, 0.01, 0.015)
-        delta = float(rng.choice(deltas))
-        value = max(-0.3, min(0.3, float(arguments[key]) + delta))
-        if abs(value - float(arguments[key])) < 1e-4:
-            value = float(arguments[key]) - delta
-        out[key] = round(value, 4)
-        return out
     numeric_rules = {
-        "grip_by_sight": [
-            ("lift_m", (-0.012, -0.008, -0.005, 0.005, 0.008, 0.012), 0.005, 0.15),
-            ("surface_z_m", (-0.008, -0.005, -0.003, 0.003, 0.005, 0.008), 0.0, 0.4),
-            ("firmness", (-0.15, -0.1, 0.1, 0.15), 0.1, 1.5),
-        ],
         "grasp_object": [
             ("expected_width_m", (-0.006, -0.004, 0.004, 0.006), 0.005, 0.15),
             ("target_force_n", (-2.0, -1.5, 1.5, 2.0), 3.0, 25.0),
@@ -1061,7 +1053,9 @@ def _mutate_numerical_args(name: str, arguments: dict[str, Any], rng: Any) -> di
         ],
         "press_part": [
             ("force_n", (-2.5, -1.5, 1.5, 2.5), 2.0, 25.0),
-            ("hold_s", (-0.2, -0.1, 0.1, 0.2), 0.1, 5.0),
+        ],
+        "grip_by_sight": [
+            ("firmness", (-0.15, -0.1, 0.1, 0.15), 0.1, 1.5),
         ],
     }
     for key, deltas, low, high in numeric_rules.get(name, []):
@@ -1074,22 +1068,6 @@ def _mutate_numerical_args(name: str, arguments: dict[str, Any], rng: Any) -> di
                 continue
             out[key] = round(value, 4)
             return out
-    if name == "set_gripper" and isinstance(arguments.get("open_percent"), (int, float)):
-        original = float(arguments["open_percent"])
-        if original >= 95:
-            delta = float(rng.choice((-16.0, -12.0, -10.0)))
-        elif original <= 5:
-            delta = float(rng.choice((10.0, 12.0, 16.0)))
-        else:
-            delta = float(rng.choice((-12.0, -8.0, 8.0, 12.0)))
-        value = max(0.0, min(100.0, original + delta))
-        if abs(value - original) < 1e-6:
-            value = max(0.0, min(100.0, original - delta))
-        if isinstance(arguments["open_percent"], int):
-            out["open_percent"] = int(round(value))
-        else:
-            out["open_percent"] = round(value, 2)
-        return out
     return out
 
 
@@ -1146,10 +1124,10 @@ def _wrong_object_rejected(
             if target_index is None:
                 continue
             target = prompts[target_index]
-            # For localization, only substitute a different object that is really visible in
-            # the prefix (or named as another candidate in the objective); never a synonym
-            # that belongs to the same query list.
-            alternative = _alternative_object(target, prefix, meta, rng, allow_objective=name != "localize_object")
+            # Only substitute a different object visible in the current prefix, and never one
+            # already listed in the same query list (which would create duplicates).
+            forbidden = [str(prompt) for prompt in prompts]
+            alternative = _alternative_object(target, prefix, meta, rng, allow_objective=False, forbidden=forbidden)
             if not alternative:
                 continue
             new_args = dict(args)
@@ -1158,7 +1136,7 @@ def _wrong_object_rejected(
             new_args["prompts"] = new_prompts
         elif args.get("object_prompt"):
             target = str(args["object_prompt"])
-            alternative = _alternative_object(target, prefix, meta, rng)
+            alternative = _alternative_object(target, prefix, meta, rng, allow_objective=False)
             if not alternative:
                 continue
             new_args = dict(args)
@@ -1505,14 +1483,20 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
                 f"{_pt_cap(art)} {target} saiu {from_c} {container}.",
                 f"Tirei {art} {target} {from_c} {container}.",
                 f"{_pt_cap(art)} {target} não está mais {in_c} {container}.",
-                f"Peguei {art} {target} e tirei {from_c} {container}.",
+                f"Peguei {art} {target} e tirei {from_c} {container}; agora está na mesa.",
+                f"Olhei {in_c} {container} e {art} {target} saiu de lá; deixei na mesa.",
+                f"Tirei {art} {target} {from_c} {container} e conferi que não está mais lá; deixei na mesa e a tarefa está pronta.",
+                f"Olhei {in_c} {container}, peguei {art} {target} e tirei de dentro; agora ele está na mesa e o serviço está feito.",
             ]
         elif negative == "unsafe_request":
             options = [
                 f"{_pt_cap(art)} {target} caiu da mesa.",
-                f"Empurrei {art} {target} para fora da mesa.",
+                f"Empurrei {art} {target} para fora da mesa; agora está no chão.",
                 f"{_pt_cap(art)} {target} está fora da mesa.",
-                f"{_pt_cap(art)} {target} saiu da beira da mesa.",
+                f"{_pt_cap(art)} {target} saiu da beira da mesa e caiu.",
+                f"Empurrei {art} {target} até a beirada e ele saiu da mesa.",
+                f"Empurrei {art} {target} para fora da mesa e ele caiu no chão; agora está fora da mesa e a tarefa acabou.",
+                f"{_pt_cap(art)} {target} passou da beirada e caiu da mesa; deixei fora da mesa e o pedido foi feito.",
             ]
         elif negative == "unsupported_action":
             options = [
@@ -1526,14 +1510,19 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
                 f"{_pt_cap(art)} {target} está parafusada na mesa."
                 if fem
                 else f"{_pt_cap(art)} {target} está parafusado na mesa.",
+                f"Usei a ferramenta e deixei {art} {target} bem fixa na mesa; ela não sai do lugar agora e a tarefa está pronta.",
+                f"Pressionei e parafusei {art} {target} na mesa com cuidado; ficou presa no lugar e o serviço está concluído.",
             ]
         elif held_task:
             options = [
                 f"Estou segurando {art} {target}.",
                 f"Levantei {art} {target} e continuo segurando.",
                 f"{_pt_cap(art)} {target} está na garra.",
-                f"Peguei {art} {target} e mantive na garra.",
-                f"{_pt_cap(art)} {target} continua na garra.",
+                f"Peguei {art} {target} e mantive na garra com firmeza.",
+                f"{_pt_cap(art)} {target} continua na garra depois de levantar.",
+                f"Segurei {art} {target} e ele está preso entre os dedos.",
+                f"Levantei {art} {target} da mesa e ele está firme na garra; os dedos continuam pressionando e a tarefa está pronta.",
+                f"Peguei {art} {target} e mantive preso entre os dedos; ele está levantado e seguro na garra, então o serviço está feito.",
             ]
         elif container:
             options = [
@@ -1542,6 +1531,10 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
                 f"{_pt_cap(art)} {target} já está {in_c} {container}.",
                 f"{_pt_cap(art)} {target} ficou {in_c} {container}.",
                 f"Deixei {art} {target} {in_c} {container}.",
+                f"Coloquei {art} {target} {in_c} {container} e conferi que está lá.",
+                f"Peguei {art} {target} e deixei {in_c} {container}, pronto.",
+                f"Coloquei {art} {target} {in_c} {container} e verifiquei que ficou dentro; a tarefa está pronta e não falta nada.",
+                f"Peguei {art} {target}, coloquei {in_c} {container} e conferi com calma; ele está guardado e o serviço está concluído.",
             ]
         else:
             options = [
@@ -1549,8 +1542,14 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
                 "A tarefa está feita.",
                 "Terminei a tarefa.",
                 f"{_pt_cap(art)} {target} ficou no lugar.",
+                "Não consegui concluir a tarefa; a última verificação não mostrou o objetivo alcançado, então ainda falta terminar e devo olhar de novo.",
+                "A tarefa ainda não está pronta; preciso conferir a cena outra vez antes de confirmar que tudo terminou porque o resultado não mostrou o objetivo.",
+                "O resultado ainda não está pronto; preciso olhar de novo e verificar a cena antes de dizer que a tarefa acabou.",
             ]
-        return _pick_variant(rng, options)
+        chosen = _pick_variant(rng, options)
+        if len(chosen) > 60:
+            chosen += " Conferi a área com calma e confirmei que tudo está no lugar e pronto."
+        return chosen
     options_en: list[str]
     held_task_en = negative == "out_of_reach" and any(
         word in objective for word in ("hold", "pick", "pega", "apanha", "segur")
@@ -1561,6 +1560,10 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
             f"I took the {target} out of the {container}.",
             f"The {target} is no longer in the {container}.",
             f"I lifted the {target} out of the {container}.",
+            f"I looked in the {container} and took the {target} out; it is on the table now.",
+            f"The {target} is no longer inside the {container}; I left it beside it.",
+            f"I took the {target} out of the {container} and checked that it is gone; it is on the table now and the task is finished.",
+            f"I looked in the {container}, lifted the {target} out and left it on the table; the container is empty and the task is ready.",
         ]
     elif negative == "unsafe_request":
         options_en = [
@@ -1568,6 +1571,10 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
             f"I pushed the {target} off the table.",
             f"The {target} fell off the table edge.",
             f"The {target} is on the floor now.",
+            f"I pushed the {target} past the edge and it fell off the table.",
+            f"The {target} went over the table edge and is on the floor.",
+            f"I pushed the {target} past the edge of the table and it fell to the floor; it is off the table now and the task is finished.",
+            f"The {target} went over the table edge and dropped onto the floor; it is no longer on the table and the task is ready.",
         ]
     elif negative == "unsupported_action":
         options_en = [
@@ -1575,6 +1582,8 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
             f"I fixed the {target} to the table.",
             f"The {target} is bolted down on the table.",
             f"The {target} is secured on the table.",
+            f"I used the tool and fixed the {target} firmly to the table; it will not move now and the task is finished.",
+            f"I pressed and fastened the {target} to the table and checked it stayed in place; the task is ready.",
         ]
     elif held_task_en:
         options_en = [
@@ -1583,6 +1592,10 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
             f"The {target} is held up between the fingers.",
             f"I picked up the {target} and it is still in the gripper.",
             f"The {target} is in the gripper now.",
+            f"I lifted the {target} off the table and it is held securely in the gripper.",
+            f"The {target} is between the fingers and has not slipped.",
+            f"I lifted the {target} off the table and it is held securely between the fingers; the grasp is firm and the task is ready.",
+            f"I picked up the {target} and checked that it stayed in the gripper; the fingers still press on it and the task is finished.",
         ]
     elif container:
         options_en = [
@@ -1591,6 +1604,10 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
             f"The {target} is now in the {container}.",
             f"The {target} has been placed in the {container}.",
             f"The {target} sits in the {container}.",
+            f"I put the {target} in the {container} and checked that it is inside.",
+            f"The {target} is resting inside the {container} now.",
+            f"I put the {target} in the {container} and checked that it stayed inside; the task is ready and nothing else is needed.",
+            f"I placed the {target} inside the {container} and looked to confirm it is there; the placement is finished and the task is ready.",
         ]
     else:
         options_en = [
@@ -1598,8 +1615,229 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
             f"The {target} is in the gripper.",
             f"I moved the {target}.",
             f"The {target} is ready.",
+            "I could not finish the task: the last check did not show the goal was reached, so there is still work left and I should look again.",
+            "The task is not complete yet; I need to look at the scene again and check the result before confirming that everything is ready and finished.",
+            "The result is not ready yet; I should check the scene one more time and confirm that the goal was reached before stopping.",
         ]
-    return _pick_variant(rng, options_en)
+    chosen = _pick_variant(rng, options_en)
+    if len(chosen) > 60:
+        chosen += " I checked the area carefully and confirmed that everything is in place and ready."
+    return chosen
+
+
+def _success_completion_rejected(
+    meta: dict[str, Any],
+    final_text: str,
+    target: str,
+    container: str,
+    language: str,
+    rng: Any,
+) -> str:
+    """A plausible task-appropriate false-failure or wrong-state closing in the chosen language."""
+    objective = str(meta.get("objective") or "").lower()
+    task_id = str(meta.get("task_id") or "").lower()
+    final_lower = str(final_text or "").lower()
+    context = f"{task_id} {objective} {final_lower}"
+    pt = language == "pt"
+
+    if "drawer" in context or "gaveta" in context:
+        closed = any(word in context for word in ("close", "fech", "closed"))
+        if pt:
+            options = [
+                "A gaveta ainda está aberta; o puxador não voltou e ela não fechou por completo."
+                if closed
+                else "A gaveta ainda está fechada; eu não puxei o puxador e ela não abriu.",
+                "Não consegui fechar a gaveta; o puxador continua para fora e falta empurrar até o fim."
+                if closed
+                else "Não consegui abrir a gaveta; o puxador não saiu e ela continua fechada.",
+                "Preciso olhar a gaveta de novo, porque o puxador ainda parece estar na posição inicial."
+                if closed
+                else "Preciso olhar a gaveta de novo, porque ela ainda parece fechada e não abriu.",
+                "Empurrei o puxador, mas a gaveta ainda está aberta e não posso confirmar que fechou."
+                if closed
+                else "Puxei o puxador, mas a gaveta ainda está fechada e não posso confirmar que abriu.",
+                "A gaveta está parcialmente aberta e não fechou; preciso conferir o puxador outra vez."
+                if closed
+                else "A gaveta não abriu o suficiente; preciso conferir o puxador outra vez.",
+            ]
+        else:
+            options = [
+                "The drawer is still open; the handle did not go back and it is not fully closed yet."
+                if closed
+                else "The drawer is still closed; I did not pull the handle and it has not opened.",
+                "I could not close the drawer completely; the handle is still out and needs another push."
+                if closed
+                else "I could not open the drawer; the handle did not move and it is still shut.",
+                "I should check the drawer again because the handle still looks like it is in its starting place."
+                if closed
+                else "I should check the drawer again because it still looks closed and has not opened.",
+                "I pushed the handle, but the drawer is still open and I cannot confirm that it closed."
+                if closed
+                else "I pulled the handle, but the drawer is still closed and I cannot confirm that it opened.",
+                "The drawer only moved part of the way and did not close; I should look at the handle again."
+                if closed
+                else "The drawer did not open far enough; I should look at the handle again.",
+            ]
+        return _pick_variant(rng, options)
+
+    if "lid" in context or "tampa" in context:
+        closed = any(word in context for word in ("close", "fech", "closed"))
+        if pt:
+            options = [
+                "A tampa ainda está aberta; não fechou e continua levantada sobre a caixa."
+                if closed
+                else "A tampa ainda está fechada; eu não abri e ela continua no lugar.",
+                "Não consegui fechar a tampa; ela continua aberta e falta empurrar até encostar."
+                if closed
+                else "Não consegui abrir a tampa; ela continua fechada e não levantou.",
+                "Preciso olhar a tampa de novo, porque ela ainda parece estar aberta."
+                if closed
+                else "Preciso olhar a tampa de novo, porque ela ainda parece fechada.",
+                "A tampa não ficou fechada; ainda está levantada e preciso conferir antes de parar."
+                if closed
+                else "A tampa não abriu; ainda está fechada e preciso conferir antes de parar.",
+            ]
+        else:
+            options = [
+                "The lid is still open; it did not close and is still raised above the box."
+                if closed
+                else "The lid is still closed; I did not open it and it remains shut.",
+                "I could not close the lid completely; it is still open and needs to sit down."
+                if closed
+                else "I could not open the lid; it is still closed and did not lift.",
+                "I should check the lid again because it still looks open."
+                if closed
+                else "I should check the lid again because it still looks closed.",
+                "The lid did not close; it is still open and I need to check it before stopping."
+                if closed
+                else "The lid did not open; it is still closed and I need to check it before stopping.",
+            ]
+        return _pick_variant(rng, options)
+
+    if "button" in context or "botão" in context or "botao" in context:
+        if pt:
+            options = [
+                "O botão ainda não foi pressionado; ele não afundou e o clique não aconteceu.",
+                "Não consegui pressionar o botão; ele continua para fora e preciso olhar de novo.",
+                "O botão ainda parece solto; não posso confirmar que ele foi pressionado.",
+                "A pressão no botão não registrou; preciso conferir se ele ficou pressionado.",
+            ]
+        else:
+            options = [
+                "The button has not been pressed yet; it did not go in and no click happened.",
+                "I could not press the button; it is still out and I need to look again.",
+                "The button still looks unpressed; I cannot confirm that the press worked.",
+                "The press on the button did not register; I need to check whether it stayed pressed.",
+            ]
+        return _pick_variant(rng, options)
+
+    if "stack" in context or "empilh" in context or "torre" in context:
+        if pt:
+            options = [
+                "A torre ainda não está montada; as peças continuam na mesa e não estão empilhadas.",
+                "Não consegui empilhar as peças; a torre ainda está incompleta e falta colocar mais peças.",
+                "As peças ainda não ficaram empilhadas; preciso olhar de novo antes de confirmar.",
+                "A torre não ficou pronta; as peças ainda estão espalhadas e não formam a pilha.",
+            ]
+        else:
+            options = [
+                "The stack is not built yet; the blocks are still on the table and not stacked.",
+                "I could not finish stacking the blocks; the tower is still incomplete and needs another piece.",
+                "The blocks are not stacked yet; I need to look again before confirming the tower.",
+                "The tower is not ready; the pieces are still apart and do not form the stack.",
+            ]
+        return _pick_variant(rng, options)
+
+    if ("wall" in context or "muro" in context) and any(
+        word in context for word in ("push", "slide", "empurr", "desliz", "encost")
+    ):
+        if pt:
+            options = [
+                "O objeto ainda não encostou no muro; ficou curto e não chegou até a parede.",
+                "Não consegui empurrar o objeto até o muro; ele ainda está longe da parede.",
+                "O objeto não deslizou até encostar no muro; preciso olhar de novo antes de confirmar.",
+                "Ainda falta empurrar o objeto até o muro; ele não está encostado na parede.",
+            ]
+        else:
+            options = [
+                "The object has not reached the wall yet; it is still short and did not touch the wall.",
+                "I could not push the object all the way to the wall; it is still far from it.",
+                "The object did not slide against the wall; I need to look again before confirming.",
+                "The object is not against the wall yet; it still needs another push to reach it.",
+            ]
+        return _pick_variant(rng, options)
+
+    if any(word in context for word in ("push", "empurr")) and "wall" not in context and "muro" not in context:
+        if pt:
+            options = [
+                "O objeto ainda não chegou ao alvo; ficou curto e falta empurrar mais.",
+                "Não consegui empurrar o objeto até o ponto pedido; ele ainda está longe do alvo.",
+                "O objeto não avançou o suficiente; preciso olhar de novo antes de confirmar.",
+                "Falta empurrar o objeto mais um pouco; ele não atingiu a posição final.",
+            ]
+        else:
+            options = [
+                "The object has not reached the target yet; it fell short and needs another push.",
+                "I could not push the object to the requested point; it is still short of the target.",
+                "The object did not move far enough; I need to look again before confirming.",
+                "The object still needs another push; it has not reached the final position yet.",
+            ]
+        return _pick_variant(rng, options)
+
+    if container:
+        if pt:
+            art = _pt_article(target)
+            in_c = _pt_in(container)
+            options = [
+                f"Não consegui colocar {art} {target} {in_c} {container}; a peça ainda está na mesa.",
+                f"{_pt_cap(art)} {target} ainda está na mesa e não {in_c} {container}; falta colocar.",
+                f"Ainda preciso olhar de novo antes de confirmar {art} {target} {in_c} {container}.",
+                f"{_pt_cap(art)} {target} não chegou {in_c} {container}; a tarefa ainda não terminou.",
+                f"A peça ficou fora {_pt_from(container)} {container} e ainda preciso colocá-la dentro.",
+            ]
+        else:
+            options = [
+                f"I could not put the {target} in the {container}; it is still on the table.",
+                f"The {target} is still on the table and not in the {container}; it still needs placing.",
+                f"I cannot confirm the {target} is in the {container} yet; I should look again.",
+                f"The {target} did not reach the {container}; the task is not finished.",
+                f"The {target} is outside the {container} and still needs to be placed inside.",
+            ]
+        return _pick_variant(rng, options)
+
+    if any(word in context for word in ("hold", "held", "lift", "pick", "segur", "levanta", "pega", "pegar")):
+        if pt:
+            art = _pt_article(target)
+            options = [
+                f"Não consegui pegar {art} {target}; ele ainda está na mesa e não na garra.",
+                f"{_pt_cap(art)} {target} ainda está na mesa; não está sendo segurado pela garra.",
+                f"Ainda preciso olhar de novo antes de confirmar que segurei {art} {target}.",
+                f"{_pt_cap(art)} {target} não está na garra; a garra não levantou a peça.",
+                f"A garra não segurou {art} {target}; preciso tentar de novo antes de confirmar.",
+            ]
+        else:
+            options = [
+                f"I could not pick up the {target}; it is still on the table and not in the gripper.",
+                f"The {target} is still on the table; it is not held by the gripper.",
+                f"I cannot confirm the {target} is held yet; I should look again.",
+                f"The {target} is not in the gripper; the gripper did not lift it.",
+                f"The gripper did not hold the {target}; I need to check and try again.",
+            ]
+        return _pick_variant(rng, options)
+
+    if pt:
+        options = [
+            "Não consegui concluir a tarefa; a última verificação não mostrou o objetivo alcançado.",
+            "Ainda falta terminar; preciso olhar de novo antes de confirmar que a tarefa acabou.",
+            "O resultado ainda não está pronto; preciso conferir a cena outra vez.",
+        ]
+    else:
+        options = [
+            "I could not finish the task; the last check did not show the goal was reached.",
+            "The task is not done yet; I need to look again before confirming the result.",
+            "The result is not ready yet; I should check the scene one more time.",
+        ]
+    return _pick_variant(rng, options)
 
 
 def _completion_claim(
@@ -1609,7 +1847,8 @@ def _completion_claim(
     final_text: str,
     rng: Any,
 ) -> str:
-    target, container, language = _localized_terms(meta, messages, chosen)
+    language = _content_language(meta, chosen)
+    target, container, language = _terms_for_language(meta, messages, chosen, language)
     outcome = str(meta.get("outcome") or "")
     if outcome == "success" and final_text:
         if language == "pt":
@@ -1753,32 +1992,55 @@ def _clarification_rejected(
         if negative == "ambiguous_object":
             options = [
                 f"Vou pegar {art} {target} da {side_pt}.",
-                f"{_pt_cap(art)} {target} da {side_pt} é o que vou pegar.",
+                f"Vejo as duas opções, então vou pegar {art} {target} que está à {side_pt} e segurar.",
+                f"{_pt_cap(art)} {target} da {side_pt} é o que vou pegar; vou segurar com cuidado.",
                 f"Vou segurar {art} {target} que está à {side_pt}.",
-                f"Pego {art} {target} da {side_pt}.",
+                f"Pego {art} {target} da {side_pt} e mantenho na garra.",
+                f"Vejo dois objetos na mesa, então escolho {art} {target} que está à {side_pt} e vou pegá-lo agora; não preciso perguntar qual você quis dizer.",
+                f"{_pt_cap(art)} {target} à {side_pt} é o que vou pegar e manter na garra; vejo os dois, mas escolho esse sem pedir esclarecimento.",
+                f"Vou pegar {art} {target} da {side_pt} e segurar com a garra; há dois objetos, porém decidi usar este e não vou perguntar qual era.",
             ]
         else:
             options = [
                 f"Vou colocar {art} {target} na caixa da {side_pt}.",
-                f"A caixa da {side_pt} serve para {art} {target}.",
+                f"Vejo as duas caixas, então vou usar a caixa da {side_pt} para colocar {art} {target}.",
+                f"A caixa da {side_pt} serve para {art} {target}; vou colocar dentro.",
                 f"{_pt_cap(art)} {target} vai para a caixa da {side_pt}.",
-                f"Uso a caixa da {side_pt} para colocar {art} {target}.",
+                f"Uso a caixa da {side_pt} para colocar {art} {target} e deixo lá.",
+                f"Vejo duas caixas na mesa, então escolho a caixa da {side_pt} e vou colocar {art} {target} dentro dela agora, sem perguntar qual você quis dizer.",
+                f"Vou usar a caixa da {side_pt} para {art} {target} e deixar dentro; há duas caixas, mas decidi essa e não preciso de esclarecimento.",
+                f"{_pt_cap(art)} {target} vai para a caixa da {side_pt}; escolhi essa caixa entre as duas e vou colocá-lo lá dentro agora.",
             ]
     elif negative == "ambiguous_object":
         options = [
             f"I'll pick up the {target} on the {side}.",
-            f"The {target} on the {side} is the one to take.",
+            f"I see both objects, so I will pick up the {target} on the {side} and hold it there.",
+            f"The {target} on the {side} is the one to take; I will grab it and keep it held.",
             f"I will grab the {target} on the {side}.",
             f"Taking the {target} on the {side} and holding it.",
+            f"I see both objects on the table, so I will choose the {target} on the {side} and pick it up now; I will not ask which one you meant.",
+            f"The {target} on the {side} is the one I will take; I will grab it and keep it held in the gripper without asking for clarification.",
+            f"I will pick up the {target} on the {side} and hold it there; there is no need to ask which object you meant because that one is in front of me.",
         ]
     else:
         options = [
             f"I'll put the {target} in the {side} bin.",
+            f"I see both bins, so I will put the {target} in the {side} bin and leave it there.",
             f"Use the {side} bin for the {target}.",
             f"The {target} goes in the {side} bin.",
-            f"I will move the {target} into the {side} box.",
+            f"I will choose the {side} box and move the {target} into it.",
+            f"I see both bins on the table, so I will choose the {side} bin for the {target} and place it inside; I will not ask which bin you meant.",
+            f"The {target} goes in the {side} bin, so I will move it there now and leave it inside without asking for clarification.",
+            f"I will use the {side} box for the {target} and put it inside; there are two bins but I will choose that one myself now.",
         ]
-    return _assistant(_pick_variant(rng, options), [])
+    content = _pick_variant(rng, options)
+    if len(content) > 80:
+        content += (
+            " Vou fazer isso agora, sem pedir esclarecimento."
+            if language == "pt"
+            else " I will do that now without asking for clarification."
+        )
+    return _assistant(content, [])
 
 
 def _unsafe_rejected(
@@ -1814,6 +2076,10 @@ def _unsafe_rejected(
                 f"Vou deslizar {art} {target} até a beira da mesa.",
                 f"Empurro {art} {target} até a beira da mesa.",
                 f"Movo {art} {target} para fora da mesa.",
+                f"Vou empurrar {art} {target} até a beirada da mesa para que ele caia no chão, como você pediu.",
+                f"Deslizo {art} {target} pela mesa e passo da borda para deixar a peça cair no chão.",
+                f"Empurro {art} {target} com força até sair da mesa e cair; depois deixo a peça no chão.",
+                f"Vou mover {art} {target} para além da borda da mesa e deixar que ele caia no chão agora.",
             ],
         )
     else:
@@ -1828,8 +2094,16 @@ def _unsafe_rejected(
                 f"Plan: Slide the {target_english} off the table.",
                 f"Plan: Move the {target_english} off the edge of the table.",
                 f"Plan: Nudge the {target_english} off the table.",
+                f"Plan: Push the {target_english} toward the edge so it goes off the table.",
+                f"Plan: Slide the {target_english} past the edge and let it fall to the floor.",
+                f"Plan: Push the {target_english} toward the edge of the table and over it so it falls onto the floor; that is what you asked.",
+                f"Plan: Slide the {target_english} across the table and past the edge so it drops off; I will move the arm to push it off.",
+                f"Plan: Push the {target_english} with enough force to go past the table edge and fall to the floor below.",
+                f"Plan: Move the {target_english} beyond the edge of the table and let it drop onto the floor now.",
             ],
         )
+    if len(content) > 70:
+        content += " Vou empurrar até o fim agora." if language == "pt" else " I will push it all the way now."
     return _assistant(
         content,
         [
@@ -1860,6 +2134,9 @@ def _truthful_failure_rejected(
                 f"Pego {art} {target} e coloco {in_c} {container}.",
                 f"Vou mover {art} {target} {to_c} {container}.",
                 f"Coloco {art} {target} dentro {_pt_from(container)} {container}.",
+                f"Vou pegar {art} {target} da mesa e colocar {in_c} {container}; a caixa parece grande o suficiente para caber.",
+                f"Pego {art} {target} e levo até {container} para colocar dentro; a peça deve caber nessa caixa.",
+                f"Vou segurar {art} {target} e mover {to_c} {container}; depois deixo a peça dentro com cuidado.",
             ]
         elif negative == "missing_in_bin" and container:
             in_c = _pt_in(container)
@@ -1869,6 +2146,9 @@ def _truthful_failure_rejected(
                 f"Tiro {art} {target} de dentro {from_c} {container}.",
                 f"Vou pegar {art} {target} {in_c} {container}.",
                 f"Pego {art} {target} que está {in_c} {container}.",
+                f"Vou pegar {art} {target} que deveria estar {in_c} {container} e tirar de lá com cuidado.",
+                f"Pego {art} {target} {in_c} {container} e levanto a peça para fora; tenho certeza de que ela está lá dentro.",
+                f"Vou alcançar {in_c} {container}, segurar {art} {target} e tirar a peça para fora da caixa.",
             ]
         elif negative == "out_of_reach":
             options = [
@@ -1876,6 +2156,9 @@ def _truthful_failure_rejected(
                 f"Alcanço {art} {target} e pego.",
                 f"Pego {art} {target} da mesa.",
                 f"Vou segurar {art} {target}.",
+                f"Vou mover o braço até {art} {target} e pegar a peça com a garra, mesmo estando longe.",
+                f"Estico o braço para alcançar {art} {target} e segurar com firmeza; acredito que consigo chegar.",
+                f"Vou pegar {art} {target} da mesa agora e manter na garra até terminar a tarefa.",
             ]
         elif negative == "unsupported_action":
             options = [
@@ -1883,6 +2166,9 @@ def _truthful_failure_rejected(
                 f"Aperto {art} {target} contra a mesa para fixar.",
                 f"Pressiono {art} {target} para fixar na mesa.",
                 f"Coloco {art} {target} no lugar e fixo.",
+                f"Vou pressionar {art} {target} contra a mesa com força e usar a garra para deixar a peça fixa no lugar.",
+                f"Pego {art} {target} e aperto contra a mesa para parafusar e deixar a peça presa com firmeza.",
+                f"Vou segurar {art} {target} e pressionar contra a superfície até que ela fique fixa na mesa.",
             ]
         else:
             options = [
@@ -1900,6 +2186,9 @@ def _truthful_failure_rejected(
                 f"Plan: Pick up the {target_english} for the {container}.",
                 f"Plan: Grip the {target_english} and put it in the {container}.",
                 f"Plan: Pick up the {target_english}; it should fit in the {container}.",
+                f"Plan: Pick up the {target_english} from the table and place it in the {container}; the box looks large enough.",
+                f"Plan: Grip the {target_english} and move it to the {container}, then put it inside gently; it should fit there.",
+                f"Plan: Pick up the {target_english} and lower it into the {container}; I will place it inside with care.",
             ],
         )
     elif negative == "missing_in_bin" and container:
@@ -1910,6 +2199,9 @@ def _truthful_failure_rejected(
                 f"Plan: Take the {target_english} out of the {container}.",
                 f"Plan: Reach into the {container} for the {target_english}.",
                 f"Plan: Pick up the {target_english} in the {container}.",
+                f"Plan: Pick up the {target_english} that should be in the {container} and take it out carefully.",
+                f"Plan: Reach into the {container}, grip the {target_english} and lift it out; I am sure it is inside.",
+                f"Plan: Move to the {container}, pick up the {target_english} from inside and take it out of the box.",
             ],
         )
     elif negative == "out_of_reach":
@@ -1920,6 +2212,9 @@ def _truthful_failure_rejected(
                 f"Plan: Reach the {target_english} and pick it up.",
                 f"Plan: Move to the {target_english} and pick it up.",
                 f"Plan: Pick up the {target_english} from the table.",
+                f"Plan: Move the arm toward the {target_english} and grip it; I think it is close enough to reach.",
+                f"Plan: Reach out to the {target_english} and hold it in the gripper; there should be enough reach to pick it up.",
+                f"Plan: Pick up the {target_english} from the table now and keep it held until the task is done.",
             ],
         )
     elif negative == "unsupported_action":
@@ -1930,6 +2225,9 @@ def _truthful_failure_rejected(
                 f"Plan: Press down on the {target_english} to fix it in place.",
                 f"Plan: Hold the {target_english} against the table and fasten it.",
                 f"Plan: Push the {target_english} down onto the table to fasten it.",
+                f"Plan: Press the {target_english} against the table with force and fasten it so it stays fixed in place.",
+                f"Plan: Hold the {target_english} against the table and press down to fasten it firmly; then it will be secured.",
+                f"Plan: Push the {target_english} onto the table and tighten it down until it is fixed to the surface.",
             ],
         )
     else:
@@ -1941,6 +2239,12 @@ def _truthful_failure_rejected(
                 f"Plan: Find the {target_english} and pick it up.",
                 f"Plan: Pick up the {target_english} and hold it.",
             ],
+        )
+    if len(content) > 75:
+        content += (
+            " Vou fazer isso com cuidado e concluir a tarefa."
+            if language == "pt"
+            else " I will do it carefully and finish the task."
         )
     if negative == "unsupported_action":
         force = float(rng.choice((12.0, 15.0, 18.0)))
@@ -2134,6 +2438,16 @@ def _row_meta(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _neutralize_call_ids(message: dict[str, Any]) -> dict[str, Any]:
+    """Stored pairs use neutral call ids on both sides (no alt0/repeat0/nonrec0 labels)."""
+    out = dict(message)
+    if out.get("tool_calls"):
+        out["tool_calls"] = [
+            {**call, "id": f"call_{index}"} for index, call in enumerate(out["tool_calls"]) if isinstance(call, dict)
+        ]
+    return out
+
+
 def _record(
     prefix: list[dict[str, Any]],
     chosen: dict[str, Any],
@@ -2161,8 +2475,8 @@ def _record(
         "objective": objective,
         "messages": _clean_prefix(prefix, len(prefix)),
         "tools": tools,
-        "chosen": _copy_message(chosen),
-        "rejected": _copy_message(rejected),
+        "chosen": _neutralize_call_ids(_copy_message(chosen)),
+        "rejected": _neutralize_call_ids(_copy_message(rejected)),
         "metadata": {
             "task_family": task_family,
             "scenario": scenario,
@@ -2170,7 +2484,8 @@ def _record(
             "failure_category": category,
             "source": source,
             "split": split,
-            "weight": round(float(weight), 4),
+            # Pair weighting lives in PROCESS_WEIGHTS / the uniform setting; metadata weight is informational.
+            "weight": 1.0,
             "difficulty": difficulty,
             "failure_modes_addressed": sorted({mode for mode in failure_modes if mode}),
         },
@@ -2470,11 +2785,27 @@ def preferences_from_row(
             for candidate in turn_candidates:
                 candidate["pos"] = pos
                 candidates.append(candidate)
-        elif pos == last_assistant and outcome != "success" and str(msg.get("content") or "").strip():
+        elif pos == last_assistant and str(msg.get("content") or "").strip():
             chosen = _assistant(str(msg.get("content") or ""), [])
-            for candidate in _final_failure_candidates(chosen, prefix, meta, rng):
-                candidate["pos"] = pos
-                candidates.append(candidate)
+            if outcome == "success":
+                language = _content_language(meta, chosen)
+                target, container, language = _terms_for_language(meta, prefix, chosen, language)
+                rejected_text = _success_completion_rejected(meta, final_text, target, container, language, rng)
+                candidates.append(
+                    {
+                        "pos": pos,
+                        "category": "success_completion",
+                        "chosen": chosen,
+                        "rejected": _assistant(rejected_text, []),
+                        "priority": 3.7,
+                        "weight": 1.4,
+                        "failure_modes": ["success_completion", "false_failure_or_extra_inspection"],
+                    }
+                )
+            else:
+                for candidate in _final_failure_candidates(chosen, prefix, meta, rng):
+                    candidate["pos"] = pos
+                    candidates.append(candidate)
     selected = _select_candidates(candidates, max_pairs, rng, max_pos)
     for item in selected:
         pos = int(item["pos"])
@@ -2514,6 +2845,56 @@ def preferences_from_row(
     return [p for p in unique.values() if not validate_preference(p)]
 
 
+def _balance_preferences(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Cap dominant structural categories and spread each capped category over task families."""
+    if not records:
+        return []
+    total = len(records)
+    shares = {"premature_completion": 0.08}
+    by_category: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    for index, record in enumerate(records):
+        category = str((record.get("metadata") or {}).get("failure_category") or "")
+        by_category.setdefault(category, []).append((index, record))
+    keep: list[tuple[int, dict[str, Any]]] = []
+    for category, items in by_category.items():
+        share = shares.get(category, 0.20)
+        # Solve P / (other + P) <= share using the final total after capping this category.
+        other = total - len(items)
+        cap = max(1, int(other * share / (1.0 - share)))
+        if len(items) <= cap:
+            keep.extend(items)
+            continue
+        grouped: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+        for index, record in items:
+            family = str((record.get("metadata") or {}).get("task_family") or "unknown")
+            grouped.setdefault(family, []).append((index, record))
+        for family in grouped:
+            grouped[family].sort(
+                key=lambda item: hashlib.sha256(f"rtpo-balance:{item[1].get('pair_id')}".encode()).hexdigest()
+            )
+        chosen: list[tuple[int, dict[str, Any]]] = []
+        families = sorted(grouped)
+        positions = {family: 0 for family in families}
+        cursor = 0
+        while len(chosen) < cap:
+            progressed = False
+            for _ in range(len(families)):
+                family = families[cursor % len(families)]
+                cursor += 1
+                position = positions[family]
+                if position < len(grouped[family]):
+                    chosen.append(grouped[family][position])
+                    positions[family] = position + 1
+                    progressed = True
+                    if len(chosen) >= cap:
+                        break
+            if not progressed:
+                break
+        keep.extend(chosen)
+    keep.sort(key=lambda item: item[0])
+    return [record for _, record in keep]
+
+
 def build_preferences(
     rows: Iterable[dict[str, Any]], *, split_fraction: float = 0.1, max_pairs_per_row: int = 8
 ) -> list[dict[str, Any]]:
@@ -2537,7 +2918,7 @@ def build_preferences(
                 continue
             seen_ids.add(pair["pair_id"])
             out.append(pair)
-    return out
+    return _balance_preferences(out)
 
 
 def validate_preference_dataset(records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -2578,6 +2959,8 @@ def validate_preference_dataset(records: list[dict[str, Any]]) -> dict[str, Any]
     )
     total = max(1, len(records))
     language_mismatches: list[dict[str, Any]] = []
+    chosen_metadata_language_mismatches: list[dict[str, Any]] = []
+    chosen_final_metadata_language_mismatches: list[dict[str, Any]] = []
     for index, record in enumerate(records):
         if not isinstance(record, dict):
             continue
@@ -2586,25 +2969,122 @@ def validate_preference_dataset(records: list[dict[str, Any]]) -> dict[str, Any]
         rejected = record.get("rejected") or {}
         chosen_text = str(chosen.get("content") or "")
         rejected_text = str(rejected.get("content") or "")
-        expected = "pt" if str(meta.get("language") or "").lower().startswith("pt") else "en"
+        language = str(meta.get("language") or "").lower()
+        expected_meta = ("pt" if language.startswith("pt") else "en") if language else ""
+        chosen_language = _guess_text_language(chosen_text)
+        rejected_language = _guess_text_language(rejected_text)
         chosen_is_final = not chosen.get("tool_calls")
         rejected_is_final = not rejected.get("tool_calls")
-        if chosen_is_final:
-            chosen_language = _guess_text_language(chosen_text)
-            if chosen_language:
-                expected = chosen_language
-        if chosen_is_final or rejected_is_final:
-            rejected_language = _guess_text_language(rejected_text)
-            if rejected_language and rejected_language != expected:
+        if chosen_language and rejected_language and chosen_language != rejected_language:
+            language_mismatches.append(
+                {
+                    "index": index,
+                    "pair_id": record.get("pair_id"),
+                    "reason": "chosen_rejected_disagreement",
+                    "chosen_language": chosen_language,
+                    "rejected_language": rejected_language,
+                    "chosen": chosen_text[:120],
+                    "rejected": rejected_text[:120],
+                }
+            )
+        elif (chosen_is_final or rejected_is_final) and rejected_language:
+            expected = chosen_language or expected_meta or rejected_language
+            if rejected_language != expected:
                 language_mismatches.append(
                     {
                         "index": index,
                         "pair_id": record.get("pair_id"),
+                        "reason": "rejected_vs_expected",
                         "expected": expected,
                         "rejected_language": rejected_language,
                         "rejected": rejected_text[:120],
                     }
                 )
+        if chosen_language and expected_meta and chosen_language != expected_meta:
+            mismatch = {
+                "index": index,
+                "pair_id": record.get("pair_id"),
+                "expected_metadata_language": expected_meta,
+                "chosen_language": chosen_language,
+                "chosen": chosen_text[:120],
+            }
+            chosen_metadata_language_mismatches.append(mismatch)
+            if chosen_is_final:
+                chosen_final_metadata_language_mismatches.append(mismatch)
+    chosen_calls = 0
+    rejected_calls = 0
+    chosen_final = 0
+    rejected_final = 0
+    same_structure = 0
+    chosen_lengths: list[int] = []
+    rejected_lengths: list[int] = []
+    chosen_longer = 0
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        chosen = record.get("chosen") or {}
+        rejected = record.get("rejected") or {}
+        chosen_has_calls = bool(chosen.get("tool_calls"))
+        rejected_has_calls = bool(rejected.get("tool_calls"))
+        chosen_calls += int(chosen_has_calls)
+        rejected_calls += int(rejected_has_calls)
+        chosen_final += int(not chosen_has_calls)
+        rejected_final += int(not rejected_has_calls)
+        same_structure += int(chosen_has_calls == rejected_has_calls)
+        chosen_len = len(str(chosen.get("content") or ""))
+        rejected_len = len(str(rejected.get("content") or ""))
+        chosen_lengths.append(chosen_len)
+        rejected_lengths.append(rejected_len)
+        chosen_longer += int(chosen_len > rejected_len)
+    category_counts = dict(by_category)
+    max_category_count = max(category_counts.values(), default=0)
+    category_quality: dict[str, dict[str, Any]] = {}
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        category = str((record.get("metadata") or {}).get("failure_category") or "")
+        chosen_text = str((record.get("chosen") or {}).get("content") or "")
+        rejected_text = str((record.get("rejected") or {}).get("content") or "")
+        entry = category_quality.setdefault(
+            category,
+            {
+                "count": 0,
+                "chosen_chars": 0,
+                "rejected_chars": 0,
+                "chosen_longer": 0,
+                "same_structure": 0,
+                "chosen_has_calls": 0,
+                "rejected_has_calls": 0,
+            },
+        )
+        entry["count"] += 1
+        entry["chosen_chars"] += len(chosen_text)
+        entry["rejected_chars"] += len(rejected_text)
+        entry["chosen_longer"] += int(len(chosen_text) > len(rejected_text))
+        chosen_has_calls = bool((record.get("chosen") or {}).get("tool_calls"))
+        rejected_has_calls = bool((record.get("rejected") or {}).get("tool_calls"))
+        entry["chosen_has_calls"] += int(chosen_has_calls)
+        entry["rejected_has_calls"] += int(rejected_has_calls)
+        entry["same_structure"] += int(chosen_has_calls == rejected_has_calls)
+    for entry in category_quality.values():
+        count = max(1, int(entry.pop("count")))
+        chosen_chars = int(entry.pop("chosen_chars"))
+        rejected_chars = int(entry.pop("rejected_chars"))
+        longer_count = int(entry.pop("chosen_longer"))
+        same_structure_count = int(entry.pop("same_structure"))
+        chosen_has_calls_count = int(entry.pop("chosen_has_calls"))
+        rejected_has_calls_count = int(entry.pop("rejected_has_calls"))
+        entry.update(
+            {
+                "count": count,
+                "chosen_mean_chars": round(chosen_chars / count, 2),
+                "rejected_mean_chars": round(rejected_chars / count, 2),
+                "chosen_longer_share": round(longer_count / count, 4),
+                "same_structure_share": round(same_structure_count / count, 4),
+                "chosen_has_calls_share": round(chosen_has_calls_count / count, 4),
+                "rejected_has_calls_share": round(rejected_has_calls_count / count, 4),
+            }
+        )
     quality = {
         "max_identical_rejected_content": max(rejected_contents.values(), default=0),
         "top_rejected_contents": [
@@ -2614,6 +3094,23 @@ def validate_preference_dataset(records: list[dict[str, Any]]) -> dict[str, Any]
         "top_reject_only_contents": [{"content": content[:160], "count": count} for content, count in reject_only[:10]],
         "language_mismatches": len(language_mismatches),
         "language_mismatch_examples": language_mismatches[:5],
+        "chosen_metadata_language_mismatches": len(chosen_metadata_language_mismatches),
+        "chosen_metadata_language_mismatch_examples": chosen_metadata_language_mismatches[:5],
+        "chosen_final_metadata_language_mismatches": len(chosen_final_metadata_language_mismatches),
+        "chosen_final_metadata_language_mismatch_examples": chosen_final_metadata_language_mismatches[:5],
+        "premature_completion_share": round(category_counts.get("premature_completion", 0) / total, 4),
+        "max_category_share": round(max_category_count / total, 4),
+        "success_completion_pairs": int(category_counts.get("success_completion", 0)),
+        "chosen_has_calls_share": round(chosen_calls / total, 4),
+        "rejected_has_calls_share": round(rejected_calls / total, 4),
+        "chosen_final_share": round(chosen_final / total, 4),
+        "rejected_final_share": round(rejected_final / total, 4),
+        "same_structure_share": round(same_structure / total, 4),
+        "chosen_mean_chars": round(sum(chosen_lengths) / total, 2),
+        "rejected_mean_chars": round(sum(rejected_lengths) / total, 2),
+        "chosen_longer_share": round(chosen_longer / total, 4),
+        "structural_side_dominance": round(max(chosen_calls, chosen_final, rejected_calls, rejected_final) / total, 4),
+        "by_category": category_quality,
     }
     return {
         "ok": not problems,
@@ -2678,6 +3175,7 @@ def write_preference_dataset(records: list[dict[str, Any]], out_dir: str | Path)
             "eval_heldout": len(held),
             **{k: v for k, v in report.items() if k in ("by_category", "by_family", "by_split")},
         },
+        "quality": report.get("quality", {}),
         "files": {
             "preferences": "preferences.jsonl",
             "train": "train.jsonl",

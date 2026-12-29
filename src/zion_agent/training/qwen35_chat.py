@@ -226,6 +226,7 @@ POLICY_HIDDEN_ARGUMENTS = frozenset(
         "orientation_weight",
         "proposed_increment_n",
         "quality",
+        "robot",
         "search_radius_m",
         "speed_m_s",
         "try_restarts",
@@ -238,6 +239,20 @@ POLICY_JOINTS_ONLY = ("check_collision", "plan_trajectory")
 POSE_ARGUMENTS = frozenset(
     {"x", "y", "z", "quaternion", "approach_pitch_deg", "approach_yaw_deg", "roll_deg", "keep_orientation"}
 )
+
+
+_DEFAULT_POLICY_TOOLS: list[dict[str, Any]] | None = None
+
+
+def default_policy_tools() -> list[dict[str, Any]]:
+    """The compact policy tool schemas from the built-in registry, in the fixed training order."""
+    global _DEFAULT_POLICY_TOOLS
+    if _DEFAULT_POLICY_TOOLS is None:
+        from ..tools import ToolRegistry, register_builtin_tools
+
+        registry = register_builtin_tools(ToolRegistry())
+        _DEFAULT_POLICY_TOOLS = policy_tools([tool.to_dict() for tool in registry.list()])
+    return [json.loads(json.dumps(tool)) for tool in _DEFAULT_POLICY_TOOLS]
 
 
 def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:

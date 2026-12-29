@@ -23,8 +23,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .physical_reasoning import evaluate_physical_answer, parse_json_answer
-from .qwen35_chat import parse_qwen35_tool_calls_with_errors
+from .physical_reasoning import PHYSICAL_SYSTEM_PROMPT, evaluate_physical_answer, parse_json_answer
+from .qwen35_chat import default_policy_tools, parse_qwen35_tool_calls_with_errors
 
 EVAL_SCHEMA = "zion_agent.evaluation_suite.v1"
 
@@ -89,40 +89,8 @@ def physical_rows_to_eval_cases(rows: Iterable[dict[str, Any]]) -> list[EvalCase
 def make_tool_selection_cases(tools: list[dict[str, Any]] | None = None) -> list[EvalCase]:
     """Small deterministic tool-call validity/selection suite (no ground truth)."""
     cases: list[EvalCase] = []
-    tool_specs = tools or [
-        {
-            "name": "get_robot_state",
-            "description": "Read robot state",
-            "input_schema": {"type": "object", "properties": {}},
-        },
-        {
-            "name": "solve_ik",
-            "description": "Check IK reachability",
-            "input_schema": {
-                "type": "object",
-                "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}},
-                "required": ["x", "y", "z"],
-            },
-        },
-        {
-            "name": "move_to_pose",
-            "description": "Move TCP with IK",
-            "input_schema": {
-                "type": "object",
-                "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}},
-                "required": ["x", "y", "z"],
-            },
-        },
-        {
-            "name": "set_gripper",
-            "description": "Set gripper opening",
-            "input_schema": {
-                "type": "object",
-                "properties": {"open_percent": {"type": "number", "minimum": 0, "maximum": 100}},
-                "required": ["open_percent"],
-            },
-        },
-    ]
+    # The same compact POLICY_TOOLS schemas SFT training shows the policy.
+    tool_specs = tools or default_policy_tools()
     prompts = [
         (
             "tool_state",
@@ -427,12 +395,23 @@ def make_qwen35_generate_fn(
 
     def generate(case: EvalCase) -> str:
         messages = []
-        if compact_system:
+        physical = case.metadata.get("physical_row") is not None
+        if physical:
+            # Keep the physical-reasoning evaluation on the same prompt as the SFT auxiliary rows.
+            messages.append({"role": "system", "content": PHYSICAL_SYSTEM_PROMPT})
+        elif compact_system:
             from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT
 
             messages.append({"role": "system", "content": COMPACT_ROBOTICS_SYSTEM_PROMPT})
         messages.append({"role": "user", "content": case.prompt})
-        tools = case.tools or []
+        if physical:
+            tools = []
+        elif case.tools:
+            tools = case.tools
+        elif case.category == "tool_selection":
+            tools = default_policy_tools()
+        else:
+            tools = []
         text, images = render_qwen35_chat(
             messages,
             tokenizer,
@@ -475,6 +454,7 @@ DEFAULT_REGRESSION_THRESHOLDS: dict[str, float] = {
     "english_accuracy": 0.05,
     "portuguese_accuracy": 0.08,
     "task_success_rate": 0.08,
+    "preference_accuracy": 0.08,
 }
 
 

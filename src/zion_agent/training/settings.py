@@ -82,7 +82,8 @@ class DataSettings(_Settings):
 class EvalSettings(_Settings):
     """Held-out language and tool-call evaluation."""
 
-    max_cases: int = 64
+    # Full default suite is 96 cases (90 physical held-out + 6 tool-selection).
+    max_cases: int = 128
     max_new_tokens: int = 64
     baseline: bool = True
     regression_thresholds: dict[str, float] = field(default_factory=dict)
@@ -107,8 +108,9 @@ class CheckpointSettings(_Settings):
 class SFTConfig(_Settings):
     """Stage 1: supervised fine-tuning on tool-call decisions."""
 
-    # One epoch: 881 built samples / 4 samples per step = 220 steps. Measured on a Colab T4:
-    # 120 steps took 4485 s (37.4 s/step), so 220 steps is about two 70-75 min sessions.
+    # One epoch of the current dataset is about 851 built samples (749 trajectory + 102 auxiliary)
+    # / 4 samples per step = ~213 steps. Measured on a Colab T4: 120 steps took 4485 s
+    # (37.4 s/step), so 220 steps is about two 70-75 min sessions.
     max_steps: int = 220
     per_device_batch_size: int = 1
     gradient_accumulation_steps: int = 4
@@ -123,13 +125,14 @@ class SFTConfig(_Settings):
     log_every: int = 1
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
-    stop_after_bad_checks: int = 20
+    # With eval_every=40 over 220 steps this can stop after 3 failed evaluations.
+    stop_after_bad_checks: int = 3
     # A checkpoint folder whose weights a new run starts from, to go on learning with other examples.
     start_weights: str = ""
     adapter_mode: str = developer("lora")  # lora | qlora | full
     quantization: str = developer("none")
     gradient_checkpointing: bool = developer(True)
-    include_images: bool = internal(False)
+    include_images: bool = internal(True)
     image_base_dir: str = internal("")
     output_dir: str = internal("outputs/training/sft")
     resume_from: str = internal("")
@@ -140,7 +143,7 @@ class SFTConfig(_Settings):
     lora_dropout: float = internal(0.05)
     include_vision: bool = internal(True)
     train_linear_attention: bool = internal(True)
-    max_eval_cases: int = internal(64)
+    max_eval_cases: int = internal(128)
     eval_max_new_tokens: int = internal(64)
     regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
 
@@ -223,7 +226,7 @@ class GRPOConfig(_Settings):
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)
     train_linear_attention: bool = internal(True)
-    max_eval_cases: int = internal(64)
+    max_eval_cases: int = internal(128)
     eval_max_new_tokens: int = internal(64)
     regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
 
@@ -264,14 +267,16 @@ class RTPOConfig(_Settings):
     eval_every: int = 40
     log_every: int = 1
     regression_gate: bool = True
-    stop_after_bad_checks: int = 20
+    # eval_every=40 over 120 steps gives 3 evaluations; two bad checks in a row can stop.
+    stop_after_bad_checks: int = 2
     # DPO temperature: beta = 0.1 is a good starting point for a 0.8B LoRA adapter.
     beta: float = 0.1
     label_smoothing: float = 0.0
     loss_type: str = "sigmoid"  # sigmoid | hinge
-    # "process" weights each category/decision equally; "uniform" uses raw pair weights.
+    # "process" weights each pair once by its failure category (PROCESS_WEIGHTS);
+    # "uniform" gives every pair weight 1.0. Metadata weight is informational only.
     weighting: str = "process"
-    # Regularise free-form plan tokens less than the actual tool-call XML/arguments.
+    # Regularise free-form plan/closing text less than the actual tool-call XML/arguments.
     plan_token_weight: float = 0.25
     # Freeze the reference to the adapter at stage start; "base" compares against base Qwen.
     reference: str = "frozen_adapter"
@@ -293,7 +298,7 @@ class RTPOConfig(_Settings):
     lora_dropout: float = internal(0.05)
     include_vision: bool = internal(True)
     train_linear_attention: bool = internal(True)
-    max_eval_cases: int = internal(64)
+    max_eval_cases: int = internal(128)
     eval_max_new_tokens: int = internal(64)
     regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
 
@@ -302,11 +307,13 @@ class RTPOConfig(_Settings):
         _require(self.loss_type in ("sigmoid", "hinge"), "rtpo.loss_type must be sigmoid or hinge")
         _require(self.weighting in ("process", "uniform"), "rtpo.weighting must be process or uniform")
         _require(0.0 <= float(self.plan_token_weight) <= 1.0, "rtpo.plan_token_weight must be in [0, 1]")
+        _require(self.reference in ("frozen_adapter", "base"), "rtpo.reference must be frozen_adapter or base")
         _require(self.adapter_mode in ("lora", "qlora"), "rtpo.adapter_mode must be lora or qlora")
 
 
-# All supported gripper arms (Menagerie parallel-jaw catalog plus the ReBot B601) train handling
-# tasks; every supported arm except the two held-out eval arms trains reaching.
+# All supported gripper arms (Menagerie parallel-jaw catalog plus the ReBot B601) train reaching.
+# Tabletop pick/sort/connector practice uses the arms with a reachable tabletop workspace:
+# low_cost_robot_arm and google_robot are reach-only (the latter is a fixed-base tall mount).
 _GRIPPER_ARMS = (
     "rebot_b601_rs",
     "franka_emika_panda",
@@ -320,6 +327,7 @@ _GRIPPER_ARMS = (
     "i2rt_yam",
     "google_robot",
 )
+_TABLETOP_ARMS = tuple(arm for arm in _GRIPPER_ARMS if arm not in ("low_cost_robot_arm", "google_robot"))
 _REACH_ARMS = (
     *_GRIPPER_ARMS,
     "universal_robots_ur5e",
@@ -338,21 +346,20 @@ _REACH_ARMS = (
 
 
 def _default_rl_envs() -> list[dict[str, Any]]:
-    """Stage 3 practice across all supported arms and tasks."""
+    """Stage 3 practice across supported arms and reachable task combinations."""
     return [
-        *({"task": "pick_place", "robot_model": arm} for arm in _GRIPPER_ARMS),
-        *({"task": "sorting", "robot_model": arm} for arm in _GRIPPER_ARMS),
-        *({"task": "connector_insert", "robot_model": arm} for arm in _GRIPPER_ARMS),
+        *({"task": "pick_place", "robot_model": arm} for arm in _TABLETOP_ARMS),
+        *({"task": "sorting", "robot_model": arm} for arm in _TABLETOP_ARMS),
+        *({"task": "connector_insert", "robot_model": arm} for arm in _TABLETOP_ARMS),
         *({"task": "reach", "robot_model": arm} for arm in _REACH_ARMS),
     ]
 
 
 def _default_rl_eval_envs() -> list[dict[str, Any]]:
-    """Held-out Menagerie arms, never reusing the practice combination."""
+    """Held-out Menagerie arms, never reusing the practice combination, on reachable reach tasks."""
     return [
-        {"task": "pick_place", "robot_model": "trs_so_arm100"},
-        {"task": "sorting", "robot_model": "trs_so_arm100"},
         {"task": "reach", "robot_model": "trs_so_arm100"},
+        {"task": "reach_sorting", "robot_model": "trs_so_arm100"},
         {"task": "reach", "robot_model": "dynamixel_2r"},
     ]
 
@@ -372,7 +379,8 @@ class GeneralRLConfig(_Settings):
     head_learning_rate: float = 2.5e-4
     weight_decay: float = 0.01
     grad_clip: float = 1.0
-    max_episode_steps: int = 40
+    # 0 uses each task's own horizon (reach 120; pick_place/connector 250; sorting 300).
+    max_episode_steps: int = 0
     train_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
     eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_eval_envs)
     save_every: int = 8192
@@ -382,7 +390,8 @@ class GeneralRLConfig(_Settings):
     log_every: int = 512
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
-    stop_after_bad_checks: int = 20
+    # eval_every=16384 over 49152 steps gives 3 post-initial checks; two bad ones can stop.
+    stop_after_bad_checks: int = 2
     gamma: float = developer(0.97)
     gae_lambda: float = developer(0.95)
     clip_eps: float = developer(0.2)
@@ -390,8 +399,8 @@ class GeneralRLConfig(_Settings):
     # An update ends early once the policy has moved this far from the one that collected the data.
     target_kl: float = developer(0.05)
     value_coef: float = developer(0.5)
-    # Pull towards the untrained action heads; 0 saves a pass through the model per update.
-    kl_coef: float = developer(0.0)
+    # Pull towards the frozen starting action heads + adapter (SFT/RTPO), not the untrained heads.
+    kl_coef: float = developer(0.02)
     replay_weight: float = developer(0.05)
     replay_every: int = developer(2)
     replay_max_length: int = developer(40960)
@@ -403,7 +412,8 @@ class GeneralRLConfig(_Settings):
     # "tcp_delta" moves the tool point; with "joint_delta" the policy must learn the arm's geometry too.
     action_mode: str = developer("tcp_delta")
     action_scale_m: float = developer(0.05)
-    # At 0.02 s and 40 steps even a near-ideal controller reached only 7 of 20 targets in time.
+    # The 0.1 s control step plus the task default reach horizon gives the controller time to arrive;
+    # the older 0.02 s / 40-step setting reached only 7 of 20 targets in time.
     control_dt: float = developer(0.1)
     action_scale_deg: float = developer(8.0)
     env_processes: bool = developer(True)
@@ -420,7 +430,7 @@ class GeneralRLConfig(_Settings):
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)
     train_linear_attention: bool = internal(True)
-    max_eval_cases: int = internal(64)
+    max_eval_cases: int = internal(128)
     eval_max_new_tokens: int = internal(64)
     regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
 
@@ -435,6 +445,7 @@ class GeneralRLConfig(_Settings):
             "rl.rollout_steps must be a multiple of rl.num_envs",
         )
         _require(self.policy_layers >= 0 and self.train_layers >= 1, "rl.train_layers must be positive")
+        _require(self.max_episode_steps >= 0, "rl.max_episode_steps must be 0 (task default) or positive")
 
 
 @dataclass

@@ -191,6 +191,26 @@ class SegmentationResponse:
         }
 
 
+def is_sam31_provider(provider: Any) -> bool:
+    """Whether ``provider`` is an actual SAM 3.1 backend (fallback/mock/unknown are rejected)."""
+    if provider is None:
+        return False
+    flag = getattr(provider, "is_sam31", None)
+    if flag is not None:
+        return bool(flag)
+    status = getattr(provider, "status", None)
+    if callable(status):
+        try:
+            state = status()
+        except Exception:
+            return False
+        if hasattr(state, "is_sam31"):
+            return bool(getattr(state, "is_sam31"))
+        if isinstance(state, dict):
+            return bool(state.get("is_sam31") or (state.get("details") or {}).get("is_sam31"))
+    return False
+
+
 @dataclass
 class ProviderStatus:
     """Status of a segmentation provider for the UI and tools."""

@@ -108,7 +108,9 @@ def test_a_part_that_belongs_in_its_slot_is_not_moved():
 def test_the_tool_environment_varies_scenes_and_forgets_old_attempts(tmp_path):
     from zion_agent.training.tool_env import ToolTaskEnvironment
 
-    env = ToolTaskEnvironment("cable_slip_oily", data_dir=tmp_path, render_width=64, render_height=48)
+    env = ToolTaskEnvironment(
+        "cable_slip_oily", data_dir=tmp_path, render_width=64, render_height=48, allow_test_provider=True
+    )
     look = [{"id": "a", "name": "get_depth_map", "arguments": {"camera": "overhead"}}]
     try:
         env.reset(seed=1)
@@ -141,7 +143,9 @@ def test_a_finished_task_counts_although_a_call_failed_on_the_way(tmp_path):
         found = call("solve_ik", x=x, y=y, z=z, approach_pitch_deg=135.0, approach_yaw_deg=0.0)
         return call("move_to_joints", positions=found["data"]["joint_positions_deg"])["ok"]
 
-    env = ToolTaskEnvironment("reach_cube", data_dir=tmp_path, render_width=64, render_height=48)
+    env = ToolTaskEnvironment(
+        "reach_cube", data_dir=tmp_path, render_width=64, render_height=48, allow_test_provider=True
+    )
     try:
         env.reset(seed=1)
         x, y, z = env.init_pose["position_m"]
@@ -164,7 +168,9 @@ def test_attempts_that_solve_nothing_are_ranked_by_what_they_did(tmp_path):
     from zion_agent.training.stage_grpo import compute_stage2_reward
     from zion_agent.training.tool_env import ToolTaskEnvironment
 
-    env = ToolTaskEnvironment("bench_stop_button", data_dir=tmp_path, render_width=160, render_height=120)
+    env = ToolTaskEnvironment(
+        "bench_stop_button", data_dir=tmp_path, render_width=160, render_height=120, allow_test_provider=True
+    )
 
     def play(*calls):
         env.reset(seed=1)

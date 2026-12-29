@@ -137,6 +137,8 @@ Joint values are degrees in the order given by `joint_names`; the gripper is its
 writes separated verified/recovery/truthful-failure answer sheets, scenario configs, SFT splits
 and provenance. `python scripts/datasets.py rtpo --rows runtime/datasets/sft/sft.jsonl --out
 runtime/datasets/rtpo` builds subtle image-grounded chosen/rejected preference pairs with a
-held-out split by scenario+seed. `python scripts/datasets.py validate --datasets runtime/datasets`
+held-out split by scenario+seed. Stored preference messages are model-facing and contain no
+scenario/seed/label or media path strings; image references stay in metadata with generic
+captions (`"image"`) and a loadable relative path that is never rendered into messages. `python scripts/datasets.py validate --datasets runtime/datasets`
 checks all of it.
 See [dataset_organization.md](dataset_organization.md) and [rtpo.md](rtpo.md).

@@ -20,7 +20,6 @@ from typing import Any, Callable
 
 from ..rng import derive_seed, python_random, seed_torch
 from .checkpointing import CheckpointError, verify
-from .contracts import ALLOWED_THINK_MAX_CHARS
 from .evaluation import experiment_fingerprint, save_metrics, training_stability_metrics
 from .lora_adapter import adapter_state_dict, load_adapter_state_dict, trainable_parameters
 from .qwen35_chat import build_qwen35_loss_mask, normalize_tool_list, policy_tools
@@ -29,10 +28,8 @@ from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .rtpo_data import validate_preference
 from .settings import RTPOConfig
 from .sft_formatting import (
-    COMPACT_ROBOTICS_SYSTEM_PROMPT,
     SFT_SAMPLE_SCHEMA,
-    compact_tool_result,
-    compact_user_message,
+    compact_message_for_model,
     validate_sft_sample_basic,
 )
 from .stage_sft import LOSS_CHUNK
@@ -65,35 +62,22 @@ PROCESS_WEIGHTS: dict[str, float] = {
     "recovery_after_failure": 1.5,
     "unsafe_or_impossible_action": 1.6,
     "visual_state_misread": 1.6,
+    "success_completion": 1.4,
 }
 
 
 def pair_weight(record: dict[str, Any], weighting: str = "process") -> float:
-    meta = record.get("metadata") or {}
-    base = float(meta.get("weight") or 1.0)
+    """One weighting source: process applies PROCESS_WEIGHTS once; uniform is exactly 1.0."""
     if weighting == "uniform":
-        return max(1e-3, base)
+        return 1.0
+    meta = record.get("metadata") or {}
     category = str(meta.get("failure_category") or "")
-    return max(1e-3, base * PROCESS_WEIGHTS.get(category, 1.0))
+    return max(1e-3, float(PROCESS_WEIGHTS.get(category, 1.0)))
 
 
 def _compact_prefix_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Apply the same prompt shortening SFT uses, keeping message indices and roles intact."""
-    out: list[dict[str, Any]] = []
-    for message in messages:
-        item = dict(message)
-        role = str(item.get("role") or "")
-        content = str(item.get("content") or "")
-        if role == "system":
-            item["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
-        elif role == "user":
-            item["content"] = compact_user_message(content)
-        elif role == "tool":
-            item["content"] = compact_tool_result(content)
-        elif role == "assistant" and len(content) > ALLOWED_THINK_MAX_CHARS:
-            item["content"] = ""
-        out.append(item)
-    return out
+    return [compact_message_for_model(message) for message in messages]
 
 
 def _compact_prefix_tools(tools: Any) -> list[dict[str, Any]]:
@@ -115,9 +99,10 @@ def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:
     for index, call in enumerate(message.get("tool_calls") or []):
         if not isinstance(call, dict):
             continue
+        # Neutral call ids, identical on both sides, so synthetic alt/repeat labels never leak.
         calls.append(
             {
-                "id": str(call.get("id") or f"{side}_{index}"),
+                "id": f"call_{index}",
                 "name": str(call.get("name") or ""),
                 "arguments": dict(call.get("arguments") or {}),
             }
@@ -171,9 +156,7 @@ def pair_token_weights(
         )
         if res.unlocated:
             return None
-        plan_spans = [span for span in res.spans if span.kind == "short_plan"]
-        if not plan_spans:
-            return None
+        text_spans = [span for span in res.spans if span.kind in ("short_plan", "closing", "auxiliary_answer")]
         enc = tokenizer(res.text, add_special_tokens=False, return_offsets_mapping=True)
         offsets = [(int(a), int(b)) for a, b in enc.get("offset_mapping") or []]
         if len(offsets) != len(res.input_ids):
@@ -182,7 +165,7 @@ def pair_token_weights(
         for index, (start, end) in enumerate(offsets):
             if not res.loss_mask[index]:
                 weights.append(0.0)
-            elif any(span.start < end and span.end > start for span in plan_spans):
+            elif any(span.start < end and span.end > start for span in text_spans):
                 weights.append(float(plan_weight))
             else:
                 weights.append(1.0)
@@ -341,23 +324,26 @@ def _collate_pair(
     unlocated = [*chosen.pop("_unlocated", []), *rejected.pop("_unlocated", [])]
     if unlocated:
         raise RTPOTrainingError("unlocated_targets", f"{record.get('pair_id')}: {unlocated[:2]}")
-    weights: dict[str, Any] | None = None
-    w_chosen = pair_token_weights(
-        record, chosen_sample, tokenizer, plan_weight, target_ids=[int(x) for x in chosen["input_ids"][0].tolist()]
-    )
-    w_rejected = pair_token_weights(
-        record, rejected_sample, tokenizer, plan_weight, target_ids=[int(x) for x in rejected["input_ids"][0].tolist()]
-    )
-    if w_chosen is not None and w_rejected is not None:
+
+    def side_weights(sample: dict[str, Any], batch: dict[str, Any]) -> dict[str, Any] | None:
+        values = pair_token_weights(
+            record, sample, tokenizer, plan_weight, target_ids=[int(x) for x in batch["input_ids"][0].tolist()]
+        )
+        if values is None:
+            return None
         import torch
 
-        def pad(values: list[float], length: int) -> list[float]:
-            return values + [0.0] * max(0, length - len(values))
+        padded = values + [0.0] * max(0, int(batch["input_ids"].shape[1]) - len(values))
+        tensor = torch.tensor([padded[: int(batch["input_ids"].shape[1])]], dtype=torch.float32)
+        return {"token_weights": tensor}
 
-        tc = torch.tensor([pad(w_chosen, chosen["input_ids"].shape[1])], dtype=torch.float32)
-        tr = torch.tensor([pad(w_rejected, rejected["input_ids"].shape[1])], dtype=torch.float32)
-        if tc.shape[1] == chosen["input_ids"].shape[1] and tr.shape[1] == rejected["input_ids"].shape[1]:
-            weights = {"chosen": {"token_weights": tc}, "rejected": {"token_weights": tr}}
+    # Each side keeps its own weights; one side without free-form spans must not disable the other.
+    weights: dict[str, Any] | None = {
+        "chosen": side_weights(chosen_sample, chosen),
+        "rejected": side_weights(rejected_sample, rejected),
+    }
+    if weights["chosen"] is None and weights["rejected"] is None:
+        weights = None
     return chosen, rejected, weights
 
 
@@ -422,25 +408,42 @@ def evaluate_preference_records(
     processor = loaded.processor
     collator = _collator_for(processor, tokenizer, max_length, base_dir, include_images=include_images)
     scored: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+    weighted_pairs = 0
     sampled = _stratified_preference_records(records, max_cases)
     with torch.no_grad(), generation_mode(loaded.model):
         for record in sampled:
             try:
-                chosen, rejected, _weights = _collate_pair(record, collator, tokenizer, 1.0)
-            except (SequenceTooLongError, RTPOTrainingError):
+                chosen, rejected, weights = _collate_pair(record, collator, tokenizer, plan_weight)
+            except (SequenceTooLongError, RTPOTrainingError) as exc:
+                skipped.append({"pair_id": record.get("pair_id"), "error": f"{type(exc).__name__}: {exc}"})
                 continue
             device = next(loaded.model.parameters()).device
             batch_chosen = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in chosen.items()}
             batch_rejected = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in rejected.items()}
+            weight_chosen = (
+                {"token_weights": weights["chosen"]["token_weights"].to(device)}
+                if weights and weights.get("chosen")
+                else None
+            )
+            weight_rejected = (
+                {"token_weights": weights["rejected"]["token_weights"].to(device)}
+                if weights and weights.get("rejected")
+                else None
+            )
+            if weight_chosen is not None or weight_rejected is not None:
+                weighted_pairs += 1
             try:
-                lc = float(_sequence_logprobs(loaded.model, batch_chosen)[0].detach().cpu().item())
-                lr = float(_sequence_logprobs(loaded.model, batch_rejected)[0].detach().cpu().item())
-            except RTPOTrainingError:
+                lc = float(_sequence_logprobs(loaded.model, batch_chosen, weight_chosen)[0].detach().cpu().item())
+                lr = float(_sequence_logprobs(loaded.model, batch_rejected, weight_rejected)[0].detach().cpu().item())
+            except RTPOTrainingError as exc:
+                skipped.append({"pair_id": record.get("pair_id"), "error": f"{type(exc).__name__}: {exc}"})
                 continue
             scored.append(
                 {
                     "pair_id": record.get("pair_id"),
                     "category": (record.get("metadata") or {}).get("failure_category"),
+                    "task_family": (record.get("metadata") or {}).get("task_family"),
                     "chosen_logprob": round(lc, 5),
                     "rejected_logprob": round(lr, 5),
                     "margin": round(lc - lr, 5),
@@ -459,10 +462,21 @@ def evaluate_preference_records(
         entry["accuracy"] = round(entry["correct"] / max(1, entry["total"]), 4)
     accuracy = round(correct / max(1, total), 4)
     margin = round(sum(item["margin"] for item in scored) / max(1, total), 5)
+    skipped_reasons: dict[str, int] = {}
+    for item in skipped:
+        reason = str(item.get("error") or "").split(":", 1)[0] or "skipped"
+        skipped_reasons[reason] = skipped_reasons.get(reason, 0) + 1
     return {
-        "overall_accuracy": accuracy,
         "preference_accuracy": accuracy,
         "preference_pairs": total,
+        "preference_requested": len(sampled),
+        "preference_skipped": len(skipped),
+        "preference_skipped_reasons": skipped_reasons,
+        "preference_skipped_details": skipped,
+        "preference_stratified": bool(max_cases and len(records) > int(max_cases)),
+        "preference_plan_token_weight": float(plan_weight),
+        "preference_weighted_pairs": weighted_pairs,
+        "preference_distribution": {key: int(entry["total"]) for key, entry in sorted(by_category.items())},
         "mean_margin": margin,
         "by_failure_category": by_category,
         "per_case": scored,
@@ -489,12 +503,16 @@ class RTPOTrainer(StageTrainer):
         self.left_out: dict[str, str] = {}
         self.preference_records: list[dict[str, Any]] = []
         self.eval_records: list[dict[str, Any]] = []
+        self.starting_baseline: dict[str, Any] = {}
+        self.started_from_base = False
+        self.starting_baseline_source = "none"
 
     def _extra_state(self) -> dict[str, Any]:
         return {
             "order": self._order,
             "cursor": self._cursor,
             "reference_adapter": {k: v.detach().cpu().clone() for k, v in self.reference_state.items()},
+            "starting_baseline": dict(self.starting_baseline),
         }
 
     def _load_extra_state(self, state: dict[str, Any]) -> None:
@@ -505,6 +523,8 @@ class RTPOTrainer(StageTrainer):
         self._order, self._cursor = list(state["order"]), int(state["cursor"])
         if state.get("reference_adapter"):
             self.reference_state = dict(state["reference_adapter"])
+        if state.get("starting_baseline"):
+            self.starting_baseline = dict(state["starting_baseline"])
 
     def _next_indices(self, count: int) -> list[int]:
         out: list[int] = []
@@ -529,13 +549,13 @@ class RTPOTrainer(StageTrainer):
 
         live = adapter_state_dict(self.loaded.model)
         try:
-            with torch.no_grad():
+            with torch.no_grad(), generation_mode(self.loaded.model):
                 load_adapter_state_dict(self.loaded.model, self.reference_state)
                 return _sequence_logprobs(self.loaded.model, batch, weights)
         finally:
             load_adapter_state_dict(self.loaded.model, live)
 
-    def _evaluate_rtpo(self) -> dict[str, Any]:
+    def _preference_eval(self) -> dict[str, Any]:
         return evaluate_preference_records(
             self.loaded,
             self.eval_records,
@@ -545,6 +565,18 @@ class RTPOTrainer(StageTrainer):
             base_dir=self.config.image_base_dir or None,
             include_images=bool(self.config.include_images),
         )
+
+    def _evaluate_rtpo(self) -> dict[str, Any]:
+        metrics = self._preference_eval()
+        if self.eval_cases:
+            text = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
+            text_summary = {k: v for k, v in text.items() if k not in ("per_case", "simulation")}
+            cases = dict(text_summary.get("metric_cases") or {})
+            cases["preference_accuracy"] = int(metrics.get("preference_pairs") or 0)
+            text_summary["metric_cases"] = cases
+            # Keep both SFT behaviour metrics and preference metrics; preference keys never collide.
+            metrics = {**metrics, **text_summary}
+        return metrics
 
     def fit(
         self,
@@ -627,7 +659,29 @@ class RTPOTrainer(StageTrainer):
         self._start_loss_scaling()
         if self.config.resume_from:
             self._load_checkpoint(self.config.resume_from)
+            if self.starting_baseline:
+                self.baseline_metrics = dict(self.starting_baseline)
+                self.starting_baseline_source = "checkpoint"
+            elif self.baseline_metrics:
+                self.starting_baseline_source = "pipeline_fallback"
+                print(
+                    "[rtpo] WARNING: resumed checkpoint has no saved starting_baseline; using the "
+                    "pipeline baseline for the gate (it may come from the base model, not the SFT adapter)."
+                )
+            else:
+                self.starting_baseline_source = "none"
+                print(
+                    "[rtpo] WARNING: resumed checkpoint has no saved starting_baseline and no pipeline "
+                    "baseline; the regression gate has no reference metrics."
+                )
         else:
+            self.started_from_base = not self.config.start_weights and existing_adapter_state is None
+            if self.started_from_base:
+                print(
+                    "[rtpo] WARNING: no SFT/RTPO adapter was supplied; RTPO is starting from base Qwen with a "
+                    "fresh adapter. SFT behaviour preservation is not guaranteed and the gate baseline is "
+                    "this fresh model, not an SFT checkpoint."
+                )
             if self.config.start_weights:
                 start = Path(self.config.start_weights)
                 verify(start)
@@ -637,7 +691,33 @@ class RTPOTrainer(StageTrainer):
                 restored = load_adapter_state_dict(model, existing_adapter_state)
                 if restored <= 0:
                     raise RTPOTrainingError("adapter_mismatch", "The previous stage's adapter has no matching layers.")
-            self.reference_state = {k: v.detach().cpu().clone() for k, v in adapter_state_dict(model).items()}
+                self.started_from_base = False
+            live_state = adapter_state_dict(model)
+            if self.config.reference == "base":
+                self.reference_state = {k: torch.zeros_like(v.detach().cpu()) for k, v in live_state.items()}
+            else:
+                self.reference_state = {k: v.detach().cpu().clone() for k, v in live_state.items()}
+            if self.config.regression_gate and (self.eval_cases or self.eval_records):
+                # The gate compares against the starting adapter, not the base model baseline.
+                baseline: dict[str, Any] = {}
+                if self.eval_cases:
+                    text_baseline = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
+                    baseline.update({k: v for k, v in text_baseline.items() if k not in ("per_case",)})
+                if self.eval_records:
+                    preference_baseline = self._preference_eval()
+                    baseline["preference_accuracy"] = preference_baseline["preference_accuracy"]
+                    cases = dict(baseline.get("metric_cases") or {})
+                    cases["preference_accuracy"] = int(preference_baseline.get("preference_pairs") or 0)
+                    baseline["metric_cases"] = cases
+                self.starting_baseline = baseline
+                self.baseline_metrics = baseline
+                self.starting_baseline_source = "computed"
+                save_metrics(self.output_dir / "rtpo_starting_baseline.json", baseline)
+                print(
+                    "[rtpo] starting baseline: "
+                    f"sft_accuracy={baseline.get('overall_accuracy')} "
+                    f"preference_accuracy={baseline.get('preference_accuracy')}"
+                )
         collator = _collator_for(
             processor,
             tokenizer,
@@ -658,6 +738,8 @@ class RTPOTrainer(StageTrainer):
         micro = 0
         self._optimizer.zero_grad(set_to_none=True)
         skipped = 0
+        weighted_pairs = 0
+        weighted_sides = 0
         while self.global_step < total_steps and not self.stopped_early:
             index = self._next_indices(1)[0]
             record = train_records[index]
@@ -679,8 +761,19 @@ class RTPOTrainer(StageTrainer):
             skipped = 0
             batch_chosen = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in chosen.items()}
             batch_rejected = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in rejected.items()}
-            weight_chosen = {"token_weights": weights["chosen"]["token_weights"].to(device)} if weights else None
-            weight_rejected = {"token_weights": weights["rejected"]["token_weights"].to(device)} if weights else None
+            weight_chosen = (
+                {"token_weights": weights["chosen"]["token_weights"].to(device)}
+                if weights and weights.get("chosen")
+                else None
+            )
+            weight_rejected = (
+                {"token_weights": weights["rejected"]["token_weights"].to(device)}
+                if weights and weights.get("rejected")
+                else None
+            )
+            if weights:
+                weighted_pairs += 1
+                weighted_sides += int(weight_chosen is not None) + int(weight_rejected is not None)
             out_of_memory = False
             loss: Any = None
             usable = False
@@ -746,13 +839,19 @@ class RTPOTrainer(StageTrainer):
                 print(
                     f"[rtpo] step {self.global_step}/{total_steps} loss={entry['loss']} margin={entry['margin']} lr={lr:.2e}"
                 )
-            if self.eval_records and self.global_step % max(1, int(self.config.eval_every)) == 0:
+            if (self.eval_records or self.eval_cases) and self.global_step % max(1, int(self.config.eval_every)) == 0:
                 metrics = self._evaluate_rtpo()
                 metrics["step"] = self.global_step
                 metrics["training_stability"] = training_stability_metrics(
                     losses=losses, entropy_values=entropy_values, grad_norms=grad_norms, lr_values=lrs
                 )
-                self._apply_gate(entry, metrics, float(metrics.get("preference_accuracy", 0.0)))
+                if "overall_accuracy" in metrics and "preference_accuracy" in metrics:
+                    score = 0.5 * float(metrics["overall_accuracy"]) + 0.5 * float(metrics["preference_accuracy"])
+                elif "overall_accuracy" in metrics:
+                    score = float(metrics["overall_accuracy"])
+                else:
+                    score = float(metrics.get("preference_accuracy", 0.0))
+                self._apply_gate(entry, metrics, score)
             if self.global_step % max(1, int(self.config.save_every)) == 0 and self.global_step < total_steps:
                 self._save_on_the_way()
         final_ckpt = self._finish()
@@ -767,6 +866,14 @@ class RTPOTrainer(StageTrainer):
             "train_pairs": len(train_records),
             "eval_pairs": len(self.eval_records),
             "left_out": self.left_out,
+            "starting_baseline": dict(self.starting_baseline),
+            "starting_baseline_source": self.starting_baseline_source,
+            "started_from_base": bool(self.started_from_base),
+            "token_weighting": {
+                "plan_token_weight": float(self.config.plan_token_weight),
+                "pairs_with_weights": weighted_pairs,
+                "weighted_sides": weighted_sides,
+            },
             "stopped_early": self.stopped_early,
             "stop_reason": self.stop_reason,
             "best_checkpoint": self.best_checkpoint,

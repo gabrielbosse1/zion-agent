@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from ..perception.base import SegmentationProvider
+from ..perception.base import PerceptionError, SegmentationProvider, is_sam31_provider
 from ..resources import release_memory
 from .dataset_v2 import (
     AttemptResult,
@@ -97,8 +97,8 @@ class ToolTaskEnvironment:
         variation_store: Optional bilingual prompt variation store.
         data_dir: Optional persistent app data directory.
         render_width / render_height: Camera render size.
-        sam: SAM 3.1 provider for ``localize_object``. Without it the colour segmenter
-            answers, which is only acceptable in tests.
+        sam: SAM 3.1 provider for ``localize_object``. The colour fallback is test-only and
+            requires the explicit ``allow_test_provider=True`` escape hatch.
         vla_backend: Disabled by default.
     """
 
@@ -113,7 +113,14 @@ class ToolTaskEnvironment:
         render_height: int = 120,
         sam: SegmentationProvider | None = None,
         vla_backend: str = "none",
+        allow_test_provider: bool = False,
     ):
+        if not is_sam31_provider(sam) and not allow_test_provider:
+            raise PerceptionError(
+                "perception_requires_sam31",
+                "ToolTaskEnvironment requires a SAM 3.1 provider; the colour fallback is test-only. "
+                "Pass sam=..., or allow_test_provider=True explicitly for tests.",
+            )
         if str(task_id).startswith(VARIED):  # any of its scenes will do until reset() brings the seed
             from .varied import SKILLS
 
@@ -129,6 +136,7 @@ class ToolTaskEnvironment:
         self.render_width = int(render_width)
         self.render_height = int(render_height)
         self.sam = sam
+        self.allow_test_provider = bool(allow_test_provider)
         self.vla_backend = str(vla_backend)
         self.app: Any = None
         self.runner: TaskRunner | None = None
@@ -287,6 +295,7 @@ class ToolTaskEnvironment:
                 render_height=self.render_height,
                 sam=self.sam,
                 vla_backend=self.vla_backend,
+                allow_test_provider=self.allow_test_provider,
             )
 
     def _reset_varied(self, skill: str, seed: int) -> dict[str, Any]:

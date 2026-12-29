@@ -22,6 +22,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -104,7 +105,6 @@ RESULT_FIELDS: dict[str, tuple[str, ...]] = {
         "instances.*.grasp_suggestion.grasp_point_world_m",
         "instances.*.grasp_suggestion.expected_width_m",
         "spatial_note",
-        "tracking.recovery_hint",
     ),
     "solve_ik": (
         "converged",
@@ -168,6 +168,7 @@ _DROP_KEYS = {
     "alternatives",
     "motion_timing",
     "end_effector_config",
+    "recovery_hint",
 }
 _MAX_ITEMS = 8
 
@@ -201,6 +202,15 @@ def _select(value: Any, paths: list[list[str]]) -> Any:
     return out
 
 
+IMAGE_OBSERVATION_MESSAGE = "Images returned by the tool call(s) above."
+_MEDIA_PATH_RE = re.compile(r"(?:\S*/)?media/[^\s\"'<>]+")
+
+
+def scrub_model_text(text: Any) -> str:
+    """Remove local media paths from a model-facing message."""
+    return _MEDIA_PATH_RE.sub("[image]", str(text or ""))
+
+
 def compact_tool_result(content: Any) -> str:
     """Return the tool result as the policy sees it, in training and in rollouts.
 
@@ -219,16 +229,44 @@ def compact_tool_result(content: Any) -> str:
         out["error"] = _round(parsed["error"])
     if kept:
         out["data"] = kept
-    return json.dumps(out, ensure_ascii=False, separators=(",", ":"), sort_keys=True)  # datasets are sorted too
+    rendered = json.dumps(out, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    # The compact policy has no get_tracked_objects tool; never point the model at it.
+    return rendered.replace("get_tracked_objects", "localize_object")
 
 
-def compact_user_message(content: str) -> str:
-    """Return the objective without the environment snapshot.
+def compact_user_message(content: Any, *, has_images: bool = False) -> str:
+    """Return the objective without the environment snapshot or image paths.
 
-    The snapshot repeats what ``get_robot_capabilities`` and ``get_robot_state`` report, and
-    the prompt makes the policy call both first.
+    Image-observation notices and paths are replaced with neutral text, so scenario names,
+    labels, seeds and media filenames never reach the model as prompt content.
     """
-    return str(content).split("Environment snapshot (JSON):", 1)[0].strip()
+    text = str(content or "")
+    if text.lstrip().lower().startswith("images returned") or (
+        has_images and not text.lstrip().startswith("Objective:")
+    ):
+        return IMAGE_OBSERVATION_MESSAGE
+    text = text.split("Environment snapshot (JSON):", 1)[0].strip()
+    return scrub_model_text(text).strip()
+
+
+def compact_message_for_model(
+    message: dict[str, Any], *, max_plan_chars: int | None = ALLOWED_THINK_MAX_CHARS
+) -> dict[str, Any]:
+    """Copy one message with the model-facing content of SFT and RTPO."""
+    rec = {k: copy.deepcopy(v) for k, v in message.items() if k not in ("images", "image_data")}
+    role = str(rec.get("role") or "")
+    content = str(rec.get("content") or "")
+    if role == "system":
+        rec["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
+    elif role == "user":
+        rec["content"] = compact_user_message(content, has_images=bool(message.get("images")))
+    elif role == "tool":
+        rec["content"] = compact_tool_result(rec.get("content"))
+    elif role == "assistant" and max_plan_chars is not None and len(content) > int(max_plan_chars):
+        rec["content"] = ""
+    elif isinstance(rec.get("content"), str):
+        rec["content"] = scrub_model_text(rec["content"])
+    return rec
 
 
 def _collect_image_refs(
@@ -282,7 +320,10 @@ def _collect_image_refs(
                 "message_index": mi,
                 "path": str(ref.get("path") or p.name),
                 "kind": ref.get("kind") or "camera_image",
-                "caption": str(ref.get("caption") or "")[:160],
+                # Generic caption: scenario/seed/label tokens must not leak into image metadata.
+                # The loadable dataset-relative path stays only as an opaque loading reference
+                # and is never rendered into model messages.
+                "caption": "image",
             }
         )
     return by_msg, refs
@@ -337,18 +378,15 @@ def build_trajectory_samples(
         raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")
     context: list[dict[str, Any]] = []
     for m in messages[: targets[-1] + 1]:
-        rec = copy.deepcopy(m)
-        role = str(m.get("role") or "")
-        if role == "system":
-            rec["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
-        elif role == "user":
-            rec["content"] = compact_user_message(str(m.get("content") or ""))
-            rec.pop("images", None)
-        elif role == "tool":
-            rec["content"] = compact_tool_result(m.get("content"))
-            rec.pop("images", None)
-        elif role == "assistant" and len(str(m.get("content") or "")) > max_plan_chars:
-            rec["content"] = ""
+        if str(m.get("role") or "") in ("user", "tool"):
+            rec = compact_message_for_model(m, max_plan_chars=max_plan_chars)
+        else:
+            rec = copy.deepcopy(m)
+            role = str(m.get("role") or "")
+            if role == "system":
+                rec["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
+            elif role == "assistant" and len(str(m.get("content") or "")) > max_plan_chars:
+                rec["content"] = ""
         context.append(rec)
     images_by_msg: dict[int, list[Any]] = {}
     image_refs: list[dict[str, Any]] = []
@@ -363,6 +401,7 @@ def build_trajectory_samples(
             "task_id": str(metadata.get("task_id") or row.get("objective") or row_id),
             "scene_id": str(metadata.get("scene_id") or ""),
             "label": str(metadata.get("label") or row.get("label") or "one_shot"),
+            "language": str(metadata.get("language") or row.get("language") or "en"),
             "masked_tool_call_ids": sorted(refused),
             "allow_short_think": True,
             "auxiliary_target": False,
@@ -512,9 +551,9 @@ def build_sft_sample_set(
     )
     aux_mix: list[dict[str, Any]] = []
     if aux and n_aux_target > 0:
-        for i in range(n_aux_target):
-            aux_mix.append(copy.deepcopy(aux[i % len(aux)]))
-            aux_mix[-1]["sample_id"] = f"{aux_mix[-1]['sample_id']}__mix{i}"
+        # Sample without replacement: never exceed the available train auxiliary rows.
+        for i in range(min(n_aux_target, len(aux))):
+            aux_mix.append(copy.deepcopy(aux[i]))
     combined = main + aux_mix
     # Deterministic shuffle for trainer batching.
     combined.sort(key=lambda s: hashlib.sha256(f"{seed}:{s['sample_id']}".encode()).hexdigest())

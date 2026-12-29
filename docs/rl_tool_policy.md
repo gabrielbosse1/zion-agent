@@ -1,8 +1,12 @@
 # Future Stage 3 — interactive tool-policy RL
 
-This task prepares the architecture and data but **does not collect RL rollouts or optimize
-model weights**. Stage 3 is intentionally guarded behind `ALLOW_RL_TRAINING = False` in the
-Colab notebook and `allow_training_rollouts: false` in `rl_tool` settings.
+This document covers the interactive **tool-policy RL** scaffold. It prepares the architecture and
+data but **does not collect RL rollouts or optimize tool-policy model weights**.
+`rl_tool.allow_training_rollouts` defaults to `false`; the separate Stage-3 `rl` stage in
+`training/stage_rl.py` is action-head PPO over state-only MuJoCo observations and does not call
+tools. Tool adapters and `ToolTaskEnvironment` require an actual SAM 3.1 provider (`is_sam31=True`)
+by default; missing, fallback/colour or non-SAM providers are refused unless the test-only
+`allow_test_provider=True` escape hatch (or an explicit injected fake env) is used.
 
 ## Components
 

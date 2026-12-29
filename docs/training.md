@@ -11,9 +11,10 @@ from the adapter of the previous one.
 
 SFT and RTPO act only by calling tools; legacy online GRPO remains available only when explicitly selected as stage `grpo`. Stage 2 in new runs is RTPO (`training/stage_rtpo.py`, [rtpo.md](rtpo.md)). The `rl`
 stage trains separate action heads that move the arm between joints or in tool-point deltas,
-across all supported arms: the 24 Menagerie catalog arms plus the vendored ReBot B601. Practice uses
-all gripper arms for pick-and-place, sorting and connector insertion and every other arm for reaching,
-with `trs_so_arm100` and `dynamixel_2r` held out for evaluation.
+across supported arms: the 24 Menagerie catalog arms plus the vendored ReBot B601. Practice uses the
+tabletop-capable gripper arms (excluding `low_cost_robot_arm` and `google_robot`) for pick-and-place,
+sorting and connector insertion, and every training arm for reaching; `trs_so_arm100` and
+`dynamixel_2r` are held out for reach evaluation. Tool-policy RL remains scaffolded and disabled.
 All stages share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
 
 ## Run it
@@ -37,13 +38,19 @@ Run the last command again to continue after an interruption.
 
 One sample is one whole trajectory: the system prompt, the objective, and every call with its
 result. Each call and its one-line plan are targets; the rest is only read. As the model never sees what
-comes later, every decision is learned from the prompt it gets in a rollout. `data.variants_per_task` sets
-in how many wordings each objective appears.
+comes later, every decision is learned from the prompt it gets in a rollout. `data.variants_per_task` and
+`data.languages` apply only where the `PromptVariationStore` has wordings (the `TASKS_V2` tasks); targeted
+scenario rows have no prompt variants and are emitted as recorded (each built sample records its
+`metadata.language`). Auxiliary physical-reasoning samples are capped at the available train rows and
+sampled without duplicate copies. Image refs keep a generic caption (`"image"`) and the loadable
+dataset-relative path as opaque metadata; that path is never rendered into model messages.
+The default held-out evaluation covers all 96 cases (90 physical held-out + 6 tool-selection); the
+default `eval.max_cases` is 128.
 
 `training/sft_formatting.py` shortens tool results with a fixed list of fields per tool
 (`RESULT_FIELDS`), and GRPO shows the model exactly the same text. When you add a tool, add its
 fields: the model invents any value it needs but cannot see. A sample longer than
-`sft.max_length` stops the run instead of losing its beginning.
+`sft.max_length` is left out with a warning and recorded in `left_out`; it is never silently cut.
 
 The prompt and the tools must stay below half of `grpo.max_prompt_tokens`. `POLICY_TOOLS` in
 `training/qwen35_chat.py` lists the tools the model sees, and `POLICY_HIDDEN_ARGUMENTS` the optional
@@ -102,11 +109,29 @@ The general `rl` stage trains separate action heads on top of the backbone, acro
   one batch. `rl.rollout_steps` counts the steps of all together.
 - The heads read the model's state after 4 of its layers, and these 4 learn (`rl.policy_layers`,
   `rl.train_layers`). On a T4, 4 layers did as well as 12 after 12,288 steps, in half the time.
-- The default environments cover every supported arm: pick-and-place, sorting and connector insertion
-  on all 11 parallel-jaw gripper arms (the 10 Menagerie gripper arms plus the ReBot B601) and reaching
-  on all 23 supported arms except the held-out evaluation arms. Evaluation holds out `trs_so_arm100`
-  and `dynamixel_2r`. Meta-World and DeepMind Control Suite remain available through `rl.train_envs` and
-  `rl.eval_envs`, but they are not the default.
+- Default environments cover all supported arms for reaching (23 practice arms, excluding the two
+  held-out evaluation arms `trs_so_arm100` and `dynamixel_2r`). Pick-and-place, sorting and
+  connector insertion run on the 9 tabletop-capable gripper arms; `low_cost_robot_arm` and
+  `google_robot` are reach-only because their tabletop workspaces are not solvable for those tasks.
+  Held-out evaluation uses reach tasks on `trs_so_arm100` and `dynamixel_2r`. There are 50 configured
+  practice combinations and `rl.num_envs` defaults to 16, so each run trains a seeded, task-balanced
+  subset; the stage records `unused_train_envs` instead of claiming all combinations ran. Meta-World
+  and DeepMind Control Suite remain available through `rl.train_envs` and `rl.eval_envs`.
+- Episode horizons default to each task's own limit (reach 120, pick_place/connector 250, sorting 300);
+  set `rl.max_episode_steps > 0` only to override them explicitly. State layout keys include the robot
+  model, task, DOF and gripper presence and are restored on resume.
+- `rl.kl_coef` defaults to 0.02 against the frozen starting adapter/heads (SFT/RTPO). Held-out text/tool
+  evaluation runs every evaluation alongside RL scores, and RL success is stored under
+  `rl_success_rate`/`rl_task_success_rate` so it cannot overwrite text-eval keys. A later
+  `RuntimeError`/OOM in text evaluation is recorded as `eval_error` and skips that gate instead of
+  ending training. The stage learns state-only action heads; it does not call tools or see images,
+  and tool-policy RL is not trained.
+- State layout keys include model, task, DOF and gripper presence from materialized robot specs
+  (with corrected catalog fallback) and are restored/validated before constructing the policy, so
+  incompatible checkpoint layout order/width fails clearly. Calibration includes held-out eval
+  observations (for eval-only state columns) and is capped at 64 steps per run to bound cost;
+  `max_episode_steps` in an individual env config overrides both the global `rl.max_episode_steps`
+  and task defaults.
 - Before practice, random actions show how the model's state varies, and the heads read it standardised. An
   update ends early when the policy has moved further than `rl.target_kl`.
 - `rl.action_mode: tcp_delta` moves the tool point. `joint_delta` moves joints and needs far more practice.
@@ -243,10 +268,11 @@ A failed check only prints a warning and is stored in `trainer_state.json`; trai
 | KL above `max_kl_spike`, or entropy under 15% of its start (GRPO) | Warning |
 | Loss or gradient is NaN or infinite | Warning, and that update is skipped because it would ruin the weights |
 
-A stage stops only when the problem lasts `stop_after_bad_checks` checks in a row (20 by default,
-0 means never). Evaluations and updates are counted separately, and one good check starts the
-count again. With `eval_every: 15`, 20 failed evaluations are 300 SFT steps, so a default run of
-220 steps is never stopped by its evaluations.
+A stage stops only when the problem lasts `stop_after_bad_checks` checks in a row (SFT 3, RTPO 2,
+RL 2 by default; 0 means never). Evaluations and updates are counted separately, and one good check
+starts the count again. The defaults are chosen to be reachable within the default run lengths
+(SFT 220 steps with eval every 40; RTPO 120 with eval every 40; RL 49152 with eval every 16384);
+the legacy GRPO config keeps 20.
 
 A drop of a single answer never counts, because some groups have only a few cases. Falling
 entropy is not a problem in SFT: becoming certain of the right tokens is what it teaches.
@@ -268,6 +294,9 @@ as `stop_reason`. To go on anyway, set `checkpoint.resume` to a checkpoint or ch
 
 ## Stage 2 RTPO and dataset organization
 
+RTPO's regression gate evaluates the SFT held-out suite with the same text/tool generation as SFT and
+merges it with preference metrics; it compares to the RTPO starting SFT adapter baseline (captured
+inside RTPOTrainer) and gates both SFT behaviour and `preference_accuracy`.
 RTPO and the organized datasets are documented in [rtpo.md](rtpo.md) and
 [dataset_organization.md](dataset_organization.md). Checkpoint folders now also store tokenizer,
 chat template, adapter config and stage provenance; see `training/checkpoint_interop.py`.

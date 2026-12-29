@@ -193,7 +193,7 @@ def validate_organized_dataset(datasets_dir: str | Path) -> dict[str, Any]:
         if (row.get("metadata") or {}).get("dataset_split") != "train":
             errors.append(f"{row.get('sample_id')}: non-training split in training dataset")
     try:
-        samples = build_sft_sample_set(rows[: min(5, len(rows))])["samples"]
+        samples = build_sft_sample_set(rows)["samples"]
         for sample in samples:
             errs = validate_sft_sample_basic(sample)
             if errs:

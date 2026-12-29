@@ -110,12 +110,15 @@ obs, reward, terminated, truncated, info = env.step(action)
 env.close()
 ```
 
-Stage 3 practice covers every supported arm: pick-and-place, sorting and connector insertion on all
-parallel-jaw gripper arms (the 10 Menagerie gripper arms plus the ReBot B601) and reaching on every
-supported arm except the two held-out evaluation arms. `trs_so_arm100` and `dynamixel_2r` are held out
-for evaluation. ReBot task scenes remain for
-SFT/GRPO, not for the RL stage. Meta-World and DeepMind Control Suite environments can still be listed
-explicitly in `rl.train_envs`/`rl.eval_envs`.
+Stage 3 practice covers every supported arm for reaching (all 23 training arms; `trs_so_arm100` and
+`dynamixel_2r` are held out for reach evaluation). Pick-and-place, sorting and connector insertion
+run on the 9 tabletop-capable gripper arms; `low_cost_robot_arm` and `google_robot` are reach-only
+here because their tabletop workspaces are not solvable for those tasks. There are 50 configured
+practice combinations and `rl.num_envs` defaults to 16: each run trains a seeded, task-balanced
+subset and records `unused_train_envs`. ReBot task scenes remain for SFT/GRPO, not for the RL stage.
+Meta-World and DeepMind Control Suite environments can still be listed explicitly in
+`rl.train_envs`/`rl.eval_envs`. This stage trains state-only action heads; it has no vision input
+and does not use tools. Tool-policy RL adapters/rewards remain scaffolded and disabled.
 
 * **Spaces (`spaces.py`):** lightweight `Box`/`DictSpace` with `shape`, `dtype`,
   `sample`, `contains`, `seed`; no `gymnasium` dependency required.
@@ -134,7 +137,8 @@ explicitly in `rl.train_envs`/`rl.eval_envs`.
 * **Reward/termination:** progress made in the step (reach/grasp/transport), a success
   bonus that grows with the time left, and a fixed failure penalty
   ([details](training.md#speed-and-reward)), computed from evaluation-side task state, plus task success termination and
-  out-of-bounds termination; truncation at `max_episode_steps`.  No scripted
+  out-of-bounds termination; truncation at each task's horizon by default (reach 120,
+  pick_place/connector 250, sorting 300; `rl.max_episode_steps > 0` overrides).  No scripted
   solutions, demonstrations, predefined action sequences or task-solving agents
   are implemented.
 * **Reset/randomization:** configurable initial joint/object states via
@@ -150,6 +154,14 @@ explicitly in `rl.train_envs`/`rl.eval_envs`.
   simulations and robot configurations.  Without PyTorch it runs an honest
   random-rollout smoke test and reports `trained=False` rather than fabricating
   training results.
+* **Stage-3 layouts/calibration:** state layout keys include robot model, task, DOF and gripper
+  presence derived from materialized specs (with corrected catalog tags for google_robot and
+  seeed_rebot_devarm); layouts are restored and validated before building the policy, and
+  calibration includes held-out eval observations (normalized with a 1e-3 fallback for unobserved
+  columns) capped at 64 random steps. Per-config `max_episode_steps` overrides the global setting
+  and task defaults. Text/tool evaluation runs at every eval; later RuntimeError/OOM failures are
+  recorded as `eval_error` and skipped rather than crashing training. RL tool-task environments
+  require an actual SAM 3.1 provider unless an explicit test-only escape hatch is used.
 
 ## 4. DeepMind Control Suite and training
 
@@ -197,8 +209,9 @@ IK and gripper control.  PPO was smoke-tested in `.venv-ai` (torch 2.9.1 CPU).
   implemented.
 * RL reward functions use evaluation-side ground-truth object poses (never in
   default observations); they are task-shaping rewards, not a learned or
-  hand-coded controller.  Visual policies require a CNN/visual policy and are
-  not trained in the notebook smoke mode.
+  hand-coded controller. The policy reads state only (no images), learns action
+  heads rather than tool calls, and tool-policy RL remains scaffolded; success checks are
+  simple containment/tolerance checks rather than full contact/containment physics.
 * Non-vendored Menagerie robots require network access to GitHub on first use
   (or pre-fetching); GitHub unauthenticated API rate limits apply to tree
   listing.

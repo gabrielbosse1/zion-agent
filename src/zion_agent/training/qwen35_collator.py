@@ -27,6 +27,7 @@ def _load_images_for_sample(
     if max_images is not None and int(max_images) > 0:
         # Prefer the most recent image references when an explicit cap is requested.
         refs = refs[-int(max_images) :]
+    sample_id = str(sample.get("sample_id") or "<sample>")
     for ref in refs:
         raw = str(ref.get("path") or "")
         if not raw:
@@ -35,14 +36,14 @@ def _load_images_for_sample(
         if not p.is_absolute() and root is not None:
             p = root / p
         if not p.is_file():
-            continue
+            raise FileNotFoundError(f"{sample_id}: image {raw!r} was not found at {p}")
         try:
             im = Image.open(str(p)).convert("RGB")
-        except Exception:
-            continue
+        except Exception as exc:
+            raise ValueError(f"{sample_id}: image {raw!r} could not be read: {exc}") from exc
         mi = int(ref.get("message_index", -1))
         if mi < 0:
-            continue
+            raise ValueError(f"{sample_id}: image {raw!r} has no message_index")
         out.setdefault(mi, []).append(im)
     return out
 
@@ -125,17 +126,30 @@ class Qwen35LossMaskedCollator:
             kwargs["images"] = all_images
         if self.pad_to_multiple_of:
             kwargs["pad_to_multiple_of"] = int(self.pad_to_multiple_of)
+
+        def tokenizer_fallback(exc: Exception) -> Any:
+            if any_images:
+                raise RuntimeError(
+                    "The multimodal processor failed while images were loaded; refusing to drop pictures."
+                ) from exc
+            if self.processor is self.tokenizer:
+                raise exc
+            kwargs.pop("images", None)
+            return self.tokenizer(**kwargs)
+
         try:
             batch = self.processor(**kwargs)
-        except TypeError:
-            kwargs.pop("pad_to_multiple_of", None)
-            batch = self.processor(**kwargs)
-        except Exception:
-            # Fallback to tokenizer-only processing if a tokenizer was passed.
-            if self.processor is self.tokenizer:
-                raise
-            kwargs.pop("images", None)
-            batch = self.tokenizer(**kwargs)
+        except TypeError as exc:
+            if "pad_to_multiple_of" not in kwargs:
+                batch = tokenizer_fallback(exc)
+            else:
+                kwargs.pop("pad_to_multiple_of", None)
+                try:
+                    batch = self.processor(**kwargs)
+                except Exception as inner:
+                    batch = tokenizer_fallback(inner)
+        except Exception as exc:
+            batch = tokenizer_fallback(exc)
 
         input_ids = batch["input_ids"]
         labels = torch.full_like(input_ids, -100)

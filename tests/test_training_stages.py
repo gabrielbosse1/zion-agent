@@ -191,7 +191,11 @@ def run(cfg, loader, hub=None, samples=6):
         "grpo": envs(),
         "rl": {"env_factory": lambda cfg, seed: ToyRLEnv()},
     }
-    return pipeline.run_pipeline(cfg, data, sam=object(), model_loader=loader, hub=hub, trainer_options=options)
+
+    class FakeSam:
+        is_sam31 = True
+
+    return pipeline.run_pipeline(cfg, data, sam=FakeSam(), model_loader=loader, hub=hub, trainer_options=options)
 
 
 def tensors(result):
@@ -679,7 +683,7 @@ def test_a_step_in_which_all_attempts_are_equal_costs_no_learning(tmp_path, load
     assert [entry["update"]["reason"] for entry in history] == ["no_attempt_was_better"] * 2
 
 
-def test_rtpo_stage_trains_resumes_and_saves_metadata(tmp_path, loader):
+def test_rtpo_stage_trains_resumes_and_saves_metadata(tmp_path, loader, capsys):
     """Stage 2 RTPO: offline preference pairs, tiny model, independent checkpoint metadata."""
     from zion_agent.training.rtpo_data import RTPO_SCHEMA
 
@@ -742,6 +746,8 @@ def test_rtpo_stage_trains_resumes_and_saves_metadata(tmp_path, loader):
     )
     result = pipeline.run_pipeline(cfg, data, model_loader=loader)
     assert list(result["stages"]) == ["rtpo"] and result["stages"]["rtpo"]["global_step"] == 2
+    assert result["stages"]["rtpo"]["started_from_base"] is True
+    assert "no SFT/RTPO adapter" in capsys.readouterr().out
     final = pipeline.Path(result["final_checkpoint"])
     metadata = json.loads((final / "stage_metadata.json").read_text(encoding="utf-8"))
     assert metadata["stage"] == "rtpo" and metadata["base_model_id"] == QWEN35_MODEL_ID

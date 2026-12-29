@@ -31,3 +31,24 @@ def test_training_notebook():
     text = "\n".join(code)
     for path in ("scripts/setup_training.sh", "scripts/trajectories.py", "configs/training_smoke.yaml"):
         assert path in text and (ROOT / path).is_file()
+
+
+def test_notebook_guards_rl_and_evaluates_the_whole_suite():
+    cells = json.loads((ROOT / "notebooks" / "train_zion_agent.ipynb").read_text(encoding="utf-8"))["cells"]
+    code = ["".join(c["source"]) for c in cells if c["cell_type"] == "code"]
+    from zion_agent.training.evaluation import build_evaluation_suite
+    from zion_agent.training.physical_reasoning import generate_physical_reasoning_rows
+
+    first = {node.targets[0].id: ast.literal_eval(node.value) for node in ast.parse(code[0]).body}
+    held_out = [r for r in generate_physical_reasoning_rows() if r["split"] == "eval_heldout"]
+    suite_size = len(build_evaluation_suite(held_out))
+    assert suite_size >= 96
+    assert first["TRAINING"]["eval"]["max_cases"] >= suite_size
+    joined = "\n".join(code)
+    assert 'if "rl" in requested and not ALLOW_RL_TRAINING:' in joined
+    assert 'requested = [name for name in requested if name != "rl"]' in joined
+    assert 'stage_cfg.stages = ["sft"]' in joined
+    assert 'stage_cfg.stages = ["rtpo"]' in joined
+    assert 'stage_cfg.stages = ["rl"]' in joined
+    markdown = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "markdown")
+    assert "action-head PPO" in markdown and "tool-policy RL" in markdown

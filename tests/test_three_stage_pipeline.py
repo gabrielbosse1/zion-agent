@@ -284,8 +284,14 @@ def test_auxiliary_samples_and_result_compaction():
     assert instance["spatial"]["centroid_world_m"] == [0.4123, -0.1, 0.12]
     assert instance["grasp_suggestion"] == {"grasp_point_world_m": [0.41, -0.1, 0.12]}
     assert "mask_rle" not in instance and "overlay_path" not in seen["data"]
-    empty = {"tool": "localize_object", "ok": True, "data": {"instances": [], "tracking": {"recovery_hint": "h"}}}
-    assert json.loads(compact_tool_result(json.dumps(empty)))["data"]["tracking"] == {"recovery_hint": "h"}
+    empty = {
+        "tool": "localize_object",
+        "ok": True,
+        "data": {"instances": [], "tracking": {"recovery_hint": "call get_tracked_objects"}},
+    }
+    compact_empty = compact_tool_result(json.dumps(empty))
+    assert "tracking" not in json.loads(compact_empty).get("data", {})
+    assert "get_tracked_objects" not in compact_empty
     failed = {"tool": "move_linear", "ok": False, "error": {"code": "ik_unreachable", "message": "too far"}}
     assert json.loads(compact_tool_result(json.dumps(failed))) == {"ok": False, "error": failed["error"]}
     unknown = {"tool": "other", "ok": True, "data": {"depth_grid": {"values": [1] * 1000}, "x": 0.3}}
@@ -399,3 +405,27 @@ def test_internal_lora_uses_base_dtype_and_device():
     wrapper.merge()
     assert wrapper(torch.zeros(1, 4, dtype=torch.float64)).dtype == torch.float64
     wrapper.unmerge()
+
+
+def test_default_eval_limits_cover_entire_heldout_and_tool_suite():
+    from zion_agent.training.physical_reasoning import generate_physical_reasoning_rows
+    from zion_agent.training.settings import TrainingConfig
+
+    config = TrainingConfig()
+    held_out = [r for r in generate_physical_reasoning_rows() if r["split"] == "eval_heldout"]
+    cases = build_evaluation_suite(held_out)
+    assert len(cases) == 96
+    assert config.eval.max_cases >= len(cases)
+    seen_ids = [case.id for case in cases[: config.eval.max_cases]]
+    assert len(seen_ids) == len(cases)
+    assert {case.category for case in cases} >= {"tool_selection", "spatial_reasoning"}
+
+    def generate(case: EvalCase) -> str:
+        if case.metadata.get("physical_row") is not None:
+            return str(case.metadata["physical_row"]["answer"])
+        tool = (case.expected or {}).get("tool", "get_robot_state")
+        return f"<tool_call>\n<function={tool}>\n</function>\n</tool_call>"
+
+    metrics = evaluate_suite(cases, generate, max_cases=config.eval.max_cases)
+    assert metrics["counts"]["cases"] == len(cases)
+    assert metrics["metric_cases"]["tool_selection_accuracy"] == 18

@@ -4,6 +4,18 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
+- **Remaining training blockers (not solved by the latest small fixes):** raw SFT rows are not
+  regenerated/rebalanced across outcomes (the wording/outcome mix is unchanged), RTPO preferences
+  are a derived artifact and still heuristically generated rather than model-scored (some
+  wrong-tool negatives remain unverified by a model and retain a residual XML/plan length side
+  cue; inherited raw SFT tool plans/finals sometimes use a different language than row metadata,
+  reported separately by the validator), the Stage-3
+  `rl` stage is still state-only action-head PPO with no vision input and no tool-calling RL
+  trainer, and task scenes/targets are still shared workcell layouts rather than robot-agnostic
+  per-arm scenes. Reward/verifier physics checks remain simple (for example pick_place/sorting
+  check placement tolerance, not full wall containment and release), and the real-app agent loop
+  still shows uncompacted tool results instead of the compact model-facing format used in SFT.
+
 - **Only the SFT stage has a real run so far; RTPO and RL are still untrained.** On Colab T4,
   SFT completed 120 steps in 4485 s (37.4 s/step, no left-out samples, no OOM skips); held-out
   eval accuracy rose 3.12% -> 15.62% -> 18.75% at steps 40/80/120. That is stable but still a
@@ -34,7 +46,10 @@ If something is listed here, do not claim that it works.
   imitation runs improve those scores is not measured. GRPO and the general `rl` stage
   have run only with a tiny random model in CI, not with the real model.
 - The RL stage trains separate action heads on the state of the simulation across Menagerie arms. What they learn
-  does not move the robot through tools, and the policy sees no pictures there.
+  does not move the robot through tools, and the policy sees no pictures there. Its default 50
+  practice combinations exceed `num_envs=16`, so each run trains a seeded subset and records the
+  unused combinations; held-out evaluation uses reach tasks on held-out arms. Tool-policy RL
+  remains scaffolded/disabled. RL success checks remain loose tolerance/containment checks.
 - The notebook has been run on Colab T4 with real private HF dataset and checkpoint repositories
   through SFT only; RTPO and RL notebooks have not run on a GPU yet.
 - Checkpoints have been uploaded to and downloaded from the real Hugging Face Hub, but RTPO and
@@ -52,6 +67,11 @@ If something is listed here, do not claim that it works.
   unchanged ones. Whether the real model learns better with the variation was not measured.
 - With `data.include_images`, every picture attached to a visible message is kept, however many
   a trajectory has. Long image-rich trajectories use correspondingly more memory on small GPUs.
+  Image captions in samples are generic (`"image"`); the loadable relative image path remains in
+  image metadata as an opaque loading reference and is never rendered into model messages.
+- `data.variants_per_task` / `data.languages` only regenerate wordings for tasks present in the
+  `PromptVariationStore` (`TASKS_V2`); targeted scenario rows are emitted as recorded (their
+  `metadata.language` is preserved).
 
 ## Perception
 

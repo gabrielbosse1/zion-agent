@@ -135,7 +135,21 @@ def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
     keep = torch.zeros_like(valid, dtype=torch.bool)
     keep[:, :-1] = target_mask[:, 1:]
     targets = labels[target_mask]
-    hidden = model.model(**kwargs).last_hidden_state[keep]
+    try:
+        backbone = model.model(**kwargs)
+    except TypeError as exc:
+        for opt in ("mm_token_type_ids", "token_type_ids", "pixel_attention_mask"):
+            if opt not in kwargs:
+                continue
+            kwargs.pop(opt)
+            try:
+                backbone = model.model(**kwargs)
+                break
+            except TypeError:
+                continue
+        else:
+            raise SFTTrainingError("forward_failed", f"Model forward rejected batch keys: {exc}") from exc
+    hidden = backbone.last_hidden_state[keep]
 
     def chunk_loss(part: Any, wanted: Any) -> Any:
         return F.cross_entropy(model.lm_head(part).float(), wanted, reduction="sum")

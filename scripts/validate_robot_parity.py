@@ -49,13 +49,21 @@ def check_parity() -> dict[str, Any]:
     from zion_agent.robots.rebot_b601 import ReBotB601Config, ReBotB601RSAdapter
     from zion_agent.robots.rebot_b601_config import parity_report
     from zion_agent.robots.registry import RobotRegistry
-    from zion_agent.sim.models import ROBOT_MODELS
+    from zion_agent.sim.models import REMOVED_ROBOT_MODELS, ROBOT_MODELS
 
     static = parity_report()
     problems: list[str] = []
     if not static["ok"]:
         problems.append("static B601 model/LeRobot parity report failed")
-    if set(ROBOT_MODELS) != {"rebot_b601_rs"}:
+    required_models = {
+        "rebot_b601_rs",
+        "franka_emika_panda",
+        "universal_robots_ur5e",
+        "robotstudio_so101",
+        "trs_so_arm100",
+        "dynamixel_2r",
+    }
+    if not required_models <= set(ROBOT_MODELS) or "so101_approx" not in REMOVED_ROBOT_MODELS:
         problems.append(f"unexpected supported simulation models: {sorted(ROBOT_MODELS)}")
     if Path("src/zion_agent/sim/assets/so101/so101_approx.xml").exists():
         problems.append("removed so101 placeholder asset still exists")
@@ -125,13 +133,13 @@ def check_parity() -> dict[str, Any]:
         problems.append("registry parity report not ok")
     discover = RobotRegistry.discover(AppConfig())
     by_id = {d.robot_id: d for d in discover}
-    for removed_id in ("sim://so101_approx/pick_place", "hardware://lerobot/so101", "mock://rebot_b601_rs"):
+    for removed_id in ("sim://so101_approx/pick_place", "mock://rebot_b601_rs"):
         d = by_id.get(removed_id)
         if d is None:
             problems.append(f"removed robot id {removed_id} missing from discovery status")
         elif d.available or "removed" not in (d.label + " " + d.reason).lower():
             problems.append(f"removed robot {removed_id} is still available/labelled unsupported incorrectly")
-    for rid in ("sim://so101_approx/pick_place", "hardware://lerobot/so101", "mock://rebot_b601_rs"):
+    for rid in ("sim://so101_approx/pick_place", "mock://rebot_b601_rs"):
         try:
             RobotRegistry.create_system(rid, AppConfig())
             problems.append(f"removed robot {rid} was still constructible")

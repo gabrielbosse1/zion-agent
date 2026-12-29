@@ -37,7 +37,9 @@ def looks_only(calls_made):
 
 def test_a_model_that_only_looks_fails_every_task_and_is_filmed(tmp_path):
     config, made = GRPOConfig(render_width=96, render_height=72), []
-    env = FilmedEnvironment("pick_place", data_dir=tmp_path / "env", render_width=96, render_height=72)
+    env = FilmedEnvironment(
+        "pick_place", data_dir=tmp_path / "env", render_width=96, render_height=72, allow_test_provider=True
+    )
     try:
         summary = evaluate_tasks(
             env, None, config, tmp_path / "a", tasks=["pick_place", "sorting"], film=True, rollout=looks_only(made)

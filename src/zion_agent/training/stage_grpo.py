@@ -17,7 +17,7 @@ import time
 from dataclasses import fields
 from typing import Any, Callable, Generator
 
-from ..perception.base import SegmentationProvider
+from ..perception.base import SegmentationProvider, is_sam31_provider
 from ..resources import release_memory
 from ..rng import derive_seed, seed_torch
 from ..robots.contact_skills import CONTACT_SKILLS
@@ -733,6 +733,12 @@ class GRPOTrainer(StageTrainer):
     def _make_env(self, variation_store: PromptVariationStore | None, number: int = 0) -> ToolTaskEnvironment:
         if self.env_factory is not None:
             return self.env_factory(variation_store=variation_store)
+        if not is_sam31_provider(self.sam):
+            raise GRPOTrainingError(
+                "perception_requires_sam31",
+                "GRPO training requires an actual SAM 3.1 provider; the colour fallback or a "
+                "non-SAM provider is test-only.",
+            )
         return ToolTaskEnvironment(
             self.config.tasks[0],
             robot_model=self.config.robots[0],

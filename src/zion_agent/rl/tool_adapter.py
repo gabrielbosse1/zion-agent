@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from ..perception.base import is_sam31_provider
 from .tool_rewards import RewardWeights, compute_tool_reward
 from .tool_trajectory import ToolRLTrajectory, episode_seed, save_tool_trajectory
 
@@ -233,9 +234,21 @@ class SimulationToolAdapter(ToolEnvironmentAdapter):
         reward_weights: RewardWeights | dict[str, float] | None = None,
         env: Any = None,
         variation_store: Any = None,
+        allow_test_provider: bool = False,
     ):
         super().__init__(limits=limits, reward_weights=reward_weights)
         self.task_id = str(task_id)
+        self.allow_test_provider = bool(allow_test_provider)
+        env_provider = getattr(env, "sam", None) if env is not None and hasattr(env, "sam") else None
+        bad_env_provider = env is not None and hasattr(env, "sam") and not is_sam31_provider(env_provider)
+        bad_sam = env is None and not is_sam31_provider(sam)
+        if (bad_sam or bad_env_provider) and not self.allow_test_provider:
+            raise AdapterError(
+                "perception_requires_sam31",
+                "Training/evaluation tool adapters require an actual SAM 3.1 provider; the colour "
+                "fallback or a non-SAM provider is test-only. Pass a SAM 3.1 provider, or "
+                "allow_test_provider=True explicitly for tests.",
+            )
         if env is None:
             from ..training.tool_env import ToolTaskEnvironment
 
@@ -247,6 +260,7 @@ class SimulationToolAdapter(ToolEnvironmentAdapter):
                 render_height=render_height if limits is None else limits.render_height,
                 sam=sam,
                 variation_store=variation_store,
+                allow_test_provider=self.allow_test_provider,
             )
         self.env = env
         self.robot_model = str(robot_model)
@@ -485,6 +499,7 @@ def make_tool_adapter(
             reward_weights=weights,
             env=env,
             variation_store=spec.get("variation_store"),
+            allow_test_provider=bool(spec.get("allow_test_provider", False)),
         )
     raise AdapterError("unknown_environment", f"Unknown tool RL environment {environment!r}")
 

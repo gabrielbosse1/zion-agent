@@ -286,8 +286,13 @@ def run_pipeline(
 
     if cfg.sft.adapter_mode == "full" and len(cfg.stages) > 1:
         raise PipelineError("Full fine-tuning supports the sft stage only; the others need an adapter.")
-    if "grpo" in cfg.stages and cfg.data.require_sam31 and sam is None:
-        raise PipelineError("Legacy GRPO needs a SAM 3.1 provider for localize_object.")
+    if "grpo" in cfg.stages and cfg.data.require_sam31:
+        from ..perception.base import is_sam31_provider
+
+        if not is_sam31_provider(sam):
+            raise PipelineError(
+                "Legacy GRPO needs a SAM 3.1 provider for localize_object (fallback/mock is test-only)."
+            )
     if "rtpo" in cfg.stages and not data.rtpo_preferences:
         data.rtpo_preferences, data.rtpo_eval_preferences = prepare_rtpo_data(cfg)
     store = open_checkpoints(cfg, data.dataset_revision, hub)
@@ -354,6 +359,8 @@ def run_pipeline(
         if name == "sft":
             outcome = SFTTrainer(stage_cfg, **shared).fit(data.sft_samples, existing_adapter_state=adapter, **source)
         elif name == "rtpo":
+            if not resume and adapter is None and not getattr(stage_cfg, "start_weights", ""):
+                print("[pipeline] WARNING: RTPO has no SFT/RTPO adapter; starting from base Qwen with a fresh adapter.")
             outcome = RTPOTrainer(stage_cfg, **shared).fit(
                 data.rtpo_preferences,
                 existing_adapter_state=adapter,

@@ -18,6 +18,7 @@ regression gate.
 
 from __future__ import annotations
 
+import hashlib
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -104,7 +105,7 @@ class TokenizedActionCodec:
 Prompt = tuple[list[int], np.ndarray]
 
 
-def state_values(obs: dict[str, Any]) -> tuple[str, np.ndarray]:
+def state_values(obs: dict[str, Any], *, semantics: str = "") -> tuple[str, np.ndarray]:
     """The observation as one row of numbers, and a name for how they are arranged."""
     names, values = [], []
     for key in sorted(obs):
@@ -113,7 +114,94 @@ def state_values(obs: dict[str, Any]) -> tuple[str, np.ndarray]:
             arr = np.array([arr.mean(), arr.std()], dtype=np.float32)  # camera images: statistics only
         names.append(f"{key}:{arr.size}")
         values.append(arr)
-    return ",".join(names), np.concatenate(values)
+    name = ",".join(names)
+    return (f"{semantics}|{name}" if semantics else name), np.concatenate(values)
+
+
+def state_normalization(states: Any) -> tuple[np.ndarray, np.ndarray]:
+    """Mean/std per state column, ignoring NaN slots a robot does not have; safe fallback 1e-3."""
+    arr = np.asarray(states, dtype=np.float64)
+    if arr.ndim != 2 or arr.shape[0] == 0:
+        return np.zeros(0, dtype=np.float32), np.ones(0, dtype=np.float32)
+    finite = np.isfinite(arr)
+    counts = finite.sum(axis=0)
+    safe_counts = np.maximum(counts, 1)
+    mean = np.where(counts > 0, np.where(finite, arr, 0.0).sum(axis=0) / safe_counts, 0.0)
+    centered = np.where(finite, arr - mean, 0.0)
+    variance = np.where(counts > 0, (centered**2).sum(axis=0) / safe_counts, 0.0)
+    std = np.sqrt(variance)
+    std = np.where(std < 1e-3, 1e-3, std)
+    return mean.astype(np.float32), std.astype(np.float32)
+
+
+def layout_semantics(cfg: dict[str, Any]) -> str:
+    """Robot/arm semantics of a configuration: model, task, DOF and whether a gripper is present.
+
+    Uses a materialized model spec when already available, otherwise the corrected Menagerie
+    catalog tags (which match the introspected model). This keeps the layout key identical before
+    and after asset materialization and across spawned/local workers.
+    """
+    task = str(cfg.get("task", "reach"))
+    robot = _robot_name(cfg)
+    dof, has_gripper = 0, False
+    try:
+        from ..sim.menagerie import MENAGERIE_ROBOTS
+        from ..sim.models import ROBOT_MODELS
+
+        spec = ROBOT_MODELS.get(robot)
+        if spec is not None and spec.arm_joints:
+            dof = len(spec.arm_joints)
+            has_gripper = bool(spec.gripper_name and spec.gripper_type not in ("none", "unknown"))
+        else:
+            info = MENAGERIE_ROBOTS.get(robot)
+            tags = tuple(getattr(info, "tags", ()) or ()) if info is not None else ()
+            dof = next((int(tag[:-3]) for tag in tags if tag.endswith("dof") and tag[:-3].isdigit()), 0)
+            has_gripper = "no_gripper" not in tags and any("gripper" in tag or tag == "parallel_jaw" for tag in tags)
+    except Exception:
+        pass
+    return f"{robot}:{task}:dof={dof}:gripper={int(has_gripper)}"
+
+
+CALIBRATION_MAX_STEPS = 64
+
+
+def select_training_environments(configs: list[dict[str, Any]], num_envs: int, seed: int = 0) -> list[dict[str, Any]]:
+    """Deterministically choose ``num_envs`` practice configurations covering every task type.
+
+    When there are more configured combinations than environments, the choice is seeded and
+    interleaves task groups (so a single run does not silently take only a sorted prefix), and
+    reports what was not run in the stage metrics.
+    """
+    target = max(1, int(num_envs))
+    if not configs:
+        return []
+    if len(configs) <= target:
+        return [dict(configs[i % len(configs)]) for i in range(target)]
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for cfg in configs:
+        groups.setdefault(str(cfg.get("task", "reach")), []).append(dict(cfg))
+    tasks = sorted(groups)
+    tasks.sort(key=lambda task: hashlib.sha256(f"{seed}:{task}".encode()).hexdigest())
+    for task in tasks:
+        groups[task].sort(
+            key=lambda cfg: hashlib.sha256(f"{seed}:{task}:{cfg.get('robot_model', '')}".encode()).hexdigest()
+        )
+    selected: list[dict[str, Any]] = []
+    cursor = {task: 0 for task in tasks}
+    while len(selected) < target:
+        progressed = False
+        for task in tasks:
+            if len(selected) >= target:
+                break
+            items = groups[task]
+            position = cursor[task]
+            if position < len(items):
+                selected.append(items[position])
+                cursor[task] = position + 1
+                progressed = True
+        if not progressed:
+            break
+    return selected
 
 
 def build_stage3_prompt(*, task: str, robot_model: str, action_dim: int, n_bins: int) -> str:
@@ -230,10 +318,11 @@ class QwenDiscreteActorCritic:
     def calibrate_state(self, states: Any) -> None:
         """Measure offset and scale of every state value; NaN marks values that a robot does not have."""
         torch, _ = _torch()
-        mean = states.nanmean(dim=0)
-        spread = ((states - mean) ** 2).nanmean(dim=0).sqrt()
-        self.features.state_mean.copy_(torch.nan_to_num(mean))
-        self.features.state_std.copy_(torch.nan_to_num(spread).clamp_min(1e-3))
+        array = states.detach().cpu().numpy() if hasattr(states, "detach") else np.asarray(states)
+        mean, spread = state_normalization(array)
+        device = self.features.state_mean.device
+        self.features.state_mean.copy_(torch.as_tensor(mean, device=device))
+        self.features.state_std.copy_(torch.as_tensor(spread, device=device))
 
     def calibrate(self, hidden: Any) -> None:
         """Measure offset and scale of the hidden state on a sample of observations."""
@@ -379,6 +468,61 @@ class GeneralRLTrainer(StageTrainer):
         for name, state in heads.items():
             getattr(self.actor_critic, name).load_state_dict(state)
 
+    def _validated_layouts(
+        self, layouts: Any, *, expected: dict[str, tuple[int, int]] | None = None
+    ) -> dict[str, tuple[int, int]]:
+        """Validate saved layout order/width and optionally require equality with current layouts."""
+        if not isinstance(layouts, dict) or not layouts:
+            raise CheckpointError("RL checkpoint has no saved state layout.")
+        parsed: dict[str, tuple[int, int]] = {}
+        try:
+            for key, value in layouts.items():
+                start, size = int(value[0]), int(value[1])
+                if start < 0 or size <= 0:
+                    raise ValueError("negative start or non-positive size")
+                parsed[str(key)] = (start, size)
+        except Exception as exc:
+            raise CheckpointError(f"RL checkpoint has an invalid state layout: {exc}") from exc
+        ordered = sorted(parsed.items(), key=lambda item: item[1][0])
+        position = 0
+        for key, (start, size) in ordered:
+            if start != position:
+                raise CheckpointError(
+                    f"RL checkpoint state layout order/width is incompatible at {key!r}: "
+                    f"expected start {position}, got {start}."
+                )
+            position += size
+        ordered_keys = [key for key, _ in ordered]
+        if expected is not None:
+            expected_order = [key for key, _ in sorted(expected.items(), key=lambda item: item[1][0])]
+            if ordered_keys != expected_order:
+                raise CheckpointError(
+                    "RL checkpoint state layout keys/order do not match this configuration: "
+                    f"saved={ordered_keys}, current={expected_order}"
+                )
+            for key in ordered_keys:
+                if parsed[key] != expected[key]:
+                    raise CheckpointError(
+                        f"RL checkpoint state layout width mismatch for {key!r}: "
+                        f"saved={parsed[key]}, current={expected[key]}"
+                    )
+        return {key: parsed[key] for key in ordered_keys}
+
+    def _text_eval_summary(self, entry: dict[str, Any], *, initial: bool) -> dict[str, Any] | None:
+        """Evaluate held-out text/tool cases, catching later GPU/OOM failures like play_tests()."""
+        try:
+            text = self._evaluate_text(self.config.max_eval_cases, self.config.eval_max_new_tokens)
+        except Exception as exc:
+            is_runtime = isinstance(exc, RuntimeError)
+            if not is_runtime and not is_oom_error(exc):
+                raise
+            if initial:
+                raise
+            entry["eval_error"] = f"text_eval: {type(exc).__name__}: {exc}"
+            print(f"[RL] WARNING at step {self.global_step}: text evaluation left out: {exc}", flush=True)
+            return None
+        return {k: v for k, v in text.items() if k not in ("per_case", "simulation")}
+
     def _extra_state(self) -> dict[str, Any]:
         return {
             "heads": self._heads(),
@@ -392,6 +536,8 @@ class GeneralRLTrainer(StageTrainer):
         }
 
     def _load_extra_state(self, state: dict[str, Any]) -> None:
+        if state.get("layouts"):
+            self._layouts = self._validated_layouts(state["layouts"], expected=self._layouts or None)
         self._load_heads(state["heads"])
         self._episode, self._update = int(state["episode"]), int(state["update"])
         self._live = list(state["live_episodes"])
@@ -406,8 +552,11 @@ class GeneralRLTrainer(StageTrainer):
     def _load_weights(self, path: Path) -> None:
         import torch
 
+        extra = torch.load(path / "extra.pt", map_location="cpu", weights_only=False)
+        if extra.get("layouts"):
+            self._layouts = self._validated_layouts(extra["layouts"], expected=self._layouts or None)
         super()._load_weights(path)
-        self._load_heads(torch.load(path / "extra.pt", map_location="cpu", weights_only=False)["heads"])
+        self._load_heads(extra["heads"])
 
     def _available(self, configs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
         """Keep the environments that can run here; the rest come back with the reason."""
@@ -432,6 +581,25 @@ class GeneralRLTrainer(StageTrainer):
                 skipped.append(f"{task}/{robot}: {reason}")
         return usable, skipped
 
+    def _horizon(self, cfg: dict[str, Any]) -> int:
+        """Episode horizon for one configuration: per-config override, global override, or task default."""
+        per_config = cfg.get("max_episode_steps")
+        if per_config is not None and int(per_config) > 0:
+            return int(per_config)
+        if int(self.config.max_episode_steps) > 0:
+            return int(self.config.max_episode_steps)
+        task = str(cfg.get("task", "reach"))
+        if task.startswith("dm_control/"):
+            return 200
+        if task.startswith("metaworld/"):
+            return 40
+        try:
+            from ..rl.tasks import get_task
+
+            return int(get_task(task).max_episode_steps)
+        except Exception:
+            return 200
+
     def _complete(self, cfg: dict[str, Any]) -> dict[str, Any]:
         """One environment's configuration with this stage's settings filled in."""
         own = {
@@ -441,7 +609,10 @@ class GeneralRLTrainer(StageTrainer):
             "control_dt": self.config.control_dt,
             "include_camera": False,
         }
-        return {"max_episode_steps": self.config.max_episode_steps, **({} if _brings_own_robot(cfg) else own), **cfg}
+        horizon = (
+            {"max_episode_steps": int(self.config.max_episode_steps)} if int(self.config.max_episode_steps) > 0 else {}
+        )
+        return {**horizon, **({} if _brings_own_robot(cfg) else own), **cfg}
 
     def _varied(self, cfg: dict[str, Any]) -> dict[str, Any]:
         """A practice environment that measures and starts a little differently every time."""
@@ -486,9 +657,13 @@ class GeneralRLTrainer(StageTrainer):
         self._prefetch_models(full)
         return VectorEnvs(build_env, full, seeds, processes=None if self.config.env_processes else 0)
 
-    def _lay_out(self, observations: list[dict[str, Any]]) -> None:
-        """Give every kind of state, such as the reBot's or Meta-World's, its own place in the input."""
-        for name, values in sorted((state_values(o) for o in observations), key=lambda x: x[0]):
+    def _lay_out(self, configs: list[dict[str, Any]], observations: list[dict[str, Any]]) -> None:
+        """Give every kind of state, with its robot/arm semantics, its own place in the input."""
+        pairs = sorted(
+            ((state_values(o, semantics=layout_semantics(c)) for c, o in zip(configs, observations, strict=True))),
+            key=lambda item: item[0],
+        )
+        for name, values in pairs:
             if name not in self._layouts:
                 self._layouts[name] = (sum(size for _, size in self._layouts.values()), len(values))
 
@@ -505,9 +680,13 @@ class GeneralRLTrainer(StageTrainer):
             )
             if text not in self._texts:
                 self._texts[text] = self.loaded.tokenizer(text, add_special_tokens=False)["input_ids"]
-            name, values = state_values(obs)
+            name, values = state_values(obs, semantics=layout_semantics(cfg))
             if name not in self._layouts:
-                raise RLTrainingError("unknown_state", f"The policy has not practised with a state of {name}.")
+                raise RLTrainingError(
+                    "unknown_state",
+                    f"The policy has not practised with a state of {name}; "
+                    "restart with this environment in train_envs or remove it from eval_envs.",
+                )
             start, size = self._layouts[name]
             state = np.full(width, np.nan, dtype=np.float32)
             state[start : start + size] = values
@@ -531,15 +710,22 @@ class GeneralRLTrainer(StageTrainer):
         states = torch.tensor(np.stack([state for _, state in prompts]))
         return self.actor_critic.encode(ids.to(device), mask.to(device), states.to(device))
 
-    def _calibrate(self, envs: VectorEnvs, configs: list[dict[str, Any]]) -> None:
-        """Take random actions for one episode length and measure states and hidden states."""
-        import torch
-
+    def _calibration_prompts(
+        self,
+        envs: VectorEnvs,
+        configs: list[dict[str, Any]],
+        extra_observations: list[tuple[dict[str, Any], dict[str, Any]]] | None = None,
+    ) -> list[Prompt]:
+        """Collect states from short random rollouts plus held-out evaluation observations."""
         seed = derive_seed(int(self.config.seed), "rl", "calibrate")
         rng = np.random.default_rng(seed)
         observations = envs.reset({i: derive_seed(seed, "episode", i) for i in range(len(envs))})
         seen: list[Prompt] = []
-        for number in range(int(self.config.max_episode_steps)):
+        if extra_observations:
+            seen += self._prompts([cfg for cfg, _ in extra_observations], [obs for _, obs in extra_observations])
+        horizons = [self._horizon(cfg) for cfg in configs]
+        horizon = min(max(horizons, default=120), CALIBRATION_MAX_STEPS)
+        for number in range(max(1, int(horizon))):
             seen += self._prompts(configs, [observations[i] for i in range(len(envs))])
             bins = rng.integers(self.codec.n_bins, size=(len(envs), self.codec.action_dim)).tolist()
             done = {}
@@ -551,8 +737,20 @@ class GeneralRLTrainer(StageTrainer):
                     done[i] = derive_seed(seed, "episode", i, number)
             if done:
                 observations.update(envs.reset(done))
+        return seen
+
+    def _calibrate(
+        self,
+        envs: VectorEnvs,
+        configs: list[dict[str, Any]],
+        extra_observations: list[tuple[dict[str, Any], dict[str, Any]]] | None = None,
+    ) -> None:
+        """Take random actions and measure states/hidden states, including held-out layouts."""
+        import torch
+
+        seen = self._calibration_prompts(envs, configs, extra_observations)
         device = next(self.loaded.model.parameters()).device
-        self.actor_critic.calibrate_state(torch.tensor(np.stack([state for _, state in seen])).to(device))
+        self.actor_critic.calibrate_state(torch.as_tensor(np.stack([state for _, state in seen])).to(device))
         with torch.no_grad():
             self.actor_critic.calibrate(torch.cat([self._encode(seen[k : k + 32]) for k in range(0, len(seen), 32)]))
 
@@ -581,7 +779,8 @@ class GeneralRLTrainer(StageTrainer):
 
         cfg = self.config
         extra = torch.load(checkpoint / "extra.pt", map_location="cpu", weights_only=False)
-        heads, self._layouts = extra["heads"], extra["layouts"]
+        heads = extra["heads"]
+        self._layouts = self._validated_layouts(extra.get("layouts"))
         action_dim = heads["policy_head"]["2.weight"].shape[0] // cfg.n_bins
         self.codec = TokenizedActionCodec(action_dim, n_bins=cfg.n_bins)
         self.loaded = self.model_loader(
@@ -702,27 +901,38 @@ class GeneralRLTrainer(StageTrainer):
                 {"skipped": skipped},
             )
         eval_tasks, eval_skipped = self._available(cfg.eval_envs or cfg.train_envs)
-        # Every task gets the same share of the environments, whatever its episodes' length.
-        if len(train_tasks) <= cfg.num_envs:
-            train_configs = [train_tasks[i % len(train_tasks)] for i in range(cfg.num_envs)]
-        else:
-            train_configs = [train_tasks[(i * len(train_tasks)) // cfg.num_envs] for i in range(cfg.num_envs)]
+        # Prefer a seeded, task-balanced subset; report configurations that are not run.
+        train_configs = select_training_environments(train_tasks, cfg.num_envs, seed=int(cfg.seed))
+        selected_pairs = {(str(c.get("task", "reach")), _robot_name(c)) for c in train_configs}
+        unused = [c for c in train_tasks if (str(c.get("task", "reach")), _robot_name(c)) not in selected_pairs]
         eval_configs = [t for t in eval_tasks for _ in range(min(2, cfg.eval_episodes))]
         # Test environments exist only during a test, to leave the memory to practice.
         tests = self._open(eval_configs, "eval_env")
         eval_dims = tests.action_dims
-        examples = list(tests.reset({i: 0 for i in range(len(tests))}).values())
-        tests.close()
+        eval_reset = tests.reset({i: 0 for i in range(len(tests))})
+        examples = [(eval_configs[i], eval_reset[i]) for i in range(len(tests))]
+        eval_calibration = list(examples)
+        try:
+            for trial in range(1, 4):
+                more = tests.reset(
+                    {i: derive_seed(int(cfg.seed), "rl", "eval_calibrate", trial, i) for i in range(len(tests))}
+                )
+                eval_calibration.extend((eval_configs[i], more[i]) for i in range(len(tests)))
+        finally:
+            tests.close()
         envs = self._open([self._varied(c) for c in train_configs], "env")
         try:
-            examples += envs.reset({i: 0 for i in range(len(envs))}).values()
-            self._lay_out(examples)
+            train_reset = envs.reset({i: 0 for i in range(len(envs))})
+            examples += [(train_configs[i], train_reset[i]) for i in range(len(envs))]
+            self._lay_out([c for c, _ in examples], [o for _, o in examples])
             return self._fit(
                 envs,
                 train_configs,
                 eval_configs,
                 eval_dims,
                 {"train": skipped, "eval": eval_skipped},
+                unused,
+                eval_calibration,
                 model_id=model_id,
                 revision=revision,
                 existing_adapter_state=existing_adapter_state,
@@ -738,6 +948,8 @@ class GeneralRLTrainer(StageTrainer):
         eval_configs: list[dict[str, Any]],
         eval_dims: list[int],
         skipped: dict[str, list[str]],
+        unused_configs: list[dict[str, Any]],
+        eval_calibration: list[tuple[dict[str, Any], dict[str, Any]]],
         *,
         model_id: str,
         revision: str | None,
@@ -751,6 +963,13 @@ class GeneralRLTrainer(StageTrainer):
         # One policy serves robots with different numbers of joints: each uses the first dimensions.
         action_dim = max(envs.action_dims + eval_dims)
         self.codec = TokenizedActionCodec(action_dim, n_bins=int(cfg.n_bins))
+        if cfg.resume_from:
+            # Restore and validate layouts before building state_encoder/policy buffers.
+            extra_file = Path(cfg.resume_from) / "extra.pt"
+            if extra_file.is_file():
+                saved_extra = torch.load(extra_file, map_location="cpu", weights_only=False)
+                if saved_extra.get("layouts"):
+                    self._layouts = self._validated_layouts(saved_extra["layouts"], expected=self._layouts)
         self.loaded = self.model_loader(
             model_id,
             revision,
@@ -810,7 +1029,7 @@ class GeneralRLTrainer(StageTrainer):
         count, horizon = len(envs), cfg.rollout_steps // len(envs)
         episode_seed = lambda number: derive_seed(seed, "rl", "episode", number)  # noqa: E731
         if self.global_step == 0:
-            self._calibrate(envs, train_configs)
+            self._calibrate(envs, train_configs, eval_calibration)
             if self.reference is not None:
                 self.reference_heads = self._heads()
         obs = envs.reset({i: episode_seed(n) for i, n in enumerate(self._live)})
@@ -830,7 +1049,7 @@ class GeneralRLTrainer(StageTrainer):
             finally:
                 tests.close()
 
-        def evaluate(entry: dict[str, Any], kl: float | None, last: bool) -> None:
+        def evaluate(entry: dict[str, Any], kl: float | None) -> None:
             try:
                 metrics = play_tests()
             except RuntimeError as exc:  # also when the GPU memory is full
@@ -839,6 +1058,10 @@ class GeneralRLTrainer(StageTrainer):
                 entry["eval_error"] = f"{type(exc).__name__}: {exc}"
                 print(f"[RL] WARNING at step {self.global_step}: evaluation left out: {exc}", flush=True)
                 return
+            rl_success = float(metrics["success_rate"])
+            # Keep RL success separate from the text-eval task_success_rate key.
+            metrics["rl_success_rate"] = rl_success
+            metrics["rl_task_success_rate"] = float(metrics.pop("task_success_rate", rl_success))
             if losses_hist:
                 metrics["training_stability"] = training_stability_metrics(
                     losses=losses_hist,
@@ -848,12 +1071,13 @@ class GeneralRLTrainer(StageTrainer):
                     grad_norms=grad_hist,
                     lr_values=[float(cfg.learning_rate)] * len(losses_hist),
                 )
-            if self.eval_cases and last:
-                # The same cases and length as the baseline it is compared with.
-                text = self._evaluate_text(cfg.max_eval_cases, cfg.eval_max_new_tokens)
-                # Top level, so the gate notices when PPO damages language or tool calls.
-                metrics = {**{k: v for k, v in text.items() if k not in metrics}, **metrics}
-            self._apply_gate(entry, metrics, float(metrics["success_rate"]), kl=kl)
+            if self.eval_cases:
+                # Same cases and length as the baseline; every eval, not only the final one.
+                text_summary = self._text_eval_summary(entry, initial=self.global_step == 0)
+                if text_summary is None:
+                    return
+                metrics = {**metrics, **text_summary}
+            self._apply_gate(entry, metrics, rl_success, kl=kl)
             print(
                 f"[RL] evaluation at step {self.global_step}: "
                 + ", ".join(f"{t['environment']} {t['success_rate']:.2f}" for t in metrics["environments"]),
@@ -863,7 +1087,7 @@ class GeneralRLTrainer(StageTrainer):
         if self.global_step == 0:
             # Without the score of the untrained policy, nobody can tell what was learned.
             self.history.append({"step": 0})
-            evaluate(self.history[-1], None, last=False)
+            evaluate(self.history[-1], None)
         while self.global_step < cfg.total_steps and not self.stopped_early:
             self._update += 1
             sampler = torch.Generator().manual_seed(derive_seed(seed, "rl", "actions", self._update))
@@ -1045,7 +1269,7 @@ class GeneralRLTrainer(StageTrainer):
                 )
             last = self.global_step >= cfg.total_steps
             if last or self.global_step % max(1, int(cfg.eval_every)) == 0:
-                evaluate(entry, mean["kl"], last)
+                evaluate(entry, mean["kl"])
             if self.global_step % max(1, int(cfg.save_every)) == 0 and not last:
                 self._save_on_the_way()
         final_ckpt = self._finish()
@@ -1061,6 +1285,10 @@ class GeneralRLTrainer(StageTrainer):
                 "centers": [float(x) for x in self.codec.centers],
             },
             "skipped_envs": skipped,
+            "unused_train_envs": [
+                {"task": str(c.get("task", "reach")), "robot_model": _robot_name(c)} for c in unused_configs
+            ],
+            "configured_train_envs": len(cfg.train_envs),
             "global_step": self.global_step,
             "stopped_early": self.stopped_early,
             "stop_reason": self.stop_reason,

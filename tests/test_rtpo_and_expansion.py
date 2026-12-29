@@ -22,6 +22,7 @@ from zion_agent.training.rtpo_data import (
 from zion_agent.training.stage_rtpo import (
     _stratified_preference_records,
     dpo_loss,
+    evaluate_preference_records,
     pair_sample,
     pair_weight,
 )
@@ -143,7 +144,9 @@ def _image_row(sample_id="targeted_one_bin_00003"):
         {
             "role": "assistant",
             "content": "Plan: Pick up the red cube.",
-            "tool_calls": [{"id": "c2", "name": "grip_by_sight", "arguments": {"object_prompt": "red cube"}}],
+            "tool_calls": [
+                {"id": "c2", "name": "grip_by_sight", "arguments": {"object_prompt": "red cube", "firmness": 0.8}}
+            ],
         },
         _tool_message("c2", "grip_by_sight", {"ok": True}),
         {
@@ -453,7 +456,6 @@ def test_rtpo_preferences_are_grounded_valid_and_hold_out_by_scenario_seed(tmp_p
     categories = {r["metadata"]["failure_category"] for r in records}
     assert {
         "wrong_tool_selection",
-        "wrong_numerical_argument",
         "repeated_failed_action",
         "truthful_failure_admission",
     } <= categories
@@ -475,7 +477,12 @@ def test_rtpo_preferences_are_grounded_valid_and_hold_out_by_scenario_seed(tmp_p
     # Pair conversion preserves the exact assistant decision and train-only target indices.
     sample = pair_sample(records[0], "chosen")
     assert sample["metadata"]["train_assistant_indices"] == [len(records[0]["messages"])]
-    assert pair_weight(records[0], "process") >= pair_weight(records[0], "uniform") or True
+    from zion_agent.training.stage_rtpo import PROCESS_WEIGHTS
+
+    weighted = {"metadata": {"failure_category": "hallucinated_success", "weight": 1.8}}
+    assert pair_weight(weighted, "process") == PROCESS_WEIGHTS["hallucinated_success"]
+    assert pair_weight(weighted, "uniform") == 1.0
+    assert records[0]["metadata"]["weight"] == 1.0
 
 
 def test_rtpo_pair_samples_compact_prompts_like_sft():
@@ -711,7 +718,9 @@ def test_notebook_validation_is_lightweight_and_covers_core_workflows(tmp_path):
     assert validate_trajectory_serialization(tmp_path)["ok"]
     assert validate_optimizer_roundtrip(tmp_path)["ok"]
     assert validate_rl_adapter_mock(tmp_path)["ok"]
-    assert "rl_tool" in json.loads(Path(notebook).read_text(encoding="utf-8"))["cells"][1]["source"][0] or True
+    first_cell = "".join(json.loads(Path(notebook).read_text(encoding="utf-8"))["cells"][1]["source"])
+    assert "rl_tool" in first_cell
+    assert '"max_cases": 128' in first_cell
 
 
 def test_checkpoint_interop_reports_supported_transitions(tmp_path):
@@ -754,7 +763,7 @@ def test_rtpo_subtle_image_grounded_pairs_are_anchored_and_keep_prefix_images():
     records = build_preferences([row])
     assert records
     categories = {r["metadata"]["failure_category"] for r in records}
-    assert {"premature_completion", "visual_state_misread", "wrong_numerical_argument"} <= categories
+    assert {"premature_completion", "visual_state_misread", "success_completion"} <= categories
     premature = next(r for r in records if r["metadata"]["failure_category"] == "premature_completion")
     assert len(premature["messages"]) == 5
     assert [int(img["message_index"]) for img in premature["images"]] == [4]
@@ -774,6 +783,11 @@ def test_rtpo_subtle_image_grounded_pairs_are_anchored_and_keep_prefix_images():
         chosen_calls = [(c["name"], c["arguments"]) for c in (record["chosen"].get("tool_calls") or [])]
         assert chosen_calls == source_calls
         assert record["chosen"] != record["rejected"]
+
+    success_final = next(r for r in records if r["metadata"]["failure_category"] == "success_completion")
+    assert not success_final["chosen"].get("tool_calls") and not success_final["rejected"].get("tool_calls")
+    assert success_final["chosen"]["content"].startswith("The red cube is in the blue bin")
+    assert success_final["rejected"]["content"] != success_final["chosen"]["content"]
 
     failure_records = build_preferences([_failure_image_row()])
     final = next(r for r in failure_records if not r["chosen"].get("tool_calls"))
@@ -815,28 +829,44 @@ def test_rtpo_failure_recovery_only_attaches_after_failed_or_masked_calls():
     )
 
 
-def test_rtpo_wrong_numerical_argument_changes_numbers_not_prompts():
-    records = build_preferences(
-        [
-            _row("targeted_one_bin_00003"),
-            _row("targeted_one_bin_00004"),
-            _image_row("targeted_one_bin_00005"),
-        ]
+def test_rtpo_wrong_numerical_argument_changes_grounded_values_not_prompts():
+    grasp = _row(
+        "targeted_one_bin_00003",
+        calls=[("grasp_object", {"expected_width_m": 0.04, "target_force_n": 12.0})],
     )
+    grasp["metadata"]["protocol_compliant"] = True
+    pull = _row(
+        "targeted_one_bin_00004",
+        calls=[("pull_part", {"direction": [-0.065, -0.016, 0.0], "distance_m": 0.05, "force_n": 8.0})],
+    )
+    pull["metadata"]["protocol_compliant"] = True
+    image = _image_row("targeted_one_bin_00005")
+    records = build_preferences([grasp, pull, image])
     numerical = [r for r in records if r["metadata"]["failure_category"] == "wrong_numerical_argument"]
     assert numerical
+    allowed_keys = {"expected_width_m", "target_force_n", "distance_m", "force_n", "firmness"}
     for record in numerical:
         chosen_args = record["chosen"]["tool_calls"][0]["arguments"]
         rejected_args = record["rejected"]["tool_calls"][0]["arguments"]
-        changed_numeric = any(
-            isinstance(value, (int, float))
+        changed = {
+            key
+            for key, value in chosen_args.items()
+            if isinstance(value, (int, float))
             and not isinstance(value, bool)
             and isinstance(rejected_args.get(key), (int, float))
             and rejected_args.get(key) != value
-            for key, value in chosen_args.items()
-        )
-        assert changed_numeric
+        }
+        assert changed and changed <= allowed_keys
         assert "prompts" not in chosen_args or chosen_args.get("prompts") == rejected_args.get("prompts")
+    # Harmless set_gripper open 100 -> 84 / tiny pose tweaks must not be generated.
+    harmless = _row(
+        "targeted_one_bin_00006",
+        calls=[("set_gripper", {"open_percent": 100.0})],
+    )
+    harmless["metadata"]["protocol_compliant"] = True
+    harmless["messages"].append({"role": "assistant", "content": "The red cube is in the blue bin."})
+    harmless_records = build_preferences([harmless])
+    assert not [r for r in harmless_records if r["metadata"]["failure_category"] == "wrong_numerical_argument"]
 
 
 def test_rtpo_no_legacy_giveaway_templates_in_generated_rejections():
@@ -885,11 +915,17 @@ def test_rtpo_language_matching_and_diversity_quality_guards():
     assert quality["language_mismatches"] == 0
     assert quality["max_identical_rejected_content"] <= 50
     assert quality["top_reject_only_content_share"] < 0.25
+    from zion_agent.training.rtpo_data import _guess_text_language
+
     for record in records:
         if record["chosen"].get("tool_calls"):
             continue
         text = str(record["rejected"].get("content") or "").lower()
-        if str(record["metadata"].get("language") or "").startswith("pt"):
+        chosen_language = _guess_text_language(str(record["chosen"].get("content") or "")) or (
+            "pt" if str(record["metadata"].get("language") or "").startswith("pt") else "en"
+        )
+        assert _guess_text_language(text) == chosen_language
+        if chosen_language == "pt":
             assert any(
                 marker in text
                 for marker in (
@@ -924,6 +960,50 @@ def test_rtpo_runtime_rejections_use_sft_vocabulary_if_dataset_present():
     assert quality["language_mismatches"] == 0
     assert quality["max_identical_rejected_content"] <= 50
     assert quality["top_reject_only_content_share"] < 0.2
+    from zion_agent.training.rtpo_data import _guess_text_language
+
+    assert quality["success_completion_pairs"] > 0
+    assert quality["premature_completion_share"] <= 0.08
+    assert quality["max_category_share"] <= 0.20
+    assert 0.6 <= quality["same_structure_share"] <= 0.95
+    assert quality["structural_side_dominance"] <= 0.75
+    assert 0.25 <= quality["chosen_longer_share"] <= 0.75
+    assert quality["language_mismatches"] == 0
+    assert quality["chosen_final_metadata_language_mismatches"] >= 1
+    for category in (
+        "clarification_request",
+        "hallucinated_success",
+        "truthful_failure_admission",
+        "unsafe_or_impossible_action",
+    ):
+        assert quality["by_category"][category]["chosen_longer_share"] <= 0.80, category
+    leakage = re.compile(r"targeted_|_one_shot|_recovery|media/|\.jpg")
+    assert not any(
+        leakage.search(str(message.get("content") or "")) for record in records for message in record["messages"]
+    )
+    # Image captions are generic; the loadable path is the only metadata field allowed to carry
+    # dataset file names and it is never rendered into messages.
+    for record in records:
+        for ref in record.get("images") or []:
+            assert ref["caption"] == "image"
+            assert ref["kind"] in ("camera_image", "tool_result_image")
+    for record in records:
+        if record["metadata"]["failure_category"] == "success_completion":
+            assert _guess_text_language(record["chosen"]["content"]) == _guess_text_language(
+                record["rejected"]["content"]
+            )
+        if record["metadata"]["failure_category"] != "wrong_object":
+            continue
+        for side in ("chosen", "rejected"):
+            for call in record[side].get("tool_calls") or []:
+                prompts = (call.get("arguments") or {}).get("prompts")
+                if isinstance(prompts, list):
+                    assert len(prompts) == len({str(p).lower() for p in prompts})
+    # Stored synthetic tool-call ids are neutral on both sides (no alt0/repeat0/nonrec0 labels).
+    for record in records:
+        for side in ("chosen", "rejected"):
+            for index, call in enumerate(record[side].get("tool_calls") or []):
+                assert call["id"] == f"call_{index}"
     sft_words: set[str] = set()
     for row in rows:
         for message in row["messages"]:
@@ -961,6 +1041,11 @@ def test_rtpo_config_and_notebook_enable_images(tmp_path):
     from zion_agent.training.stage_rtpo import _missing_preference_images
 
     assert RTPOConfig().include_images is True
+    from zion_agent.training.settings import SFTConfig
+
+    assert SFTConfig().include_images is True
+    with pytest.raises(ValueError, match="rtpo.reference"):
+        RTPOConfig(reference="not_a_reference")
     notebook = json.loads((Path(__file__).resolve().parents[1] / "notebooks" / "train_zion_agent.ipynb").read_text())
     source = "\n".join("".join(cell.get("source", [])) for cell in notebook["cells"])
     start = source.index('"rtpo": {')
@@ -1008,3 +1093,307 @@ def test_organized_rows_keep_scenario_language_seed_and_room(tmp_path):
     meta = rows[0]["metadata"]
     assert meta["scenario"] == "one_bin" and meta["seed"] == 2
     assert meta["language"] == "pt-BR" and meta["room"] == "workshop"
+
+
+def test_rtpo_preference_records_and_pair_samples_have_no_scenario_or_media_leakage(tmp_path):
+    from zion_agent.tools import ToolRegistry, register_builtin_tools
+    from zion_agent.training.sft_formatting import build_trajectory_samples
+
+    row = _image_row("targeted_one_bin_00003")
+    row["tools"] = [tool.to_dict() for tool in register_builtin_tools(ToolRegistry()).list()]
+    for message in row["messages"]:
+        if message.get("role") == "user" and message.get("images"):
+            message["content"] = (
+                "Images returned by the tool call(s) above: localize_object: "
+                "media/targeted_one_bin_00003__one_shot_002.jpg"
+            )
+            message["images"] = [{"path": "media/targeted_one_bin_00003__one_shot_002.jpg"}]
+    sample = build_trajectory_samples(row, include_images=False)[0]
+    records = build_preferences([row])
+    assert records
+    pair = pair_sample(records[0], "chosen")
+    leakage = re.compile(r"targeted_|_one_shot|_recovery|one_bin|media/|\.jpg")
+    for message in [*sample["messages"], *pair["messages"]]:
+        assert not leakage.search(str(message.get("content") or ""))
+    assert any(message.get("content") == "Images returned by the tool call(s) above." for message in pair["messages"])
+
+
+def test_rtpo_pair_token_weights_cover_final_answers_and_plans():
+    from zion_agent.training.stage_rtpo import pair_token_weights
+
+    row = _image_row("targeted_one_bin_00003")
+    records = build_preferences([row])
+    chosen_tool = next(r for r in records if r["chosen"].get("tool_calls"))
+    sample = pair_sample(chosen_tool, "chosen")
+    from test_training_samples import MergingTokenizer
+
+    weights = pair_token_weights(chosen_tool, sample, MergingTokenizer(), 0.25)
+    assert weights is not None
+    assert any(abs(value - 0.25) < 1e-9 for value in weights)
+    assert any(abs(value - 1.0) < 1e-9 for value in weights)
+    success_final = next(r for r in records if r["metadata"]["failure_category"] == "success_completion")
+    final_sample = pair_sample(success_final, "chosen")
+    final_weights = pair_token_weights(success_final, final_sample, MergingTokenizer(), 0.25)
+    assert final_weights is not None and any(abs(value - 0.25) < 1e-9 for value in final_weights)
+
+
+def test_rtpo_reference_logprobs_eval_mode_and_no_baseline_override_without_eval(monkeypatch):
+    from zion_agent.training import stage_rtpo
+
+    calls = []
+
+    class FakeModel:
+        training = True
+
+        def eval(self):
+            calls.append("eval")
+            self.training = False
+
+        def train(self, mode=True):
+            calls.append(("train", mode))
+            self.training = mode
+
+        @property
+        def config(self):
+            return None
+
+    trainer = stage_rtpo.RTPOTrainer({"output_dir": "/tmp/rtpo-eval-mode-test"})
+    trainer.loaded = type("Loaded", (), {"model": FakeModel()})()
+    trainer.reference_state = {"w": 0}
+    import contextlib
+    import sys
+    from types import SimpleNamespace
+
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(no_grad=lambda: contextlib.nullcontext()))
+    monkeypatch.setattr(stage_rtpo, "adapter_state_dict", lambda model: {"w": 0})
+    monkeypatch.setattr(stage_rtpo, "load_adapter_state_dict", lambda model, state: 1)
+    monkeypatch.setattr(
+        stage_rtpo, "_sequence_logprobs", lambda model, batch, weights: calls.append("logprobs") or [0.0]
+    )
+    trainer._reference_logprobs({}, None)
+    assert calls[0] == "eval" and "logprobs" in calls and ("train", True) in calls
+
+
+def test_rtpo_success_completion_pairs_balance_no_call_text_polarity():
+    records = build_preferences([_row("targeted_one_bin_00003"), _row("targeted_one_bin_00004")])
+    report = validate_preference_dataset(records)
+    quality = report["quality"]
+    assert quality["success_completion_pairs"] >= 1
+    assert quality["language_mismatches"] == 0
+
+
+def test_rtpo_eval_merges_sft_text_metrics_and_preference_metrics(tmp_path, monkeypatch):
+    from zion_agent.training.stage_rtpo import RTPOTrainer
+
+    trainer = RTPOTrainer({"output_dir": str(tmp_path)})
+    trainer.eval_cases = [object()]
+    trainer.eval_records = [{"pair_id": "p"}]
+    monkeypatch.setattr(
+        trainer,
+        "_preference_eval",
+        lambda: {
+            "preference_accuracy": 0.75,
+            "preference_pairs": 4,
+            "preference_skipped": 1,
+            "preference_skipped_reasons": {"SequenceTooLongError": 1},
+            "preference_distribution": {"wrong_object": 4},
+            "by_failure_category": {"wrong_object": {"total": 4, "correct": 3, "accuracy": 0.75}},
+            "per_case": [],
+        },
+    )
+    monkeypatch.setattr(
+        trainer,
+        "_evaluate_text",
+        lambda *args: {
+            "schema": "zion_agent.evaluation_suite.v1",
+            "overall_accuracy": 0.5,
+            "task_success_rate": 0.0,
+            "metric_cases": {"overall_accuracy": 2},
+            "degenerate_output": {"degenerate_rate": 0.0},
+            "per_case": [],
+        },
+    )
+    metrics = trainer._evaluate_rtpo()
+    assert metrics["preference_accuracy"] == 0.75 and metrics["overall_accuracy"] == 0.5
+    assert metrics["task_success_rate"] == 0.0
+    assert metrics["preference_skipped"] == 1
+    assert metrics["metric_cases"]["preference_accuracy"] == 4
+    assert metrics["preference_skipped_reasons"] == {"SequenceTooLongError": 1}
+    assert "degenerate_output" in metrics
+
+
+def test_tool_rl_adapter_refuses_silent_colour_fallback(tmp_path):
+    from types import SimpleNamespace
+
+    from zion_agent.rl.tool_adapter import AdapterError, RolloutLimits, SimulationToolAdapter
+
+    with pytest.raises(AdapterError, match="SAM 3.1"):
+        SimulationToolAdapter("targeted_one_bin", sam=None, data_dir=tmp_path / "env")
+    with pytest.raises(AdapterError, match="SAM 3.1"):
+        SimulationToolAdapter(
+            "targeted_one_bin", env=SimpleNamespace(sam=None), limits=RolloutLimits(max_turns=2, max_episodes=1)
+        )
+    with pytest.raises(AdapterError, match="SAM 3.1"):
+        SimulationToolAdapter(
+            "targeted_one_bin",
+            sam=SimpleNamespace(is_sam31=False),
+            data_dir=tmp_path / "fallback_env",
+            limits=RolloutLimits(max_turns=2, max_episodes=1),
+        )
+    from zion_agent.perception.base import PerceptionError
+    from zion_agent.training.tool_env import ToolTaskEnvironment
+
+    with pytest.raises(PerceptionError, match="SAM 3.1"):
+        ToolTaskEnvironment("pick_place", data_dir=tmp_path / "direct_env")
+    direct = ToolTaskEnvironment("pick_place", data_dir=tmp_path / "allowed_env", allow_test_provider=True)
+    direct.close()
+    adapter = SimulationToolAdapter(
+        "targeted_one_bin",
+        sam=None,
+        data_dir=tmp_path / "test_env",
+        allow_test_provider=True,
+        limits=RolloutLimits(max_turns=2, max_episodes=1),
+    )
+    adapter.close()
+
+
+def test_rtpo_eval_applies_configured_token_weights(monkeypatch):
+    import contextlib
+    import sys
+    from types import SimpleNamespace
+
+    from zion_agent.training import stage_rtpo
+
+    seen_weights: list = []
+
+    class FakeWeights:
+        def __init__(self, name):
+            self.name = name
+
+        def to(self, _device):
+            return self
+
+    class FakeModel:
+        training = True
+
+        def eval(self):
+            self.training = False
+
+        def train(self, mode=True):
+            self.training = mode
+
+        @property
+        def config(self):
+            return None
+
+        def parameters(self):
+            return iter([SimpleNamespace(device="cpu")])
+
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(no_grad=lambda: contextlib.nullcontext()))
+    monkeypatch.setattr(
+        stage_rtpo,
+        "_collate_pair",
+        lambda record, collator, tokenizer, plan_weight: (
+            {"x": 1},
+            {"x": 2},
+            {
+                "chosen": {"token_weights": FakeWeights("chosen")},
+                "rejected": {"token_weights": FakeWeights("rejected")},
+            },
+        ),
+    )
+
+    class FakeValue:
+        def __init__(self, value):
+            self.value = value
+
+        def detach(self):
+            return self
+
+        def cpu(self):
+            return self
+
+        def item(self):
+            return self.value
+
+    def fake_logprobs(model, batch, weights=None):
+        seen_weights.append(weights)
+        chosen = bool(weights and weights["token_weights"].name == "chosen")
+        return [FakeValue(1.0 if chosen else 0.0)]
+
+    monkeypatch.setattr(stage_rtpo, "_sequence_logprobs", fake_logprobs)
+    record = {
+        "pair_id": "p",
+        "messages": [],
+        "chosen": {"content": "Plan: x.", "tool_calls": [{"name": "get_image", "arguments": {}}]},
+        "rejected": {"content": "Plan: y.", "tool_calls": [{"name": "get_image", "arguments": {}}]},
+        "metadata": {"failure_category": "wrong_object", "task_family": "bin"},
+        "images": [],
+        "tools": [],
+    }
+    loaded = SimpleNamespace(model=FakeModel(), tokenizer=SimpleNamespace(), processor=SimpleNamespace())
+    monkeypatch.setattr(stage_rtpo, "_collator_for", lambda *a, **k: object())
+    result = evaluate_preference_records(loaded, [record], max_cases=4, plan_weight=0.25)
+    assert result["preference_accuracy"] == 1.0
+    assert result["preference_plan_token_weight"] == 0.25
+    assert result["preference_weighted_pairs"] == 1
+    assert [w["token_weights"].name for w in seen_weights if w] == ["chosen", "rejected"]
+
+
+def test_rtpo_language_validator_checks_chosen_and_agreement():
+    import copy
+
+    record = next(
+        r for r in build_preferences([_image_row()]) if r["metadata"]["failure_category"] == "success_completion"
+    )
+    disagree = copy.deepcopy(record)
+    disagree["chosen"]["content"] = "The red cube is in the blue bin."
+    disagree["rejected"]["content"] = "O cubo vermelho está na caixa azul."
+    report = validate_preference_dataset([disagree])
+    assert report["quality"]["language_mismatches"] >= 1
+    example = report["quality"]["language_mismatch_examples"][0]
+    assert example["reason"] == "chosen_rejected_disagreement"
+    assert example["chosen_language"] == "en" and example["rejected_language"] == "pt"
+
+    inherited = copy.deepcopy(record)
+    inherited["metadata"]["language"] = "pt-BR"
+    inherited["chosen"]["content"] = "The red cube is in the blue bin."
+    inherited["rejected"]["content"] = "The red cube is still on the table, not in the blue bin."
+    report2 = validate_preference_dataset([inherited])
+    assert report2["quality"]["language_mismatches"] == 0
+    assert report2["quality"]["chosen_metadata_language_mismatches"] == 1
+    assert report2["quality"]["chosen_final_metadata_language_mismatches"] == 1
+
+
+def test_rtpo_success_completion_uses_chosen_language_and_task_specific_state():
+    from zion_agent.training.rtpo_data import _guess_text_language
+
+    pt = _pt_success_image_row("targeted_one_bin_00016")
+    records = build_preferences([pt])
+    success = next(r for r in records if r["metadata"]["failure_category"] == "success_completion")
+    assert _guess_text_language(success["chosen"]["content"]) == "en"
+    assert _guess_text_language(success["rejected"]["content"]) == "en"
+    assert "gripper" not in success["rejected"]["content"].lower()
+
+    # Task-family-specific wrong states on the real derived dataset when present.
+    sft_file = Path(__file__).resolve().parents[1] / "runtime" / "datasets" / "rtpo" / "preferences.jsonl"
+    if sft_file.is_file():
+        rows = [json.loads(line) for line in sft_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+        by_family: dict[str, list[str]] = {}
+        for row in rows:
+            if row["metadata"]["failure_category"] == "success_completion":
+                by_family.setdefault(str(row["metadata"].get("task_family") or ""), []).append(
+                    str(row["rejected"]["content"]).lower()
+                )
+        for family, texts in by_family.items():
+            joined = " ".join(texts)
+            if "drawer" in family:
+                assert "drawer" in joined
+            elif "lid" in family:
+                assert "lid" in joined
+            elif "button" in family:
+                assert "button" in joined
+            elif family.startswith("stack") or "stack" in family:
+                assert any(word in joined for word in ("stack", "tower", "block"))
+            elif family == "push_to_wall":
+                assert "wall" in joined

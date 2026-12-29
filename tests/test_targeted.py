@@ -298,7 +298,9 @@ def test_a_model_plays_a_case_and_the_teacher_takes_over(tmp_path):
     from zion_agent.training.tool_env import ToolTaskEnvironment
 
     seed = FIRST_MINING_SEED + 1
-    with ToolTaskEnvironment("targeted_one_bin", render_width=320, render_height=240, data_dir=tmp_path / "env") as env:
+    with ToolTaskEnvironment(
+        "targeted_one_bin", render_width=320, render_height=240, data_dir=tmp_path / "env", allow_test_provider=True
+    ) as env:
         start = env.reset(task_id="targeted_one_bin", seed=seed)
         assert start["variant_id"].endswith(f"_{seed:05d}") and start["scene"].startswith("cell_")
         use_outlines(env._case)

@@ -186,7 +186,7 @@ def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
     assert any("\nTrue\n" in a for a in answers)
     playing = iter(answers)
     monkeypatch.setattr(stage_grpo, "_generate_text", lambda *_, **__: (next(playing), [0], [0]))
-    env = ToolTaskEnvironment(record["task_id"], data_dir=tmp_path / "env")
+    env = ToolTaskEnvironment(record["task_id"], data_dir=tmp_path / "env", allow_test_provider=True)
     try:
         rollout = stage_grpo.collect_grpo_rollout(
             env,
@@ -280,3 +280,201 @@ def test_all_visible_images_are_kept_without_a_cap_or_duplicates(tmp_path):
 
     loaded = _load_images_for_sample(sample, tmp_path)
     assert {k: len(v) for k, v in loaded.items()} == {3: 2, 4: 1}
+
+
+def test_model_facing_messages_scrub_scenario_and_media_paths(tmp_path):
+    from PIL import Image
+
+    media = tmp_path / "media"
+    media.mkdir()
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(media / "targeted_one_bin_00003__one_shot_001.jpg")
+    row = _row("targeted_one_bin_00003__one_shot")
+    row["messages"].insert(
+        3,
+        {
+            "role": "user",
+            "content": (
+                "Images returned by the tool call(s) above: get_image: media/targeted_one_bin_00003__one_shot_001.jpg"
+            ),
+            "images": [{"path": "media/targeted_one_bin_00003__one_shot_001.jpg"}],
+        },
+    )
+    row["images"] = [
+        {"message_index": 3, "path": "media/targeted_one_bin_00003__one_shot_001.jpg", "kind": "tool_result_image"}
+    ]
+    (sample,) = build_trajectory_samples(row, variations=[None], include_images=False, base_dir=tmp_path)
+    assert all("media/" not in str(m.get("content") or "") for m in sample["messages"])
+    # With images kept, the image-observation notice is neutral and still references the image.
+    (with_images,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
+    assert len(with_images["images_by_message"][3]) == 1
+    assert all("media/" not in str(m.get("content") or "") for m in with_images["messages"])
+    notices = [
+        m["content"] for m in with_images["messages"] if m["role"] == "user" and "Images returned" in m["content"]
+    ]
+    assert notices == ["Images returned by the tool call(s) above."]
+
+
+def test_the_compacted_policy_prompt_matches_the_available_protocol():
+    from zion_agent.agent.prompt_files import load_prompt
+
+    prompt = load_prompt("qwen35")
+    assert prompt.version >= 5
+    lowered = prompt.text.lower()
+    assert "solve_ik, then check_collision or plan_trajectory" not in lowered
+    assert "get_tracked_objects" not in lowered
+    assert "grip_by_sight" in lowered and "get_robot_capabilities" in lowered
+    assert "targeted" not in lowered and "media/" not in lowered
+
+
+def test_collator_image_loading_fails_closed_for_missing_or_broken_images(tmp_path):
+    from zion_agent.training.qwen35_collator import _load_images_for_sample
+
+    sample = {"sample_id": "s1", "images": [{"message_index": 2, "path": "media/gone.jpg"}]}
+    with pytest.raises(FileNotFoundError, match="gone.jpg"):
+        _load_images_for_sample(sample, tmp_path)
+    media = tmp_path / "media"
+    media.mkdir()
+    (media / "broken.jpg").write_bytes(b"not an image")
+    broken = {"sample_id": "s2", "images": [{"message_index": 2, "path": "media/broken.jpg"}]}
+    with pytest.raises(ValueError, match="could not be read"):
+        _load_images_for_sample(broken, tmp_path)
+
+
+def test_processor_failure_does_not_drop_loaded_images(tmp_path, monkeypatch):
+    pytest.importorskip("torch")
+    from PIL import Image
+
+    from zion_agent.training.qwen35_collator import Qwen35LossMaskedCollator
+
+    media = tmp_path / "media"
+    media.mkdir()
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(media / "ok.jpg")
+
+    class Tok:
+        def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **_):
+            return "<|im_start|>user\nhello<|im_end|>\n"
+
+        def __call__(self, *args, **options):
+            return {"input_ids": [[1]]}
+
+    class Processor:
+        def __call__(self, **kwargs):
+            raise RuntimeError("bad images")
+
+    collator = Qwen35LossMaskedCollator(
+        Processor(), tokenizer=Tok(), base_dir=tmp_path, include_images=True, max_length=None
+    )
+    sample = {
+        "sample_id": "s",
+        "messages": [{"role": "user", "content": "Objective: x"}],
+        "tools": [],
+        "images": [{"message_index": 0, "path": "media/ok.jpg"}],
+        "images_by_message": {},
+        "metadata": {"label": "one_shot", "train_assistant_indices": [0]},
+    }
+    with pytest.raises(RuntimeError, match="refusing to drop pictures"):
+        collator([sample])
+
+
+def test_a_long_sample_is_left_out_not_stopped_and_documented(tmp_path):
+    from pathlib import Path
+
+    docs = (Path(__file__).resolve().parents[1] / "docs" / "training.md").read_text(encoding="utf-8")
+    assert "left out" in docs and "stops the run instead of losing its beginning" not in docs
+
+
+def test_built_sft_tools_match_default_and_eval_policy_tools():
+    import json
+
+    from zion_agent.tools import ToolRegistry, register_builtin_tools
+    from zion_agent.training.evaluation import make_tool_selection_cases
+    from zion_agent.training.qwen35_chat import default_policy_tools
+
+    live = [tool.to_dict() for tool in register_builtin_tools(ToolRegistry()).list()]
+    row = _row("tools_match")
+    row["tools"] = live
+    (sample,) = build_trajectory_samples(row)
+    default = default_policy_tools()
+    evaluation = make_tool_selection_cases()[0].tools
+    assert json.dumps(sample["tools"], sort_keys=True) == json.dumps(default, sort_keys=True)
+    assert json.dumps(default, sort_keys=True) == json.dumps(evaluation, sort_keys=True)
+    assert all("robot" not in tool["function"]["parameters"].get("properties", {}) for tool in default)
+
+
+def test_auxiliary_rows_are_not_duplicated_and_samples_record_language():
+    physical = generate_physical_reasoning_rows(seed=3407, n_per_type=12)
+    train_rows = [r for r in physical if r["split"] == "train"]
+    assert len(train_rows) == 102
+    rows = [_row(f"t{i}") for i in range(60)]
+    built = build_sft_sample_set(rows, physical_rows=physical, auxiliary_ratio=0.9, max_auxiliary=400)["samples"]
+    auxiliary = [s for s in built if s["metadata"].get("auxiliary_target")]
+    assert len(auxiliary) == len(train_rows), "auxiliary mixing must cap at available train rows"
+    assert len({s["sample_id"] for s in auxiliary}) == len(auxiliary)
+    assert all(s["metadata"].get("language") in ("en", "pt-BR") for s in built)
+
+
+def test_image_metadata_captions_are_generic_and_paths_are_never_rendered(tmp_path):
+    from PIL import Image
+
+    media = tmp_path / "media"
+    media.mkdir()
+    path = "media/targeted_one_bin_00003__one_shot_001.jpg"
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(tmp_path / path)
+    row = _row("targeted_one_bin_00003__one_shot")
+    row["messages"].insert(
+        3,
+        {
+            "role": "user",
+            "content": f"Images returned by the tool call(s) above: get_image: {path}",
+            "images": [{"path": path, "caption": f"get_image: {path}"}],
+        },
+    )
+    row["images"] = [
+        {
+            "message_index": 3,
+            "path": path,
+            "caption": f"get_image: {path}",
+            "kind": "tool_result_image",
+        }
+    ]
+    (sample,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
+    ref = sample["images"][0]
+    assert ref["caption"] == "image"
+    assert ref["kind"] == "tool_result_image"
+    assert "targeted_" not in ref["caption"] and "one_shot" not in ref["caption"]
+    # The path must remain loadable, but nothing rendered to the model contains it.
+    assert (tmp_path / ref["path"]).is_file()
+    assert all(path not in str(m.get("content") or "") for m in sample["messages"])
+
+
+def test_validate_organized_dataset_checks_every_row(tmp_path):
+    from zion_agent.training import notebook_validation
+
+    root = tmp_path / "datasets"
+    (root / "sft").mkdir(parents=True)
+    valid = []
+    for index in range(5):
+        row = _row(f"targeted_one_bin_{index:05d}")
+        row["metadata"] = {
+            "task_id": "targeted_one_bin",
+            "category": "success",
+            "verified": True,
+            "dataset_split": "train",
+        }
+        valid.append(row)
+    bad = _row("targeted_one_bin_00005")
+    bad["messages"][2]["tool_calls"][0]["name"] = "execute_python"
+    bad["metadata"] = {
+        "task_id": "targeted_one_bin",
+        "category": "success",
+        "verified": True,
+        "dataset_split": "train",
+    }
+    rows = [*valid, bad]
+    (root / "sft" / "sft.jsonl").write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    (root / "sft" / "provenance.json").write_text(
+        json.dumps({"all_sam31": True, "dataset_revision": "test"}), encoding="utf-8"
+    )
+    (root / "manifest.json").write_text(json.dumps({"counts": {"total": len(rows)}}), encoding="utf-8")
+    report = notebook_validation.validate_organized_dataset(root)
+    assert not report["ok"] and any("SFT sample formatting failed" in e for e in report["errors"])

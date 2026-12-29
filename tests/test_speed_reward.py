@@ -53,7 +53,9 @@ def test_tool_environment_measures_robot_time_even_across_a_scene_reset(tmp_path
     def call(name, **arguments):
         return [{"id": name, "name": name, "arguments": arguments}]
 
-    env = ToolTaskEnvironment("pick_place", data_dir=tmp_path, render_width=64, render_height=48)
+    env = ToolTaskEnvironment(
+        "pick_place", data_dir=tmp_path, render_width=64, render_height=48, allow_test_provider=True
+    )
     try:
         env.reset(seed=1)
         assert env.verify()["robot_time_s"] == 0.0

@@ -208,7 +208,9 @@ human spotter; current real hardware is B601-only and untested on physical hardw
 - **Stage 2 missing camera/depth:** tool calls return structured errors as normal tool
   results; the rollout continues, tool-validity/reward drops honestly, and the independent
   verifier decides success. No ground truth is injected into model context.
-- **GRPO perception:** training uses SAM 3.1. The colour segmenter answers only in tests
+- **GRPO/RL tool perception:** training uses an actual SAM 3.1 provider (`is_sam31=True`);
+  fallback/colour or non-SAM doubles are refused unless the explicit test-only escape hatch
+  (`allow_test_provider`/`env_factory`/injected env) is used.
 - **Stage 3 no cameras/depth:** default `RobotAgnosticRLEnv` observations are
   proprioception/TCP/goal only. `include_camera=True, include_depth=False` adds RGB keys
   only; `include_camera=True, include_depth=True` adds RGB + depth keys; setting
@@ -229,8 +231,11 @@ human spotter; current real hardware is B601-only and untested on physical hardw
   `rtpo.include_images` defaults to `True` because the subtle state/completion negatives rely on
   the picture; text-only training is only a smoke setting.
 - **G1 humanoid:** not integrated; see §3.8. Stage 3 currently covers fixed-base
-  manipulator arms only (25 models × 7 tasks = 175 environment combinations), with the
-  notebook default intentionally using B601 for training and B601/Franka for evaluation.
+  manipulator arms only (25 models × 7 task/scene combinations = 175 possible environment
+  combinations). The default Stage-3 config selects 50 reachable practice combinations
+  (9 tabletop arms × 3 handling tasks + 23 reach arms), runs a seeded 16-env subset and records
+  `unused_train_envs`; held-out evaluation uses reach/reach_sorting on `trs_so_arm100` and
+  `dynamixel_2r`.
 
 ## 4. What is handled well vs. remaining limitations
 
@@ -253,5 +258,6 @@ Remaining limitations / not claimed:
   catalog/spec entry; new hardware robots require a `RobotInterface` adapter.
 - Simulation depth is ideal renderer depth (no sensor noise/dropout model); physical sensor
   degradation beyond missing streams is not simulated.
-- Stage 3 default config does not automatically sweep all 175 arm/task combinations.
+- Stage 3 default config does not sweep all 175 possible arm/task combinations; it configures
+  50 reachable practice combinations and runs `num_envs=16` of them per stage.
 - Without depth, positions are estimates and marked as such. Without the place of the camera there are none.
