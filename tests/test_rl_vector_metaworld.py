@@ -78,6 +78,24 @@ def test_rollout_must_divide_evenly_over_the_environments():
         GeneralRLConfig(rollout_steps=512, num_envs=10)
 
 
+def test_rl_stage_prefetches_each_menagerie_model_once(monkeypatch):
+    from zion_agent.sim import menagerie
+    from zion_agent.training import stage_rl
+
+    calls: list[str] = []
+    monkeypatch.setattr(menagerie, "ensure_model_assets", lambda mid: calls.append(mid))
+    stage_rl.GeneralRLTrainer._prefetch_models(
+        None,
+        [
+            {"task": "reach", "robot_model": "ufactory_xarm7"},
+            {"task": "pick_place", "robot_model": "ufactory_xarm7"},
+            {"task": "reach", "robot_model": "rebot_b601_rs"},
+            {"task": "dm_control/cartpole-swingup"},
+        ],
+    )
+    assert calls == ["ufactory_xarm7"]
+
+
 def test_tool_point_actions_solve_reach_within_the_default_time():
     """The default settings must leave time to arrive; the old ones did not for most targets."""
     cfg = GeneralRLConfig()

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -108,6 +109,76 @@ def test_menagerie_fetcher_selects_only_requested_directory_without_clone(tmp_pa
     with pytest.raises(menagerie.MenagerieError) as exc:
         menagerie.fetch_menagerie_model("missing_robot", ref="testref", cache_dir=tmp_path)
     assert exc.value.code == "not_found"
+
+
+def test_menagerie_cache_refetches_when_xml_referenced_asset_is_missing(tmp_path, monkeypatch):
+    from zion_agent.sim import menagerie
+
+    xml = b'<mujoco><compiler meshdir="assets"/><asset><mesh file="link2.stl"/></asset></mujoco>'
+    tree = [
+        {"type": "blob", "path": "ufactory_xarm7/xarm7.xml", "sha": "sha-xml"},
+        {"type": "blob", "path": "ufactory_xarm7/assets/link2.stl", "sha": "sha-mesh"},
+    ]
+    stale = tmp_path / "testref" / "ufactory_xarm7"
+    (stale / "assets").mkdir(parents=True)
+    (stale / "xarm7.xml").write_bytes(xml)
+    (stale / "assets" / "link2.stl").unlink(missing_ok=True)
+    (stale / menagerie.MANIFEST_NAME).write_text(json.dumps({"files": {"xarm7.xml": "sha-xml"}}), encoding="utf-8")
+    monkeypatch.setattr(menagerie, "fetch_tree", lambda ref=None, **kw: tree)
+    requested: list[str] = []
+
+    def fake_download(path, ref, expected_sha, **kw):
+        requested.append(path)
+        return xml if path.endswith(".xml") else b"mesh"
+
+    monkeypatch.setattr(menagerie, "_download_blob", fake_download)
+    assert not menagerie._manifest_valid(stale, "xarm7.xml")
+    dest = menagerie.fetch_menagerie_model("ufactory_xarm7", ref="testref", cache_dir=tmp_path)
+    assert dest == stale
+    assert (dest / "assets" / "link2.stl").read_bytes() == b"mesh"
+    assert sorted(requested) == ["ufactory_xarm7/assets/link2.stl", "ufactory_xarm7/xarm7.xml"]
+
+
+def test_concurrent_menagerie_fetch_produces_one_complete_cache(tmp_path, monkeypatch):
+    import threading
+
+    from zion_agent.sim import menagerie
+
+    xml = b'<mujoco><compiler meshdir="assets"/><asset><mesh file="mesh.stl"/></asset></mujoco>'
+    tree = [
+        {"type": "blob", "path": "fake_arm/fake_arm.xml", "sha": "sha-xml"},
+        {"type": "blob", "path": "fake_arm/assets/mesh.stl", "sha": "sha-mesh"},
+    ]
+    monkeypatch.setattr(menagerie, "fetch_tree", lambda ref=None, **kw: tree)
+    downloads: list[str] = []
+    lock = threading.Lock()
+
+    def slow_download(path, ref, expected_sha, **kw):
+        import time
+
+        with lock:
+            downloads.append(path)
+        time.sleep(0.05)
+        return xml if path.endswith(".xml") else b"mesh"
+
+    monkeypatch.setattr(menagerie, "_download_blob", slow_download)
+    results: list[object] = []
+
+    def fetch():
+        try:
+            results.append(menagerie.fetch_menagerie_model("fake_arm", ref="testref", cache_dir=tmp_path))
+        except Exception as exc:  # pragma: no cover
+            results.append(exc)
+
+    threads = [threading.Thread(target=fetch) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len(results) == 2 and all(isinstance(r, Path) for r in results)
+    assert results[0] == results[1] == tmp_path / "testref" / "fake_arm"
+    assert (results[0] / "fake_arm.xml").is_file() and (results[0] / "assets" / "mesh.stl").is_file()
+    assert sorted(downloads) == ["fake_arm/assets/mesh.stl", "fake_arm/fake_arm.xml"]
 
 
 def test_registry_discovers_and_builds_menagerie_robot(tmp_path):

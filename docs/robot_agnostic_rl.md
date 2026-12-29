@@ -18,7 +18,11 @@ as a source of robot descriptions without ever running `git clone`:
 4. Files are written to a cache keyed by ref (`$ZION_AGENT_MENAGERIE_CACHE`,
    default `~/.cache/zion_agent/menagerie`) with a
    `.zion_agent_menagerie.json` provenance manifest (repo, ref, directory,
-   per-file hashes, source URL, retrieval method).
+   per-file hashes, source URL, retrieval method). Materialization is locked
+   per model across worker processes, and a cached directory is accepted only
+   when both the manifest files and the MJCF-referenced assets are present;
+   Stage-3 RL prefetches Menagerie robots in the parent before spawning
+   workers.
 
 A curated catalog of 24 fixed-base Menagerie manipulator arms (+ the vendored B601 = 25 supported models) is registered in
 `MENAGERIE_ROBOTS` (Panda, UR5e/UR10e, iiwa 14, Kinova Gen3, xArm7, Lite 6,

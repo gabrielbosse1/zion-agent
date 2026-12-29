@@ -25,6 +25,7 @@ behaviours live in `tests/test_edge_cases.py`.
 | Stage | Requirements | Cameras / depth |
 |---|---|---|
 | SFT | Rebuilt dataset, PyTorch, Transformers | Images are optional (`data.include_images`) |
+| RTPO | SFT preference jsonl, PyTorch, Transformers | Prefix images needed for subtle pairs (`rtpo.include_images=True` by default) |
 | GRPO | The same, plus MuJoCo and SAM 3.1 | Simulation cameras and depth |
 
 See [training.md](training.md).
@@ -223,6 +224,10 @@ human spotter; current real hardware is B601-only and untested on physical hardw
   is loaded and a missing file raises an explicit error, because training without an expected
   picture would teach the model to act without looking. With `include_images=False` samples are
   text-only and unaffected. Missing dataset JSONL/prompts raise explicit pipeline errors.
+- **Stage 2 RTPO images:** preference pairs keep only images visible in their prefix
+  (`message_index < len(messages)`) and resolve them relative to the SFT dataset folder.
+  `rtpo.include_images` defaults to `True` because the subtle state/completion negatives rely on
+  the picture; text-only training is only a smoke setting.
 - **G1 humanoid:** not integrated; see §3.8. Stage 3 currently covers fixed-base
   manipulator arms only (25 models × 7 tasks = 175 environment combinations), with the
   notebook default intentionally using B601 for training and B601/Franka for evaluation.

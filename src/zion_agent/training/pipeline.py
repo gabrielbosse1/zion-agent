@@ -146,7 +146,9 @@ def run_identity(cfg: TrainingConfig, dataset_revision: str) -> dict[str, Any]:
         },
         "dataset_revision": dataset_revision,
         "prompt": load_prompt("qwen35").revision,
-        "config": digest({k: v for k, v in cfg.to_dict().items() if k not in ("checkpoint", "output_dir")}),
+        # ``stages`` only selects which stage this invocation runs; running Stage 2 and then
+        # Stage 3 separately must not warn that the same run changed its training config.
+        "config": digest({k: v for k, v in cfg.to_dict().items() if k not in ("checkpoint", "output_dir", "stages")}),
         "versions": software_versions(),
     }
 

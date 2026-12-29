@@ -29,12 +29,20 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
 import requests
+
+try:  # Linux/macOS; Windows falls back to the in-process lock below.
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None  # type: ignore[assignment]
 
 MENAGERIE_OWNER = "google-deepmind"
 MENAGERIE_REPO = "google-deepmind/mujoco_menagerie"
@@ -407,6 +415,92 @@ def vendored_root() -> Path:
     return Path(env).expanduser() if env else VENDORED_ROOT
 
 
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+@contextmanager
+def _cache_lock(path: Path) -> Iterator[None]:
+    """Serialize cache validation/replacement across threads and worker processes."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key = str(path.resolve())
+    with _LOCKS_GUARD:
+        local = _LOCKS.setdefault(key, threading.Lock())
+    with local:
+        handle = path.open("a+b")
+        try:
+            if fcntl is not None:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            yield
+        finally:
+            if fcntl is not None:
+                try:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                except OSError:  # pragma: no cover - closing drops it anyway
+                    pass
+            handle.close()
+
+
+def _xml_assets_exist(directory: Path, entry_xml: str) -> bool:
+    """Check files referenced by the MJCF, including included XML and meshdir paths.
+
+    A manifest can be stale or written before an upstream file was added; checking the
+    XML references catches a half-materialized cache before MuJoCo tries to compile it.
+    Unparseable fixtures are left to the manifest file check.
+    """
+    import xml.etree.ElementTree as ET
+
+    xml_path = directory / entry_xml
+    try:
+        root = ET.parse(xml_path).getroot()
+    except Exception:
+        return True
+
+    def exists(base: Path, raw: str | None) -> bool:
+        value = str(raw or "").strip()
+        if not value or value.startswith(("http://", "https://", "package://")):
+            return True
+        path = Path(value)
+        return path.is_file() if path.is_absolute() else (base / path).is_file()
+
+    compiler = root.find("compiler")
+    meshdir = compiler.get("meshdir", "") if compiler is not None else ""
+    texturedir = compiler.get("texturedir", "") if compiler is not None else ""
+    assetdir = compiler.get("assetdir", "") if compiler is not None else ""
+    mesh_base = xml_path.parent / (meshdir or assetdir) if (meshdir or assetdir) else xml_path.parent
+    texture_base = (
+        xml_path.parent / (texturedir or assetdir or meshdir)
+        if (texturedir or assetdir or meshdir)
+        else xml_path.parent
+    )
+
+    for element in root.iter():
+        tag = element.tag.rsplit("}", 1)[-1]
+        raw = element.get("file")
+        if tag == "include" and raw:
+            included = xml_path.parent / raw if not Path(raw).is_absolute() else Path(raw)
+            if not included.is_file():
+                return False
+        elif tag in ("mesh", "skin", "hfield") and raw:
+            if not exists(mesh_base, raw):
+                return False
+        elif tag == "texture" and raw:
+            if not exists(texture_base, raw):
+                return False
+    return True
+
+
+def _cached_entry_xml(directory: Path, entry_xml: str) -> str:
+    """Entry MJCF for a cached directory, including uncataloged model directories."""
+    if entry_xml:
+        return entry_xml
+    try:
+        data = json.loads((directory / MANIFEST_NAME).read_text(encoding="utf-8"))
+    except Exception:
+        return ""
+    return str(data.get("entry_xml") or "")
+
+
 def _manifest_valid(directory: Path, entry_xml: str) -> bool:
     manifest = directory / MANIFEST_NAME
     if not (directory / entry_xml).is_file() or not manifest.is_file():
@@ -418,7 +512,9 @@ def _manifest_valid(directory: Path, entry_xml: str) -> bool:
     files = data.get("files")
     if not isinstance(files, dict) or not files:
         return False
-    return all((directory / rel).is_file() for rel in files)
+    if not all((directory / rel).is_file() for rel in files):
+        return False
+    return _xml_assets_exist(directory, entry_xml)
 
 
 def local_model_dir(model_id: str, *, ref: str | None = None) -> Path | None:
@@ -507,7 +603,7 @@ def fetch_tree(ref: str | None = None, *, timeout_s: float = 30.0) -> list[dict[
             if data.get("truncated"):
                 raise MenagerieError("truncated_tree", "GitHub tree listing was truncated; cannot fetch selectively.")
             cache_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = cache_path.with_suffix(".tmp")
+            tmp = cache_path.with_name(f".{cache_path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
             tmp.write_text(json.dumps({"ref": r, "tree": data["tree"]}), encoding="utf-8")
             tmp.replace(cache_path)
             return data["tree"]
@@ -599,71 +695,97 @@ def fetch_menagerie_model(
             return vend
     root = Path(cache_dir).expanduser() if cache_dir is not None else cache_root()
     cached = root / r / repo_dir
-    if entry_xml and _manifest_valid(cached, entry_xml):
+    cached_entry = _cached_entry_xml(cached, entry_xml)
+    if cached_entry and _manifest_valid(cached, cached_entry):
         return cached
-    if not allow_network or os.environ.get("ZION_AGENT_MENAGERIE_OFFLINE", "").strip() in ("1", "true", "True", "yes"):
+    offline = os.environ.get("ZION_AGENT_MENAGERIE_OFFLINE", "").strip() in ("1", "true", "True", "yes")
+    if not allow_network or offline:
         raise MenagerieError(
             "offline",
             f"Model {model_id!r} is not available locally and network fetching is disabled.",
             {"model_id": model_id, "cache": str(cached)},
         )
-    tree = fetch_tree(r)
-    prefix = f"{repo_dir}/"
-    blobs = [e for e in tree if e.get("type") == "blob" and str(e.get("path", "")).startswith(prefix)]
-    if not blobs:
-        raise MenagerieError(
-            "not_found",
-            f"Robot directory {repo_dir!r} not found in {MENAGERIE_REPO}@{r}.",
-            {"repo_dir": repo_dir, "ref": r},
-        )
-    # Validate entry XML if not cataloged.
-    paths = [str(e["path"]) for e in blobs]
-    if not entry_xml:
-        candidates = sorted(p for p in paths if p.count("/") == 1 and p.endswith(".xml"))
-        if not candidates:
-            raise MenagerieError("no_entry_xml", f"No entry MJCF found in {repo_dir!r}.", {"files": paths})
-        entry_xml = Path(candidates[0]).name
-
+    # Two RL workers can request the same model simultaneously. Without this lock both
+    # download into private temp directories and each removes/replaces the shared cache,
+    # so one worker can compile while the other deletes its assets.
     root.mkdir(parents=True, exist_ok=True)
-    tmp_dir = Path(tempfile.mkdtemp(prefix=f".{repo_dir}-", dir=str(root)))
-    try:
+    lock_path = root / f".{repo_dir}.lock"
+    with _cache_lock(lock_path):
+        # Another process may have finished while this one waited for the lock.
+        cached_entry = _cached_entry_xml(cached, entry_xml)
+        if cached_entry and _manifest_valid(cached, cached_entry):
+            return cached
+        offline = os.environ.get("ZION_AGENT_MENAGERIE_OFFLINE", "").strip() in ("1", "true", "True", "yes")
+        if not allow_network or offline:
+            raise MenagerieError(
+                "offline",
+                f"Model {model_id!r} is not available locally and network fetching is disabled.",
+                {"model_id": model_id, "cache": str(cached)},
+            )
+        tree = fetch_tree(r)
+        prefix = f"{repo_dir}/"
+        blobs = [e for e in tree if e.get("type") == "blob" and str(e.get("path", "")).startswith(prefix)]
+        if not blobs:
+            raise MenagerieError(
+                "not_found",
+                f"Robot directory {repo_dir!r} not found in {MENAGERIE_REPO}@{r}.",
+                {"repo_dir": repo_dir, "ref": r},
+            )
+        # Validate entry XML if not cataloged.
+        paths = [str(e["path"]) for e in blobs]
+        if not entry_xml:
+            candidates = sorted(p for p in paths if p.count("/") == 1 and p.endswith(".xml"))
+            if not candidates:
+                raise MenagerieError("no_entry_xml", f"No entry MJCF found in {repo_dir!r}.", {"files": paths})
+            entry_xml = Path(candidates[0]).name
 
-        def _one(entry: dict[str, Any]) -> tuple[str, str]:
-            path = str(entry["path"])
-            rel = path[len(prefix) :]
-            dest = tmp_dir / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            data = _download_blob(path, r, entry.get("sha"))
-            dest.write_bytes(data)
-            return rel, str(entry.get("sha", ""))
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f".{repo_dir}-", dir=str(root)))
+        backup = root / f".{repo_dir}.old-{os.getpid()}-{threading.get_ident()}"
+        try:
 
-        files_meta: dict[str, str] = {}
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, int(max_workers))) as pool:
-            futs = [pool.submit(_one, e) for e in blobs]
-            for fut in concurrent.futures.as_completed(futs):
-                rel, sha = fut.result()
-                files_meta[rel] = sha
-        manifest = {
-            "schema": "zion_agent.menagerie_model.v1",
-            "repo": MENAGERIE_REPO,
-            "ref": r,
-            "repo_dir": repo_dir,
-            "entry_xml": entry_xml,
-            "files": dict(sorted(files_meta.items())),
-            "source_url": f"https://github.com/{MENAGERIE_REPO}/tree/{r}/{repo_dir}",
-            "retrieved_via": "github_tree_api+raw.githubusercontent.com (no git clone)",
-            "catalog_id": info.model_id if info is not None else None,
-        }
-        (tmp_dir / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        final = root / r / repo_dir
-        final.parent.mkdir(parents=True, exist_ok=True)
-        if final.exists():
-            shutil.rmtree(final, ignore_errors=True)
-        tmp_dir.replace(final)
-        return final
-    except Exception:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        raise
+            def _one(entry: dict[str, Any]) -> tuple[str, str]:
+                path = str(entry["path"])
+                rel = path[len(prefix) :]
+                dest = tmp_dir / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                data = _download_blob(path, r, entry.get("sha"))
+                dest.write_bytes(data)
+                return rel, str(entry.get("sha", ""))
+
+            files_meta: dict[str, str] = {}
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, int(max_workers))) as pool:
+                futs = [pool.submit(_one, e) for e in blobs]
+                for fut in concurrent.futures.as_completed(futs):
+                    rel, sha = fut.result()
+                    files_meta[rel] = sha
+            manifest = {
+                "schema": "zion_agent.menagerie_model.v1",
+                "repo": MENAGERIE_REPO,
+                "ref": r,
+                "repo_dir": repo_dir,
+                "entry_xml": entry_xml,
+                "files": dict(sorted(files_meta.items())),
+                "source_url": f"https://github.com/{MENAGERIE_REPO}/tree/{r}/{repo_dir}",
+                "retrieved_via": "github_tree_api+raw.githubusercontent.com (no git clone)",
+                "catalog_id": info.model_id if info is not None else None,
+            }
+            (tmp_dir / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+            final = root / r / repo_dir
+            final.parent.mkdir(parents=True, exist_ok=True)
+            if final.exists():
+                shutil.rmtree(backup, ignore_errors=True)
+                final.rename(backup)
+            try:
+                tmp_dir.replace(final)
+            except Exception:
+                if backup.exists() and not final.exists():
+                    backup.rename(final)
+                raise
+            shutil.rmtree(backup, ignore_errors=True)
+            return final
+        except Exception:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            raise
 
 
 def model_manifest(model_dir: str | Path) -> dict[str, Any]:

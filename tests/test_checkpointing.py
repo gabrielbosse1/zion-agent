@@ -154,3 +154,15 @@ def test_manifest_records_identity(tmp_path):
     path = make(tmp_path / "run").save("grpo", 32, writer("x"), complete=True)
     manifest = json.loads((path / MANIFEST).read_text())
     assert manifest["identity"] == IDENTITY and manifest["complete"] and "weights.bin" in manifest["files"]
+
+
+def test_running_one_stage_at_a_time_keeps_the_same_run_identity():
+    from zion_agent.training.pipeline import run_identity
+    from zion_agent.training.settings import TrainingConfig
+
+    rtpo = TrainingConfig(stages=["rtpo"])
+    rl = TrainingConfig(stages=["rl"])
+    assert run_identity(rtpo, "d")["config"] == run_identity(rl, "d")["config"]
+    changed = TrainingConfig(stages=["rl"])
+    changed.rtpo.max_steps += 1
+    assert run_identity(rl, "d")["config"] != run_identity(changed, "d")["config"]

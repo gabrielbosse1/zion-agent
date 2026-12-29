@@ -281,7 +281,8 @@ class RTPOConfig(_Settings):
     adapter_mode: str = developer("lora")  # lora | qlora
     quantization: str = developer("none")
     gradient_checkpointing: bool = developer(True)
-    include_images: bool = internal(False)
+    # Subtle RTPO negatives depend on the pictures; pair_sample forwards every prefix image.
+    include_images: bool = developer(True)
     image_base_dir: str = internal("")
     output_dir: str = internal("outputs/training/rtpo")
     resume_from: str = internal("")

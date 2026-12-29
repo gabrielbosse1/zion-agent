@@ -9,9 +9,10 @@ The pipeline keeps the existing Qwen3.5-0.8B architecture, XML tool-call chat te
 and internal LoRA implementation. We selected a **DPO-style pairwise logistic objective** over
 process-supervised decision prefixes because:
 
-- it needs no reward model, no critic, no SAM 3.1, no MuJoCo and no image pipeline;
+- it needs no reward model, no critic, no SAM 3.1, no MuJoCo and no rollout loop;
 - it fits the existing token-level loss-masked trainer and LoRA adapter snapshots;
-- it can compare one good decision with one worse alternative at the same observation prefix;
+- it can compare one good decision with one plausible worse alternative at the same observation
+  prefix, including the pictures in that prefix;
 - it preserves free-form reasoning by supervising only the chosen/rejected decision tokens
   (short plan + tool-call XML/arguments), with optional down-weighting of plan tokens.
 
@@ -31,17 +32,93 @@ already generate fit DPO-style RTPO best, and the objective stays clearly distin
   "task_id": "targeted_one_bin",
   "messages": [/* observation prefix: system, user objective, tool results */],
   "tools": [/* policy tool schemas */],
+  "images": [/* image refs visible in this prefix only, message_index < len(messages) */],
   "chosen": {"role": "assistant", "content": "Plan: ...", "tool_calls": [...]},
   "rejected": {"role": "assistant", "content": "Plan: ...", "tool_calls": [...]},
-  "metadata": {"split": "train", "failure_category": "wrong_tool_selection", "weight": 1.0}
+  "metadata": {"split": "train", "failure_category": "visual_state_misread", "weight": 1.6}
 }
 ```
 
-Failure categories include wrong tool selection, wrong numerical arguments, wrong object,
-skipped inspection, premature completion, repeated failed action, recovery after failure,
-hallucinated success, truthful failure admission, clarification request and unsafe/impossible
-action. Every decision pair shares the exact prefix, and splits are by scenario+seed so a source
-trajectory cannot leak between train and held-out preferences.
+Every preference is built from a verified SFT row, so `chosen` is the exact SFT assistant turn at
+that prefix. `rejected` is a plausible near-miss, not a self-labelled template: it uses the same
+plan style and natural wording, and contains no simulator body names, paths, ground truth or
+giveaway text such as "use the wrong argument" or "stop after the failure". The most useful
+negatives can only be checked against the picture:
+
+- **premature completion:** at an intermediate prefix after a fresh `get_image`/localize picture,
+  rejected gives a varied, natural final-answer claim built from the row's own final-answer style
+  and localized objective/terms while the current image still shows the cube on the table, the
+  drawer closed or the object not held; chosen is the actual next SFT decision.
+- **visual state misread:** around grasp/pick/drawer turns rejected assumes the object is already
+  held/over the container, that the fingers are already aligned on the handle, or that the action
+  is already finished, using varied SFT-style plans for release, placement or early closing while
+  the current image shows the real state.
+- **wrong object / shape / colour / location:** rejected selects a different visible object or
+  swaps the prompt to another object that is really in the prefix image (for example the other
+  cube in a left/right or bigger/smaller comparison), so the image resolves the ambiguity.
+- **wrong numerical argument:** rejected keeps the chosen plan and mutates a numeric field such as
+  a pose coordinate, relative move, grip width, pull distance, force or gripper opening by a
+  meaningful-but-subtle amount; prompts are never counted as numeric edits and generic retreat
+  moves are skipped so this category stays focused.
+- **wrong tool selection:** rejected uses a nearby plausible but wrong tool with arguments
+  derived from the chosen decision (for example a straight `move_linear` instead of
+  `move_to_pose`, or a direct move toward the target instead of `localize_object`), never a fixed
+  unrelated pose and never teaching suppression of `get_image`/re-inspection. This category is
+  capped per row and its localization variant is subsampled so visual/state contrasts get room.
+- **truthful failure / clarification:** at final failure or clarification turns rejected makes a
+  plausible misreading of the picture: picks one cube/bin when several are visible, assumes a
+  missing object is visible, attempts an impossible fit or reach, pushes past the table edge, or
+  claims a natural success sentence when the image shows it was not done. Chosen remains the
+  exact truthful SFT answer, and final-answer rejected wording is language-matched to the row
+  and chosen answer (English for `en`, Portuguese for `pt-BR`, using localized objects/containers).
+
+Failure recovery is anchored to the **immediately preceding assistant call**, not to every turn
+of a row that has masked calls somewhere:
+
+- a failed call is detected from the tool result (`ok: false`, `data.ok: false`, `slipped`,
+  `stuck`, `no_contact`, partial/failed results) or from `masked_tool_call_ids` with an
+  ineffective result such as a `localize_object` returning zero instances;
+- `repeated_failed_action` repeats that exact failed call (same tool and arguments) while chosen
+  is the SFT correction turn;
+- `recovery_after_failure` uses a varied subtle non-recovery alternative matched to the failure
+  (retrying the same failing prompt with the same vocabulary, moving on as if a slipped pull
+  succeeded, or abandoning an unreachable object) while chosen is the SFT recovery decision;
+  masked zero-result localizations that retry with a visible but differently named object (for
+  example "blue knob" after "blue handle") are preferred for these pairs.
+
+Failure categories include `premature_completion`, `visual_state_misread`, `wrong_tool_selection`,
+`wrong_numerical_argument`, `wrong_object`, `hallucinated_success`, `truthful_failure_admission`,
+`clarification_request`, `repeated_failed_action`, `recovery_after_failure` and
+`unsafe_or_impossible_action`. Legacy `skipped_inspection` remains weighted for old preference
+files but is not mass-generated for compliant SFT rows. Every decision pair shares the exact
+prefix, prefixes keep only images with `message_index < len(messages)`, and splits are by
+scenario+seed so a source trajectory cannot leak between train and held-out preferences. At most
+one pair is generated per assistant turn and a small per-row budget (default 8) with category
+caps keeps early inspection turns from dominating.
+
+## Anti-shortcut quality checks
+
+Rejected messages are deliberately varied rather than padded with constant templates: wording
+comes from SFT plan/final/objective vocabulary, final rejection language matches the row, and
+marker phrases such as a fixed picture suffix, a fixed re-look command or a fixed "cannot
+continue" sentence are absent. `validate_preference_dataset()` reports a `quality` block with the
+most common rejected strings, the top reject-only content share, and final-answer language
+mismatches; tests guard that the top reject-only content stays a small share, no identical
+rejected string exceeds the dominance cap, language mismatches are zero, and rejected wording
+overlaps SFT assistant vocabulary. The dataset also avoids multiple pairs for the same
+`(prefix, chosen)` within a row.
+
+## Images
+
+RTPO needs the pictures to make the subtle pairs meaningful. `RTPOConfig.include_images` is a
+developer setting and defaults to `true`, and the notebook's `TRAINING["rtpo"]` sets
+`"include_images": True` explicitly. `pair_sample` copies the prefix `images` refs into each
+chosen/rejected SFT-compatible sample and marks only the final assistant decision as trainable
+(`train_assistant_indices = [len(messages)]`). The pipeline passes `image_base_dir` equal to the
+SFT dataset folder, so relative `media/...` paths resolve to the same files SFT trains on.
+When `include_images=True`, training fails with a clear `missing_images` error if any preference
+image ref cannot be resolved instead of silently dropping the picture. Setting
+`include_images=False` is only useful for text-only smoke tests.
 
 ## Objective and training
 
@@ -53,6 +130,9 @@ trajectory cannot leak between train and held-out preferences.
 - Only the supervised assistant tokens are scored; system prompts, objectives, tool results and
   images are masked. `plan_token_weight` lowers the weight of free-form plan tokens while keeping
   tool-call tokens at weight 1.
+- Held-out preference evaluation is deterministic and stratified: when the held-out set is
+  larger than `max_eval_cases`, it round-robins across failure categories and then across task
+  families inside each category, instead of taking a sorted prefix of a few families.
 - Checkpoints store the adapter, optimizer, gradient scaler, RNG, train/eval cursor, reference
   adapter snapshot, tokenizer, chat template, adapter config and stage metadata; resume is exact
   for token-level state.

@@ -452,6 +452,30 @@ class GeneralRLTrainer(StageTrainer):
             extra["start_noise_deg"] = self.config.start_noise_deg
         return {**extra, **cfg}
 
+    def _prefetch_models(self, configs: list[dict[str, Any]]) -> None:
+        """Fetch Menagerie robots once in the parent before spawning worker processes.
+
+        Workers on several cores otherwise race to materialize the same cache directory.
+        """
+        from ..sim.menagerie import MENAGERIE_ROBOTS, MenagerieError, ensure_model_assets
+
+        seen: set[str] = set()
+        for cfg in configs:
+            if _brings_own_robot(cfg):
+                continue
+            robot = _robot_name(cfg)
+            if robot not in MENAGERIE_ROBOTS or robot in seen:
+                continue
+            seen.add(robot)
+            try:
+                ensure_model_assets(robot)
+            except MenagerieError as exc:
+                raise RLTrainingError(
+                    "model_assets_unavailable",
+                    f"Robot model {robot!r} is not available and could not be fetched: {exc}",
+                    {"robot_model": robot, **exc.details},
+                ) from exc
+
     def _open(self, configs: list[dict[str, Any]], purpose: str) -> VectorEnvs:
         """Start the given environments, each complete with this stage's settings."""
         seeds = [derive_seed(int(self.config.seed), "rl", purpose, i) for i in range(len(configs))]
@@ -459,6 +483,7 @@ class GeneralRLTrainer(StageTrainer):
             factory = self.env_factory
             return VectorEnvs(lambda c, s: factory(c, seed=s), configs, seeds, processes=0)
         full = [self._complete(cfg) for cfg in configs]
+        self._prefetch_models(full)
         return VectorEnvs(build_env, full, seeds, processes=None if self.config.env_processes else 0)
 
     def _lay_out(self, observations: list[dict[str, Any]]) -> None:

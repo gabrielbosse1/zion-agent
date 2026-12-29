@@ -64,6 +64,7 @@ PROCESS_WEIGHTS: dict[str, float] = {
     "repeated_failed_action": 1.5,
     "recovery_after_failure": 1.5,
     "unsafe_or_impossible_action": 1.6,
+    "visual_state_misread": 1.6,
 }
 
 
@@ -286,6 +287,29 @@ def dpo_loss(
     return loss, margin, accuracy
 
 
+def _missing_preference_images(records: list[dict[str, Any]], base_dir: str | None) -> list[dict[str, Any]]:
+    """Image refs that cannot be resolved against the dataset folder."""
+    root = Path(base_dir) if base_dir else None
+    missing: list[dict[str, Any]] = []
+    for record in records:
+        pair_id = record.get("pair_id")
+        for ref in record.get("images") or []:
+            if not isinstance(ref, dict):
+                continue
+            raw = str(ref.get("path") or "")
+            if not raw:
+                continue
+            path = Path(raw)
+            if not path.is_absolute():
+                if root is None:
+                    missing.append({"pair_id": pair_id, "path": raw, "reason": "missing_base_dir"})
+                    continue
+                path = root / path
+            if not path.is_file():
+                missing.append({"pair_id": pair_id, "path": raw, "reason": "missing_file"})
+    return missing
+
+
 def _collator_for(
     processor: Any, tokenizer: Any, max_length: int, base_dir: str | None, *, include_images: bool = True
 ) -> Qwen35LossMaskedCollator:
@@ -337,6 +361,50 @@ def _collate_pair(
     return chosen, rejected, weights
 
 
+def _stratified_preference_records(records: list[dict[str, Any]], max_cases: int) -> list[dict[str, Any]]:
+    """Deterministically cover every failure category and spread across task families."""
+    limit = max(0, int(max_cases))
+    if limit == 0:
+        return []
+    if len(records) <= limit:
+        return list(records)
+    by_category: dict[str, dict[str, list[tuple[int, dict[str, Any]]]]] = {}
+    for index, record in enumerate(records):
+        meta = record.get("metadata") or {}
+        category = str(meta.get("failure_category") or "unknown")
+        family = str(meta.get("task_family") or "unknown")
+        by_category.setdefault(category, {}).setdefault(family, []).append((index, record))
+    categories = sorted(by_category)
+    families = {category: sorted(groups) for category, groups in by_category.items()}
+    family_positions = {category: {family: 0 for family in families[category]} for category in categories}
+    family_cursor = {category: 0 for category in categories}
+    selected: list[tuple[int, dict[str, Any]]] = []
+    while len(selected) < limit:
+        progressed = False
+        for category in categories:
+            category_families = families[category]
+            if not category_families:
+                continue
+            for _ in range(len(category_families)):
+                family = category_families[family_cursor[category] % len(category_families)]
+                family_cursor[category] += 1
+                position = family_positions[category][family]
+                items = by_category[category][family]
+                if position >= len(items):
+                    continue
+                index, record = items[position]
+                family_positions[category][family] = position + 1
+                selected.append((index, record))
+                progressed = True
+                break
+            if len(selected) >= limit:
+                break
+        if not progressed:
+            break
+    selected.sort(key=lambda item: item[0])
+    return [record for _, record in selected]
+
+
 def evaluate_preference_records(
     loaded: Any,
     records: list[dict[str, Any]],
@@ -354,8 +422,9 @@ def evaluate_preference_records(
     processor = loaded.processor
     collator = _collator_for(processor, tokenizer, max_length, base_dir, include_images=include_images)
     scored: list[dict[str, Any]] = []
+    sampled = _stratified_preference_records(records, max_cases)
     with torch.no_grad(), generation_mode(loaded.model):
-        for record in records[: max(0, int(max_cases))]:
+        for record in sampled:
             try:
                 chosen, rejected, _weights = _collate_pair(record, collator, tokenizer, 1.0)
             except (SequenceTooLongError, RTPOTrainingError):
@@ -513,6 +582,14 @@ class RTPOTrainer(StageTrainer):
         )
         if not train_records:
             raise RTPOTrainingError("no_train_preferences", "Preference file has no train-split pairs.")
+        if bool(self.config.include_images):
+            missing = _missing_preference_images([*train_records, *held_records], self.config.image_base_dir or None)
+            if missing:
+                raise RTPOTrainingError(
+                    "missing_images",
+                    "RTPO prefix images are missing; check image_base_dir against the SFT dataset folder.",
+                    {"count": len(missing), "first": missing[:5]},
+                )
         self.preference_records, self.eval_records = train_records, held_records
         seed = int(self.config.seed)
         self.rng_streams = {"order": python_random(seed, "rtpo", "order")}
