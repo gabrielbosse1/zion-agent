@@ -319,7 +319,10 @@ def _render_with_budget(
             tools=tools,
             add_generation_prompt=True,
             enable_thinking=bool(enable_thinking),
-            include_images=bool(include_images and images_by_message),
+            # Gate on the flag only: RL attaches images directly to message dicts (read via
+            # msg.get("images") in normalize_messages_for_qwen), so images_by_message may be
+            # None/empty while images are still present on the messages.
+            include_images=bool(include_images),
             images_by_message=images_by_message,
         )
         if images and processor is not None:
@@ -526,7 +529,9 @@ def _play(
                 max_prompt_tokens=max_prompt_tokens,
                 enable_thinking=bool(enable_thinking),
                 include_images=bool(include_images),
-                images_by_message=images_by_message,
+                # RL attaches images to the tool messages themselves (msg["images"]), so the
+                # SFT-style images_by_message channel is unused here.
+                images_by_message=None,
                 processor=processor,
             )
         except GRPOTrainingError as exc:
