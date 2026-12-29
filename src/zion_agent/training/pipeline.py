@@ -259,6 +259,8 @@ def _stage_total_steps(cfg: TrainingConfig, name: str) -> int:
         return int(cfg.rtpo.max_steps)
     if name == "grpo":
         return int(cfg.grpo.max_steps)
+    if name == "tool_rl":
+        return int(cfg.rl_tool.max_steps)
     if name == "rl":
         return int(cfg.rl.total_steps)
     return 0
@@ -283,16 +285,19 @@ def run_pipeline(
     from .stage_rl import GeneralRLTrainer
     from .stage_rtpo import RTPOTrainer
     from .stage_sft import SFTTrainer
+    from .stage_tool_rl import ToolRLTrainer
 
     if cfg.sft.adapter_mode == "full" and len(cfg.stages) > 1:
         raise PipelineError("Full fine-tuning supports the sft stage only; the others need an adapter.")
-    if "grpo" in cfg.stages and cfg.data.require_sam31:
+    if {"grpo", "tool_rl"} & set(cfg.stages) and cfg.data.require_sam31:
         from ..perception.base import is_sam31_provider
 
         if not is_sam31_provider(sam):
             raise PipelineError(
-                "Legacy GRPO needs a SAM 3.1 provider for localize_object (fallback/mock is test-only)."
+                "GRPO and tool-calling RL need a SAM 3.1 provider for localize_object (fallback/mock is test-only)."
             )
+    if "tool_rl" in cfg.stages and not cfg.rl_tool.allow_training_rollouts:
+        raise PipelineError("tool_rl needs rl_tool.allow_training_rollouts=True (explicit training opt-in).")
     if "rtpo" in cfg.stages and not data.rtpo_preferences:
         data.rtpo_preferences, data.rtpo_eval_preferences = prepare_rtpo_data(cfg)
     store = open_checkpoints(cfg, data.dataset_revision, hub)
@@ -369,6 +374,13 @@ def run_pipeline(
             )
         elif name == "grpo":
             outcome = GRPOTrainer(stage_cfg, sam=sam, **shared).fit(
+                variation_store=data.variations,
+                replay_samples=data.sft_samples,
+                existing_adapter_state=adapter,
+                **source,
+            )
+        elif name == "tool_rl":
+            outcome = ToolRLTrainer(stage_cfg, sam=sam, **shared).fit(
                 variation_store=data.variations,
                 replay_samples=data.sft_samples,
                 existing_adapter_state=adapter,

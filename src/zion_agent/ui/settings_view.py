@@ -66,7 +66,7 @@ PAGES: dict[str, list[tuple[str, str, str]]] = {
         ("Reasoning and tool preferences (RTPO)", "training.rtpo", ""),
         ("Legacy online GRPO", "training.grpo", ""),
         ("Reinforcement learning in Menagerie (PPO)", "training.rl", ""),
-        ("Future tool-policy RL", "training.rl_tool", ""),
+        ("Tool-calling RL (PPO)", "training.rl_tool", ""),
         ("Evaluation", "training.eval", ""),
         ("Checkpoints", "training.checkpoint", ""),
     ],

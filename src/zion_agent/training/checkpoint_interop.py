@@ -21,10 +21,14 @@ SUPPORTED_TRANSITIONS = {
     "sft->rtpo": True,
     "sft->rl": True,
     "rtpo->rtpo": True,
+    "rtpo->tool_rl": True,
     "rtpo->rl": True,
+    "tool_rl->tool_rl": True,
+    "tool_rl->rl": True,
     "rl->rl": True,
     "sft->merged_model": True,
     "rtpo->merged_model": True,
+    "tool_rl->merged_model": True,
     "merged_model->new_adapter": True,
     "rl->tool_stage": False,  # RL moves the arm with action heads; point INITIAL_CHECKPOINT at sft/rtpo instead
 }

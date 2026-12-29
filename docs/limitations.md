@@ -9,14 +9,15 @@ If something is listed here, do not claim that it works.
   are a derived artifact and still heuristically generated rather than model-scored (some
   wrong-tool negatives remain unverified by a model and retain a residual XML/plan length side
   cue; inherited raw SFT tool plans/finals sometimes use a different language than row metadata,
-  reported separately by the validator), the Stage-3
-  `rl` stage is still state-only action-head PPO with no vision input and no tool-calling RL
-  trainer, and task scenes/targets are still shared workcell layouts rather than robot-agnostic
-  per-arm scenes. Reward/verifier physics checks are tightened (pick/sort/connector require a
-  prior lift, tighter placement tolerances/height bands, and transport reward is gated on lift)
-  but still do not check full bin-wall containment, release, or connector orientation/depth;
-  the real-app agent loop still shows uncompacted tool results instead of the compact
-  model-facing format used in SFT.
+  reported separately by the validator), the notebook's Stage-3 `tool_rl` path exists but has
+  no real GPU run or end-to-end tiny-model test yet and its policy still consumes text/result
+  transcripts without camera pixels, and task scenes/targets are still shared workcell layouts
+  rather than robot-agnostic per-arm scenes. The optional state-only action-head `rl` stage
+  remains as a separate path. Reward/verifier physics checks are tightened (pick/sort/connector
+  require a prior lift, tighter placement tolerances/height bands, and transport reward is gated
+  on lift) but still do not check full bin-wall containment, release, or connector
+  orientation/depth; the real-app agent loop still shows uncompacted tool results instead of the
+  compact model-facing format used in SFT.
 
 - **Only the SFT stage has a real run so far; RTPO and RL are still untrained.** On Colab T4,
   SFT completed 120 steps in 4485 s (37.4 s/step, no left-out samples, no OOM skips); held-out
@@ -47,12 +48,14 @@ If something is listed here, do not claim that it works.
   five Meta-World tasks with an extra second camera, and 0 of 1 RoboCasa task. Whether later
   imitation runs improve those scores is not measured. GRPO and the general `rl` stage
   have run only with a tiny random model in CI, not with the real model.
-- The RL stage trains separate action heads on the state of the simulation across Menagerie arms. What they learn
-  does not move the robot through tools, and the policy sees no pictures there. Its default 49
-  practice combinations exceed `num_envs=16`, so each run trains a seeded subset and records the
-  unused combinations; held-out evaluation uses reach tasks on held-out arms. Tool-policy RL
-  remains scaffolded/disabled. RL success checks use tighter geometric tolerances plus a lift
-  requirement, but are not full physics/container verifiers.
+- The notebook's Stage 3 is `tool_rl`: PPO on tool calls through the production
+  `ToolTaskEnvironment`/`ToolRegistry` with SAM 3.1, replay and per-turn verifier rewards. It has
+  only static verification so far; no end-to-end tiny-model/GPU run exists yet. Its policy
+  currently consumes the compact tool/result transcript and **does not receive camera pixels**,
+  so visual tool use in RL remains a gap. The optional general `rl` stage still trains separate action
+  heads on state-only Menagerie tasks; its 49 practice combinations exceed `num_envs=16` and it
+  records `unused_train_envs`; its success checks use tighter tolerances plus a lift requirement
+  but are not full physics/container verifiers.
 - The notebook has been run on Colab T4 with real private HF dataset and checkpoint repositories
   through SFT only; RTPO and RL notebooks have not run on a GPU yet.
 - Checkpoints have been uploaded to and downloaded from the real Hugging Face Hub, but RTPO and

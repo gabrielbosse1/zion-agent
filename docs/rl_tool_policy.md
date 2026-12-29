@@ -1,46 +1,36 @@
-# Future Stage 3 — interactive tool-policy RL
+# Stage 3 — tool-calling RL (PPO) through the production harness
 
-This document covers the interactive **tool-policy RL** scaffold. It prepares the architecture and
-data but **does not collect RL rollouts or optimize tool-policy model weights**.
-`rl_tool.allow_training_rollouts` defaults to `false`; the separate Stage-3 `rl` stage in
-`training/stage_rl.py` is action-head PPO over state-only MuJoCo observations and does not call
-tools. Tool adapters and `ToolTaskEnvironment` require an actual SAM 3.1 provider (`is_sam31=True`)
-by default; missing, fallback/colour or non-SAM providers are refused unless the test-only
-`allow_test_provider=True` escape hatch (or an explicit injected fake env) is used.
+`tool_rl` trains the SFT/RTPO adapter by acting **only through production tools** in simulated
+scenes (`ToolTaskEnvironment` / `ToolRegistry`), using the same compact policy prompt and policy
+tool schemas as SFT and RTPO. `rl_tool.allow_training_rollouts` is an explicit safety switch and
+must be `True` to run the stage; the notebook enables it for its guarded Stage-3 cell. SAM 3.1 is
+required for `localize_object`; missing, fallback/colour or non-SAM providers are refused unless
+the test-only `allow_test_provider=True` escape hatch (or an injected fake env) is used.
+
+The older state-only action-head PPO stage remains available as the separate `rl` stage. Its
+checkpoints are not accepted as tool-use adapters.
 
 ## Components
 
 | Module | Purpose |
 |---|---|
-| `rl/tool_adapter.py` | Modular `ToolEnvironmentAdapter`: reset/observe/step/verify/reward/close, simulation and benchmark adapters, rollout limits, mock-testable |
-| `rl/tool_rewards.py` | Objective reward components from independent simulator state; no reward for touching a handle or closing the gripper; penalties for false success claims |
-| `rl/tool_trajectory.py` | JSON-serializable episode schema with digest validation, deterministic seeds through `zion_agent.rng` |
-| `library/schemas/rl_tool_trajectory.schema.json` | Schema for RL tool trajectories |
-| `rl/env.py`, `training/stage_rl.py` | Existing robot-agnostic action-head PPO stage for Menagerie arms; loads the same adapters/checkpoints |
+| `training/stage_tool_rl.py` | PPO over tool-call turns, per-turn progress rewards and a small critic; inherits GRPO rollout/replay/eval/checkpoint machinery |
+| `training/stage_grpo.py` | Tool-calling rollouts in `ToolTaskEnvironment`, verifier rewards, token-level GRPO/PPO update |
+| `rl/tool_adapter.py` | Modular `ToolEnvironmentAdapter`: reset/observe/step/verify/reward/close, simulation and benchmark adapters, rollout limits |
+| `rl/tool_rewards.py` | Objective reward components from independent simulator state; penalties for false success claims |
+| `rl/tool_trajectory.py` | JSON-serializable episode schema with digest validation and deterministic seeds |
+| `rl/env.py`, `training/stage_rl.py` | Optional robot-agnostic action-head PPO stage for Menagerie arms |
 
-## Environment adapters
+## Configuration
 
-- `SimulationToolAdapter`: our MuJoCo workcells via `ToolTaskEnvironment`; accepts any robot
-  model supported by the engine (including Menagerie arms already fetched by
-  `scripts/fetch_menagerie_models.py`).
-- `BenchmarkToolAdapter`: LeRobot's Meta-World and RoboCasa environments through their existing
-  tool wrappers (`benchmarks/metaworld_tools.py`, `benchmarks/robocasa_tools.py`). RoboCasa stays
-  in its own Python environment behind the LeRobot worker.
-- New benchmarks can implement the `ToolEnvironmentAdapter` interface without changing the
-  language-model tool policy, IK, LeRobot or controllers.
+`rl_tool` is a `ToolRLConfig` (extending `GRPOConfig`): it keeps the GRPO tasks, robots, prompt
+budget, replay, KL and checkpoint settings and adds `max_episodes`, tool-turn budgets, render
+size, SAM/environment options and critic settings (`gamma`, `gae_lambda`, `critic_*`). The
+notebook configures multiple held-out Menagerie arms and targeted tasks by default. Each step
+plays different tasks/arms; the critic rewards turns that improve task progress while the
+verifier decides success. Seeds derive from `zion_agent.rng`; episode trajectories are resumable
+and validated by digest.
 
-## Rewards
-
-Reward terms: object identification, successful grasp (requires a measured lift + both-finger
-contact), lift, transportation, placement, drawer opening/closing (proportional to measured drawer
-displacement), sorting, task completion, recovery after failure, truthful failure/clarification
-reporting, false success claim penalty, premature termination penalty and damage penalty. The
-truthful-failure term is only active for declared negative/ambiguous tasks. Observation dicts
-never include simulator ground truth or verifier success criteria.
-
-## Budgets and reproducibility
-
-`RolloutLimits` / `ToolRLConfig` configure turns, tool calls per turn, episodes, concurrent
-environments (default 1), render size, memory budget and trajectory directory. Seeds derive from
-`zion_agent.rng.generator`. Episode trajectories are resumable and validated by digest. No
-training or rollout collection is started by validation or dataset scripts.
+The policy currently sees the compact tool/result transcript; camera image pixels are not yet
+fed to the tool-calling policy (the environment renders and records them for tools/vision
+adapters). Image support for `tool_rl` is the next matching step with SFT/RTPO.

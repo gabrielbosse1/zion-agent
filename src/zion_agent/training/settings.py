@@ -450,11 +450,14 @@ class GeneralRLConfig(_Settings):
 
 
 @dataclass
-class ToolRLConfig(_Settings):
-    """Stage 3 preparation: interactive tool-policy RL over the modular environment adapters.
+class ToolRLConfig(GRPOConfig):
+    """Stage 3: PPO on tool calls through the real production harness.
 
-    Prepared architecturally only; rollout collection and training stay disabled until a future
-    Stage-3 run explicitly sets ``allow_training_rollouts``.
+    The model sees the same compact system prompt, policy tools and tool-result transcript as
+    SFT/RTPO and acts only by calling tools. GRPO settings keep their meaning; ``group_size``
+    attempts at different tasks are played per step and a small critic rewards individual turns.
+    Camera image pixels are not yet fed into the tool-calling policy (documented gap).
+    ``allow_training_rollouts`` is an explicit safety switch for this stage.
     """
 
     environment: str = "targeted"
@@ -462,22 +465,32 @@ class ToolRLConfig(_Settings):
         default_factory=lambda: ["targeted_one_bin", "targeted_straight_drawer", "targeted_two_colours"]
     )
     robot_model: str = "rebot_b601_rs"
+    robots: list[str] = field(default_factory=lambda: ["franka_emika_panda", "robotstudio_so101", "trossen_wx250s"])
     max_turns: int = 30
     max_episodes: int = 20
     rollout_steps: int = 512
     max_tool_calls_per_turn: int = 4
     max_concurrent_envs: int = 1
-    render_width: int = 320
-    render_height: int = 240
     max_memory_mb: int = 4096
     allow_training_rollouts: bool = False
     trajectory_dir: str = "runtime/rl/episodes"
-    reward_weights: dict[str, float] = field(default_factory=dict)
     benchmark_python: str = ""
     second_camera: bool = False
-    seed: int = 3407
+    stop_after_bad_checks: int = 2
+    output_dir: str = internal("outputs/training/tool_rl")
+    learning_rate: float = 1e-5
+    gamma: float = developer(0.99)
+    gae_lambda: float = developer(0.95)
+    critic_learning_rate: float = developer(1e-3)
+    critic_epochs: int = developer(50)
+    critic_memory_turns: int = developer(1024)
+    # In the first steps only the critic learns.
+    critic_warmup_steps: int = developer(2)
 
     def __post_init__(self) -> None:
+        if self.robot_model and self.robot_model != "rebot_b601_rs" and list(self.robots) == ["rebot_b601_rs"]:
+            self.robots = [self.robot_model]
+        super().__post_init__()
         _require(
             self.environment
             in ("targeted", "varied", "custom", "simulation", "metagen", "menagerie", "metaworld", "robocasa"),
@@ -485,6 +498,15 @@ class ToolRLConfig(_Settings):
         )
         _require(self.max_turns >= 1 and self.max_episodes >= 1, "rl_tool budgets must be positive")
         _require(self.max_concurrent_envs >= 1, "rl_tool.max_concurrent_envs must be at least 1")
+        _require(bool(self.tasks), "rl_tool.tasks must not be empty")
+        _require(bool(self.robots), "rl_tool.robots must not be empty")
+        _require(bool(self.languages), "rl_tool.languages must not be empty")
+        _require(0 < self.gamma <= 1 and 0 <= self.gae_lambda <= 1, "tool_rl.gamma and gae_lambda are at most 1")
+        _require(self.critic_epochs >= 1 and self.critic_memory_turns >= 1, "the critic needs something to learn")
+        _require(
+            0 <= self.critic_warmup_steps < self.max_steps,
+            "tool_rl.critic_warmup_steps must be below tool_rl.max_steps, or the model never learns",
+        )
 
 
 @dataclass
@@ -494,7 +516,7 @@ class TrainingConfig(_Settings):
     run_name: str = "qwen35-robotics"
     seed: int = 3407
     output_dir: str = "outputs/training"
-    stages: list[str] = field(default_factory=lambda: ["sft", "rtpo", "rl"])
+    stages: list[str] = field(default_factory=lambda: ["sft", "rtpo", "tool_rl"])
     model: ModelSettings = field(default_factory=ModelSettings)
     data: DataSettings = field(default_factory=DataSettings)
     sft: SFTConfig = field(default_factory=SFTConfig)
@@ -508,17 +530,22 @@ class TrainingConfig(_Settings):
 
     def __post_init__(self) -> None:
         _require(
-            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.rtpo, self.grpo, self.rl)),
+            all(c.stop_after_bad_checks >= 0 for c in (self.sft, self.rtpo, self.grpo, self.rl, self.rl_tool)),
             "stop_after_bad_checks must not be negative",
         )
         _require(not ("rtpo" in self.stages and "grpo" in self.stages), "choose either rtpo or legacy grpo, not both")
-        order = [s for s in ("sft", "rtpo", "grpo", "rl") if s in self.stages]
+        order = [s for s in ("sft", "rtpo", "grpo", "tool_rl", "rl") if s in self.stages]
         if "grpo" in self.stages and "rtpo" not in self.stages:
-            order = [s for s in ("sft", "grpo", "rl") if s in self.stages]
+            order = [s for s in ("sft", "grpo", "tool_rl", "rl") if s in self.stages]
         _require(
             bool(self.stages) and self.stages == order,
-            "stages must be a non-empty ordered subset of sft, rtpo (or legacy grpo), rl",
+            "stages must be a non-empty ordered subset of sft, rtpo (or legacy grpo), tool_rl, rl in that order",
         )
+
+    @property
+    def tool_rl(self) -> ToolRLConfig:
+        """Stage-3 tool-calling RL uses the ``rl_tool`` configuration section."""
+        return self.rl_tool
 
     def stage(self, name: str, **run_values: Any) -> Any:
         """Return the settings of one stage with every internal field filled in."""

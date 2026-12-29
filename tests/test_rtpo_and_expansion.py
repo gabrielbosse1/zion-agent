@@ -1232,6 +1232,51 @@ def test_rtpo_eval_merges_sft_text_metrics_and_preference_metrics(tmp_path, monk
     assert "degenerate_output" in metrics
 
 
+def test_tool_rl_attempts_balance_tasks_and_robots():
+    from zion_agent.training.settings import ToolRLConfig
+    from zion_agent.training.stage_tool_rl import ToolRLTrainer
+
+    trainer = object.__new__(ToolRLTrainer)
+    trainer.config = ToolRLConfig(
+        tasks=["targeted_one_bin", "targeted_straight_drawer", "targeted_two_colours"],
+        robots=["franka_emika_panda", "robotstudio_so101", "trossen_wx250s"],
+        group_size=6,
+    )
+    plans = trainer._attempts(1)
+    assert len(plans) == 6
+    assert len({p["task_id"] for p in plans}) == 3
+    assert len({p["robot_model"] for p in plans}) >= 2
+    assert len({(p["task_id"], p["robot_model"]) for p in plans}) == 6
+    with pytest.raises(ValueError, match="tasks must not be empty"):
+        ToolRLConfig(tasks=[])
+    with pytest.raises(ValueError, match="robots must not be empty"):
+        ToolRLConfig(robots=[])
+    with pytest.raises(ValueError, match="languages must not be empty"):
+        ToolRLConfig(languages=[])
+
+
+def test_tool_rl_stage_config_and_pipeline_guards(tmp_path):
+    from zion_agent.training.pipeline import PipelineError, run_pipeline
+    from zion_agent.training.settings import ToolRLConfig, TrainingConfig
+
+    cfg = TrainingConfig(stages=["sft", "rtpo", "tool_rl"], output_dir=str(tmp_path))
+    tool_cfg = cfg.stage("tool_rl")
+    assert isinstance(tool_cfg, ToolRLConfig)
+    assert tool_cfg.tasks and tool_cfg.robots and tool_cfg.output_dir.endswith("/tool_rl")
+    with pytest.raises(ValueError, match="in that order"):
+        TrainingConfig(stages=["tool_rl", "sft"])
+
+    cfg.data.require_sam31 = False
+    cfg.eval.baseline = False
+    with pytest.raises(PipelineError, match="allow_training_rollouts"):
+        run_pipeline(cfg, None)
+
+    cfg.rl_tool.allow_training_rollouts = True
+    cfg.data.require_sam31 = True
+    with pytest.raises(PipelineError, match="SAM 3.1"):
+        run_pipeline(cfg, None, sam=object())
+
+
 def test_tool_rl_adapter_refuses_silent_colour_fallback(tmp_path):
     from types import SimpleNamespace
 

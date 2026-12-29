@@ -45,10 +45,10 @@ def test_notebook_guards_rl_and_evaluates_the_whole_suite():
     assert suite_size >= 96
     assert first["TRAINING"]["eval"]["max_cases"] >= suite_size
     joined = "\n".join(code)
-    assert 'if "rl" in requested and not ALLOW_RL_TRAINING:' in joined
-    assert 'requested = [name for name in requested if name != "rl"]' in joined
+    assert 'if "tool_rl" in requested and not ALLOW_RL_TRAINING:' in joined
+    assert 'requested = [name for name in requested if name != "tool_rl"]' in joined
     assert 'stage_cfg.stages = ["sft"]' in joined
     assert 'stage_cfg.stages = ["rtpo"]' in joined
-    assert 'stage_cfg.stages = ["rl"]' in joined
+    assert 'stage_cfg.stages = ["tool_rl"]' in joined
     markdown = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "markdown")
-    assert "action-head PPO" in markdown and "tool-policy RL" in markdown
+    assert "Tool-calling RL" in markdown and "action-head RL" in markdown

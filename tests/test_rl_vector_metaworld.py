@@ -60,7 +60,7 @@ def test_default_rl_stage_uses_solvable_task_arm_combinations():
     from zion_agent.sim.menagerie import MENAGERIE_ROBOTS
 
     cfg = TrainingConfig()
-    assert cfg.stages == ["sft", "rtpo", "rl"]
+    assert cfg.stages == ["sft", "rtpo", "tool_rl"]
     allowed = set(MENAGERIE_ROBOTS) | {"rebot_b601_rs"}
     assert len(cfg.rl.train_envs) == 9 * 2 + 8 + 23
     for entry in [*cfg.rl.train_envs, *cfg.rl.eval_envs]:

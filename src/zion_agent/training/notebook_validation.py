@@ -101,10 +101,10 @@ def validate_notebook_structure(notebook_path: str | Path) -> dict[str, Any]:
     for forbidden in ("/home/admin000", "/home/anonymous", "~/zion-work", "zion-pc"):
         if forbidden in text:
             errors.append(f"notebook contains zion-pc-only path/reference: {forbidden}")
-    if "ALLOW_RL_TRAINING" not in text or "False" not in text:
-        errors.append("notebook must guard Stage-3 RL training behind ALLOW_RL_TRAINING = False")
+    if "ALLOW_RL_TRAINING" not in text:
+        errors.append("notebook must guard Stage-3 RL training behind ALLOW_RL_TRAINING")
     if "allow_training_rollouts" not in text:
-        errors.append("notebook must keep RL rollouts disabled by default")
+        errors.append("notebook must configure rl_tool.allow_training_rollouts explicitly")
     if not any(token in text for token in ("hf_hub_download", "snapshot_download", "urlretrieve", "requests.get")):
         errors.append("notebook has no remote data/checkpoint download path")
     return _result(
@@ -118,15 +118,15 @@ def validate_config_parsing(training_dict: dict[str, Any] | None = None) -> dict
 
     errors: list[str] = []
     cfg = TrainingConfig()
-    if list(cfg.stages) != ["sft", "rtpo", "rl"]:
-        errors.append(f"default stages are {cfg.stages}, expected SFT/RTPO/RL")
+    if list(cfg.stages) != ["sft", "rtpo", "tool_rl"]:
+        errors.append(f"default stages are {cfg.stages}, expected SFT/RTPO/tool_rl")
     if cfg.model.revision is None or len(str(cfg.model.revision)) != 40:
         errors.append("model revision is not pinned to a full commit id")
     try:
         wrapped = {
             "training": training_dict
             if training_dict is not None
-            else {"run_name": "validate", "stages": ["sft", "rtpo", "rl"]}
+            else {"run_name": "validate", "stages": ["sft", "rtpo", "tool_rl"]}
         }
         parsed = AppConfig.from_dict(wrapped).training
         if "rtpo" not in parsed.to_dict():

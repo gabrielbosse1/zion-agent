@@ -156,6 +156,19 @@ def test_manifest_records_identity(tmp_path):
     assert manifest["identity"] == IDENTITY and manifest["complete"] and "weights.bin" in manifest["files"]
 
 
+def test_tool_rl_checkpoint_is_tool_use_but_action_rl_is_not(tmp_path):
+    from zion_agent.training.checkpointing import verify_tool_user
+
+    def write(folder):
+        (folder / "adapter_state.pt").write_bytes(b"x")
+
+    store = CheckpointStore(tmp_path, {})
+    assert verify_tool_user(store.save("tool_rl", 1, write))["stage"] == "tool_rl"
+    old = store.save("rl", 1, write)
+    with pytest.raises(CheckpointError, match="did not teach tool use"):
+        verify_tool_user(old)
+
+
 def test_running_one_stage_at_a_time_keeps_the_same_run_identity():
     from zion_agent.training.pipeline import run_identity
     from zion_agent.training.settings import TrainingConfig

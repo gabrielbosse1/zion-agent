@@ -7,15 +7,28 @@ from the adapter of the previous one.
 |---|---|---|
 | SFT | The next tool call, from verified trajectories made in our own simulations | `training/stage_sft.py` |
 | RTPO | Offline Reasoning and Tool-Use Preference Optimization on chosen/rejected decisions; no simulator, SAM 3.1 or online rewards | `training/stage_rtpo.py` |
-| RL (`rl`) | Robot-arm control with separate action heads across the MuJoCo Menagerie arms, starting with reaching, pick-and-place, sorting and connector tasks; tool-policy RL adapters/rewards are prepared | `training/stage_rl.py`, `rl/tool_adapter.py` |
+| RL on tool calls (`tool_rl`) | Production-harness tool-calling PPO through `ToolTaskEnvironment` with per-turn rewards and a critic, across configured targeted tasks and unseen Menagerie arms | `training/stage_tool_rl.py` |
+| General RL (`rl`, optional) | Robot-arm control with separate action heads across Menagerie environments | `training/stage_rl.py` |
 
-SFT and RTPO act only by calling tools; legacy online GRPO remains available only when explicitly selected as stage `grpo`. Stage 2 in new runs is RTPO (`training/stage_rtpo.py`, [rtpo.md](rtpo.md)). The `rl`
-stage trains separate action heads that move the arm between joints or in tool-point deltas,
-across supported arms: the 24 Menagerie catalog arms plus the vendored ReBot B601. Practice uses the
-tabletop-capable gripper arms (excluding `low_cost_robot_arm` and `google_robot`) for pick-and-place,
-sorting and connector insertion, and every training arm for reaching; `trs_so_arm100` and
-`dynamixel_2r` are held out for reach evaluation. Tool-policy RL remains scaffolded and disabled.
-All stages share `training/trainer_base.py` for the loop, evaluation, saving and resuming.
+SFT, RTPO and `tool_rl` act only by calling tools; legacy online GRPO remains available only when
+explicitly selected as stage `grpo`. Stage 2 in new runs is RTPO (`training/stage_rtpo.py`,
+[rtpo.md](rtpo.md)). The notebook's Stage 3 runs `tool_rl` through the real production tools and
+SAM 3.1 in simulated scenes, with replay from SFT and retryable evaluation. The optional `rl`
+stage trains separate action heads that move the arm between joints or in tool-point deltas
+across supported arms; its checkpoints are not accepted as tool-use adapters. All stages share
+`training/trainer_base.py` for the loop, evaluation, saving and resuming.
+
+## RL on tool calls (`tool_rl`)
+
+`tool_rl` is PPO on tool-call turns through the same `ToolTaskEnvironment`/`ToolRegistry` as SFT
+and RTPO. Each step plays `rl_tool.group_size` attempts at different configured tasks/arms. Turn
+rewards add up to the verifier-based attempt reward; a small critic estimates what the attempt
+will still earn and rewards turns that went better than expected. The first
+`rl_tool.critic_warmup_steps` steps train only the critic. The critic is saved in the checkpoint
+and is not part of the model. Checkpoints from the old action-head `rl` stage remain refused as
+tool-use adapters. `rl_tool.allow_training_rollouts` is an explicit opt-in, and SAM 3.1 is
+required for tool execution. The policy currently consumes the compact tool/result transcript;
+camera pixels for `tool_rl` remain a documented gap.
 
 ## Run it
 
@@ -100,8 +113,9 @@ robot time at which the time half of the speed score has dropped to 0.5.
 
 ## The RL stage
 
-The general `rl` stage trains separate action heads on top of the backbone, across the environments in
-`src/zion_agent/rl/` (robot-agnostic MuJoCo tasks including Menagerie robots, Meta-World and DeepMind Control Suite).
+The optional general `rl` stage trains separate action heads on top of the backbone, across the
+environments in `src/zion_agent/rl/` (robot-agnostic MuJoCo tasks including Menagerie robots,
+Meta-World and DeepMind Control Suite). The notebook's Stage 3 uses `tool_rl` instead.
 
 - The model reads the task as text and the robot's state as one extra token, which a small network makes from
   the numbers. Small heads on top choose one of five levels per action.
@@ -125,8 +139,7 @@ The general `rl` stage trains separate action heads on top of the backbone, acro
   evaluation runs every evaluation alongside RL scores, and RL success is stored under
   `rl_success_rate`/`rl_task_success_rate` so it cannot overwrite text-eval keys. A later
   `RuntimeError`/OOM in text evaluation is recorded as `eval_error` and skips that gate instead of
-  ending training. The stage learns state-only action heads; it does not call tools or see images,
-  and tool-policy RL is not trained.
+  ending training. This optional stage learns state-only action heads and does not call tools.
 - State layout keys include model, task, DOF and gripper presence from materialized robot specs
   (with corrected catalog fallback) and are restored/validated before constructing the policy, so
   incompatible checkpoint layout order/width fails clearly. Calibration includes held-out eval

@@ -237,6 +237,36 @@ def test_interrupted_run_resumes_on_a_new_machine_with_identical_weights(tmp_pat
     assert all(torch.equal(want[k], got[k]) for k in want)
 
 
+def test_tool_rl_stage_trains_and_saves_critic_state(tmp_path, loader):
+    cfg = TrainingConfig(output_dir=str(tmp_path))
+    cfg.stages = ["tool_rl"]
+    cfg.eval.baseline = False
+    cfg.eval.max_cases, cfg.eval.max_new_tokens = 1, 4
+    cfg.rl_tool.max_steps, cfg.rl_tool.group_size = 3, 2
+    cfg.rl_tool.max_turns, cfg.rl_tool.max_new_tokens = 1, 6
+    cfg.rl_tool.tasks, cfg.rl_tool.robots = ["pick_place"], ["rebot_b601_rs"]
+    cfg.rl_tool.allow_training_rollouts = True
+    cfg.rl_tool.critic_warmup_steps, cfg.rl_tool.critic_epochs = 1, 2
+    cfg.rl_tool.save_every, cfg.rl_tool.eval_every = 1, 100
+    data = pipeline.TrainingData(
+        [sample(i) for i in range(2)],
+        build_evaluation_suite([])[:1],
+        PromptVariationStore(build_prompt_variation_set()),
+        cfg.output_dir,
+        "dataset-1",
+        {},
+    )
+
+    class FakeSam:
+        is_sam31 = True
+
+    options = {"tool_rl": {"env_factory": lambda variation_store: ToyToolEnv()}}
+    result = pipeline.run_pipeline(cfg, data, sam=FakeSam(), model_loader=loader, trainer_options=options)
+    assert result["stages"]["tool_rl"]["global_step"] == 3
+    final = pipeline.Path(result["final_checkpoint"])
+    assert (final / "extra.pt").is_file() and (final / "adapter_state.pt").is_file()
+
+
 def test_finished_run_does_not_train_again(tmp_path, loader):
     cfg = config(tmp_path)
     cfg.stages = ["sft"]

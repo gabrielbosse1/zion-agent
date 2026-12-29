@@ -235,9 +235,9 @@ class ToolTaskEnvironment:
         ``randomize_objects`` moves the target by up to ``randomization_m`` and is its ``move_m``.
         """
         if str(task_id).startswith(VARIED):
-            return self._reset_varied(str(task_id).removeprefix(VARIED), int(seed or 0))
+            return self._reset_varied(str(task_id).removeprefix(VARIED), int(seed or 0), robot_model=robot_model)
         if str(task_id).startswith(TARGETED):
-            return self._reset_targeted(str(task_id).removeprefix(TARGETED), int(seed or 0))
+            return self._reset_targeted(str(task_id).removeprefix(TARGETED), int(seed or 0), robot_model=robot_model)
         settings = VariationSettings(move_m=randomization_m if randomize_objects else 0.0, **variation)
         self._load(str(task_id or self.task_id), str(robot_model or self.robot_model))
         app = self._ensure_app()
@@ -298,7 +298,7 @@ class ToolTaskEnvironment:
                 allow_test_provider=self.allow_test_provider,
             )
 
-    def _reset_varied(self, skill: str, seed: int) -> dict[str, Any]:
+    def _reset_varied(self, skill: str, seed: int, *, robot_model: str | None = None) -> dict[str, Any]:
         """Start a changed scene of :mod:`zion_agent.training.varied`. The seed decides everything, also the language.
 
         Seeds for tests are used as they are. All others become one between 5000 and 9999, which are neither tests
@@ -308,7 +308,7 @@ class ToolTaskEnvironment:
 
         if not FIRST_TEST_SEED <= seed < 2 * FIRST_TEST_SEED:
             seed = FIRST_TEST_SEED // 2 + seed % (FIRST_TEST_SEED // 2)
-        self._load(scene_of(skill, seed), self.robot_model, varied=True)
+        self._load(scene_of(skill, seed), str(robot_model or self.robot_model), varied=True)
         self._ensure_app()
         assert self.runner is not None
         self._forget_last_attempt()
@@ -319,7 +319,7 @@ class ToolTaskEnvironment:
         self.variation = None
         return self._begin(case.objective)
 
-    def _reset_targeted(self, scenario: str, seed: int) -> dict[str, Any]:
+    def _reset_targeted(self, scenario: str, seed: int, *, robot_model: str | None = None) -> dict[str, Any]:
         """Build the scene of a seed of :mod:`zion_agent.training.targeted`.
 
         Seeds for practice and for tests are used as they are, and all others become one for practice.
@@ -333,7 +333,7 @@ class ToolTaskEnvironment:
             seed = FIRST_MINING_SEED + seed % (FIRST_TEST_SEED - FIRST_MINING_SEED)
         plan = layout(scenario, seed)
         self.close()  # also when it is the same scene: what the tools learned about its cameras must not stay
-        self._load(register(plan), self.robot_model)
+        self._load(register(plan), str(robot_model or self.robot_model))
         self._ensure_app()
         assert self.runner is not None
         self._case = set_up(self.runner, plan)
