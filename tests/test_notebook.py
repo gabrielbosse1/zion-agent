@@ -21,7 +21,7 @@ def test_training_notebook():
     assert all(isinstance(node, ast.Assign) for node in trees[0].body)
     values = {node.targets[0].id: ast.literal_eval(node.value) for node in trees[0].body}
     cfg = AppConfig.from_dict({"training": values["TRAINING"]}).training
-    assert cfg.checkpoint.resume == "auto" and cfg.checkpoint.hf_repo_id == ""
+    assert cfg.checkpoint.resume == "auto" and cfg.checkpoint.hf_repo_id == "gabrielbosse9/zion-agent-checkpoints"
 
     # Every project name the notebook imports exists.
     modules = {"zion_agent.training.pipeline": pipeline, "zion_agent.training.reconstruct": reconstruct}
