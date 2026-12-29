@@ -164,7 +164,7 @@ class ToolRLTrainer(GRPOTrainer):
             plans.append(
                 {
                     "task_id": c.tasks[place],
-                    "robot_model": c.robots[(number + number // len(c.tasks)) % len(c.robots)],
+                    "robot_model": c.robots[(turn + place) % len(c.robots)],
                     "language": c.languages[(turn + place) % len(c.languages)],
                     "variation_index": number,
                     "seed": derive_seed(seed, self.stage, number, "scene"),

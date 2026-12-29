@@ -211,13 +211,16 @@ human spotter; current real hardware is B601-only and untested on physical hardw
 - **GRPO/RL tool perception:** training uses an actual SAM 3.1 provider (`is_sam31=True`);
   fallback/colour or non-SAM doubles are refused unless the explicit test-only escape hatch
   (`allow_test_provider`/`env_factory`/injected env) is used.
-- **Stage 3 no cameras/depth:** default `RobotAgnosticRLEnv` observations are
+- **Stage 3 tool RL and optional action-head RL:** the default Stage 3 is `tool_rl` (PPO
+  through the production tool harness with SAM 3.1 and per-turn verifier rewards); its policy
+  currently consumes text/tool transcripts without camera pixels. The optional action-head
+  `rl` stage trains state-only `RobotAgnosticRLEnv` policies: default observations are
   proprioception/TCP/goal only. `include_camera=True, include_depth=False` adds RGB keys
   only; `include_camera=True, include_depth=True` adds RGB + depth keys; setting
   `include_depth=True` with `include_camera=False` adds neither (depth is tied to camera
   observations). This was verified across all four combinations.
-- **Stage 3 new robot / different action dims:** action space auto-sizes to `n_arm +
-  has_gripper`; the Stage-3 policy uses a max-dim codec and slices bins per environment
+- **Stage 3 action-head new robot / different action dims:** action space auto-sizes to `n_arm +
+  has_gripper`; the optional action-head policy uses a max-dim codec and slices bins per environment
   (tested with 7-dim B601 and 8-dim Franka Panda in one eval pass). Robots without a
   gripper can be used for reach tasks; pick/place tasks requiring a gripper will not
   succeed. Unavailable Menagerie assets are reported/skipped explicitly, never silently
@@ -230,13 +233,13 @@ human spotter; current real hardware is B601-only and untested on physical hardw
   (`message_index < len(messages)`) and resolve them relative to the SFT dataset folder.
   `rtpo.include_images` defaults to `True` because the subtle state/completion negatives rely on
   the picture; text-only training is only a smoke setting.
-- **G1 humanoid:** not integrated; see §3.8. Stage 3 currently covers fixed-base
-  manipulator arms only (25 models × 7 task/scene combinations = 175 possible environment
-  combinations). The default Stage-3 config selects 49 reachable practice combinations
-  (9 tabletop arms × 2 manipulation tasks + 8 connector arms + 23 reach arms; `robotstudio_so101`
-  is excluded from connector insertion by reachability), runs a seeded 16-env subset and records
-  `unused_train_envs`; held-out evaluation uses reach/reach_sorting on `trs_so_arm100` and
-  `dynamixel_2r`.
+- **G1 humanoid:** not integrated; see §3.8. The default Stage-3 `tool_rl` path uses fixed-base
+  simulated arms with production tools. The optional action-head `rl` path covers 25 fixed-base
+  manipulator models × 7 task/scene combinations = 175 possible environment combinations; its
+  default config selects 49 reachable practice combinations (9 tabletop arms × 2 manipulation
+  tasks + 8 connector arms + 23 reach arms; `robotstudio_so101` is excluded from connector
+  insertion by reachability), runs a seeded 16-env subset and records `unused_train_envs`;
+  held-out evaluation uses reach/reach_sorting on `trs_so_arm100` and `dynamixel_2r`.
 
 ## 4. What is handled well vs. remaining limitations
 
@@ -259,6 +262,7 @@ Remaining limitations / not claimed:
   catalog/spec entry; new hardware robots require a `RobotInterface` adapter.
 - Simulation depth is ideal renderer depth (no sensor noise/dropout model); physical sensor
   degradation beyond missing streams is not simulated.
-- Stage 3 default config does not sweep all 175 possible arm/task combinations; it configures
-  49 reachable practice combinations and runs `num_envs=16` of them per stage.
+- The optional action-head `rl` stage does not sweep all 175 possible arm/task combinations; it
+  configures 49 reachable practice combinations and runs `num_envs=16` of them per stage. The
+  default `tool_rl` stage currently samples its configured tasks/robots, not all 175 pairs.
 - Without depth, positions are estimates and marked as such. Without the place of the camera there are none.

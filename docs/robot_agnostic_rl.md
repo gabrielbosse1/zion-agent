@@ -120,7 +120,8 @@ There are 49 configured practice combinations and `rl.num_envs` defaults to 16: 
 subset and records `unused_train_envs`. ReBot task scenes remain for SFT/GRPO, not for the RL stage.
 Meta-World and DeepMind Control Suite environments can still be listed explicitly in
 `rl.train_envs`/`rl.eval_envs`. This stage trains state-only action heads; it has no vision input
-and does not use tools. Tool-policy RL adapters/rewards remain scaffolded and disabled.
+and does not use tools. Tool-policy RL is the separate default Stage-3 stage `tool_rl` (PPO on
+production tool calls); this action-head `rl` path remains available only as an optional stage.
 
 * **Spaces (`spaces.py`):** lightweight `Box`/`DictSpace` with `shape`, `dtype`,
   `sample`, `contains`, `seed`; no `gymnasium` dependency required.
@@ -212,7 +213,7 @@ IK and gripper control.  PPO was smoke-tested in `.venv-ai` (torch 2.9.1 CPU).
 * RL reward functions use evaluation-side ground-truth object poses (never in
   default observations); they are task-shaping rewards, not a learned or
   hand-coded controller. The policy reads state only (no images), learns action
-  heads rather than tool calls, and tool-policy RL remains scaffolded; success checks are
+  heads rather than tool calls (tool-policy RL is the separate `tool_rl` stage); success checks are
   simple containment/tolerance checks rather than full contact/containment physics.
 * Non-vendored Menagerie robots require network access to GitHub on first use
   (or pre-fetching); GitHub unauthenticated API rate limits apply to tree

@@ -28,8 +28,7 @@ budget, replay, KL and checkpoint settings and adds `max_episodes`, tool-turn bu
 size, SAM/environment options and critic settings (`gamma`, `gae_lambda`, `critic_*`). The
 notebook configures multiple held-out Menagerie arms and targeted tasks by default. Each step
 plays different tasks/arms; the critic rewards turns that improve task progress while the
-verifier decides success. Seeds derive from `zion_agent.rng`; episode trajectories are resumable
-and validated by digest.
+verifier decides success. Seeds derive from `zion_agent.rng`.
 
 The policy currently sees the compact tool/result transcript; camera image pixels are not yet
 fed to the tool-calling policy (the environment renders and records them for tools/vision

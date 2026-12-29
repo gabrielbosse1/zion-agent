@@ -9,8 +9,8 @@ If something is listed here, do not claim that it works.
   are a derived artifact and still heuristically generated rather than model-scored (some
   wrong-tool negatives remain unverified by a model and retain a residual XML/plan length side
   cue; inherited raw SFT tool plans/finals sometimes use a different language than row metadata,
-  reported separately by the validator), the notebook's Stage-3 `tool_rl` path exists but has
-  no real GPU run or end-to-end tiny-model test yet and its policy still consumes text/result
+  reported separately by the validator), the notebook's Stage-3 `tool_rl` path exists with a
+  tiny-model test but no real GPU run yet and its policy still consumes text/result
   transcripts without camera pixels, and task scenes/targets are still shared workcell layouts
   rather than robot-agnostic per-arm scenes. The optional state-only action-head `rl` stage
   remains as a separate path. Reward/verifier physics checks are tightened (pick/sort/connector
@@ -50,7 +50,7 @@ If something is listed here, do not claim that it works.
   have run only with a tiny random model in CI, not with the real model.
 - The notebook's Stage 3 is `tool_rl`: PPO on tool calls through the production
   `ToolTaskEnvironment`/`ToolRegistry` with SAM 3.1, replay and per-turn verifier rewards. It has
-  only static verification so far; no end-to-end tiny-model/GPU run exists yet. Its policy
+  static and tiny-model test coverage only; no real GPU run exists yet. Its policy
   currently consumes the compact tool/result transcript and **does not receive camera pixels**,
   so visual tool use in RL remains a gap. The optional general `rl` stage still trains separate action
   heads on state-only Menagerie tasks; its 49 practice combinations exceed `num_envs=16` and it

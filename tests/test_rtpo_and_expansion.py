@@ -1247,6 +1247,9 @@ def test_tool_rl_attempts_balance_tasks_and_robots():
     assert len({p["task_id"] for p in plans}) == 3
     assert len({p["robot_model"] for p in plans}) >= 2
     assert len({(p["task_id"], p["robot_model"]) for p in plans}) == 6
+    paired = object.__new__(ToolRLTrainer)
+    paired.config = ToolRLConfig(tasks=["targeted_one_bin"], robots=["a", "b"], group_size=2)
+    assert [p["robot_model"] for p in paired._attempts(1)] == ["a", "b"]
     with pytest.raises(ValueError, match="tasks must not be empty"):
         ToolRLConfig(tasks=[])
     with pytest.raises(ValueError, match="robots must not be empty"):

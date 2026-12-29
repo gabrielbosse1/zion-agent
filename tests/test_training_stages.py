@@ -265,6 +265,10 @@ def test_tool_rl_stage_trains_and_saves_critic_state(tmp_path, loader):
     assert result["stages"]["tool_rl"]["global_step"] == 3
     final = pipeline.Path(result["final_checkpoint"])
     assert (final / "extra.pt").is_file() and (final / "adapter_state.pt").is_file()
+    extra = torch.load(final / "extra.pt", map_location="cpu", weights_only=False)
+    assert "critic" in extra and extra["critic"]
+    trainer_state = json.loads((final / "trainer_state.json").read_text())
+    assert trainer_state["stage"] == "tool_rl" and trainer_state["global_step"] == 3
 
 
 def test_finished_run_does_not_train_again(tmp_path, loader):
