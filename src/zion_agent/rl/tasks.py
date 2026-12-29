@@ -108,7 +108,7 @@ TASKS: dict[str, TaskSpec] = {
         description="Pick up the red cube and place it inside the green bin.",
         kind="pick_place",
         object_names=("red_cube",),
-        success_tolerance_m=0.075,
+        success_tolerance_m=0.055,
         max_episode_steps=250,
         reward=RewardConfig(),
         randomization=dict(_DEFAULT_RANDOMIZATION),
@@ -119,7 +119,7 @@ TASKS: dict[str, TaskSpec] = {
         description="Pick up the blue block and place it inside the green bin.",
         kind="pick_place",
         object_names=("blue_block",),
-        success_tolerance_m=0.075,
+        success_tolerance_m=0.055,
         max_episode_steps=250,
         reward=RewardConfig(),
         randomization=dict(_DEFAULT_RANDOMIZATION),
@@ -130,7 +130,7 @@ TASKS: dict[str, TaskSpec] = {
         description="Pick up the yellow cylinder and place it inside the green bin.",
         kind="pick_place",
         object_names=("yellow_cylinder",),
-        success_tolerance_m=0.075,
+        success_tolerance_m=0.055,
         max_episode_steps=250,
         reward=RewardConfig(),
         randomization=dict(_DEFAULT_RANDOMIZATION),
@@ -146,7 +146,7 @@ TASKS: dict[str, TaskSpec] = {
             "blue_block": (0.49, 0.0, 0.105),
             "yellow_cylinder": (0.49, 0.16, 0.105),
         },
-        success_tolerance_m=0.058,
+        success_tolerance_m=0.045,
         max_episode_steps=300,
         reward=RewardConfig(transport_weight=1.4),
         randomization=dict(_DEFAULT_RANDOMIZATION),
@@ -159,7 +159,7 @@ TASKS: dict[str, TaskSpec] = {
         object_names=("ethernet_plug",),
         # Port 0 cavity centre in world coordinates (server body at [0.5,-0.04,0.1]).
         targets={"ethernet_plug": (0.4896, -0.17, 0.21)},
-        success_tolerance_m=0.055,
+        success_tolerance_m=0.035,
         max_episode_steps=250,
         reward=RewardConfig(transport_weight=1.4),
         randomization={
@@ -247,6 +247,7 @@ def task_progress(
     initial_object_positions: dict[str, np.ndarray],
     targets: dict[str, np.ndarray],
     reach_target: np.ndarray | None = None,
+    lifted: set[str] | None = None,
 ) -> dict[str, float]:
     """How far the task has come in this state, as weighted reach, grasp and transport terms.
 
@@ -274,7 +275,8 @@ def task_progress(
         init = initial_object_positions.get(name, obj_now)
         lift = float(obj_now[2] - init[2])
         grasp_sum += float(np.clip(lift / 0.10, 0.0, 1.0))
-        if target is not None:
+        if target is not None and (lifted is None or name in lifted):
+            # Sliding or pushing an object along the table must not earn transport reward.
             dist_target = float(np.linalg.norm(obj_now - np.asarray(target, dtype=float)))
             transport_sum += _norm_reach(dist_target, 0.25)
     terms["reach"] = rw.reach_weight * (reach_sum / n)
@@ -313,6 +315,7 @@ def check_success(
     object_positions_now: dict[str, np.ndarray],
     targets: dict[str, np.ndarray],
     reach_target: np.ndarray | None = None,
+    lifted: set[str] | None = None,
 ) -> bool:
     """Task success check using evaluation-side scene state."""
     tol = float(task.success_tolerance_m)
@@ -328,17 +331,19 @@ def check_success(
         target = targets.get(name)
         if obj is None or target is None:
             return False
+        if lifted is not None and name not in lifted:
+            return False  # the task requires picking it up, not only sliding it there
         target = np.asarray(target, dtype=float)
         if task.kind == "pick_place":
-            # XY containment in the bin with a valid height band.
+            # XY containment in the bin with a released height band.
             if float(np.linalg.norm(obj[:2] - target[:2])) > tol:
                 return False
-            if not (0.095 <= float(obj[2]) <= 0.24):
+            if not (0.095 <= float(obj[2]) <= 0.185):
                 return False
         elif task.kind == "sorting":
             if float(np.linalg.norm(obj[:2] - target[:2])) > tol:
                 return False
-            if not (0.08 <= float(obj[2]) <= 0.18):
+            if not (0.085 <= float(obj[2]) <= 0.15):
                 return False
         elif task.kind == "connector":
             if float(np.linalg.norm(obj - target)) > tol:

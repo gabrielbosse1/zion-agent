@@ -137,6 +137,57 @@ def test_rollout_must_divide_evenly_over_the_environments():
         GeneralRLConfig(rollout_steps=512, num_envs=10)
 
 
+def test_manipulation_success_requires_lift_and_tight_tolerance():
+    from zion_agent.rl.tasks import check_success, get_task, task_progress
+
+    task = get_task("pick_place")
+    target = np.array([0.47, 0.22, 0.135])
+    initial = np.array([0.27, -0.22, 0.1225])
+    # Slid to the bin without ever lifting: not a pick-and-place success.
+    slid = target.copy()
+    assert not check_success(
+        task,
+        tcp_position=target,
+        object_positions_now={"red_cube": slid},
+        targets={"red_cube": target},
+        lifted=set(),
+    )
+    assert check_success(
+        task,
+        tcp_position=target,
+        object_positions_now={"red_cube": target},
+        targets={"red_cube": target},
+        lifted={"red_cube"},
+    )
+    # Beside the bin, still within the old 7.5 cm tolerance but outside the tighter 5.5 cm one.
+    beside = target + np.array([0.065, 0.0, 0.0])
+    assert not check_success(
+        task,
+        tcp_position=target,
+        object_positions_now={"red_cube": beside},
+        targets={"red_cube": target},
+        lifted={"red_cube"},
+    )
+    no_transport = task_progress(
+        task,
+        tcp_position=target,
+        object_positions_now={"red_cube": target},
+        initial_object_positions={"red_cube": initial},
+        targets={"red_cube": target},
+        lifted=set(),
+    )
+    assert no_transport["transport"] == 0.0
+    with_transport = task_progress(
+        task,
+        tcp_position=target,
+        object_positions_now={"red_cube": target},
+        initial_object_positions={"red_cube": initial},
+        targets={"red_cube": target},
+        lifted={"red_cube"},
+    )
+    assert with_transport["transport"] > 0.0
+
+
 def test_rl_stage_prefetches_each_menagerie_model_once(monkeypatch):
     from zion_agent.sim import menagerie
     from zion_agent.training import stage_rl

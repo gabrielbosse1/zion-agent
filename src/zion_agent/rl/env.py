@@ -123,6 +123,7 @@ class RobotAgnosticRLEnv:
         self._step_count = 0
         self._last_tcp: dict[str, np.ndarray] = {}
         self._initial_object_positions: dict[str, np.ndarray] = {}
+        self._lifted: set[str] = set()
         self._targets: dict[str, np.ndarray] = {}
         self._reach_target: np.ndarray | None = None
         self._last_reward_terms: dict[str, float] = {}
@@ -457,6 +458,7 @@ class RobotAgnosticRLEnv:
             self._reach_target = None
         self._error = self._rng.normal(0.0, self.position_error_m, 3) if self.position_error_m > 0 else np.zeros(3)
         self._initial_object_positions = object_positions(self.engine)
+        self._lifted = set()
         _, self._progress = self._evaluate(self._initial_object_positions)
         obs = self._build_obs()
         info = self._make_info(success=False, terminated=False, truncated=False, reason="reset")
@@ -561,12 +563,18 @@ class RobotAgnosticRLEnv:
         """Success and task progress of the current state (evaluation-side, never observed)."""
         with self.engine.arm_context(self._arm_specs[0]["name"]):
             tcp_pos = np.asarray(self.engine.get_tcp_pose()["position"], dtype=float)
+        for name in self.task_spec.object_names:
+            now = obj_now.get(name)
+            initial = self._initial_object_positions.get(name)
+            if now is not None and initial is not None and float(now[2] - initial[2]) > 0.02:
+                self._lifted.add(name)
         success = check_success(
             self.task_spec,
             tcp_position=tcp_pos,
             object_positions_now=obj_now,
             targets=self._targets,
             reach_target=self._reach_target,
+            lifted=self._lifted,
         )
         progress = task_progress(
             self.task_spec,
@@ -575,6 +583,7 @@ class RobotAgnosticRLEnv:
             initial_object_positions=self._initial_object_positions,
             targets=self._targets,
             reach_target=self._reach_target,
+            lifted=self._lifted,
         )
         return success, progress
 

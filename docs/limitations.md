@@ -12,9 +12,11 @@ If something is listed here, do not claim that it works.
   reported separately by the validator), the Stage-3
   `rl` stage is still state-only action-head PPO with no vision input and no tool-calling RL
   trainer, and task scenes/targets are still shared workcell layouts rather than robot-agnostic
-  per-arm scenes. Reward/verifier physics checks remain simple (for example pick_place/sorting
-  check placement tolerance, not full wall containment and release), and the real-app agent loop
-  still shows uncompacted tool results instead of the compact model-facing format used in SFT.
+  per-arm scenes. Reward/verifier physics checks are tightened (pick/sort/connector require a
+  prior lift, tighter placement tolerances/height bands, and transport reward is gated on lift)
+  but still do not check full bin-wall containment, release, or connector orientation/depth;
+  the real-app agent loop still shows uncompacted tool results instead of the compact
+  model-facing format used in SFT.
 
 - **Only the SFT stage has a real run so far; RTPO and RL are still untrained.** On Colab T4,
   SFT completed 120 steps in 4485 s (37.4 s/step, no left-out samples, no OOM skips); held-out
@@ -49,7 +51,8 @@ If something is listed here, do not claim that it works.
   does not move the robot through tools, and the policy sees no pictures there. Its default 50
   practice combinations exceed `num_envs=16`, so each run trains a seeded subset and records the
   unused combinations; held-out evaluation uses reach tasks on held-out arms. Tool-policy RL
-  remains scaffolded/disabled. RL success checks remain loose tolerance/containment checks.
+  remains scaffolded/disabled. RL success checks use tighter geometric tolerances plus a lift
+  requirement, but are not full physics/container verifiers.
 - The notebook has been run on Colab T4 with real private HF dataset and checkpoint repositories
   through SFT only; RTPO and RL notebooks have not run on a GPU yet.
 - Checkpoints have been uploaded to and downloaded from the real Hugging Face Hub, but RTPO and
