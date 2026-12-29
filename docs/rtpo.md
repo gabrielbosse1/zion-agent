@@ -146,4 +146,6 @@ python scripts/datasets.py validate --datasets runtime/datasets
 
 Training is not run by these commands. In Colab choose `STAGE = "rtpo"` and optionally
 `INITIAL_CHECKPOINT` (an SFT checkpoint path/ref), or set `STAGE = "all"` for SFT → RTPO → RL.
-RTPO does not require SAM 3.1 or MuJoCo.
+The notebook rebuilds `rtpo/preferences.jsonl` from the available SFT rows on every run, so a
+downloaded dataset cannot silently keep stale preference pairs. RTPO does not require SAM 3.1
+or MuJoCo.
