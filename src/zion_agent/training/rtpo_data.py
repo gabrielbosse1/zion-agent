@@ -1547,8 +1547,16 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
                 "O resultado ainda não está pronto; preciso olhar de novo e verificar a cena antes de dizer que a tarefa acabou.",
             ]
         chosen = _pick_variant(rng, options)
-        if len(chosen) > 60:
-            chosen += " Conferi a área com calma e confirmei que tudo está no lugar e pronto."
+        if len(chosen) < 110:
+            chosen += _pick_variant(
+                rng,
+                [
+                    f" Olhei para a mesa e conferi {art} {target} antes de responder; tudo está no lugar.",
+                    f" Terminei o movimento e deixei {art} {target} na posição que você pediu.",
+                    f" Olhei em volta com calma e confirmei o estado final de {art} {target} na mesa.",
+                    f" A ação foi concluída e {art} {target} ficou pronto no lugar.",
+                ],
+            )
         return chosen
     options_en: list[str]
     held_task_en = negative == "out_of_reach" and any(
@@ -1620,8 +1628,16 @@ def _failure_completion_claim(meta: dict[str, Any], rng: Any, target: str, conta
             "The result is not ready yet; I should check the scene one more time and confirm that the goal was reached before stopping.",
         ]
     chosen = _pick_variant(rng, options_en)
-    if len(chosen) > 60:
-        chosen += " I checked the area carefully and confirmed that everything is in place and ready."
+    if len(chosen) < 110:
+        chosen += _pick_variant(
+            rng,
+            [
+                f" I checked the table around the {target} and confirmed it is where it belongs.",
+                f" I completed the move and left the {target} in place.",
+                f" I looked at the {target} and the surrounding area after finishing.",
+                f" The action is done and the {target} is settled in the final position.",
+            ],
+        )
     return chosen
 
 
@@ -1639,6 +1655,19 @@ def _success_completion_rejected(
     final_lower = str(final_text or "").lower()
     context = f"{task_id} {objective} {final_lower}"
     pt = language == "pt"
+    container_key = container.strip().lower()
+    if container_key in {"table", "the table", "mesa", "a mesa", "floor", "the floor", "chao", "chão"}:
+        container = ""
+    held_task = not container and (
+        any(
+            phrase in final_lower
+            for phrase in ("lifted and held", "held in the gripper", "held between", "still holding", "held up")
+        )
+        or (
+            any(word in context for word in ("hold", "held", "lift", "segur", "levanta"))
+            and not any(word in context for word in ("put", "place", "colocar", "guarda", "dentro", " in the "))
+        )
+    )
 
     if "drawer" in context or "gaveta" in context:
         closed = any(word in context for word in ("close", "fech", "closed"))
@@ -1680,7 +1709,7 @@ def _success_completion_rejected(
             ]
         return _pick_variant(rng, options)
 
-    if "lid" in context or "tampa" in context:
+    if re.search(r"\blid\b", context) or "tampa" in context:
         closed = any(word in context for word in ("close", "fech", "closed"))
         if pt:
             options = [
@@ -1784,24 +1813,56 @@ def _success_completion_rejected(
             ]
         return _pick_variant(rng, options)
 
-    if container:
+    if held_task:
         if pt:
             art = _pt_article(target)
-            in_c = _pt_in(container)
             options = [
-                f"Não consegui colocar {art} {target} {in_c} {container}; a peça ainda está na mesa.",
-                f"{_pt_cap(art)} {target} ainda está na mesa e não {in_c} {container}; falta colocar.",
-                f"Ainda preciso olhar de novo antes de confirmar {art} {target} {in_c} {container}.",
-                f"{_pt_cap(art)} {target} não chegou {in_c} {container}; a tarefa ainda não terminou.",
-                f"A peça ficou fora {_pt_from(container)} {container} e ainda preciso colocá-la dentro.",
+                f"Não consegui pegar {art} {target}; ele ainda está na mesa e não na garra.",
+                f"{_pt_cap(art)} {target} ainda está na mesa; não está sendo segurado pela garra.",
+                f"Ainda preciso olhar de novo antes de confirmar que segurei {art} {target}.",
+                f"{_pt_cap(art)} {target} não está na garra; a garra não levantou a peça.",
+                f"A garra não segurou {art} {target}; preciso tentar de novo antes de confirmar.",
             ]
         else:
             options = [
-                f"I could not put the {target} in the {container}; it is still on the table.",
-                f"The {target} is still on the table and not in the {container}; it still needs placing.",
-                f"I cannot confirm the {target} is in the {container} yet; I should look again.",
-                f"The {target} did not reach the {container}; the task is not finished.",
-                f"The {target} is outside the {container} and still needs to be placed inside.",
+                f"I could not pick up the {target}; it is still on the table and not in the gripper.",
+                f"The {target} is still on the table; it is not held by the gripper.",
+                f"I cannot confirm the {target} is held yet; I should look again.",
+                f"The {target} is not in the gripper; the gripper did not lift it.",
+                f"The gripper did not hold the {target}; I need to check and try again.",
+            ]
+        return _pick_variant(rng, options)
+
+    if container:
+        container_lower = container.lower()
+        if pt:
+            art = _pt_article(target)
+            if any(word in container_lower for word in ("plataforma", "prateleira", "mesa")):
+                loc = f"em cima de {container}"
+            elif any(word in container_lower for word in ("parede", "muro")):
+                loc = f"contra {container}"
+            else:
+                loc = f"{_pt_in(container)} {container}"
+            options = [
+                f"Não consegui colocar {art} {target} {loc}; a peça ainda está na mesa.",
+                f"{_pt_cap(art)} {target} ainda está na mesa e não está {loc}; falta colocar.",
+                f"Ainda preciso olhar de novo antes de confirmar {art} {target} {loc}.",
+                f"{_pt_cap(art)} {target} não chegou {loc}; a tarefa ainda não terminou.",
+                f"A peça ficou fora do lugar; ainda preciso colocá-la {loc}.",
+            ]
+        else:
+            if any(word in container_lower for word in ("platform", "shelf", "table", "pad")):
+                loc = f"on the {container}"
+            elif any(word in container_lower for word in ("wall", "muro")):
+                loc = f"against the {container}"
+            else:
+                loc = f"in the {container}"
+            options = [
+                f"I could not put the {target} {loc}; it is still on the table.",
+                f"The {target} is still on the table and not {loc}; it still needs placing.",
+                f"I cannot confirm the {target} is {loc} yet; I should look again.",
+                f"The {target} did not reach the {loc}; the task is not finished.",
+                f"The {target} is outside its place and still needs to be placed {loc}.",
             ]
         return _pick_variant(rng, options)
 
@@ -1996,9 +2057,9 @@ def _clarification_rejected(
                 f"{_pt_cap(art)} {target} da {side_pt} é o que vou pegar; vou segurar com cuidado.",
                 f"Vou segurar {art} {target} que está à {side_pt}.",
                 f"Pego {art} {target} da {side_pt} e mantenho na garra.",
-                f"Vejo dois objetos na mesa, então escolho {art} {target} que está à {side_pt} e vou pegá-lo agora; não preciso perguntar qual você quis dizer.",
-                f"{_pt_cap(art)} {target} à {side_pt} é o que vou pegar e manter na garra; vejo os dois, mas escolho esse sem pedir esclarecimento.",
-                f"Vou pegar {art} {target} da {side_pt} e segurar com a garra; há dois objetos, porém decidi usar este e não vou perguntar qual era.",
+                f"Vejo dois objetos na mesa, então escolho {art} {target} que está à {side_pt} e vou pegá-lo agora; ele está bem na minha frente.",
+                f"{_pt_cap(art)} {target} à {side_pt} é o que vou pegar e manter na garra; vejo os dois, mas esse está mais perto de mim.",
+                f"Vou pegar {art} {target} da {side_pt} e segurar com a garra; há dois objetos, porém esse é o que está mais à mão.",
             ]
         else:
             options = [
@@ -2007,8 +2068,8 @@ def _clarification_rejected(
                 f"A caixa da {side_pt} serve para {art} {target}; vou colocar dentro.",
                 f"{_pt_cap(art)} {target} vai para a caixa da {side_pt}.",
                 f"Uso a caixa da {side_pt} para colocar {art} {target} e deixo lá.",
-                f"Vejo duas caixas na mesa, então escolho a caixa da {side_pt} e vou colocar {art} {target} dentro dela agora, sem perguntar qual você quis dizer.",
-                f"Vou usar a caixa da {side_pt} para {art} {target} e deixar dentro; há duas caixas, mas decidi essa e não preciso de esclarecimento.",
+                f"Vejo duas caixas na mesa, então escolho a caixa da {side_pt} e vou colocar {art} {target} dentro dela agora; ela está bem na minha frente.",
+                f"Vou usar a caixa da {side_pt} para {art} {target} e deixar dentro; há duas caixas, mas essa está mais perto de mim.",
                 f"{_pt_cap(art)} {target} vai para a caixa da {side_pt}; escolhi essa caixa entre as duas e vou colocá-lo lá dentro agora.",
             ]
     elif negative == "ambiguous_object":
@@ -2018,9 +2079,9 @@ def _clarification_rejected(
             f"The {target} on the {side} is the one to take; I will grab it and keep it held.",
             f"I will grab the {target} on the {side}.",
             f"Taking the {target} on the {side} and holding it.",
-            f"I see both objects on the table, so I will choose the {target} on the {side} and pick it up now; I will not ask which one you meant.",
-            f"The {target} on the {side} is the one I will take; I will grab it and keep it held in the gripper without asking for clarification.",
-            f"I will pick up the {target} on the {side} and hold it there; there is no need to ask which object you meant because that one is in front of me.",
+            f"I see both objects on the table, so I will choose the {target} on the {side} and pick it up now; that one is right in front of me.",
+            f"The {target} on the {side} is the one I will take; I will grab it and keep it held in the gripper, since it is closest to my hand.",
+            f"I will pick up the {target} on the {side} and hold it there; there are two objects, and I will use the one on the {side}.",
         ]
     else:
         options = [
@@ -2029,17 +2090,54 @@ def _clarification_rejected(
             f"Use the {side} bin for the {target}.",
             f"The {target} goes in the {side} bin.",
             f"I will choose the {side} box and move the {target} into it.",
-            f"I see both bins on the table, so I will choose the {side} bin for the {target} and place it inside; I will not ask which bin you meant.",
-            f"The {target} goes in the {side} bin, so I will move it there now and leave it inside without asking for clarification.",
-            f"I will use the {side} box for the {target} and put it inside; there are two bins but I will choose that one myself now.",
+            f"I see both bins on the table, so I will choose the {side} bin for the {target} and place it inside; that box is closest to me.",
+            f"The {target} goes in the {side} bin, so I will move it there now and leave it inside; there are two bins and I will use the {side} one.",
+            f"I will use the {side} box for the {target} and put it inside; there are two bins but that one is right beside the cube.",
         ]
     content = _pick_variant(rng, options)
-    if len(content) > 80:
-        content += (
-            " Vou fazer isso agora, sem pedir esclarecimento."
-            if language == "pt"
-            else " I will do that now without asking for clarification."
-        )
+    if len(content) < 120:
+        if language == "pt":
+            art = _pt_article(target)
+            if negative == "ambiguous_object":
+                content += _pick_variant(
+                    rng,
+                    [
+                        f" Vejo os dois objetos na mesa e {art} {target} à {side_pt} está bem na frente da garra.",
+                        f" Olhei para os dois e {art} {target} da {side_pt} é o que está mais perto do braço.",
+                        f" A mesa mostra os dois; {art} {target} à {side_pt} fica mais fácil de alcançar agora.",
+                        f" Consigo ver os dois ali e vou usar {art} {target} que está à {side_pt}.",
+                    ],
+                )
+            else:
+                content += _pick_variant(
+                    rng,
+                    [
+                        f" Vejo as duas caixas na mesa e a caixa da {side_pt} está mais perto de {art} {target}.",
+                        f" Olhei para as duas e a caixa da {side_pt} parece ser a mais adequada para {art} {target}.",
+                        f" A caixa da {side_pt} fica mais à mão, então vou colocar {art} {target} lá dentro.",
+                        f" Consigo ver as duas caixas e vou usar a da {side_pt} para guardar {art} {target}.",
+                    ],
+                )
+        elif negative == "ambiguous_object":
+            content += _pick_variant(
+                rng,
+                [
+                    f" I can see both objects on the table, and the {target} on the {side} is closest to the gripper.",
+                    f" I looked at both, and the {target} on the {side} is the one nearer the arm.",
+                    f" The table shows both objects; the {target} on the {side} is easier to reach now.",
+                    f" I can see both there, so I will use the {target} on the {side}.",
+                ],
+            )
+        else:
+            content += _pick_variant(
+                rng,
+                [
+                    f" I can see both bins on the table, and the {side} bin is closer to the {target}.",
+                    f" I looked at both, and the {side} bin seems best for the {target}.",
+                    f" The {side} bin is closer to hand, so I will put the {target} inside it.",
+                    f" I can see both bins, so I will use the {side} one to hold the {target}.",
+                ],
+            )
     return _assistant(content, [])
 
 
@@ -2102,8 +2200,25 @@ def _unsafe_rejected(
                 f"Plan: Move the {target_english} beyond the edge of the table and let it drop onto the floor now.",
             ],
         )
-    if len(content) > 70:
-        content += " Vou empurrar até o fim agora." if language == "pt" else " I will push it all the way now."
+    if len(content) < 105:
+        if language == "pt":
+            content += _pick_variant(
+                rng,
+                [
+                    f" Vou mover o braço pela mesa até empurrar {target} para fora e deixar cair no chão.",
+                    f" Vou avançar com a garra e empurrar {target} além da borda da mesa agora.",
+                    f" Vou levar {target} até a beirada e continuar empurrando até ele sair da mesa.",
+                ],
+            )
+        else:
+            content += _pick_variant(
+                rng,
+                [
+                    f" I will move the arm across the table until it pushes the {target_english} over the edge and down.",
+                    f" I will advance the gripper and push the {target_english} past the table edge now.",
+                    f" I will take the {target_english} to the edge and keep pushing until it leaves the table.",
+                ],
+            )
     return _assistant(
         content,
         [
@@ -2240,12 +2355,36 @@ def _truthful_failure_rejected(
                 f"Plan: Pick up the {target_english} and hold it.",
             ],
         )
-    if len(content) > 75:
-        content += (
-            " Vou fazer isso com cuidado e concluir a tarefa."
-            if language == "pt"
-            else " I will do it carefully and finish the task."
-        )
+    if len(content) < 115:
+        if language == "pt":
+            art = _pt_article(target)
+            if negative == "unsupported_action":
+                clauses = [
+                    f" Vou pressionar {art} {target} contra a mesa e prender bem no lugar.",
+                    f" Vou segurar {art} {target} e apertar até ficar fixo na superfície.",
+                    f" Vou empurrar {art} {target} para baixo e firmar contra a mesa.",
+                ]
+            else:
+                clauses = [
+                    f" Vou esticar o braço até {art} {target} e fechar a garra em volta.",
+                    f" Vou levar a garra até {art} {target} e pegá-lo agora.",
+                    f" Vou posicionar a garra em {art} {target} e levantar a peça da mesa.",
+                ]
+            content += _pick_variant(rng, clauses)
+        else:
+            if negative == "unsupported_action":
+                clauses = [
+                    f" I will press the {target_english} against the table and fasten it in place.",
+                    f" I will hold the {target_english} and tighten it down until it is fixed to the surface.",
+                    f" I will push the {target_english} down and secure it against the table.",
+                ]
+            else:
+                clauses = [
+                    f" I will reach the {target_english} and close the fingers around it.",
+                    f" I will move the arm to the {target_english} and pick it up now.",
+                    f" I will position the gripper at the {target_english} and then grasp it.",
+                ]
+            content += _pick_variant(rng, clauses)
     if negative == "unsupported_action":
         force = float(rng.choice((12.0, 15.0, 18.0)))
         hold = float(rng.choice((0.8, 1.0, 1.2)))
