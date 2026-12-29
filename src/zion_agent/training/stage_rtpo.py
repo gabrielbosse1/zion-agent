@@ -20,14 +20,21 @@ from typing import Any, Callable
 
 from ..rng import derive_seed, python_random, seed_torch
 from .checkpointing import CheckpointError, verify
+from .contracts import ALLOWED_THINK_MAX_CHARS
 from .evaluation import experiment_fingerprint, save_metrics, training_stability_metrics
 from .lora_adapter import adapter_state_dict, load_adapter_state_dict, trainable_parameters
-from .qwen35_chat import build_qwen35_loss_mask, normalize_tool_list
+from .qwen35_chat import build_qwen35_loss_mask, normalize_tool_list, policy_tools
 from .qwen35_collator import Qwen35LossMaskedCollator, SequenceTooLongError
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .rtpo_data import validate_preference
 from .settings import RTPOConfig
-from .sft_formatting import SFT_SAMPLE_SCHEMA, validate_sft_sample_basic
+from .sft_formatting import (
+    COMPACT_ROBOTICS_SYSTEM_PROMPT,
+    SFT_SAMPLE_SCHEMA,
+    compact_tool_result,
+    compact_user_message,
+    validate_sft_sample_basic,
+)
 from .stage_sft import LOSS_CHUNK
 from .trainer_base import StageTrainer, generation_mode, is_oom_error
 
@@ -69,6 +76,35 @@ def pair_weight(record: dict[str, Any], weighting: str = "process") -> float:
     return max(1e-3, base * PROCESS_WEIGHTS.get(category, 1.0))
 
 
+def _compact_prefix_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Apply the same prompt shortening SFT uses, keeping message indices and roles intact."""
+    out: list[dict[str, Any]] = []
+    for message in messages:
+        item = dict(message)
+        role = str(item.get("role") or "")
+        content = str(item.get("content") or "")
+        if role == "system":
+            item["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
+        elif role == "user":
+            item["content"] = compact_user_message(content)
+        elif role == "tool":
+            item["content"] = compact_tool_result(content)
+        elif role == "assistant" and len(content) > ALLOWED_THINK_MAX_CHARS:
+            item["content"] = ""
+        out.append(item)
+    return out
+
+
+def _compact_prefix_tools(tools: Any) -> list[dict[str, Any]]:
+    """Keep the fixed policy tool set (first fallback keeps small test fixtures readable)."""
+    if not isinstance(tools, list):
+        return []
+    try:
+        return policy_tools(tools)
+    except Exception:
+        return normalize_tool_list(tools) or tools
+
+
 def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:
     """Turn one chosen/rejected side of a preference pair into a one-turn SFT-compatible sample."""
     if side not in ("chosen", "rejected"):
@@ -88,7 +124,7 @@ def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:
     assistant: dict[str, Any] = {"role": "assistant", "content": str(message.get("content") or "")}
     if calls:
         assistant["tool_calls"] = calls
-    messages = [*record["messages"], assistant]
+    messages = [*_compact_prefix_messages(record["messages"]), assistant]
     metadata = {
         "label": "one_shot",
         "masked_tool_call_ids": [],
@@ -104,7 +140,7 @@ def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:
         "schema": SFT_SAMPLE_SCHEMA,
         "sample_id": f"{record.get('pair_id', 'pair')}__{side}",
         "messages": messages,
-        "tools": record.get("tools") or [],
+        "tools": _compact_prefix_tools(record.get("tools")),
         "images": [dict(ref) for ref in (record.get("images") or []) if isinstance(ref, dict)],
         "images_by_message": {},
         "metadata": metadata,

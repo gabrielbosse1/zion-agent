@@ -107,7 +107,9 @@ class CheckpointSettings(_Settings):
 class SFTConfig(_Settings):
     """Stage 1: supervised fine-tuning on tool-call decisions."""
 
-    max_steps: int = 120
+    # One epoch: 881 built samples / 4 samples per step = 220 steps. Measured on a Colab T4:
+    # 120 steps took 4485 s (37.4 s/step), so 220 steps is about two 70-75 min sessions.
+    max_steps: int = 220
     per_device_batch_size: int = 1
     gradient_accumulation_steps: int = 4
     learning_rate: float = 2e-4
@@ -247,7 +249,9 @@ class RTPOConfig(_Settings):
 
     # Preference jsonl written by scripts/datasets.py or training/rtpo_data.py
     preferences_file: str = "runtime/datasets/rtpo/preferences.jsonl"
-    max_steps: int = 60
+    # Shorter compact prompts make a step about 1.5x an SFT step; 120 steps is estimated at
+    # two ~60 min sessions. No RTPO T4 timing has been measured yet.
+    max_steps: int = 120
     per_device_batch_size: int = 1
     gradient_accumulation_steps: int = 4
     learning_rate: float = 5e-5
@@ -356,7 +360,8 @@ def _default_rl_eval_envs() -> list[dict[str, Any]]:
 class GeneralRLConfig(_Settings):
     """Stage 3: PPO with discrete action bins in the RL environments."""
 
-    total_steps: int = 24576
+    # Two sessions of RL; doubled from 24576. No T4 RL timing has been measured yet.
+    total_steps: int = 49152
     # Transitions per update, over all environments together.
     rollout_steps: int = 512
     num_envs: int = 16
@@ -370,7 +375,7 @@ class GeneralRLConfig(_Settings):
     train_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
     eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_eval_envs)
     save_every: int = 8192
-    eval_every: int = 8192
+    eval_every: int = 16384
     # Per task, always the same ones.
     eval_episodes: int = 5
     log_every: int = 512

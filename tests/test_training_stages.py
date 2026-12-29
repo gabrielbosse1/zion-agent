@@ -241,6 +241,19 @@ def test_finished_run_does_not_train_again(tmp_path, loader):
     assert not second["stages"] and second["final_checkpoint"] == first["final_checkpoint"]
 
 
+def test_completed_stage_continues_when_its_step_budget_grows(tmp_path, loader):
+    cfg = config(tmp_path)
+    cfg.stages = ["sft"]
+    first = run(cfg, loader)
+    assert first["stages"]["sft"]["global_step"] == 4
+    longer = config(tmp_path, sft__max_steps=8)
+    longer.stages = ["sft"]
+    second = run(longer, loader)
+    assert second["resumed_from"] == "sft/step_000004"
+    assert second["stages"]["sft"]["global_step"] == 8
+    assert second["final_checkpoint"].endswith("sft/step_000008")
+
+
 def test_a_new_run_starts_from_the_weights_of_another_with_other_examples(tmp_path, loader):
     def learned(folder, count, **changes):
         cfg = config(tmp_path / folder, **changes)

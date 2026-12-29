@@ -4,10 +4,13 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **No Stage-2 RTPO or Stage-3 RL model has been trained during this expansion.** RTPO was
-  validated with a tiny random Qwen3.5 model and mock datasets, not trained on Qwen3.5-0.8B; RL
-  execution remains disabled. Do not treat RTPO or the new data as proven improvements until a
-  real training/evaluation run happens.
+- **Only the SFT stage has a real run so far; RTPO and RL are still untrained.** On Colab T4,
+  SFT completed 120 steps in 4485 s (37.4 s/step, no left-out samples, no OOM skips); held-out
+  eval accuracy rose 3.12% -> 15.62% -> 18.75% at steps 40/80/120. That is stable but still a
+  low accuracy after half an epoch, so no strong tool-use capability is claimed yet. RTPO has
+  only tiny-model tests and its T4 timing is estimated; RL has only a tiny-model test and its
+  T4 timing is unknown. The notebook budgets are now sized for two sessions per stage (SFT 220,
+  RTPO 120, RL 49152 steps) using the measured SFT rate where possible.
 - **Hinged tasks use a horizontal lid hinge** (not a vertical cabinet door yet); opening and
   closing are verified by angle and release. Fragile objects lower the configured force limit
   rather than deform; cloth/soft bodies and meaningful pouring remain unsupported.
@@ -32,9 +35,10 @@ If something is listed here, do not claim that it works.
   have run only with a tiny random model in CI, not with the real model.
 - The RL stage trains separate action heads on the state of the simulation across Menagerie arms. What they learn
   does not move the robot through tools, and the policy sees no pictures there.
-- The notebook has been checked for structure, configuration and CPU-only mocked workflows, not
-  run on Colab with a GPU or a real Hub repository.
-- Checkpoints were tested against a stand-in for the Hugging Face Hub, not the real service.
+- The notebook has been run on Colab T4 with real private HF dataset and checkpoint repositories
+  through SFT only; RTPO and RL notebooks have not run on a GPU yet.
+- Checkpoints have been uploaded to and downloaded from the real Hugging Face Hub, but RTPO and
+  RL checkpoints have only been tested against stand-ins.
 - Most Cartesian targets of secondary objects (a bin, a socket) are chosen by the expert from
   the depth image, which the model receives only as an image. The rebuild reports this as
   `grounding`.

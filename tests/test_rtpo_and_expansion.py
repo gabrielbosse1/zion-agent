@@ -98,6 +98,32 @@ def test_rtpo_preferences_are_grounded_valid_and_hold_out_by_scenario_seed(tmp_p
     assert pair_weight(records[0], "process") >= pair_weight(records[0], "uniform") or True
 
 
+def test_rtpo_pair_samples_compact_prompts_like_sft():
+    row = _row("targeted_one_bin_00003")
+    row["messages"][0]["content"] = "verbose system prompt " * 200
+    row["messages"][1]["content"] = (
+        'Objective: put the red cube in the blue bin.\n\nEnvironment snapshot (JSON): {"large": true}'
+    )
+    row["messages"][3]["content"] = json.dumps(
+        {
+            "tool": "get_image",
+            "ok": True,
+            "data": {"camera": "overhead", "width": 320, "height": 240, "image": "x" * 2000},
+        }
+    )
+    records = build_preferences([row])
+    record = next(r for r in records if any(m.get("role") == "tool" for m in r["messages"]))
+    sample = pair_sample(record, "chosen")
+    tool_index = next(i for i, m in enumerate(record["messages"]) if m.get("role") == "tool")
+    assert len(sample["messages"][0]["content"]) < 3000
+    assert "Environment snapshot" not in sample["messages"][1]["content"]
+    assert sample["messages"][tool_index]["role"] == "tool"
+    assert len(sample["messages"][tool_index]["content"]) < 500
+    # The prefix indices and chosen decision remain unchanged.
+    assert len(sample["messages"]) == len(record["messages"]) + 1
+    assert sample["messages"][-1]["role"] == "assistant"
+
+
 def test_rtpo_preferences_prefer_protocol_compliant_rows_when_any_exist():
     compliant = _row("targeted_one_bin_00001")
     compliant["metadata"]["protocol_compliant"] = True

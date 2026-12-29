@@ -249,6 +249,19 @@ def _previous_stop(checkpoint: Checkpoint) -> str:
     return str(state.get("stop_reason") or "")
 
 
+def _stage_total_steps(cfg: TrainingConfig, name: str) -> int:
+    """Configured final step of one stage, used to decide whether a completed checkpoint continues."""
+    if name == "sft":
+        return int(cfg.sft.max_steps)
+    if name == "rtpo":
+        return int(cfg.rtpo.max_steps)
+    if name == "grpo":
+        return int(cfg.grpo.max_steps)
+    if name == "rl":
+        return int(cfg.rl.total_steps)
+    return 0
+
+
 def run_pipeline(
     cfg: TrainingConfig,
     data: TrainingData,
@@ -304,8 +317,15 @@ def run_pipeline(
         previous_meta = {"previous_stage": start.stage, "previous_checkpoint": str(start.path), "source": start.ref}
     final = start.path if start else None
     for name in cfg.stages:
-        if start and (
-            STAGE_ORDER.get(start.stage, 1) > STAGE_ORDER.get(name, 1) or (start.stage == name and start.complete)
+        # A completed stage starts again only when the configuration asks for more steps than the
+        # checkpoint reached (for example continuing SFT from 120 to a full 220-step epoch).
+        continuing = bool(
+            start and start.stage == name and start.complete and _stage_total_steps(cfg, name) > start.step
+        )
+        if (
+            start
+            and not continuing
+            and (STAGE_ORDER.get(start.stage, 1) > STAGE_ORDER.get(name, 1) or (start.stage == name and start.complete))
         ):
             adapter = _adapter_of(start.path)
             previous_meta = {"previous_stage": start.stage, "previous_checkpoint": str(start.path), "source": start.ref}
