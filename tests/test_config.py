@@ -73,6 +73,15 @@ def test_unknown_keys_ignored_and_bad_types_rejected():
         AppConfig.from_dict(["not", "a", "mapping"])
 
 
+def test_training_smoke_config_is_valid():
+    from pathlib import Path
+
+    cfg = load_config(Path(__file__).resolve().parents[1] / "configs" / "training_smoke.yaml")
+    assert cfg.training.stages == ["sft", "rtpo", "tool_rl"]
+    assert cfg.training.rl_tool.allow_training_rollouts is True
+    assert cfg.training.rl_tool.critic_warmup_steps == 0
+
+
 def test_load_missing_returns_defaults_and_malformed_raises(tmp_path):
     missing = load_config(tmp_path / "nope.yaml")
     assert missing.mode == "lightweight"
