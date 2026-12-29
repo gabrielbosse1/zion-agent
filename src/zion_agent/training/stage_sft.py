@@ -30,7 +30,7 @@ from .qwen35_collator import Qwen35LossMaskedCollator, SequenceTooLongError
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .settings import SFTConfig
 from .sft_formatting import validate_sft_sample_basic
-from .trainer_base import StageTrainer
+from .trainer_base import StageTrainer, is_oom_error
 
 
 class SFTTrainingError(Exception):
@@ -313,7 +313,9 @@ class SFTTrainer(StageTrainer):
                 usable = self._usable("loss", value)
                 if usable:
                     self._scaler.scale(loss / accum).backward()
-            except torch.OutOfMemoryError:
+            except Exception as exc:
+                if not is_oom_error(exc):
+                    raise
                 usable, out_of_memory = False, True
             loss = _logits = None
             if out_of_memory:

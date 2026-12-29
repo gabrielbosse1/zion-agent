@@ -20,6 +20,21 @@ from .qwen35_collator import SequenceTooLongError
 EvalFn = Callable[[Any, list[EvalCase], int | None], dict[str, Any]]
 
 
+def is_oom_error(exc: BaseException) -> bool:
+    """Return True for CUDA or ROCm out-of-memory errors."""
+    import torch
+
+    if isinstance(exc, torch.OutOfMemoryError):
+        return True
+    accel_err = getattr(torch, "AcceleratorError", None)
+    msg = str(exc).lower()
+    if accel_err is not None and isinstance(exc, accel_err):
+        return any(tok in msg for tok in ("alloc", "memory", "oom", "hipblas"))
+    if isinstance(exc, RuntimeError):
+        return any(tok in msg for tok in ("out of memory", "hipblas_status_alloc_failed"))
+    return False
+
+
 @contextmanager
 def generation_mode(model: Any) -> Iterator[None]:
     """Evaluate with dropout and gradient checkpointing off, then restore both."""
@@ -148,7 +163,9 @@ class StageTrainer:
             problem = "its loss is not finite"
         except (SequenceTooLongError, SFTTrainingError) as exc:
             problem = str(exc)
-        except torch.OutOfMemoryError:
+        except Exception as exc:
+            if not is_oom_error(exc):
+                raise
             problem = "out of GPU memory"
         if torch.cuda.is_available():
             torch.cuda.empty_cache()

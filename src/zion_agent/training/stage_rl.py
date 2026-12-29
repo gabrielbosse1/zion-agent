@@ -37,7 +37,7 @@ from .lora_adapter import ReferenceAdapter, trainable_parameters
 from .qwen35_collator import Qwen35LossMaskedCollator
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .settings import GeneralRLConfig
-from .trainer_base import StageTrainer
+from .trainer_base import StageTrainer, is_oom_error
 
 
 class RLTrainingError(Exception):
@@ -931,7 +931,9 @@ class GeneralRLTrainer(StageTrainer):
                     self._optimizer.zero_grad(set_to_none=True)
                     try:
                         logits, value = self._forward([prompts[k] for k in idx.tolist()])
-                    except torch.OutOfMemoryError:
+                    except Exception as exc:
+                        if not is_oom_error(exc):
+                            raise
                         no_memory = True
                         break
                     if not self._usable("policy output", float(logits.detach().abs().sum())):
@@ -961,7 +963,9 @@ class GeneralRLTrainer(StageTrainer):
                         continue
                     try:
                         self._scaler.scale(loss).backward()
-                    except torch.OutOfMemoryError:
+                    except Exception as exc:
+                        if not is_oom_error(exc):
+                            raise
                         no_memory = True
                         break
                     n_batches += 1

@@ -40,7 +40,7 @@ from .settings import GRPOConfig
 from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
 from .stage_sft import LOSS_CHUNK
 from .tool_env import ToolTaskEnvironment
-from .trainer_base import StageTrainer, generation_mode
+from .trainer_base import StageTrainer, generation_mode, is_oom_error
 from .variation import VariationSettings
 
 
@@ -1024,8 +1024,9 @@ class GRPOTrainer(StageTrainer):
                 update = None
                 try:
                     update = self._update(rollouts, collator, replay, step_idx)
-                except torch.OutOfMemoryError:
-                    pass
+                except Exception as exc:
+                    if not is_oom_error(exc):
+                        raise
                 if update is None:
                     self._out_of_memory("the update")
                     update = {**EMPTY_UPDATE, "reason": "out_of_memory"}
