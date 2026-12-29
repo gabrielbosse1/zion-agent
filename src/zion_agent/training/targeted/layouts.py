@@ -1637,14 +1637,14 @@ def insert_two_close(draw: _Draw) -> Layout:
 
 
 def open_retrieve_close_stiff(draw: _Draw) -> Layout:
-    amount = _open_cm(draw, 9, 10)
+    amount = _open_cm(draw, 8, 9)
     one = draw.drawer(
         start=0.0,
         travel=max(amount + 0.025, 0.13),
         height=(0.056, 0.066),
         width=(0.108, 0.128),
         length=(0.112, 0.124),
-        friction=(4.5, 7.0),
+        friction=(3.0, 4.8),
         handles=("fin", "knob", "post"),
     )
     colour = _fresh_colour(draw, (one.colour,))
