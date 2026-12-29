@@ -62,7 +62,7 @@ def test_default_rl_stage_uses_solvable_task_arm_combinations():
     cfg = TrainingConfig()
     assert cfg.stages == ["sft", "rtpo", "rl"]
     allowed = set(MENAGERIE_ROBOTS) | {"rebot_b601_rs"}
-    assert len(cfg.rl.train_envs) == 9 * 3 + 23
+    assert len(cfg.rl.train_envs) == 9 * 2 + 8 + 23
     for entry in [*cfg.rl.train_envs, *cfg.rl.eval_envs]:
         assert entry["robot_model"] in allowed, entry
         assert not entry["task"].startswith(("metaworld/", "dm_control/")), entry

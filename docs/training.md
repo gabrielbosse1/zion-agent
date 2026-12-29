@@ -112,9 +112,10 @@ The general `rl` stage trains separate action heads on top of the backbone, acro
 - Default environments cover all supported arms for reaching (23 practice arms, excluding the two
   held-out evaluation arms `trs_so_arm100` and `dynamixel_2r`). Pick-and-place, sorting and
   connector insertion run on the 9 tabletop-capable gripper arms; `low_cost_robot_arm` and
-  `google_robot` are reach-only because their tabletop workspaces are not solvable for those tasks.
-  Held-out evaluation uses reach tasks on `trs_so_arm100` and `dynamixel_2r`. There are 50 configured
-  practice combinations and `rl.num_envs` defaults to 16, so each run trains a seeded, task-balanced
+  `google_robot` are reach-only because their tabletop workspaces are not solvable for those tasks;
+  `robotstudio_so101` is excluded from connector insertion because its port target is outside the
+  tightened tolerance. Held-out evaluation uses reach tasks on `trs_so_arm100` and `dynamixel_2r`.
+  There are 49 configured practice combinations and `rl.num_envs` defaults to 16, so each run trains a seeded, task-balanced
   subset; the stage records `unused_train_envs` instead of claiming all combinations ran. Meta-World
   and DeepMind Control Suite remain available through `rl.train_envs` and `rl.eval_envs`.
 - Episode horizons default to each task's own limit (reach 120, pick_place/connector 250, sorting 300);

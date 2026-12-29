@@ -328,6 +328,7 @@ _GRIPPER_ARMS = (
     "google_robot",
 )
 _TABLETOP_ARMS = tuple(arm for arm in _GRIPPER_ARMS if arm not in ("low_cost_robot_arm", "google_robot"))
+_CONNECTOR_ARMS = tuple(arm for arm in _TABLETOP_ARMS if arm != "robotstudio_so101")  # its port is out of reach
 _REACH_ARMS = (
     *_GRIPPER_ARMS,
     "universal_robots_ur5e",
@@ -350,7 +351,7 @@ def _default_rl_envs() -> list[dict[str, Any]]:
     return [
         *({"task": "pick_place", "robot_model": arm} for arm in _TABLETOP_ARMS),
         *({"task": "sorting", "robot_model": arm} for arm in _TABLETOP_ARMS),
-        *({"task": "connector_insert", "robot_model": arm} for arm in _TABLETOP_ARMS),
+        *({"task": "connector_insert", "robot_model": arm} for arm in _CONNECTOR_ARMS),
         *({"task": "reach", "robot_model": arm} for arm in _REACH_ARMS),
     ]
 
