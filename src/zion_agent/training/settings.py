@@ -107,7 +107,7 @@ class CheckpointSettings(_Settings):
 class SFTConfig(_Settings):
     """Stage 1: supervised fine-tuning on tool-call decisions."""
 
-    max_steps: int = 40
+    max_steps: int = 120
     per_device_batch_size: int = 1
     gradient_accumulation_steps: int = 4
     learning_rate: float = 2e-4
@@ -117,7 +117,7 @@ class SFTConfig(_Settings):
     # Long-horizon targeted tasks can exceed 20k tokens; keep room for 20-30 calls.
     max_length: int = 40960
     save_every: int = 20
-    eval_every: int = 20
+    eval_every: int = 40
     log_every: int = 1
     regression_gate: bool = True
     # Problems only warn; the stage stops after this many bad checks in a row (0: never).
@@ -247,7 +247,7 @@ class RTPOConfig(_Settings):
 
     # Preference jsonl written by scripts/datasets.py or training/rtpo_data.py
     preferences_file: str = "runtime/datasets/rtpo/preferences.jsonl"
-    max_steps: int = 20
+    max_steps: int = 60
     per_device_batch_size: int = 1
     gradient_accumulation_steps: int = 4
     learning_rate: float = 5e-5
@@ -256,8 +256,8 @@ class RTPOConfig(_Settings):
     warmup_ratio: float = 0.05
     # The longest long-horizon reasoning rows are about 20k tokens before the RTPO turn.
     max_length: int = 40960
-    save_every: int = 10
-    eval_every: int = 10
+    save_every: int = 20
+    eval_every: int = 40
     log_every: int = 1
     regression_gate: bool = True
     stop_after_bad_checks: int = 20
@@ -356,7 +356,7 @@ def _default_rl_eval_envs() -> list[dict[str, Any]]:
 class GeneralRLConfig(_Settings):
     """Stage 3: PPO with discrete action bins in the RL environments."""
 
-    total_steps: int = 8192
+    total_steps: int = 24576
     # Transitions per update, over all environments together.
     rollout_steps: int = 512
     num_envs: int = 16
@@ -369,8 +369,8 @@ class GeneralRLConfig(_Settings):
     max_episode_steps: int = 40
     train_envs: list[dict[str, Any]] = field(default_factory=_default_rl_envs)
     eval_envs: list[dict[str, Any]] = field(default_factory=_default_rl_eval_envs)
-    save_every: int = 4096
-    eval_every: int = 4096
+    save_every: int = 8192
+    eval_every: int = 8192
     # Per task, always the same ones.
     eval_episodes: int = 5
     log_every: int = 512

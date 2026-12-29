@@ -236,6 +236,10 @@ def _mutation_for(record: dict[str, Any], message: dict[str, Any], category: str
         if calls:
             return _assistant("The task is complete. I have finished it.", [])
         return None
+    if category == "recovery_after_failure":
+        if calls:
+            return _assistant("Plan: stop after the failure without recovering.", [])
+        return None
     if category == "wrong_tool_selection":
         if not calls:
             return None
@@ -338,6 +342,9 @@ def _row_meta(row: dict[str, Any]) -> dict[str, Any]:
         "outcome": str(meta.get("outcome") or "success"),
         "negative": str(meta.get("negative") or ""),
         "language": str(meta.get("language") or ""),
+        "room": str(meta.get("room") or ""),
+        "difficulty": str(meta.get("difficulty") or ""),
+        "objective": str(meta.get("objective") or row.get("objective") or ""),
     }
 
 
@@ -591,6 +598,13 @@ def preferences_from_row(
     for pair in pairs:
         prefix_len = len(pair.get("messages") or [])
         pair["images"] = [dict(ref) for ref in row_images if int(ref["message_index"]) < prefix_len]
+        pair["objective"] = meta["objective"]
+        md = pair.setdefault("metadata", {})
+        md["language"] = meta["language"]
+        md["room"] = meta["room"]
+        md["objective"] = meta["objective"]
+        if not md.get("difficulty"):
+            md["difficulty"] = meta["difficulty"]
         unique[pair["pair_id"]] = pair
     return [p for p in unique.values() if not validate_preference(p)]
 

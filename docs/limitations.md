@@ -12,8 +12,7 @@ If something is listed here, do not claim that it works.
   closing are verified by angle and release. Fragile objects lower the configured force limit
   rather than deform; cloth/soft bodies and meaningful pouring remain unsupported.
 - **New simulation coverage is real-SAM verified where rows exist, but uneven.** The organized
-  dataset has 622 verified, replay-identical rows (520 more than the 102-row baseline), and 405
-  use the current prompt protocol. Real SAM 3.1 runs on `zion-pc` produced verified rows for
+  dataset has 749 verified, replay-identical protocol-compliant rows covering all 81 scenarios. Real SAM 3.1 runs on `zion-pc` produced verified rows for
   `open_retrieve_close`, `push_to_wall`, `push_long`, `part_open_stiff`, `close_two_drawers`,
   `close_two_partial`, `insert_two_close`, `press_two_buttons`, `open_lid`, `close_lid`,
   `stack_four`, `place_upright`, `slot_bin`, `fragile_object`, `sort_by_shape_four`,
@@ -23,9 +22,6 @@ If something is listed here, do not claim that it works.
   scenarios have only one or two rows, and the dataset is skewed toward cheap truthful-failure
   negative rows (350 of 622); do not treat it as balanced coverage. Failed attempts stay in
   `runtime/targeted/logs/` and are not counted as training data.
-- **Legacy background rows keep older metadata.** 217 of the 622 rows came from pre-existing
-  background generation jobs and lack `metadata.protocol_compliant` (they are replay-identical
-  and physically verified, but preference construction prefers the 405 current-protocol rows).
 - **Base Qwen3.5-0.8B is a weak baseline on practice tasks.** In eight fair practice attempts (4 negative/clarification, 4 positive; 320 max new tokens, 6 turns, no truncation) it
   solved 0 and made 0 false-success claims; failure attribution was `model_decision` for all 8.
   An earlier 3-attempt batch at 128 tokens also solved 0 and was truncated. These are baseline

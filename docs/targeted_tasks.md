@@ -6,7 +6,7 @@ end from the simulation. No language model writes these examples.
 
 ## Scenarios
 
-31 scenarios in five families, played in three rooms (workshop, kitchen, storeroom).
+81 training scenarios in nine families, played in three rooms (workshop, kitchen, storeroom). Plus 10 held-out benchmark scenarios.
 
 | Family | Scenarios | Done when |
 |---|---|---|
@@ -172,9 +172,7 @@ generator. See [benchmark_suite.md](benchmark_suite.md).
 
 ### Real-SAM generation and recovery result (27 December 2026)
 
-On `zion-pc` the expanded targeted set produced 622 verified, replay-identical answer sheets
-(520 additional demonstrations over the 102-row baseline); 405 have the current
-`protocol_compliant` metadata. Real SAM 3.1 verified rows include the new families and scenarios
+The final organized targeted set has 749 verified, replay-identical, protocol-compliant answer sheets covering all 81 training scenarios. Real SAM 3.1 verified rows include the new families and scenarios
 listed above (for example `open_retrieve_close` 1, `insert_two_close` 1, `stack_four` 1,
 `place_upright` 1, `slot_bin` 1, `fragile_object` 1, `sort_by_shape_four` 1, `press_two_buttons` 1,
 `push_to_wall` 1, `push_long` 2, `part_open_stiff` 1, `open_lid` 3, `close_lid` 2).
