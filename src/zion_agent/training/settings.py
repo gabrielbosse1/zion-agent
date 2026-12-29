@@ -212,6 +212,12 @@ class GRPOConfig(_Settings):
     depth_noise_m: float = developer(0.002)
     depth_scale_error: float = developer(0.005)
     depth_dropout: float = developer(0.02)
+    # Degraded-condition randomization: shares of episodes that model the real-world limits the
+    # RL tools must adapt to (gripper not seen, weak grip, brittle objects, held-objects-only).
+    gripper_hidden_episodes: float = developer(0.15)
+    weak_grip_episodes: float = developer(0.15)
+    brittle_objects_episodes: float = developer(0.10)
+    held_objects_only_episodes: float = developer(0.15)
     render_width: int = developer(320)
     render_height: int = developer(240)
     max_kl_spike: float = developer(0.5)
@@ -226,6 +232,9 @@ class GRPOConfig(_Settings):
     lora_alpha: float = internal(32.0)
     include_vision: bool = internal(True)
     train_linear_attention: bool = internal(True)
+    # P0 fix: feed camera/overlay pixels to the RL policy (was hardcoded off in the render).
+    include_images: bool = developer(True)
+    max_images_per_turn: int = developer(4)
     max_eval_cases: int = internal(128)
     eval_max_new_tokens: int = internal(64)
     regression_thresholds: dict[str, float] = field(default_factory=dict, metadata={"level": "internal"})
@@ -233,6 +242,7 @@ class GRPOConfig(_Settings):
     def __post_init__(self) -> None:
         _require(self.group_size >= 2, "grpo.group_size must be at least 2")
         _require(self.speed_time_scale_s > 0, "grpo.speed_time_scale_s must be above 0")
+        _require(self.max_images_per_turn >= 0, "grpo.max_images_per_turn must be >= 0")
         shares = (self.clean_episodes, self.no_depth_episodes, self.some_depth_episodes)
         _require(
             min(shares) >= 0 and self.clean_episodes <= 1 and sum(shares[1:]) <= 1,

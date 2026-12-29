@@ -214,6 +214,23 @@ class ToolContext:
         # Isolated per-execution script configuration (see robots/end_effector.py).
         # None outside Code-as-Policy executions (tools use robot defaults).
         self.script_config = script_config
+        # Per-object property memory: records what the policy has learned about an object
+        # (fragility, slipperiness) so recovery tools can choose a gentle force without the
+        # caller re-supplying max_force_n on every call.  Keyed by object id/label.
+        self.object_properties: dict[str, dict[str, Any]] = {}
+
+    def remember_object(self, object_id: str, **props: Any) -> None:
+        """Record a property of an object for later recovery/force decisions."""
+        if not object_id:
+            return
+        entry = self.object_properties.setdefault(str(object_id), {})
+        for key, value in props.items():
+            if value is not None:
+                entry[key] = value
+
+    def object_property(self, object_id: str, key: str, default: Any = None) -> Any:
+        """Read a remembered property of an object, or ``default`` when unknown."""
+        return self.object_properties.get(str(object_id), {}).get(key, default)
 
     # -- convenience accessors --------------------------------------------- #
 

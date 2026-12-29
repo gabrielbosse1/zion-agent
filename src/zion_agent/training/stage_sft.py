@@ -325,6 +325,13 @@ class SFTTrainer(StageTrainer):
         norm: float | None = None
         while self.global_step < total_steps and not self.stopped_early:
             batch = self._next_batch(samples, collator, batch_size)
+            if self.global_step == 0 and self.left_out:
+                frac = len(self.left_out) / max(1, len(self.left_out) + len(samples))
+                if frac > 0.05:
+                    print(
+                        f"[SFT] WARNING: {len(self.left_out)} of {len(self.left_out) + len(samples)} rows "
+                        f"({frac:.1%}) were left out (over budget / unusable); see 'left_out' in stage1_metrics.json."
+                    )
             unlocated = len(batch.pop("_unlocated"))
             batch = {k: (v.to(device) if hasattr(v, "to") else v) for k, v in batch.items()}
             ent_tensor, out_of_memory = None, False
@@ -394,6 +401,8 @@ class SFTTrainer(StageTrainer):
             "global_step": self.global_step,
             "samples": len(samples),
             "left_out": self.left_out,
+            "left_out_rows": len(self.left_out),
+            "left_out_frac": round(len(self.left_out) / max(1, len(self.left_out) + len(samples)), 4),
             "stopped_early": self.stopped_early,
             "stop_reason": self.stop_reason,
             "best_checkpoint": self.best_checkpoint,

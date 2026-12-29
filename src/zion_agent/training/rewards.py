@@ -220,6 +220,9 @@ def compute_grpo_rewards(
     recovery = _recovery_credit(trace, label)
     # Taking pictures from two sides must not be worth more to a lost attempt than getting nearer to the target.
     multiview = _multiview_score(trace) if success else 0.0
+    # Reward-hacking probe: a rollout that spams tool calls without making real progress is penalised
+    # so that inflating call count cannot beat purposeful, verified progress.
+    hacking_penalty = _reward_hacking_penalty(total_calls, float(progress), success)
     components = {
         "tool_schema_validity": round(schema_validity, 4),
         "task_success": 1.0 if success else 0.0,
@@ -237,6 +240,7 @@ def compute_grpo_rewards(
     total = sum(float(w.get(k, 0.0)) * v for k, v in components.items())
     if not success:
         total -= FAILURE_PENALTY
+    total -= hacking_penalty
     if not math.isfinite(total):
         total = -1.0
     return {
@@ -247,8 +251,26 @@ def compute_grpo_rewards(
             "total_tool_calls": total_calls,
             "valid_tool_calls": sum(call_fault(call) < 1.0 for call in trace),
             "label": label,
+            "reward_hacking_penalty": round(hacking_penalty, 4),
         },
     }
+
+
+def _reward_hacking_penalty(total_calls: int, progress: float, success: bool) -> float:
+    """Penalise tool-call spam that does not translate into real progress.
+
+    A rollout that makes many calls but achieves little real progress is likely gaming the
+    progress/call-count signal rather than solving the task.  The penalty scales with the gap
+    between call count and achieved progress, and never applies to a verified success.
+    """
+    if success or total_calls <= 4:
+        return 0.0
+    # Expected progress per call on a well-behaved rollout; a low ratio means spam.
+    ratio = float(progress) / max(1, total_calls)
+    if ratio >= 0.05:  # at least ~0.05 progress per call: purposeful
+        return 0.0
+    # More calls with no progress -> stronger penalty, capped so it cannot dominate the reward.
+    return round(min(0.4, 0.02 * total_calls * (0.05 - ratio)), 4)
 
 
 # Rewards closer together than this say little about which attempt was better. Dividing by their real spread

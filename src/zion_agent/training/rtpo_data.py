@@ -325,6 +325,10 @@ def validate_preference(record: dict[str, Any]) -> list[str]:
         if json.dumps(chosen, sort_keys=True, default=str) == json.dumps(rejected, sort_keys=True, default=str):
             errors.append("chosen_equals_rejected")
     meta = record.get("metadata") or {}
+    if _valid_chosen(chosen) and _valid_chosen(rejected):
+        # Rejection-validity guard: a rejection that is actually a valid alternative teaches the
+        # mutation meta-pattern, not the mistake.  These are the worst shortcut pairs.
+        errors.extend(_rejection_validity_errors(chosen, rejected, meta))
     if not isinstance(meta, dict):
         errors.append("invalid_metadata")
     else:
@@ -336,6 +340,58 @@ def validate_preference(record: dict[str, Any]) -> list[str]:
         if not isinstance(weight, (int, float)) or not weight > 0:
             errors.append("invalid_weight")
     return errors
+
+
+def _rejection_validity_errors(
+    chosen: dict[str, Any], rejected: dict[str, Any], meta: dict[str, Any]
+) -> list[str]:
+    """Errors for rejections that are likely valid alternatives (teaching the mutation, not the mistake).
+
+    * The rejected tool is the same tool family the chosen (verified-successful) action used, so the
+      "wrong tool" rejection is really a second valid path.
+    * A premature-completion rejection whose step count is within one step of the chosen plan's step
+      count is a legitimate alternative, not a mistake.
+    * The rejected side's error text is identical to the chosen side's, leaking the mutation.
+    """
+    errors: list[str] = []
+    chosen_names = set(_tool_names(chosen))
+    rejected_names = set(_tool_names(rejected))
+    if chosen_names and rejected_names and chosen_names == rejected_names:
+        # Same tool set on both sides: the rejection is not a different tool choice.
+        if str(meta.get("failure_category") or "") in ("wrong_tool_selection", "wrong_object"):
+            errors.append("rejected_uses_chosen_tool_family")
+    # Step-count cross-check for premature completion.
+    if str(meta.get("failure_category") or "") == "premature_completion":
+        chosen_steps = _count_plan_steps(chosen)
+        rejected_steps = _count_plan_steps(rejected)
+        if chosen_steps and rejected_steps and abs(chosen_steps - rejected_steps) <= 1:
+            errors.append("premature_rejection_within_one_step")
+    # Identical error text leaks the mutation.
+    chosen_err = _error_text(chosen)
+    rejected_err = _error_text(rejected)
+    if chosen_err and chosen_err == rejected_err:
+        errors.append("rejected_error_matches_chosen")
+    return errors
+
+
+def _count_plan_steps(message: dict[str, Any]) -> int:
+    """Number of tool calls in an assistant message (a proxy for plan length)."""
+    return len(message.get("tool_calls") or [])
+
+
+def _error_text(message: dict[str, Any]) -> str:
+    """Normalized error text carried by an assistant message's tool results, if any."""
+    calls = message.get("tool_calls") or []
+    texts: list[str] = []
+    for c in calls:
+        if not isinstance(c, dict):
+            continue
+        err = c.get("error")
+        if isinstance(err, dict):
+            texts.append(str(err.get("message") or err.get("code") or "").strip())
+        elif isinstance(err, str):
+            texts.append(err.strip())
+    return " | ".join(t for t in texts if t)
 
 
 def _tool_names(message: dict[str, Any]) -> list[str]:
