@@ -110,8 +110,8 @@ The general `rl` stage trains separate action heads on top of the backbone, acro
 - The heads read the model's state after 4 of its layers, and these 4 learn (`rl.policy_layers`,
   `rl.train_layers`). On a T4, 4 layers did as well as 12 after 12,288 steps, in half the time.
 - Default environments cover all supported arms for reaching (23 practice arms, excluding the two
-  held-out evaluation arms `trs_so_arm100` and `dynamixel_2r`). Pick-and-place, sorting and
-  connector insertion run on the 9 tabletop-capable gripper arms; `low_cost_robot_arm` and
+  held-out evaluation arms `trs_so_arm100` and `dynamixel_2r`). Pick-and-place and sorting run on
+  the 9 tabletop-capable gripper arms, connector insertion on 8 of them; `low_cost_robot_arm` and
   `google_robot` are reach-only because their tabletop workspaces are not solvable for those tasks;
   `robotstudio_so101` is excluded from connector insertion because its port target is outside the
   tightened tolerance. Held-out evaluation uses reach tasks on `trs_so_arm100` and `dynamixel_2r`.

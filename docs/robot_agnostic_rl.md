@@ -111,10 +111,11 @@ env.close()
 ```
 
 Stage 3 practice covers every supported arm for reaching (all 23 training arms; `trs_so_arm100` and
-`dynamixel_2r` are held out for reach evaluation). Pick-and-place, sorting and connector insertion
-run on the 9 tabletop-capable gripper arms; `low_cost_robot_arm` and `google_robot` are reach-only
-here because their tabletop workspaces are not solvable for those tasks; `robotstudio_so101` is
-excluded from connector insertion because its port target is outside the tightened tolerance.
+`dynamixel_2r` are held out for reach evaluation). Pick-and-place and sorting run on the 9
+tabletop-capable gripper arms; connector insertion runs on 8 of them; `low_cost_robot_arm` and
+`google_robot` are reach-only here because their tabletop workspaces are not solvable for those
+tasks, and `robotstudio_so101` is excluded from connector insertion because its port target is
+outside the tightened tolerance.
 There are 49 configured practice combinations and `rl.num_envs` defaults to 16: each run trains a seeded, task-balanced
 subset and records `unused_train_envs`. ReBot task scenes remain for SFT/GRPO, not for the RL stage.
 Meta-World and DeepMind Control Suite environments can still be listed explicitly in

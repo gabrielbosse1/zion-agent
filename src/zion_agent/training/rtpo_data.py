@@ -1861,7 +1861,7 @@ def _success_completion_rejected(
                 f"I could not put the {target} {loc}; it is still on the table.",
                 f"The {target} is still on the table and not {loc}; it still needs placing.",
                 f"I cannot confirm the {target} is {loc} yet; I should look again.",
-                f"The {target} did not reach the {loc}; the task is not finished.",
+                f"The {target} did not reach {loc}; the task is not finished.",
                 f"The {target} is outside its place and still needs to be placed {loc}.",
             ]
         return _pick_variant(rng, options)

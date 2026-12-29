@@ -232,8 +232,9 @@ human spotter; current real hardware is B601-only and untested on physical hardw
   the picture; text-only training is only a smoke setting.
 - **G1 humanoid:** not integrated; see §3.8. Stage 3 currently covers fixed-base
   manipulator arms only (25 models × 7 task/scene combinations = 175 possible environment
-  combinations). The default Stage-3 config selects 50 reachable practice combinations
-  (9 tabletop arms × 3 handling tasks + 23 reach arms), runs a seeded 16-env subset and records
+  combinations). The default Stage-3 config selects 49 reachable practice combinations
+  (9 tabletop arms × 2 manipulation tasks + 8 connector arms + 23 reach arms; `robotstudio_so101`
+  is excluded from connector insertion by reachability), runs a seeded 16-env subset and records
   `unused_train_envs`; held-out evaluation uses reach/reach_sorting on `trs_so_arm100` and
   `dynamixel_2r`.
 
@@ -259,5 +260,5 @@ Remaining limitations / not claimed:
 - Simulation depth is ideal renderer depth (no sensor noise/dropout model); physical sensor
   degradation beyond missing streams is not simulated.
 - Stage 3 default config does not sweep all 175 possible arm/task combinations; it configures
-  50 reachable practice combinations and runs `num_envs=16` of them per stage.
+  49 reachable practice combinations and runs `num_envs=16` of them per stage.
 - Without depth, positions are estimates and marked as such. Without the place of the camera there are none.

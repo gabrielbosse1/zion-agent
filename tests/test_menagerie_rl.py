@@ -388,6 +388,7 @@ def test_rl_env_success_termination_randomization_initial_states_and_cameras():
         # Place object directly in bin to verify success termination condition.
         bin_pos = env.engine.body_position("bin") + np.array([0.0, 0.0, 0.04])
         env.reset(seed=5, options={"object_poses": {"red_cube": bin_pos.tolist()}, "randomize": False})
+        env._lifted.add("red_cube")  # injected pose stands in for a lifted-and-placed cube
         _, r, term, trunc, info = env.step(np.zeros(env.action_dim, dtype=np.float32))
         assert term is True and info["success"] is True and r > 4.0
     finally:

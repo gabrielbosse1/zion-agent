@@ -47,6 +47,14 @@ SURFACE_SHORTCUT_PHRASES = (
     "Plan: Look at the table again.",
     "Open the gripper to release",
     "is not visible on the table, so I cannot continue",
+    "without asking for clarification",
+    "sem pedir esclarecimento",
+    "I will not ask",
+    "no need to ask",
+    "checked the area carefully",
+    "Conferi a área com calma",
+    "I will do it carefully and finish",
+    "Vou fazer isso com cuidado",
 )
 WORD_PATTERN = re.compile(r"[a-záàâãéêíóôõúç]+")
 
@@ -1399,3 +1407,11 @@ def test_rtpo_success_completion_uses_chosen_language_and_task_specific_state():
                 assert any(word in joined for word in ("stack", "tower", "block"))
             elif family == "push_to_wall":
                 assert "wall" in joined
+        for row in rows:
+            if row["metadata"]["failure_category"] != "success_completion":
+                continue
+            text = row["rejected"]["content"]
+            assert "the in the" not in text and "the on the" not in text and "the against the" not in text
+            family = str(row["metadata"].get("task_family") or "")
+            if any(word in family for word in ("push", "slide", "wall")):
+                assert not re.search(r"\blid\b", text.lower()), (family, text)

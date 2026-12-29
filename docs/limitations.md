@@ -48,7 +48,7 @@ If something is listed here, do not claim that it works.
   imitation runs improve those scores is not measured. GRPO and the general `rl` stage
   have run only with a tiny random model in CI, not with the real model.
 - The RL stage trains separate action heads on the state of the simulation across Menagerie arms. What they learn
-  does not move the robot through tools, and the policy sees no pictures there. Its default 50
+  does not move the robot through tools, and the policy sees no pictures there. Its default 49
   practice combinations exceed `num_envs=16`, so each run trains a seeded subset and records the
   unused combinations; held-out evaluation uses reach tasks on held-out arms. Tool-policy RL
   remains scaffolded/disabled. RL success checks use tighter geometric tolerances plus a lift
