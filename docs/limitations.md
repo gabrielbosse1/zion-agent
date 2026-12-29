@@ -16,12 +16,11 @@ If something is listed here, do not claim that it works.
   `open_retrieve_close`, `push_to_wall`, `push_long`, `part_open_stiff`, `close_two_drawers`,
   `close_two_partial`, `insert_two_close`, `press_two_buttons`, `open_lid`, `close_lid`,
   `stack_four`, `place_upright`, `slot_bin`, `fragile_object`, `sort_by_shape_four`,
-  `push_to_block`, `place_on_platform`, `place_on_shelf`, `stack_three`, `pick_bigger` and the
-  negative/clarification families. `open_retrieve_close_stiff` and `push_angled` failed their
-  real-SAM expert attempts on the tried seeds and remain Outlines/CPU-validated only. Several new
-  scenarios have only one or two rows, and the dataset is skewed toward cheap truthful-failure
-  negative rows (350 of 622); do not treat it as balanced coverage. Failed attempts stay in
-  `runtime/targeted/logs/` and are not counted as training data.
+  `push_to_block`, `place_on_platform`, `place_on_shelf`, `stack_three`, `pick_bigger`,
+  `open_retrieve_close_stiff`, `push_angled` and the negative/clarification families. Every one of
+  the 81 training scenarios has at least 5 rows; the set is 350 truthful-failure rows and 399
+  positive/recovery rows. Failed attempts stay in `runtime/targeted/logs/` and are not counted as
+  training data.
 - **Base Qwen3.5-0.8B is a weak baseline on practice tasks.** In eight fair practice attempts (4 negative/clarification, 4 positive; 320 max new tokens, 6 turns, no truncation) it
   solved 0 and made 0 false-success claims; failure attribution was `model_decision` for all 8.
   An earlier 3-attempt batch at 128 tokens also solved 0 and was truncated. These are baseline

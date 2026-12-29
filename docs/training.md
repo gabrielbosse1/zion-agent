@@ -113,7 +113,7 @@ The general `rl` stage trains separate action heads on top of the backbone, acro
 - Every `rl.eval_every` steps, and once before training, each task is played `rl.eval_episodes` times with
   the same start states. Those scores are the learning curve, in `stage3_metrics.json`. Actions are drawn by
   their probability, as in practice, with fixed random numbers.
-- `python scripts/record_rl_progress.py --steps 0 16384 81920` films these checkpoints on the same episodes.
+- `python scripts/record_rl_progress.py --steps 0 8192 24576` films these checkpoints on the same episodes.
   Raise `checkpoint.keep_last` first, or older checkpoints are deleted.
 
 ## Variation between episodes
@@ -139,7 +139,7 @@ come from the episode's seed, so a resumed run sees the same episodes. Tests use
 - `python scripts/evaluate_tasks.py --models base sft/step_000100 --film` lets the untrained model and
   checkpoints attempt whole tasks with the real tools, on the same scenes. The independent verifier decides.
   `--film` keeps a video of every attempt. Run it again to continue an interrupted test.
-- `python scripts/evaluate_lerobot.py --steps 0 81920` plays LeRobot's 50 Meta-World tasks with the action heads
+- `python scripts/evaluate_lerobot.py --steps 0 24576` plays LeRobot's 50 Meta-World tasks with the action heads
   of the RL stage, with LeRobot's start states, step limit and success test. The heads read state, while
   LeRobot's own policies see pictures, so those scores do not compare. LeRobot asks for other library versions:
   install it with `pip install --no-deps lerobot==0.7.1` and add `draccus`.
@@ -198,7 +198,7 @@ task position and the general RL stage adds its action heads.
 - `checkpoint.keep_last` limits how many are kept per stage. The best one always stays.
 
 A run continues only with the examples it began with. To go on learning with others, give a new run
-`sft: {start_weights: outputs/<run>/checkpoints/sft/step_000115}`: it starts from those weights, with its own steps and
+`sft: {start_weights: outputs/<run>/checkpoints/sft/step_000105}`: it starts from those weights, with its own steps and
 learning rate.
 
 ## Recover
@@ -246,7 +246,7 @@ A failed check only prints a warning and is stored in `trainer_state.json`; trai
 A stage stops only when the problem lasts `stop_after_bad_checks` checks in a row (20 by default,
 0 means never). Evaluations and updates are counted separately, and one good check starts the
 count again. With `eval_every: 15`, 20 failed evaluations are 300 SFT steps, so a default run of
-60 steps is never stopped by its evaluations.
+120 steps is never stopped by its evaluations.
 
 A drop of a single answer never counts, because some groups have only a few cases. Falling
 entropy is not a problem in SFT: becoming certain of the right tokens is what it teaches.

@@ -540,7 +540,7 @@ def organize_datasets(
             "scenario_configs": "scenario_configs/<scenario_id>.json",
             "rtpo": "rtpo/",
         },
-        "split_policy": "examples use seeds 0..4999; held-out evaluation uses seeds >= 10000; practice seeds 5000..9999 never enter verified datasets",
+        "split_policy": "examples use seeds 0..4999; held-out evaluation uses seeds >= 10000; practice seeds 5000..9999 enter verified datasets only as explicit takeover rows",
         "answer_sheet_fields": [
             "scenario_id",
             "task_family",

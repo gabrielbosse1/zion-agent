@@ -177,11 +177,10 @@ listed above (for example `open_retrieve_close` 1, `insert_two_close` 1, `stack_
 `place_upright` 1, `slot_bin` 1, `fragile_object` 1, `sort_by_shape_four` 1, `press_two_buttons` 1,
 `push_to_wall` 1, `push_long` 2, `part_open_stiff` 1, `open_lid` 3, `close_lid` 2).
 `out_of_reach_edge` and `unsafe_request_edge` were moved away from the camera boundary after
-real-SAM failures; their rewritten layouts passed 120/120 negative generation. Two scenarios,
-`open_retrieve_close_stiff` and `push_angled`, did not pass real-SAM expert generation on the
-tried seeds and are not counted as verified data.
+real-SAM failures; their rewritten layouts passed 120/120 negative generation. Every scenario now
+has real-SAM verified rows, including `open_retrieve_close_stiff` (5) and `push_angled` (6), each
+replayed and protocol-compliant.
 
-Failure-driven takeover produced five recovery rows from real base-Qwen practice failures
-(`missing_object`, `ambiguous_same_bins`, `missing_object_in_bin`, `out_of_reach_edge`,
-`place_on_platform`). Replay comparison in takeover now tolerates small perception measurement
+Failure-driven takeover produced four verified recovery rows from real base-Qwen practice failures
+(`missing_object`, `ambiguous_same_bins`, `missing_object_in_bin`, `out_of_reach_edge`). Replay comparison in takeover now tolerates small perception measurement
 jitter between runs while still rejecting real state differences.
