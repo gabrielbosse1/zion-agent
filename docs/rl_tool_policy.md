@@ -30,6 +30,10 @@ notebook configures multiple held-out Menagerie arms and targeted tasks by defau
 plays different tasks/arms; the critic rewards turns that improve task progress while the
 verifier decides success. Seeds derive from `zion_agent.rng`.
 
-The policy currently sees the compact tool/result transcript; camera image pixels are not yet
-fed to the tool-calling policy (the environment renders and records them for tools/vision
-adapters). Image support for `tool_rl` is the next matching step with SFT/RTPO.
+The policy sees the compact tool/result transcript **and the camera/overlay pixels** returned by
+tools. `stage_grpo.py::_render_with_budget` threads the processor-expanded `pixel_values` /
+`image_grid_thw` through rollout generation and the PPO forward pass (`_forward_logprobs`), and the
+rollout collects each tool result's `llm_images` (masks excluded) exactly as the production agent
+does. This is controlled by `grpo.include_images` (default `True`) and `grpo.max_images_per_turn`;
+setting `include_images: False` restores the text-only policy. Standalone binary-mask images are
+never attached, so the policy learns from real camera pixels and overlays, not masks.

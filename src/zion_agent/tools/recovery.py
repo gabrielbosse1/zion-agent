@@ -169,10 +169,13 @@ def _assess_grip_stability(
     max_force_n: float | None = None,
     min_force_n: float | None = None,
     proposed_increment_n: float = 1.0,
+    object_id: str | None = None,
 ) -> dict[str, Any]:
     """Compare the grip with the last grasp and recommend a bounded change of force.
 
     No robot reports slip, so it is worked out from force and jaw width, or told by the caller who saw it.
+    When ``object_id`` is given and no ``max_force_n`` is passed, the object-property memory is
+    consulted so a remembered brittle/slippery object gets a gentle force ceiling across turns.
     """
     robot = ctx.require_robot()
     try:
@@ -189,8 +192,16 @@ def _assess_grip_stability(
     grasp = robot.last_grasp
     lost = _grip_was_lost(grasp, force, width, opening)
     slip = bool(slip_seen or lost)
+    remembered_force = None
     if max_force_n is not None:
         safe_max, basis = float(max_force_n), "max_force_n"
+    elif object_id:
+        # Object-property memory: a brittle object remembered earlier gets a gentle ceiling.
+        remembered_force = ctx.object_property(object_id, "max_force_n")
+        if remembered_force is not None:
+            safe_max, basis = float(remembered_force), "object_memory"
+        else:
+            safe_max, basis = max(DEFAULT_GRIP_LIMIT_N, grasp["target_force_n"] if grasp else 0.0), "default"
     else:
         safe_max, basis = max(DEFAULT_GRIP_LIMIT_N, grasp["target_force_n"] if grasp else 0.0), "default"
     min_target = 0.25 if min_force_n is None else float(min_force_n)
@@ -234,6 +245,12 @@ def _assess_grip_stability(
         action = "increase_grip"
         suggested = min(safe_max, max(min_target, current + max(increment, 0.25)))
         rationale = "The force is below that of a firm grip. Close further in small steps."
+    if object_id and max_force_n is not None:
+        # Remember the caller-supplied ceiling so later turns need not re-supply it.
+        ctx.remember_object(object_id, max_force_n=float(max_force_n))
+    elif object_id and slip and safe_max < DEFAULT_GRIP_LIMIT_N:
+        # A slipped object that needed a gentle ceiling is likely brittle: remember it.
+        ctx.remember_object(object_id, max_force_n=float(safe_max))
     return {
         "ok": True,
         "force_source": force_source,
@@ -247,6 +264,7 @@ def _assess_grip_stability(
         "overload": overload,
         "safe_max_force_n": round(safe_max, 3),
         "safe_max_basis": basis,
+        # Persist the learned force ceiling so later turns need not re-supply max_force_n.
         "recommended_action": action,
         "suggested_target_force_n": None if suggested is None else round(suggested, 3),
         "rationale": rationale,
@@ -760,10 +778,14 @@ def recovery_tools() -> list[Tool]:
                         maximum=10.0,
                         default=1.0,
                     ),
+                    "object_id": prop(
+                        "string",
+                        "Object label/id to consult the object-property memory for a remembered force ceiling.",
+                    ),
                 }
             ),
             handler=_assess_grip_stability,
-            returns="force_source, slip_detected, current_force_n, safe_max_force_n, recommended_action, suggested_target_force_n, rationale",
+            returns="force_source, slip_detected, current_force_n, safe_max_force_n, safe_max_basis, recommended_action, suggested_target_force_n, rationale",
             side_effects="Reads robot effort/state/telemetry only.",
             exposed_to_sandbox=True,
         ),

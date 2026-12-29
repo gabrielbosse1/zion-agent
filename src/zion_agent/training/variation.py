@@ -44,6 +44,13 @@ class VariationSettings:
     depth_noise_m: float = 0.0
     depth_scale_error: float = 0.0
     depth_dropout: float = 0.0
+    # Degraded-condition randomization (RL tools must adapt to the real world): shares of episodes
+    # that remove the gripper from view, inject weak grip, use brittle objects, or show only the
+    # objects being held.  Zero everywhere keeps the clean recorded scene.
+    gripper_hidden_episodes: float = 0.0
+    weak_grip_episodes: float = 0.0
+    brittle_objects_episodes: float = 0.0
+    held_objects_only_episodes: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -67,11 +74,16 @@ class Variation:
 
     def summary(self) -> dict[str, Any]:
         """For logs and the training history, never for the model."""
+        s = self.settings
         return {
             "clean": self.clean,
             "shift_m": [round(v, 4) for v in self.shift_m],
             "without_depth": sorted(name for name, c in self.cameras.items() if not c.depth),
             "cameras": len(self.cameras),
+            "gripper_hidden": bool(s.gripper_hidden_episodes > 0),
+            "weak_grip": bool(s.weak_grip_episodes > 0),
+            "brittle_objects": bool(s.brittle_objects_episodes > 0),
+            "held_objects_only": bool(s.held_objects_only_episodes > 0),
         }
 
 

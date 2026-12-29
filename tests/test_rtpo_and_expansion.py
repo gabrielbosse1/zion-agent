@@ -682,6 +682,50 @@ def test_rl_rewards_use_simulator_state_not_superficial_actions():
     assert truthful["components"]["truthful_failure_reporting"] > 0
 
 
+def test_grpo_reward_hacking_penalty_punishes_call_spam():
+    """A rollout that spams calls without real progress is penalised; success is never penalised."""
+    from zion_agent.training.rewards import compute_grpo_rewards, _reward_hacking_penalty
+
+    # Many calls, no progress -> spam penalty reduces the total below the no-penalty baseline.
+    spam = compute_grpo_rewards(
+        tool_trace=[{"name": "localize_object", "ok": True, "arguments": {}, "result": {"ok": True}}] * 12,
+        verification={"outcome": "failure", "verified": False},
+        progress=0.0,
+    )
+    assert spam["details"]["reward_hacking_penalty"] > 0
+    # The penalty is subtracted from the weighted component sum.
+    weighted_sum = sum(
+        float(w) * v for w, v in zip(
+            # DEFAULT_REWARD_WEIGHTS order matches the components dict keys.
+            [0.15, 0.35, 0.40, 0.15, 0.10, 0.15, 0.05, 0.10, 0.10],
+            [spam["rewards"][k] for k in (
+                "tool_schema_validity", "task_success", "progress", "speed",
+                "independent_verification", "safety", "concise_thinking",
+                "recovery_adaptation", "multiview_verification")],
+        )
+    )
+    assert abs((weighted_sum - spam["details"]["reward_hacking_penalty"] - spam["total"]) - 0.25) < 1e-3  # +failure penalty
+
+    # Purposeful calls with progress per call -> no hacking penalty.
+    purposeful = compute_grpo_rewards(
+        tool_trace=[{"name": "grasp_object", "ok": True, "arguments": {}, "result": {"ok": True}}] * 4,
+        verification={"outcome": "failure", "verified": False},
+        progress=0.4,
+    )
+    assert purposeful["details"]["reward_hacking_penalty"] == 0.0
+
+    # A verified success is never penalised for call count.
+    success = compute_grpo_rewards(
+        tool_trace=[{"name": "grasp_object", "ok": True, "arguments": {}, "result": {"ok": True}}] * 20,
+        verification={"outcome": "success", "verified": True, "independent": True},
+        progress=1.0,
+    )
+    assert success["details"]["reward_hacking_penalty"] == 0.0
+    # Direct unit check of the helper.
+    assert _reward_hacking_penalty(total_calls=20, progress=0.0, success=False) > 0
+    assert _reward_hacking_penalty(total_calls=20, progress=1.0, success=True) == 0.0
+
+
 def test_tool_trajectory_schema_and_digest(tmp_path):
     trajectory = ToolRLTrajectory(
         episode_id="e1",
@@ -1562,3 +1606,80 @@ def test_rtpo_success_completion_uses_chosen_language_and_task_specific_state():
             family = str(row["metadata"].get("task_family") or "")
             if any(word in family for word in ("push", "slide", "wall")):
                 assert not re.search(r"\blid\b", text.lower()), (family, text)
+
+
+def test_rtpo_rejection_validity_guard_rejects_valid_alternatives():
+    """The rejection-validity guard drops pairs where the rejection is a valid alternative."""
+    from zion_agent.training.rtpo_data import _rejection_validity_errors, validate_preference
+
+    def assistant(calls):
+        return {"role": "assistant", "content": "", "tool_calls": calls}
+
+    call = {"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}
+    # Same tool family on both sides -> wrong_tool_selection rejection is a valid alternative.
+    chosen = assistant([call])
+    rejected = assistant([{"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}])
+    errors = _rejection_validity_errors(chosen, rejected, {"failure_category": "wrong_tool_selection"})
+    assert "rejected_uses_chosen_tool_family" in errors
+
+    # Premature completion within one step of the chosen plan -> legitimate alternative.
+    chosen_plan = assistant([call, {"id": "c1", "name": "lift_object", "arguments": {}}])
+    rejected_plan = assistant([call])
+    errors = _rejection_validity_errors(chosen_plan, rejected_plan, {"failure_category": "premature_completion"})
+    assert "premature_rejection_within_one_step" in errors
+
+    # Identical error text leaks the mutation.
+    err = {"code": "slip", "message": "the object slipped"}
+    chosen_err = assistant([{"id": "c0", "name": "grasp_object", "arguments": {}, "error": err}])
+    rejected_err = assistant([{"id": "c0", "name": "grasp_object", "arguments": {}, "error": err}])
+    errors = _rejection_validity_errors(chosen_err, rejected_err, {"failure_category": "recovery_after_failure"})
+    assert "rejected_error_matches_chosen" in errors
+
+    # A genuinely different tool on the rejected side passes the guard.
+    chosen_ok = assistant([{"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}])
+    rejected_ok = assistant([{"id": "c0", "name": "push_object", "arguments": {"object": "cube"}}])
+    errors = _rejection_validity_errors(chosen_ok, rejected_ok, {"failure_category": "wrong_tool_selection"})
+    assert "rejected_uses_chosen_tool_family" not in errors
+
+
+def test_rtpo_validate_preference_flags_valid_alternative_rejection():
+    """validate_preference surfaces the guard errors on a constructed record."""
+    from zion_agent.training.rtpo_data import RTPO_SCHEMA
+
+    record = {
+        "schema": RTPO_SCHEMA,
+        "pair_id": "t_seed_wrong_tool_000_src",
+        "messages": [{"role": "user", "content": "Objective: sort the cubes."}],
+        "tools": [],
+        "chosen": {"role": "assistant", "content": "", "tool_calls": [
+            {"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}]},
+        "rejected": {"role": "assistant", "content": "", "tool_calls": [
+            {"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}]},
+        "metadata": {"failure_category": "wrong_tool_selection", "split": "train", "weight": 1.0},
+    }
+    errors = validate_preference(record)
+    assert "rejected_uses_chosen_tool_family" in errors
+
+
+def test_tool_context_object_property_memory():
+    """ToolContext remembers per-object force ceilings across calls."""
+    from zion_agent.tools.base import ToolContext
+
+    class _Services:
+        events = None
+        cameras = None
+        perception = None
+        vla = None
+        todos = None
+        robot_provider = None
+
+    ctx = ToolContext(_Services())
+    assert ctx.object_property("cube", "max_force_n") is None
+    ctx.remember_object("cube", max_force_n=3.0, brittle=True)
+    assert ctx.object_property("cube", "max_force_n") == 3.0
+    assert ctx.object_property("cube", "brittle") is True
+    # A different object is unaffected.
+    assert ctx.object_property("ball", "max_force_n") is None
+    # Remembering None does not overwrite a known value.
+    ctx.remember_object("cube", max_force_n=None)
+    assert ctx.object_property("cube", "max_force_n") == 3.0

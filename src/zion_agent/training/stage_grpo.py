@@ -21,6 +21,7 @@ from ..perception.base import SegmentationProvider, is_sam31_provider
 from ..resources import release_memory
 from ..rng import derive_seed, seed_torch
 from ..robots.contact_skills import CONTACT_SKILLS
+from ..agent.model_interface import collect_tool_images
 from .checkpointing import CheckpointError
 from .evaluation import (
     detect_reward_hacking,
@@ -235,6 +236,9 @@ def _generate_text(
     top_p: float,
     seed: int | None = None,
     prompt_cache: PromptCache | None = None,
+    prompt_ids: list[int] | None = None,
+    prompt_images: list[Any] | None = None,
+    prompt_pixels: Any = None,
 ) -> tuple[str, list[int], list[int]]:
     if isinstance(loaded, ServedQwen):
         return loaded.generate_text(
@@ -244,15 +248,16 @@ def _generate_text(
 
     tok = loaded.tokenizer
     model = loaded.model
-    enc = tok(prompt_text, add_special_tokens=False, return_tensors="pt")
-    input_ids = enc["input_ids"]
+    if prompt_ids is not None:
+        input_ids = torch.tensor([list(prompt_ids)], dtype=torch.long)
+    else:
+        enc = tok(prompt_text, add_special_tokens=False, return_tensors="pt")
+        input_ids = enc["input_ids"]
     if input_ids.shape[1] == 0:
         raise GRPOTrainingError("empty_prompt", "Rendered prompt tokenized to zero tokens.")
     device = next(model.parameters()).device
     input_ids = input_ids.to(device)
-    attention = enc.get("attention_mask")
-    if attention is not None:
-        attention = attention.to(device)
+    attention = torch.ones_like(input_ids)
     kwargs: dict[str, Any] = {
         "max_new_tokens": int(max_new_tokens),
         # An overflow in float16 would otherwise end the whole process on a GPU.
@@ -260,6 +265,14 @@ def _generate_text(
         "pad_token_id": tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id,
         "eos_token_id": tok.eos_token_id,
     }
+    # Pixel input: pass the processor-expanded pixel_values / image_grid_thw so the
+    # vision tower actually sees the camera frames (the P0 fix for the RL policy).
+    if prompt_pixels is not None:
+        pixel_values, image_grid_thw = prompt_pixels
+        if pixel_values is not None:
+            kwargs["pixel_values"] = pixel_values.to(device)
+        if image_grid_thw is not None:
+            kwargs["image_grid_thw"] = image_grid_thw.to(device)
     if temperature and temperature > 0:
         kwargs.update(do_sample=True, temperature=float(temperature), top_p=float(top_p), top_k=TOP_K)
         if seed is not None:
@@ -267,7 +280,7 @@ def _generate_text(
     else:
         kwargs.update(do_sample=False)
     with generation_mode(model), torch.no_grad():
-        if prompt_cache is not None and input_ids.shape[1] > 1:
+        if prompt_cache is not None and input_ids.shape[1] > 1 and "pixel_values" not in kwargs:
             kwargs["past_key_values"] = prompt_cache.read(model, input_ids)
         gen = model.generate(input_ids=input_ids, attention_mask=attention, **kwargs)
         if "past_key_values" in kwargs:
@@ -285,23 +298,46 @@ def _render_with_budget(
     *,
     max_prompt_tokens: int,
     enable_thinking: bool,
-) -> tuple[str, list[int], list[dict[str, Any]]]:
-    """Render a GRPO prompt, trimming oldest completed turns to fit the budget."""
+    include_images: bool = False,
+    images_by_message: dict[int, list[Any]] | None = None,
+    processor: Any = None,
+) -> tuple[str, list[int], list[dict[str, Any]], list[Any], Any]:
+    """Render a GRPO prompt, trimming oldest completed turns to fit the budget.
 
-    def render(msgs: list[dict[str, Any]]) -> tuple[str, list[int]]:
-        text, _ = render_qwen35_chat(
+    When ``include_images`` is set and images are present, the processor expands the image
+    placeholders and the returned ``pixel_values``/``image_grid_thw`` are the model-facing
+    pixels for the rendered prompt.  The returned ``images`` list is the placeholder-ordered
+    image list for the (possibly trimmed) message list.
+    """
+
+    def render(
+        msgs: list[dict[str, Any]],
+    ) -> tuple[str, list[int], list[Any], Any]:
+        text, images = render_qwen35_chat(
             msgs,
             tok,
             tools=tools,
             add_generation_prompt=True,
             enable_thinking=bool(enable_thinking),
-            include_images=False,
+            include_images=bool(include_images and images_by_message),
+            images_by_message=images_by_message,
         )
-        return text, tok(text, add_special_tokens=False)["input_ids"]
+        if images and processor is not None:
+            batch = processor(
+                text=[text],
+                images=images,
+                return_tensors="pt",
+                padding=False,
+            )
+            ids = [int(x) for x in batch["input_ids"][0].tolist()]
+            pv = batch.get("pixel_values")
+            grid = batch.get("image_grid_thw")
+            return text, ids, list(images), (pv, grid)
+        return text, tok(text, add_special_tokens=False)["input_ids"], list(images), None
 
-    prompt_text, ids = render(messages)
+    prompt_text, ids, images, pixels = render(messages)
     if len(ids) <= int(max_prompt_tokens):
-        return prompt_text, ids, messages
+        return prompt_text, ids, messages, images, pixels
     if len(messages) <= 2:
         raise GRPOTrainingError(
             "prompt_too_long",
@@ -322,9 +358,9 @@ def _render_with_budget(
     while turns:
         turns.pop(0)
         trimmed = head + [m for turn in turns for m in turn]
-        prompt_text, ids = render(trimmed)
+        prompt_text, ids, images, pixels = render(trimmed)
         if len(ids) <= int(max_prompt_tokens):
-            return prompt_text, ids, trimmed
+            return prompt_text, ids, trimmed, images, pixels
     raise GRPOTrainingError(
         "prompt_too_long",
         f"Prompt still exceeds max_prompt_tokens={max_prompt_tokens} after trimming turns; raise max_prompt_tokens.",
@@ -350,19 +386,22 @@ def collect_grpo_rollout(
     """
     prompt_cache = prompt_cache or PromptCache()
     attempt = _play(env, loaded.tokenizer, max_new_tokens=max_new_tokens, **options)
-    prompt, seed = next(attempt)
+    prompt_text, prompt_ids, prompt_images, prompt_pixels, seed = next(attempt)
     while True:
         answer = _generate_text(
             loaded,
-            prompt,
+            prompt_text,
             max_new_tokens=max_new_tokens,
             temperature=temperature,
             top_p=top_p,
             seed=seed,
             prompt_cache=prompt_cache,
+            prompt_ids=prompt_ids,
+            prompt_images=prompt_images,
+            prompt_pixels=prompt_pixels,
         )
         try:
-            prompt, seed = attempt.send(answer)
+            prompt_text, prompt_ids, prompt_images, prompt_pixels, seed = attempt.send(answer)
         except StopIteration as finished:
             return finished.value
 
@@ -380,7 +419,15 @@ def collect_together(
     """Play one attempt in each environment. The model writes the answers of all of them at once.
 
     Every attempt goes as it would alone. One that fails gives its error and does not stop the others.
+    When images are enabled the batched text-only path cannot carry the per-attempt pixels, so each
+    attempt is played on its own through :func:`collect_grpo_rollout`.
     """
+    if options.get("include_images"):
+        return [
+            collect_grpo_rollout(env, loaded, max_new_tokens=max_new_tokens, temperature=temperature,
+                                 top_p=top_p, **options, **plan)
+            for env, plan in zip(envs, plans, strict=True)
+        ]
     import torch
 
     model, tok = loaded.model, loaded.tokenizer
@@ -439,11 +486,14 @@ def _play(
     max_new_tokens: int = 192,
     max_prompt_tokens: int = 4096,
     enable_thinking: bool = False,
+    include_images: bool = False,
+    processor: Any = None,
+    max_images_per_turn: int = 4,
     scene_options: dict[str, Any] | None = None,
     reward_weights: dict[str, float] | None = None,
     speed_time_scale_s: float = 60.0,
     judge_turns: bool = False,
-) -> Generator[tuple[str, int], tuple[str, list[int], list[int]], dict[str, Any]]:
+) -> Generator[tuple[str, list[int], list[Any], Any, int], tuple[str, list[int], list[int]], dict[str, Any]]:
     """Play one attempt. Yields a prompt with its seed, takes the answer with its tokens, returns the rollout.
 
     ``seed`` fixes the scene; ``sampling_seed`` fixes the generated tokens. Members of one
@@ -469,18 +519,27 @@ def _play(
     total_calls = 0
     for turn in range(max(1, int(max_turns))):
         try:
-            prompt_text, prompt_ids, messages = _render_with_budget(
+            prompt_text, prompt_ids, messages, prompt_images, prompt_pixels = _render_with_budget(
                 messages,
                 tok,
                 tools,
                 max_prompt_tokens=max_prompt_tokens,
                 enable_thinking=bool(enable_thinking),
+                include_images=bool(include_images),
+                images_by_message=images_by_message,
+                processor=processor,
             )
         except GRPOTrainingError as exc:
             if turn == 0 or exc.code != "prompt_too_long":
                 raise
             break  # one huge tool result: judge what was done so far
-        text, prompt_ids2, completion_ids = yield prompt_text, derive_seed(sampling_seed, "turn", turn)
+        text, prompt_ids2, completion_ids = yield (
+            prompt_text,
+            prompt_ids,
+            prompt_images,
+            prompt_pixels,
+            derive_seed(sampling_seed, "turn", turn),
+        )
         generated_texts.append(text)
         segments.append(
             {
@@ -489,6 +548,8 @@ def _play(
                 "completion_text": text,
                 "prompt_ids": prompt_ids2,
                 "completion_ids": completion_ids,
+                "prompt_images": prompt_images,
+                "prompt_pixels": prompt_pixels,
                 "progress": segments[-1]["progress"] if segments else 0.0,  # until a call changes it
             }
         )
@@ -560,14 +621,26 @@ def _play(
                 }
             )
             content = compact_tool_result(json.dumps({**res, "tool": c["name"]}, ensure_ascii=False, default=str))
-            messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": c["id"],
-                    "name": c["name"],
-                    "content": content,
-                }
-            )
+            tool_msg: dict[str, Any] = {
+                "role": "tool",
+                "tool_call_id": c["id"],
+                "name": c["name"],
+                "content": content,
+            }
+            # Attach the camera/overlay pixels the tool returned so the RL policy sees them,
+            # mirroring the production agent's vision attach.  Standalone masks are excluded.
+            if include_images:
+                res_data = res.get("data") if isinstance(res.get("data"), dict) else {}
+                for img_dict, path in collect_tool_images(res_data, int(max_images_per_turn)):
+                    try:
+                        from PIL import Image
+
+                        tool_msg.setdefault("images", []).append(
+                            {"image": Image.open(path).convert("RGB"), "path": path}
+                        )
+                    except Exception:
+                        continue
+            messages.append(tool_msg)
             total_calls += 1
         if judge_turns:
             segments[-1]["progress"] = env.progress()
@@ -624,33 +697,51 @@ def _play(
 # --------------------------------------------------------------------------- #
 
 
-def _sequences(segments: list[dict[str, Any]]) -> list[tuple[list[int], list[tuple[int, int, int]]]]:
+def _sequences(segments: list[dict[str, Any]]) -> list[tuple[list[int], list[tuple[int, int, int]], Any]]:
     """Join the answers of an attempt whose prompts continue each other.
 
-    Returns token lists, each with the ``(number of the segment, first token, end)`` of its answers. As the
-    model never sees what comes later, reading them once gives the same values as one pass for each answer.
+    Returns token lists, each with the ``(number of the segment, first token, end)`` of its answers and
+    the prompt pixels of the first segment in the group (or ``None`` for text-only). As the model never
+    sees what comes later, reading them once gives the same values as one pass for each answer.
     """
-    joined: list[tuple[list[int], list[tuple[int, int, int]]]] = []
+    joined: list[tuple[list[int], list[tuple[int, int, int]], Any]] = []
     for number, segment in enumerate(segments):
         prompt, answer = list(segment["prompt_ids"]), list(segment["completion_ids"])
         if not prompt or not answer:
             raise GRPOTrainingError("empty_generation", "An answer or its prompt has no tokens.")
         if not joined or prompt[: len(joined[-1][0])] != joined[-1][0]:
-            joined.append(([], []))
+            joined.append(([], [], segment.get("prompt_pixels")))
         joined[-1][0][:] = prompt + answer
         joined[-1][1].append((number, len(prompt), len(prompt) + len(answer)))
     return joined
 
 
 def _forward_logprobs(
-    model: Any, ids: list[int], answers: list[tuple[int, int, int]], *, temperature: float = 1.0
+    model: Any,
+    ids: list[int],
+    answers: list[tuple[int, int, int]],
+    *,
+    temperature: float = 1.0,
+    pixels: Any = None,
 ) -> dict[int, dict[str, Any]]:
-    """Log-probability and entropy of each token of the answers, and the model's state before each answer."""
+    """Log-probability and entropy of each token of the answers, and the model's state before each answer.
+
+    When ``pixels`` is set (``(pixel_values, image_grid_thw)`` from the processor), they are passed to
+    the backbone so the vision tower sees the camera frames during the PPO forward pass.
+    """
     import torch
     from torch.utils.checkpoint import checkpoint
 
-    tokens = torch.tensor([ids], dtype=torch.long, device=next(model.parameters()).device)
-    hidden = model.model(input_ids=tokens, use_cache=False).last_hidden_state[0]
+    device = next(model.parameters()).device
+    tokens = torch.tensor([ids], dtype=torch.long, device=device)
+    fwd: dict[str, Any] = {"input_ids": tokens, "use_cache": False}
+    if pixels is not None:
+        pixel_values, image_grid_thw = pixels
+        if pixel_values is not None:
+            fwd["pixel_values"] = pixel_values.to(device)
+        if image_grid_thw is not None:
+            fwd["image_grid_thw"] = image_grid_thw.to(device)
+    hidden = model.model(**fwd).last_hidden_state[0]
 
     def score(part: Any, wanted: Any) -> tuple[Any, Any]:
         log_probs = torch.log_softmax(model.lm_head(part).float() / max(float(temperature), 1e-3), dim=-1)
@@ -678,8 +769,8 @@ def _recompute_logprobs(
 
     found: dict[int, dict[str, Any]] = {}
     with torch.no_grad():
-        for ids, answers in _sequences(segments):
-            found.update(_forward_logprobs(loaded.model, ids, answers, temperature=temperature))
+        for ids, answers, pixels in _sequences(segments):
+            found.update(_forward_logprobs(loaded.model, ids, answers, temperature=temperature, pixels=pixels))
     return [found[i] for i in range(len(segments))]
 
 
@@ -878,8 +969,8 @@ class GRPOTrainer(StageTrainer):
         for epoch in range(epochs):
             optim.zero_grad(set_to_none=True)
             usable = True
-            for ids, answers in sequences:
-                values = _forward_logprobs(model, ids, answers, temperature=self.config.temperature)
+            for ids, answers, pixels in sequences:
+                values = _forward_logprobs(model, ids, answers, temperature=self.config.temperature, pixels=pixels)
                 loss = torch.zeros((), device=device)
                 for i, value in values.items():
                     adv, token_lp = float(all_segments[i]["advantage"]), value["logp"]
@@ -1005,6 +1096,9 @@ class GRPOTrainer(StageTrainer):
                     temperature=self.config.temperature,
                     top_p=self.config.top_p,
                     enable_thinking=self.config.enable_thinking,
+                    include_images=bool(self.config.include_images),
+                    processor=self.loaded.processor,
+                    max_images_per_turn=int(self.config.max_images_per_turn),
                     scene_options={
                         "randomize_objects": self.config.randomize_objects,
                         "randomization_m": self.config.randomization_m,
