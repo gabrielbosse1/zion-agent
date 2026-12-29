@@ -394,6 +394,15 @@ def build_trajectory_samples(
     if include_images:
         image_msgs = {i for i, m in enumerate(context) if str(m.get("role")) in ("user", "tool")}
         images_by_msg, image_refs = _collect_image_refs(row, image_msgs, base_dir=base_dir)
+    outcome = str(metadata.get("outcome") or "success")
+    category = str(metadata.get("category") or "")
+    if category not in ("success", "recovery", "truthful_failure"):
+        if outcome in ("truthful_failure", "clarification"):
+            category = "truthful_failure"
+        elif str(metadata.get("label") or row.get("label") or "") == "recovery":
+            category = "recovery"
+        else:
+            category = "success"
     base = {
         "messages": context,
         "tools": row.get("tools") or [],
@@ -402,6 +411,8 @@ def build_trajectory_samples(
             "task_id": str(metadata.get("task_id") or row.get("objective") or row_id),
             "scene_id": str(metadata.get("scene_id") or ""),
             "label": str(metadata.get("label") or row.get("label") or "one_shot"),
+            "outcome": outcome,
+            "category": category,
             "language": str(metadata.get("language") or row.get("language") or "en"),
             "masked_tool_call_ids": sorted(refused),
             "allow_short_think": True,
@@ -555,6 +566,23 @@ def build_sft_sample_set(
         # Sample without replacement: never exceed the available train auxiliary rows.
         for i in range(min(n_aux_target, len(aux))):
             aux_mix.append(copy.deepcopy(aux[i]))
+    # Balance outcome categories by target mass: each category contributes the same total
+    # weighted trainable-target count, without dropping verified rows.
+    if main:
+        targets_by_category: dict[str, int] = {}
+        for sample in main:
+            category = str(sample["metadata"].get("category") or "success")
+            targets_by_category[category] = targets_by_category.get(category, 0) + len(
+                sample["metadata"]["train_assistant_indices"]
+            )
+        total_targets = sum(targets_by_category.values())
+        category_count = max(1, len(targets_by_category))
+        for sample in main:
+            category = str(sample["metadata"].get("category") or "success")
+            cat_targets = max(1, targets_by_category.get(category, 1))
+            sample["metadata"]["outcome_weight"] = round(total_targets / (category_count * cat_targets), 4)
+    for sample in aux_mix:
+        sample["metadata"]["outcome_weight"] = 1.0
     combined = main + aux_mix
     # Deterministic shuffle for trainer batching.
     combined.sort(key=lambda s: hashlib.sha256(f"{seed}:{s['sample_id']}".encode()).hexdigest())
@@ -564,6 +592,13 @@ def build_sft_sample_set(
             "decision_points": sum(len(s["metadata"]["train_assistant_indices"]) for s in main),
             "auxiliary": len(aux_mix),
             "total": len(combined),
+            "outcome_targets": dict(sorted(targets_by_category.items())) if main else {},
+            "outcome_weights": {
+                category: round(total_targets / (category_count * count), 4)
+                for category, count in sorted(targets_by_category.items())
+            }
+            if main
+            else {},
         },
         "samples": combined,
     }

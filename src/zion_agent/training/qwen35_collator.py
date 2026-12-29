@@ -202,6 +202,12 @@ class Qwen35LossMaskedCollator:
             if res2["unlocated"]:
                 all_unlocated.append({"row": row, "unlocated": res2["unlocated"]})
         batch["labels"] = labels
+        weights = torch.zeros_like(labels, dtype=torch.float32)
+        for row, item in enumerate(per_sample):
+            meta = item["sample"].get("metadata") or {}
+            weight = float(meta.get("outcome_weight", 1.0) or 1.0)
+            weights[row][labels[row].ne(-100)] = weight
+        batch["loss_weight"] = weights
         if self.max_length and batch["input_ids"].shape[-1] > self.max_length:
             # Cutting would remove the system prompt and tool list, or the evidence for the target.
             raise SequenceTooLongError(

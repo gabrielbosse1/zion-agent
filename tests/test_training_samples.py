@@ -60,6 +60,23 @@ def test_few_auxiliary_samples_still_cover_every_kind_of_question():
     assert {s["metadata"]["task_type"] for s in auxiliary} == kinds
 
 
+def test_sft_samples_balance_outcome_target_mass():
+    rows = []
+    for category, count in (("success", 2), ("recovery", 3), ("truthful_failure", 4)):
+        for index in range(count):
+            row = _row(f"targeted_{category}_{index:05d}")
+            row["metadata"] = {"task_id": f"targeted_{category}", "category": category, "outcome": "success"}
+            rows.append(row)
+    built = build_sft_sample_set(rows)["samples"]
+    mass: dict[str, float] = {}
+    for sample in built:
+        meta = sample["metadata"]
+        weight = float(meta["outcome_weight"])
+        assert weight > 0
+        mass[meta["category"]] = mass.get(meta["category"], 0.0) + weight * len(meta["train_assistant_indices"])
+    assert len(mass) == 3 and max(mass.values()) - min(mass.values()) < 1e-6
+
+
 def test_a_missing_picture_is_an_error(tmp_path):
     row = _row("t", images=[{"message_index": 3, "path": "media/gone.jpg"}])
     with pytest.raises(FileNotFoundError):

@@ -120,6 +120,7 @@ def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
     labels = kwargs.pop("labels")
     if labels is None:
         raise SFTTrainingError("missing_labels", "Collator batch has no labels tensor.")
+    loss_weight = batch.get("loss_weight")
     try:
         import torch
         import torch.nn.functional as F
@@ -135,6 +136,7 @@ def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
     keep = torch.zeros_like(valid, dtype=torch.bool)
     keep[:, :-1] = target_mask[:, 1:]
     targets = labels[target_mask]
+    weights = loss_weight[target_mask].float() if loss_weight is not None else None
     try:
         backbone = model.model(**kwargs)
     except TypeError as exc:
@@ -152,15 +154,20 @@ def _forward_loss(model: Any, batch: dict[str, Any]) -> tuple[Any, Any, Any]:
     hidden = backbone.last_hidden_state[keep]
 
     def chunk_loss(part: Any, wanted: Any) -> Any:
-        return F.cross_entropy(model.lm_head(part).float(), wanted, reduction="sum")
+        return F.cross_entropy(model.lm_head(part).float(), wanted, reduction="none")
 
     total = hidden.new_zeros((), dtype=torch.float32)
-    for part, wanted in zip(hidden.split(LOSS_CHUNK), targets.split(LOSS_CHUNK), strict=True):
-        total = total + checkpoint(chunk_loss, part, wanted, use_reentrant=False)
+    chunks_w = weights.split(LOSS_CHUNK) if weights is not None else None
+    for index, (part, wanted) in enumerate(zip(hidden.split(LOSS_CHUNK), targets.split(LOSS_CHUNK), strict=True)):
+        per_token = checkpoint(chunk_loss, part, wanted, use_reentrant=False)
+        if chunks_w is not None:
+            per_token = per_token * chunks_w[index]
+        total = total + per_token.sum()
+    denominator = weights.sum() if weights is not None and float(weights.sum()) > 0 else float(len(targets))
     with torch.no_grad():
         logp = torch.log_softmax(model.lm_head(hidden[:16]).float(), dim=-1)
         entropy = -(logp.exp() * logp).sum(dim=-1).mean()
-    return total / len(targets), entropy, None
+    return total / denominator, entropy, None
 
 
 class SFTTrainer(StageTrainer):

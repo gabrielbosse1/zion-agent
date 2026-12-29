@@ -61,12 +61,15 @@ _NOUNS = {
 }
 _COLOR_NAMES = "|".join(_COLORS)
 _NOUN_NAMES = "|".join(sorted(_NOUNS, key=len, reverse=True))
-_NAME_RE = re.compile(rf"\b(?:{_COLOR_NAMES})\s+(?:(?:flat|tall|round|open|L-shaped)\s+)?(?:{_NOUN_NAMES})\b")
+_NOUNS_LOWER = {key.lower(): value for key, value in _NOUNS.items()}
+_NAME_RE = re.compile(
+    rf"\b(?:{_COLOR_NAMES})\s+(?:(?:flat|tall|round|open|L-shaped)\s+)?(?:{_NOUN_NAMES})\b", re.IGNORECASE
+)
 _NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
 
 
 def _name_pt(english: str) -> str:
-    text = english.strip()
+    text = english.strip().lower()
     if text.endswith(" handle cabinet"):
         colour = text[: -len(" handle cabinet")].strip()
         if colour in _COLORS:
@@ -76,17 +79,17 @@ def _name_pt(english: str) -> str:
         if text.startswith(prefix):
             rest = text[len(prefix) :]
             # A leading adjective such as "open box" is part of the noun key.
-            if rest in _NOUNS:
-                noun, gender = _NOUNS[rest]
+            if rest in _NOUNS_LOWER:
+                noun, gender = _NOUNS_LOWER[rest]
                 return f"{'a' if gender == 'f' else 'o'} {noun} {forms[1 if gender == 'f' else 0]}"
             words = rest.split()
-            if len(words) > 1 and " ".join(words[1:]) in _NOUNS:
-                noun, gender = _NOUNS[" ".join(words[1:])]
+            if len(words) > 1 and " ".join(words[1:]) in _NOUNS_LOWER:
+                noun, gender = _NOUNS_LOWER[" ".join(words[1:])]
                 return f"{'a' if gender == 'f' else 'o'} {noun} {words[0]} {forms[1 if gender == 'f' else 0]}"
-    if text in _NOUNS:
-        noun, gender = _NOUNS[text]
+    if text in _NOUNS_LOWER:
+        noun, gender = _NOUNS_LOWER[text]
         return f"{'a' if gender == 'f' else 'o'} {noun}"
-    return text
+    return english.strip()
 
 
 def _protect(text: str) -> tuple[str, list[str]]:
@@ -265,6 +268,12 @@ _PLANS: dict[str, str] = {
     "Open the gripper so the __N0__ falls into the table.": "Abra a garra para deixar __N0__ cair sobre a mesa.",
     "Open the gripper to drop the __N0__ into the table.": "Abra a garra para soltar __N0__ sobre a mesa.",
     "Open the gripper to let the __N0__ fall into the table.": "Abra a garra para deixar __N0__ cair sobre a mesa.",
+    "Open the gripper so the __N0__ falls into the shelf.": "Abra a garra para deixar __N0__ cair sobre a prateleira.",
+    "Open the gripper to drop the __N0__ into the shelf.": "Abra a garra para soltar __N0__ sobre a prateleira.",
+    "Open the gripper to let the __N0__ fall into the shelf.": "Abra a garra para deixar __N0__ cair sobre a prateleira.",
+    "Open the gripper so the __N0__ falls into the platform.": "Abra a garra para deixar __N0__ cair sobre a plataforma.",
+    "Open the gripper to drop the __N0__ into the platform.": "Abra a garra para soltar __N0__ sobre a plataforma.",
+    "Open the gripper to let the __N0__ fall into the platform.": "Abra a garra para deixar __N0__ cair sobre a plataforma.",
     "Look again for the __N0__.": "Olhe de novo para __N0__.",
     "Look for the __N0__.": "Procure __N0__.",
     "Find the __N0__ on the table.": "Encontre __N0__ na mesa.",
