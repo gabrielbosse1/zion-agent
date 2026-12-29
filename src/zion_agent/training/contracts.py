@@ -2,14 +2,17 @@
 
 Contract (SFT):
 
-* ``loss_mask = 1`` ONLY on valid assistant **tool-call tokens**.
+* ``loss_mask = 1`` on valid assistant **tool-call tokens**.
 * Optional guarded short ``think`` content may be trained only when
   ``allow_short_think=True``; it must be concise (bounded characters) and attached
   to a tool-calling assistant turn.
+* The final assistant closing answer (a message with no tool calls) is a trained
+  target so the policy learns when to stop and answer truthfully with evidence.
 * System prompt, goal/user text, images/vision tokens, tool responses, telemetry
-  and final assistant prose are always ``loss_mask = 0``.
+  and prose on tool-calling turns without ``allow_short_think`` are ``loss_mask = 0``.
 * ``recovery`` episodes MUST mask the bad initial tool call(s) that caused the
-  failure (``loss_mask = 0`` for those calls) while training the corrective calls.
+  failure (``loss_mask = 0`` for those calls) while training the corrective calls
+  and the final closing answer.
 
 The module provides both message-level annotations (stored in the JSONL export)
 and a tokenizer-backed implementation used by the training collator/tests.
@@ -116,6 +119,7 @@ def compute_message_loss_masks(
             f"masked_tool_call_ids is only valid for recovery episodes, not {norm_label!r}.",
         )
     annotations: list[dict[str, Any]] = []
+    last_assistant = max((i for i, msg in enumerate(messages) if str(msg.get("role") or "") == "assistant"), default=-1)
     for i, msg in enumerate(messages):
         role = str(msg.get("role") or "")
         ann: dict[str, Any] = {
@@ -157,7 +161,11 @@ def compute_message_loss_masks(
             # A turn whose calls are all masked/invalid is a failed turn: its
             # text/thought is masked too (never a training target).
             trainable_turn = bool(train_ids)
-            if (
+            is_closing = not calls and i == last_assistant and bool(content.strip())
+            if is_closing:
+                train_content = True
+                segments.append({"kind": "closing", "mask": 1, "chars": len(content.strip())})
+            elif (
                 allow_short_think
                 and calls
                 and trainable_turn
@@ -180,9 +188,13 @@ def compute_message_loss_masks(
                     "train_tool_call_ids": train_ids,
                     "masked_tool_call_ids": masked_ids,
                     "loss_segments": segments,
-                    "reason": "trainable_valid_tool_calls"
-                    if (train_ids or train_content)
-                    else ("only_masked_or_invalid_calls" if calls else "assistant_text_masked"),
+                    "reason": "trainable_closing_answer"
+                    if is_closing
+                    else (
+                        "trainable_valid_tool_calls"
+                        if (train_ids or train_content)
+                        else ("only_masked_or_invalid_calls" if calls else "assistant_text_masked")
+                    ),
                 }
             )
         annotations.append(ann)
@@ -229,9 +241,13 @@ def validate_annotations(messages: list[dict[str, Any]], annotations: list[dict[
                 errors.append(f"message {i} call {cid} both trained and masked")
         for cid in ann.get("masked_tool_call_ids") or []:
             masked_any = True
-        if ann.get("train_content") and not ann.get("train_tool_call_ids"):
+        segments = ann.get("loss_segments") or []
+        closing_trainable = any(seg.get("kind") == "closing" and int(seg.get("mask", 0)) == 1 for seg in segments)
+        if ann.get("train_content") and not ann.get("train_tool_call_ids") and not closing_trainable:
             errors.append(f"message {i} content trainable without tool-call coupling")
-        for seg in ann.get("loss_segments") or []:
+        if closing_trainable and (calls or not ann.get("train_content")):
+            errors.append(f"message {i} closing segment must be the final answer without tool calls")
+        for seg in segments:
             if seg.get("kind") in ("assistant_text", "tool_call") and int(seg.get("mask", 0)) == 1:
                 if seg.get("kind") == "tool_call" and str(seg.get("id")) not in (ann.get("train_tool_call_ids") or []):
                     errors.append(f"message {i} segment id mismatch")

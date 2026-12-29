@@ -13,8 +13,9 @@ this module produces compact, reusable *decision-point* samples:
 * synthetic physical-reasoning rows become auxiliary answer-target samples.
 
 All samples keep the strict contract: only the assistant target (tool-call XML
-blocks + guarded short plan text, or explicit auxiliary answer content) is
-trainable; system/user/observations/tool responses/final prose are masked.
+blocks, guarded short plan text, the closing final answer, or explicit auxiliary
+answer content) is trainable; system/user/observations/tool responses and prose
+on tool-calling turns are masked.
 """
 
 from __future__ import annotations

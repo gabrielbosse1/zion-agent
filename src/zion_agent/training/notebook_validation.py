@@ -184,14 +184,52 @@ def validate_organized_dataset(datasets_dir: str | Path) -> dict[str, Any]:
     if len(ids) != len(set(ids)):
         errors.append("duplicate sample_id in sft.jsonl")
     categories = {"success", "recovery", "truthful_failure"}
+    sft_dir = sft.parent
     for row in rows:
-        category = str((row.get("metadata") or {}).get("category") or "")
+        meta = row.get("metadata") or {}
+        category = str(meta.get("category") or "")
         if category not in categories:
             errors.append(f"{row.get('sample_id')}: invalid category {category!r}")
-        if not (row.get("metadata") or {}).get("verified"):
+        if not meta.get("verified"):
             errors.append(f"{row.get('sample_id')}: unverified row in verified SFT set")
-        if (row.get("metadata") or {}).get("dataset_split") != "train":
+        if meta.get("dataset_split") != "train":
             errors.append(f"{row.get('sample_id')}: non-training split in training dataset")
+        seed = meta.get("seed")
+        if seed is not None:
+            try:
+                if int(seed) >= 10_000:
+                    errors.append(f"{row.get('sample_id')}: held-out seed {seed} in training dataset")
+            except (TypeError, ValueError):
+                errors.append(f"{row.get('sample_id')}: invalid seed {seed!r}")
+        status = meta.get("confirmation_status")
+        if status is not None:
+            outcome = str(meta.get("outcome") or "success")
+            expected = (
+                "truthful_failure"
+                if outcome == "truthful_failure"
+                else ("clarification" if outcome == "clarification" else None)
+            )
+            if expected and status != expected:
+                errors.append(
+                    f"{row.get('sample_id')}: confirmation_status {status!r} disagrees with outcome {outcome}"
+                )
+            if expected is None and status in ("truthful_failure", "clarification"):
+                errors.append(
+                    f"{row.get('sample_id')}: confirmation_status {status!r} disagrees with outcome {outcome}"
+                )
+        refs = list(row.get("images") or [])
+        for message in row.get("messages") or []:
+            if isinstance(message.get("images"), list):
+                refs.extend(message["images"])
+        for ref in refs:
+            if not isinstance(ref, dict) or not ref.get("path"):
+                continue
+            path = str(ref["path"])
+            if not path.startswith("media/") or not (sft_dir / path).is_file():
+                errors.append(f"{row.get('sample_id')}: missing or unsafe image {path!r}")
+            caption = str(ref.get("caption") or "image")
+            if caption != "image":
+                errors.append(f"{row.get('sample_id')}: image caption leaks metadata {caption!r}")
     try:
         samples = build_sft_sample_set(rows)["samples"]
         for sample in samples:

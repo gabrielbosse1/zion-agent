@@ -1046,6 +1046,53 @@ def test_rtpo_eval_sampling_stratifies_categories_and_families():
     assert _stratified_preference_records(records, 0) == []
 
 
+def test_rtpo_row_metadata_prefers_real_seed_and_pair_ids_stay_unique():
+    from zion_agent.training.rtpo_data import _record, _row_meta
+
+    row = {
+        "sample_id": "targeted_pick_left_1004985__one_shot",
+        "metadata": {
+            "task_id": "targeted_pick_left",
+            "task_family": "select",
+            "seed": 1004985,
+            "language": "en",
+            "objective": "pick the left cube",
+        },
+    }
+    meta = _row_meta(row)
+    assert meta["seed"] == 1004985 and meta["scenario"] == "pick_left"
+    one = _record(
+        [],
+        {"role": "assistant", "content": "done", "tool_calls": []},
+        {"role": "assistant", "content": "wrong", "tool_calls": []},
+        [],
+        task_id=meta["task_id"],
+        task_family=meta["family"],
+        scenario=meta["scenario"],
+        seed=meta["seed"],
+        category="success_completion",
+        source=meta["sample_id"],
+        split="train",
+        index=0,
+    )
+    two = _record(
+        [],
+        {"role": "assistant", "content": "done", "tool_calls": []},
+        {"role": "assistant", "content": "wrong", "tool_calls": []},
+        [],
+        task_id=meta["task_id"],
+        task_family=meta["family"],
+        scenario=meta["scenario"],
+        seed=meta["seed"],
+        category="success_completion",
+        source=meta["sample_id"].replace("1004985", "1004986"),
+        split="train",
+        index=0,
+    )
+    assert one["pair_id"] != two["pair_id"]
+    assert "1004985" in one["pair_id"]
+
+
 def test_rtpo_config_and_notebook_enable_images(tmp_path):
     from zion_agent.training.settings import RTPOConfig
     from zion_agent.training.stage_rtpo import _missing_preference_images
@@ -1103,6 +1150,58 @@ def test_organized_rows_keep_scenario_language_seed_and_room(tmp_path):
     meta = rows[0]["metadata"]
     assert meta["scenario"] == "one_bin" and meta["seed"] == 2
     assert meta["language"] == "pt-BR" and meta["room"] == "workshop"
+    assert meta["dataset_split"] == "train" and meta["confirmation_status"] == "confirmed_successful"
+
+
+def test_organized_media_rewrites_paths_and_captions(tmp_path):
+    from zion_agent.training.dataset_org import organize_datasets
+
+    part = tmp_path / "parts" / "targeted_one_bin_00002"
+    (part / "dataset" / "media").mkdir(parents=True)
+    old = "media/targeted_one_bin_00002__one_shot_001.jpg"
+    (part / "dataset" / old).write_bytes(b"jpeg")
+    row = _row("targeted_one_bin_00002")
+    row["messages"][3]["content"] = json.dumps(
+        {"ok": True, "data": {"saved_path": old, "llm_images": [{"path": old, "caption": f"get_image: {old}"}]}}
+    )
+    row["messages"][3]["images"] = [{"path": old, "caption": f"get_image: {old}"}]
+    row["images"] = [{"path": old, "caption": f"get_image: {old}", "message_index": 3}]
+    row["media_files"] = [{"path": old, "kind": "camera_image", "caption": "leak", "message_index": 3}]
+    row["metadata"] = {
+        **(row.get("metadata") or {}),
+        "outcome": "success",
+        "objective": row.get("objective", "pick"),
+        "category": "success",
+    }
+    row["objective"] = "pick"
+    (part / "dataset" / "sft.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+    (part / "provenance.json").write_text(
+        json.dumps(
+            {
+                "task_id": "targeted_one_bin_00002",
+                "seeds": {"scene_seed": 2},
+                "sam": {"is_sam31": True},
+                "versions": {},
+                "fingerprints": {},
+                "verification": {"outcome": "success", "checks": []},
+                "replay": {"identical": True},
+                "targeted": {"scenario": "one_bin", "family": "bin", "language": "en", "room": "workshop"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    organize_datasets(tmp_path / "parts", tmp_path / "out")
+    out_row = json.loads((tmp_path / "out" / "sft" / "sft.jsonl").read_text().splitlines()[0])
+    new = "media/targeted_one_bin_00002__one_shot_001.jpg"
+    assert set(out_row["images"][0]) >= {"path", "caption"} and out_row["images"][0]["path"] == new
+    assert out_row["images"][0]["caption"] == "image"
+    assert out_row["messages"][3]["images"][0]["path"] == new
+    assert out_row["messages"][3]["images"][0]["caption"] == "image"
+    payload = json.loads(out_row["messages"][3]["content"])
+    assert payload["data"]["llm_images"][0]["path"] == new
+    assert payload["data"]["llm_images"][0]["caption"] == "image"
+    assert isinstance(out_row["media_files"][0], dict) and out_row["media_files"][0]["path"] == new
+    assert out_row["media_files"][0]["caption"] == "image"
 
 
 def test_rtpo_preference_records_and_pair_samples_have_no_scenario_or_media_leakage(tmp_path):

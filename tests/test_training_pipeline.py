@@ -100,7 +100,7 @@ def test_loss_mask_contract_only_tool_call_tokens_and_recovery_masking():
     assert ann[2]["train"] is True and ann[2]["train_tool_call_ids"] == ["c1"]
     assert ann[2]["train_content"] is False  # assistant prose is masked by default
     assert ann[3]["train"] is False  # tool response never trains
-    assert ann[-1]["train"] is False  # final text masked
+    assert ann[-1]["train"] is True and ann[-1]["train_content"] is True  # closing answer trains
 
     # Token-level with a tokenizer: only the c1 tool-call argument tokens get mask 1.
     arr = tokenize_with_loss_mask(msgs, FakeTokenizer(), label="one_shot")
@@ -110,11 +110,11 @@ def test_loss_mask_contract_only_tool_call_tokens_and_recovery_masking():
     # Decode tokens that are masked 1: all must belong to the tool call JSON, not prompt/tool text.
     text = arr["text"]
     toks = [m for m in re.finditer(r"\S+", text)]
-    for i, bit in enumerate(arr["loss_mask"]):
-        if bit:
-            tok = toks[i].group(0)
-            assert tok not in ("SYSTEM_PROMPT_SECRET", "Objective:", "Done", "verified")
-            assert "<tool_call>" not in tok
+    trained = [toks[i].group(0) for i, bit in enumerate(arr["loss_mask"]) if bit]
+    for tok in trained:
+        assert tok not in ("SYSTEM_PROMPT_SECRET", "Objective:")
+        assert "<tool_call>" not in tok
+    assert {"Done", "verified"} <= set(trained)
     # Recovery: the bad call is masked, corrected call trained.
     bad = {"id": "bad1", "name": "move_to_pose", "arguments": {"x": 9.0}}
     fixed = {"id": "ok1", "name": "get_robot_state", "arguments": {}}

@@ -325,6 +325,27 @@ def test_a_model_plays_a_case_and_the_teacher_takes_over(tmp_path):
     assert about["targeted"]["taken_over"]["category"] == "localization"
 
 
+def test_portuguese_teacher_templates_cover_plans_and_finals():
+    from zion_agent.training.targeted.language import localize_assistant, localize_final, localize_plan
+
+    assert localize_plan("Inspect the robot: capabilities and limits.") == "Inspecione o robô: capacidades e limites."
+    assert localize_plan("Pick up the red cube.") == "Pegue o cubo vermelho."
+    assert localize_plan("Open the fingers a little wider than the blue handle.") == (
+        "Abra os dedos um pouco mais que o puxador azul."
+    )
+    assert localize_plan("Check that the red cube is in the blue open box.") == (
+        "Verifique que o cubo vermelho está dentro da caixa aberta azul."
+    )
+    assert localize_assistant("Plan: Inspect the robot: capabilities and limits.", has_calls=True) == (
+        "Plan: Inspecione o robô: capacidades e limites."
+    )
+    assert localize_final("The red cube is in the blue open box. The last picture shows it there.") == (
+        "O cubo vermelho está dentro da caixa aberta azul. A última imagem mostra isso."
+    )
+    negative = "Olhei a mesa e não encontrei o cubo vermelho; não há cubo vermelho na vista."
+    assert localize_assistant(negative, has_calls=False) == negative
+
+
 def test_the_families_of_the_request_are_all_there():
     assert list(FAMILIES) == ["grasp", "bin", "drawer", "recover", "sort", "select", "precision", "contact", "negative"]
     assert all(len(makes) >= 2 for makes in FAMILIES.values())

@@ -2558,9 +2558,17 @@ def _row_meta(row: dict[str, Any]) -> dict[str, Any]:
     sample_id = str(row.get("sample_id") or meta.get("sample_id") or "")
     scenario = task_id.removeprefix("targeted_")
     seed = 0
-    match = re.search(r"_(\d{5})(?:_|$)", sample_id)
-    if match:
-        seed = int(match.group(1))
+    if meta.get("seed") is not None:
+        try:
+            seed = int(meta["seed"])
+        except (TypeError, ValueError):
+            seed = 0
+    if not seed:
+        # Fall back to the sample id for unorganized parts; seeds may have more than five digits.
+        base = sample_id.split("__", 1)[0].removesuffix("_taken_over")
+        match = re.search(r"_(\d+)$", base)
+        if match:
+            seed = int(match.group(1))
     family = task_id.split("_", 1)[1] if "_" in task_id else task_id
     return {
         "task_id": task_id,
@@ -2606,7 +2614,8 @@ def _record(
     objective: str = "",
     index: int = 0,
 ) -> dict[str, Any]:
-    pair_id = f"{task_id}_{seed:05d}_{category}_{index:03d}"
+    source_tag = hashlib.sha256(source.encode()).hexdigest()[:6] if source else "source"
+    pair_id = f"{task_id}_{seed:05d}_{category}_{index:03d}_{source_tag}"
     return {
         "schema": RTPO_SCHEMA,
         "pair_id": pair_id,
@@ -3049,7 +3058,9 @@ def build_preferences(
     for row in items:
         if not isinstance(row, dict) or not row.get("messages"):
             continue
-        if str((row.get("metadata") or {}).get("split") or "") == "eval_heldout":
+        row_meta = row.get("metadata") or {}
+        split = str(row_meta.get("dataset_split") or row_meta.get("split") or "")
+        if split == "eval_heldout":
             # Source rows already reserved for evaluation must not leak into training preferences.
             continue
         for pair in preferences_from_row(row, split_fraction=split_fraction, max_pairs=max_pairs_per_row):

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -306,34 +307,132 @@ def _category(outcome: str, label: str) -> str:
     return "success"
 
 
+_IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png")
+
+
+def _looks_like_media_path(value: str) -> bool:
+    text = value.strip()
+    return text.startswith("media/") and text.lower().endswith(_IMAGE_SUFFIXES)
+
+
+def _media_paths(value: Any, found: set[str] | None = None) -> set[str]:
+    """Collect relative media paths anywhere in a row (refs, captions and tool payloads)."""
+    found = found if found is not None else set()
+    if isinstance(value, dict):
+        for item in value.values():
+            _media_paths(item, found)
+    elif isinstance(value, list):
+        for item in value:
+            _media_paths(item, found)
+    elif isinstance(value, str):
+        if _looks_like_media_path(value):
+            found.add(value)
+        else:
+            # Tool payloads are JSON strings; parse them when possible so nested paths are found.
+            stripped = value.lstrip()
+            if stripped[:1] in "{[":
+                try:
+                    parsed = json.loads(value)
+                except ValueError:
+                    parsed = None
+                if isinstance(parsed, (dict, list)):
+                    _media_paths(parsed, found)
+            for match in re.finditer(r"media/[^\s\"'<>\\]+?\.(?:jpg|jpeg|png)", value, flags=re.IGNORECASE):
+                found.add(match.group(0))
+    return found
+
+
+def _rewrite_media(value: Any, old_to_new: dict[str, str]) -> Any:
+    """Rewrite media paths and replace leaking captions with generic ``image`` captions."""
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for key, item in value.items():
+            if key == "caption" and isinstance(item, str):
+                out[key] = "image"
+            elif key == "path" and isinstance(item, str) and item in old_to_new:
+                out[key] = old_to_new[item]
+            else:
+                out[key] = _rewrite_media(item, old_to_new)
+        return out
+    if isinstance(value, list):
+        return [_rewrite_media(item, old_to_new) for item in value]
+    if isinstance(value, str):
+        text = value
+        for old, new in sorted(old_to_new.items(), key=lambda pair: -len(pair[0])):
+            text = text.replace(old, new)
+        stripped = text.lstrip()
+        if stripped[:1] in "{[":
+            try:
+                parsed = json.loads(text)
+            except ValueError:
+                parsed = None
+            if isinstance(parsed, (dict, list)):
+                return json.dumps(_rewrite_media(parsed, old_to_new), ensure_ascii=False, sort_keys=True, default=str)
+        return text
+    return value
+
+
 def _copy_media(part: Path, out_media: Path, row: dict[str, Any], prefix: str) -> dict[str, Any]:
-    """Copy media refs into the flat dataset and rewrite paths. Returns updated row."""
+    """Copy media refs into the flat dataset, rewrite every reference and keep media metadata consistent."""
     updated = json.loads(json.dumps(row, default=str))
     old_to_new: dict[str, str] = {}
-    for ref in updated.get("images") or []:
-        if not isinstance(ref, dict) or not ref.get("path"):
-            continue
-        old = str(ref["path"])
-        if old in old_to_new:
-            ref["path"] = old_to_new[old]
-            continue
+    copied: dict[str, dict[str, Any]] = {}
+    for old in sorted(_media_paths(updated)):
         source = part / "dataset" / old
         if not source.is_file():
             source = part / old
-        if source.is_file():
+        if not source.is_file():
+            continue
+        target_name = Path(old).name
+        target = out_media / target_name
+        if target.exists() and target.read_bytes() != source.read_bytes():
             target_name = f"{prefix}__{Path(old).name}"
             target = out_media / target_name
-            out_media.mkdir(parents=True, exist_ok=True)
-            if not target.exists():
-                shutil.copy2(source, target)
-            old_to_new[old] = f"media/{target_name}"
-            ref["path"] = old_to_new[old]
-    for message in updated.get("messages") or []:
-        for ref in message.get("images") or []:
-            if isinstance(ref, dict) and ref.get("path") in old_to_new:
-                ref["path"] = old_to_new[ref["path"]]
-    if updated.get("media_files"):
-        updated["media_files"] = list(old_to_new.values())
+        out_media.mkdir(parents=True, exist_ok=True)
+        if not target.exists():
+            shutil.copy2(source, target)
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        old_to_new[old] = f"media/{target_name}"
+        copied[old] = {"path": old_to_new[old], "sha256": digest}
+    updated = _rewrite_media(updated, old_to_new)
+    # Keep media_files in the exported chat_trajectory.v2 shape (objects, not bare strings).
+    by_path = {
+        str(ref.get("path")): ref for ref in (updated.get("images") or []) if isinstance(ref, dict) and ref.get("path")
+    }
+    new_media_files: list[dict[str, Any]] = []
+    raw_media = row.get("media_files") or []
+    seen_media: set[str] = set()
+    for entry in raw_media:
+        if isinstance(entry, dict):
+            old = str(entry.get("path") or "")
+            new_path = old_to_new.get(old, old)
+            info = copied.get(old, {})
+            item = {
+                **entry,
+                "path": new_path,
+                "caption": "image",
+                "sha256": info.get("sha256") or entry.get("sha256") or "",
+            }
+        else:
+            old = str(entry)
+            new_path = old_to_new.get(old, old)
+            info = copied.get(old, {})
+            ref = by_path.get(new_path, {})
+            item = {
+                "path": new_path,
+                "kind": str(ref.get("kind") or "camera_image"),
+                "caption": "image",
+                "sha256": info.get("sha256", ""),
+                "message_index": ref.get("message_index"),
+            }
+        if item["path"] and item["path"] not in seen_media:
+            seen_media.add(item["path"])
+            new_media_files.append(item)
+    if new_media_files:
+        updated["media_files"] = new_media_files
+    for ref in updated.get("images") or []:
+        if isinstance(ref, dict) and ref.get("path") in seen_media:
+            ref["caption"] = "image"
     return updated
 
 
@@ -366,6 +465,8 @@ def organize_datasets(
     family_counts: Counter = Counter()
     answered_ids: list[str] = []
     protocol_compliant_count = 0
+    eval_rows: list[dict[str, Any]] = []
+    all_sam31 = True
     part_dirs = sorted(p for p in parts.iterdir() if p.is_dir()) if parts.is_dir() else []
     dataset_digest_items: list[str] = []
     for part in part_dirs:
@@ -386,6 +487,17 @@ def organize_datasets(
         try:
             provenance = _read_json(provenance_file)
             row = _row_of_part(part)
+            row_language = str(
+                (provenance.get("targeted") or {}).get("language") or (row.get("metadata") or {}).get("language") or ""
+            )
+            if row_language == "pt-BR":
+                from .targeted.language import localize_assistant
+
+                for message in row.get("messages") or []:
+                    if str(message.get("role") or "") == "assistant" and str(message.get("content") or "").strip():
+                        message["content"] = localize_assistant(
+                            str(message.get("content") or ""), has_calls=bool(message.get("tool_calls"))
+                        )
         except Exception as exc:
             sheet = {
                 "schema": ANSWER_SHEET_SCHEMA,
@@ -398,6 +510,8 @@ def organize_datasets(
                 target.write_text(json.dumps(sheet, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             sheet_counts["unverified"] += 1
             continue
+        if not bool((provenance.get("sam") or {}).get("is_sam31")):
+            all_sam31 = False
         outcome = str(
             (provenance.get("targeted") or {}).get("outcome") or (row.get("metadata") or {}).get("outcome") or "success"
         )
@@ -445,23 +559,54 @@ def organize_datasets(
             )
         updated = _copy_media(part, media_dir, row, part.name)
         updated.setdefault("metadata", {})
+        seed_value = sheet.get("metadata", {}).get("seed")
+        split = "eval_heldout" if int(seed_value or 0) >= 10_000 else "train"
+        confirmation = (
+            "truthful_failure"
+            if outcome == "truthful_failure"
+            else (
+                "clarification"
+                if outcome == "clarification"
+                else ("successful_with_recovery" if label == "recovery" else "confirmed_successful")
+            )
+        )
         updated["metadata"].update(
             {
                 "category": category,
                 "protocol_compliant": bool(sheet.get("metadata", {}).get("protocol_compliant")),
                 "outcome": outcome,
+                "confirmation_status": confirmation,
                 "scenario_id": part.name,
                 "scenario": sheet.get("metadata", {}).get("scenario") or "",
-                "seed": sheet.get("metadata", {}).get("seed"),
+                "seed": seed_value,
                 "language": sheet.get("metadata", {}).get("language") or "",
                 "room": sheet.get("metadata", {}).get("room") or "",
-                "dataset_split": "train",
+                "dataset_split": split,
                 "difficulty": sheet["difficulty"],
                 "failure_modes_addressed": sheet["failure_modes_addressed"],
                 "verified": True,
                 "replayed": bool((provenance.get("replay") or {}).get("identical")),
             }
         )
+        from .contracts import LOSS_MASK_VERSION, compute_message_loss_masks, validate_annotations
+
+        row_label = str(updated.get("label") or label)
+        masked_ids = [str(x) for x in ((updated.get("metadata") or {}).get("masked_tool_call_ids") or []) if str(x)]
+        annotations = compute_message_loss_masks(
+            updated.get("messages") or [],
+            label=row_label,
+            masked_tool_call_ids=masked_ids or None,
+            allow_short_think=True,
+        )
+        annotation_errors = validate_annotations(updated.get("messages") or [], annotations, label=row_label)
+        if annotation_errors:
+            raise ValueError(f"{part.name}: invalid loss masks: {'; '.join(annotation_errors)}")
+        updated["loss_masks"] = annotations
+        updated["metadata"]["loss_mask_version"] = LOSS_MASK_VERSION
+        updated["metadata"]["allow_short_think"] = True
+        if split != "train":
+            eval_rows.append(updated)
+            continue
         rows_by_category[category].append(updated)
         task_counts[str(updated["metadata"].get("task_id") or "")] += 1
         family_counts[str(sheet.get("task_family") or "")] += 1
@@ -507,13 +652,18 @@ def organize_datasets(
     with (out / "sft" / "sft.jsonl").open("w", encoding="utf-8") as handle:
         for row in all_rows:
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True, default=str) + "\n")
+    if eval_rows:
+        eval_rows.sort(key=lambda r: (str((r.get("metadata") or {}).get("task_id")), str(r.get("sample_id"))))
+        with (out / "sft" / "eval_heldout.jsonl").open("w", encoding="utf-8") as handle:
+            for row in eval_rows:
+                handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True, default=str) + "\n")
     # Combined training file used by pipeline.prepare_data (same path layout as reconstruct parts).
     combined = out / "sft"
     revision = _sha("\n".join(sorted(dataset_digest_items)) or "empty")
     provenance = {
         "schema": "zion_agent.dataset_manifest.v1",
         "dataset_revision": f"organized-{revision[:16]}",
-        "all_sam31": True,
+        "all_sam31": all_sam31,
         "total": len(all_rows),
         "counts": {
             "success": len(rows_by_category["success"]),
@@ -536,10 +686,12 @@ def organize_datasets(
             "success": "sft/success.jsonl",
             "recovery": "sft/recovery.jsonl",
             "truthful_failure": "sft/truthful_failure.jsonl",
+            **({"eval_heldout": "sft/eval_heldout.jsonl"} if eval_rows else {}),
             "answer_sheets": "answer_sheets/{category}/<scenario_id>.json",
             "scenario_configs": "scenario_configs/<scenario_id>.json",
             "rtpo": "rtpo/",
         },
+        "eval_heldout_rows": len(eval_rows),
         "split_policy": "examples use seeds 0..4999; held-out evaluation uses seeds >= 10000; practice seeds 5000..9999 enter verified datasets only as explicit takeover rows",
         "answer_sheet_fields": [
             "scenario_id",

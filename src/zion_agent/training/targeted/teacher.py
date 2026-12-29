@@ -15,6 +15,7 @@ from typing import Any
 
 from ..dataset_v2 import TaskRunner
 from ..varied import CaseError, Expert
+from .language import localize_final, localize_plan
 from .layouts import Layout
 
 ROOM_ABOVE_M = 0.05  # between the edge of a box and the hand, or the object's height if that is more
@@ -84,6 +85,11 @@ class Teacher(Expert):
         self.opened_m = 0.0
 
     # -- talking ----------------------------------------------------------------- #
+
+    def call(self, name: str, arguments: dict[str, Any], plan: str, *, may_fail: bool = False) -> dict[str, Any]:
+        if self.plan.language == "pt-BR":
+            plan = localize_plan(plan)
+        return super().call(name, arguments, plan, may_fail=may_fail)
 
     def do(
         self, name: str, arguments: dict[str, Any], plan: str, *, wrong: bool = False, may_fail: bool = False
@@ -882,7 +888,8 @@ class Teacher(Expert):
         if self.plan.outcome != "success":
             return self.solve_negative()
         self.inspect_first()
-        return self._solve_body()
+        text = self._solve_body()
+        return localize_final(text) if self.plan.language == "pt-BR" else text
 
     def _solve_body(self) -> str:
         """The task performance after the initial inspection."""

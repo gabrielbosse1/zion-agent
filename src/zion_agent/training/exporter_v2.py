@@ -416,12 +416,12 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
         "task_id": str(ep.get("task_id") or ""),
         "objective": str(ep.get("objective") or ""),
         "confirmation_status": (
-            "successful_with_recovery"
-            if label == "recovery"
+            "truthful_failure"
+            if outcome == "truthful_failure"
             else (
-                "truthful_failure"
-                if outcome == "truthful_failure"
-                else ("clarification" if outcome == "clarification" else "confirmed_successful")
+                "clarification"
+                if outcome == "clarification"
+                else ("successful_with_recovery" if label == "recovery" else "confirmed_successful")
             )
         ),
         "verification": verification,
@@ -543,14 +543,14 @@ def export_dataset_v2(
             "files": {"chat": "sft.jsonl", "media_dir": "media/"},
             "loss_mask_contract": {
                 "version": LOSS_MASK_VERSION,
-                "trainable": "valid assistant tool-call tokens and guarded short plan text on valid turns",
+                "trainable": "valid assistant tool-call tokens, guarded short plan text on valid turns, and the final closing answer",
                 "masked": [
                     "system prompt",
                     "objective/user",
                     "images/vision tokens",
                     "tool responses",
                     "telemetry",
-                    "assistant final prose",
+                    "prose on tool-calling turns except guarded short plans",
                     "all failed turns/calls in recovery history",
                 ],
                 "allow_short_think": True,

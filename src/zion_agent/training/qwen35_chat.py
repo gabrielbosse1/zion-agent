@@ -15,12 +15,12 @@ format assumed by the older VisionPsy2 collator:
 
 This module converts our recorded dataset messages into that format, parses
 both XML and JSON model outputs, and builds token-level labels that train ONLY
-the selected assistant target spans (tool-call XML blocks and optional guarded
-short plan text, or explicit auxiliary answer targets).  Everything else —
-system prompt, tools header, user objective, observations, tool responses,
-images/vision tokens, template think wrappers and final assistant prose — is
-masked (``label = -100``).  Ambiguous/unlocated targets fail closed and are
-reported explicitly.
+the selected assistant target spans (tool-call XML blocks, optional guarded
+short plan text, the final closing answer, or explicit auxiliary answer
+targets).  Everything else — system prompt, tools header, user objective,
+observations, tool responses, images/vision tokens, template think wrappers and
+prose on tool-calling turns — is masked (``label = -100``).  Ambiguous/unlocated
+targets fail closed and are reported explicitly.
 """
 
 from __future__ import annotations
