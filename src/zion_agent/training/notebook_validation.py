@@ -195,7 +195,8 @@ def validate_organized_dataset(datasets_dir: str | Path) -> dict[str, Any]:
         if meta.get("dataset_split") != "train":
             errors.append(f"{row.get('sample_id')}: non-training split in training dataset")
         seed = meta.get("seed")
-        if seed is not None:
+        scenario_id = str(meta.get("scenario_id") or "")
+        if seed is not None and scenario_id.startswith(("targeted_", "varied_")):
             try:
                 if int(seed) >= 10_000:
                     errors.append(f"{row.get('sample_id')}: held-out seed {seed} in training dataset")

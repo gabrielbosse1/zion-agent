@@ -58,7 +58,7 @@ class Seen:
 def _sentence(done: list[str]) -> str:
     """What the last picture showed, as the closing answer."""
     text = ", ".join(done)
-    return f"{text[0].upper()}{text[1:]}. The last picture shows it there."
+    return f"{text[0].upper()}{text[1:]}."
 
 
 def _seen(instance: dict[str, Any]) -> Seen | None:

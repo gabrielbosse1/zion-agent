@@ -490,14 +490,22 @@ def organize_datasets(
             row_language = str(
                 (provenance.get("targeted") or {}).get("language") or (row.get("metadata") or {}).get("language") or ""
             )
-            if row_language == "pt-BR":
-                from .targeted.language import localize_assistant
+            from .targeted.language import localize_assistant
 
-                for message in row.get("messages") or []:
-                    if str(message.get("role") or "") == "assistant" and str(message.get("content") or "").strip():
-                        message["content"] = localize_assistant(
-                            str(message.get("content") or ""), has_calls=bool(message.get("tool_calls"))
-                        )
+            for message in row.get("messages") or []:
+                if str(message.get("role") or "") != "assistant" or not str(message.get("content") or "").strip():
+                    continue
+                if row_language == "pt-BR":
+                    message["content"] = localize_assistant(
+                        str(message.get("content") or ""), has_calls=bool(message.get("tool_calls"))
+                    )
+                if not message.get("tool_calls"):
+                    content = str(message.get("content") or "").rstrip()
+                    for suffix in ("The last picture shows it there.", "A última imagem mostra isso."):
+                        if content.endswith(suffix):
+                            content = content[: -len(suffix)].rstrip()
+                            message["content"] = content
+                            break
         except Exception as exc:
             sheet = {
                 "schema": ANSWER_SHEET_SCHEMA,
@@ -560,7 +568,8 @@ def organize_datasets(
         updated = _copy_media(part, media_dir, row, part.name)
         updated.setdefault("metadata", {})
         seed_value = sheet.get("metadata", {}).get("seed")
-        split = "eval_heldout" if int(seed_value or 0) >= 10_000 else "train"
+        targeted_seed_policy = str(part.name).startswith(("targeted_", "varied_")) or bool(provenance.get("targeted"))
+        split = "eval_heldout" if targeted_seed_policy and int(seed_value or 0) >= 10_000 else "train"
         confirmation = (
             "truthful_failure"
             if outcome == "truthful_failure"
