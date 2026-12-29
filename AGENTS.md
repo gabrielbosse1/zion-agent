@@ -43,6 +43,13 @@ run only the files you touched and let the long checks on GitHub run the rest. S
 
 ## Rules that protect the results
 
+**Review subagents in a loop.** Every nontrivial change to data, training, RL, simulation or the
+harness must be reviewed by independent review subagents for each affected stage. Fix the
+findings, then send the updated state to the reviewers again; repeat until the reviewers approve
+or the remaining blockers are explicitly recorded as needing a larger redesign. Keep review
+passes lightweight/static by default (no full suites, no mass model/image/MuJoCo loading, no
+workers) and never stop after the first review pass.
+
 **One implementation.** UI buttons, Python policies and models all act through
 `ToolRegistry.execute`. Only `robots/` knows about MuJoCo or CAN. Do not add a second path.
 
