@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from .physical_reasoning import PHYSICAL_SYSTEM_PROMPT, evaluate_physical_answer, parse_json_answer
-from .qwen35_chat import default_policy_tools, parse_qwen35_tool_calls_with_errors
+from .qwen35_chat import default_full_tools, parse_qwen35_tool_calls_with_errors
 
 EVAL_SCHEMA = "zion_agent.evaluation_suite.v1"
 
@@ -89,8 +89,8 @@ def physical_rows_to_eval_cases(rows: Iterable[dict[str, Any]]) -> list[EvalCase
 def make_tool_selection_cases(tools: list[dict[str, Any]] | None = None) -> list[EvalCase]:
     """Small deterministic tool-call validity/selection suite (no ground truth)."""
     cases: list[EvalCase] = []
-    # The same compact POLICY_TOOLS schemas SFT training shows the policy.
-    tool_specs = tools or default_policy_tools()
+    # The full production registry, matching deployment (not the compact training subset).
+    tool_specs = tools or default_full_tools()
     prompts = [
         (
             "tool_state",
@@ -400,16 +400,17 @@ def make_qwen35_generate_fn(
             # Keep the physical-reasoning evaluation on the same prompt as the SFT auxiliary rows.
             messages.append({"role": "system", "content": PHYSICAL_SYSTEM_PROMPT})
         elif compact_system:
-            from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT
+            # Use the production system prompt (agent.md) so evaluation matches deployment.
+            from ..agent.prompts import SYSTEM_PROMPT
 
-            messages.append({"role": "system", "content": COMPACT_ROBOTICS_SYSTEM_PROMPT})
+            messages.append({"role": "system", "content": SYSTEM_PROMPT})
         messages.append({"role": "user", "content": case.prompt})
         if physical:
             tools = []
         elif case.tools:
             tools = case.tools
         elif case.category == "tool_selection":
-            tools = default_policy_tools()
+            tools = default_full_tools()
         else:
             tools = []
         text, images = render_qwen35_chat(

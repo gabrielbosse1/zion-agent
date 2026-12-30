@@ -22,14 +22,14 @@ from ..rng import derive_seed, python_random, seed_torch
 from .checkpointing import CheckpointError, verify
 from .evaluation import experiment_fingerprint, save_metrics, training_stability_metrics
 from .lora_adapter import adapter_state_dict, load_adapter_state_dict, trainable_parameters
-from .qwen35_chat import build_qwen35_loss_mask, normalize_tool_list, policy_tools
+from .qwen35_chat import build_qwen35_loss_mask, normalize_tool_list
 from .qwen35_collator import Qwen35LossMaskedCollator, SequenceTooLongError
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .rtpo_data import validate_preference
 from .settings import RTPOConfig
 from .sft_formatting import (
     SFT_SAMPLE_SCHEMA,
-    compact_message_for_model,
+    model_message_for_training,
     validate_sft_sample_basic,
 )
 from .stage_sft import LOSS_CHUNK
@@ -76,18 +76,15 @@ def pair_weight(record: dict[str, Any], weighting: str = "process") -> float:
 
 
 def _compact_prefix_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Apply the same prompt shortening SFT uses, keeping message indices and roles intact."""
-    return [compact_message_for_model(message) for message in messages]
+    """Apply the same model-facing preservation SFT uses, keeping message indices and roles intact."""
+    return [model_message_for_training(message) for message in messages]
 
 
 def _compact_prefix_tools(tools: Any) -> list[dict[str, Any]]:
-    """Keep the fixed policy tool set (first fallback keeps small test fixtures readable)."""
+    """Keep the full production tool registry (normalized), matching deployment."""
     if not isinstance(tools, list):
         return []
-    try:
-        return policy_tools(tools)
-    except Exception:
-        return normalize_tool_list(tools) or tools
+    return normalize_tool_list(tools) or tools
 
 
 def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:

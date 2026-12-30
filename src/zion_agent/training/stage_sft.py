@@ -1,6 +1,6 @@
 """Stage 1 SFT trainer for Qwen3.5 (LoRA/QLoRA/full fine-tuning).
 
-Trains on compact decision-point samples built by
+Trains on production-matched decision-point samples built by
 :mod:`zion_agent.training.sft_formatting` with the exact Qwen3.5 loss-masked
 collator.  The trainer is dependency-light (torch + transformers only), supports
 checkpoint/resume, cosine LR with warmup, gradient clipping, periodic held-out
@@ -242,7 +242,7 @@ class SFTTrainer(StageTrainer):
         local_files_only: bool = False,
         existing_adapter_state: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Run SFT on compact samples; returns metrics, checkpoints and history."""
+        """Run SFT on production-matched samples; returns metrics, checkpoints and history."""
         try:
             import torch
         except Exception as exc:

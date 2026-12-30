@@ -299,20 +299,21 @@ def test_all_visible_images_are_kept_without_a_cap_or_duplicates(tmp_path):
     assert {k: len(v) for k, v in loaded.items()} == {3: 2, 4: 1}
 
 
-def test_model_facing_messages_scrub_scenario_and_media_paths(tmp_path):
+def test_model_facing_messages_preserve_production_content(tmp_path):
     from PIL import Image
 
     media = tmp_path / "media"
     media.mkdir()
     Image.new("RGB", (8, 6), (10, 20, 30)).save(media / "targeted_one_bin_00003__one_shot_001.jpg")
     row = _row("targeted_one_bin_00003__one_shot")
+    # Production sends an "Images returned" notice whose text includes the image path; the
+    # model sees it at deployment, so SFT preserves it verbatim for parity.
+    notice_content = "Images returned by the tool call(s) above: get_image: media/targeted_one_bin_00003__one_shot_001.jpg"
     row["messages"].insert(
         3,
         {
             "role": "user",
-            "content": (
-                "Images returned by the tool call(s) above: get_image: media/targeted_one_bin_00003__one_shot_001.jpg"
-            ),
+            "content": notice_content,
             "images": [{"path": "media/targeted_one_bin_00003__one_shot_001.jpg"}],
         },
     )
@@ -320,15 +321,15 @@ def test_model_facing_messages_scrub_scenario_and_media_paths(tmp_path):
         {"message_index": 3, "path": "media/targeted_one_bin_00003__one_shot_001.jpg", "kind": "tool_result_image"}
     ]
     (sample,) = build_trajectory_samples(row, variations=[None], include_images=False, base_dir=tmp_path)
-    assert all("media/" not in str(m.get("content") or "") for m in sample["messages"])
-    # With images kept, the image-observation notice is neutral and still references the image.
+    # Production content is preserved verbatim, including the image-path text in the notice.
+    assert any(notice_content in str(m.get("content") or "") for m in sample["messages"])
+    # With images kept, the image is still collected and attached.
     (with_images,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
     assert len(with_images["images_by_message"][3]) == 1
-    assert all("media/" not in str(m.get("content") or "") for m in with_images["messages"])
     notices = [
         m["content"] for m in with_images["messages"] if m["role"] == "user" and "Images returned" in m["content"]
     ]
-    assert notices == ["Images returned by the tool call(s) above."]
+    assert notices == [notice_content]
 
 
 def test_the_compacted_policy_prompt_matches_the_available_protocol():
@@ -400,22 +401,21 @@ def test_a_long_sample_is_left_out_not_stopped_and_documented(tmp_path):
     assert "left out" in docs and "stops the run instead of losing its beginning" not in docs
 
 
-def test_built_sft_tools_match_default_and_eval_policy_tools():
+def test_built_sft_tools_match_full_registry_and_eval_tools():
     import json
 
     from zion_agent.tools import ToolRegistry, register_builtin_tools
     from zion_agent.training.evaluation import make_tool_selection_cases
-    from zion_agent.training.qwen35_chat import default_policy_tools
+    from zion_agent.training.qwen35_chat import default_full_tools
 
     live = [tool.to_dict() for tool in register_builtin_tools(ToolRegistry()).list()]
     row = _row("tools_match")
     row["tools"] = live
     (sample,) = build_trajectory_samples(row)
-    default = default_policy_tools()
+    full = default_full_tools()
     evaluation = make_tool_selection_cases()[0].tools
-    assert json.dumps(sample["tools"], sort_keys=True) == json.dumps(default, sort_keys=True)
-    assert json.dumps(default, sort_keys=True) == json.dumps(evaluation, sort_keys=True)
-    assert all("robot" not in tool["function"]["parameters"].get("properties", {}) for tool in default)
+    assert json.dumps(sample["tools"], sort_keys=True) == json.dumps(full, sort_keys=True)
+    assert json.dumps(full, sort_keys=True) == json.dumps(evaluation, sort_keys=True)
 
 
 def test_auxiliary_rows_are_not_duplicated_and_samples_record_language():
@@ -430,7 +430,7 @@ def test_auxiliary_rows_are_not_duplicated_and_samples_record_language():
     assert all(s["metadata"].get("language") in ("en", "pt-BR") for s in built)
 
 
-def test_image_metadata_captions_are_generic_and_paths_are_never_rendered(tmp_path):
+def test_image_metadata_captions_are_generic_and_production_notice_is_preserved(tmp_path):
     from PIL import Image
 
     media = tmp_path / "media"
@@ -438,11 +438,12 @@ def test_image_metadata_captions_are_generic_and_paths_are_never_rendered(tmp_pa
     path = "media/targeted_one_bin_00003__one_shot_001.jpg"
     Image.new("RGB", (8, 6), (10, 20, 30)).save(tmp_path / path)
     row = _row("targeted_one_bin_00003__one_shot")
+    notice = f"Images returned by the tool call(s) above: get_image: {path}"
     row["messages"].insert(
         3,
         {
             "role": "user",
-            "content": f"Images returned by the tool call(s) above: get_image: {path}",
+            "content": notice,
             "images": [{"path": path, "caption": f"get_image: {path}"}],
         },
     )
@@ -456,12 +457,15 @@ def test_image_metadata_captions_are_generic_and_paths_are_never_rendered(tmp_pa
     ]
     (sample,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
     ref = sample["images"][0]
+    # The dataset-metadata caption stays generic (not model-facing).
     assert ref["caption"] == "image"
     assert ref["kind"] == "tool_result_image"
     assert "targeted_" not in ref["caption"] and "one_shot" not in ref["caption"]
-    # The path must remain loadable, but nothing rendered to the model contains it.
+    # The path must remain loadable.
     assert (tmp_path / ref["path"]).is_file()
-    assert all(path not in str(m.get("content") or "") for m in sample["messages"])
+    # The production "Images returned" notice (with the path) is preserved in the message
+    # content, matching what the model sees at deployment.
+    assert any(notice in str(m.get("content") or "") for m in sample["messages"])
 
 
 def test_validate_organized_dataset_checks_every_row(tmp_path):

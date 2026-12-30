@@ -258,7 +258,7 @@ def test_every_decision_keeps_its_evidence_and_the_same_tool_list():
         assert s["metadata"]["train_assistant_indices"] == [2, 4]
         # The list must not depend on the answer, or its order gives the answer away.
         assert [t["function"]["name"] for t in s["tools"]] == list(POLICY_TOOLS)
-    with pytest.raises(ValueError, match="POLICY_TOOLS"):
+    with pytest.raises(ValueError, match="tool registry"):
         build_trajectory_samples(dataset_row(("execute_python",)))
 
 

@@ -11,7 +11,6 @@ clipping, optional Stage-1 replay SFT and periodic evaluation/regression gates.
 
 from __future__ import annotations
 
-import json
 import math
 import time
 from dataclasses import fields
@@ -32,13 +31,13 @@ from .evaluation import (
 from .lora_adapter import ReferenceAdapter, trainable_parameters
 from .prompt_cache import TOP_K, PromptCache, generate_together
 from .prompt_variation import PromptVariationStore
-from .qwen35_chat import parse_qwen35_tool_calls_with_errors, policy_tools, render_qwen35_chat
+from .qwen35_chat import parse_qwen35_tool_calls_with_errors, render_qwen35_chat
 from .qwen35_collator import Qwen35LossMaskedCollator
 from .qwen35_model import LoadedQwen35, load_qwen35_model
 from .rewards import compute_grpo_rewards, group_advantages, speed_score
 from .served import ServedQwen
 from .settings import GRPOConfig
-from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT, compact_tool_result, compact_user_message
+from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT
 from .stage_sft import LOSS_CHUNK
 from .tool_env import ToolTaskEnvironment
 from .trainer_base import StageTrainer, generation_mode, is_oom_error
@@ -214,17 +213,43 @@ EMPTY_UPDATE = {"skipped": True, "loss": 0.0, "kl": 0.0, "entropy": 0.0}
 
 
 def _prompt_messages(reset_info: dict[str, Any]) -> list[dict[str, Any]]:
-    user_text = ""
-    for m in reset_info.get("messages") or []:
-        if str(m.get("role")) == "user":
-            user_text = str(m.get("content") or "")
-            break
-    if not user_text:
-        user_text = f"Objective: {reset_info.get('objective') or ''}"
-    return [
-        {"role": "system", "content": COMPACT_ROBOTICS_SYSTEM_PROMPT},
-        {"role": "user", "content": compact_user_message(user_text)},
-    ]
+    """The initial model-facing messages, exactly as the production harness builds them.
+
+    The environment's ``reset`` already returns the deployment-matched system prompt
+    (``agent.md`` via ``build_system_prompt_now``) and the production user message
+    (objective + environment snapshot via ``build_observation_message``).  Using them
+    directly gives the RL policy the same prompt it sees at real-life deployment, instead
+    of a compacted training-only re-prompt.  If the env did not supply a system message
+    (e.g. a toy test env), fall back to the production system prompt.
+    """
+    messages = list(reset_info.get("messages") or [])
+    if not any(str(m.get("role")) == "system" for m in messages):
+        system_prompt = str(reset_info.get("system_prompt") or COMPACT_ROBOTICS_SYSTEM_PROMPT)
+        messages = [{"role": "system", "content": system_prompt}, *messages]
+    if not messages:
+        objective = str(reset_info.get("objective") or "")
+        messages = [
+            {"role": "system", "content": COMPACT_ROBOTICS_SYSTEM_PROMPT},
+            {"role": "user", "content": f"Objective: {objective}"},
+        ]
+    return messages
+
+
+def _production_tool_content(res: dict[str, Any], tool_name: str) -> str:
+    """The exact tool-result content the production harness sends, via ``result_to_tool_message``.
+
+    ``env.step`` returns per-call result dicts whose ``raw`` field is the full
+    ``ToolResult.to_dict()``; sanitize it exactly as ``result_to_tool_message`` does so the
+    RL policy sees the same full tool result (not the SFT-compacted subset) it sees at
+    deployment.
+    """
+    from ..events import json_dumps
+    from ..sim2real import sanitize_tool_result_dict
+
+    raw = res.get("raw") if isinstance(res.get("raw"), dict) else None
+    if raw is None:
+        raw = {"ok": res.get("ok", False), "tool": tool_name, "data": res.get("data") or {}, "error": res.get("error")}
+    return json_dumps(sanitize_tool_result_dict(raw))
 
 
 def _generate_text(
@@ -514,7 +539,8 @@ def _play(
     )
     language = str(reset.get("language") or language)  # a changed scene chooses its own
     messages = _prompt_messages(reset)
-    tools = policy_tools(reset["tools"])
+    # Full production tool registry (deployment-matched), not the 30-tool POLICY_TOOLS subset.
+    tools = list(reset["tools"])
     offered = {t["function"]["name"] for t in tools}
     tool_trace: list[dict[str, Any]] = []
     segments: list[dict[str, Any]] = []
@@ -564,7 +590,7 @@ def _play(
         if not calls and (started or len(completion_ids) >= max_new_tokens):
             error = {"code": "unreadable_call", "message": UNREADABLE_CALL}
             said = text.split("<tool_call>")[0].strip() if started else ""
-            answer = compact_tool_result({"ok": False, "error": error})
+            answer = _production_tool_content({"ok": False, "error": error}, "")
             messages += [
                 {"role": "assistant", "content": said},
                 {"role": "tool", "tool_call_id": f"g{turn}_0", "name": "", "content": answer},
@@ -625,7 +651,7 @@ def _play(
                     "turn": turn,
                 }
             )
-            content = compact_tool_result(json.dumps({**res, "tool": c["name"]}, ensure_ascii=False, default=str))
+            content = _production_tool_content(res, c["name"])
             tool_msg: dict[str, Any] = {
                 "role": "tool",
                 "tool_call_id": c["id"],

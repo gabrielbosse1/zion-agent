@@ -493,7 +493,7 @@ def test_rtpo_preferences_are_grounded_valid_and_hold_out_by_scenario_seed(tmp_p
     assert records[0]["metadata"]["weight"] == 1.0
 
 
-def test_rtpo_pair_samples_compact_prompts_like_sft():
+def test_rtpo_pair_samples_preserve_production_content_like_sft():
     row = _row("targeted_one_bin_00003")
     row["messages"][0]["content"] = "verbose system prompt " * 200
     row["messages"][1]["content"] = (
@@ -510,10 +510,11 @@ def test_rtpo_pair_samples_compact_prompts_like_sft():
     record = next(r for r in records if any(m.get("role") == "tool" for m in r["messages"]))
     sample = pair_sample(record, "chosen")
     tool_index = next(i for i, m in enumerate(record["messages"]) if m.get("role") == "tool")
-    assert len(sample["messages"][0]["content"]) < 3000
-    assert "Environment snapshot" not in sample["messages"][1]["content"]
+    # RTPO preserves the production model-facing content, matching SFT and deployment.
+    assert sample["messages"][0]["content"] == row["messages"][0]["content"]
+    assert "Environment snapshot" in sample["messages"][1]["content"]
     assert sample["messages"][tool_index]["role"] == "tool"
-    assert len(sample["messages"][tool_index]["content"]) < 500
+    assert sample["messages"][tool_index]["content"] == row["messages"][3]["content"]
     # The prefix indices and chosen decision remain unchanged.
     assert len(sample["messages"]) == len(record["messages"]) + 1
     assert sample["messages"][-1]["role"] == "assistant"
@@ -1248,27 +1249,30 @@ def test_organized_media_rewrites_paths_and_captions(tmp_path):
     assert out_row["media_files"][0]["caption"] == "image"
 
 
-def test_rtpo_preference_records_and_pair_samples_have_no_scenario_or_media_leakage(tmp_path):
+def test_rtpo_preference_records_and_pair_samples_preserve_production_content(tmp_path):
     from zion_agent.tools import ToolRegistry, register_builtin_tools
     from zion_agent.training.sft_formatting import build_trajectory_samples
 
     row = _image_row("targeted_one_bin_00003")
     row["tools"] = [tool.to_dict() for tool in register_builtin_tools(ToolRegistry()).list()]
+    notice = (
+        "Images returned by the tool call(s) above: localize_object: "
+        "media/targeted_one_bin_00003__one_shot_002.jpg"
+    )
     for message in row["messages"]:
         if message.get("role") == "user" and message.get("images"):
-            message["content"] = (
-                "Images returned by the tool call(s) above: localize_object: "
-                "media/targeted_one_bin_00003__one_shot_002.jpg"
-            )
+            message["content"] = notice
             message["images"] = [{"path": "media/targeted_one_bin_00003__one_shot_002.jpg"}]
     sample = build_trajectory_samples(row, include_images=False)[0]
     records = build_preferences([row])
     assert records
     pair = pair_sample(records[0], "chosen")
-    leakage = re.compile(r"targeted_|_one_shot|_recovery|one_bin|media/|\.jpg")
+    # Production content is preserved verbatim (matching deployment), including the
+    # "Images returned" notice with the image path.
     for message in [*sample["messages"], *pair["messages"]]:
-        assert not leakage.search(str(message.get("content") or ""))
-    assert any(message.get("content") == "Images returned by the tool call(s) above." for message in pair["messages"])
+        if str(message.get("role")) == "user" and "Images returned" in str(message.get("content") or ""):
+            assert str(message.get("content")) == notice
+    assert any(message.get("content") == notice for message in pair["messages"])
 
 
 def test_rtpo_pair_token_weights_cover_final_answers_and_plans():
