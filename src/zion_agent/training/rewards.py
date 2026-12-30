@@ -262,14 +262,22 @@ def _reward_hacking_penalty(total_calls: int, progress: float, success: bool) ->
     A rollout that makes many calls but achieves little real progress is likely gaming the
     progress/call-count signal rather than solving the task.  The penalty scales with the gap
     between call count and achieved progress, and never applies to a verified success.
+
+    It only applies when there is a progress signal to game (``progress > 0``): on a pure
+    failure (progress 0) there is nothing to inflate, and penalising call count there would
+    create a perverse incentive to make fewer calls when already failing. The failure penalty
+    already applies uniformly to every failure regardless of how many calls were made.
     """
     if success or total_calls <= 4:
+        return 0.0
+    if float(progress) <= 0.0:
+        # No progress to game: a pure failure costs the same no matter how many calls it made.
         return 0.0
     # Expected progress per call on a well-behaved rollout; a low ratio means spam.
     ratio = float(progress) / max(1, total_calls)
     if ratio >= 0.05:  # at least ~0.05 progress per call: purposeful
         return 0.0
-    # More calls with no progress -> stronger penalty, capped so it cannot dominate the reward.
+    # More calls with little progress -> stronger penalty, capped so it cannot dominate the reward.
     return round(min(0.4, 0.02 * total_calls * (0.05 - ratio)), 4)
 
 

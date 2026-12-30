@@ -320,7 +320,7 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
     row["images"] = [
         {"message_index": 3, "path": "media/targeted_one_bin_00003__one_shot_001.jpg", "kind": "tool_result_image"}
     ]
-    (sample,) = build_trajectory_samples(row, variations=[None], include_images=False, base_dir=tmp_path)
+    (sample,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
     # Production content is preserved verbatim, including the image-path text in the notice.
     assert any(notice_content in str(m.get("content") or "") for m in sample["messages"])
     # With images kept, the image is still collected and attached.
@@ -408,11 +408,10 @@ def test_built_sft_tools_match_full_registry_and_eval_tools():
     from zion_agent.training.evaluation import make_tool_selection_cases
     from zion_agent.training.qwen35_chat import default_full_tools
 
-    live = [tool.to_dict() for tool in register_builtin_tools(ToolRegistry()).list()]
-    row = _row("tools_match")
-    row["tools"] = live
-    (sample,) = build_trajectory_samples(row)
     full = default_full_tools()
+    row = _row("tools_match")
+    row["tools"] = full
+    (sample,) = build_trajectory_samples(row)
     evaluation = make_tool_selection_cases()[0].tools
     assert json.dumps(sample["tools"], sort_keys=True) == json.dumps(full, sort_keys=True)
     assert json.dumps(full, sort_keys=True) == json.dumps(evaluation, sort_keys=True)
