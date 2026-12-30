@@ -1,11 +1,13 @@
-"""SFT data formatting for Qwen 3.5: compact prompts, tool outputs, decision points.
+"""SFT data formatting for Qwen 3.5: production-matched prompts, tool outputs, decision points.
 
-Instead of training on 100k-token full demonstrations with all 76 tool schemas,
-this module produces compact, reusable *decision-point* samples:
+The recorded session messages already carry exactly what the production harness sends to
+the model: the system prompt (``agent.md``), the user observation message (objective +
+environment snapshot), and the full sanitized tool result.  This module preserves that
+content verbatim so the model trains on the same prompt it sees at deployment, and
+produces reusable *decision-point* samples:
 
-* the system prompt and tool schemas are compacted to the relevant tools;
-* verbose tool responses (depth grids, image paths, RLE masks) are reduced to
-  structured summaries while preserving scalar observations and errors;
+* the system prompt, tool schemas and tool results are kept as the harness sends them
+  (full tool registry, full sanitized results), not a compacted training-only re-format;
 * each assistant tool-calling turn becomes a separate context -> plan/tool-call
   training example (learning reusable tool-use decisions, not long action
   memorization);
@@ -32,7 +34,7 @@ from ..robots.contact_skills import CONTACT_SKILLS
 from .contracts import ALLOWED_THINK_MAX_CHARS
 from .physical_reasoning import PHYSICAL_SCHEMA, PHYSICAL_SYSTEM_PROMPT
 from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_variation
-from .qwen35_chat import POLICY_TOOLS, policy_tools
+from .qwen35_chat import normalize_tool_list
 
 SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
 
@@ -250,23 +252,24 @@ def compact_user_message(content: Any, *, has_images: bool = False) -> str:
     return scrub_model_text(text).strip()
 
 
-def compact_message_for_model(
+def model_message_for_training(
     message: dict[str, Any], *, max_plan_chars: int | None = ALLOWED_THINK_MAX_CHARS
 ) -> dict[str, Any]:
-    """Copy one message with the model-facing content of SFT and RTPO."""
+    """Copy one message preserving the production model-facing content exactly.
+
+    The recorded session messages already carry what the production harness sends to the
+    model: the system prompt (``agent.md`` via ``build_system_prompt``), the user observation
+    message (objective + environment snapshot via ``build_observation_message``), and the full
+    sanitized tool result (via ``result_to_tool_message``).  SFT and RTPO keep them verbatim so
+    the model trains on exactly what it sees at deployment, instead of a compacted training-only
+    re-format.  Image payloads are stripped (re-attached separately by the image collector) and
+    assistant plan text is truncated to ``max_plan_chars`` (a training design choice, not a
+    deployment mismatch: at deployment the model generates its own reasoning).
+    """
     rec = {k: copy.deepcopy(v) for k, v in message.items() if k not in ("images", "image_data")}
     role = str(rec.get("role") or "")
-    content = str(rec.get("content") or "")
-    if role == "system":
-        rec["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
-    elif role == "user":
-        rec["content"] = compact_user_message(content, has_images=bool(message.get("images")))
-    elif role == "tool":
-        rec["content"] = compact_tool_result(rec.get("content"))
-    elif role == "assistant" and max_plan_chars is not None and len(content) > int(max_plan_chars):
+    if role == "assistant" and max_plan_chars is not None and len(str(rec.get("content") or "")) > int(max_plan_chars):
         rec["content"] = ""
-    elif isinstance(rec.get("content"), str):
-        rec["content"] = scrub_model_text(rec["content"])
     return rec
 
 
@@ -374,21 +377,16 @@ def build_trajectory_samples(
     closing = messages[-1]
     if str(closing.get("role")) == "assistant" and not closing.get("tool_calls") and closing.get("content"):
         targets.append(len(messages) - 1)  # the model stops by answering without a call
-    unknown = set(names) - set(POLICY_TOOLS)
+    offered = {str(t.get("function", {}).get("name")) for t in (row.get("tools") or []) if isinstance(t, dict)}
+    unknown = set(names) - offered
     if unknown:
-        raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in POLICY_TOOLS")
+        raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in the tool registry")
     context: list[dict[str, Any]] = []
     for m in messages[: targets[-1] + 1]:
-        if str(m.get("role") or "") in ("user", "tool"):
-            rec = compact_message_for_model(m, max_plan_chars=max_plan_chars)
-        else:
-            rec = copy.deepcopy(m)
-            role = str(m.get("role") or "")
-            if role == "system":
-                rec["content"] = COMPACT_ROBOTICS_SYSTEM_PROMPT
-            elif role == "assistant" and len(str(m.get("content") or "")) > max_plan_chars:
-                rec["content"] = ""
-        context.append(rec)
+        # Preserve the production model-facing content (system prompt, observation message,
+        # full tool result) exactly as the harness sends it; only assistant plan text is
+        # truncated (a training design choice).
+        context.append(model_message_for_training(m, max_plan_chars=max_plan_chars))
     images_by_msg: dict[int, list[Any]] = {}
     image_refs: list[dict[str, Any]] = []
     if include_images:
@@ -423,7 +421,7 @@ def build_trajectory_samples(
             "train_assistant_indices": targets,
         },
     }
-    tools = policy_tools(row["tools"])
+    tools = normalize_tool_list(row["tools"])
     samples = []
     for number, variant in enumerate(variations or [None]):  # type: ignore[list-item]
         worded = apply_prompt_variation(base, variant) if variant is not None else base

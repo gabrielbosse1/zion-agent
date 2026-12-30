@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..rng import generator
-from .sft_formatting import compact_message_for_model
+from .sft_formatting import model_message_for_training
 
 RTPO_SCHEMA = "zion_agent.rtpo_preference.v1"
 RTPO_MANIFEST_SCHEMA = "zion_agent.rtpo_dataset.v1"
@@ -224,9 +224,11 @@ def _assistant(content: str, calls: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _copy_message(message: dict[str, Any]) -> dict[str, Any]:
-    # Store model-facing prefix/turn content only: no image paths, scenario names or verbose
-    # tool dumps in the preference records. Chosen/rejected assistant prose is kept verbatim.
-    out = compact_message_for_model(message, max_plan_chars=None)
+    # Store the production model-facing content (system prompt, observation message, full
+    # tool result) so RTPO preferences train on exactly what the model sees at deployment.
+    # Image payloads are stripped (re-attached separately); chosen/rejected assistant prose
+    # is kept verbatim.
+    out = model_message_for_training(message, max_plan_chars=None)
     if "tool_calls" in out:
         out["tool_calls"] = [
             {

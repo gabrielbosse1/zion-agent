@@ -327,15 +327,15 @@ def test_training_changes_the_adapter_and_not_the_base(tmp_path, loader):
 
 
 def test_prompt_and_tools_fit_the_grpo_budget(tokenizer):
-    """Real tool schemas and the real prompt must leave room for a rollout."""
+    """Real full-registry tool schemas and the production prompt must leave room for a rollout."""
     from zion_agent.app import HarnessApp
     from zion_agent.config import AppConfig
-    from zion_agent.training.qwen35_chat import policy_tools, render_qwen35_chat
+    from zion_agent.training.qwen35_chat import normalize_tool_list, render_qwen35_chat
 
     app = HarnessApp(AppConfig())
-    tools = policy_tools([t.to_dict() for t in app.tool_registry.list()])
+    tools = normalize_tool_list([t.to_dict() for t in app.tool_registry.list()])
     text, _ = render_qwen35_chat(
-        [{"role": "system", "content": load_prompt("qwen35").text}, {"role": "user", "content": "Objective: x"}],
+        [{"role": "system", "content": load_prompt("agent").text}, {"role": "user", "content": "Objective: x"}],
         tokenizer,
         tools=tools,
         add_generation_prompt=True,

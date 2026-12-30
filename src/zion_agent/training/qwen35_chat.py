@@ -241,6 +241,7 @@ POSE_ARGUMENTS = frozenset(
 
 
 _DEFAULT_POLICY_TOOLS: list[dict[str, Any]] | None = None
+_DEFAULT_FULL_TOOLS: list[dict[str, Any]] | None = None
 
 
 def default_policy_tools() -> list[dict[str, Any]]:
@@ -254,6 +255,22 @@ def default_policy_tools() -> list[dict[str, Any]]:
         registry.robot_names = lambda: ("main",)
         _DEFAULT_POLICY_TOOLS = policy_tools([tool.to_dict() for tool in registry.list()])
     return [json.loads(json.dumps(tool)) for tool in _DEFAULT_POLICY_TOOLS]
+
+
+def default_full_tools() -> list[dict[str, Any]]:
+    """The full production tool registry schemas (normalized), matching deployment.
+
+    Used by evaluation so the model is graded on the same tool set it sees at real-life
+    deployment, not the compact 30-tool training subset.
+    """
+    global _DEFAULT_FULL_TOOLS
+    if _DEFAULT_FULL_TOOLS is None:
+        from ..tools import ToolRegistry, register_builtin_tools
+
+        registry = register_builtin_tools(ToolRegistry())
+        registry.robot_names = lambda: ("main",)
+        _DEFAULT_FULL_TOOLS = normalize_tool_list([tool.to_dict() for tool in registry.list()])
+    return [json.loads(json.dumps(tool)) for tool in _DEFAULT_FULL_TOOLS]
 
 
 def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
