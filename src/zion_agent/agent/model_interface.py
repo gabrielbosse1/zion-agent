@@ -40,6 +40,8 @@ def is_mask_image_ref(ref: Any) -> bool:
     return False
 
 
+# The words that open every picture notice, whatever its parenthetical or captions say.
+IMAGE_NOTICE_LEAD = "Images returned by the tool call(s) above"
 IMAGE_OBSERVATION_PREFIX = (
     "Images returned by the tool call(s) above (masked/annotated overlays show '#index label score', "
     "centroid pixel coordinates and a pixel grid): "

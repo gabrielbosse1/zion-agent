@@ -1292,12 +1292,15 @@ def test_rtpo_preference_records_and_pair_samples_preserve_production_content(tm
     records = build_preferences([row])
     assert records
     pair = pair_sample(records[0], "chosen")
-    # Production content is preserved verbatim (matching deployment), including the
-    # "Images returned" notice with the image path.
+    # Production content is preserved (matching deployment). The "Images returned" notice carries the
+    # picture's meaning, not its local file path: the path is scrubbed the same way production now
+    # writes it, so training and deployment show the model identical words.
+    scrubbed = "Images returned by the tool call(s) above: localize_object: [image]"
     for message in [*sample["messages"], *pair["messages"]]:
         if str(message.get("role")) == "user" and "Images returned" in str(message.get("content") or ""):
-            assert str(message.get("content")) == notice
-    assert any(message.get("content") == notice for message in pair["messages"])
+            assert str(message.get("content")) == scrubbed
+            assert "media/" not in str(message.get("content"))
+    assert any(message.get("content") == scrubbed for message in pair["messages"])
 
 
 def test_rtpo_pair_token_weights_cover_final_answers_and_plans():

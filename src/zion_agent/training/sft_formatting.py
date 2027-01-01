@@ -28,7 +28,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..agent.model_interface import IMAGE_OBSERVATION_PREFIX, scrub_media_paths
+from ..agent.model_interface import IMAGE_NOTICE_LEAD, scrub_media_paths
 from ..robots.contact_skills import CONTACT_SKILLS
 from .contracts import ALLOWED_THINK_MAX_CHARS
 from .physical_reasoning import PHYSICAL_SCHEMA, PHYSICAL_SYSTEM_PROMPT
@@ -266,7 +266,7 @@ def model_message_for_training(
     role = str(rec.get("role") or "")
     # Rows recorded before the shared builder carry file paths in this text; production now writes
     # the scrubbed form, so training must show the same words.
-    if role == "user" and str(rec.get("content") or "").startswith(IMAGE_OBSERVATION_PREFIX):
+    if role == "user" and IMAGE_NOTICE_LEAD in str(rec.get("content") or ""):
         rec["content"] = scrub_media_paths(rec["content"])
     if role == "assistant" and max_plan_chars is not None and len(str(rec.get("content") or "")) > int(max_plan_chars):
         rec["content"] = ""
