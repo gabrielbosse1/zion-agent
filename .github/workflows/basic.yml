@@ -64,6 +64,13 @@ jobs:
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_($SLOW)\.py")
           python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" --junitxml=/tmp/junit.xml -p no:cacheprovider $files
+      - name: TEMP upload junit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: temp-junit
+          path: /tmp/junit.xml
+          if-no-files-found: ignore
       - name: TEMP diagnostic
         if: always()
         run: |

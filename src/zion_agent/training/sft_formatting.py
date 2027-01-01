@@ -438,7 +438,7 @@ def build_trajectory_samples(
                 "schema": SFT_SAMPLE_SCHEMA,
                 "sample_id": f"{row_id}__w{number}",
                 "messages": worded["messages"],
-                "tools": tools,
+                "tools": list(tools),
                 "images": image_refs,
                 "images_by_message": images_by_msg,
                 "metadata": worded["metadata"],
@@ -454,6 +454,7 @@ def build_auxiliary_sft_samples(
 ) -> list[dict[str, Any]]:
     """Convert physical-reasoning rows into auxiliary answer-target SFT samples."""
     out: list[dict[str, Any]] = []
+    tools = default_full_tools()  # one list for the whole build: the deployed tools
     for i, row in enumerate(physical_rows):
         if max_samples is not None and len(out) >= int(max_samples):
             break
@@ -467,7 +468,7 @@ def build_auxiliary_sft_samples(
                 "schema": SFT_SAMPLE_SCHEMA,
                 "sample_id": str(row.get("id") or f"physical_{i}"),
                 "messages": [*prompt, {"role": "assistant", "content": answer}],
-                "tools": default_full_tools(),
+                "tools": list(tools),
                 "images": [],
                 "images_by_message": {},
                 "metadata": {

@@ -98,9 +98,6 @@ def normalize_tool_list(tools: Iterable[dict[str, Any]] | None) -> list[dict[str
     return out
 
 
-_DEFAULT_FULL_TOOLS: list[dict[str, Any]] | None = None
-
-
 def deployed_registry() -> Any:
     """The built-in registry with the visibility a deployed model gets (VLA off, single arm).
 
@@ -119,10 +116,9 @@ def deployed_registry() -> Any:
 
 def default_full_tools() -> list[dict[str, Any]]:
     """The tools a deployed model is offered: every tool of the deployed registry, in full."""
-    global _DEFAULT_FULL_TOOLS
-    if _DEFAULT_FULL_TOOLS is None:
-        _DEFAULT_FULL_TOOLS = normalize_tool_list([tool.to_dict() for tool in deployed_registry().list()])
-    return json.loads(json.dumps(_DEFAULT_FULL_TOOLS))
+    # Built on every call: the registry's visibility depends on the running app (for example the VLA
+    # switch), so a list cached by an earlier caller would differ from what a fresh session offers.
+    return normalize_tool_list([tool.to_dict() for tool in deployed_registry().list()])
 
 
 def normalize_messages_for_qwen(
