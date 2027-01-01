@@ -12,6 +12,13 @@ If something is listed here, do not claim that it works.
   `test_rtpo_runtime_rejections_use_sft_vocabulary_if_dataset_present`,
   `test_rtpo_success_completion_uses_chosen_language_and_task_specific_state`. These are pre-existing
   on `main` and are not caused by the dataset rebuild.
+- **Long CI (`ci.yml`) also has pre-existing production-parity failures on `main`:** with the full
+  production prompt and tool registry, `test_prompt_and_tools_fit_the_grpo_budget` measures 26,207
+  tokens against a 12,288-token budget, `test_rows_from_changed_scenes` expects the old compact
+  `Objective:` message instead of the production environment snapshot, and
+  `tests/test_training_stages.py` / `tests/test_training_robustness.py` still expect the older GRPO
+  two-value yield shape and stage-stop wording. All reproduction jobs for the committed
+  `trajectories/*.json` pass with SAM 3.1.
 - **Remaining training blockers (not solved by the latest small fixes):** raw SFT rows are not
   regenerated/rebalanced across outcomes (the wording/outcome mix is unchanged), RTPO preferences
   are a derived artifact and still heuristically generated rather than model-scored (some
