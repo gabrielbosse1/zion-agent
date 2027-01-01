@@ -31,7 +31,7 @@ from .dataset_v2 import (
     seeds_for_task,
     verify_attempt,
 )
-from .qwen35_chat import POLICY_HIDDEN_ARGUMENTS, POLICY_JOINTS_ONLY, POLICY_TOOLS, POSE_ARGUMENTS
+from .qwen35_chat import default_full_tools
 from .tasks_v2 import TASKS_V2
 from .trajectories import TRAJECTORY_SCHEMA, current_fingerprints, digest
 
@@ -217,15 +217,20 @@ def admit_model_demonstration(
     if not model.strip() or not final_text.strip():
         raise RecordingError(f"{task_id}: supply the model identifier and its public final answer")
 
+    offered = {
+        t["function"]["name"]: set(t["function"]["parameters"].get("properties", {})) for t in default_full_tools()
+    }
     for turn in turns:
         if not isinstance(turn.get("text", ""), str) or not isinstance(turn.get("calls"), list) or not turn["calls"]:
             raise RecordingError(f"{task_id}: expected public assistant tool-call turns")
         for call in turn["calls"]:
-            if call.get("name") not in POLICY_TOOLS or not isinstance(call.get("arguments"), dict) or "refused" in call:
-                raise RecordingError(f"{task_id}: expected a public policy tool call with arguments")
-            hidden = POLICY_HIDDEN_ARGUMENTS | (POSE_ARGUMENTS if call["name"] in POLICY_JOINTS_ONLY else frozenset())
-            if hidden.intersection(call["arguments"]):
-                raise RecordingError(f"{task_id}: demonstration uses hidden policy arguments")
+            if call.get("name") not in offered or not isinstance(call.get("arguments"), dict) or "refused" in call:
+                raise RecordingError(f"{task_id}: expected a public tool call of the deployed registry with arguments")
+            unlisted = set(call["arguments"]) - offered[call["name"]]
+            if unlisted:
+                raise RecordingError(
+                    f"{task_id}: {call['name']} passes arguments the deployed schema does not list: {sorted(unlisted)}"
+                )
     turns = strip_turns(turns)
     try:
         public = json.dumps([turns, final_text], allow_nan=False)

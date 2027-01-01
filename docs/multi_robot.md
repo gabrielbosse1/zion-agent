@@ -18,9 +18,11 @@ paths, state/telemetry contracts and safety rules.
   `app.robot_system` and `app.robots` (arm_id -> adapter). `select_robot(uri)`
   delegates to `select_robots(...)`. UI/state snapshots expose `robots[]` and
   `robot_system` while preserving the legacy `robot` object.
-* Tool calls select an arm with the optional `robot` argument (e.g.
-  `robot="left"`, `robot="right"`, or a full robot id). Omitting it uses the
-  primary arm. `ToolRegistry` injects/validates the selector once and
+* Tool calls name an arm with the `robot` argument, which is **required** in the model-facing
+  schema of every arm-capable tool. Its enum lists the robot's arms: `main` for a single arm,
+  `left`/`right` for a dual-arm scene. A call that leaves it out still runs on the primary arm
+  (for internal callers), but recorded demonstrations and the model always state it.
+  `ToolRegistry` injects/validates the selector once and
   `ToolContext.require_robot()` resolves it; handlers are unchanged. An unknown
   selector returns structured `unknown_arm` with the available arm names.
 * `move_dual_arms` moves two or more arms concurrently after validating target and

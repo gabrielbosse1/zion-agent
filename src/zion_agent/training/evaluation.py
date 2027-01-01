@@ -19,11 +19,11 @@ import json
 import math
 import re
 from collections import Counter
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .physical_reasoning import PHYSICAL_SYSTEM_PROMPT, evaluate_physical_answer, parse_json_answer
+from .physical_reasoning import evaluate_physical_answer, parse_json_answer, physical_user_text
 from .qwen35_chat import default_full_tools, parse_qwen35_tool_calls_with_errors
 
 EVAL_SCHEMA = "zion_agent.evaluation_suite.v1"
@@ -39,9 +39,15 @@ class EvalCase:
     expected: dict[str, Any] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
     tools: list[dict[str, Any]] = field(default_factory=list)
+    # (path, PIL image) pairs the model is shown with the prompt; empty for text-only cases.
+    images: list[tuple[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        """JSON-safe form: the pictures stay out, only their paths are kept."""
+        out = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "images"}
+        out = json.loads(json.dumps(out, default=str))
+        out["images"] = [str(ref) for ref, _ in self.images]
+        return out
 
 
 def physical_rows_to_eval_cases(rows: Iterable[dict[str, Any]]) -> list[EvalCase]:
@@ -380,9 +386,13 @@ def make_qwen35_generate_fn(
     temperature: float = 0.0,
     top_p: float = 0.95,
     enable_thinking: bool = False,
-    compact_system: bool = True,
+    processor: Any = None,
 ) -> Callable[[EvalCase], str]:
-    """Build a deterministic/real generation callback for evaluation cases."""
+    """Build a deterministic/real generation callback for evaluation cases.
+
+    A case with pictures (``case.images``) is answered with them: the processor expands the image
+    placeholders and the pixels go to ``generate``, exactly as the RL rollouts feed them.
+    """
     try:
         import torch
     except Exception as exc:
@@ -394,36 +404,37 @@ def make_qwen35_generate_fn(
     tokenizer = loaded.tokenizer
 
     def generate(case: EvalCase) -> str:
-        messages = []
-        physical = case.metadata.get("physical_row") is not None
-        if physical:
-            # Keep the physical-reasoning evaluation on the same prompt as the SFT auxiliary rows.
-            messages.append({"role": "system", "content": PHYSICAL_SYSTEM_PROMPT})
-        elif compact_system:
-            # Use the production system prompt (agent.md) so evaluation matches deployment.
-            from ..agent.prompts import SYSTEM_PROMPT
+        from ..agent.prompts import SYSTEM_PROMPT
 
-            messages.append({"role": "system", "content": SYSTEM_PROMPT})
-        messages.append({"role": "user", "content": case.prompt})
-        if physical:
-            tools = []
-        elif case.tools:
-            tools = case.tools
-        elif case.category == "tool_selection":
-            tools = default_full_tools()
-        else:
-            tools = []
+        # The production system prompt (agent.md) and the deployed tools, for every case, as deployment sends them.
+        # An auxiliary physical question is the same prompt, with its answer format in the user turn.
+        physical = case.metadata.get("physical_row") is not None
+        text = physical_user_text(case.prompt) if physical else case.prompt
+        user_message: dict[str, Any] = {"role": "user", "content": text}
+        if case.images:
+            user_message["images"] = [{"image": im, "path": str(ref)} for ref, im in case.images]
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}, user_message]
+        tools = case.tools or default_full_tools()
         text, images = render_qwen35_chat(
             messages,
             tokenizer,
             tools=tools,
             add_generation_prompt=True,
             enable_thinking=enable_thinking,
-            include_images=False,
+            include_images=bool(case.images),
         )
-        inputs = tokenizer(text, return_tensors="pt", add_special_tokens=False)
         device = next(model.parameters()).device
+        pixel_inputs: dict[str, Any] = {}
+        if images and processor is not None:
+            batch = processor(text=[text], images=images, return_tensors="pt", padding=False)
+            inputs = {k: batch[k] for k in ("input_ids", "attention_mask") if k in batch}
+            pixel_inputs = {k: batch[k] for k in ("pixel_values", "image_grid_thw") if k in batch}
+        elif images:
+            raise RuntimeError(f"evaluation case {case.id!r} has pictures but no processor to read them")
+        else:
+            inputs = tokenizer(text, return_tensors="pt", add_special_tokens=False)
         inputs = {k: v.to(device) for k, v in inputs.items()}
+        inputs.update({k: v.to(device) for k, v in pixel_inputs.items()})
         options: dict[str, Any] = {"do_sample": False}
         if temperature > 0:
             options = {"do_sample": True, "temperature": float(temperature), "top_p": float(top_p)}
@@ -669,3 +680,83 @@ def load_metrics(path: str | Path) -> dict[str, Any]:
 def experiment_fingerprint(config: dict[str, Any]) -> str:
     """Stable hash of an experiment configuration for comparison/tracking."""
     return hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def _first_call_after_pictures(messages: list[dict[str, Any]]) -> tuple[int, str] | None:
+    """The index of the last user message with pictures and the tool the next turn calls."""
+    last_user = -1
+    for i, m in enumerate(messages):
+        if str(m.get("role")) == "user" and (m.get("images") or "Images returned" in str(m.get("content") or "")):
+            last_user = i
+    if last_user < 0:
+        return None
+    for m in messages[last_user + 1 :]:
+        if str(m.get("role")) == "assistant" and m.get("tool_calls"):
+            first = m["tool_calls"][0]
+            name = first.get("name") if isinstance(first, dict) else None
+            if name:
+                return last_user, str(name)
+    return None
+
+
+def trajectory_eval_cases(
+    rows: Iterable[dict[str, Any]],
+    *,
+    base_dir: str | Path | None = None,
+    max_images: int = 2,
+) -> list[EvalCase]:
+    """Held-out recorded trajectories as multimodal cases.
+
+    Each case shows the model the objective and the pictures the recording had at that point, and
+    grades the tool it calls next against the tool the recording called. Rows with no picture
+    before a decision are skipped: they cannot test the image intake, so they would inflate a
+    text-only score.
+    """
+    from PIL import Image
+
+    root = Path(base_dir) if base_dir is not None else None
+    out: list[EvalCase] = []
+    for row in rows:
+        if str(row.get("split") or "eval_heldout") != "eval_heldout":
+            continue
+        messages = [m for m in row.get("messages") or [] if isinstance(m, dict)]
+        found = _first_call_after_pictures(messages)
+        if found is None:
+            continue
+        last_user, expected_tool = found
+        objective = next(
+            (str(m.get("content") or "") for m in messages if str(m.get("role")) == "user"),
+            "",
+        )
+        refs = [
+            img
+            for img in (row.get("images") or [])
+            if isinstance(img, dict) and int(img.get("message_index", -1)) <= last_user
+        ][-max_images:]
+        pictures: list[tuple[str, Any]] = []
+        for ref in refs:
+            raw = str(ref.get("path") or "")
+            p = Path(raw)
+            if not p.is_absolute() and root is not None:
+                p = root / p
+            if raw and p.is_file():
+                pictures.append((raw, Image.open(str(p)).convert("RGB")))
+        if not pictures:
+            continue
+        sid = str(row.get("sample_id") or f"traj-{len(out)}")
+        meta = dict(row.get("metadata") or {})
+        out.append(
+            EvalCase(
+                id=sid,
+                category="tool_selection",
+                language=str(meta.get("language") or "en"),
+                split="eval_heldout",
+                prompt=objective,
+                expected={"tool": expected_tool},
+                metadata={"heldout_trajectory": True, "task_id": meta.get("task_id")},
+                # The full production registry, the same tools the robot is offered at deployment.
+                tools=default_full_tools(),
+                images=pictures,
+            )
+        )
+    return out

@@ -30,6 +30,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+from ..llm.normalize import canonical_schema
 from .contracts import ALLOWED_THINK_MAX_CHARS, TrainingContractError, is_guarded_short_think
 
 XML_TOOL_CALL_RE = re.compile(
@@ -45,63 +46,12 @@ _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 # --------------------------------------------------------------------------- #
 
 
-def _compact_schema_value(value: Any, *, max_desc: int = 180, max_depth: int = 6, depth: int = 0) -> Any:
-    if depth > max_depth:
-        return value
-    if isinstance(value, dict):
-        out: dict[str, Any] = {}
-        for k, v in value.items():
-            if k in ("description", "title", "$comment") and isinstance(v, str):
-                out[k] = v if len(v) <= max_desc else (v[: max(0, max_desc - 3)].rstrip() + "...")
-            else:
-                out[k] = _compact_schema_value(v, max_desc=max_desc, max_depth=max_depth, depth=depth + 1)
-        return out
-    if isinstance(value, list):
-        return [_compact_schema_value(v, max_desc=max_desc, max_depth=max_depth, depth=depth + 1) for v in value]
-    return value
+def normalize_tool_schema(tool: dict[str, Any]) -> dict[str, Any] | None:
+    """One registry tool as the function schema every stage shows the model.
 
-
-def _strip_schema_descriptions(value: Any, *, max_depth: int = 8, depth: int = 0) -> Any:
-    """Keep parameter names/types/enums/bounds but drop verbose schema descriptions."""
-    if depth > max_depth:
-        return value
-    if isinstance(value, dict):
-        out: dict[str, Any] = {}
-        for k, v in value.items():
-            if k in ("description", "title", "$comment", "examples", "example", "default"):
-                continue
-            out[k] = _strip_schema_descriptions(v, max_depth=max_depth, depth=depth + 1)
-        return out
-    if isinstance(value, list):
-        return [_strip_schema_descriptions(v, max_depth=max_depth, depth=depth + 1) for v in value]
-    return value
-
-
-def _ultra_compact_schema(value: Any, *, max_depth: int = 8, depth: int = 0) -> Any:
-    """Keep only type/property/required/enum/items information from a JSON schema."""
-    if depth > max_depth:
-        return value
-    if isinstance(value, dict):
-        out: dict[str, Any] = {}
-        for k, v in value.items():
-            if k == "properties" and isinstance(v, dict):
-                out[k] = {pk: _ultra_compact_schema(pv, max_depth=max_depth, depth=depth + 1) for pk, pv in v.items()}
-            elif k in ("type", "required", "enum", "items", "anyOf", "oneOf"):
-                out[k] = _ultra_compact_schema(v, max_depth=max_depth, depth=depth + 1)
-        return out
-    if isinstance(value, list):
-        return [_ultra_compact_schema(v, max_depth=max_depth, depth=depth + 1) for v in value]
-    return value
-
-
-def normalize_tool_schema(
-    tool: dict[str, Any],
-    *,
-    max_description_chars: int = 220,
-    strip_param_descriptions: bool = False,
-    ultra_compact: bool = False,
-) -> dict[str, Any] | None:
-    """Convert a harness tool definition to compact OpenAI/Qwen function schema."""
+    The text is the registry's text, unchanged: the same description and parameters that
+    deployment sends (see :func:`zion_agent.llm.normalize.normalize_tool_schemas`).
+    """
     if not isinstance(tool, dict):
         return None
     if tool.get("type") == "function" and isinstance(tool.get("function"), dict):
@@ -117,41 +67,28 @@ def normalize_tool_schema(
     name = str(fn.get("name") or "").strip()
     if not name:
         return None
-    desc = str(fn.get("description") or "").strip()
-    if max_description_chars is not None and max_description_chars <= 0:
-        desc = ""
-    elif max_description_chars and len(desc) > max_description_chars:
-        desc = desc[: max(0, max_description_chars - 3)].rstrip() + "..."
-    params = fn.get("parameters") or {"type": "object", "properties": {}}
+    params = fn.get("parameters")
     if not isinstance(params, dict):
         params = {"type": "object", "properties": {}}
-    params = _compact_schema_value(
-        params, max_desc=max_description_chars if max_description_chars and max_description_chars > 0 else 10_000
-    )
-    if strip_param_descriptions:
-        params = _strip_schema_descriptions(params)
-    if ultra_compact:
-        params = _ultra_compact_schema(params)
-    return {"type": "function", "function": {"name": name, "description": desc, "parameters": params}}
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": str(fn.get("description") or "").strip(),
+            "parameters": canonical_schema(json.loads(json.dumps(params))),
+        },
+    }
 
 
-def normalize_tool_list(
-    tools: Iterable[dict[str, Any]] | None,
-    *,
-    max_description_chars: int = 220,
-    strip_param_descriptions: bool = False,
-    ultra_compact: bool = False,
-) -> list[dict[str, Any]]:
-    """Normalize/deduplicate a tool list preserving order."""
+def normalize_tool_list(tools: Iterable[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """The single tool list for training, evaluation, RL and deployment, in registry order.
+
+    Duplicates by name are dropped (first wins). Nothing is shortened or hidden.
+    """
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for tool in tools or []:
-        norm = normalize_tool_schema(
-            tool,
-            max_description_chars=max_description_chars,
-            strip_param_descriptions=strip_param_descriptions,
-            ultra_compact=ultra_compact,
-        )
+        norm = normalize_tool_schema(tool)
         if norm is None:
             continue
         name = norm["function"]["name"]
@@ -162,143 +99,37 @@ def normalize_tool_list(
     return out
 
 
-# The tools the small policy model is trained with and may call, always in this order.
-# SFT, GRPO, evaluation and deployment must show the same list: a list that depended on the
-# sample would tell the model which tool comes next.
-POLICY_TOOLS = (
-    "get_robot_capabilities",
-    "get_robot_state",
-    "get_tcp_pose",
-    "get_force_telemetry",
-    "get_image",
-    "inspect_multiview",
-    "get_depth_map",
-    "localize_object",
-    "solve_ik",
-    "check_collision",
-    "plan_trajectory",
-    "move_to_pose",
-    "move_linear",
-    "move_relative",
-    "move_to_joints",
-    "move_home",
-    "move_ready",
-    "rotate_tcp",
-    "servo_contact_move",
-    "plug_in",
-    "press_part",
-    "pull_part",
-    "pull_test",
-    "turn_part",
-    "slide_contact",
-    "set_gripper",
-    "grasp_object",
-    "grip_by_sight",
-    "verify_grasp",
-    "assess_grip_stability",
-)
+def deployed_registry(arms: tuple[str, ...] = ("main",)) -> Any:
+    """The built-in registry with the visibility a deployed model gets (VLA off, the scene's arms).
 
-# Optional arguments the policy is not shown. Their defaults are right for it, or another argument
-# or tool says the same (an orientation needs one form, not four). They would take a tenth of its prompt.
-POLICY_HIDDEN_ARGUMENTS = frozenset(
-    {
-        "all_arms",
-        "approach_direction",
-        "attempts",
-        "auto_relax_threshold",
-        "box_threshold",
-        "check_collisions",
-        "compute_spatial",
-        "dpitch_deg",
-        "droll_deg",
-        "dyaw_deg",
-        "euler_rpy_deg",
-        "hold_s",
-        "include_masks",
-        "lift_duration_s",
-        "mask_threshold",
-        "max_acceleration_deg_s2",
-        "max_step_deg",
-        "max_velocity_deg_s",
-        "min_force_n",
-        "min_open_percent",
-        "min_opening_percent",
-        "orientation_weight",
-        "proposed_increment_n",
-        "quality",
-        "search_radius_m",
-        "speed_m_s",
-        "try_restarts",
-    }
-)
-
-
-# These two take a pose or joint angles. solve_ik comes first and gives the angles, so the pose is not shown.
-POLICY_JOINTS_ONLY = ("check_collision", "plan_trajectory")
-POSE_ARGUMENTS = frozenset(
-    {"x", "y", "z", "quaternion", "approach_pitch_deg", "approach_yaw_deg", "roll_deg", "keep_orientation"}
-)
-
-
-_DEFAULT_POLICY_TOOLS: list[dict[str, Any]] | None = None
-_DEFAULT_FULL_TOOLS: list[dict[str, Any]] | None = None
-
-
-def default_policy_tools() -> list[dict[str, Any]]:
-    """The compact policy tool schemas from the built-in registry, in the fixed training order."""
-    global _DEFAULT_POLICY_TOOLS
-    if _DEFAULT_POLICY_TOOLS is None:
-        from ..tools import ToolRegistry, register_builtin_tools
-
-        registry = register_builtin_tools(ToolRegistry())
-        # A single-arm policy has no arm to choose; match the schemas stored in SFT rows.
-        registry.robot_names = lambda: ("main",)
-        _DEFAULT_POLICY_TOOLS = policy_tools([tool.to_dict() for tool in registry.list()])
-    return [json.loads(json.dumps(tool)) for tool in _DEFAULT_POLICY_TOOLS]
-
-
-def default_full_tools() -> list[dict[str, Any]]:
-    """The full production tool registry schemas (normalized), matching deployment.
-
-    Used by evaluation so the model is graded on the same tool set it sees at real-life
-    deployment, not the compact 30-tool training subset.
+    Recorded sessions, RL rollouts and deployment all list tools through ``registry.list()``,
+    which hides the VLA category while no policy backend is set. Using the same rule here keeps
+    the tool set identical across SFT, RL and real operation.
     """
-    global _DEFAULT_FULL_TOOLS
-    if _DEFAULT_FULL_TOOLS is None:
-        from ..tools import ToolRegistry, register_builtin_tools
+    from ..tools import ToolRegistry, register_builtin_tools
 
-        registry = register_builtin_tools(ToolRegistry())
-        registry.robot_names = lambda: ("main",)
-        _DEFAULT_FULL_TOOLS = normalize_tool_list([tool.to_dict() for tool in registry.list()])
-    return [json.loads(json.dumps(tool)) for tool in _DEFAULT_FULL_TOOLS]
+    registry = register_builtin_tools(ToolRegistry())
+    # ``robot`` is required and lists the scene's arms: one arm for a single-arm scene, left and right
+    # for a dual-arm one. Rows, RL and deployment pass the same arms for the same scene.
+    registry.robot_names = lambda: tuple(arms)
+    registry.show_category_when("vla", lambda: False)
+    return registry
 
 
-def policy_tools(tools: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return the compact schemas of :data:`POLICY_TOOLS`, in their fixed order.
+def deployed_tool_definitions(arms: tuple[str, ...] = ("main",)) -> list[dict[str, Any]]:
+    """The model-facing definitions of the deployed registry, as a session records them.
 
-    The registry's full schemas cost about 25k tokens, more than the training context.
+    Built on every call: the registry's visibility depends on the running app (for example the VLA
+    switch), so a list cached by an earlier caller would differ from what a fresh session offers.
     """
-    by_name = {
-        t["function"]["name"]: t
-        for t in normalize_tool_list(tools, max_description_chars=60, strip_param_descriptions=True, ultra_compact=True)
-    }
-    missing = [n for n in POLICY_TOOLS if n not in by_name]
-    if missing:
-        raise ValueError(f"the tool registry does not provide {missing}")
-    for name in POLICY_TOOLS:
-        schema = by_name[name]["function"]["parameters"]
-        hidden = POLICY_HIDDEN_ARGUMENTS | (POSE_ARGUMENTS if name in POLICY_JOINTS_ONLY else frozenset())
-        hidden -= set(schema.get("required", ()))
-        properties = {k: v for k, v in schema.get("properties", {}).items() if k not in hidden}
-        # A bare registry injects a generic robot selector; a single-arm policy has no arm to select.
-        # Multi-arm registries keep the selector with their enum of arm names.
-        robot = properties.get("robot")
-        if isinstance(robot, dict) and "enum" not in robot:
-            properties.pop("robot", None)
-        schema["properties"] = properties
-        # Datasets are written with sorted keys. The prompt of a rollout has to read the same.
-        by_name[name]["function"]["parameters"] = json.loads(json.dumps(schema, sort_keys=True))
-    return [by_name[n] for n in POLICY_TOOLS]
+    from ..sim2real import sanitize_tool_definition
+
+    return [sanitize_tool_definition(tool.to_dict()) for tool in deployed_registry(arms).list()]
+
+
+def default_full_tools(arms: tuple[str, ...] = ("main",)) -> list[dict[str, Any]]:
+    """The tools a deployed model is offered for a scene with these arms: the deployed registry, in full."""
+    return normalize_tool_list(deployed_tool_definitions(arms))
 
 
 def normalize_messages_for_qwen(

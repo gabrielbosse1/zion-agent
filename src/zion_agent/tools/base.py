@@ -416,18 +416,30 @@ class ToolResult:
 
 
 def _with_robot_choices(tool: Tool, names: tuple[str, ...]) -> Tool:
-    """List the arms to choose from. With one robot there is nothing to select.
+    """List the arms a tool can act on, and require the choice in the schema.
 
-    Only what is listed changes: the tool still accepts the argument, also as a robot_id. The small model sees
-    no descriptions of arguments, so the names have to be in the schema itself.
+    Every arm-capable tool carries ``robot`` as a required argument whose enum is the robot's arms: one
+    entry for a single-arm robot (``main``), one per arm for a multi-arm robot. Trajectories, training rows,
+    evaluation and deployment all show this same schema for the same robot. The runtime still accepts a call
+    without ``robot`` and uses the primary arm, so existing internal callers keep working.
     """
     props = tool.input_schema.get("properties", {})
-    if props.get("robot") != ROBOT_SELECTOR:
+    if props.get("robot") is None:
         return tool
-    listed = {k: v for k, v in props.items() if k != "robot"}
-    if len(names) > 1:
-        listed["robot"] = {**ROBOT_SELECTOR, "enum": list(names)}
-    return replace(tool, input_schema={**tool.input_schema, "properties": listed})
+    arms = list(names) or ["main"]
+    listed = dict(props)
+    listed["robot"] = {**ROBOT_SELECTOR, "enum": arms}
+    required = list(tool.input_schema.get("required", []))
+    if "robot" not in required:
+        required.append("robot")
+    return replace(tool, input_schema={**tool.input_schema, "properties": listed, "required": required})
+
+
+def _without_required(schema: dict[str, Any], name: str) -> dict[str, Any]:
+    """The schema with one argument no longer required (the runtime default applies to it)."""
+    if name not in schema.get("required", []):
+        return schema
+    return {**schema, "required": [r for r in schema["required"] if r != name]}
 
 
 ROBOT_SELECTOR = {
@@ -609,7 +621,8 @@ class ToolRegistry:
         # Qwen sends an empty argument called "parameters" to tools that take none.
         given = {k: v for k, v in args.items() if k in known or v not in ("", None, {}, [])}
         prepared = apply_defaults(given, tool.input_schema)
-        errors = validate_schema(prepared, tool.input_schema)
+        # ``robot`` is required in the model-facing schema; a call without it means the primary arm.
+        errors = validate_schema(prepared, _without_required(tool.input_schema, "robot"))
         if errors:
             err = ToolError("invalid_arguments", "Tool argument validation failed.", {"errors": errors})
             return _finish(False, {}, err.to_dict())

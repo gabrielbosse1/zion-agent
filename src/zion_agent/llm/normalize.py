@@ -34,6 +34,20 @@ from .base import LLMToolCall, LLMUsage
 # --------------------------------------------------------------------------- #
 
 
+def canonical_schema(value: Any) -> Any:
+    """A JSON schema with its object keys in sorted order, at every depth (list order is kept).
+
+    The model reads the schema as text, so the key order is part of the prompt. Every path that
+    sends tools to a model (training, evaluation, RL and deployment) uses this one order, so the
+    bytes do not depend on how a definition was stored or loaded.
+    """
+    if isinstance(value, dict):
+        return {k: canonical_schema(value[k]) for k in sorted(value)}
+    if isinstance(value, list):
+        return [canonical_schema(v) for v in value]
+    return value
+
+
 def _tool_dict(tool: Any) -> dict[str, Any]:
     """Accept Tool objects or plain dicts."""
     if isinstance(tool, dict):
@@ -50,6 +64,14 @@ def _tool_dict(tool: Any) -> dict[str, Any]:
             "name": d.get("name", ""),
             "description": d.get("description", ""),
             "input_schema": d.get("input_schema") or d.get("parameters") or d.get("inputSchema") or {},
+        }
+    # A registry tool: its model-facing definition (sanitised text, the same one training uses).
+    if hasattr(tool, "to_dict"):
+        d = tool.to_dict()
+        return {
+            "name": d.get("name", tool.name),
+            "description": d.get("description", ""),
+            "input_schema": d.get("input_schema") or {},
         }
     return {"name": tool.name, "description": tool.description, "input_schema": tool.input_schema}
 
@@ -68,7 +90,8 @@ def normalize_tool_schemas(tools: list[Any] | None, dialect: str = "openai") -> 
     out: list[dict[str, Any]] = []
     for t in tools or []:
         d = _tool_dict(t)
-        name, desc, schema = d["name"], d["description"], d["input_schema"] or {"type": "object", "properties": {}}
+        name, desc = d["name"], d["description"]
+        schema = canonical_schema(d["input_schema"] or {"type": "object", "properties": {}})
         if dialect == "openai":
             out.append({"type": "function", "function": {"name": name, "description": desc, "parameters": schema}})
         elif dialect == "anthropic":

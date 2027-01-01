@@ -13,7 +13,7 @@ from zion_agent.config import AppConfig, RobotSlotConfig
 from zion_agent.robots.calibration import CalibrationStore
 from zion_agent.robots.registry import RobotRegistry
 from zion_agent.sim.force_monitor import ForceMonitor
-from zion_agent.training.qwen35_chat import policy_tools
+from zion_agent.training.qwen35_chat import normalize_tool_list
 
 
 def _dual_config(tmp_path: Path) -> AppConfig:
@@ -34,13 +34,12 @@ def test_dual_simulation_app_tools_namespaces_collision_and_force(tmp_path):
         assert app.robot_system.arm_names == ("left", "right")
         assert app.robot_system.is_dual
         listed = {
-            t["function"]["name"]: t["function"] for t in policy_tools(t.to_dict() for t in app.tool_registry.list())
+            t["function"]["name"]: t["function"]
+            for t in normalize_tool_list(t.to_dict() for t in app.tool_registry.list())
         }
-        for schema in listed.values():  # the small model sees no descriptions of arguments
-            assert schema["parameters"]["properties"].get("robot") in (
-                None,
-                {"type": "string", "enum": ["left", "right"]},
-            )
+        for schema in listed.values():  # the selector offers exactly the arm names
+            robot = schema["parameters"]["properties"].get("robot")
+            assert robot is None or robot.get("enum") == ["left", "right"]
         assert "robot" in listed["get_robot_state"]["parameters"]["properties"]
         assert len(app.robots) == 2
         # Per-arm state resolution through the unified tool registry.

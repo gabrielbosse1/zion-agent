@@ -436,7 +436,9 @@ class StageTrainer:
             if self.eval_fn is not None:
                 with generation_mode(self.loaded.model):
                     return self.eval_fn(self.loaded, self.eval_cases, max_cases)
-            generate = make_qwen35_generate_fn(self.loaded, max_new_tokens=max_new_tokens, temperature=0.0)
+            generate = make_qwen35_generate_fn(
+                self.loaded, max_new_tokens=max_new_tokens, temperature=0.0, processor=self.loaded.processor
+            )
             metrics = evaluate_suite(self.eval_cases, generate, max_cases=max_cases)
         release_memory()  # training needs the most right afterwards
         return metrics

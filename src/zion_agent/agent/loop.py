@@ -28,7 +28,7 @@ from ..events import json_dumps
 from ..llm.base import LLMError, LLMMessage, LLMResponse
 from ..llm.normalize import parse_structured_output
 from ..tools.base import ToolContext
-from .model_interface import collect_tool_images
+from .model_interface import collect_tool_images, image_observation_text
 from .prompts import build_observation_message, build_system_prompt
 
 _LOOK_CATEGORIES = ("observation", "perception")  # tools that cannot move a robot
@@ -237,10 +237,7 @@ class AgentSession:
                     messages.append(
                         LLMMessage(
                             role="user",
-                            content=(
-                                "Images returned by the tool call(s) above (masked/annotated overlays show '#index label score', "
-                                "centroid pixel coordinates and a pixel grid): " + "; ".join(image_captions)
-                            ),
+                            content=image_observation_text(image_captions),
                             images=pending_images,
                         )
                     )

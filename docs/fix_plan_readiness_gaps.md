@@ -6,6 +6,30 @@ whether it is **fixable** (a code change removes it) or **unviable** (the underl
 be removed with this repo's resources) and what **good enough** looks like for each unviable gap so
 the model can still learn the right behaviour from what is available.
 
+## Status of the training review (PR on `arena/6e93ef78-zion-agent`)
+
+The review's findings were fixed in that PR, each with a regression test in
+`tests/test_training_review_fixes.py`:
+
+* Eval is multimodal: held-out recorded trajectories become image-bearing cases, and the generator
+  sends pixels to the model through the processor. Physical-reasoning rows stay text-only.
+* RL replay keeps the pictures (the replay collator no longer drops them); RL rollouts attach the
+  pictures of successful calls with the production cap and message shape.
+* Environment-caused tool errors (`*_unavailable`, `internal_error`, `capture_failed`) are not
+  charged to the model; model mistakes still are.
+* Collapse: an attempt that repeats one call `grpo.max_repeated_calls` times in a row ends, and its
+  `collapse_rate` is logged per step.
+* RTPO rejected turns are plans with a real call, like chosen turns, not stock refusal sentences.
+* ToolRL default tasks include `connector`, `cable_routing_a` and `bench_plug`; unknown task ids fail
+  at config load.
+* Every eval-gated stage stops only after three bad checks, not two.
+* The SFT and RL prompt is the production `agent.md`; the fingerprint and run identity hash it.
+* Nothing silently drops an image: the SFT and collator caps are gone.
+
+Every stage shows the model the same tools: the deployed registry, in full (`default_full_tools()`,
+which is byte-identical to the payload deployment sends). The compact subset is removed. Render-dependent
+tests need an OpenGL context, which the sandbox lacks.
+
 It is written to be executed in the order the stages run. Section 8 lists the implementation that was
 done for this plan and what remains.
 

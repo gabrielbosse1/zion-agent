@@ -26,12 +26,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ..events import json_dumps
 from ..sim2real import (
     audit_model_text,
     audit_sft_row_model_facing,
     audit_tool_definition,
     sanitize_model_payload,
-    sanitize_tool_definition,
     scrub_model_text,
 )
 from .contracts import (
@@ -40,6 +40,8 @@ from .contracts import (
     compute_message_loss_masks,
     validate_annotations,
 )
+from .qwen35_chat import deployed_tool_definitions
+from .task_arms import arms_for_task
 
 DATASET_SCHEMA = "zion_agent.chat_dataset.v2"
 ROW_SCHEMA = "zion_agent.chat_trajectory.v2"
@@ -130,18 +132,18 @@ def _strip_images_from_messages(
                 payload = json.loads(rec["content"])
                 data = payload.get("data") if isinstance(payload, dict) else None
                 if isinstance(data, dict):
+                    # Only file locations and image references leave the row. Depth grids, camera
+                    # poses and intrinsics are shown to the deployed model, so training shows them too.
                     for k in (
                         "llm_images",
                         "saved_path",
                         "source_image_path",
                         "overlay_path",
                         "npy_path",
-                        "depth_grid",
-                        "camera_pose",
-                        "intrinsics",
                     ):
                         data.pop(k, None)
-                rec["content"] = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+                # The same serialisation the harness uses (insertion order, not sorted): ok, tool, data, error.
+                rec["content"] = json_dumps(payload)
             except Exception:
                 pass
         out.append(rec)
@@ -276,6 +278,12 @@ def _rewrite_value(obj: Any, mapping: dict[str, str], *, key: str = "") -> Any:
                     if not isinstance(ref, dict):
                         continue
                     p = str(ref.get("path") or "")
+                    if not p:
+                        # The model sees the kind and caption of an image, never its file (images arrive
+                        # as message attachments), so the row keeps the reference without a path.
+                        if not _is_mask_ref(ref):
+                            refs.append({kk: scrub_model_text(ref[kk]) for kk in ("kind", "caption") if kk in ref})
+                        continue
                     if p in mapping and not _is_mask_ref(ref):
                         refs.append(
                             {
@@ -312,7 +320,8 @@ def _finalize_messages(messages: list[dict[str, Any]], mapping: dict[str, str]) 
                 payload = json.loads(rec["content"])
                 payload = sanitize_model_payload(payload)
                 payload = _rewrite_value(payload, mapping)
-                rec["content"] = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+                # The same serialisation the harness uses (insertion order, not sorted): ok, tool, data, error.
+                rec["content"] = json_dumps(payload)
             except Exception:
                 rec["content"] = _scrub_paths_in_text(rec["content"], mapping)
         elif isinstance(rec.get("content"), str):
@@ -390,7 +399,8 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
     errs = validate_annotations(messages, annotations, label=label)
     if errs:
         raise DatasetV2Error("invalid_loss_masks", "; ".join(errs))
-    tools = [sanitize_tool_definition(t) for t in (session.get("tools") or []) if isinstance(t, dict)]
+    # The deployed tool list, the same one every stage offers. A session caches its own copy; the row must not depend on it.
+    tools = deployed_tool_definitions(arms_for_task(ep.get("task_id")))
     images: list[dict[str, Any]] = []
     for mi, m in enumerate(messages):
         for im in m.get("images") or []:

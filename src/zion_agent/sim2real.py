@@ -247,6 +247,11 @@ def is_standalone_mask(ref: Any) -> bool:
     return False
 
 
+# Local file locations of tool outputs. The model sees the images and values, never where they were
+# saved, so training and deployment both drop these keys.
+MODEL_HIDDEN_PATH_KEYS = frozenset({"npy_path", "saved_path", "source_image_path", "overlay_path"})
+
+
 def _key_is_forbidden(key: str) -> bool:
     low = str(key).lower()
     if low in SIM_ONLY_KEYS:
@@ -365,7 +370,7 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
         out: dict[str, Any] = {}
         for k, v in data.items():
             key = str(k)
-            if _key_is_forbidden(key):
+            if _key_is_forbidden(key) or key in MODEL_HIDDEN_PATH_KEYS:
                 continue
             low = key.lower()
             if low == "kind" and (str(v).lower() in _ROBOT_KINDS or _BANNED_RE.search(str(v))):
@@ -398,6 +403,7 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
                     if not isinstance(r, dict) or is_standalone_mask(r):
                         continue
                     ref = sanitize_model_payload(r)
+                    ref.pop("path", None)  # a local file location is never shown to the model
                     if isinstance(ref.get("caption"), str):
                         ref["caption"] = scrub_model_text(ref["caption"])
                     refs.append(ref)
@@ -414,18 +420,19 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
     return data
 
 
-def audit_payload(data: Any, path: str = "$") -> list[dict[str, str]]:
+def audit_payload(data: Any, path: str = "$", *, argument_names: bool = False) -> list[dict[str, str]]:
     """Collect forbidden/privileged fields or banned terms in a payload.
 
     Returns a list of ``{"path": ..., "key": ..., "reason": ...}`` records;
-    empty means the payload is model-safe.
+    empty means the payload is model-safe. ``argument_names`` is set for the names of a tool's
+    arguments: an argument called like an observation field (``duration_s``) is an input, not a leak.
     """
     findings: list[dict[str, str]] = []
     if isinstance(data, dict):
         for k, v in data.items():
             key = str(k)
             low = key.lower()
-            if key in SIM_ONLY_KEYS or _key_is_forbidden(key):
+            if not argument_names and (key in SIM_ONLY_KEYS or _key_is_forbidden(key)):
                 findings.append({"path": path, "key": key, "reason": "simulator_only_field"})
             elif any(tok in low for tok in FORBIDDEN_KEY_TOKENS):
                 findings.append({"path": path, "key": key, "reason": "forbidden_privileged_field"})
@@ -435,7 +442,8 @@ def audit_payload(data: Any, path: str = "$") -> list[dict[str, str]]:
                         findings.append(
                             {"path": f"{path}.llm_images[{i}]", "key": "llm_images", "reason": "standalone_mask_image"}
                         )
-            findings.extend(audit_payload(v, f"{path}.{key}"))
+            is_arguments = key == "properties" and path.endswith("input_schema")
+            findings.extend(audit_payload(v, f"{path}.{key}", argument_names=is_arguments))
     elif isinstance(data, (list, tuple)):
         for i, item in enumerate(data):
             findings.extend(audit_payload(item, f"{path}[{i}]"))
@@ -464,15 +472,29 @@ def _neutral_brand(data: Any) -> Any:
     return _BRAND.sub("selected robot", data) if isinstance(data, str) else data
 
 
+def _schema_text(value: Any) -> Any:
+    """Copy a JSON schema: every key and structure kept, every string text-scrubbed."""
+    if isinstance(value, dict):
+        return {k: _schema_text(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_schema_text(v) for v in value]
+    return scrub_model_text(value) if isinstance(value, str) else value
+
+
 def sanitize_tool_definition(tool_def: dict[str, Any]) -> dict[str, Any]:
     """Return a model-facing tool definition with neutral, robot-agnostic text.
 
     Removes internal vocabulary from description/schema strings and ensures
     every tool description tells the model to inspect capabilities/state first.
     """
-    out = sanitize_model_payload(_neutral_brand(tool_def))
-    if not isinstance(out, dict):
-        return {"definition": out}
+    if not isinstance(tool_def, dict):
+        return {"definition": sanitize_model_payload(tool_def)}
+    # Observation fields are removed by name (``duration_s`` among them). An argument is not an
+    # observation: its name stays, and only its text is cleaned.
+    rest = {k: v for k, v in tool_def.items() if k != "input_schema"}
+    out = sanitize_model_payload(_neutral_brand(rest))
+    if "input_schema" in tool_def:
+        out["input_schema"] = _schema_text(_neutral_brand(tool_def["input_schema"]))
     desc = str(out.get("description") or "")
     if "get_robot_capabilities" not in desc or "get_robot_state" not in desc:
         desc = (desc.rstrip() + _ADAPT_SENTENCE).strip()

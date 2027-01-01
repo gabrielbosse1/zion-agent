@@ -66,9 +66,10 @@ default `eval.max_cases` is 128.
 fields: the model invents any value it needs but cannot see. A sample longer than
 `sft.max_length` is left out with a warning and recorded in `left_out`; it is never silently cut.
 
-The prompt and the tools must stay below half of `grpo.max_prompt_tokens`. `POLICY_TOOLS` in
-`training/qwen35_chat.py` lists the tools the model sees, and `POLICY_HIDDEN_ARGUMENTS` the optional
-arguments it is not shown. `check_collision` and `plan_trajectory` are shown with joint angles only.
+The system prompt (`agent.md`) and the tools (`default_full_tools()` in `training/qwen35_chat.py`, the
+deployed registry in full) are the same text at SFT, RL, evaluation and deployment. They are long, about
+83k characters of tool schemas alone, so `grpo.max_prompt_tokens` must cover them; RL refuses a prompt
+that does not fit and says so.
 
 Each target runs up to the end-of-turn mark, so the model learns to hand over after a call. The closing
 message after the last check is a target too, which teaches it to stop.

@@ -103,8 +103,7 @@ switches the model inside the current scene.
 ```python
 from zion_agent.rl import make_env, available_environments, train_across_configs
 
-env = make_env("pick_place", "franka_emika_panda", width=160, height=120,
-               include_camera=True, include_depth=True)
+env = make_env("pick_place", "franka_emika_panda", width=160, height=120, include_camera=True, include_depth=True)
 obs, info = env.reset(seed=0)
 obs, reward, terminated, truncated, info = env.step(action)
 env.close()

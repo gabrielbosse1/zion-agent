@@ -561,9 +561,13 @@ def test_metrics_roundtrip_and_experiment_fingerprint(tmp_path):
     assert len(fp1) == 16
 
 
-def test_grpo_prompt_messages_use_env_content_and_fall_back_to_system():
-    """The RL policy sees the same system/user messages the production harness builds."""
-    from zion_agent.training.stage_grpo import _prompt_messages
+def test_grpo_prompt_messages_use_env_content_and_refuse_a_stand_in_prompt():
+    """The RL policy sees the same system/user messages the production harness builds.
+
+    A missing production prompt is an error, never a compact stand-in: training on a prompt the
+    robot never sees would teach the wrong protocol.
+    """
+    from zion_agent.training.stage_grpo import GRPOTrainingError, _prompt_messages
 
     # The env supplies the production system + observation message.
     reset = {
@@ -576,14 +580,17 @@ def test_grpo_prompt_messages_use_env_content_and_fall_back_to_system():
     assert msgs[0]["role"] == "system"
     assert msgs[0]["content"] == "prod system prompt"
     assert any("Objective" in str(m.get("content")) for m in msgs)
-    # When the env omits the system message, a system prompt is prepended.
-    msgs2 = _prompt_messages({"messages": [{"role": "user", "content": "Objective: x"}]})
-    assert msgs2[0]["role"] == "system"
+    # The env gives the production system prompt separately: it is prepended, not replaced.
+    msgs2 = _prompt_messages(
+        {"messages": [{"role": "user", "content": "Objective: x"}], "system_prompt": "prod system prompt"}
+    )
+    assert msgs2[0] == {"role": "system", "content": "prod system prompt"}
     assert msgs2[1]["role"] == "user"
-    # A bare objective still yields a usable system+user pair.
-    msgs3 = _prompt_messages({"objective": "do the thing"})
-    assert msgs3[0]["role"] == "system"
-    assert "do the thing" in msgs3[1]["content"]
+    # No production prompt and no messages: refuse, rather than invent one.
+    with pytest.raises(GRPOTrainingError):
+        _prompt_messages({"objective": "do the thing"})
+    with pytest.raises(GRPOTrainingError):
+        _prompt_messages({"messages": [{"role": "user", "content": "Objective: x"}]})
 
 
 # --------------------------------------------------------------------------- #

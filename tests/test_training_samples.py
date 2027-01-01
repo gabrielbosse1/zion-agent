@@ -18,12 +18,14 @@ from zion_agent.training.dataset_v2 import replay_turns
 from zion_agent.training.physical_reasoning import generate_physical_reasoning_rows
 from zion_agent.training.prompt_variation import PromptVariationStore, build_prompt_variation_set
 from zion_agent.training.qwen35_chat import (
-    POLICY_TOOLS,
     build_qwen35_labels_for_processor_ids,
     build_qwen35_loss_mask,
+    default_full_tools,
 )
 from zion_agent.training.recording import task_runner
 from zion_agent.training.sft_formatting import build_sft_sample_set, build_trajectory_samples
+
+PRODUCTION_TOOL_NAMES = [t["function"]["name"] for t in default_full_tools()]
 
 
 def _row(task_id: str, **extra):
@@ -35,7 +37,10 @@ def _row(task_id: str, **extra):
         {"role": "tool", "tool_call_id": "c0", "name": "get_image", "content": '{"ok": true}'},
         {"role": "assistant", "content": "Plan: look.", "tool_calls": [{**call, "id": "c1"}]},
     ]
-    tools = [{"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}} for n in POLICY_TOOLS]
+    tools = [
+        {"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}}
+        for n in PRODUCTION_TOOL_NAMES
+    ]
     return {"sample_id": task_id, "messages": messages, "tools": tools, "metadata": {"task_id": task_id}, **extra}
 
 
@@ -306,11 +311,9 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
     media.mkdir()
     Image.new("RGB", (8, 6), (10, 20, 30)).save(media / "targeted_one_bin_00003__one_shot_001.jpg")
     row = _row("targeted_one_bin_00003__one_shot")
-    # Production sends an "Images returned" notice whose text includes the image path; the
-    # model sees it at deployment, so SFT preserves it verbatim for parity.
-    notice_content = (
-        "Images returned by the tool call(s) above: get_image: media/targeted_one_bin_00003__one_shot_001.jpg"
-    )
+    # Production writes the "Images returned" notice with the picture's meaning, not its local file
+    # path. SFT shows the model the same scrubbed words, so training and deployment match.
+    notice_content = "Images returned by the tool call(s) above: get_image: [image]"
     row["messages"].insert(
         3,
         {
@@ -323,8 +326,9 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
         {"message_index": 3, "path": "media/targeted_one_bin_00003__one_shot_001.jpg", "kind": "tool_result_image"}
     ]
     (sample,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
-    # Production content is preserved verbatim, including the image-path text in the notice.
-    assert any(notice_content in str(m.get("content") or "") for m in sample["messages"])
+    # The notice is the production wording with the file path scrubbed; no path reaches the model.
+    assert any(m.get("content") == notice_content for m in sample["messages"])
+    assert not any("media/" in str(m.get("content") or "") for m in sample["messages"])
     # With images kept, the image is still collected and attached.
     (with_images,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
     assert len(with_images["images_by_message"][3]) == 1
@@ -332,18 +336,6 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
         m["content"] for m in with_images["messages"] if m["role"] == "user" and "Images returned" in m["content"]
     ]
     assert notices == [notice_content]
-
-
-def test_the_compacted_policy_prompt_matches_the_available_protocol():
-    from zion_agent.agent.prompt_files import load_prompt
-
-    prompt = load_prompt("qwen35")
-    assert prompt.version >= 5
-    lowered = prompt.text.lower()
-    assert "solve_ik, then check_collision or plan_trajectory" not in lowered
-    assert "get_tracked_objects" not in lowered
-    assert "grip_by_sight" in lowered and "get_robot_capabilities" in lowered
-    assert "targeted" not in lowered and "media/" not in lowered
 
 
 def test_collator_image_loading_fails_closed_for_missing_or_broken_images(tmp_path):
@@ -463,9 +455,10 @@ def test_image_metadata_captions_are_generic_and_production_notice_is_preserved(
     assert "targeted_" not in ref["caption"] and "one_shot" not in ref["caption"]
     # The path must remain loadable.
     assert (tmp_path / ref["path"]).is_file()
-    # The production "Images returned" notice (with the path) is preserved in the message
-    # content, matching what the model sees at deployment.
-    assert any(notice in str(m.get("content") or "") for m in sample["messages"])
+    # The model sees the production "Images returned" notice with the file path scrubbed out.
+    scrubbed = "Images returned by the tool call(s) above: get_image: [image]"
+    assert any(m.get("content") == scrubbed for m in sample["messages"])
+    assert not any("media/" in str(m.get("content") or "") for m in sample["messages"])
 
 
 def test_validate_organized_dataset_checks_every_row(tmp_path):
@@ -484,7 +477,7 @@ def test_validate_organized_dataset_checks_every_row(tmp_path):
         }
         valid.append(row)
     bad = _row("targeted_one_bin_00005")
-    bad["messages"][2]["tool_calls"][0]["name"] = "execute_python"
+    bad["messages"][2]["tool_calls"][0]["name"] = "teleport_robot"  # not in the deployed registry
     bad["metadata"] = {
         "task_id": "targeted_one_bin",
         "category": "success",

@@ -7,7 +7,7 @@ description: System prompts, tool schemas, tool results and the agent loop for l
 
 ## Prompt
 
-`configs/prompts/qwen35.md` is the prompt of the trained model; `agent.md` is for large models.
+`configs/prompts/agent.md` is the one prompt for every model, trained or not, and for every stage.
 Raise `version` when you edit. For a 0.8B model:
 
 - one instruction per line, in the order things happen;

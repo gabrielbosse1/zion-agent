@@ -14,9 +14,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..sim2real import scrub_model_text
 from .prompt_files import load_prompt
 
-SYSTEM_PROMPT = load_prompt("agent").text
+# One system prompt for every path: deployment, recorded sessions, RL, evaluation and training rows.
+# Scrubbing happens here, once, so no path can differ in whitespace or vocabulary.
+SYSTEM_PROMPT = scrub_model_text(load_prompt("agent").text)
 POLICY_PROMPT = load_prompt("policies").text
 
 

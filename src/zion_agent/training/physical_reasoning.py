@@ -33,7 +33,25 @@ from ..agent.prompt_files import load_prompt
 from .qwen35_chat import _extract_json_objects
 
 PHYSICAL_SCHEMA = "zion_agent.physical_qa.v1"
-PHYSICAL_SYSTEM_PROMPT = load_prompt("physical_reasoning").text
+# The answer format for these questions. It is the user's text, not a second system prompt: every stage
+# shows the model the production system prompt (agent.md) and the deployed tools.
+PHYSICAL_TASK_NOTE = load_prompt("physical_reasoning").text
+
+
+def physical_user_text(question: str) -> str:
+    """The user message of an auxiliary physical question: the answer format, then the question."""
+    return f"{PHYSICAL_TASK_NOTE}\n\n{question}"
+
+
+def physical_messages(question: str) -> list[dict[str, str]]:
+    """The messages of an auxiliary question, without the answer: production system prompt, then the question."""
+    from ..agent.prompts import SYSTEM_PROMPT
+
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": physical_user_text(question)},
+    ]
+
 
 # Robots with grippers / specs used for relational supervision.  Held-out robot
 # configurations are excluded from the training split to measure transfer.
@@ -102,8 +120,7 @@ def _row(
         "difficulty": int(difficulty),
         "robot_id": robot_id,
         "messages": [
-            {"role": "system", "content": PHYSICAL_SYSTEM_PROMPT},
-            {"role": "user", "content": question},
+            *physical_messages(question),
             {"role": "assistant", "content": answer},
         ],
         "answer": answer,

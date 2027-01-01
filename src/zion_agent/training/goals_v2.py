@@ -236,8 +236,8 @@ class GoalPolicy:
     # -- tool-call wrappers ------------------------------------------------ #
 
     def arm_args(self, arm: str | None = None) -> dict[str, Any]:
-        a = self.arm if arm is None else arm
-        return {} if a == "main" else {"robot": a}
+        # ``robot`` is required in the model-facing schema, so the expert always states the arm.
+        return {"robot": self.arm if arm is None else arm}
 
     def call(self, name: str, arguments: dict[str, Any] | None = None, *, text: str = "") -> dict[str, Any]:
         self._seq += 1

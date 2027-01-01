@@ -279,7 +279,7 @@ def current_fingerprints(
             [cfg.sim.render_width, cfg.sim.render_height, _code_digest(_SRC / p for p in _OBSERVATION_SOURCES)]
         ),
         "perception": digest(sam_fingerprint(cfg.perception, app.perception.status())),
-        "prompt": digest(load_prompt("qwen35").text),
+        "prompt": digest(load_prompt("agent").text),
         "tool_text": digest(tools),
         "sample_format": digest([SAMPLE_FORMAT_VERSION, _code_digest(_SRC / p for p in _SAMPLE_SOURCES)]),
     }

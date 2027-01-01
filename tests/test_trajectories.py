@@ -11,7 +11,7 @@ import pytest
 from zion_agent import rng
 from zion_agent.training import trajectories as store
 from zion_agent.training.dataset_v2 import carrying_calls
-from zion_agent.training.qwen35_chat import POLICY_HIDDEN_ARGUMENTS, POLICY_JOINTS_ONLY, POLICY_TOOLS, POSE_ARGUMENTS
+from zion_agent.training.qwen35_chat import default_full_tools
 from zion_agent.training.reconstruct import grounding
 from zion_agent.training.tasks_v2 import TASKS_V2
 
@@ -26,21 +26,43 @@ def test_committed_trajectory(record):
     assert record["objective"] == task["objective"]
     assert record["verification"]["outcome"] == "success"
     assert {"observation_only", "stopped_half_way"} <= set(record["verification"]["rejected_variants"])
-    unknown = {c["name"] for t in record["turns"] for c in t["calls"]} - set(POLICY_TOOLS)
-    assert not unknown, "the model is not given these tools"
-    used = {a for t in record["turns"] for c in t["calls"] for a in c["arguments"]}
-    assert not used & POLICY_HIDDEN_ARGUMENTS, "the model is not shown these arguments"
-    planned = {
-        a for t in record["turns"] for c in t["calls"] if c["name"] in POLICY_JOINTS_ONLY for a in c["arguments"]
-    }
-    assert not planned & POSE_ARGUMENTS, "these tools are shown with joint angles only"
+    schemas = {t["function"]["name"]: t["function"]["parameters"]["properties"] for t in default_full_tools()}
     for turn in record["turns"]:
         for call in turn["calls"]:
+            assert call["name"] in schemas, "the deployed registry does not offer this tool"
             views = call["arguments"].get("cameras") or []
             assert len(views) == len(set(views)), "the same camera twice shows nothing new"
     said = json.dumps([record["turns"], record["final_text"]])
     assert task["target_body"] not in said or task["target_body"] in record["objective"]
     assert "scene_object_" not in said and "/home/" not in said
+
+
+SCENE_ARMS = {"main", "left", "right"}
+
+
+def test_every_successful_recorded_call_matches_the_deployed_schema():
+    """A call the runtime accepted must be exactly what the model is shown: same names, all required, no extras.
+
+    ``robot`` is required in the deployed schema (every arm-capable tool), so it is checked like any other argument.
+    Refused calls are recorded mistakes the model learns to recognise. They are not checked against the schema.
+    """
+    schemas = {t["function"]["name"]: t["function"]["parameters"] for t in default_full_tools()}
+    problems = []
+    for record in RECORDS:
+        for turn in record["turns"]:
+            for call in turn["calls"]:
+                if "refused" in call:
+                    continue
+                spec = schemas[call["name"]]
+                props = set(spec.get("properties", {}))
+                extra = set(call["arguments"]) - props
+                missing = set(spec.get("required", [])) - set(call["arguments"])
+                # The enum lists the arms of each scene (one for a single arm, two for a dual arm), which the
+                # simulator knows and this test does not load; the arm names used by the scenes are checked here.
+                arm = call["arguments"].get("robot")
+                if extra or missing or (arm is not None and arm not in SCENE_ARMS):
+                    problems.append((record["task_id"], call["name"], sorted(extra), sorted(missing), arm))
+    assert problems == []
 
 
 BASE = dict.fromkeys((*store.TRAJECTORY_KEYS, *store.OBSERVATION_KEYS, *store.SAMPLE_KEYS), "a")
