@@ -506,3 +506,23 @@ def test_unrelated_prompts_start_a_new_joined_sequence():
     ]
     groups = _sequences(segs)
     assert len(groups) == 2 and groups[0][2] == "a" and groups[1][2] == "b"
+
+
+def test_training_tool_list_matches_deployed_visibility():
+    """SFT, eval and RL must offer the tool set deployment offers: VLA tools hidden while no backend is set.
+
+    A bare registry listed the WAM/replay tools that deployment never shows; the rollout then
+    read a different tool list than the one the training row was written with.
+    """
+    from zion_agent.tools import ToolRegistry, register_builtin_tools
+    from zion_agent.training.qwen35_chat import default_full_tools, default_policy_tools
+
+    deployed = register_builtin_tools(ToolRegistry())
+    deployed.robot_names = lambda: ("main",)
+    deployed.show_category_when("vla", lambda: False)
+    visible = sorted(t.name for t in deployed.list())
+    offered = sorted(t["function"]["name"] for t in default_full_tools())
+    assert offered == visible
+    assert not {"wam_act", "stop_wam", "wam_wait", "wam_status", "wam_list_executions", "replay_episode"} & set(offered)
+    assert "delete_script" in offered
+    assert {t["function"]["name"] for t in default_policy_tools()} <= set(offered)

@@ -244,15 +244,27 @@ _DEFAULT_POLICY_TOOLS: list[dict[str, Any]] | None = None
 _DEFAULT_FULL_TOOLS: list[dict[str, Any]] | None = None
 
 
+def _deployed_registry() -> Any:
+    """The built-in registry with the visibility a deployed model gets (VLA off, single arm).
+
+    Recorded sessions, RL rollouts and deployment all list tools through ``registry.list()``,
+    which hides the VLA category while no policy backend is set. Using the same rule here keeps
+    the tool set identical across SFT, RL and real operation.
+    """
+    from ..tools import ToolRegistry, register_builtin_tools
+
+    registry = register_builtin_tools(ToolRegistry())
+    # A single-arm policy has no arm to choose; match the schemas stored in SFT rows.
+    registry.robot_names = lambda: ("main",)
+    registry.show_category_when("vla", lambda: False)
+    return registry
+
+
 def default_policy_tools() -> list[dict[str, Any]]:
     """The compact policy tool schemas from the built-in registry, in the fixed training order."""
     global _DEFAULT_POLICY_TOOLS
     if _DEFAULT_POLICY_TOOLS is None:
-        from ..tools import ToolRegistry, register_builtin_tools
-
-        registry = register_builtin_tools(ToolRegistry())
-        # A single-arm policy has no arm to choose; match the schemas stored in SFT rows.
-        registry.robot_names = lambda: ("main",)
+        registry = _deployed_registry()
         _DEFAULT_POLICY_TOOLS = policy_tools([tool.to_dict() for tool in registry.list()])
     return [json.loads(json.dumps(tool)) for tool in _DEFAULT_POLICY_TOOLS]
 
@@ -265,10 +277,7 @@ def default_full_tools() -> list[dict[str, Any]]:
     """
     global _DEFAULT_FULL_TOOLS
     if _DEFAULT_FULL_TOOLS is None:
-        from ..tools import ToolRegistry, register_builtin_tools
-
-        registry = register_builtin_tools(ToolRegistry())
-        registry.robot_names = lambda: ("main",)
+        registry = _deployed_registry()
         _DEFAULT_FULL_TOOLS = normalize_tool_list([tool.to_dict() for tool in registry.list()])
     return [json.loads(json.dumps(tool)) for tool in _DEFAULT_FULL_TOOLS]
 
