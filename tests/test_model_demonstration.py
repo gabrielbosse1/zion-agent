@@ -192,8 +192,8 @@ def test_model_demonstration_rejects_wrong_task_seeds(demonstration):
 @pytest.mark.parametrize(
     ("change", "error"),
     [
-        ({"name": "reset_simulation"}, "public policy tool"),
-        ({"arguments": {"include_masks": True}}, "hidden policy arguments"),
+        ({"name": "reset_simulation"}, "deployed registry"),
+        ({"arguments": {"teleport": True}}, "arguments the deployed schema does not list"),
         ({"arguments": {"camera": "/home/example/image.png"}}, "non-public information"),
     ],
 )

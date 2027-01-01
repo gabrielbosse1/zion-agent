@@ -477,7 +477,7 @@ def test_validate_organized_dataset_checks_every_row(tmp_path):
         }
         valid.append(row)
     bad = _row("targeted_one_bin_00005")
-    bad["messages"][2]["tool_calls"][0]["name"] = "execute_python"
+    bad["messages"][2]["tool_calls"][0]["name"] = "teleport_robot"  # not in the deployed registry
     bad["metadata"] = {
         "task_id": "targeted_one_bin",
         "category": "success",
