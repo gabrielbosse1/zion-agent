@@ -581,3 +581,16 @@ def test_auxiliary_questions_use_the_production_prompt_and_the_deployed_tools():
         assert user.startswith(PHYSICAL_TASK_NOTE)
         assert sample["messages"][-1]["role"] == "assistant"
         assert normalize_tool_list(sample["tools"]) == tools
+
+
+def test_deployed_payload_is_byte_identical_to_the_training_tool_list():
+    """The model reads the tool text, key order and descriptions included: deployment and training must send the same bytes."""
+    from zion_agent.llm.normalize import normalize_tool_schemas
+    from zion_agent.training.qwen35_chat import deployed_registry, deployed_tool_definitions, normalize_tool_list
+
+    deployed = normalize_tool_schemas(deployed_registry().list(), "openai")
+    trained = normalize_tool_list(deployed_tool_definitions())
+    # Stored rows are written with sorted keys; the order must not change when they are read back.
+    reread = normalize_tool_list(json.loads(json.dumps(deployed_tool_definitions(), sort_keys=True)))
+    assert json.dumps(deployed) == json.dumps(trained)
+    assert json.dumps(reread) == json.dumps(trained)

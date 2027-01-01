@@ -30,6 +30,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+from ..llm.normalize import canonical_schema
 from .contracts import ALLOWED_THINK_MAX_CHARS, TrainingContractError, is_guarded_short_think
 
 XML_TOOL_CALL_RE = re.compile(
@@ -74,7 +75,7 @@ def normalize_tool_schema(tool: dict[str, Any]) -> dict[str, Any] | None:
         "function": {
             "name": name,
             "description": str(fn.get("description") or "").strip(),
-            "parameters": json.loads(json.dumps(params)),
+            "parameters": canonical_schema(json.loads(json.dumps(params))),
         },
     }
 

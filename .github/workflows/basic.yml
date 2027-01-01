@@ -64,23 +64,3 @@ jobs:
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_($SLOW)\.py")
           python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" $files
-      - name: TEMP diagnostic
-        if: always()
-        run: |
-          ls -la /tmp/diag* 2>&1 | head -20
-          python - <<'PY'
-          import glob, json
-          for f in sorted(glob.glob("/tmp/diag_*.json")):
-              d = json.load(open(f))
-              r, t = d["read"], d["taught"]
-              print(f"::error title=diag {f}::lens read={len(r)} taught={len(t)}")
-              for i, (a, b) in enumerate(zip(r, t)):
-                  if a != b:
-                      na = a.get("function", {}).get("name")
-                      print(f"::error title=diag idx {i} {na}::keys_a={list(a)} keys_b={list(b)}")
-                      ra, rb = json.dumps(a), json.dumps(b)
-                      k = next((k for k in range(min(len(ra), len(rb))) if ra[k] != rb[k]), min(len(ra), len(rb)))
-                      print(f"::error title=diag idx {i} {na} at {k}::READ " + ra[max(0,k-150):k+150].replace("%", "%25"))
-                      print(f"::error title=diag idx {i} {na} at {k}::TAUGHT " + rb[max(0,k-150):k+150].replace("%", "%25"))
-                      break
-          PY
