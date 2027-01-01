@@ -169,6 +169,7 @@ git add trajectories configs/dataset_stamp.json
 
 To make the gate block merges (recommended), require the
 **Dataset freshness** status check in `main`'s branch protection — GitHub
-settings, one click, not code. The stamp is written with the Python that
-runs it (fingerprints are AST-based and version-recorded); rewrite it under
-Python 3.12 if your local interpreter differs from CI's.
+settings, one click, not code. Fingerprints are AST digests normalized
+across Python versions (CI's 3.12 `ast.dump` gains fields like
+`type_params` that 3.11 lacks), so a stamp written on any supported Python
+verifies everywhere; the writing interpreter is still recorded for audit.

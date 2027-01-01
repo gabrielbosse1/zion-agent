@@ -26,12 +26,14 @@ replay pipeline.
 
 from __future__ import annotations
 
+import ast
+import hashlib
 import json
 import platform
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from . import trajectories as _trajectories
 
@@ -66,6 +68,47 @@ def _registry_tools() -> list[dict[str, Any]]:
     return [tool.to_dict() for tool in register_builtin_tools(ToolRegistry()).list()]
 
 
+# AST fields that appear/disappear between Python versions (3.12 added
+# ``type_params`` to def/class nodes) would make the same source hash
+# differently on a contributor's 3.11 machine and CI's 3.12. The stamp is
+# written locally but verified in CI, so the dump must be version-stable:
+# serialize like ``ast.dump(include_attributes=False)`` but skip these fields.
+_VOLATILE_AST_FIELDS = frozenset({"type_params", "type_comment"})
+
+
+def _stable_dump(node: Any) -> str:
+    if isinstance(node, ast.AST):
+        fields = ",".join(
+            f"{name}={_stable_dump(getattr(node, name, None))}"
+            for name in node._fields
+            if name not in _VOLATILE_AST_FIELDS
+        )
+        return f"{type(node).__name__}({fields})"
+    if isinstance(node, list):
+        return "[" + ",".join(_stable_dump(item) for item in node) + "]"
+    return repr(node)
+
+
+def _stable_code_digest(paths: Iterable[Path]) -> str:
+    """Same contract as ``trajectories._code_digest`` (docstrings/formatting
+    excluded) but stable across Python minor versions."""
+    h = hashlib.sha256()
+    for path in paths:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            body = getattr(node, "body", None)
+            if (
+                isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                and body
+                and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)
+            ):
+                node.body = body[1:] or [ast.Pass()]
+        h.update(path.name.encode() + _stable_dump(tree).encode())
+    return h.hexdigest()[:20]
+
+
 def dataset_code_fingerprints(tools: list[dict[str, Any]] | None = None) -> dict[str, str]:
     """Fingerprint every rebuild input that can be hashed without a simulation.
 
@@ -78,7 +121,7 @@ def dataset_code_fingerprints(tools: list[dict[str, Any]] | None = None) -> dict
     """
     src = _trajectories._SRC
     digest = _trajectories.digest
-    code_digest = _trajectories._code_digest
+    code_digest = _stable_code_digest
     from ..agent.prompt_files import load_prompt
 
     tool_list = _registry_tools() if tools is None else tools
@@ -226,8 +269,7 @@ def rebuild_instructions(report: StampReport) -> str:
     if report.stamp_python and report.stamp_python != platform.python_version():
         lines.append(
             f"  note: stamp was written under Python {report.stamp_python}, this is {platform.python_version()}; "
-            "fingerprints are AST-based, so a mismatch here means real code drift — but "
-            "prefer rewriting the stamp with the CI Python (3.12)."
+            "fingerprints are version-normalized AST digests, so this mismatch means real code drift."
         )
     lines += [
         "  1. Rebuild the dataset from the committed trajectories:",

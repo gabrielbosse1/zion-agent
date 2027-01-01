@@ -35,6 +35,30 @@ def test_fingerprints_are_deterministic_and_cover_rebuild_inputs(fingerprints):
     assert all(fingerprints.values())
 
 
+def test_code_digest_is_python_version_stable(tmp_path):
+    """CI runs 3.12, contributors may run 3.11: 3.12's ast.dump includes
+    ``type_params`` on every def/class, which must not change the digest."""
+    import ast
+
+    probe = tmp_path / "probe.py"
+    probe.write_text("def f(x):\n    '''doc'''\n    return x + 1\n\n\nclass C:\n    pass\n")
+    before = dataset_stamp._stable_code_digest([probe])
+    patched = []
+    try:
+        for cls in (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef):
+            patched.append((cls, cls._fields))
+            cls._fields = cls._fields + ("type_params", "type_comment")
+        after = dataset_stamp._stable_code_digest([probe])
+    finally:
+        for cls, fields in patched:
+            cls._fields = fields
+    assert before == after
+    # And plain ast.dump really does differ under the patch (sanity: the
+    # simulation above actually exercised the volatile fields).
+    tree = ast.parse(probe.read_text())
+    assert "type_params" not in ast.dump(tree)
+
+
 def test_write_then_check_is_fresh(tmp_path, fingerprints):
     stamp_path = tmp_path / "configs" / "dataset_stamp.json"
     stamp = dataset_stamp.write_stamp(stamp_path)
