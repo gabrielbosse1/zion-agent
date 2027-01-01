@@ -13,14 +13,22 @@ verified SAM 3.1 parts:
 
 ```bash
 python scripts/trajectories.py rebuild --out runtime/dataset
+python scripts/trajectories.py vary --count 200 --out runtime/dataset
 python scripts/trajectories.py target --count 200 --out runtime/targeted/dataset
 ```
+
+`vary` adds the short-skill cases in changed scenes (places, colours, layouts, starting poses,
+cameras, wording and language) beside the rebuilt trajectory parts; `target` adds whole targeted
+tasks. Together with the 55 committed trajectories they are the expanded run-3 dataset. The
+notebook's rebuild path runs the same three commands when `EXPAND_WITH_VARIATIONS` is on.
 
 Organize the verified parts into the layout that Colab downloads, build the RTPO preferences and
 evaluation cases, and validate everything:
 
 ```bash
-python scripts/datasets.py organize --parts runtime/targeted/dataset/parts --out runtime/datasets
+python scripts/datasets.py organize \
+  --parts runtime/dataset/parts --parts runtime/targeted/dataset/parts \
+  --out runtime/datasets
 python scripts/datasets.py rtpo --rows runtime/datasets/sft/sft.jsonl --out runtime/datasets/rtpo
 python scripts/datasets.py evaluation --out runtime/datasets/evaluation
 python scripts/datasets.py validate --datasets runtime/datasets

@@ -446,6 +446,11 @@ class GeneralRLTrainer(StageTrainer):
         super().__init__(config if isinstance(config, GeneralRLConfig) else GeneralRLConfig(**config), **shared)
         self.model_loader = model_loader or load_qwen35_model
         self.replay_samples = list(replay_samples or [])
+        # Replay cycles through this list by update number, so give it a seeded shuffle order.
+        if self.replay_samples:
+            from ..rng import python_random
+
+            python_random(int(self.config.seed), "rl", "replay_order").shuffle(self.replay_samples)
         self.env_factory = env_factory
         self.actor_critic: QwenDiscreteActorCritic = None  # type: ignore[assignment]  # built in fit()
         self.codec: TokenizedActionCodec = None  # type: ignore[assignment]  # built in fit()

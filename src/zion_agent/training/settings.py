@@ -491,6 +491,10 @@ class ToolRLConfig(GRPOConfig):
     )
     robot_model: str = "rebot_b601_rs"
     robots: list[str] = field(default_factory=lambda: ["franka_emika_panda", "robotstudio_so101", "trossen_wx250s"])
+    # Deliberate Stage-3 budget (not GRPO's legacy 20): with a group of attempts per step and the
+    # first steps training only the critic, 20 steps cannot change the policy. 80 steps at the
+    # default group size is a small, observable run; raise it once the eval gates stay green.
+    max_steps: int = 80
     max_turns: int = 30
     max_episodes: int = 20
     rollout_steps: int = 512

@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..rng import derive_seed
+from .prompt_cache import TOP_K
 from .rewards import DEFAULT_REWARD_WEIGHTS, call_fault, group_advantages
 from .settings import ToolRLConfig
 from .stage_grpo import GRPOTrainer, _recompute_logprobs
@@ -186,7 +187,9 @@ class ToolRLTrainer(GRPOTrainer):
         segments = [s for r in rollouts for s in r["segments"] if s["completion_ids"]]
         if not segments:
             return {}
-        old = _recompute_logprobs(self.loaded, segments, temperature=self.config.temperature)
+        old = _recompute_logprobs(
+            self.loaded, segments, temperature=self.config.temperature, top_p=self.config.top_p, top_k=TOP_K
+        )
         extra = []
         for rollout in rollouts:
             progress, failed, calls = 0.0, 0, 0

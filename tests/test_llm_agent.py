@@ -642,3 +642,20 @@ def test_agent_loop_reasoning_only_exposed_when_provider_returns_it(mock_app):
     mock_app.run_agent("Think again", provider=p2)
     llm_resp2 = [e for e in mock_app.events.history() if e.kind == "agent.llm_response"][-1]
     assert llm_resp2.data["reasoning"] is None and llm_resp2.data["reasoning_available"] is False
+
+
+def test_openai_provider_sends_enable_thinking_only_to_qwen_servers(monkeypatch):
+    captured: dict = {}
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        captured["json"] = json
+        return FakeResponse(200, {"choices": [{"finish_reason": "stop", "message": {"content": "ok"}}]})
+
+    monkeypatch.setattr("requests.post", fake_post)
+    qwen = OpenAICompatibleProvider("Qwen/Qwen3.5-0.8B", "http://localhost:8000/v1", "", enable_thinking=False)
+    qwen.complete([LLMMessage("user", "hi")], _sample_tools())
+    # The trained policy renders with thinking off; deployment must ask the server for the same.
+    assert captured["json"]["chat_template_kwargs"] == {"enable_thinking": False}
+    other = OpenAICompatibleProvider("some-other-model", "https://api.example.com/v1", "k", enable_thinking=False)
+    other.complete([LLMMessage("user", "hi")], _sample_tools())
+    assert "chat_template_kwargs" not in captured["json"]

@@ -330,7 +330,8 @@ def test_evaluation_suite_and_regression_gate():
     def generate(case: EvalCase) -> str:
         if case.metadata.get("physical_row") is not None:
             return str(case.metadata["physical_row"]["answer"])
-        tool = (case.expected or {}).get("tool", "get_robot_state")
+        expected = case.expected or {}
+        tool = expected.get("tool") or (expected.get("tools") or ["get_robot_state"])[0]
         # ``robot`` is required for arm-capable tools: a correct call names the arm.
         args = "<parameter=robot>\nmain\n</parameter>\n"
         if tool == "solve_ik":
@@ -420,7 +421,10 @@ def test_default_eval_limits_cover_entire_heldout_and_tool_suite():
     config = TrainingConfig()
     held_out = [r for r in generate_physical_reasoning_rows() if r["split"] == "eval_heldout"]
     cases = build_evaluation_suite(held_out)
-    assert len(cases) == 96
+    from zion_agent.training.evaluation import make_tool_selection_cases
+
+    # Held-out physical rows plus the deterministic tool/protocol cases, exactly.
+    assert len(cases) == len(held_out) + len(make_tool_selection_cases())
     assert config.eval.max_cases >= len(cases)
     seen_ids = [case.id for case in cases[: config.eval.max_cases]]
     assert len(seen_ids) == len(cases)
@@ -429,9 +433,12 @@ def test_default_eval_limits_cover_entire_heldout_and_tool_suite():
     def generate(case: EvalCase) -> str:
         if case.metadata.get("physical_row") is not None:
             return str(case.metadata["physical_row"]["answer"])
-        tool = (case.expected or {}).get("tool", "get_robot_state")
+        expected = case.expected or {}
+        tool = expected.get("tool") or (expected.get("tools") or ["get_robot_state"])[0]
         return f"<tool_call>\n<function={tool}>\n</function>\n</tool_call>"
 
     metrics = evaluate_suite(cases, generate, max_cases=config.eval.max_cases)
     assert metrics["counts"]["cases"] == len(cases)
-    assert metrics["metric_cases"]["tool_selection_accuracy"] == 18
+    assert metrics["metric_cases"]["tool_selection_accuracy"] == sum(
+        1 for c in cases if c.category == "tool_selection"
+    )

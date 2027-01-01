@@ -1,5 +1,5 @@
 {
- "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "final_text": "Plan: Verified from fresh camera images, TCP pose and force telemetry; the measured final state is the outcome.",
  "label": "one_shot",
  "objective": "plug the dark US power plug into the outlet",
  "provenance": {
@@ -17,6 +17,7 @@
    "tool_text": "c3a9b27a345dfdd32988",
    "verifier": "7e150339568768df2cbe"
   },
+  "prompt_protocol": "run-3 protocol edit: TODO objective first; cameras (positions/depth) and force source inspected before acting; verify_grasp after pick-grasps; assess_grip_stability on the slippery cable; fresh-image verification after releases and contact skills and at the end; turn texts tied to the latest measured evidence. Refused/corrected recovery pairs preserved unchanged.",
   "robot": "rebot_b601_rs",
   "scene": "outlet_plug",
   "timestep_s": 0.002
@@ -37,6 +38,25 @@
    "calls": [
     {
      "arguments": {
+      "objective": "plug the dark US power plug into the outlet"
+     },
+     "name": "todo_set_objective"
+    },
+    {
+     "arguments": {
+      "description": "Verify every subtask from fresh camera images before marking it done.",
+      "title": "plug the dark US power plug into the outlet",
+      "verification_required": true
+     },
+     "name": "todo_add"
+    }
+   ],
+   "text": "Plan: Set the TODO objective and a verification-required task first; nothing is done without fresh-image evidence."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "robot": "main"
      },
      "name": "get_robot_capabilities"
@@ -46,9 +66,21 @@
       "robot": "main"
      },
      "name": "get_robot_state"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_camera_list"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+   "text": "Plan: Inspect capabilities, state, which cameras give depth/positions, and the force source before perceiving or moving."
   },
   {
    "calls": [
@@ -77,7 +109,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: Fresh images and depth, then localize 'black plug' to measure position, extent and grasp width before moving."
   },
   {
    "calls": [
@@ -97,7 +129,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -116,7 +148,7 @@
      "name": "check_collision"
     }
    ],
-   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -133,7 +165,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -146,7 +178,7 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Open the gripper before the approach; the grasp itself closes in guarded steps next."
   },
   {
    "calls": [
@@ -166,7 +198,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -182,7 +214,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+   "text": "Plan: Close on 'black plug' to the predicted width at the guarded target force, then look to verify."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "lift_m": 0.02,
+      "object_prompt": "black plug",
+      "robot": "main"
+     },
+     "name": "verify_grasp"
+    }
+   ],
+   "text": "Plan: Verify the 'black plug' grip by looking (small lift and re-localise) before carrying it anywhere."
   },
   {
    "calls": [
@@ -200,7 +245,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Translate the held plug along the observed insertion geometry."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -213,7 +258,25 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the fingers to set the plug down at the staging location."
+   "text": "Plan: Release at the measured placement, then verify the result from fresh images before continuing."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "cam_robot_pov",
+       "cam_overhead"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "main",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    }
+   ],
+   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
   },
   {
    "calls": [
@@ -230,7 +293,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -250,7 +313,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -266,7 +329,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+   "text": "Plan: Close on 'black plug' to the predicted width at the guarded target force, then look to verify."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "lift_m": 0.02,
+      "object_prompt": "black plug",
+      "robot": "main"
+     },
+     "name": "verify_grasp"
+    }
+   ],
+   "text": "Plan: Verify the 'black plug' grip by looking (small lift and re-localise) before carrying it anywhere."
   },
   {
    "calls": [
@@ -284,7 +360,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Translate the held plug along the observed insertion geometry."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -314,7 +390,7 @@
      "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+   "text": "Plan: Verify the final outcome from fresh multiview images, TCP pose and force telemetry before calling it done."
   }
  ],
  "verification": {
