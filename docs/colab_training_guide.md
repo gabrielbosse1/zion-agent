@@ -130,4 +130,4 @@ Check the dataset revision printed at the end against `runtime/datasets/manifest
 | `No dataset at runtime/datasets` with `DATA_SOURCE="hf"` | `manifest.json` is missing at the repo root, or the token cannot read the private repo. |
 | Old rows still appear after an update | Stale remote paths were not deleted, or the Colab runtime still has `runtime/datasets` from an earlier session; remove that local folder and rerun. |
 | `SAM 3.1 is required` | The parts were built with the colour segmenter; rebuild with SAM 3.1. Never train on colour-segmented data. |
-| `calls [...] which are not in the tool registry` | Tool schemas in the row must be normalized with `normalize_tool_list` so both harness `name` and OpenAI `function.name` schemas are recognized. |
+| `calls [...] which are not in the tool registry` | Tool-name extraction must accept both harness `name` and OpenAI `function.name` schemas (`sft_formatting.py`, `stage_grpo.py`). |

@@ -46,10 +46,21 @@ def _row(calls=("get_robot_state", "move_linear"), system="prod system prompt", 
                 ),
             },
         ]
+    # A closing assistant answer makes the last decision a target and keeps all tool
+    # results in the context (as a real exported trajectory would).
+    messages.append({"role": "assistant", "content": "Done."})
+    # The row must list every tool the trajectory calls (validated against the registry).
+    tools = [
+        {
+            "type": "function",
+            "function": {"name": n, "description": n, "parameters": {"type": "object", "properties": {}}},
+        }
+        for n in dict.fromkeys(calls)
+    ]
     return {
         "sample_id": "parity__row",
         "messages": messages,
-        "tools": [],
+        "tools": tools,
         "images": [],
         "metadata": {"task_id": "parity", "label": "one_shot"},
     }

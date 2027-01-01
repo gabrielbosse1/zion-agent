@@ -377,7 +377,15 @@ def build_trajectory_samples(
     closing = messages[-1]
     if str(closing.get("role")) == "assistant" and not closing.get("tool_calls") and closing.get("content"):
         targets.append(len(messages) - 1)  # the model stops by answering without a call
-    offered = {str(t["function"]["name"]) for t in normalize_tool_list(row.get("tools") or [])}
+
+    def _tool_name(t: dict[str, Any]) -> str:
+        """Extract a tool name from either the flat or the nested function schema format."""
+        fn = t.get("function") if isinstance(t.get("function"), dict) else None
+        if fn:
+            return str(fn.get("name") or "")
+        return str(t.get("name") or "")
+
+    offered = {_tool_name(t) for t in (row.get("tools") or []) if isinstance(t, dict)}
     unknown = set(names) - offered
     if unknown:
         raise ValueError(f"{row_id} calls {sorted(unknown)}, which are not in the tool registry")

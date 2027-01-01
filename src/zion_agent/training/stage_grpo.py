@@ -223,15 +223,17 @@ def _prompt_messages(reset_info: dict[str, Any]) -> list[dict[str, Any]]:
     (e.g. a toy test env), fall back to the production system prompt.
     """
     messages = list(reset_info.get("messages") or [])
+    # A bare objective (no messages at all) still needs a usable system + user pair.
+    if not messages:
+        objective = str(reset_info.get("objective") or "")
+        system_prompt = str(reset_info.get("system_prompt") or COMPACT_ROBOTICS_SYSTEM_PROMPT)
+        return [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Objective: {objective}"},
+        ]
     if not any(str(m.get("role")) == "system" for m in messages):
         system_prompt = str(reset_info.get("system_prompt") or COMPACT_ROBOTICS_SYSTEM_PROMPT)
         messages = [{"role": "system", "content": system_prompt}, *messages]
-    if not messages:
-        objective = str(reset_info.get("objective") or "")
-        messages = [
-            {"role": "system", "content": COMPACT_ROBOTICS_SYSTEM_PROMPT},
-            {"role": "user", "content": f"Objective: {objective}"},
-        ]
     return messages
 
 

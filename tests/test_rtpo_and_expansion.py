@@ -684,14 +684,16 @@ def test_rl_rewards_use_simulator_state_not_superficial_actions():
 
 
 def test_grpo_reward_hacking_penalty_punishes_call_spam():
-    """A rollout that spams calls without real progress is penalised; success is never penalised."""
+    """A rollout that spams calls to inflate a small progress signal is penalised;
+    a pure failure (no progress to game) costs the same regardless of call count, and
+    a verified success is never penalised."""
     from zion_agent.training.rewards import _reward_hacking_penalty, compute_grpo_rewards
 
-    # Many calls, no progress -> spam penalty reduces the total below the no-penalty baseline.
+    # Many calls but a tiny progress signal (ratio well below 0.05/call) -> spam penalty.
     spam = compute_grpo_rewards(
         tool_trace=[{"name": "localize_object", "ok": True, "arguments": {}, "result": {"ok": True}}] * 12,
         verification={"outcome": "failure", "verified": False},
-        progress=0.0,
+        progress=0.1,
     )
     assert spam["details"]["reward_hacking_penalty"] > 0
     # The penalty is subtracted from the weighted component sum.
@@ -720,6 +722,15 @@ def test_grpo_reward_hacking_penalty_punishes_call_spam():
         abs((weighted_sum - spam["details"]["reward_hacking_penalty"] - spam["total"]) - 0.25) < 1e-3
     )  # +failure penalty
 
+    # A pure failure (progress 0) is NOT penalised for call count: nothing to game, and the
+    # failure penalty already applies uniformly.
+    pure_failure = compute_grpo_rewards(
+        tool_trace=[{"name": "localize_object", "ok": True, "arguments": {}, "result": {"ok": True}}] * 20,
+        verification={"outcome": "failure", "verified": False},
+        progress=0.0,
+    )
+    assert pure_failure["details"]["reward_hacking_penalty"] == 0.0
+
     # Purposeful calls with progress per call -> no hacking penalty.
     purposeful = compute_grpo_rewards(
         tool_trace=[{"name": "grasp_object", "ok": True, "arguments": {}, "result": {"ok": True}}] * 4,
@@ -735,8 +746,9 @@ def test_grpo_reward_hacking_penalty_punishes_call_spam():
         progress=1.0,
     )
     assert success["details"]["reward_hacking_penalty"] == 0.0
-    # Direct unit check of the helper.
-    assert _reward_hacking_penalty(total_calls=20, progress=0.0, success=False) > 0
+    # Direct unit checks of the helper.
+    assert _reward_hacking_penalty(total_calls=20, progress=0.1, success=False) > 0
+    assert _reward_hacking_penalty(total_calls=20, progress=0.0, success=False) == 0.0
     assert _reward_hacking_penalty(total_calls=20, progress=1.0, success=True) == 0.0
 
 
@@ -1273,7 +1285,7 @@ def test_rtpo_preference_records_and_pair_samples_preserve_production_content(tm
         "Images returned by the tool call(s) above: localize_object: media/targeted_one_bin_00003__one_shot_002.jpg"
     )
     for message in row["messages"]:
-        if message.get("role") == "user" and message.get("images"):
+        if str(message.get("role")) == "user" and "Images returned" in str(message.get("content") or ""):
             message["content"] = notice
             message["images"] = [{"path": "media/targeted_one_bin_00003__one_shot_002.jpg"}]
     sample = build_trajectory_samples(row, include_images=False)[0]
