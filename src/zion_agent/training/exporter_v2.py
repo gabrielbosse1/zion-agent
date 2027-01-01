@@ -26,6 +26,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ..events import json_dumps
 from ..sim2real import (
     audit_model_text,
     audit_sft_row_model_facing,
@@ -142,7 +143,8 @@ def _strip_images_from_messages(
                         "intrinsics",
                     ):
                         data.pop(k, None)
-                rec["content"] = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+                # The same serialisation the harness uses (insertion order, not sorted): ok, tool, data, error.
+                rec["content"] = json_dumps(payload)
             except Exception:
                 pass
         out.append(rec)
@@ -313,7 +315,8 @@ def _finalize_messages(messages: list[dict[str, Any]], mapping: dict[str, str]) 
                 payload = json.loads(rec["content"])
                 payload = sanitize_model_payload(payload)
                 payload = _rewrite_value(payload, mapping)
-                rec["content"] = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+                # The same serialisation the harness uses (insertion order, not sorted): ok, tool, data, error.
+                rec["content"] = json_dumps(payload)
             except Exception:
                 rec["content"] = _scrub_paths_in_text(rec["content"], mapping)
         elif isinstance(rec.get("content"), str):
