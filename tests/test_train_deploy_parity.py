@@ -226,7 +226,6 @@ def test_eval_uses_production_system_prompt_and_full_tools():
 
 def test_eval_system_prompt_is_production_agent_prompt():
     from zion_agent.agent.prompt_files import load_prompt
-
     from zion_agent.sim2real import scrub_model_text
 
     # SYSTEM_PROMPT is agent.md after one scrub (whitespace and vocabulary), the text every path sends.
