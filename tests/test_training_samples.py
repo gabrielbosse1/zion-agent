@@ -18,12 +18,14 @@ from zion_agent.training.dataset_v2 import replay_turns
 from zion_agent.training.physical_reasoning import generate_physical_reasoning_rows
 from zion_agent.training.prompt_variation import PromptVariationStore, build_prompt_variation_set
 from zion_agent.training.qwen35_chat import (
-    POLICY_TOOLS,
     build_qwen35_labels_for_processor_ids,
     build_qwen35_loss_mask,
+    default_full_tools,
 )
 from zion_agent.training.recording import task_runner
 from zion_agent.training.sft_formatting import build_sft_sample_set, build_trajectory_samples
+
+PRODUCTION_TOOL_NAMES = [t["function"]["name"] for t in default_full_tools()]
 
 
 def _row(task_id: str, **extra):
@@ -35,7 +37,10 @@ def _row(task_id: str, **extra):
         {"role": "tool", "tool_call_id": "c0", "name": "get_image", "content": '{"ok": true}'},
         {"role": "assistant", "content": "Plan: look.", "tool_calls": [{**call, "id": "c1"}]},
     ]
-    tools = [{"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}} for n in POLICY_TOOLS]
+    tools = [
+        {"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}}
+        for n in PRODUCTION_TOOL_NAMES
+    ]
     return {"sample_id": task_id, "messages": messages, "tools": tools, "metadata": {"task_id": task_id}, **extra}
 
 
@@ -331,18 +336,6 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
         m["content"] for m in with_images["messages"] if m["role"] == "user" and "Images returned" in m["content"]
     ]
     assert notices == [notice_content]
-
-
-def test_the_compacted_policy_prompt_matches_the_available_protocol():
-    from zion_agent.agent.prompt_files import load_prompt
-
-    prompt = load_prompt("qwen35")
-    assert prompt.version >= 5
-    lowered = prompt.text.lower()
-    assert "solve_ik, then check_collision or plan_trajectory" not in lowered
-    assert "get_tracked_objects" not in lowered
-    assert "grip_by_sight" in lowered and "get_robot_capabilities" in lowered
-    assert "targeted" not in lowered and "media/" not in lowered
 
 
 def test_collator_image_loading_fails_closed_for_missing_or_broken_images(tmp_path):

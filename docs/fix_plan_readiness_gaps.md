@@ -26,9 +26,9 @@ The review's findings were fixed in that PR, each with a regression test in
 * The SFT and RL prompt is the production `agent.md`; the fingerprint and run identity hash it.
 * Nothing silently drops an image: the SFT and collator caps are gone.
 
-Known limits, not fixed here: the trained policy sees the compact `POLICY_TOOLS` subset with a
-single-arm `robot` selector, while deployment sees the full registry (intentional, tested by the
-parity suite). Render-dependent tests need an OpenGL context, which the sandbox lacks.
+Every stage shows the model the same tools: the deployed registry, in full (`default_full_tools()`,
+which is byte-identical to the payload deployment sends). The compact subset is removed. Render-dependent
+tests need an OpenGL context, which the sandbox lacks.
 
 It is written to be executed in the order the stages run. Section 8 lists the implementation that was
 done for this plan and what remains.

@@ -233,13 +233,10 @@ def test_an_arm_that_yields_works_by_position():
 def test_every_skill_is_a_tool_and_counts_as_a_motion():
     from zion_agent.tools import ToolRegistry, register_builtin_tools
     from zion_agent.training.dataset_v2 import MOTION_TOOLS
-    from zion_agent.training.qwen35_chat import POLICY_TOOLS
     from zion_agent.training.sft_formatting import RESULT_FIELDS
 
     names = set(register_builtin_tools(ToolRegistry()).names())
     assert set(CONTACT_SKILLS) <= names & MOTION_TOOLS & set(RESULT_FIELDS)
-    small = [n for n in POLICY_TOOLS if n in CONTACT_SKILLS]
-    assert small == ["plug_in", "press_part", "pull_part", "pull_test", "turn_part", "slide_contact"]
 
 
 # --------------------------------------------------------------------------- #

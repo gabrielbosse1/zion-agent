@@ -1,11 +1,10 @@
 """Parity tests: the training suite (SFT, RTPO, RL, eval) must show the model exactly
 what the real-life harness sends at deployment.
 
-These lock in the four parity fixes:
-  1. System prompt: training uses the production ``agent.md`` prompt, not the compact
-     ``qwen35.md`` training-only prompt.
-  2. Tool set: training exposes the full production tool registry, not the 30-tool
-     ``POLICY_TOOLS`` subset.
+These lock in the parity fixes:
+  1. System prompt: every stage uses the production ``agent.md`` prompt; there is no
+     second, training-only prompt.
+  2. Tool set: every stage exposes the full deployed tool registry, unshortened.
   3. Tool result format: training preserves the full sanitized tool result (via
      ``result_to_tool_message``), not the SFT-compacted ``RESULT_FIELDS`` subset.
   4. User message: training preserves the production observation message (objective +
@@ -119,23 +118,22 @@ def test_sft_uses_full_tool_registry(tmp_path):
     (sample,) = build_trajectory_samples(row, variations=[None])
     expected = normalize_tool_list(live)
     assert json.dumps(sample["tools"], sort_keys=True) == json.dumps(expected, sort_keys=True)
-    # The full registry has more than the 30-tool POLICY_TOOLS subset.
-    from zion_agent.training.qwen35_chat import POLICY_TOOLS
+    # The SFT row carries the deployed payload byte for byte.
+    from zion_agent.llm.normalize import normalize_tool_schemas
+    from zion_agent.sim2real import sanitize_tool_definition
 
-    assert len(sample["tools"]) > len(POLICY_TOOLS)
+    deployed = normalize_tool_schemas([sanitize_tool_definition(t) for t in live], "openai")
+    assert json.dumps(sample["tools"], sort_keys=True) == json.dumps(deployed, sort_keys=True)
 
 
-def test_sft_does_not_use_compact_training_prompt():
+def test_sft_uses_the_production_prompt():
     from zion_agent.agent.prompt_files import load_prompt
     from zion_agent.training.sft_formatting import build_trajectory_samples
 
-    compact = load_prompt("qwen35").text
     prod = load_prompt("agent").text
-    assert compact != prod  # the two prompts differ
     row = _row(system=prod)
     (sample,) = build_trajectory_samples(row, variations=[None])
     system_msg = next(m for m in sample["messages"] if m["role"] == "system")
-    assert system_msg["content"] != compact
     assert system_msg["content"] == prod
 
 
@@ -230,7 +228,7 @@ def test_eval_system_prompt_is_production_agent_prompt():
     from zion_agent.agent.prompt_files import load_prompt
 
     prod = load_prompt("agent").text
-    # The eval generate function uses SYSTEM_PROMPT (agent.md) when compact_system=True.
+    # The eval generate function uses SYSTEM_PROMPT (agent.md), as deployment does.
     # Verify via the module-level import path it uses.
     from zion_agent.agent.prompts import SYSTEM_PROMPT
 

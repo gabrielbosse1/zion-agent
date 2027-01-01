@@ -386,7 +386,6 @@ def make_qwen35_generate_fn(
     temperature: float = 0.0,
     top_p: float = 0.95,
     enable_thinking: bool = False,
-    compact_system: bool = True,
     processor: Any = None,
 ) -> Callable[[EvalCase], str]:
     """Build a deterministic/real generation callback for evaluation cases.
@@ -410,8 +409,8 @@ def make_qwen35_generate_fn(
         if physical:
             # Keep the physical-reasoning evaluation on the same prompt as the SFT auxiliary rows.
             messages.append({"role": "system", "content": PHYSICAL_SYSTEM_PROMPT})
-        elif compact_system:
-            # Use the production system prompt (agent.md) so evaluation matches deployment.
+        else:
+            # The production system prompt (agent.md), as deployment sends it.
             from ..agent.prompts import SYSTEM_PROMPT
 
             messages.append({"role": "system", "content": SYSTEM_PROMPT})
@@ -421,12 +420,9 @@ def make_qwen35_generate_fn(
         messages.append(user_message)
         if physical:
             tools = []
-        elif case.tools:
-            tools = case.tools
-        elif case.category == "tool_selection":
-            tools = default_full_tools()
         else:
-            tools = []
+            # Every case is offered the deployed tools, unless it brings its own list.
+            tools = case.tools or default_full_tools()
         text, images = render_qwen35_chat(
             messages,
             tokenizer,

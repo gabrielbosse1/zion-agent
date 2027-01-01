@@ -10,6 +10,10 @@ import sys
 import numpy as np
 import pytest
 
+from zion_agent.training.qwen35_chat import default_full_tools
+
+PRODUCTION_TOOL_NAMES = [t["function"]["name"] for t in default_full_tools()]
+
 torch = pytest.importorskip("torch")
 pytest.importorskip("transformers")
 
@@ -26,7 +30,7 @@ from zion_agent.training.prompt_variation import (
     PromptVariationStore,
     build_prompt_variation_set,
 )
-from zion_agent.training.qwen35_chat import POLICY_TOOLS
+from zion_agent.training.qwen35_chat import default_full_tools
 from zion_agent.training.qwen35_model import LoadedQwen35, build_tiny_qwen35_model
 from zion_agent.training.settings import (
     QWEN35_MODEL_ID,
@@ -39,7 +43,7 @@ pytestmark = pytest.mark.ai
 
 TOOLS = [
     {"name": n, "description": n, "input_schema": {"type": "object", "properties": {"x": {"type": "number"}}}}
-    for n in POLICY_TOOLS
+    for n in PRODUCTION_TOOL_NAMES
 ]
 
 

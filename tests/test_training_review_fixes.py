@@ -515,7 +515,7 @@ def test_training_tool_list_matches_deployed_visibility():
     read a different tool list than the one the training row was written with.
     """
     from zion_agent.tools import ToolRegistry, register_builtin_tools
-    from zion_agent.training.qwen35_chat import default_full_tools, default_policy_tools
+    from zion_agent.training.qwen35_chat import default_full_tools
 
     deployed = register_builtin_tools(ToolRegistry())
     deployed.robot_names = lambda: ("main",)
@@ -525,4 +525,25 @@ def test_training_tool_list_matches_deployed_visibility():
     assert offered == visible
     assert not {"wam_act", "stop_wam", "wam_wait", "wam_status", "wam_list_executions", "replay_episode"} & set(offered)
     assert "delete_script" in offered
-    assert {t["function"]["name"] for t in default_policy_tools()} <= set(offered)
+
+
+def test_one_tool_list_for_every_stage_equal_to_the_deployed_payload():
+    """Training, evaluation, RL and deployment show the model the same bytes: no shortening, no hidden argument."""
+    from zion_agent.llm.normalize import normalize_tool_schemas
+    from zion_agent.sim2real import sanitize_tool_definition
+    from zion_agent.training.qwen35_chat import default_full_tools, deployed_registry, normalize_tool_list
+
+    raw = [sanitize_tool_definition(t.to_dict()) for t in deployed_registry().list()]
+    deployed = normalize_tool_schemas(raw, "openai")
+    shared = default_full_tools()
+    assert json.dumps(shared, sort_keys=True) == json.dumps(deployed, sort_keys=True)
+    assert json.dumps(normalize_tool_list(raw), sort_keys=True) == json.dumps(deployed, sort_keys=True)
+    assert any(len(t["function"]["description"]) > 220 for t in shared), "long descriptions are not cut"
+
+
+def test_no_compact_policy_subset_is_left_in_the_code():
+    """There is one tool set; a second, smaller list would teach the model a different world."""
+    import zion_agent.training.qwen35_chat as chat
+
+    for name in ("POLICY_TOOLS", "POLICY_HIDDEN_ARGUMENTS", "POLICY_JOINTS_ONLY", "POSE_ARGUMENTS", "policy_tools"):
+        assert not hasattr(chat, name), name

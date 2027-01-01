@@ -30,8 +30,8 @@ from zion_agent.training.prompt_variation import (
     validate_variation_pair,
 )
 from zion_agent.training.qwen35_chat import (
-    POLICY_TOOLS,
     build_qwen35_loss_mask,
+    default_full_tools,
     parse_qwen35_tool_calls_with_errors,
 )
 from zion_agent.training.settings import TrainingConfig
@@ -44,6 +44,8 @@ from zion_agent.training.sft_formatting import (
 from zion_agent.training.stage_grpo import compute_stage2_reward
 from zion_agent.training.stage_sft import cosine_lr
 from zion_agent.training.tasks_v2 import TASKS_V2
+
+PRODUCTION_TOOL_NAMES = [t["function"]["name"] for t in default_full_tools()]
 
 
 class FakeQwenXMLTokenizer:
@@ -239,7 +241,10 @@ def dataset_row(calls=("localize_object", "move_linear")):
                 "content": json.dumps({"ok": True, "data": {"x": i}}),
             },
         ]
-    tools = [{"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}} for n in POLICY_TOOLS]
+    tools = [
+        {"name": n, "description": n, "input_schema": {"type": "object", "properties": {}}}
+        for n in PRODUCTION_TOOL_NAMES
+    ]
     return {
         "sample_id": "pick_place__expert",
         "messages": messages,
@@ -257,9 +262,9 @@ def test_every_decision_keeps_its_evidence_and_the_same_tool_list():
         assert len(s["messages"]) == 5  # nothing before the last decision is dropped
         assert s["metadata"]["train_assistant_indices"] == [2, 4]
         # The list must not depend on the answer, or its order gives the answer away.
-        assert [t["function"]["name"] for t in s["tools"]] == list(POLICY_TOOLS)
+        assert [t["function"]["name"] for t in s["tools"]] == PRODUCTION_TOOL_NAMES
     with pytest.raises(ValueError, match="tool registry"):
-        build_trajectory_samples(dataset_row(("execute_python",)))
+        build_trajectory_samples(dataset_row(("teleport_robot",)))
 
 
 def test_auxiliary_samples_and_result_compaction():

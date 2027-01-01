@@ -536,7 +536,7 @@ def _play(
     )
     language = str(reset.get("language") or language)  # a changed scene chooses its own
     messages = _prompt_messages(reset)
-    # Full production tool registry (deployment-matched), not the 30-tool POLICY_TOOLS subset.
+    # The deployed tool registry, in full, as deployment offers it.
     from .qwen35_chat import normalize_tool_list
 
     tools = normalize_tool_list(reset["tools"])
