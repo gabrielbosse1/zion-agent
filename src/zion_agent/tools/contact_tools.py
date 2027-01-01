@@ -34,7 +34,9 @@ CORRECT = "Something blocks it. Pull back, look again and correct the position."
 
 def _limit(ctx: ToolContext, wanted_n: float) -> float:
     """Return the force at which the skill stops: above what it needs, never above the setting."""
-    ceiling = float(ctx.services.config.safety.max_contact_force_n)
+    cfg = getattr(getattr(ctx, "services", None), "config", None)
+    raw = getattr(getattr(cfg, "safety", None), "max_contact_force_n", None)
+    ceiling = float(raw) if raw is not None else 25.0  # the configured default, for config-less callers
     if wanted_n > ceiling:
         raise ToolError("force_too_high", f"At most {ceiling:g} N is allowed.", {"max_force_n": ceiling})
     return min(ceiling, 1.5 * wanted_n + 2.0)
@@ -223,6 +225,11 @@ def _plug_in_by_position(
     ctx: ToolContext, robot: Any, axis: np.ndarray, distance_m: float, search_radius_m: float
 ) -> dict[str, Any]:
     """Insert by small position steps; when blocked early, probe a small spiral for the opening."""
+    # A closed gripper (opening ~0) cannot be holding a peg; on a force-less arm this opening
+    # is the only held-ness evidence there is (a blind gripper reports its commanded opening).
+    opening = getattr(robot.get_state(), "gripper_open_percent", None)
+    if opening is not None and float(opening) <= 1.0:
+        raise ToolError("nothing_held", "The gripper holds nothing. Grasp the part with grasp_object first.")
     home, facing = _tcp(robot)
     u, v = skills._sideways(axis)
     note = (
@@ -372,6 +379,8 @@ def _insert_part(
     ctx: ToolContext, direction: list[float], distance_m: float, push_n: float | None = None
 ) -> dict[str, Any]:
     axis = _direction(direction)
+    if push_n is not None:
+        _limit(ctx, push_n)  # the ask stays bounded even when the work is done by position
     inserted, stuck = skills.Outcome(True, "inserted", LOOK), skills.Outcome(False, "jammed", CORRECT)
     if report := _by_position(ctx, "insert_part", inserted, stuck, way=distance_m * np.asarray(axis)):
         return report
@@ -391,6 +400,7 @@ def _press_part(
     ctx: ToolContext, direction: list[float], force_n: float = 5.0, max_distance_m: float = 0.03, hold_s: float = 0.3
 ) -> dict[str, Any]:
     axis = _direction(direction)
+    _limit(ctx, force_n)  # the ask stays bounded even when the work is done by position
     far = skills.Outcome(True, "moved", "It went the whole distance. " + LOOK)
     pressed = skills.Outcome(True, "pressed", "Something stopped it. " + LOOK)
     if report := _by_position(ctx, "press_part", far, pressed, way=max_distance_m * np.asarray(axis)):
@@ -408,6 +418,7 @@ def _press_part(
 
 def _pull_part(ctx: ToolContext, direction: list[float], distance_m: float, force_n: float = 8.0) -> dict[str, Any]:
     axis = _direction(direction)
+    _limit(ctx, force_n)  # the ask stays bounded even when the work is done by position
     came, stuck = (
         skills.Outcome(True, "moved", "Check that the part came along."),
         skills.Outcome(False, "stuck", CORRECT),

@@ -276,3 +276,66 @@ def test_variation_draws_degraded_capabilities_per_episode():
     clean = draw(7, ["overhead"], VariationSettings(clean_episodes=1.0, no_force_episodes=1.0))
     assert not clean.no_force and not clean.no_collision and clean.force_offset_n == 0.0
     assert clean.summary()["without_force"] is False
+
+
+# -- simulated robots report only the force their real counterparts have -------------------------------------- #
+
+
+def test_simulated_b601_reports_only_a_motor_torque_estimate():
+    """Strict sim==real for force: the physical B601 has no F/T sensor, so the simulated B601
+    must not present exact contact force or a hand wrench to tools/policy. True simulated
+    forces stay internal to the engine (rewards, verification, telemetry)."""
+    from dataclasses import replace
+
+    from zion_agent.robots.simulation import SimRobot
+    from zion_agent.sim.engine import MuJoCoEngine
+
+    engine = MuJoCoEngine("pick_place", width=160, height=120)
+    robot = SimRobot(engine, "sim://rebot_b601_rs/pick_place")
+    robot.connect()
+    try:
+        caps = robot.get_capabilities()
+        assert caps.force_source == "motor_torque"
+        assert caps.has_force_feedback is True  # torque feedback exists, as on the real adapter
+        assert caps.supports_force_skills is False
+        assert robot.get_info()["force_source"] == "motor_torque"
+        assert robot.get_hand_force() is None  # no hand force sensor on the real B601 either
+
+        eff = robot.get_effort()
+        assert eff["force_source"] == "motor_torque"
+        assert eff["contact_count"] is None  # exact finger contacts are not motor telemetry
+        scale = engine.robot_model.gripper_torque_scale_n_per_nm
+        assert eff["contact_force_n"] == pytest.approx(abs(eff["gripper_torque_nm"]) * scale)
+
+        state = robot.get_state()
+        assert state.extra["effort"]["force_source"] == "motor_torque"
+        assert state.force_telemetry["force_source"] == "motor_torque"
+        assert "peak_force_n" not in state.force_telemetry and "damage" not in state.force_telemetry
+        assert robot.get_measured_telemetry()["force_source"] == "motor_torque"
+
+        # The engine still knows the true simulated forces internally.
+        assert engine.get_gripper_effort()["force_source"] == "sim_contact"
+
+        # A model whose real counterpart has no force feedback reports none at all.
+        engine.robot_model = replace(engine.robot_model, force_feedback="none")
+        caps = robot.get_capabilities()
+        assert caps.force_source == "none" and caps.has_force_feedback is False
+        assert caps.supports_force_skills is False
+        eff = robot.get_effort()
+        assert eff["force_source"] == "none"
+        assert eff["contact_force_n"] is None and eff["grip_strength_n"] is None
+        assert eff["left_force_n"] is None and eff["right_force_n"] is None
+        assert robot.get_hand_force() is None
+        telemetry = robot.get_measured_telemetry()
+        assert telemetry["force_source"] == "none" and telemetry.get("contact_force_n") is None
+    finally:
+        robot.disconnect()
+
+
+def test_robot_models_declare_their_real_force_feedback():
+    from zion_agent.sim.models import REBOT_B601_MODEL, _menagerie_placeholder
+
+    assert REBOT_B601_MODEL.force_feedback == "motor_torque"  # matches the physical B601 adapter
+    for model_id in ("robotstudio_so101", "trossen_wx250s", "trossen_vx300s"):
+        assert _menagerie_placeholder(model_id).force_feedback == "none"
+    assert _menagerie_placeholder("franka_emika_panda").force_feedback == "sim_contact"

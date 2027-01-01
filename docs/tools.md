@@ -129,7 +129,7 @@ Robot capabilities are also included in `get_robot_status` and `get_environment_
 | `move_linear` | `x`, `y`, `z`, orientation args (default keep current), `duration_s?`, `timeout_s?`, `max_step_m?`, IK tolerances | straight-line TCP path: position linear, orientation slerp, IK at every ≤ `max_step_m` waypoint (≤ 80), planned fully before moving; returns `waypoints`, `path_length_m`, final TCP errors |
 | `move_relative` | `dx`, `dy`, `dz`, `droll_deg?`, `dpitch_deg?`, `dyaw_deg?`, `keep_orientation?` (default true), duration/timeout | relative TCP offset; keeps orientation unless deltas given; refuses below table safety height; IK tolerance scales down for small guarded steps (min 0.5 mm) |
 | `rotate_tcp` | `angle_deg`, `axis?` (`approach`/`tcp_x..z`/`world_x..z`), duration/timeout | in-place wrist/tool reorientation with the same IK/collision/safety preflight |
-| `servo_contact_move` | `direction`, `max_distance_m?`, `target_force_n?`, `max_force_n?`, `step_m?`, `step_duration_s?`, `timeout_s?` | guarded incremental linear contact motion towards a surface; stops at target force/max distance. The force is what pushes against the motion (`force_basis`); the squeeze on a held object is `grip_force_n`. It backs off one step on spike/overload; refuses force_source `none` |
+| `servo_contact_move` | `direction`, `max_distance_m?`, `target_force_n?`, `max_force_n?`, `step_m?`, `step_duration_s?`, `timeout_s?` | guarded incremental linear contact motion towards a surface; stops at target force/max distance. The force is what pushes against the motion (`force_basis`); the squeeze on a held object is `grip_force_n`. It backs off one step on spike/overload; with no force feedback (`none`) it steps by position (`force_basis='none'`) and stops when a step is not reached |
 | `plan_regrasp` | `object_prompt`, `camera?`, `second_camera?`, `surface_z_m?`, `max_candidates?`, `slip_detected?`, `current_force_n?`, `max_force_n?` | re-localises and ranks regrasp orientations/points with IK/collision checks + bounded force plan; never moves the robot |
 | `plan_trajectory` | `joint_positions_deg?` or Cartesian pose + orientation args, `max_step_deg?`, `max_velocity_deg_s?`, `max_acceleration_deg_s2?`, `check_collisions?` | validates joint limits/margin/travel, timing, collision along waypoints (incl. script tool geometry); no motion |
 | `move_trajectory` | `joint_positions_deg?` / `waypoints?` / Cartesian pose, same limits | validates then executes a joint trajectory; refuses `unsafe_motion` before moving |
@@ -299,11 +299,15 @@ until the caller verifies the environment with fresh observations.
    `confirmed`. Only a confirmed `verify_grasp` (or fresh equivalent evidence) counts as a
    firm grip.
 
-Force sources are always labelled: simulation → `sim_contact` (normal contact forces summed
-over both fingers against non-robot geoms); physical B601-RS → `motor_torque` (estimate from
-RobStride actuator torque, no F/T sensor; untested on hardware); other/unsupported robots →
-`none`, in which case `grasp_object` closes to 4 mm less than `expected_width_m` and reports
-`closed_to_width`; without that argument it refuses with `force_unavailable`. Clear jaw gap follows `0.100 m × opening_fraction` (0–100 mm; measured from
+Force sources are always labelled, and a simulated robot reports the force feedback of its
+real counterpart (strict sim==real, per `RobotModelSpec.force_feedback`): B601 simulation and
+physical B601-RS → `motor_torque` (estimate from gripper actuator torque, no F/T sensor, no
+hand force); LeRobot-class and other force-less robots → `none`; only a model whose real robot
+has a force sensor → `sim_contact` (normal contact forces summed over both fingers against
+non-robot geoms) with the contact force skills enabled. With `none`, `grasp_object` closes to
+4 mm less than `expected_width_m` and reports `closed_to_width`; without that argument it
+refuses with `force_unavailable`. With `motor_torque` it closes in steps until the
+torque-estimated force (above its free-motion baseline) reaches the target. Clear jaw gap follows `0.100 m × opening_fraction` (0–100 mm; measured from
 the simulation finger geometry).
 
 ### Code-as-policy scripts and `ask_model`

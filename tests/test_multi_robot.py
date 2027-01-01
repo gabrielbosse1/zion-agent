@@ -49,7 +49,8 @@ def test_dual_simulation_app_tools_namespaces_collision_and_force(tmp_path):
             assert r.data["arm_id"] == arm
             assert "force_telemetry" in r.data
             assert r.data["force_telemetry"]["arm_id"] == arm
-            assert r.data["force_telemetry"]["force_source"] == "sim_contact"
+            # The simulated B601 mirrors the real one: motor-torque estimate, no contact sensor.
+            assert r.data["force_telemetry"]["force_source"] == "motor_torque"
         bad = app.call_tool("get_robot_state", {"robot": "missing_arm"})
         assert not bad.ok and bad.error["code"] == "unknown_arm"
         # Per-arm telemetry aggregation and force-limit metadata.
@@ -57,7 +58,7 @@ def test_dual_simulation_app_tools_namespaces_collision_and_force(tmp_path):
         assert tel.ok and set(tel.data["arms"]) == {"left", "right"}
         for arm in ("left", "right"):
             entry = tel.data["arms"][arm]
-            assert entry["force_source"] == "sim_contact"
+            assert entry["force_source"] == "motor_torque"
             assert "torque_nm" in entry and "damage" not in entry
             assert entry["arm_id"] == arm
         # Inter-robot collision tool reports supported dual-arm clearance.

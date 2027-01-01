@@ -143,11 +143,12 @@ def test_the_squeeze_on_a_held_object_is_not_contact(sim_app):
     free = _call(sim_app, "servo_contact_move", direction=DOWN, max_distance_m=0.02, target_force_n=2.0)
     assert free["reason"] == "max_distance" and not free["contact_reached"]
     assert free["contact_force_n"] < 0.5 < free["grip_force_n"]
-    assert _call(sim_app, "press_part", direction=DOWN, max_distance_m=0.01)["result"] == "no_contact"
-    # The same cube does feel the table.
+    # press_part works by position on this arm (no hand force): a press in free air goes the
+    # whole distance instead of reporting "no_contact".
+    assert _call(sim_app, "press_part", direction=DOWN, max_distance_m=0.01)["result"] == "moved"
+    # The same cube does meet the table: the press is stopped by it near the full distance.
     down = _call(sim_app, "press_part", direction=DOWN, force_n=5.0, max_distance_m=0.08)
     assert down["ok"] and down["result"] == "pressed"
-    assert 3.5 < down["push_n"] < 6.0
     assert sim_app.engine.data.body("red_cube").xpos[2] == pytest.approx(cube[2], abs=0.004)
 
 
@@ -177,7 +178,10 @@ def test_the_tools_refuse_what_cannot_work(sim_app):
     assert code("press_part", direction=DOWN, force_n=50.0) == "force_too_high"
     assert code("slide_contact", move=[0, 0, -0.05], normal=DOWN) == "invalid_arguments"
     _hold_cube(sim_app)
-    assert code("plug_in", direction=DOWN, distance_m=0.01, push_n=20.0) == "grip_too_weak"
+    # The simulated B601 feels no hand force and its motor-torque estimate cannot judge the
+    # grip, so plug_in is not refused for a weak grip: it inserts by position instead.
+    plugged = _call(sim_app, "plug_in", direction=DOWN, distance_m=0.01, push_n=20.0, search_radius_m=0.001)
+    assert plugged["ok"] and plugged["result"] == "inserted" and plugged["force_source"] == "none"
 
 
 def test_a_robot_without_the_signal_says_so():
@@ -316,12 +320,31 @@ def test_plug_in_finds_a_hole_that_a_straight_move_misses():
     assert _peg_depth(engine) < 0.004
 
     engine, robot = _hold_peg(offset)
+    # The hand-force search is for models whose real counterpart has a force sensor. The
+    # simulated B601 reports only a motor-torque estimate, so declare sim_contact here.
+    from dataclasses import replace
+
+    engine.robot_model = replace(engine.robot_model, force_feedback="sim_contact")
     context = ToolContext(Services(config=AppConfig(), robot_provider=lambda *a, **k: robot), origin="llm")
     registry = register_builtin_tools(ToolRegistry())
     result = registry.execute("plug_in", {"direction": DOWN, "distance_m": 0.012 + DEPTH}, context)
     assert result.ok and result.data["ok"], (result.error, result.data)
     assert _peg_depth(engine) > DEPTH - 0.003
     assert result.data["peak_force_n"] < 15.0
+
+
+def test_plug_in_by_position_inserts_a_peg_that_is_aligned():
+    from zion_agent.tools import Services, ToolContext, ToolRegistry, register_builtin_tools
+
+    engine, robot = _hold_peg((0.0, 0.0))
+    context = ToolContext(Services(config=AppConfig(), robot_provider=lambda *a, **k: robot), origin="llm")
+    registry = register_builtin_tools(ToolRegistry())
+    result = registry.execute("plug_in", {"direction": DOWN, "distance_m": 0.012 + DEPTH}, context)
+    assert result.ok and result.data["ok"], (result.error, result.data)
+    assert result.data["force_source"] == "none"  # the simulated B601 has no hand force
+    # By position there is no seating force: the peg slips a few mm in the fingers, so it
+    # sits shallower than the commanded depth (but clearly in the hole).
+    assert _peg_depth(engine) > 0.008
 
 
 def test_an_emergency_stop_ends_a_skill(sim_app):
