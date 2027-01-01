@@ -414,18 +414,19 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
     return data
 
 
-def audit_payload(data: Any, path: str = "$") -> list[dict[str, str]]:
+def audit_payload(data: Any, path: str = "$", *, argument_names: bool = False) -> list[dict[str, str]]:
     """Collect forbidden/privileged fields or banned terms in a payload.
 
     Returns a list of ``{"path": ..., "key": ..., "reason": ...}`` records;
-    empty means the payload is model-safe.
+    empty means the payload is model-safe. ``argument_names`` is set for the names of a tool's
+    arguments: an argument called like an observation field (``duration_s``) is an input, not a leak.
     """
     findings: list[dict[str, str]] = []
     if isinstance(data, dict):
         for k, v in data.items():
             key = str(k)
             low = key.lower()
-            if key in SIM_ONLY_KEYS or _key_is_forbidden(key):
+            if not argument_names and (key in SIM_ONLY_KEYS or _key_is_forbidden(key)):
                 findings.append({"path": path, "key": key, "reason": "simulator_only_field"})
             elif any(tok in low for tok in FORBIDDEN_KEY_TOKENS):
                 findings.append({"path": path, "key": key, "reason": "forbidden_privileged_field"})
@@ -435,7 +436,8 @@ def audit_payload(data: Any, path: str = "$") -> list[dict[str, str]]:
                         findings.append(
                             {"path": f"{path}.llm_images[{i}]", "key": "llm_images", "reason": "standalone_mask_image"}
                         )
-            findings.extend(audit_payload(v, f"{path}.{key}"))
+            is_arguments = key == "properties" and path.endswith("input_schema")
+            findings.extend(audit_payload(v, f"{path}.{key}", argument_names=is_arguments))
     elif isinstance(data, (list, tuple)):
         for i, item in enumerate(data):
             findings.extend(audit_payload(item, f"{path}[{i}]"))
