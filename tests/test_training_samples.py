@@ -226,6 +226,14 @@ def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
     same = json.loads(stage_grpo.render_qwen35_chat(taught, _PlainChat(), tools=sample["tools"])[0])
     assert read[0] == same[0] and json.dumps(read[0]) == json.dumps(same[0])  # the order of the keys counts too
     assert len(read[1]) == len(same[1])
+    # TEMP diagnostic: first differing item of the prompt (remove after diagnosis)
+    for _k, (_x, _y) in enumerate(zip(read[1], same[1], strict=True)):
+        _r, _s = json.dumps(_x), json.dumps(_y)
+        if _r != _s:
+            _i = next((j for j in range(min(len(_r), len(_s))) if _r[j] != _s[j]), min(len(_r), len(_s)))
+            assert False, (
+                f"TEMP item {_k} of {len(read[1])} at {_i} R<<{_r[max(0, _i - 90) : _i + 70]}>> T<<{_s[max(0, _i - 90) : _i + 70]}>>"
+            )
     for one, other in zip(read[1], same[1], strict=True):
         assert json.dumps(one) == json.dumps(other)
 
