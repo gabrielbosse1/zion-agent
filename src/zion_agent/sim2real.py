@@ -464,15 +464,29 @@ def _neutral_brand(data: Any) -> Any:
     return _BRAND.sub("selected robot", data) if isinstance(data, str) else data
 
 
+def _schema_text(value: Any) -> Any:
+    """Copy a JSON schema: every key and structure kept, every string text-scrubbed."""
+    if isinstance(value, dict):
+        return {k: _schema_text(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_schema_text(v) for v in value]
+    return scrub_model_text(value) if isinstance(value, str) else value
+
+
 def sanitize_tool_definition(tool_def: dict[str, Any]) -> dict[str, Any]:
     """Return a model-facing tool definition with neutral, robot-agnostic text.
 
     Removes internal vocabulary from description/schema strings and ensures
     every tool description tells the model to inspect capabilities/state first.
     """
-    out = sanitize_model_payload(_neutral_brand(tool_def))
-    if not isinstance(out, dict):
-        return {"definition": out}
+    if not isinstance(tool_def, dict):
+        return {"definition": sanitize_model_payload(tool_def)}
+    # Observation fields are removed by name (``duration_s`` among them). An argument is not an
+    # observation: its name stays, and only its text is cleaned.
+    rest = {k: v for k, v in tool_def.items() if k != "input_schema"}
+    out = sanitize_model_payload(_neutral_brand(rest))
+    if "input_schema" in tool_def:
+        out["input_schema"] = _schema_text(_neutral_brand(tool_def["input_schema"]))
     desc = str(out.get("description") or "")
     if "get_robot_capabilities" not in desc or "get_robot_state" not in desc:
         desc = (desc.rstrip() + _ADAPT_SENTENCE).strip()

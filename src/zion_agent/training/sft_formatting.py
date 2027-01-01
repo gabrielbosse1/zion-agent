@@ -31,9 +31,9 @@ from typing import Any, Iterable
 from ..agent.model_interface import IMAGE_NOTICE_LEAD, scrub_media_paths
 from ..robots.contact_skills import CONTACT_SKILLS
 from .contracts import ALLOWED_THINK_MAX_CHARS
-from .physical_reasoning import PHYSICAL_SCHEMA, PHYSICAL_SYSTEM_PROMPT
+from .physical_reasoning import PHYSICAL_SCHEMA
 from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_variation
-from .qwen35_chat import normalize_tool_list
+from .qwen35_chat import default_full_tools, normalize_tool_list
 
 SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
 
@@ -460,21 +460,14 @@ def build_auxiliary_sft_samples(
         if row.get("schema") != PHYSICAL_SCHEMA:
             continue
         answer = str(row.get("answer") or "")
-        question = ""
-        for m in row.get("messages") or []:
-            if m.get("role") == "user":
-                question = str(m.get("content") or "")
-                break
+        # The prompt is the production one, as the row stores it; only the answer is the target.
+        prompt = [m for m in row.get("messages") or [] if m.get("role") != "assistant"]
         out.append(
             {
                 "schema": SFT_SAMPLE_SCHEMA,
                 "sample_id": str(row.get("id") or f"physical_{i}"),
-                "messages": [
-                    {"role": "system", "content": PHYSICAL_SYSTEM_PROMPT},
-                    {"role": "user", "content": question},
-                    {"role": "assistant", "content": answer},
-                ],
-                "tools": [],
+                "messages": [*prompt, {"role": "assistant", "content": answer}],
+                "tools": default_full_tools(),
                 "images": [],
                 "images_by_message": {},
                 "metadata": {

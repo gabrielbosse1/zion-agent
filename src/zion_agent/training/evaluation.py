@@ -23,7 +23,7 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .physical_reasoning import PHYSICAL_SYSTEM_PROMPT, evaluate_physical_answer, parse_json_answer
+from .physical_reasoning import evaluate_physical_answer, parse_json_answer, physical_user_text
 from .qwen35_chat import default_full_tools, parse_qwen35_tool_calls_with_errors
 
 EVAL_SCHEMA = "zion_agent.evaluation_suite.v1"
@@ -404,25 +404,17 @@ def make_qwen35_generate_fn(
     tokenizer = loaded.tokenizer
 
     def generate(case: EvalCase) -> str:
-        messages = []
-        physical = case.metadata.get("physical_row") is not None
-        if physical:
-            # Keep the physical-reasoning evaluation on the same prompt as the SFT auxiliary rows.
-            messages.append({"role": "system", "content": PHYSICAL_SYSTEM_PROMPT})
-        else:
-            # The production system prompt (agent.md), as deployment sends it.
-            from ..agent.prompts import SYSTEM_PROMPT
+        from ..agent.prompts import SYSTEM_PROMPT
 
-            messages.append({"role": "system", "content": SYSTEM_PROMPT})
-        user_message: dict[str, Any] = {"role": "user", "content": case.prompt}
+        # The production system prompt (agent.md) and the deployed tools, for every case, as deployment sends them.
+        # An auxiliary physical question is the same prompt, with its answer format in the user turn.
+        physical = case.metadata.get("physical_row") is not None
+        text = physical_user_text(case.prompt) if physical else case.prompt
+        user_message: dict[str, Any] = {"role": "user", "content": text}
         if case.images:
             user_message["images"] = [{"image": im, "path": str(ref)} for ref, im in case.images]
-        messages.append(user_message)
-        if physical:
-            tools = []
-        else:
-            # Every case is offered the deployed tools, unless it brings its own list.
-            tools = case.tools or default_full_tools()
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}, user_message]
+        tools = case.tools or default_full_tools()
         text, images = render_qwen35_chat(
             messages,
             tokenizer,

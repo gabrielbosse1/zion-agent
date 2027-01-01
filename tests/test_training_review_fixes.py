@@ -547,3 +547,37 @@ def test_no_compact_policy_subset_is_left_in_the_code():
 
     for name in ("POLICY_TOOLS", "POLICY_HIDDEN_ARGUMENTS", "POLICY_JOINTS_ONLY", "POSE_ARGUMENTS", "policy_tools"):
         assert not hasattr(chat, name), name
+
+
+def test_an_argument_named_like_an_observation_field_stays_in_the_schema():
+    """``duration_s`` is a volatile observation field, but on a tool it is an argument the model must see."""
+    from zion_agent.sim2real import sanitize_model_payload, sanitize_tool_definition
+    from zion_agent.tools import ToolRegistry, register_builtin_tools
+
+    registry = register_builtin_tools(ToolRegistry())
+    for name in ("set_gripper", "move_linear", "move_to_joints"):
+        tool = registry.get(name)
+        shown = sanitize_tool_definition(tool.to_dict())["input_schema"]["properties"]
+        assert "duration_s" in shown, name
+        assert "duration_s" in tool.input_schema["properties"], name
+    # Observations keep their volatile fields removed.
+    assert "duration_s" not in sanitize_model_payload({"duration_s": 1.0, "x": 2})
+
+
+def test_auxiliary_questions_use_the_production_prompt_and_the_deployed_tools():
+    from zion_agent.agent.prompts import SYSTEM_PROMPT
+    from zion_agent.training.physical_reasoning import PHYSICAL_TASK_NOTE, generate_physical_reasoning_rows
+    from zion_agent.training.qwen35_chat import default_full_tools
+    from zion_agent.training.sft_formatting import build_auxiliary_sft_samples
+
+    rows = generate_physical_reasoning_rows()[:3]
+    samples = build_auxiliary_sft_samples(rows)
+    assert samples
+    tools = default_full_tools()
+    for sample in samples:
+        system = [m for m in sample["messages"] if m["role"] == "system"]
+        assert [m["content"] for m in system] == [SYSTEM_PROMPT]
+        user = [m for m in sample["messages"] if m["role"] == "user"][0]["content"]
+        assert user.startswith(PHYSICAL_TASK_NOTE)
+        assert sample["messages"][-1]["role"] == "assistant"
+        assert sample["tools"] == tools

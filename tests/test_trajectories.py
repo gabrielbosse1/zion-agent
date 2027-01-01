@@ -37,21 +37,47 @@ def test_committed_trajectory(record):
     assert "scene_object_" not in said and "/home/" not in said
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Known gap: recorded calls pass arguments the deployed schema does not list (e.g. duration_s, robot). "
-    "Declare them in the schema or re-verify the calls; this test turns into a failure when that is done.",
-)
-def test_recorded_arguments_are_in_the_deployed_schema():
-    schemas = {t["function"]["name"]: t["function"]["parameters"]["properties"] for t in default_full_tools()}
-    unknown = {
-        (call["name"], key)
-        for record in RECORDS
-        for turn in record["turns"]
-        for call in turn["calls"]
-        for key in set(call["arguments"]) - set(schemas[call["name"]])
-    }
-    assert not unknown, f"calls pass arguments the deployed schema does not list: {sorted(unknown)}"
+# Calls in the committed demonstrations that do not match the deployed schema, as (tool, problem, argument).
+# They are data defects, found by checking every call against the schema. They are pinned here so that
+# the list can only shrink deliberately: fixing one means removing it, and a new one fails this test.
+KNOWN_SCHEMA_DEFECTS = {
+    ("solve_ik", "extra", "position"): 2,
+    ("localize_object", "extra", "object_prompt"): 3,
+    ("localize_object", "missing", "prompts"): 3,
+    ("solve_ik", "missing", "x"): 2,
+    ("solve_ik", "missing", "y"): 2,
+    ("solve_ik", "missing", "z"): 2,
+    ("grasp_object", "extra", "width"): 1,
+    ("turn_part", "extra", "angle"): 1,
+    ("turn_part", "missing", "angle_deg"): 1,
+    ("move_to_joints", "extra", "joint_positions_deg"): 1,
+    ("move_to_joints", "missing", "positions"): 1,
+    ("move_relative", "missing", "dx"): 1,
+    ("move_relative", "missing", "dy"): 1,
+    ("set_gripper", "extra", "position"): 1,
+    ("set_gripper", "missing", "open_percent"): 1,
+}
+
+
+def test_recorded_arguments_match_the_deployed_schema_except_the_known_defects():
+    """Every call is checked against the schema the model is shown.
+
+    ``robot`` is the runtime's arm selector: a one-arm robot has nothing to choose, so the schema does not
+    list it, and the runtime accepts it anyway.
+    """
+    from collections import Counter
+
+    schemas = {t["function"]["name"]: t["function"]["parameters"] for t in default_full_tools()}
+    found: Counter = Counter()
+    for record in RECORDS:
+        for turn in record["turns"]:
+            for call in turn["calls"]:
+                spec = schemas[call["name"]]
+                for key in set(call["arguments"]) - set(spec.get("properties", {})) - {"robot"}:
+                    found[(call["name"], "extra", key)] += 1
+                for key in set(spec.get("required", [])) - set(call["arguments"]):
+                    found[(call["name"], "missing", key)] += 1
+    assert dict(found) == KNOWN_SCHEMA_DEFECTS
 
 
 BASE = dict.fromkeys((*store.TRAJECTORY_KEYS, *store.OBSERVATION_KEYS, *store.SAMPLE_KEYS), "a")

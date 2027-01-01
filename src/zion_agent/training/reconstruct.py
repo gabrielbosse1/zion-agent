@@ -145,8 +145,6 @@ def grounding(messages: list[dict[str, Any]], radius_m: float = 0.08) -> dict[st
     A target far from everything it was shown can only be learned by heart, so a low share
     means the policy is taught to invent coordinates in that task.
     """
-    from .sft_formatting import compact_tool_result
-
     shown: list[np.ndarray] = []
     targets = grounded = 0
 
@@ -163,7 +161,8 @@ def grounding(messages: list[dict[str, Any]], radius_m: float = 0.08) -> dict[st
 
     for message in messages:
         if message.get("role") == "tool":
-            collect(json.loads(compact_tool_result(message.get("content") or "{}")))
+            # The model reads the whole result (as deployment sends it), so the whole result counts.
+            collect(json.loads(message.get("content") or "{}"))
         for call in message.get("tool_calls") or []:
             args = call.get("arguments") or {}
             if call.get("name") in ("solve_ik", "move_to_pose", "move_linear") and "x" in args:

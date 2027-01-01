@@ -176,7 +176,10 @@ class GRPOConfig(_Settings):
     max_turns: int = 24
     play_together: bool = True  # the attempts of a step at the same time; same results, much faster
     max_new_tokens: int = 320
-    max_prompt_tokens: int = 24576
+    # The full tool list of the deployed registry is estimated at 21k-25k tokens (not measured here); the prompt must fit with the
+    # system prompt and the conversation. On a T4 the long prompt runs with gradient checkpointing and the
+    # chunked loss (only the answer tokens get logits).
+    max_prompt_tokens: int = 32768
     learning_rate: float = 2e-5
     weight_decay: float = 0.01
     grad_clip: float = 1.0
