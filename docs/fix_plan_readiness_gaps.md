@@ -270,17 +270,18 @@ conditions as first-class randomizations:
 * **No 3D camera** — `camera_shift_m` and `depth_noise_m` randomizations remain, and a new
   `no_depth` share (default 0.15) forces the depth channel off so the policy learns to localise from
   RGB alone (`grip_by_sight` already supports depth-free operation).
-* **Gripper not seen** — the observation now includes a `gripper_visible` flag; when False the
-  overlay omits the gripper, and the policy must infer grip geometry from the object and camera.
-* **Held-objects-only** — the observation includes a `visible_objects` list derived from the sim's
-  held/manipulable set; non-held objects are not announced, matching the real "only what you hold is
-  visible" constraint.
-* **Weak grip** — a `weak_grip` randomization injects slip with a higher probability; the
-  `GripWatch` hold-check and the `recovery_adaptation` reward make the policy re-grip instead of
-  assuming a firm hold.
-* **Brittle objects** — a `brittle_objects` list randomizes which tasks use fragile objects; the
-  `_safety_score` damage penalty (-1) and the containment/release checks now catch the breakage that
-  weak grip would cause, so the policy learns to avoid crushing.
+* **No gripper force** — a `no_force_episodes` share (default 0.20) hides force feedback from the
+  tools exactly as on a force-less arm (`force_source='none'`, no hand force), so `grasp_object`
+  closes by width or in position steps and the force skills run by position. In the remaining
+  episodes the reported gripper force carries a drawn constant offset (`force_offset_n`, ±1 N) and
+  per-read noise (`force_noise_n`, σ 0.5 N), so a policy cannot trust a precise force reading.
+* **No collision model** — a `no_collision_episodes` share (default 0.25) reports
+  `supports_collision_checking=False`, as on the physical robots, so moves run unchecked and the
+  policy must keep steps small and look after each one.
+* **Excess force is punished continuously** — `_safety_score` falls as a body's peak force passes
+  its limit (`excess_force_penalty`: 0 at the limit, 1 at twice it), on top of the damage/overload
+  penalties, and `tool_rl` charges each turn the excess it added. The reward side always uses the
+  true simulated forces, also in the degraded episodes above, so gentler handling wins in every mode.
 
 These are wired through `tool_env.py::ToolTaskEnvironment` and the GRPO randomization shares in
 `settings.py`.

@@ -27,8 +27,11 @@ will still earn and rewards turns that went better than expected. The first
 `rl_tool.critic_warmup_steps` steps train only the critic. The critic is saved in the checkpoint
 and is not part of the model. Checkpoints from the old action-head `rl` stage remain refused as
 tool-use adapters. `rl_tool.allow_training_rollouts` is an explicit opt-in, and SAM 3.1 is
-required for tool execution. The policy currently consumes the compact tool/result transcript;
-camera pixels for `tool_rl` remain a documented gap.
+required for tool execution. With `rl_tool.include_images` on (the default) and a processor
+configured, camera pixels reach the policy exactly as in deployment; otherwise it consumes the
+text/result transcript. Episodes also vary degraded capabilities (`no_force_episodes`,
+`no_collision_episodes`, force offset/noise — see `training/variation.py`), and the safety reward
+falls continuously as a body's peak force passes its limit, charged per turn in `tool_rl`.
 
 ## Run it
 

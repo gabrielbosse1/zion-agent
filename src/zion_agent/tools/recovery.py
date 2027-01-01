@@ -155,10 +155,11 @@ def _grip_was_lost(grasp: dict[str, Any] | None, force: float | None, width: flo
     """Whether force or jaw width fell since ``grasp_object`` stopped, without the gripper being opened."""
     if not grasp or opening > grasp["opening_percent"] + 2.0:
         return False
-    if force is not None and force < 0.5 * grasp["force_n"]:
+    # A grasp closed without force feedback records no force; the width drop below still applies.
+    if force is not None and grasp.get("force_n") is not None and force < 0.5 * grasp["force_n"]:
         return True
-    thinner = width is not None and grasp["width_m"] - width > 0.002
-    return thinner and (force is None or force <= grasp["force_n"])
+    thinner = width is not None and grasp.get("width_m") is not None and grasp["width_m"] - width > 0.002
+    return thinner and (force is None or grasp.get("force_n") is None or force <= grasp["force_n"])
 
 
 def _assess_grip_stability(
@@ -200,9 +201,12 @@ def _assess_grip_stability(
         if remembered_force is not None:
             safe_max, basis = float(remembered_force), "object_memory"
         else:
-            safe_max, basis = max(DEFAULT_GRIP_LIMIT_N, grasp["target_force_n"] if grasp else 0.0), "default"
+            safe_max, basis = (
+                max(DEFAULT_GRIP_LIMIT_N, (grasp.get("target_force_n") or 0.0) if grasp else 0.0),
+                "default",
+            )
     else:
-        safe_max, basis = max(DEFAULT_GRIP_LIMIT_N, grasp["target_force_n"] if grasp else 0.0), "default"
+        safe_max, basis = max(DEFAULT_GRIP_LIMIT_N, (grasp.get("target_force_n") or 0.0) if grasp else 0.0), "default"
     min_target = 0.25 if min_force_n is None else float(min_force_n)
     increment = max(0.0, float(proposed_increment_n))
     current = force or 0.0
@@ -210,8 +214,9 @@ def _assess_grip_stability(
     if force_source == "none" or force is None:
         action = "no_force_feedback"
         rationale = (
-            "This robot does not feel its grip. Look with localize_object or verify_grasp, and close by width with "
-            "grasp_object(expected_width_m=...) or set_gripper."
+            "This robot does not feel its grip. Look with localize_object or verify_grasp, and close with "
+            "grasp_object(expected_width_m=...) by width or grasp_object(...) in small position steps that stop on "
+            "contact, or set_gripper."
         )
     elif overload:
         action = "back_off"
@@ -404,11 +409,7 @@ def _servo_contact_move(
     except RobotError as exc:
         _robot_error(exc)
         raise AssertionError("unreachable")
-    if eff0.get("force_source", "none") == "none" and eff0.get("contact_force_n") is None:
-        raise ToolError(
-            "force_unavailable",
-            "This robot feels no force. Use press_part to press something, or move_linear to go down to a height.",
-        )
+    no_force = eff0.get("force_source", "none") == "none" or eff0.get("contact_force_n") is None
     grip_at_start = float(eff0.get("contact_force_n") or 0.0)
     felt = robot.get_hand_force() is not None
 
@@ -517,7 +518,12 @@ def _servo_contact_move(
     except RobotError as exc:
         _robot_error(exc)
     hint = {}
-    if reason == "max_distance":
+    if reason == "max_distance" and no_force:
+        hint["next_step"] = (
+            "This robot feels no force, so the hand simply moved the whole distance in small steps (stopping if a "
+            "step was not reached). Look to confirm the result; press_part and plug_in work the same way by position."
+        )
+    elif reason == "max_distance":
         hint["next_step"] = (
             f"The hand moved the whole distance and felt less than {target_force_n:g} N. If this should have pressed "
             "something, check that it did. press_part feels whether a button or a switch moved."
@@ -528,9 +534,9 @@ def _servo_contact_move(
         "contact_reached": reason == "contact_force_reached",
         "backed_off": backed_off,
         "distance_moved_m": round(travelled, 4),
-        "contact_force_n": round(last_force, 4),
+        "contact_force_n": None if no_force else round(last_force, 4),
         "grip_force_n": eff_final.get("contact_force_n"),
-        "force_basis": "force_on_hand" if felt else "change_of_grip_force",
+        "force_basis": "none" if no_force else ("force_on_hand" if felt else "change_of_grip_force"),
         "target_force_n": float(target_force_n),
         "max_force_n": float(max_force_n),
         "force_source": eff_final.get("force_source", eff0.get("force_source")),

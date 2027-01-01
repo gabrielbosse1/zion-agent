@@ -215,12 +215,13 @@ class GRPOConfig(_Settings):
     depth_noise_m: float = developer(0.002)
     depth_scale_error: float = developer(0.005)
     depth_dropout: float = developer(0.02)
-    # Degraded-condition randomization: shares of episodes that model the real-world limits the
-    # RL tools must adapt to (gripper not seen, weak grip, brittle objects, held-objects-only).
-    gripper_hidden_episodes: float = developer(0.15)
-    weak_grip_episodes: float = developer(0.15)
-    brittle_objects_episodes: float = developer(0.10)
-    held_objects_only_episodes: float = developer(0.15)
+    # Degraded-capability randomization (see training/variation.py): shares of episodes where the
+    # tools see no gripper force or no collision model, plus a biased/noisy force in the rest.
+    # The reward still uses the true forces, so gentler handling wins in every mode.
+    no_force_episodes: float = developer(0.20)
+    no_collision_episodes: float = developer(0.25)
+    force_offset_n: float = developer(1.0)
+    force_noise_n: float = developer(0.5)
     render_width: int = developer(320)
     render_height: int = developer(240)
     max_kl_spike: float = developer(0.5)

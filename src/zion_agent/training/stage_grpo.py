@@ -689,6 +689,8 @@ def _play(
             break
         if judge_turns:
             segments[-1]["progress"] = env.progress()
+        # What this turn pressed too hard (0..1, cumulative): turn-level RL charges the increase here.
+        segments[-1]["force_excess"] = env.force_excess()
         # A tool error from the environment is useful context; stop if too many calls.
         if total_calls >= 32:
             break

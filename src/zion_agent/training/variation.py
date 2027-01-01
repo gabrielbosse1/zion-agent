@@ -44,13 +44,13 @@ class VariationSettings:
     depth_noise_m: float = 0.0
     depth_scale_error: float = 0.0
     depth_dropout: float = 0.0
-    # Degraded-condition randomization (RL tools must adapt to the real world): shares of episodes
-    # that remove the gripper from view, inject weak grip, use brittle objects, or show only the
-    # objects being held.  Zero everywhere keeps the clean recorded scene.
-    gripper_hidden_episodes: float = 0.0
-    weak_grip_episodes: float = 0.0
-    brittle_objects_episodes: float = 0.0
-    held_objects_only_episodes: float = 0.0
+    # Degraded-capability randomization: shares of episodes where the tools see no gripper force
+    # (or a biased/noisy one) or report no collision model, as on the physical robots. The reward
+    # side always keeps the true forces. Zero everywhere keeps the clean recorded scene.
+    no_force_episodes: float = 0.0
+    no_collision_episodes: float = 0.0
+    force_offset_n: float = 0.0  # constant bias (±) added to the reported gripper force
+    force_noise_n: float = 0.0  # per-read noise (σ) on the reported gripper force
 
 
 @dataclass(frozen=True)
@@ -71,19 +71,23 @@ class Variation:
     shift_m: tuple[float, float]
     cameras: dict[str, CameraChange]
     settings: VariationSettings
+    # Degraded capabilities drawn for this episode (see VariationSettings). False/0 on clean ones.
+    no_force: bool = False
+    no_collision: bool = False
+    force_offset_n: float = 0.0
+    force_noise_n: float = 0.0
 
     def summary(self) -> dict[str, Any]:
         """For logs and the training history, never for the model."""
-        s = self.settings
         return {
             "clean": self.clean,
             "shift_m": [round(v, 4) for v in self.shift_m],
             "without_depth": sorted(name for name, c in self.cameras.items() if not c.depth),
             "cameras": len(self.cameras),
-            "gripper_hidden": bool(s.gripper_hidden_episodes > 0),
-            "weak_grip": bool(s.weak_grip_episodes > 0),
-            "brittle_objects": bool(s.brittle_objects_episodes > 0),
-            "held_objects_only": bool(s.held_objects_only_episodes > 0),
+            "without_force": self.no_force,
+            "without_collision_model": self.no_collision,
+            "force_offset_n": round(self.force_offset_n, 4),
+            "force_noise_n": round(self.force_noise_n, 4),
         }
 
 
@@ -114,7 +118,18 @@ def draw(seed: int, cameras: list[str], settings: VariationSettings) -> Variatio
             (float(side), float(up), float(back)),
             (float(turn[0]), float(turn[1]), float(turn[2])),
         )
-    return Variation(seed, False, (float(place[0]), float(place[1])), changes, settings)
+    degraded = generator(seed, "variation", "degraded")
+    return Variation(
+        seed,
+        False,
+        (float(place[0]), float(place[1])),
+        changes,
+        settings,
+        no_force=bool(kind.random() < settings.no_force_episodes),
+        no_collision=bool(kind.random() < settings.no_collision_episodes),
+        force_offset_n=float(degraded.uniform(-settings.force_offset_n, settings.force_offset_n)),
+        force_noise_n=float(settings.force_noise_n),
+    )
 
 
 def _overlap(engine: Any) -> float:

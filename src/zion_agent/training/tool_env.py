@@ -160,6 +160,68 @@ class ToolTaskEnvironment:
         self._case: Any = None  # the targeted case, while one is loaded
         self._story: list[dict[str, Any]] = []  # its true state before the first turn and after each one
         self.variation: Variation | None = None
+        self._wrapped: list[tuple[Any, str]] = []  # robot methods hidden by degraded-capability episodes
+
+    def _unwrap_robots(self) -> None:
+        """Undo degraded-capability wrappers on the robots (instance attributes shadow the classes)."""
+        for robot, name in self._wrapped:
+            robot.__dict__.pop(name, None)
+        self._wrapped = []
+
+    def _degraded_robots(self, app: Any) -> list[Any]:
+        self._unwrap_robots()
+        robots = list((getattr(app, "robots", {}) or {}).values())
+        if not robots and getattr(app, "robot", None) is not None:
+            robots = [app.robot]
+        var = self.variation
+        if var is None or (
+            not var.no_force and not var.no_collision and not var.force_offset_n and not var.force_noise_n
+        ):
+            return robots
+        from dataclasses import replace as _replace
+
+        from ..rng import generator
+
+        noise_rng = generator(int(self.seeds.get("random_seed") or 0), "env", "force_noise")
+        for robot in robots:
+            if var.no_collision:
+
+                def capabilities(_orig=robot.get_capabilities):
+                    return _replace(_orig(), supports_collision_checking=False)
+
+                robot.get_capabilities = capabilities  # type: ignore[method-assign]
+                self._wrapped.append((robot, "get_capabilities"))
+            if var.no_force:
+
+                def effort_none(_orig=robot.get_effort):
+                    eff = _orig()
+                    return {
+                        **eff,
+                        "force_source": "none",
+                        "contact_force_n": None,
+                        "left_force_n": None,
+                        "right_force_n": None,
+                    }
+
+                robot.get_effort = effort_none  # type: ignore[method-assign]
+                self._wrapped.append((robot, "get_effort"))
+                robot.get_hand_force = lambda: None  # type: ignore[method-assign]
+                self._wrapped.append((robot, "get_hand_force"))
+            elif var.force_offset_n or var.force_noise_n:
+
+                def effort_degraded(
+                    _orig=robot.get_effort, _off=var.force_offset_n, _sig=var.force_noise_n, _rng=noise_rng
+                ):
+                    eff = dict(_orig())
+                    if eff.get("contact_force_n") is not None:
+                        eff["contact_force_n"] = max(
+                            0.0, float(eff["contact_force_n"]) + _off + float(_rng.normal(0.0, _sig))
+                        )
+                    return eff
+
+                robot.get_effort = effort_degraded  # type: ignore[method-assign]
+                self._wrapped.append((robot, "get_effort"))
+        return robots
 
     def _ensure_app(self) -> Any:
         if self.app is not None:
@@ -280,6 +342,8 @@ class ToolTaskEnvironment:
             scene.move_arms(self.variation)
             app.engine.settle(0.1)
         set_cameras(app, self.variation if settings != VariationSettings() else None)
+        # Degraded-capability episodes: the tools see less than the reward side knows.
+        self._degraded_robots(app)
         return self._begin(obj)
 
     def _load(self, scene: str, robot_model: str, varied: bool = False) -> None:
@@ -317,6 +381,7 @@ class ToolTaskEnvironment:
         self.task = {**self.runner.task, "hands_off": skill == "reach"}
         self.seeds, self.language, self.variant_id = seeds_of(seed), case.language, f"{VARIED}{skill}_{seed:05d}"
         self.variation = None
+        self._unwrap_robots()
         return self._begin(case.objective)
 
     def _reset_targeted(self, scenario: str, seed: int, *, robot_model: str | None = None) -> dict[str, Any]:
@@ -340,6 +405,7 @@ class ToolTaskEnvironment:
         self.task = self.runner.task
         self.seeds, self.language, self.variant_id = seeds_of(seed), plan.language, f"{TARGETED}{scenario}_{seed:05d}"
         self.variation = None
+        self._unwrap_robots()
         start = self._begin(plan.objective)
         self._story = [snapshot(self._case)]
         return start
@@ -532,6 +598,18 @@ class ToolTaskEnvironment:
         """How much of the task is done now, from 0 to 1. Only the simulation knows this, never the model."""
         return self._progress(verify_goal(self.app, self.task, self._attempt(), self.init_pose)["checks"])
 
+    def force_excess(self) -> float:
+        """Excess-force penalty of everything pressed so far, 0 (within limits) to 1 (twice a limit).
+
+        From the simulator's own per-body peaks — the true forces, also in degraded episodes where
+        the tools cannot feel them. Turn-level RL charges each turn the increase it caused.
+        """
+        if self.app is None or getattr(self.app, "engine", None) is None:
+            return 0.0
+        from .rewards import excess_force_penalty
+
+        return excess_force_penalty(float(self.app.engine.force_record().get("peak_ratio") or 0.0))
+
     def verify(self) -> dict[str, Any]:
         """Independent post-attempt verification (privileged, never model-facing).
 
@@ -557,7 +635,10 @@ class ToolTaskEnvironment:
         success = bool(verified and done)
         # From the simulation, not from a tool: a reward may know more than the policy.
         telemetry = self.app.engine.get_force_telemetry()
-        telemetry["overload"] = bool(telemetry.get("overload")) or self.app.engine.force_record()["overload"]
+        record = self.app.engine.force_record()
+        telemetry["overload"] = bool(telemetry.get("overload")) or record["overload"]
+        telemetry["peak_ratio"] = record.get("peak_ratio", telemetry.get("peak_ratio"))
+        telemetry["body_peaks"] = record.get("body_peaks", telemetry.get("body_peaks"))
         return {
             "task_id": self.task_id,
             "verification": ver,
@@ -577,6 +658,7 @@ class ToolTaskEnvironment:
         }
 
     def close(self) -> None:
+        self._unwrap_robots()
         if self.app is not None:
             try:
                 self.app.shutdown()

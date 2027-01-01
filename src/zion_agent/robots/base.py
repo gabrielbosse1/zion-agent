@@ -528,11 +528,16 @@ class RobotInterface(abc.ABC):
     yields = False
 
     def run_contact_skill(self, skill: Any, *, timeout_s: float, max_joint_speed_deg_s: float) -> dict[str, Any]:
-        """Run ``skill(arm, bias)`` with this robot as its ``ContactArm`` (see ``contact_skills``)."""
+        """Run ``skill(arm, bias)`` with this robot as its ``ContactArm`` (see ``contact_skills``).
+
+        The base implementation has no fast contact loop. Tools fall back to small position steps on
+        such arms (see ``tools.contact_tools``); this raise is only the last resort for an arm that
+        neither feels its hand force nor moves in Cartesian steps.
+        """
         raise RobotError(
             "force_unavailable",
-            f"{self.name} does not feel the force on its hand, so force skills cannot run on it. "
-            "Use short move_linear steps and look after each one.",
+            f"{self.name} does not feel the force on its hand and has no fast contact loop, so force skills "
+            "cannot run on it. Use short move steps and look after each one.",
         )
 
     def get_force_telemetry(self) -> dict[str, Any]:

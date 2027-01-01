@@ -337,7 +337,10 @@ class SafetyConfig:
         True, "Check planned motions for collisions", "Works when the robot has a collision model, as simulations do."
     )
     require_collision_model_for_cartesian: bool = setting(
-        True, "Refuse tool-point moves without a collision model", "Holds for physical robots."
+        False,
+        "Refuse tool-point moves without a collision model",
+        "Off by default: a physical robot without a collision model still moves, unchecked (collision_checked=false), "
+        "so keep steps small and look after each one. Turn on to refuse Cartesian moves on such robots entirely.",
     )
     collision_margin_m: float = setting(0.005, "Distance that counts as too close", "", low=0, high=0.2, unit="m")
     min_limit_margin_deg: float = setting(0.0, "Distance to keep from the joint limits", "", low=0, high=45, unit="°")

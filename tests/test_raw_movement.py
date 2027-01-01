@@ -71,7 +71,9 @@ def test_tools_move_joints_tool_and_gripper(app):
 
     start = pose(app)
     if app.robot.get_capabilities().kind == "hardware":
-        # Nothing knows yet what a real arm could hit, so a person has to allow moves to a position.
+        # With the gate on, Cartesian moves refuse on a robot without a collision model; it is off
+        # by default now, so hardware moves run unchecked (small steps, look after each one).
+        app.config.safety.require_collision_model_for_cartesian = True
         refused = app.call_tool("move_to_pose", {"x": start[0], "y": start[1] + 0.03, "z": start[2]})
         assert refused.error["code"] == "collision_model_unavailable"
         assert pose(app) == pytest.approx(start, abs=0.002)

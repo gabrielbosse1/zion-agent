@@ -18,8 +18,10 @@ force feedback → look → confirm"):
 
 Force sources: measured contact sensor → ``contact_sensor`` (sum of normal contact forces
 on both fingers); motor-effort estimate → ``motor_torque`` (no force/torque sensor) or
-``none``.  Without force feedback ``grasp_object`` closes to just under ``expected_width_m``, and
-only looking can confirm the grasp.
+``none``.  Without force feedback ``grasp_object`` still closes the gripper: to just under
+``expected_width_m`` when the caller predicts the width, otherwise in small steps that stop
+when the measured opening stops following the command — contact showing in the position
+reading instead of a force sensor. Only looking (``verify_grasp``) confirms either way.
 """
 
 from __future__ import annotations
@@ -42,6 +44,10 @@ _CONTACT_EPS_N = 0.05
 # How much tighter than the object a gripper without force feedback closes. The motors press that much.
 _WIDTH_SQUEEZE_M = 0.004
 _HELD_WITHIN_M = 0.06  # an object in the gripper is seen this close to the fingertips
+# Closing without force feedback: the fingers are on something once the measured opening lags the
+# command by this much, and closing stops there, so the squeeze past first touch stays small.
+_STALL_LAG_PERCENT = 8.0
+_CONTACT_LAG_PERCENT = 2.0
 
 
 # Canonical implementation lives in tools.base; the alias keeps existing call sites.
@@ -115,7 +121,21 @@ def _grasp_object(
         _robot_error(exc)
         raise AssertionError("unreachable")
     if eff0.get("force_source", "none") == "none" or eff0.get("contact_force_n") is None:
-        return _grasp_by_width(ctx, robot, expected_width_m, open_first, open_percent, min_open_percent, timeout)
+        # No force feedback: close by the predicted width when the caller has one, otherwise in
+        # small steps that stop when the fingers stop following the command (see _grasp_incremental).
+        if expected_width_m is not None:
+            return _grasp_by_width(ctx, robot, expected_width_m, open_first, open_percent, min_open_percent, timeout)
+        return _grasp_incremental(
+            ctx,
+            robot,
+            open_first,
+            open_percent,
+            step_percent,
+            fine_step_percent,
+            step_duration_s,
+            min_open_percent,
+            timeout,
+        )
     prediction: dict[str, Any] | None = None
     if expected_width_m is not None:
         if not (0.0 < float(expected_width_m) <= 0.25):
@@ -141,18 +161,20 @@ def _grasp_object(
                 raise ToolError("gripper_error", f"Opening the gripper first failed: {res_open.message}")
         eff = robot.get_effort()
         start_open = float(eff.get("opening_percent") or 0.0)
+        # A motor-torque estimate already reads friction in free motion; only the force above the
+        # reading with the gripper held open counts as the fingers pressing an object.
+        baseline = float(eff.get("contact_force_n") or 0.0) if open_first else 0.0
         command = start_open
         samples: list[dict[str, Any]] = []
         reason = "timeout"
         contact_seen = False
-        eff = eff
         while True:
             if robot.clock_s() > deadline:
                 reason = "timeout"
                 break
             if getattr(robot, "estop_latched", False):
                 raise ToolError("estop_latched", "Emergency stop is latched during grasp_object.")
-            force_now = float(eff.get("contact_force_n") or 0.0)
+            force_now = max(0.0, float(eff.get("contact_force_n") or 0.0) - baseline)
             if force_now >= _CONTACT_EPS_N:
                 contact_seen = True
             if force_now >= target_force_n:
@@ -184,7 +206,7 @@ def _grasp_object(
                 {
                     "commanded_percent": round(command, 2),
                     "opening_percent": round(float(eff.get("opening_percent") or 0.0), 2),
-                    "contact_force_n": round(float(eff.get("contact_force_n") or 0.0), 3),
+                    "contact_force_n": round(max(0.0, float(eff.get("contact_force_n") or 0.0) - baseline), 3),
                     "width_m": round(float(eff.get("width_m") or 0.0), 4),
                 }
             )
@@ -194,7 +216,7 @@ def _grasp_object(
         # commanded opening (slightly inside the object) holds the measured contact force.
         final_open = float(eff.get("opening_percent") or 0.0)
         final_width = float(eff.get("width_m") or robot.gripper_gap_m(final_open))
-        final_force = float(eff.get("contact_force_n") or 0.0)
+        final_force = max(0.0, float(eff.get("contact_force_n") or 0.0) - baseline)
         robot.last_grasp = {
             "force_n": round(final_force, 4),
             "target_force_n": float(target_force_n),
@@ -210,6 +232,7 @@ def _grasp_object(
             "force_reached": reason == "force_reached",
             "target_force_n": float(target_force_n),
             "contact_force_n": round(final_force, 4),
+            "force_baseline_n": round(baseline, 4),
             "left_force_n": eff.get("left_force_n"),
             "right_force_n": eff.get("right_force_n"),
             "gripper_torque_nm": force_torque,
@@ -316,7 +339,164 @@ def _grasp_by_width(
             "shows yet that it is held: call verify_grasp with object_prompt to look."
         ),
     }
+    try:
+        width = float(robot.get_effort().get("width_m") or robot.gripper_gap_m(final))
+    except Exception:  # the jaw geometry of this robot is unknown
+        width = max(0.0, float(expected_width_m) - _WIDTH_SQUEEZE_M)
+    robot.last_grasp = {
+        "force_n": None,
+        "target_force_n": None,
+        "opening_percent": final,
+        "width_m": round(width, 4),
+    }
     ctx.emit("robot.grasp", {"robot_id": robot.robot_id, **result}, source="control")
+    return result
+
+
+def _grasp_incremental(
+    ctx: ToolContext,
+    robot: Any,
+    open_first: bool,
+    open_percent: float,
+    step_percent: float,
+    fine_step_percent: float,
+    step_duration_s: float,
+    min_open_percent: float,
+    timeout_s: float,
+) -> dict[str, Any]:
+    """Close in small steps without force feedback, stopping when the fingers stop following.
+
+    The measured opening is asked after every step, like a force reading: while the fingers move
+    freely it follows the command; against an object it stays behind. Two steps without progress
+    (or a lag of ``_STALL_LAG_PERCENT``) end the close, so the squeeze past first touch is a few
+    percent of opening at most — the object is held, not crushed. A gripper that also reports no
+    opening cannot show contact at all; there the caller must say how far to close (width).
+    """
+    try:
+        state0 = robot.get_state()
+    except RobotError as exc:
+        _robot_error(exc)
+        raise AssertionError("unreachable")
+    measured = robot.get_capabilities().gripper_joint not in state0.extra.get("unmeasured_joints", ())
+    if not measured:
+        raise ToolError(
+            "force_unavailable",
+            "This gripper reports neither force nor opening, so nothing can show when the fingers touch "
+            "an object. Pass expected_width_m to say how far to close, or use set_gripper with an opening "
+            "percentage.",
+        )
+    began = robot.clock_s()
+    deadline = began + max(1.0, timeout_s)
+    try:
+        if open_first:
+            res_open = robot.set_gripper(float(open_percent), timeout_s=min(6.0, max(1.0, deadline - robot.clock_s())))
+            if not res_open.ok:
+                raise ToolError("gripper_error", f"Opening the gripper first failed: {res_open.message}")
+        eff = robot.get_effort()
+        start_open = float(eff.get("opening_percent") or robot.get_state().gripper_open_percent)
+        command = start_open
+        prev_opening: float | None = None
+        prev_command = command
+        stalls = 0
+        contact_seen = False
+        samples: list[dict[str, Any]] = []
+        reason = "timeout"
+        while True:
+            if robot.clock_s() > deadline:
+                reason = "timeout"
+                break
+            if getattr(robot, "estop_latched", False):
+                raise ToolError("estop_latched", "Emergency stop is latched during grasp_object.")
+            eff = robot.get_effort()
+            opening = float(eff.get("opening_percent") or robot.get_state().gripper_open_percent or 0.0)
+            lag = opening - command
+            commanded = prev_command - command
+            if prev_opening is not None and commanded > 0 and prev_opening - opening < 0.25 * commanded:
+                stalls += 1
+            else:
+                stalls = 0
+            prev_opening, prev_command = opening, command
+            contact_seen = contact_seen or lag >= _CONTACT_LAG_PERCENT
+            if stalls >= 2 or lag >= _STALL_LAG_PERCENT:
+                reason = "held_by_position"
+                break
+            if command <= float(min_open_percent) + 1e-9:
+                reason = "closed"
+                break
+            step = fine_step_percent if contact_seen else step_percent
+            command = max(float(min_open_percent), command - float(step))
+            res = robot.set_gripper(
+                command,
+                duration_s=float(step_duration_s),
+                timeout_s=min(4.0, max(0.3, deadline - robot.clock_s())),
+            )
+            if not res.ok:
+                err = res.error or {}
+                raise ToolError(err.get("code", "gripper_error"), f"Gripper motion failed during grasp: {res.message}")
+            samples.append(
+                {
+                    "commanded_percent": round(command, 2),
+                    "opening_percent": round(opening, 2),
+                    "lag_percent": round(lag, 2),
+                    "width_m": round(float(eff.get("width_m") or robot.gripper_gap_m(opening)), 4),
+                }
+            )
+            if len(samples) > 80:
+                samples = samples[-80:]
+        eff = robot.get_effort()
+        final_open = float(eff.get("opening_percent") or robot.get_state().gripper_open_percent or 0.0)
+        final_width = float(eff.get("width_m") or robot.gripper_gap_m(final_open))
+    except ToolError:
+        raise
+    except RobotError as exc:
+        _robot_error(exc)
+        raise AssertionError("unreachable")
+    held = reason == "held_by_position"
+    robot.last_grasp = {
+        "force_n": None,
+        "target_force_n": None,
+        "opening_percent": final_open,
+        "width_m": round(final_width, 4),
+    }
+    result = {
+        "ok": held,
+        "state": reason,
+        "force_reached": False,
+        "contact_force_n": None,
+        "force_source": "none",
+        "start_opening_percent": round(start_open, 2),
+        "final_opening_percent": round(final_open, 2),
+        "closing_percent": round(start_open - final_open, 2),
+        "final_width_m": round(final_width, 4),
+        "steps": len(samples),
+        "samples": samples[-20:],
+        "duration_s": round(robot.clock_s() - began, 3),
+        "confirmed": False,
+        "awaiting_verification": True,
+        "message": (
+            "The fingers stopped following the command, so they are on something, and closing stopped there. "
+            "NOT yet confirmed: call verify_grasp (look before confirming) to check that the object actually "
+            "rose with the gripper."
+            if held
+            else f"Gripper closed fully without meeting anything ({reason}). Nothing may be between the fingers; "
+            "inspect and retry, pass expected_width_m, or use set_gripper directly."
+        ),
+    }
+    ctx.emit(
+        "robot.grasp",
+        {
+            "robot_id": robot.robot_id,
+            "state": reason,
+            "force_reached": False,
+            "contact_force_n": None,
+            "target_force_n": None,
+            "final_opening_percent": result["final_opening_percent"],
+            "closing_percent": result["closing_percent"],
+            "final_width_m": result["final_width_m"],
+            "force_source": "none",
+        },
+        source="control",
+    )
     return result
 
 
@@ -624,13 +804,15 @@ def manipulation_tools() -> list[Tool]:
             category="control",
             destructive=True,
             description=(
-                "Close the gripper USING FORCE FEEDBACK: closes in steps, reads the finger contact force after each step "
-                "and stops when the total contact force reaches target_force_n (then holds at the contact opening). "
-                "Pass expected_width_m = your predicted object width across the fingers (e.g. localize_object's "
-                "grasp_suggestion.expected_width_m) to test the prediction: the result reports predicted opening, "
-                "measured opening/width and the width error. Force is total normal force on both fingers "
-                "(left+right). A robot without force feedback closes to just under expected_width_m instead, which is "
-                "then required. This tool does NOT confirm the grasp: call verify_grasp to look and confirm. "
+                "Close the gripper on an object. With force feedback it closes in steps, reads the finger contact "
+                "force after each step and stops when the total contact force reaches target_force_n (then holds at "
+                "the contact opening). Pass expected_width_m = your predicted object width across the fingers (e.g. "
+                "localize_object's grasp_suggestion.expected_width_m) to test the prediction: the result reports "
+                "predicted opening, measured opening/width and the width error. Force is total normal force on both "
+                "fingers (left+right). Without force feedback it still closes: to just under expected_width_m when "
+                "you pass it, otherwise in small steps that stop when the fingers stop following the command (contact "
+                "showing in the opening); a gripper that reports neither force nor opening needs expected_width_m to "
+                "say how far to close. This tool does NOT confirm the grasp: call verify_grasp to look and confirm. "
                 "Use the gripper geometry/curve reported by get_robot_capabilities to interpret opening/width."
             ),
             input_schema=tool_schema(
@@ -672,8 +854,8 @@ def manipulation_tools() -> list[Tool]:
                 }
             ),
             handler=_grasp_object,
-            side_effects="Closes the gripper until contact force reaches the target, then stops closing. Never confirms a grasp by itself.",
-            returns="ok, state (force_reached/closed/timeout), contact_force_n, target_force_n, final_opening_percent, final_width_m, closing_percent, prediction, width_error_m, prediction_matches, samples, awaiting_verification=true",
+            side_effects="Closes the gripper until the target force, the expected width, or finger contact by position stops it. Never confirms a grasp by itself.",
+            returns="ok, state (force_reached/closed/timeout/closed_to_width/held_by_position), contact_force_n, target_force_n, final_opening_percent, final_width_m, closing_percent, prediction, width_error_m, prediction_matches, samples, awaiting_verification=true",
             timeout_s=60.0,
         ),
         Tool(

@@ -92,10 +92,11 @@ capability is not reported (for example no Cartesian/IK support), use only what 
    collision-free approach/retract path. Check reachability with solve_ik / plan_regrasp
    and validate the whole motion with plan_trajectory / check_collision BEFORE executing.
 7. Safety gate: if plan_trajectory/check_collision reports collisions, joint-limit margin
-   problems, excessive joint travel, or the robot has no collision model while moving on
-   hardware, do NOT force the move; choose another IK solution/pose, split the motion, or
-   stop and explain. Never bypass safety by calling lower-level commands with unsafe
-   targets.
+   problems, or excessive joint travel, do NOT force the move; choose another IK
+   solution/pose, split the motion, or stop and explain. Never bypass safety by calling
+   lower-level commands with unsafe targets. A robot with no collision model cannot check:
+   its moves run unchecked (collision_checked=false), so keep steps small, approach slowly
+   and look after each step instead of refusing to move.
 8. Execute a controlled action: direct tools (move_to_pose, move_linear, move_to_joints,
    move_trajectory, rotate_tcp, servo_contact_move, set_gripper, grasp_object, ...) or
    Python combining them. Use move_linear for straight insertion/approach paths and
@@ -148,8 +149,11 @@ capability is not reported (for example no Cartesian/IK support), use only what 
 2. Approach: move above/along the approach axis with clearance, then move_linear along
    the approach direction to the grasp point. Check solve_ik/check_collision/plan_trajectory
    before moving.
-3. Close with force feedback: grasp_object(expected_width_m=..., target_force_n=...) closes
-   in steps using force feedback, stops at the target and reports measured opening/width.
+3. Close: grasp_object(expected_width_m=..., target_force_n=...) closes in steps and stops
+   at the target force when the robot reports one. It works the same without force feedback:
+   with expected_width_m it closes to just under that width, without one it closes in small
+   steps and stops when the fingers stop following the command (contact showing in the
+   opening), so nothing is crushed. Finish every close by looking (verify_grasp).
    Use the gripper geometry/curve reported by get_robot_capabilities (for example its
    reported gap/travel and open-percent range); do not assume a model-specific formula.
    If it reports closed/force not reached, something is between the fingers or the
@@ -168,8 +172,8 @@ capability is not reported (for example no Cartesian/IK support), use only what 
    persists at the safe force ceiling, back off and re-grasp on a better surface /
    different orientation / lower acceleration instead of squeezing harder.
 6. Contact spikes, jams and latches: use press_part on a latch tab or clip and plug_in for
-   a connector seat (or servo_contact_move when force skills are unsupported); they stop at
-   the force limit. On a jam or
+   a connector seat; they stop at the force limit, or step by position and stop when blocked
+   on a robot without a hand-force sensor. On a jam or
    overload: stop, back off one step, re-observe, and correct alignment before pushing
    again. For RJ45-style latches depress/hold the retaining clip (with a finger, tool or
    the second arm) while pulling the plug straight out along its axis; never yank or bend
@@ -236,23 +240,27 @@ capability is not reported (for example no Cartesian/IK support), use only what 
   move_trajectory: geometry and safety. On robots without a geometric collision model
   check_collision returns supported=false — that means "unknown", not "safe".
 * grasp_object / verify_grasp / get_effort / get_force_telemetry / assess_grip_stability:
-  force-aware grasping and slip diagnosis. get_effort reports force_source
+  grasping and slip diagnosis. get_effort reports force_source
   ('contact_sensor' = measured contact force, 'motor_torque' = estimate from motor torque
   with no force/torque sensor, 'none' = unavailable). Never treat an estimate as a
-  measurement, and never use grasp_object when force feedback is unavailable (it refuses;
-  use set_gripper with a predicted opening instead).
+  measurement. grasp_object works on all three sources: by target force where one is
+  reported, by expected_width_m where you predict the width, and otherwise by small steps
+  that stop when the fingers stop following the command. Only a gripper that reports
+  neither force nor opening needs expected_width_m to say how far to close.
 * grip_by_sight: pick up an object in one call with the cameras there are: fixed, wrist or both.
   It uses depth when a camera has it.
   You choose object_prompt and firmness; it lines up, closes, lifts and reports held.
 * rotate_tcp: rotate the tool in place about the approach or world axis (same safety
   preflight).
 * servo_contact_move: approach a surface in guarded steps until contact, with backoff on
-  force spikes/overload.
+  force spikes/overload. Without force feedback it steps by position and stops when a step
+  is not reached.
 * Force skills: plug_in (straight, search, insert), search_hole, insert_part, press_part,
   pull_part, pull_test, turn_part, slide_contact. Each is one call that regulates force about
   100 times a second and stops by itself. Prefer them to many small moves once there is
-  contact. They need supports_force_skills in the robot capabilities; otherwise use
-  servo_contact_move or short moves. Read result and next_step, then confirm by looking.
+  contact. On a robot without a hand-force sensor they run by position in small steps
+  instead (the result says force_source='none') and stop when a step is not reached; look to
+  confirm either way. Read result and next_step, then confirm by looking.
   When a connector should click or lock, call pull_test before opening the gripper.
 * ask_model(question, schema=..., context=...) inside Python: ask the configured reasoning
   LLM for a structured JSON decision using measured evidence in context and a strict JSON
