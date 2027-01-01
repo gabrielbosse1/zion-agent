@@ -96,9 +96,9 @@ jobs:
                           break
                       print(f"::error title=d{n}::{l[:300].replace(chr(37),'%25').replace(chr(13),'').replace(chr(10),' ')}")
           import re as _re
-          root2 = ET.parse("/tmp/junit.xml").getroot()
-          for so in root2.iter("system-out"):
-              for line in (so.text or "").splitlines():
-                  if "TEMPDIAG" in line:
-                      print("::error title=diag::" + line.replace("%", "%25").replace("\r", ""))
+          for tc in root.iter("testcase"):
+              for node in list(tc):
+                  for line in (node.text or "").splitlines():
+                      if "TEMPDIAG" in line:
+                          print("::error title=diag::" + line.replace("%", "%25").replace("\r", "")[:900])
           PY
