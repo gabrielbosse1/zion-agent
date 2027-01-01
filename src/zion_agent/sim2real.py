@@ -247,6 +247,11 @@ def is_standalone_mask(ref: Any) -> bool:
     return False
 
 
+# Local file locations of tool outputs. The model sees the images and values, never where they were
+# saved, so training and deployment both drop these keys.
+MODEL_HIDDEN_PATH_KEYS = frozenset({"npy_path", "saved_path", "source_image_path", "overlay_path"})
+
+
 def _key_is_forbidden(key: str) -> bool:
     low = str(key).lower()
     if low in SIM_ONLY_KEYS:
@@ -365,7 +370,7 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
         out: dict[str, Any] = {}
         for k, v in data.items():
             key = str(k)
-            if _key_is_forbidden(key):
+            if _key_is_forbidden(key) or key in MODEL_HIDDEN_PATH_KEYS:
                 continue
             low = key.lower()
             if low == "kind" and (str(v).lower() in _ROBOT_KINDS or _BANNED_RE.search(str(v))):
