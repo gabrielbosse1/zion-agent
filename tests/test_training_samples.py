@@ -306,11 +306,9 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
     media.mkdir()
     Image.new("RGB", (8, 6), (10, 20, 30)).save(media / "targeted_one_bin_00003__one_shot_001.jpg")
     row = _row("targeted_one_bin_00003__one_shot")
-    # Production sends an "Images returned" notice whose text includes the image path; the
-    # model sees it at deployment, so SFT preserves it verbatim for parity.
-    notice_content = (
-        "Images returned by the tool call(s) above: get_image: media/targeted_one_bin_00003__one_shot_001.jpg"
-    )
+    # Production writes the "Images returned" notice with the picture's meaning, not its local file
+    # path. SFT shows the model the same scrubbed words, so training and deployment match.
+    notice_content = "Images returned by the tool call(s) above: get_image: [image]"
     row["messages"].insert(
         3,
         {
@@ -323,8 +321,9 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
         {"message_index": 3, "path": "media/targeted_one_bin_00003__one_shot_001.jpg", "kind": "tool_result_image"}
     ]
     (sample,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
-    # Production content is preserved verbatim, including the image-path text in the notice.
-    assert any(notice_content in str(m.get("content") or "") for m in sample["messages"])
+    # The notice is the production wording with the file path scrubbed; no path reaches the model.
+    assert any(m.get("content") == notice_content for m in sample["messages"])
+    assert not any("media/" in str(m.get("content") or "") for m in sample["messages"])
     # With images kept, the image is still collected and attached.
     (with_images,) = build_trajectory_samples(row, variations=[None], include_images=True, base_dir=tmp_path)
     assert len(with_images["images_by_message"][3]) == 1
@@ -463,9 +462,10 @@ def test_image_metadata_captions_are_generic_and_production_notice_is_preserved(
     assert "targeted_" not in ref["caption"] and "one_shot" not in ref["caption"]
     # The path must remain loadable.
     assert (tmp_path / ref["path"]).is_file()
-    # The production "Images returned" notice (with the path) is preserved in the message
-    # content, matching what the model sees at deployment.
-    assert any(notice in str(m.get("content") or "") for m in sample["messages"])
+    # The model sees the production "Images returned" notice with the file path scrubbed out.
+    scrubbed = "Images returned by the tool call(s) above: get_image: [image]"
+    assert any(m.get("content") == scrubbed for m in sample["messages"])
+    assert not any("media/" in str(m.get("content") or "") for m in sample["messages"])
 
 
 def test_validate_organized_dataset_checks_every_row(tmp_path):

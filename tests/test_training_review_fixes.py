@@ -330,6 +330,7 @@ class _Loaded:
         self.tokenizer = _FakeTokenizer()
 
 
+@pytest.mark.ai  # needs PyTorch, which the quick job does not install
 def test_generate_fn_passes_pixels_to_the_model_for_a_case_with_pictures():
     from PIL import Image
 
@@ -354,6 +355,7 @@ def test_generate_fn_passes_pixels_to_the_model_for_a_case_with_pictures():
     assert "pixel_values" in sent and "image_grid_thw" in sent, "the pixels must reach generate()"
 
 
+@pytest.mark.ai  # needs PyTorch, which the quick job does not install
 def test_generate_fn_stays_text_only_for_a_case_without_pictures():
     from zion_agent.training.evaluation import EvalCase, make_qwen35_generate_fn
 
@@ -365,6 +367,7 @@ def test_generate_fn_stays_text_only_for_a_case_without_pictures():
     assert "pixel_values" not in loaded.model.kwargs[0]
 
 
+@pytest.mark.ai  # needs PyTorch, which the quick job does not install
 def test_generate_fn_refuses_pictures_without_a_processor():
     from PIL import Image
 
