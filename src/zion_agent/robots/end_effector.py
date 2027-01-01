@@ -484,11 +484,8 @@ class ScriptConfigContext:
         with self._lock:
             self._check_open_locked(robot)
             if robot is not None:
-                caps = robot.get_capabilities()
                 if self.robot_id and str(getattr(robot, "robot_id", "")) != self.robot_id:
                     raise EndEffectorConfigError("robot_changed", "Robot mismatch for script configuration.")
-            else:
-                caps = None
             base = self._default if replace_all else self._current
             new_name = base.name if name is None else str(name)[:60]
             if not new_name.strip():
@@ -504,12 +501,8 @@ class ScriptConfigContext:
                 else _finite_vec(tcp_rotation_rpy_deg, 3, "tcp_rotation_rpy_deg", MAX_ROTATION_DEG)
             )
             geometry = base.tool_geometry if tool_geometry is None else validate_tool_geometry(tool_geometry)
-            if geometry and caps is not None and not caps.supports_collision_checking:
-                raise EndEffectorConfigError(
-                    "collision_model_unavailable",
-                    f"{robot.name} has no geometric collision model; cannot validate tool collision geometry. "
-                    "Refusing to configure tool_geometry that safety checks cannot verify.",
-                )
+            # Without a collision model the geometry is kept (it still describes the tool for IK and
+            # reporting) but nothing checks against it: collision results then report unchecked.
             ik = base.ik_options if ik_options is None else validate_ik_options(ik_options)
             cons = (
                 base.constraints

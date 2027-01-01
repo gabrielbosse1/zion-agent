@@ -27,17 +27,21 @@ def turn_rewards(rollout: dict[str, Any], weights: dict[str, float] | None = Non
     """Split the reward of an attempt among its turns. The sum stays the same.
 
     A turn gets what it changed in the progress of the task, so undoing something costs what doing it
-    earned, and pays for its failed calls. The rest, such as success, speed and safety, is known only
-    at the end and belongs to the last turn. The critic spreads it over the turns that led there.
+    earned, pays for its failed calls, and pays for any excess force it added (pressed past a body's
+    limit). The rest, such as success and speed, is known only at the end and belongs to the last
+    turn. The critic spreads it over the turns that led there.
     """
     w = {**DEFAULT_REWARD_WEIGHTS, **(weights or {})}
     segments, trace = rollout["segments"], rollout["tool_trace"]
-    rewards, before = [], 0.0
+    rewards, before, excess_before = [], 0.0, 0.0
     for segment in segments:
         failed = sum(call_fault(call) for call in trace if call["turn"] == segment["turn"])
         cost = w["tool_schema_validity"] * failed / len(trace) if trace else 0.0
-        rewards.append(w["progress"] * (segment["progress"] - before) - cost)
-        before = segment["progress"]
+        # The turn that pressed too hard pays for the excess it added, at the safety weight.
+        excess_now = float(segment.get("force_excess") or 0.0)
+        force_cost = w["safety"] * max(0.0, excess_now - excess_before)
+        rewards.append(w["progress"] * (segment["progress"] - before) - cost - force_cost)
+        before, excess_before = segment["progress"], excess_now
     if rewards:
         rewards[-1] += float(rollout["reward"]) - sum(rewards)
     return rewards

@@ -234,6 +234,9 @@ def _copy_media(
             continue
         p = Path(src)
         if not p.is_file():
+            # A referenced image that cannot be copied must fail the build loudly: silently
+            # skipping it would ship a sample whose picture is missing.
+            violations.append(f"referenced media file is missing: {p.name}")
             continue
         ext = p.suffix.lower()
         if ext not in ALLOWED_MEDIA_EXTS:

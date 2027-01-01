@@ -395,9 +395,10 @@ def test_script_tool_geometry_requires_collision_model_on_mock(make_config):
     app.robots = {}
     try:
         r = app.run_python("configure_end_effector(tool_geometry=[{'type':'sphere','size_m':[0.02]}])", timeout_s=10.0)
-        assert r.ok and not r.data["ok"]
-        assert "collision_model_unavailable" in r.data["error"]["message"]
-        # TCP offset alone (no collision geometry) is allowed even without a geometric collision model.
+        # Tool geometry is stored even without a collision model; checks against it then report
+        # collision_checked=false instead of refusing to configure.
+        assert r.ok and r.data["ok"], r.data
+        # TCP offset alone (no collision geometry) is likewise allowed without a geometric collision model.
         r2 = app.run_python(
             "configure_end_effector(tcp_offset_m=[0.01, 0, 0])\n"
             "c=get_end_effector_config()\n{'offset': c['active_config']['tcp_offset_m']}",

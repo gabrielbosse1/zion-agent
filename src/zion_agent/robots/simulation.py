@@ -174,7 +174,7 @@ class SimRobot(RobotInterface):
             "supports_linear_cartesian": True,
             "supports_collision_checking": True,
             "supports_simulation": True,
-            "force_source": "sim_contact",
+            "force_source": self._force_feedback_mode(),
             "physics_timestep_s": self.engine.dt,
             "cameras": self.engine.camera_names(),
             "arm_cameras": [
@@ -279,9 +279,9 @@ class SimRobot(RobotInterface):
             supports_linear_cartesian=True,
             supports_trajectory=True,
             supports_collision_checking=True,
-            force_source="sim_contact",
-            has_force_feedback=True,
-            supports_force_skills=True,
+            force_source=self._force_feedback_mode(),
+            has_force_feedback=self._force_feedback_mode() != "none",
+            supports_force_skills=self._force_feedback_mode() == "sim_contact",
             workspace=dict(spec.workspace),
             safety=dict(spec.safety),
             end_effector=end_effector,
@@ -303,7 +303,7 @@ class SimRobot(RobotInterface):
             vels = self.engine.get_joint_velocities_deg_s()
             tcp = self.engine.get_tcp_pose()
             grip_pct = self.engine.get_gripper_open_percent()
-            effort = self.engine.get_gripper_effort()
+            effort = self._measured_effort(self.engine.get_gripper_effort())
             telemetry = self.engine.get_force_telemetry()
             torques = dict(telemetry.get("torque_nm") or {})
             sim_time = float(self.engine.data.time)
@@ -324,7 +324,7 @@ class SimRobot(RobotInterface):
                 "effort": effort,
                 "physics_steps": int(round(sim_time / self.engine.dt)),
             },
-            force_telemetry=measured_telemetry(telemetry),
+            force_telemetry=measured_telemetry(self._measured_telemetry(telemetry)),
         )
 
     # -- motion ------------------------------------------------------------- #
@@ -403,17 +403,90 @@ class SimRobot(RobotInterface):
         """Simulation supports full IK end-effector control for the selected model."""
         return True
 
+    def _force_feedback_mode(self) -> str:
+        """Force feedback this simulated robot reports, exactly as its real counterpart.
+
+        Strict sim==real: the physical B601 has no F/T sensor, so the simulation reports a
+        motor-torque gripper-force estimate (``force_source="motor_torque"``) and no hand
+        force; LeRobot-class models report ``"none"``. Only models whose real counterpart
+        has a force sensor report the simulated contact sensor (``"sim_contact"``), which
+        also enables the contact force skills. True simulated forces stay internal to the
+        engine (rewards, verification, telemetry stripping) and are never presented here.
+        """
+        mode = str(getattr(self.engine.robot_model, "force_feedback", "sim_contact") or "sim_contact")
+        return mode if mode in ("sim_contact", "motor_torque", "none") else "sim_contact"
+
+    def _measured_effort(self, exact: dict[str, Any]) -> dict[str, Any]:
+        """Effort as this robot's sensors/motors would report it — never exact contact force
+        unless the model itself declares a simulated contact sensor (``sim_contact``)."""
+        mode = self._force_feedback_mode()
+        if mode == "sim_contact":
+            return exact
+        out = dict(exact)
+        out["force_source"] = mode
+        out["contact_count"] = None  # exact finger contacts are privileged; motors do not count them
+        if mode == "motor_torque":
+            tau = abs(float(exact.get("gripper_torque_nm") or 0.0))
+            scale = float(getattr(self.engine.robot_model, "gripper_torque_scale_n_per_nm", 1.0) or 1.0)
+            est = tau * scale
+            out["contact_force_n"] = round(est, 4)
+            out["grip_strength_n"] = round(est, 4)
+            out["left_force_n"] = out["right_force_n"] = round(est / 2.0, 4)
+            out["note"] = "Gripper force estimated from gripper motor torque (no force/torque sensor on this robot)."
+        else:  # "none": no force feedback at all; motor torques are still reported
+            out["contact_force_n"] = None
+            out["grip_strength_n"] = None
+            out["left_force_n"] = None
+            out["right_force_n"] = None
+            out["note"] = "This robot has no force feedback."
+        return out
+
+    def _measured_telemetry(self, telemetry: dict[str, Any]) -> dict[str, Any]:
+        """Force fields of engine telemetry replaced by what this robot would measure.
+
+        Internal telemetry (overload/slip/damage, peak true force) is untouched here and
+        still stripped by :func:`measured_telemetry` before reaching the policy; the
+        measured contact/grip values follow the declared force mode.
+        """
+        mode = self._force_feedback_mode()
+        if mode == "sim_contact":
+            telemetry = dict(telemetry)
+            telemetry["force_source"] = mode
+            return telemetry
+        out = dict(telemetry)
+        out["force_source"] = mode
+        if mode == "motor_torque":
+            tau = abs(float(telemetry.get("gripper_torque_nm") or 0.0))
+            scale = float(getattr(self.engine.robot_model, "gripper_torque_scale_n_per_nm", 1.0) or 1.0)
+            est = round(tau * scale, 4)
+            out["contact_force_n"] = est
+            out["applied_force_n"] = est
+            out["grip_strength_n"] = est
+            out["left_force_n"] = out["right_force_n"] = round(est / 2.0, 4)
+        else:
+            for key in ("contact_force_n", "applied_force_n", "grip_strength_n", "left_force_n", "right_force_n"):
+                out[key] = None
+        return out
+
     def get_effort(self) -> dict[str, Any]:
-        """Gripper contact force from the simulated finger contacts (``force_source='sim_contact'``)."""
+        """Gripper effort as measured by this robot: simulated contact force only for models
+        declaring ``sim_contact``; a motor-torque estimate for ``motor_torque``; no force
+        fields (``None``) for models without force feedback."""
         if not self._connected:
             raise RobotError("not_connected", f"{self.name} is not connected.")
         with self._use():
-            return self.engine.get_gripper_effort()
+            return self._measured_effort(self.engine.get_gripper_effort())
 
     def get_hand_force(self) -> list[float] | None:
-        """Force on the hand in newtons, base frame, without the weight of a held object."""
+        """Force on the hand in newtons, base frame, without the weight of a held object.
+
+        ``None`` when the robot has no hand force sensor (B601-class and force-less models);
+        the exact simulated wrench is reported only for ``sim_contact`` models.
+        """
         if not self._connected:
             raise RobotError("not_connected", f"{self.name} is not connected.")
+        if self._force_feedback_mode() != "sim_contact":
+            return None
         with self._use(), self.engine.lock:
             force = self.engine.get_hand_wrench()[0]
             if self._hand_bias is None:
@@ -449,7 +522,7 @@ class SimRobot(RobotInterface):
     def get_measured_telemetry(self) -> dict[str, Any]:
         out = self.get_force_telemetry()
         self.engine.note_force_read(out["peak_force_n"])  # a verifier wants it, the policy must not see it
-        return measured_telemetry(out)
+        return measured_telemetry(self._measured_telemetry(out))
 
     def check_inter_robot_collision(
         self, configurations: dict[str, dict[str, float]] | None = None, *, margin_m: float = 0.005

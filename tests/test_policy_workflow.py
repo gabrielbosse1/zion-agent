@@ -210,7 +210,8 @@ def test_force_feedback_grasp_predict_look_confirm_and_negative_cases(sim_app):
         "grasp_object", {"expected_width_m": sug["expected_width_m"], "target_force_n": 4.0, "step_duration_s": 0.05}
     )
     assert g.ok and g.data["state"] == "force_reached" and g.data["force_reached"] is True
-    assert g.data["force_source"] == "sim_contact" and g.data["contact_force_n"] >= 4.0
+    # The simulated B601 reports a motor-torque force estimate like the real arm (no contact sensor).
+    assert g.data["force_source"] == "motor_torque" and g.data["contact_force_n"] >= 4.0
     assert g.data["left_force_n"] > 0 and g.data["right_force_n"] > 0
     assert g.data["prediction"]["expected_width_m"] == sug["expected_width_m"]
     assert g.data["prediction"]["predicted_opening_percent"] == sug["expected_open_percent"]
@@ -218,7 +219,7 @@ def test_force_feedback_grasp_predict_look_confirm_and_negative_cases(sim_app):
     assert g.data["confirmed"] is False and g.data["awaiting_verification"] is True
     assert len(g.data["samples"]) >= 2
     eff = app.call_tool("get_effort", {}).data
-    assert eff["force_source"] == "sim_contact" and eff["contact_force_n"] >= 1.0 and eff["width_m"] > 0
+    assert eff["force_source"] == "motor_torque" and eff["contact_force_n"] >= 1.0 and eff["width_m"] > 0
 
     # Look before confirming: lifts the TCP and verifies the cube rose with the gripper.
     v = app.call_tool(

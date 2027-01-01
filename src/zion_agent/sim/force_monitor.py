@@ -210,6 +210,28 @@ class ForceMonitor:
         self._active_slip_bodies = active_slip
         return self.get_state()
 
+    def peak_summary(self) -> dict[str, Any]:
+        """Peak force of every touched body against its limit, for scoring how much too hard it was pressed.
+
+        Unlike :meth:`get_state` this includes bodies that stayed under their limit: pressing at
+        90% of the limit every time is safe, at 150% it is not, and both must show before damage.
+        """
+        bodies: dict[str, Any] = {}
+        for body, st in self._states.items():
+            if st.peak_force_n <= 0:
+                continue
+            bodies[body] = {
+                "peak_force_n": round(st.peak_force_n, 4),
+                "limit_force_n": st.limit_force_n,
+                "ratio": round(st.peak_force_n / st.limit_force_n, 4) if st.limit_force_n > 0 else 0.0,
+                "overloaded": st.overloaded,
+                "damaged": st.damaged,
+            }
+        return {
+            "max_ratio": max((b["ratio"] for b in bodies.values()), default=0.0),
+            "bodies": bodies,
+        }
+
     def friction_scale_for(self, body: str) -> float:
         """Friction multiplier for a damaged body (1.0 healthy, 0.25 damaged)."""
         st = self._states.get(body)

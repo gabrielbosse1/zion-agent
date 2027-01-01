@@ -85,6 +85,13 @@ class RobotModelSpec:
         tcp_site_existing / tcp_body / tcp_local_pos / tcp_local_quat:
             Standardized TCP frame definition (site added by XML composition).
         wrist_camera_* / synthesize_wrist_camera: Wrist camera metadata.
+        force_feedback: What force feedback the simulated robot reports, mirroring its real
+            counterpart (strict sim==real): ``"sim_contact"`` (simulated contact sensor plus
+            hand force, force skills run), ``"motor_torque"`` (gripper force estimated from
+            the gripper motor torque only, no hand force — the physical B601), or ``"none"``
+            (no force feedback at all — LeRobot-class arms).
+        gripper_torque_scale_n_per_nm: ``motor_torque`` estimate conversion, newtons per
+            newton-metre of gripper actuator torque, for this motor/gearbox/finger linkage.
     """
 
     name: str
@@ -154,6 +161,8 @@ class RobotModelSpec:
     root_body: str = ""
     ee_base_body: str = ""
     reach_m: float = 0.62
+    force_feedback: str = "sim_contact"
+    gripper_torque_scale_n_per_nm: float = 1.0
 
     @property
     def xml_path(self) -> Path:
@@ -266,6 +275,9 @@ REBOT_B601_MODEL = RobotModelSpec(
         "B601-RS URDF/MJCF/mesh files. LeRobot RS joint order, limits, scaling, zero/home offsets "
         "and calibration fields are shared with the physical adapter. Collisions are checked "
         "against the current scene geometry; the physical arm has no F/T sensor.",
+        "Force feedback mirrors the physical B601: gripper force is a motor-torque estimate "
+        "(force_source='motor_torque', no contact sensor) and there is no hand force, so force "
+        "skills step by position in simulation exactly as on hardware.",
     ),
     source="vendored",
     license="CERN-OHL-W-2.0",
@@ -290,6 +302,10 @@ REBOT_B601_MODEL = RobotModelSpec(
     root_body="base_link",
     ee_base_body="gripper_end",
     reach_m=0.62,
+    force_feedback="motor_torque",
+    # Measured on this simulated motor: gripper actuator torque is ~1 N*m per newton of
+    # squeeze (plus a ~1 N*m free-motion friction bias), so the estimate scale is 1 N per N*m.
+    gripper_torque_scale_n_per_nm=1.0,
 )
 
 
@@ -303,6 +319,16 @@ REMOVED_ROBOT_MODELS: dict[str, str] = {
         "B601-RS model is supported"
     ),
 }
+
+
+# Simulated force feedback mirrors the real counterpart (strict sim==real): LeRobot-class arms
+# report no force feedback on hardware, so they report none in simulation either. Models with
+# real torque sensing (e.g. Franka) keep the simulated contact sensor + hand force.
+_FORCELESS_MENAGERIE_MODELS = frozenset({"robotstudio_so101", "trossen_wx250s", "trossen_vx300s"})
+
+
+def _force_feedback_for(model_id: str) -> str:
+    return "none" if model_id in _FORCELESS_MENAGERIE_MODELS else "sim_contact"
 
 
 def _menagerie_placeholder(model_id: str) -> RobotModelSpec:
@@ -326,6 +352,7 @@ def _menagerie_placeholder(model_id: str) -> RobotModelSpec:
         menagerie_ref=DEFAULT_REF,
         license=info.license,
         tags=tuple(info.tags),
+        force_feedback=_force_feedback_for(model_id),
     )
 
 
@@ -353,6 +380,11 @@ def _materialize_menagerie_spec(model_id: str, *, allow_fetch: bool = True) -> R
         "Actuator control: position-servo actuators are commanded in joint coordinates; "
         "TCP frame is standardized with +X approach and +/-Y finger opening axes."
     )
+    if _force_feedback_for(model_id) == "none":
+        notes.append(
+            "Force feedback mirrors the real robot: none (no gripper force, no hand force), "
+            "so contact work steps by position in simulation exactly as on hardware."
+        )
     finger = tuple(ir.finger_bodies) if ir.finger_bodies else (ir.ee_base_body, ir.ee_base_body)
     if len(finger) == 1:
         finger = (finger[0], ir.ee_base_body)
@@ -428,6 +460,7 @@ def _materialize_menagerie_spec(model_id: str, *, allow_fetch: bool = True) -> R
         root_body=ir.root_body,
         ee_base_body=ir.ee_base_body,
         reach_m=float(ir.reach_m),
+        force_feedback=_force_feedback_for(model_id),
     )
 
 

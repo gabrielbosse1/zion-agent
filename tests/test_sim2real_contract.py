@@ -59,7 +59,9 @@ def test_sanitizer_strips_simulator_and_privileged_fields_and_masks():
     for forbidden in ("sim_scene", "sim_generation", "ground_truth", "privileged_diagnostics", "qpos"):
         assert forbidden not in out
     assert "model_files" not in out["info"] and "model" not in out["info"]
-    assert [r["path"] for r in out["llm_images"]] == ["a_overlay.jpg", "b_camera.jpg"]
+    # Masks are dropped, kinds kept, and host file paths are stripped for the model.
+    assert [r.get("kind") for r in out["llm_images"]] == ["segmentation_overlay", "camera_image"]
+    assert all("path" not in r for r in out["llm_images"])
     assert audit_payload(out) == []
     assert audit_payload(data)  # raw payload detected
     assert audit_model_text(SYSTEM_PROMPT + POLICY_PROMPT) == []
@@ -105,7 +107,7 @@ def test_model_origin_tool_payloads_have_no_sim_metadata_and_only_safe_images(si
         if "llm_images" in res.data:
             for ref in res.data["llm_images"]:
                 assert ref["kind"] in ("camera_image", "segmentation_overlay")
-                assert "_mask." not in ref["path"]
+                assert "_mask." not in ref.get("path", "")
     # Non-model callers keep diagnostics (no ground truth is ever in tool data).
     ui_res = app.tool_registry.execute(
         "get_image", {"camera": "overhead", "width": 160, "height": 120}, app.tool_context(origin="ui")

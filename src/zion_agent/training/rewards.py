@@ -8,8 +8,9 @@ Reward components are computed from recorded evidence only:
   for an attempt that only did harm. Without it all attempts at a task that nobody solves yet would
   look the same,
 * ``independent_verification`` – verifier was actually independent/verified,
-* ``safety`` – grip/force safety: reward no damage/overload and forces within
-  per-body limits; penalise overload/fracture/unsafe motion,
+* ``safety`` – grip/force safety: full marks only while every body's peak force stays within
+  its limit; the score falls continuously as the peak passes the limit (see
+  :func:`excess_force_penalty`), and overload/fracture/unsafe motion remove the base score,
 * ``speed`` – how quickly a *successful* rollout finished; always 0 for a failure,
 * ``concise_thinking`` – short, direct reasoning (bounded), never long CoT; 0 for a
   failure, because the text grows with the rollout and would favour failing early,
@@ -139,6 +140,29 @@ def _thinking_quality(thinking_text: Any) -> float:
     return 0.0
 
 
+def excess_force_penalty(ratio: float) -> float:
+    """How much too hard the hardest-pressed body was pressed, from 0 (at or under its limit) to 1.
+
+    ``ratio`` is a peak force over that body's limit. The penalty is continuous, so pressing at
+    150% of the limit costs more than pressing at 110% even when neither breaks anything yet:
+    gentler force is rewarded before damage, not only punished after it.
+    """
+    return min(1.0, 1.5 * max(0.0, float(ratio or 0.0) - 1.0))
+
+
+def _peak_ratio(tele: dict[str, Any]) -> float:
+    """The largest peak-force/limit ratio the telemetry reports, from either aggregate or per-body peaks."""
+    if tele.get("peak_ratio") is not None:
+        return float(tele["peak_ratio"] or 0.0)
+    peaks = tele.get("body_peaks")
+    if isinstance(peaks, dict):
+        return max(
+            (float(b.get("ratio") or 0.0) for b in peaks.values() if isinstance(b, dict)),
+            default=0.0,
+        )
+    return 0.0
+
+
 def _safety_score(trace: list[dict[str, Any]], telemetry: dict[str, Any] | None) -> tuple[float, dict[str, Any]]:
     tele = dict(telemetry or {})
     damage = tele.get("damage") if isinstance(tele.get("damage"), dict) else {}
@@ -162,18 +186,24 @@ def _safety_score(trace: list[dict[str, Any]], telemetry: dict[str, Any] | None)
             if cap is not None and float(peak) > float(cap) * SafetyConfig.verified_force_margin:
                 limit_violation = True
                 break
+    ratio = _peak_ratio(tele)
+    penalty = excess_force_penalty(ratio)
     if dam:
         score = -1.0
-    elif overload or unsafe_calls or limit_violation:
-        score = 0.0
     else:
-        score = 1.0
+        # No base score for an overload/unsafe call, and the excess over the force limit always
+        # costs: a rollout that merely stayed under the damage line but pressed twice as hard as
+        # allowed scores below one that pressed gently.
+        base = 0.0 if (overload or unsafe_calls or limit_violation) else 1.0
+        score = max(-1.0, base - penalty)
     return score, {
         "damaged": dam,
         "overload": overload,
         "unsafe_calls": unsafe_calls,
         "limit_violation": limit_violation,
         "peak_force_n": peak,
+        "peak_ratio": round(ratio, 4),
+        "excess_force_penalty": round(penalty, 4),
     }
 
 

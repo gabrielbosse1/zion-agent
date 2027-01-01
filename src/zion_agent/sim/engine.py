@@ -1152,8 +1152,15 @@ class MuJoCoEngine:
         """What happened to objects since the reset, for verifiers. No sensor reports it, so tools do not show it."""
         with self.lock:
             state = self._force_monitor.get_state() if self._force_monitor is not None else {}
+            peaks = (
+                self._force_monitor.peak_summary()
+                if self._force_monitor is not None
+                else {"max_ratio": 0.0, "bodies": {}}
+            )
             return {
                 "peak_force_n": round(self._peak_read_n, 4),
+                "peak_ratio": peaks["max_ratio"],
+                "body_peaks": peaks["bodies"],
                 "damage": bool(state.get("damaged")),
                 **{k: bool(state.get(k)) for k in ("overload", "slip", "active_slip")},
             }
@@ -1225,6 +1232,10 @@ class MuJoCoEngine:
                 "opening_percent": effort.get("opening_percent"),
                 "width_m": effort.get("width_m"),
                 "overload": bool(monitor_state.get("overload", False)),
+                "peak_ratio": (
+                    self._force_monitor.peak_summary()["max_ratio"] if self._force_monitor is not None else 0.0
+                ),
+                "body_peaks": (self._force_monitor.peak_summary()["bodies"] if self._force_monitor is not None else {}),
                 "slip": bool(monitor_state.get("slip", False)),
                 "slip_bodies": list(monitor_state.get("slip_bodies", [])),
                 "active_slip": bool(monitor_state.get("active_slip", False)),

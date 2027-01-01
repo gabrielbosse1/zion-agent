@@ -1640,6 +1640,24 @@ def _wait_until(
             "abs_lt": abs(val) < abs(value),
         }[operator]
 
+    if metric == "gripper_force_n":
+        try:
+            available = robot.get_effort().get("contact_force_n") is not None
+        except RobotError:
+            available = False
+        if not available:
+            # Waiting on a force that can never be read would just burn the timeout; say so at once.
+            return {
+                "satisfied": False,
+                "metric": metric,
+                "operator": operator,
+                "value": float(value),
+                "actual": None,
+                "elapsed_s": 0.0,
+                "samples": 0,
+                "message": "This robot provides no gripper force, so that condition can never be met. "
+                "Wait on gripper_width_m or gripper_open_percent instead.",
+            }
     t0 = robot.clock_s()
     deadline = t0 + float(timeout_s)
     samples = 0

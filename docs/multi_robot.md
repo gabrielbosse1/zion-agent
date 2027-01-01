@@ -118,9 +118,14 @@ records (`arm_id`, `kind`, `port`, `device_id`, `camera_ids`, `calibration`,
 
 * `RobotState.force_telemetry` is included in state observations; the
   `get_force_telemetry` tool returns per-arm or all-arm telemetry.
-* Simulation force source is `sim_contact`; hardware ReBot uses
-  `motor_torque` (estimated from actuator torque, no F/T sensor); LeRobot arms
-  report no force.
+* A simulated robot reports the force feedback of its real counterpart (strict
+  sim==real, declared per model as `RobotModelSpec.force_feedback`): the B601
+  simulation reports `motor_torque` (gripper force estimated from actuator
+  torque, no F/T sensor, no hand force) exactly like the hardware adapter, and
+  LeRobot-class models report no force (`none`). Only a model whose real robot
+  has a force sensor reports the simulated contact sensor (`sim_contact`) and
+  runs the contact force skills. True simulated forces stay internal to the
+  engine (rewards, verification, damage) and are stripped from observations.
 * `zion_agent.sim.force_monitor.ForceMonitor` tracks per-body force/torque
   peaks, overload duration/energy, slip and damage. Limits come from scene XML
   custom numerics (`force_limit_N__<body>`, `force_fragile_N__<body>`,

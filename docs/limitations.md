@@ -4,35 +4,31 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
-- **Production-parity test gaps still open:** with a real built dataset in `runtime/datasets`, three
-  test functions (five cases) still fail on `main` and need a larger redesign of prompt/tool-schema
-  generation, not small
-  patches: `test_a_rollout_reads_what_training_taught` (tool schema mismatch between the rollout
-  environment and the reconstructed sample) and the dataset-dependent RTPO checks
-  `test_rtpo_runtime_rejections_use_sft_vocabulary_if_dataset_present`,
-  `test_rtpo_success_completion_uses_chosen_language_and_task_specific_state`. These are pre-existing
-  on `main` and are not caused by the dataset rebuild.
-- **Long CI (`ci.yml`) also has pre-existing production-parity failures on `main`:** with the full
-  production prompt and tool registry, `test_prompt_and_tools_fit_the_grpo_budget` measures 26,207
-  tokens against a 12,288-token budget, `test_rows_from_changed_scenes` expects the old compact
-  `Objective:` message instead of the production environment snapshot, and
-  `tests/test_training_stages.py` / `tests/test_training_robustness.py` still expect the older GRPO
-  two-value yield shape and stage-stop wording. All reproduction jobs for the committed
-  `trajectories/*.json` pass with SAM 3.1.
+- **Production-parity tests pass** (`tests/test_train_deploy_parity.py`): the production prompt,
+  environment snapshot and uncompacted sanitized tool results are byte-identical between deployment
+  and SFT/RL/RTPO construction, and deployed tool definitions survive both schema normalizers
+  unchanged. The dataset-dependent cases (`test_a_rollout_reads_what_training_taught`, the RTPO
+  dataset checks) additionally need a built dataset in `runtime/datasets`, rendering and SAM 3.1,
+  so they only run in the full environment.
+- **Long CI (`ci.yml`) needs the full training environment** (torch, the real tokenizer, rendering,
+  SAM 3.1): `test_prompt_and_tools_fit_the_grpo_budget`, `tests/test_training_stages.py` and
+  `tests/test_training_robustness.py` cannot run in a light checkout. In EGL-less environments the
+  rendering-dependent cases fail on missing capture (`capture_failed`), not on their assertions.
 - **Remaining training blockers (not solved by the latest small fixes):** raw SFT rows are not
   regenerated/rebalanced across outcomes (the wording/outcome mix is unchanged), RTPO preferences
   are a derived artifact and still heuristically generated rather than model-scored (some
   wrong-tool negatives remain unverified by a model and retain a residual XML/plan length side
   cue; inherited raw SFT tool plans/finals sometimes use a different language than row metadata,
   reported separately by the validator), the notebook's Stage-3 `tool_rl` path exists with a
-  tiny-model test but no real GPU run yet and its policy still consumes text/result
-  transcripts without camera pixels, and task scenes/targets are still shared workcell layouts
-  rather than robot-agnostic per-arm scenes. The optional state-only action-head `rl` stage
-  remains as a separate path. Reward/verifier physics checks are tightened (pick/sort/connector
-  require a prior lift, tighter placement tolerances/height bands, and transport reward is gated
-  on lift) but still do not check full bin-wall containment, release, or connector
-  orientation/depth; the real-app agent loop still shows uncompacted tool results instead of the
-  compact model-facing format used in SFT.
+  tiny-model test but no real GPU run yet, and task scenes/targets are still shared workcell layouts
+  rather than robot-agnostic per-arm scenes. Camera pixels reach the `tool_rl` policy when
+  `include_images` is on (the default) with a processor configured. The optional state-only
+  action-head `rl` stage remains as a separate path. Reward/verifier physics checks are tightened
+  (pick/sort/connector require a prior lift, tighter placement tolerances/height bands, and
+  transport reward is gated on lift) but still do not check full bin-wall containment, release, or
+  connector orientation/depth. The agent loop and SFT both send uncompacted sanitized tool
+  results (byte-identical, see the parity tests above); the compact `RESULT_FIELDS` form is
+  internal bookkeeping for targeted tasks only, never model-facing.
 
 - **Only the SFT stage has a real run so far; RTPO and RL are still untrained.** On Colab T4,
   SFT completed 120 steps in 4485 s (37.4 s/step, no left-out samples, no OOM skips); held-out
