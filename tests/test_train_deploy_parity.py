@@ -227,9 +227,10 @@ def test_eval_uses_production_system_prompt_and_full_tools():
 def test_eval_system_prompt_is_production_agent_prompt():
     from zion_agent.agent.prompt_files import load_prompt
 
-    prod = load_prompt("agent").text
-    # The eval generate function uses SYSTEM_PROMPT (agent.md), as deployment does.
-    # Verify via the module-level import path it uses.
+    from zion_agent.sim2real import scrub_model_text
+
+    # SYSTEM_PROMPT is agent.md after one scrub (whitespace and vocabulary), the text every path sends.
+    prod = scrub_model_text(load_prompt("agent").text)
     from zion_agent.agent.prompts import SYSTEM_PROMPT
 
     assert SYSTEM_PROMPT == prod
