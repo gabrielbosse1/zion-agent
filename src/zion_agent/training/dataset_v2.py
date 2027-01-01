@@ -549,9 +549,9 @@ class TaskRunner:
 
     def tool_definitions(self) -> list[dict[str, Any]]:
         """Model-facing tool definitions, identical to those a session records."""
-        from ..sim2real import sanitize_tool_definition
+        from .qwen35_chat import deployed_tool_definitions
 
-        return [sanitize_tool_definition(t.to_dict()) for t in self.app.tool_registry.list()]
+        return deployed_tool_definitions()
 
     def _new_session(self, objective: str, seeds: dict[str, Any]) -> Any:
         try:

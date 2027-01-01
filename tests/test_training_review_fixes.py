@@ -567,7 +567,7 @@ def test_an_argument_named_like_an_observation_field_stays_in_the_schema():
 def test_auxiliary_questions_use_the_production_prompt_and_the_deployed_tools():
     from zion_agent.agent.prompts import SYSTEM_PROMPT
     from zion_agent.training.physical_reasoning import PHYSICAL_TASK_NOTE, generate_physical_reasoning_rows
-    from zion_agent.training.qwen35_chat import default_full_tools
+    from zion_agent.training.qwen35_chat import default_full_tools, normalize_tool_list
     from zion_agent.training.sft_formatting import build_auxiliary_sft_samples
 
     rows = generate_physical_reasoning_rows()[:3]
@@ -580,4 +580,4 @@ def test_auxiliary_questions_use_the_production_prompt_and_the_deployed_tools():
         user = [m for m in sample["messages"] if m["role"] == "user"][0]["content"]
         assert user.startswith(PHYSICAL_TASK_NOTE)
         assert sample["messages"][-1]["role"] == "assistant"
-        assert sample["tools"] == tools
+        assert normalize_tool_list(sample["tools"]) == tools

@@ -33,7 +33,7 @@ from ..robots.contact_skills import CONTACT_SKILLS
 from .contracts import ALLOWED_THINK_MAX_CHARS
 from .physical_reasoning import PHYSICAL_SCHEMA
 from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_variation
-from .qwen35_chat import default_full_tools, normalize_tool_list
+from .qwen35_chat import deployed_tool_definitions, normalize_tool_list
 
 SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
 
@@ -454,7 +454,7 @@ def build_auxiliary_sft_samples(
 ) -> list[dict[str, Any]]:
     """Convert physical-reasoning rows into auxiliary answer-target SFT samples."""
     out: list[dict[str, Any]] = []
-    tools = default_full_tools()  # one list for the whole build: the deployed tools
+    tools = deployed_tool_definitions()  # one list for the whole build: the deployed tools
     for i, row in enumerate(physical_rows):
         if max_samples is not None and len(out) >= int(max_samples):
             break

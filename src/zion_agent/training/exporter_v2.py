@@ -31,7 +31,6 @@ from ..sim2real import (
     audit_sft_row_model_facing,
     audit_tool_definition,
     sanitize_model_payload,
-    sanitize_tool_definition,
     scrub_model_text,
 )
 from .contracts import (
@@ -40,6 +39,7 @@ from .contracts import (
     compute_message_loss_masks,
     validate_annotations,
 )
+from .qwen35_chat import deployed_tool_definitions
 
 DATASET_SCHEMA = "zion_agent.chat_dataset.v2"
 ROW_SCHEMA = "zion_agent.chat_trajectory.v2"
@@ -390,7 +390,8 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
     errs = validate_annotations(messages, annotations, label=label)
     if errs:
         raise DatasetV2Error("invalid_loss_masks", "; ".join(errs))
-    tools = [sanitize_tool_definition(t) for t in (session.get("tools") or []) if isinstance(t, dict)]
+    # The deployed tool list, the same one every stage offers. A session caches its own copy; the row must not depend on it.
+    tools = deployed_tool_definitions()
     images: list[dict[str, Any]] = []
     for mi, m in enumerate(messages):
         for im in m.get("images") or []:

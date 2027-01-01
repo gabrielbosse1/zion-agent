@@ -114,11 +114,20 @@ def deployed_registry() -> Any:
     return registry
 
 
+def deployed_tool_definitions() -> list[dict[str, Any]]:
+    """The model-facing definitions of the deployed registry, as a session records them.
+
+    Built on every call: the registry's visibility depends on the running app (for example the VLA
+    switch), so a list cached by an earlier caller would differ from what a fresh session offers.
+    """
+    from ..sim2real import sanitize_tool_definition
+
+    return [sanitize_tool_definition(tool.to_dict()) for tool in deployed_registry().list()]
+
+
 def default_full_tools() -> list[dict[str, Any]]:
     """The tools a deployed model is offered: every tool of the deployed registry, in full."""
-    # Built on every call: the registry's visibility depends on the running app (for example the VLA
-    # switch), so a list cached by an earlier caller would differ from what a fresh session offers.
-    return normalize_tool_list([tool.to_dict() for tool in deployed_registry().list()])
+    return normalize_tool_list(deployed_tool_definitions())
 
 
 def normalize_messages_for_qwen(
