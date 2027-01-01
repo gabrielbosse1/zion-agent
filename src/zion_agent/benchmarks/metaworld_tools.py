@@ -31,6 +31,7 @@ from typing import Any
 import numpy as np
 
 from ..mathutil import mat_to_quat, quat_to_mat
+from ..rl.lerobot_metaworld import benchmark_tasks as lerobot_benchmark_tasks
 from ..robots.base import CommandResult, Pose, RobotError, RobotState
 from .tool_play import BenchmarkArm, BenchmarkCamera, BenchmarkToolEnvironment
 from .tool_play import benchmark_seed as benchmark_seed
@@ -359,11 +360,9 @@ class MetaWorldToolEnvironment(BenchmarkToolEnvironment):
         return [("The camera of the benchmark", self.episode.picture(CAMERA, side, side))]
 
 
-def benchmark_tasks() -> dict[str, list[str]]:
-    """LeRobot's 50 tasks by difficulty."""
-    from lerobot.sim.integrations.metaworld import DIFFICULTY_TO_TASKS
-
-    return {group: list(DIFFICULTY_TO_TASKS[group]) for group in ("easy", "medium", "hard", "very_hard")}
+# Canonical definition lives in rl.lerobot_metaworld (the LeRobot Meta-World RL adapter);
+# re-exported here so existing imports of ``metaworld_tools.benchmark_tasks`` keep working.
+benchmark_tasks = lerobot_benchmark_tasks
 
 
 def by_difficulty(summary: dict[str, Any]) -> dict[str, Any]:

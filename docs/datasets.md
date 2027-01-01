@@ -144,3 +144,29 @@ checks all of it.
 See [dataset_organization.md](dataset_organization.md) and [rtpo.md](rtpo.md). To publish the
 result to the private Hugging Face dataset repo used by Colab, follow
 [colab_training_guide.md](colab_training_guide.md).
+
+## Dataset freshness gate: rebuilds are forced after commits to `main`
+
+`configs/dataset_stamp.json` records fingerprints of everything a rebuild
+depends on (control/observation/verifier/sample code, prompt, tool schemas/text —
+the same source lists and AST digests as the per-trajectory fingerprints in
+`training/trajectories.py`). Three enforcers fail while the stamp drifts from
+the tree:
+
+* the `basic.yml` quality job (every PR and push to `main`),
+* `dataset-freshness.yml` (pushes to `main` touching dataset-affecting paths),
+* `.githooks/pre-push` locally (`git config core.hooksPath .githooks`, set by
+  `scripts/setup.sh`).
+
+When a check fails, rebuild and re-stamp, then commit both:
+
+```bash
+python scripts/trajectories.py rebuild --out runtime/dataset
+python scripts/check_dataset_freshness.py --write-stamp
+git add trajectories configs/dataset_stamp.json
+```
+
+Docs-only or formatting-only edits do not trip the gate (AST digests).
+`python scripts/check_dataset_freshness.py --json` prints the drifted keys.
+For merge blocking, require the **Dataset freshness** status check in
+`main`'s branch protection. Full design: [harness_architecture.md](harness_architecture.md).

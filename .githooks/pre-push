@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Dataset freshness gate: refuse to push when code that a dataset rebuild
+# depends on changed without rebuilding (see scripts/check_dataset_freshness.py).
+# Install once per clone:  git config core.hooksPath .githooks
+# (scripts/setup.sh does this for fresh setups.)
+set -uo pipefail
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -z "$repo_root" ] || [ ! -f "$repo_root/configs/dataset_stamp.json" ]; then
+  exit 0
+fi
+
+# Prefer the project venv (has the dependencies the check imports).
+if [ -x "$repo_root/.venv/bin/python" ]; then
+  PY="$repo_root/.venv/bin/python"
+else
+  PY="$(command -v python3 || command -v python || true)"
+fi
+if [ -z "$PY" ]; then
+  echo "dataset freshness: no Python found; skipping (CI will still enforce it)." >&2
+  exit 0
+fi
+
+if ! "$PY" "$repo_root/scripts/check_dataset_freshness.py"; then
+  echo "pre-push: dataset is stale — rebuild and re-stamp before pushing (see above)." >&2
+  exit 1
+fi
+exit 0

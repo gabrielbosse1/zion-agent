@@ -34,7 +34,7 @@ from ..robots.base import (
     RobotError,
 )
 from ..robots.end_effector import current_config
-from .base import CAMERA, Tool, ToolContext, ToolError, prop, tool_schema
+from .base import CAMERA, Tool, ToolContext, ToolError, prop, raise_robot_error, tool_schema
 
 # Force below which the fingers are considered not yet touching an object (newtons, total).
 _CONTACT_EPS_N = 0.05
@@ -44,8 +44,8 @@ _WIDTH_SQUEEZE_M = 0.004
 _HELD_WITHIN_M = 0.06  # an object in the gripper is seen this close to the fingertips
 
 
-def _robot_error(exc: RobotError) -> None:
-    raise ToolError(exc.code, exc.message, exc.details) from exc
+# Canonical implementation lives in tools.base; the alias keeps existing call sites.
+_robot_error = raise_robot_error
 
 
 def _get_effort(ctx: ToolContext, **_: Any) -> dict[str, Any]:

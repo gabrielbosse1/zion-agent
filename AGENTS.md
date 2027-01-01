@@ -70,6 +70,12 @@ the mock are for tests and must be chosen by name. Never train on their output.
 **Trajectories are kept, not regenerated.** When code changes, replay them. Record again only
 when a replay fails, and only that task. See [docs/datasets.md](docs/datasets.md).
 
+**Datasets are rebuilt after code changes, by force.** `configs/dataset_stamp.json` fingerprints
+everything a rebuild depends on; CI (`basic.yml` + `dataset-freshness.yml`) and the pre-push
+hook fail while it drifts from the tree. On failure: `python scripts/trajectories.py rebuild
+--out runtime/dataset`, then `python scripts/check_dataset_freshness.py --write-stamp`, and
+commit the stamp with any trajectory changes. See [docs/harness_architecture.md](docs/harness_architecture.md).
+
 **Randomness is derived.** Take every stream from `zion_agent.rng` with a path such as
 `generator(seed, "grpo", task_id, step)`. Never call `np.random.seed` or share a generator
 between subsystems.

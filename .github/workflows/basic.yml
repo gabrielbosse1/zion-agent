@@ -25,6 +25,8 @@ jobs:
       - run: mypy
       - name: Artifacts, credentials, notebook outputs and links
         run: python scripts/check_repository.py
+      - name: Dataset freshness (rebuild datasets when this fails)
+        run: python scripts/check_dataset_freshness.py
 
   security:
     name: Security

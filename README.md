@@ -47,7 +47,7 @@ results are rebuilt from them when training starts.
 | Topic | Page |
 |---|---|
 | Using the application | [User guide](docs/USER_GUIDE.md), [desktop UI](docs/ui.md), [troubleshooting](docs/DIAGNOSTICS.md) |
-| Design | [Architecture](docs/architecture.md), [configuration](docs/configuration.md), [tools](docs/tools.md) |
+| Design | [Architecture](docs/architecture.md), [configuration](docs/configuration.md), [tools](docs/tools.md), [harness contracts, adapters and dataset freshness](docs/harness_architecture.md) |
 | Simulation | [Simulation](docs/simulation.md), [simulated robots](docs/menagerie_robots.md), [robots and RL environments](docs/robot_agnostic_rl.md), [two arms](docs/multi_robot.md), [robot models and IK](docs/robot_models.md), [LeRobot robots and cameras](docs/lerobot.md), [learned policies](docs/policies.md), [LeRobot datasets and benchmarks](docs/lerobot_datasets.md), [asset library](docs/asset_library/README.md), [task library](docs/task_library/README.md), [targeted tasks](docs/targeted_tasks.md), [simulation roadmap](docs/simulation_roadmap.md) |
 | Perception | [SAM 3.1 and other models](docs/models.md), [cameras and edge cases](docs/requirements_and_edge_cases.md) |
 | Training | [Colab dataset and training guide](docs/colab_training_guide.md), [Training and recovery](docs/training.md), [RTPO](docs/rtpo.md), [dataset organization and answer sheets](docs/dataset_organization.md), [trajectories and datasets](docs/datasets.md), [tool-calling RL](docs/rl_tool_policy.md), [evaluation benchmark and future benchmarks](docs/benchmark_suite.md) |

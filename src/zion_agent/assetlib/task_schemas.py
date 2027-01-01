@@ -634,7 +634,7 @@ def _type_ok(value: Any, t: str) -> bool:
     return True
 
 
-def validate_schema(value: Any, schema: dict[str, Any], path: str = "$") -> list[str]:
+def validate_task_schema(value: Any, schema: dict[str, Any], path: str = "$") -> list[str]:
     """Minimal JSON-Schema subset validator (no external dependency).
 
     Supports ``type`` (string or list), ``const``, ``enum``, ``required``,
@@ -667,7 +667,7 @@ def validate_schema(value: Any, schema: dict[str, Any], path: str = "$") -> list
             errors.append(f"{path}: {len(value)} items > maxItems {schema['maxItems']}")
         if "items" in schema:
             for i, item in enumerate(value):
-                errors.extend(validate_schema(item, schema["items"], f"{path}[{i}]"))
+                errors.extend(validate_task_schema(item, schema["items"], f"{path}[{i}]"))
     if isinstance(value, dict):
         for req in schema.get("required", []):
             if req not in value:
@@ -675,10 +675,15 @@ def validate_schema(value: Any, schema: dict[str, Any], path: str = "$") -> list
         props = schema.get("properties", {})
         for k, v in value.items():
             if k in props:
-                errors.extend(validate_schema(v, props[k], f"{path}.{k}"))
+                errors.extend(validate_task_schema(v, props[k], f"{path}.{k}"))
             elif schema.get("additionalProperties") is False:
                 errors.append(f"{path}: unexpected property {k!r}")
     return errors
+
+
+# Backwards-compatible alias. The canonical name is ``validate_task_schema`` so it cannot be
+# confused with the tool-argument validator ``zion_agent.tools.base.validate_schema``.
+validate_schema = validate_task_schema
 
 
 def empty_model_interaction_trajectory(
