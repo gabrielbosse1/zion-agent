@@ -32,7 +32,8 @@ camera pixels for `tool_rl` remain a documented gap.
 
 ## Run it
 
-Use `notebooks/train_zion_agent.ipynb`. Only its first cell needs editing. The notebook has independent Stage 1 SFT, Stage 2 RTPO and guarded Stage 3 RL cells; `STAGE`, `INITIAL_CHECKPOINT`, `VALIDATE_ONLY` and `ALLOW_RL_TRAINING` select what runs. Validation is CPU-only and starts no training. Put a Hugging Face
+Build and update the dataset with the [Colab dataset and training guide](colab_training_guide.md),
+then use `notebooks/train_zion_agent.ipynb`. Only its first cell needs editing. The notebook has independent Stage 1 SFT, Stage 2 RTPO and guarded Stage 3 RL cells; `STAGE`, `INITIAL_CHECKPOINT`, `VALIDATE_ONLY` and `ALLOW_RL_TRAINING` select what runs. Validation is CPU-only and starts no training. Put a Hugging Face
 token with write access in Colab's *Secrets* panel as `HF_TOKEN`; without `hf_repo_id` the
 checkpoints stay on the machine and are lost with it. Set `SMOKE_TEST = True` first: it runs a
 few steps of each stage to prove the setup.

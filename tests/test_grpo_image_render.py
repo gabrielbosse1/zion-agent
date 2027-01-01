@@ -65,7 +65,7 @@ def test_render_with_budget_attaches_images_with_images_by_message_none():
             "role": "tool",
             "tool_call_id": "g0_0",
             "name": "localize_object",
-            "content": "{\"ok\": true}",
+            "content": '{"ok": true}',
             "images": [{"image": _img(), "path": "/tmp/cam.jpg"}],
         },
     ]
@@ -117,7 +117,7 @@ def test_render_with_budget_include_images_false_ignores_message_images():
             "role": "tool",
             "tool_call_id": "g0_0",
             "name": "localize_object",
-            "content": "{\"ok\": true}",
+            "content": '{"ok": true}',
             "images": [{"image": _img(), "path": "/tmp/cam.jpg"}],
         },
     ]

@@ -141,4 +141,6 @@ held-out split by scenario+seed. Stored preference messages are model-facing and
 scenario/seed/label or media path strings; image references stay in metadata with generic
 captions (`"image"`) and a loadable relative path that is never rendered into messages. `python scripts/datasets.py validate --datasets runtime/datasets`
 checks all of it.
-See [dataset_organization.md](dataset_organization.md) and [rtpo.md](rtpo.md).
+See [dataset_organization.md](dataset_organization.md) and [rtpo.md](rtpo.md). To publish the
+result to the private Hugging Face dataset repo used by Colab, follow
+[colab_training_guide.md](colab_training_guide.md).

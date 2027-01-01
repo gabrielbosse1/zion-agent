@@ -372,7 +372,7 @@ def _rewrite_media(value: Any, old_to_new: dict[str, str]) -> Any:
     return value
 
 
-def _copy_media(part: Path, out_media: Path, row: dict[str, Any], prefix: str) -> dict[str, Any]:
+def _copy_media(part: Path, out_media: Path, row: dict[str, Any]) -> dict[str, Any]:
     """Copy media refs into the flat dataset, rewrite every reference and keep media metadata consistent."""
     updated = json.loads(json.dumps(row, default=str))
     old_to_new: dict[str, str] = {}
@@ -383,15 +383,13 @@ def _copy_media(part: Path, out_media: Path, row: dict[str, Any], prefix: str) -
             source = part / old
         if not source.is_file():
             continue
-        target_name = Path(old).name
+        # Content-addressed names carry no scenario id, seed or label into model-facing text.
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        target_name = f"img_{digest[:24]}{Path(old).suffix.lower()}"
         target = out_media / target_name
-        if target.exists() and target.read_bytes() != source.read_bytes():
-            target_name = f"{prefix}__{Path(old).name}"
-            target = out_media / target_name
         out_media.mkdir(parents=True, exist_ok=True)
         if not target.exists():
             shutil.copy2(source, target)
-        digest = hashlib.sha256(target.read_bytes()).hexdigest()
         old_to_new[old] = f"media/{target_name}"
         copied[old] = {"path": old_to_new[old], "sha256": digest}
     updated = _rewrite_media(updated, old_to_new)
@@ -565,7 +563,7 @@ def organize_datasets(
                 + "\n",
                 encoding="utf-8",
             )
-        updated = _copy_media(part, media_dir, row, part.name)
+        updated = _copy_media(part, media_dir, row)
         updated.setdefault("metadata", {})
         seed_value = sheet.get("metadata", {}).get("seed")
         targeted_seed_policy = str(part.name).startswith(("targeted_", "varied_")) or bool(provenance.get("targeted"))

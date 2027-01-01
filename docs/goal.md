@@ -22,6 +22,7 @@ stable model from SFT to RTPO to RL.
   arms). Tool-policy RL checkpoints must stay compatible with the tool-use format.
 - **Dataset rebuild:** rebuild SFT, RTPO and RL-ready data from verified trajectories and
   real SAM 3.1 runs; keep generated artifacts out of Git; only after the review loop approves,
-  delete the old Hugging Face dataset and upload the rebuilt one.
+  delete the old files in the Hugging Face dataset repo (updating it in place, not replacing the repo)
+  and upload the rebuilt tree at its root.
 - **Process:** all nontrivial changes go through independent stage review subagents in a loop
   until approved or the remaining blockers need an explicit larger redesign.

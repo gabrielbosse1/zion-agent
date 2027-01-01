@@ -16,13 +16,11 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 
 def _row(calls=("get_robot_state", "move_linear"), system="prod system prompt", user=None):
     """A minimal exported-trajectory row with production-format messages."""
     if user is None:
-        user = "Objective: pick the cube\n\nEnvironment snapshot (JSON): {\"robot\": \"main\"}"
+        user = 'Objective: pick the cube\n\nEnvironment snapshot (JSON): {"robot": "main"}'
     messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": user},
@@ -71,7 +69,7 @@ def test_sft_preserves_production_system_prompt():
 def test_sft_preserves_production_user_message_with_env_snapshot():
     from zion_agent.training.sft_formatting import build_trajectory_samples
 
-    user = "Objective: pick the cube\n\nEnvironment snapshot (JSON): {\"robot\": \"main\"}"
+    user = 'Objective: pick the cube\n\nEnvironment snapshot (JSON): {"robot": "main"}'
     row = _row(user=user)
     (sample,) = build_trajectory_samples(row, variations=[None])
     user_msg = next(m for m in sample["messages"] if m["role"] == "user")
@@ -134,7 +132,7 @@ def test_rl_prompt_messages_use_env_production_content():
     from zion_agent.training.stage_grpo import _prompt_messages
 
     prod_prompt = "prod system prompt from env"
-    user = "Objective: pick the cube\n\nEnvironment snapshot (JSON): {\"robot\": \"main\"}"
+    user = 'Objective: pick the cube\n\nEnvironment snapshot (JSON): {"robot": "main"}'
     reset = {
         "messages": [
             {"role": "system", "content": prod_prompt},
@@ -198,7 +196,7 @@ def test_rtpo_preserves_production_content():
     from zion_agent.training.rtpo_data import _copy_message
 
     system = "prod system prompt"
-    user = "Objective: pick the cube\n\nEnvironment snapshot (JSON): {\"robot\": \"main\"}"
+    user = 'Objective: pick the cube\n\nEnvironment snapshot (JSON): {"robot": "main"}'
     tool = json.dumps({"ok": True, "tool": "get_image", "data": {"depth_grid": [1, 2, 3]}, "error": None})
     for role, content in [("system", system), ("user", user), ("tool", tool)]:
         msg = {"role": role, "content": content}
@@ -219,7 +217,6 @@ def test_eval_uses_production_system_prompt_and_full_tools():
 
 def test_eval_system_prompt_is_production_agent_prompt():
     from zion_agent.agent.prompt_files import load_prompt
-    from zion_agent.training.evaluation import make_qwen35_generate_fn
 
     prod = load_prompt("agent").text
     # The eval generate function uses SYSTEM_PROMPT (agent.md) when compact_system=True.

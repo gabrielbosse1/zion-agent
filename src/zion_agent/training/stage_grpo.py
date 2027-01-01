@@ -16,11 +16,11 @@ import time
 from dataclasses import fields
 from typing import Any, Callable, Generator
 
+from ..agent.model_interface import collect_tool_images
 from ..perception.base import SegmentationProvider, is_sam31_provider
 from ..resources import release_memory
 from ..rng import derive_seed, seed_torch
 from ..robots.contact_skills import CONTACT_SKILLS
-from ..agent.model_interface import collect_tool_images
 from .checkpointing import CheckpointError
 from .evaluation import (
     detect_reward_hacking,
@@ -452,8 +452,9 @@ def collect_together(
     """
     if options.get("include_images"):
         return [
-            collect_grpo_rollout(env, loaded, max_new_tokens=max_new_tokens, temperature=temperature,
-                                 top_p=top_p, **options, **plan)
+            collect_grpo_rollout(
+                env, loaded, max_new_tokens=max_new_tokens, temperature=temperature, top_p=top_p, **options, **plan
+            )
             for env, plan in zip(envs, plans, strict=True)
         ]
     import torch
@@ -466,7 +467,7 @@ def collect_together(
         _play(env, tok, max_new_tokens=max_new_tokens, **options, **plan) for env, plan in zip(envs, plans, strict=True)
     ]
     results: list[Any] = [None] * len(plans)
-    waiting: dict[int, tuple[str, int]] = {}
+    waiting: dict[int, Any] = {}
 
     def go_on(number: int, answer: Any) -> None:
         try:
@@ -540,7 +541,9 @@ def _play(
     language = str(reset.get("language") or language)  # a changed scene chooses its own
     messages = _prompt_messages(reset)
     # Full production tool registry (deployment-matched), not the 30-tool POLICY_TOOLS subset.
-    tools = list(reset["tools"])
+    from .qwen35_chat import normalize_tool_list
+
+    tools = normalize_tool_list(reset["tools"])
     offered = {t["function"]["name"] for t in tools}
     tool_trace: list[dict[str, Any]] = []
     segments: list[dict[str, Any]] = []

@@ -685,7 +685,7 @@ def test_rl_rewards_use_simulator_state_not_superficial_actions():
 
 def test_grpo_reward_hacking_penalty_punishes_call_spam():
     """A rollout that spams calls without real progress is penalised; success is never penalised."""
-    from zion_agent.training.rewards import compute_grpo_rewards, _reward_hacking_penalty
+    from zion_agent.training.rewards import _reward_hacking_penalty, compute_grpo_rewards
 
     # Many calls, no progress -> spam penalty reduces the total below the no-penalty baseline.
     spam = compute_grpo_rewards(
@@ -696,16 +696,29 @@ def test_grpo_reward_hacking_penalty_punishes_call_spam():
     assert spam["details"]["reward_hacking_penalty"] > 0
     # The penalty is subtracted from the weighted component sum.
     weighted_sum = sum(
-        float(w) * v for w, v in zip(
+        float(w) * v
+        for w, v in zip(
             # DEFAULT_REWARD_WEIGHTS order matches the components dict keys.
             [0.15, 0.35, 0.40, 0.15, 0.10, 0.15, 0.05, 0.10, 0.10],
-            [spam["rewards"][k] for k in (
-                "tool_schema_validity", "task_success", "progress", "speed",
-                "independent_verification", "safety", "concise_thinking",
-                "recovery_adaptation", "multiview_verification")],
+            [
+                spam["rewards"][k]
+                for k in (
+                    "tool_schema_validity",
+                    "task_success",
+                    "progress",
+                    "speed",
+                    "independent_verification",
+                    "safety",
+                    "concise_thinking",
+                    "recovery_adaptation",
+                    "multiview_verification",
+                )
+            ],
         )
     )
-    assert abs((weighted_sum - spam["details"]["reward_hacking_penalty"] - spam["total"]) - 0.25) < 1e-3  # +failure penalty
+    assert (
+        abs((weighted_sum - spam["details"]["reward_hacking_penalty"] - spam["total"]) - 0.25) < 1e-3
+    )  # +failure penalty
 
     # Purposeful calls with progress per call -> no hacking penalty.
     purposeful = compute_grpo_rewards(
@@ -1237,8 +1250,9 @@ def test_organized_media_rewrites_paths_and_captions(tmp_path):
     )
     organize_datasets(tmp_path / "parts", tmp_path / "out")
     out_row = json.loads((tmp_path / "out" / "sft" / "sft.jsonl").read_text().splitlines()[0])
-    new = "media/targeted_one_bin_00002__one_shot_001.jpg"
-    assert set(out_row["images"][0]) >= {"path", "caption"} and out_row["images"][0]["path"] == new
+    new = str(out_row["images"][0]["path"])
+    assert new.startswith("media/") and (tmp_path / "out" / "sft" / new).is_file()
+    assert "targeted_one_bin_00002" not in new and "00002" not in new and "one_shot" not in new
     assert out_row["images"][0]["caption"] == "image"
     assert out_row["messages"][3]["images"][0]["path"] == new
     assert out_row["messages"][3]["images"][0]["caption"] == "image"
@@ -1256,8 +1270,7 @@ def test_rtpo_preference_records_and_pair_samples_preserve_production_content(tm
     row = _image_row("targeted_one_bin_00003")
     row["tools"] = [tool.to_dict() for tool in register_builtin_tools(ToolRegistry()).list()]
     notice = (
-        "Images returned by the tool call(s) above: localize_object: "
-        "media/targeted_one_bin_00003__one_shot_002.jpg"
+        "Images returned by the tool call(s) above: localize_object: media/targeted_one_bin_00003__one_shot_002.jpg"
     )
     for message in row["messages"]:
         if message.get("role") == "user" and message.get("images"):
@@ -1614,7 +1627,7 @@ def test_rtpo_success_completion_uses_chosen_language_and_task_specific_state():
 
 def test_rtpo_rejection_validity_guard_rejects_valid_alternatives():
     """The rejection-validity guard drops pairs where the rejection is a valid alternative."""
-    from zion_agent.training.rtpo_data import _rejection_validity_errors, validate_preference
+    from zion_agent.training.rtpo_data import _rejection_validity_errors
 
     def assistant(calls):
         return {"role": "assistant", "content": "", "tool_calls": calls}
@@ -1655,10 +1668,16 @@ def test_rtpo_validate_preference_flags_valid_alternative_rejection():
         "pair_id": "t_seed_wrong_tool_000_src",
         "messages": [{"role": "user", "content": "Objective: sort the cubes."}],
         "tools": [],
-        "chosen": {"role": "assistant", "content": "", "tool_calls": [
-            {"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}]},
-        "rejected": {"role": "assistant", "content": "", "tool_calls": [
-            {"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}]},
+        "chosen": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}],
+        },
+        "rejected": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"id": "c0", "name": "grasp_object", "arguments": {"object": "cube"}}],
+        },
         "metadata": {"failure_category": "wrong_tool_selection", "split": "train", "weight": 1.0},
     }
     errors = validate_preference(record)

@@ -4,6 +4,17 @@ If something is listed here, do not claim that it works.
 
 ## Training
 
+- **Production-parity test gaps still open:** with a real built dataset in `runtime/datasets`, the
+  `main` suite has remaining failures that need a larger redesign of prompt/tool-schema generation,
+  not small patches: `test_model_facing_messages_preserve_production_content` and
+  `test_rtpo_preference_records_and_pair_samples_preserve_production_content` (dropping the user
+  "Images returned" notice when `include_images=False`),
+  `test_built_sft_tools_match_full_registry_and_eval_tools` (registry `robot_names` differ between
+  evaluation and the test), `test_a_rollout_reads_what_training_taught` (tool schema mismatch
+  between rollout and reconstructed sample), and the dataset-dependent RTPO checks
+  `test_rtpo_runtime_rejections_use_sft_vocabulary_if_dataset_present`,
+  `test_rtpo_success_completion_uses_chosen_language_and_task_specific_state`. These are pre-existing
+  on `main` and are not caused by the dataset rebuild.
 - **Remaining training blockers (not solved by the latest small fixes):** raw SFT rows are not
   regenerated/rebalanced across outcomes (the wording/outcome mix is unchanged), RTPO preferences
   are a derived artifact and still heuristically generated rather than model-scored (some

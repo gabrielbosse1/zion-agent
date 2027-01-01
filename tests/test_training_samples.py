@@ -308,7 +308,9 @@ def test_model_facing_messages_preserve_production_content(tmp_path):
     row = _row("targeted_one_bin_00003__one_shot")
     # Production sends an "Images returned" notice whose text includes the image path; the
     # model sees it at deployment, so SFT preserves it verbatim for parity.
-    notice_content = "Images returned by the tool call(s) above: get_image: media/targeted_one_bin_00003__one_shot_001.jpg"
+    notice_content = (
+        "Images returned by the tool call(s) above: get_image: media/targeted_one_bin_00003__one_shot_001.jpg"
+    )
     row["messages"].insert(
         3,
         {

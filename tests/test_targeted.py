@@ -342,6 +342,12 @@ def test_portuguese_teacher_templates_cover_plans_and_finals():
     assert localize_final("The red cube is in the blue open box. The last picture shows it there.") == (
         "O cubo vermelho está dentro da caixa aberta azul. A última imagem mostra isso."
     )
+    assert localize_final("The drawer is open: its handle came out by 5.0 cm.") == (
+        "A gaveta está aberta: o puxador saiu 5.0 cm."
+    )
+    assert localize_final("The drawer is closed: the blue handle cabinet moved back by 4.5 cm.") == (
+        "A gaveta está fechada: o armário com puxador azul voltou 4.5 cm."
+    )
     negative = "Olhei a mesa e não encontrei o cubo vermelho; não há cubo vermelho na vista."
     assert localize_assistant(negative, has_calls=False) == negative
 

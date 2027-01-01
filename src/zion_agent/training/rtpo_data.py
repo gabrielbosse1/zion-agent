@@ -344,9 +344,7 @@ def validate_preference(record: dict[str, Any]) -> list[str]:
     return errors
 
 
-def _rejection_validity_errors(
-    chosen: dict[str, Any], rejected: dict[str, Any], meta: dict[str, Any]
-) -> list[str]:
+def _rejection_validity_errors(chosen: dict[str, Any], rejected: dict[str, Any], meta: dict[str, Any]) -> list[str]:
     """Errors for rejections that are likely valid alternatives (teaching the mutation, not the mistake).
 
     * The rejected tool is the same tool family the chosen (verified-successful) action used, so the

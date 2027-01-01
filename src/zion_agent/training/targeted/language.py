@@ -100,7 +100,7 @@ def _protect(text: str) -> tuple[str, list[str]]:
         return f"__N{len(names) - 1}__"
 
     normalised = _NAME_RE.sub(replace, text)
-    normalised = _NUMBER_RE.sub("{n}", normalised)
+    normalised = _NUMBER_RE.sub(replace, normalised)
     return normalised, names
 
 
@@ -294,14 +294,14 @@ _PLANS: dict[str, str] = {
 
 _FINALS: dict[str, str] = {
     "The __N0__ is in the __N1__. The last picture shows it there.": "__N0__ está dentro de __N1__. A última imagem mostra isso.",
-    "The drawer is open: its handle came out by {n} cm.": "A gaveta está aberta: o puxador saiu {n} cm.",
+    "The drawer is open: its handle came out by __N0__ cm.": "A gaveta está aberta: o puxador saiu __N0__ cm.",
     "The __N0__ is lifted and held: the fingers still press on it.": "__N0__ está levantado e seguro: os dedos ainda pressionam.",
     "The __N0__ is in the __N1__, the __N2__ is in the __N3__. The last picture shows it there.": "__N0__ está dentro de __N1__, __N2__ está dentro de __N3__. A última imagem mostra isso.",
     "The __N0__ is in the __N1__, the __N2__ is in the __N3__, the __N4__ is in the __N5__. The last picture shows it there.": "__N0__ está dentro de __N1__, __N2__ está dentro de __N3__ e __N4__ está dentro de __N5__. A última imagem mostra isso.",
     "The drawer of the __N0__ is closed, the drawer of the __N1__ is closed. The last picture shows it there.": "A gaveta de __N0__ está fechada, a gaveta de __N1__ está fechada. A última imagem mostra isso.",
     "The __N0__ touches the __N1__. The last picture shows it there.": "__N0__ toca __N1__. A última imagem mostra isso.",
     "The __N0__ is on the __N1__. The last picture shows it there.": "__N0__ está sobre __N1__. A última imagem mostra isso.",
-    "The drawer is closed: the __N0__ moved back by {n} cm.": "A gaveta está fechada: __N0__ voltou {n} cm.",
+    "The drawer is closed: the __N0__ moved back by __N1__ cm.": "A gaveta está fechada: __N0__ voltou __N1__ cm.",
     "The __N0__ is in the __N1__, the drawer is closed. The last picture shows it there.": "__N0__ está dentro de __N1__, a gaveta está fechada. A última imagem mostra isso.",
     "The __N0__ is on the platform. The last picture shows it there.": "__N0__ está na plataforma. A última imagem mostra isso.",
     "The __N0__ is pressed, the __N1__ is pressed. The last picture shows it there.": "__N0__ está pressionado, __N1__ está pressionado. A última imagem mostra isso.",
