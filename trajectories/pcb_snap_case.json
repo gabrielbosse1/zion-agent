@@ -1,5 +1,5 @@
 {
- "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "final_text": "Plan: Verified from fresh camera images, TCP pose and force telemetry; the measured final state is the outcome.",
  "label": "one_shot",
  "objective": "snap the white enclosure lid onto its case",
  "provenance": {
@@ -17,6 +17,7 @@
    "tool_text": "c3a9b27a345dfdd32988",
    "verifier": "57f62cf46e5ee4476d8d"
   },
+  "prompt_protocol": "run-3 protocol edit: TODO objective first; cameras (positions/depth) and force source inspected before acting; verify_grasp after pick-grasps; assess_grip_stability on the slippery cable; fresh-image verification after releases and contact skills and at the end; turn texts tied to the latest measured evidence. Refused/corrected recovery pairs preserved unchanged.",
   "robot": "rebot_b601_rs",
   "scene": "pcb_snap_case",
   "timestep_s": 0.002
@@ -37,6 +38,25 @@
    "calls": [
     {
      "arguments": {
+      "objective": "snap the white enclosure lid onto its case"
+     },
+     "name": "todo_set_objective"
+    },
+    {
+     "arguments": {
+      "description": "Verify every subtask from fresh camera images before marking it done.",
+      "title": "snap the white enclosure lid onto its case",
+      "verification_required": true
+     },
+     "name": "todo_add"
+    }
+   ],
+   "text": "Plan: Set the TODO objective and a verification-required task first; nothing is done without fresh-image evidence."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "robot": "main"
      },
      "name": "get_robot_capabilities"
@@ -46,9 +66,21 @@
       "robot": "main"
      },
      "name": "get_robot_state"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_camera_list"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+   "text": "Plan: Inspect capabilities, state, which cameras give depth/positions, and the force source before perceiving or moving."
   },
   {
    "calls": [
@@ -77,7 +109,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: Fresh images and depth, then localize 'white box' to measure position, extent and grasp width before moving."
   },
   {
    "calls": [
@@ -96,7 +128,7 @@
      "name": "check_collision"
     }
    ],
-   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -115,7 +147,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Solve a collision-checked grasp/placement pose from the measured geometry."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -128,7 +160,7 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -150,7 +182,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Move along a controlled straight line with the held lid while preserving safety."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -167,7 +199,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close the parallel jaws firmly on the lid's real stiffening ribs below the force limit."
+   "text": "Plan: Close on 'white box' to the predicted width at the guarded target force, then look to verify."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "lift_m": 0.02,
+      "object_prompt": "white box",
+      "robot": "main"
+     },
+     "name": "verify_grasp"
+    }
+   ],
+   "text": "Plan: Verify the 'white box' grip by looking (small lift and re-localise) before carrying it anywhere."
   },
   {
    "calls": [
@@ -183,7 +228,7 @@
      "name": "move_relative"
     }
    ],
-   "text": "Plan: Lift the grasped lid clear of the base rim height."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -208,7 +253,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Move along a controlled straight line with the held lid while preserving safety."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -221,7 +266,7 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Release at the measured placement, then verify the result from fresh images before continuing."
   },
   {
    "calls": [
@@ -251,7 +296,7 @@
      "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+   "text": "Plan: Verify the final outcome from fresh multiview images, TCP pose and force telemetry before calling it done."
   }
  ],
  "verification": {

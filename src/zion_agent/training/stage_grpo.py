@@ -767,18 +767,50 @@ def _sequences(segments: list[dict[str, Any]]) -> list[tuple[list[int], list[tup
     return joined
 
 
+def _warp_logits(logits: Any, *, temperature: float, top_p: float, top_k: int) -> Any:
+    """Warp logits exactly as sampling does: temperature, then top-k, then top-p.
+
+    Masked entries take a large finite negative instead of ``-inf`` so a token that falls out
+    of the truncated set under new weights still gives a finite (clamped) ratio in the PPO
+    update instead of an infinite loss. Mirrors ``generate``/``generate_together`` warpers.
+    """
+    import torch
+
+    warped = logits / max(float(temperature), 1e-3)
+    if top_k and int(top_k) > 0:
+        keep = min(int(top_k), warped.shape[-1])
+        threshold = torch.topk(warped, keep, dim=-1).values[..., -1:].clone()
+        warped = warped.masked_fill(warped < threshold, -1e9)
+    if top_p is not None and float(top_p) < 1.0:
+        ordered, order = torch.sort(warped, dim=-1, descending=True)
+        cumulative = torch.cumsum(torch.softmax(ordered, dim=-1), dim=-1)
+        remove = cumulative > float(top_p)
+        remove[..., 1:] = remove[..., :-1].clone()
+        remove[..., 0] = False
+        warped = warped.scatter(-1, order, ordered.masked_fill(remove, -1e9))
+    return warped
+
+
 def _forward_logprobs(
     model: Any,
     ids: list[int],
     answers: list[tuple[int, int, int]],
     *,
     temperature: float = 1.0,
+    top_p: float = 1.0,
+    top_k: int = 0,
     pixels: Any = None,
 ) -> dict[int, dict[str, Any]]:
     """Log-probability and entropy of each token of the answers, and the model's state before each answer.
 
-    When ``pixels`` is set (``(pixel_values, image_grid_thw)`` from the processor), they are passed to
+    When ``pixels`` is set (``(pixel_values, image_grid_thw``) from the processor), they are passed to
     the backbone so the vision tower sees the camera frames during the PPO forward pass.
+
+    The logits are warped exactly as generation warps them (temperature, then top-k, then top-p):
+    the ratios compare the distribution that wrote the answer with the one being trained, so a
+    token the sampler could not draw must not quietly reappear in the recompute. Masked entries
+    take a large finite negative instead of ``-inf`` so a token that falls out of the truncated
+    set under new weights still gives a finite (clamped) ratio instead of an infinite loss.
     """
     import torch
     from torch.utils.checkpoint import checkpoint
@@ -795,7 +827,8 @@ def _forward_logprobs(
     hidden = model.model(**fwd).last_hidden_state[0]
 
     def score(part: Any, wanted: Any) -> tuple[Any, Any]:
-        log_probs = torch.log_softmax(model.lm_head(part).float() / max(float(temperature), 1e-3), dim=-1)
+        logits = _warp_logits(model.lm_head(part).float(), temperature=temperature, top_p=top_p, top_k=top_k)
+        log_probs = torch.log_softmax(logits, dim=-1)
         entropy = -(log_probs.exp() * log_probs).sum(dim=-1)
         return log_probs.gather(-1, wanted.unsqueeze(-1)).squeeze(-1), entropy
 
@@ -813,7 +846,12 @@ def _forward_logprobs(
 
 
 def _recompute_logprobs(
-    loaded: LoadedQwen35, segments: list[dict[str, Any]], *, temperature: float = 1.0
+    loaded: LoadedQwen35,
+    segments: list[dict[str, Any]],
+    *,
+    temperature: float = 1.0,
+    top_p: float = 1.0,
+    top_k: int = 0,
 ) -> list[dict[str, Any]]:
     """The values of :func:`_forward_logprobs` for every segment, without gradients."""
     import torch
@@ -821,7 +859,11 @@ def _recompute_logprobs(
     found: dict[int, dict[str, Any]] = {}
     with torch.no_grad():
         for ids, answers, pixels in _sequences(segments):
-            found.update(_forward_logprobs(loaded.model, ids, answers, temperature=temperature, pixels=pixels))
+            found.update(
+                _forward_logprobs(
+                    loaded.model, ids, answers, temperature=temperature, top_p=top_p, top_k=top_k, pixels=pixels
+                )
+            )
     return [found[i] for i in range(len(segments))]
 
 
@@ -1000,7 +1042,13 @@ class GRPOTrainer(StageTrainer):
         if self.reference is not None and self.config.kl_coef > 0:
             live = self.reference.swap_in()
             try:
-                ref_vals = _recompute_logprobs(self.loaded, all_segments, temperature=self.config.temperature)
+                ref_vals = _recompute_logprobs(
+                    self.loaded,
+                    all_segments,
+                    temperature=self.config.temperature,
+                    top_p=self.config.top_p,
+                    top_k=TOP_K,
+                )
                 ref_logp = [v["logp"] for v in ref_vals]
             finally:
                 self.reference.swap_out(live)
@@ -1021,7 +1069,15 @@ class GRPOTrainer(StageTrainer):
             optim.zero_grad(set_to_none=True)
             usable = True
             for ids, answers, pixels in sequences:
-                values = _forward_logprobs(model, ids, answers, temperature=self.config.temperature, pixels=pixels)
+                values = _forward_logprobs(
+                    model,
+                    ids,
+                    answers,
+                    temperature=self.config.temperature,
+                    top_p=self.config.top_p,
+                    top_k=TOP_K,
+                    pixels=pixels,
+                )
                 loss = torch.zeros((), device=device)
                 for i, value in values.items():
                     adv, token_lp = float(all_segments[i]["advantage"]), value["logp"]
@@ -1125,6 +1181,12 @@ class GRPOTrainer(StageTrainer):
         )
         self.env = self._make_env(variation_store)
         replay = list(replay_samples or [])
+        # The replay sample of each step cycles through this list (step_idx % len), so shuffle it
+        # once with the run seed: an unshuffled dataset file would replay the same tasks in the
+        # same order every step.
+        from ..rng import python_random
+
+        python_random(seed, "grpo", "replay_order").shuffle(replay)
         rewards_hist: list[float] = []
         losses_hist: list[float] = []
         kl_hist: list[float] = []

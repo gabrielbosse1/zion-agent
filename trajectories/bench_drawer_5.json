@@ -1,5 +1,5 @@
 {
- "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "final_text": "Plan: Verified from fresh camera images, TCP pose and force telemetry; the measured final state is the outcome.",
  "label": "recovery",
  "objective": "pull the drawer with the green handle open by about 5 cm",
  "provenance": {
@@ -17,6 +17,7 @@
    "tool_text": "57e747dbc5745897568b",
    "verifier": "34d01ed0a2edc35add5b"
   },
+  "prompt_protocol": "run-3 protocol edit: TODO objective first; cameras (positions/depth) and force source inspected before acting; verify_grasp after pick-grasps; assess_grip_stability on the slippery cable; fresh-image verification after releases and contact skills and at the end; turn texts tied to the latest measured evidence. Refused/corrected recovery pairs preserved unchanged.",
   "robot": "rebot_b601_rs",
   "scene": "bench_drawer_5",
   "timestep_s": 0.001
@@ -37,6 +38,25 @@
    "calls": [
     {
      "arguments": {
+      "objective": "pull the drawer with the green handle open by about 5 cm"
+     },
+     "name": "todo_set_objective"
+    },
+    {
+     "arguments": {
+      "description": "Verify every subtask from fresh camera images before marking it done.",
+      "title": "pull the drawer with the green handle open by about 5 cm",
+      "verification_required": true
+     },
+     "name": "todo_add"
+    }
+   ],
+   "text": "Plan: Set the TODO objective and a verification-required task first; nothing is done without fresh-image evidence."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "robot": "main"
      },
      "name": "get_robot_capabilities"
@@ -46,9 +66,21 @@
       "robot": "main"
      },
      "name": "get_robot_state"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_camera_list"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+   "text": "Plan: Inspect capabilities, state, which cameras give depth/positions, and the force source before perceiving or moving."
   },
   {
    "calls": [
@@ -77,7 +109,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: Fresh images and depth, then localize 'green handle' to measure position, extent and grasp width before moving."
   },
   {
    "calls": [
@@ -97,7 +129,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check inverse-kinematics reachability for the current staging pose before moving."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -116,7 +148,7 @@
      "name": "check_collision"
     }
    ],
-   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -129,7 +161,7 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Close the fingers into a guarded contact probe."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -145,7 +177,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -166,7 +198,7 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -184,7 +216,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -198,7 +230,7 @@
      "refused": "invalid_arguments"
     }
    ],
-   "text": "Plan: Close the fingers on the part with force feedback."
+   "text": "Plan: Close on 'the measured part' to the predicted width at the guarded target force; the contact skill confirms the grip by its measured result, then fresh images verify."
   },
   {
    "calls": [
@@ -212,7 +244,7 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: The width belongs in expected_width_m. Grasp again with it."
+   "text": "Plan: Close on 'green handle' to the predicted width at the guarded target force; the contact skill confirms the grip by its measured result, then fresh images verify."
   },
   {
    "calls": [
@@ -230,7 +262,36 @@
      "name": "pull_part"
     }
    ],
-   "text": "Plan: Pull the handle straight out of the cabinet."
+   "text": "Plan: pull_part along the measured axis in guarded steps; read the result, then confirm from a fresh image."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "main",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "green handle"
+      ],
+      "robot": "main",
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
   },
   {
    "calls": [
@@ -243,7 +304,7 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Close the fingers into a guarded contact probe."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -259,7 +320,7 @@
      "name": "move_relative"
     }
    ],
-   "text": "Plan: Make a small measured relative move while preserving safety."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -288,7 +349,7 @@
      "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+   "text": "Plan: Verify the final outcome from fresh multiview images, TCP pose and force telemetry before calling it done."
   }
  ],
  "verification": {

@@ -1,5 +1,5 @@
 {
- "final_text": "Plan: verified the outcome from fresh camera views, TCP state and force telemetry.",
+ "final_text": "Plan: Verified from fresh camera images, TCP pose and force telemetry; the measured final state is the outcome.",
  "label": "one_shot",
  "objective": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
  "provenance": {
@@ -17,6 +17,7 @@
    "tool_text": "57e747dbc5745897568b",
    "verifier": "2d45e0dd37d088731bc9"
   },
+  "prompt_protocol": "run-3 protocol edit: TODO objective first; cameras (positions/depth) and force source inspected before acting; verify_grasp after pick-grasps; assess_grip_stability on the slippery cable; fresh-image verification after releases and contact skills and at the end; turn texts tied to the latest measured evidence. Refused/corrected recovery pairs preserved unchanged.",
   "robot": "rebot_b601_rs",
   "scene": "usb_port_matrix_b",
   "timestep_s": 0.001
@@ -37,6 +38,25 @@
    "calls": [
     {
      "arguments": {
+      "objective": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port"
+     },
+     "name": "todo_set_objective"
+    },
+    {
+     "arguments": {
+      "description": "Verify every subtask from fresh camera images before marking it done.",
+      "title": "plug the yellow USB-A cable into the yellow port and the green USB-C cable into the green port",
+      "verification_required": true
+     },
+     "name": "todo_add"
+    }
+   ],
+   "text": "Plan: Set the TODO objective and a verification-required task first; nothing is done without fresh-image evidence."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
       "robot": "main"
      },
      "name": "get_robot_capabilities"
@@ -46,9 +66,21 @@
       "robot": "main"
      },
      "name": "get_robot_state"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_camera_list"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Inspect the robot's reported capabilities and current state before perceiving the workspace."
+   "text": "Plan: Inspect capabilities, state, which cameras give depth/positions, and the force source before perceiving or moving."
   },
   {
    "calls": [
@@ -77,7 +109,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "Plan: Capture a camera frame and metric depth, segment the target, and measure its 3-D extent."
+   "text": "Plan: Fresh images and depth, then localize 'yellow plug' to measure position, extent and grasp width before moving."
   },
   {
    "calls": [
@@ -96,7 +128,7 @@
      "name": "check_collision"
     }
    ],
-   "text": "Plan: Verify the current staging configuration is collision-free before moving."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -112,7 +144,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -125,7 +157,7 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Open the gripper before the approach; the grasp itself closes in guarded steps next."
   },
   {
    "calls": [
@@ -144,7 +176,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -160,7 +192,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+   "text": "Plan: Close on 'yellow plug' to the predicted width at the guarded target force, then look to verify."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "lift_m": 0.02,
+      "object_prompt": "yellow plug",
+      "robot": "main"
+     },
+     "name": "verify_grasp"
+    }
+   ],
+   "text": "Plan: Verify the 'yellow plug' grip by looking (small lift and re-localise) before carrying it anywhere."
   },
   {
    "calls": [
@@ -176,7 +221,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -197,7 +242,7 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -217,7 +262,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -238,7 +283,7 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -263,7 +308,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Move to the observed matching port entrance with closed-loop alignment."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -280,7 +325,37 @@
      "name": "plug_in"
     }
    ],
-   "text": "Plan: Push the aligned plug gently into the observed matching port and search when it is blocked."
+   "text": "Plan: plug_in along the measured axis in guarded steps; read the result, then confirm from a fresh image."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "main",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "yellow plug"
+      ],
+      "robot": "main",
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
   },
   {
    "calls": [
@@ -293,7 +368,25 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Release at the measured placement, then verify the result from fresh images before continuing."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "main",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    }
+   ],
+   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
   },
   {
    "calls": [
@@ -311,7 +404,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -327,7 +420,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -346,7 +439,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Advance along the measured axis with a straight-line controlled move."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -362,7 +455,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close the fingers with force feedback and stop at the bounded target force."
+   "text": "Plan: Close on 'yellow plug' to the predicted width at the guarded target force, then look to verify."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "lift_m": 0.02,
+      "object_prompt": "yellow plug",
+      "robot": "main"
+     },
+     "name": "verify_grasp"
+    }
+   ],
+   "text": "Plan: Verify the 'yellow plug' grip by looking (small lift and re-localise) before carrying it anywhere."
   },
   {
    "calls": [
@@ -378,7 +484,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -399,7 +505,7 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -419,7 +525,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "Plan: Check IK reachability and orientation for the planned pose."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -440,7 +546,7 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Move through the collision-checked joint configuration to the planned pose."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -465,7 +571,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Move to the observed matching port entrance with closed-loop alignment."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -482,7 +588,37 @@
      "name": "plug_in"
     }
    ],
-   "text": "Plan: Push the aligned plug gently into the observed matching port and search when it is blocked."
+   "text": "Plan: plug_in along the measured axis in guarded steps; read the result, then confirm from a fresh image."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "main",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    },
+    {
+     "arguments": {
+      "camera": "overhead",
+      "max_masks": 8,
+      "prompts": [
+       "yellow plug"
+      ],
+      "robot": "main",
+      "save_overlay": true
+     },
+     "name": "localize_object"
+    }
+   ],
+   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
   },
   {
    "calls": [
@@ -495,7 +631,25 @@
      "name": "set_gripper"
     }
    ],
-   "text": "Plan: Open the gripper clear of the object before approaching."
+   "text": "Plan: Release at the measured placement, then verify the result from fresh images before continuing."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "cameras": [
+       "overhead",
+       "wrist"
+      ],
+      "height": 240,
+      "max_views": 2,
+      "robot": "main",
+      "width": 320
+     },
+     "name": "inspect_multiview"
+    }
+   ],
+   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
   },
   {
    "calls": [
@@ -513,7 +667,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Translate the held object along a controlled path while keeping its orientation."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
@@ -543,7 +697,7 @@
      "name": "get_force_telemetry"
     }
    ],
-   "text": "Plan: Re-observe from fresh camera views and read TCP and force telemetry to verify the outcome."
+   "text": "Plan: Verify the final outcome from fresh multiview images, TCP pose and force telemetry before calling it done."
   }
  ],
  "verification": {

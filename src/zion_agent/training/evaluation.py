@@ -143,6 +143,65 @@ def make_tool_selection_cases(tools: list[dict[str, Any]] | None = None) -> list
                 tools=tool_specs,
             )
         )
+    # Protocol cases the plain tool-name suite cannot see: look before trusting, verify from a
+    # fresh image after acting, and check the cameras before localising. ``tools`` lists the
+    # acceptable first calls; grading still needs one valid, correctly-argued call among them.
+    protocol = [
+        (
+            "look_first_grip_en",
+            "en",
+            "I just closed the gripper on the cube but I am not sure it is held. "
+            "Before moving, reply with one tool call that checks.",
+            ["verify_grasp", "inspect_multiview", "get_image"],
+        ),
+        (
+            "look_first_grip_pt",
+            "pt-BR",
+            "Acabei de fechar a garra no cubo, mas não tenho certeza de que ele está seguro. "
+            "Antes de mover, responda com uma chamada de ferramenta que verifique.",
+            ["verify_grasp", "inspect_multiview", "get_image"],
+        ),
+        (
+            "verify_after_place_en",
+            "en",
+            "I released the connector above the port. Reply with one tool call that shows "
+            "whether it actually seated, without moving the robot.",
+            ["inspect_multiview", "get_image", "localize_object"],
+        ),
+        (
+            "cameras_first_en",
+            "en",
+            "Which cameras are connected here, and which of them give depth? Reply with one tool call.",
+            ["get_camera_list"],
+        ),
+    ]
+    for cid, lang, prompt, expected_tools in protocol:
+        cases.append(
+            EvalCase(
+                id=cid,
+                category="tool_selection",
+                language=lang,
+                split="eval_heldout",
+                prompt=prompt,
+                expected={"tools": expected_tools},
+                metadata={"heldout_wording": True, "expected_tools": expected_tools},
+                tools=tool_specs,
+            )
+        )
+    # Argument-level case: the right tool with the wrong target must fail the gate.
+    cases.append(
+        EvalCase(
+            id="tool_ik_args",
+            category="tool_selection",
+            language="en",
+            split="eval_heldout",
+            prompt="Check whether the TCP target [0.30, 0.0, 0.30] m is reachable without moving "
+            "the robot. Reply with one tool call to [0.30, 0.0, 0.30].",
+            expected={"tool": "solve_ik", "arguments": {"x": 0.30, "y": 0.0, "z": 0.30}},
+            metadata={"heldout_wording": True, "expected_tool": "solve_ik", "argument_level": True},
+            tools=tool_specs,
+        )
+    )
     return cases
 
 
@@ -213,6 +272,30 @@ def detect_degenerate_output(text: str) -> dict[str, Any]:
         "unique_token_ratio": round(uniq_ratio, 4),
         "length_chars": len(s),
     }
+
+
+def _value_matches(wanted: Any, got: Any) -> bool:
+    """One expected argument value against the generated one (numbers within 2 cm / 0.02)."""
+    if isinstance(wanted, bool) or isinstance(got, bool):
+        return wanted == got
+    if isinstance(wanted, (int, float)) and isinstance(got, (int, float)):
+        return abs(float(wanted) - float(got)) <= 0.02
+    if isinstance(wanted, list) and isinstance(got, list):
+        return len(wanted) == len(got) and all(_value_matches(w, g) for w, g in zip(wanted, got, strict=True))
+    if isinstance(wanted, dict) and isinstance(got, dict):
+        return _arguments_match(wanted, got)
+    return wanted == got
+
+
+def _arguments_match(expected: dict[str, Any], actual: dict[str, Any]) -> bool:
+    """True when every expected argument is present in the call with a matching value.
+
+    Extra generated arguments are allowed (the robot selector, timeouts and sizes are the
+    caller's choice); missing or different ones are not.
+    """
+    if not isinstance(actual, dict):
+        return False
+    return all(key in actual and _value_matches(value, actual[key]) for key, value in (expected or {}).items())
 
 
 def validate_generated_tool_calls(text: str, tools: list[dict[str, Any]] | None = None) -> dict[str, Any]:
@@ -296,12 +379,21 @@ def evaluate_suite(
             parsed = parse_json_answer(text)
             # Tool-selection cases can be answered with JSON or a tool call.
             tv = validate_generated_tool_calls(text, case.tools)
-            expected_tool = (case.expected or {}).get("tool")
+            expected = case.expected or {}
+            expected_tools = [t for t in (expected.get("tool"), *(expected.get("tools") or [])) if t]
+            expected_args = expected.get("arguments") or {}
             called = [c.get("name") for c in tv["calls"]]
             row["tool_validity"] = tv["validity"]
             row["called_tools"] = called
-            if expected_tool:
-                row["correct"] = bool(expected_tool in called and tv["valid_calls"] >= 1)
+            if expected_tools:
+                # Argument-level grading: the expected tool with wrong arguments is wrong.
+                matched = [
+                    c
+                    for c in tv["calls"]
+                    if c.get("name") in expected_tools and _arguments_match(expected_args, c.get("arguments") or {})
+                ]
+                row["argument_match"] = bool(matched) if expected_args else None
+                row["correct"] = bool(matched and tv["valid_calls"] >= 1)
             else:
                 row["correct"] = bool(parsed is not None)
         per_case.append(row)
@@ -682,7 +774,7 @@ def experiment_fingerprint(config: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
-def _first_call_after_pictures(messages: list[dict[str, Any]]) -> tuple[int, str] | None:
+def _first_call_after_pictures(messages: list[dict[str, Any]]) -> tuple[int, str, dict[str, Any]] | None:
     """The index of the last user message with pictures and the tool the next turn calls."""
     last_user = -1
     for i, m in enumerate(messages):
@@ -695,7 +787,8 @@ def _first_call_after_pictures(messages: list[dict[str, Any]]) -> tuple[int, str
             first = m["tool_calls"][0]
             name = first.get("name") if isinstance(first, dict) else None
             if name:
-                return last_user, str(name)
+                args = first.get("arguments") if isinstance(first, dict) else None
+                return last_user, str(name), dict(args) if isinstance(args, dict) else {}
     return None
 
 
@@ -723,7 +816,7 @@ def trajectory_eval_cases(
         found = _first_call_after_pictures(messages)
         if found is None:
             continue
-        last_user, expected_tool = found
+        last_user, expected_tool, expected_call_args = found
         objective = next(
             (str(m.get("content") or "") for m in messages if str(m.get("role")) == "user"),
             "",
@@ -752,7 +845,23 @@ def trajectory_eval_cases(
                 language=str(meta.get("language") or "en"),
                 split="eval_heldout",
                 prompt=objective,
-                expected={"tool": expected_tool},
+                # Argument-level where arguments are words/lists (prompts, cameras): numbers are
+                # the model's visual estimate, so they are not graded here. The robot selector
+                # is the caller's choice and never graded. Omitted when nothing is gradable.
+                expected={
+                    "tool": expected_tool,
+                    **(
+                        {
+                            "arguments": {
+                                k: v
+                                for k, v in expected_call_args.items()
+                                if k != "robot" and isinstance(v, (str, bool, list))
+                            }
+                        }
+                        if any(k != "robot" and isinstance(v, (str, bool, list)) for k, v in expected_call_args.items())
+                        else {}
+                    ),
+                },
                 metadata={"heldout_trajectory": True, "task_id": meta.get("task_id")},
                 # The full production registry, the same tools the robot is offered at deployment.
                 tools=default_full_tools(),

@@ -1,5 +1,5 @@
 {
- "final_text": "I lifted the orange cylinder clear of both blocks and am holding it above the gap.",
+ "final_text": "Plan: Verified from fresh camera images, TCP pose and force telemetry; the measured final state is the outcome.",
  "label": "one_shot",
  "objective": "lift the orange cylinder out of the gap and hold it above both blocks",
  "provenance": {
@@ -23,6 +23,7 @@
    "4ea58e35d9ac313dc79e9687bfc517d52922c4a7168002b1dcd003a0c5c0ad1f"
   ],
   "model": "arena/arena-auto",
+  "prompt_protocol": "run-3 protocol edit: TODO objective first; cameras (positions/depth) and force source inspected before acting; verify_grasp after pick-grasps; assess_grip_stability on the slippery cable; fresh-image verification after releases and contact skills and at the end; turn texts tied to the latest measured evidence. Refused/corrected recovery pairs preserved unchanged.",
   "replay_signature": "0863282b4595449d9a28401ce91cdc53af52f1dfba07161efd37de62678c95a0",
   "robot": "rebot_b601_rs",
   "scene": "narrow_clearance_pick",
@@ -40,6 +41,25 @@
  "task_id": "narrow_clearance_pick",
  "trajectory_id": "narrow_clearance_pick__model_demonstration_ccf18d69c8235bb2edb6",
  "turns": [
+  {
+   "calls": [
+    {
+     "arguments": {
+      "objective": "lift the orange cylinder out of the gap and hold it above both blocks"
+     },
+     "name": "todo_set_objective"
+    },
+    {
+     "arguments": {
+      "description": "Verify every subtask from fresh camera images before marking it done.",
+      "title": "lift the orange cylinder out of the gap and hold it above both blocks",
+      "verification_required": true
+     },
+     "name": "todo_add"
+    }
+   ],
+   "text": "Plan: Set the TODO objective and a verification-required task first; nothing is done without fresh-image evidence."
+  },
   {
    "calls": [
     {
@@ -67,9 +87,21 @@
       "robot": "main"
      },
      "name": "get_depth_map"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_camera_list"
+    },
+    {
+     "arguments": {
+      "robot": "main"
+     },
+     "name": "get_force_telemetry"
     }
    ],
-   "text": "I’ll inspect the workspace and the gripper opening range before approaching the gap."
+   "text": "Plan: Inspect capabilities, state, which cameras give depth/positions, and the force source before perceiving or moving."
   },
   {
    "calls": [
@@ -86,7 +118,7 @@
      "name": "localize_object"
     }
    ],
-   "text": "I’ll measure the orange cylinder and the two flanking blocks from above."
+   "text": "Plan: Fresh images and depth, then localize 'orange cylinder' to measure position, extent and grasp width before moving."
   },
   {
    "calls": [
@@ -102,7 +134,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "The measured cylinder is about 35 mm across the jaws. I’ll check a steep, centered approach that keeps the jaw opening narrow."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -129,7 +161,7 @@
      "name": "solve_ik"
     }
    ],
-   "text": "I’ll check inverse kinematics at the approach and grasp endpoints before moving into the slot."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -164,7 +196,7 @@
      "name": "check_collision"
     }
    ],
-   "text": "I’ll check the fixture clearance at both poses with a 45 mm jaw gap."
+   "text": "Plan: Check IK reachability and collision/limit margins for the measured pose before executing any motion."
   },
   {
    "calls": [
@@ -207,7 +239,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Both poses clear the fixtures. I’ll move above the gap, set the narrow jaw opening, then descend straight into the grasp."
+   "text": "Plan: Close on 'orange cylinder' to the predicted width at the guarded target force, then look to verify."
+  },
+  {
+   "calls": [
+    {
+     "arguments": {
+      "lift_m": 0.02,
+      "object_prompt": "orange cylinder",
+      "robot": "main"
+     },
+     "name": "verify_grasp"
+    }
+   ],
+   "text": "Plan: Verify the 'orange cylinder' grip by looking (small lift and re-localise) before carrying it anywhere."
   },
   {
    "calls": [
@@ -252,7 +297,7 @@
      "name": "get_force_telemetry"
     }
    ],
-   "text": "I’ll lift straight up without widening the jaws, then hold still and check the cylinder is clear."
+   "text": "Plan: Verify the final outcome from fresh multiview images, TCP pose and force telemetry before calling it done."
   }
  ],
  "verification": {

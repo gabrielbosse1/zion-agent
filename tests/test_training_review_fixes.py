@@ -594,3 +594,62 @@ def test_deployed_payload_is_byte_identical_to_the_training_tool_list():
     reread = normalize_tool_list(json.loads(json.dumps(deployed_tool_definitions(), sort_keys=True)))
     assert json.dumps(deployed) == json.dumps(trained)
     assert json.dumps(reread) == json.dumps(trained)
+
+
+# --------------------------------------------------------------------------- #
+# Run-3 review fixes: argument-level grading, look-first cases, warped logprobs
+# --------------------------------------------------------------------------- #
+
+
+def test_eval_grades_arguments_not_just_the_tool_name():
+    from zion_agent.training.evaluation import EvalCase, evaluate_suite, make_tool_selection_cases
+
+    def call(x: float) -> str:
+        return (
+            "<tool_call>\n<function=solve_ik>\n<parameter=robot>\nmain\n</parameter>\n"
+            f"<parameter=x>\n{x}\n</parameter>\n<parameter=y>\n0.0\n</parameter>\n"
+            "<parameter=z>\n0.30\n</parameter>\n</function>\n</tool_call>"
+        )
+
+    cases = make_tool_selection_cases()
+    ik_args = next(c for c in cases if c.id == "tool_ik_args")
+    assert ik_args.expected["arguments"] == {"x": 0.30, "y": 0.0, "z": 0.30}
+    wrong = evaluate_suite([ik_args], lambda case: call(0.90))
+    assert wrong["per_case"][0]["correct"] is False  # right tool, wrong target must fail
+    close = evaluate_suite([ik_args], lambda case: call(0.31))
+    assert close["per_case"][0]["correct"] is True  # within the 0.02 grading tolerance
+    look_first = [c for c in cases if "verify_grasp" in (c.expected.get("tools") or [])]
+    assert look_first, "a look-first protocol case must exist"
+    assert all(c.category == "tool_selection" for c in look_first)
+    single = EvalCase(
+        id="x",
+        category="tool_selection",
+        language="en",
+        split="eval_heldout",
+        prompt="unsure grip",
+        expected={"tools": ["verify_grasp", "inspect_multiview"]},
+        tools=ik_args.tools,
+    )
+    looked = evaluate_suite(
+        [single],
+        lambda case: "<tool_call>\n<function=verify_grasp>\n<parameter=robot>\nmain\n</parameter>\n</function>\n</tool_call>",
+    )
+    assert looked["per_case"][0]["correct"] is True
+
+
+def test_warp_logits_matches_the_sampling_warpers():
+    import pytest
+
+    torch = pytest.importorskip("torch")
+    from zion_agent.training.stage_grpo import _warp_logits
+
+    logits = torch.tensor([[2.0, 1.0, 0.0, -3.0]])
+    warped = _warp_logits(logits, temperature=1.0, top_p=1.0, top_k=2)
+    probs = torch.softmax(warped, dim=-1)
+    assert probs[0, 2] == 0.0 and probs[0, 3] == 0.0  # outside top-k: never sampled
+    assert probs.sum() == pytest.approx(1.0)
+    temperature_only = _warp_logits(logits, temperature=0.5, top_p=1.0, top_k=0)
+    assert torch.allclose(temperature_only, logits / 0.5)
+    topp = _warp_logits(logits, temperature=1.0, top_p=0.6, top_k=0)
+    kept = torch.softmax(topp, dim=-1)
+    assert kept[0, 3] == 0.0 and kept.sum() == pytest.approx(1.0)

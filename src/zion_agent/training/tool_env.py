@@ -297,9 +297,19 @@ class ToolTaskEnvironment:
         ``randomize_objects`` moves the target by up to ``randomization_m`` and is its ``move_m``.
         """
         if str(task_id).startswith(VARIED):
-            return self._reset_varied(str(task_id).removeprefix(VARIED), int(seed or 0), robot_model=robot_model)
+            return self._reset_varied(
+                str(task_id).removeprefix(VARIED),
+                int(seed or 0),
+                robot_model=robot_model,
+                settings=VariationSettings(move_m=randomization_m if randomize_objects else 0.0, **variation),
+            )
         if str(task_id).startswith(TARGETED):
-            return self._reset_targeted(str(task_id).removeprefix(TARGETED), int(seed or 0), robot_model=robot_model)
+            return self._reset_targeted(
+                str(task_id).removeprefix(TARGETED),
+                int(seed or 0),
+                robot_model=robot_model,
+                settings=VariationSettings(move_m=randomization_m if randomize_objects else 0.0, **variation),
+            )
         settings = VariationSettings(move_m=randomization_m if randomize_objects else 0.0, **variation)
         self._load(str(task_id or self.task_id), str(robot_model or self.robot_model))
         app = self._ensure_app()
@@ -362,7 +372,26 @@ class ToolTaskEnvironment:
                 allow_test_provider=self.allow_test_provider,
             )
 
-    def _reset_varied(self, skill: str, seed: int, *, robot_model: str | None = None) -> dict[str, Any]:
+    def _apply_variation(self, settings: VariationSettings, seed_int: int) -> None:
+        """Camera/depth/force variation for scenes that build themselves (varied/targeted).
+
+        Those scenes already randomize object placement from their seed, so ``move_m`` is not
+        applied again; what carries over is the part the layout cannot give: shifted/turned
+        cameras, simulated depth error, no-depth shares and degraded force/collision episodes.
+        """
+        app = self.app
+        assert app is not None
+        cameras = [c["camera_id"] for c in app.cameras.list_cameras()]
+        self.variation = draw(int(seed_int), cameras, settings)
+        if settings != VariationSettings():
+            SceneVariation(app.engine).move_arms(self.variation)
+            app.engine.settle(0.1)
+        set_cameras(app, self.variation if settings != VariationSettings() else None)
+        self._degraded_robots(app)
+
+    def _reset_varied(
+        self, skill: str, seed: int, *, robot_model: str | None = None, settings: VariationSettings | None = None
+    ) -> dict[str, Any]:
         """Start a changed scene of :mod:`zion_agent.training.varied`. The seed decides everything, also the language.
 
         Seeds for tests are used as they are. All others become one between 5000 and 9999, which are neither tests
@@ -380,11 +409,12 @@ class ToolTaskEnvironment:
         case = set_up(self._stage, skill, seed)
         self.task = {**self.runner.task, "hands_off": skill == "reach"}
         self.seeds, self.language, self.variant_id = seeds_of(seed), case.language, f"{VARIED}{skill}_{seed:05d}"
-        self.variation = None
-        self._unwrap_robots()
+        self._apply_variation(settings or VariationSettings(), int(self.seeds["random_seed"]))
         return self._begin(case.objective)
 
-    def _reset_targeted(self, scenario: str, seed: int, *, robot_model: str | None = None) -> dict[str, Any]:
+    def _reset_targeted(
+        self, scenario: str, seed: int, *, robot_model: str | None = None, settings: VariationSettings | None = None
+    ) -> dict[str, Any]:
         """Build the scene of a seed of :mod:`zion_agent.training.targeted`.
 
         Seeds for practice and for tests are used as they are, and all others become one for practice.
@@ -404,8 +434,7 @@ class ToolTaskEnvironment:
         self._case = set_up(self.runner, plan)
         self.task = self.runner.task
         self.seeds, self.language, self.variant_id = seeds_of(seed), plan.language, f"{TARGETED}{scenario}_{seed:05d}"
-        self.variation = None
-        self._unwrap_robots()
+        self._apply_variation(settings or VariationSettings(), int(self.seeds["random_seed"]))
         start = self._begin(plan.objective)
         self._story = [snapshot(self._case)]
         return start

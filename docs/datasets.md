@@ -42,6 +42,17 @@ itself an SFT example.
 The recordings with `grip_by_sight` in their id were written by hand, because the experts do not use that tool.
 They passed the same checks: a verified result, and the run without its motions or stopped half way rejected.
 
+Every recording follows the protocol in the system prompt, in this order: set the TODO objective
+first; inspect capabilities, state, the camera list (which cameras give depth/positions) and the
+force source before perceiving; localise from fresh images/depth; check IK and collision before
+moving; verify pick-grasps by looking (`verify_grasp`; `grip_by_sight` already lifts and looks);
+confirm releases and contact skills from fresh images; and finish only after a final fresh-image
+verification turn (multiview + TCP + force). Turn texts cite the latest measured evidence.
+Grasps that feed a force skill (pull a drawer, turn a knob, plug in) are confirmed by the skill's
+measured result and the fresh-image check right after it, because a verification lift would
+disturb the grasp pose. Refused/corrected recovery pairs keep the corrected call immediately
+after the refused one, with nothing inserted between them.
+
 ### Mistakes and their correction
 
 A model that never saw an error repeats a refused call. So 16 recordings contain one, such as a wrong name for

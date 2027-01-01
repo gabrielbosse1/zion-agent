@@ -104,9 +104,13 @@ class OpenAICompatibleProvider(LLMProvider):
         timeout_s: float = 60.0,
         context_window: int = 0,
         name: str = "openai_compatible",
+        enable_thinking: bool | None = None,
     ):
         self.name = name
         self.model = model
+        # Sent as chat_template_kwargs to Qwen servers (see complete()): the trained policy
+        # renders its prompt with thinking off, so deployment must ask the server for the same.
+        self.enable_thinking = enable_thinking
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.api_key = api_key or ""
         self.temperature = float(temperature)
@@ -189,6 +193,11 @@ class OpenAICompatibleProvider(LLMProvider):
         if tools:
             payload["tools"] = normalize_tool_schemas(tools, "openai")
             payload["tool_choice"] = "auto"
+        # Qwen chat templates take enable_thinking; without it the server default (often on)
+        # renders a different prompt than the one the policy was trained with. Other servers
+        # never see the field, so their behaviour is unchanged.
+        if self.enable_thinking is not None and "qwen" in self.model.lower():
+            payload["chat_template_kwargs"] = {"enable_thinking": bool(self.enable_thinking)}
         if response_format:
             payload["response_format"] = response_format
         headers = {"Content-Type": "application/json"}
@@ -526,6 +535,7 @@ def create_provider(cfg: Any) -> LLMProvider | None:
             max_tokens=cfg.max_tokens,
             timeout_s=cfg.timeout_s,
             context_window=cfg.context_window,
+            enable_thinking=getattr(cfg, "enable_thinking", False),
         )
     if name == "anthropic":
         return AnthropicProvider(
