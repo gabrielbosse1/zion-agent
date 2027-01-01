@@ -87,7 +87,8 @@ jobs:
                   if node.tag not in ("failure", "error"):
                       continue
                   text = node.text or ""
-                  lines = [l for l in text.splitlines() if l[:1] in "+-" and len(l) > 1][:60]
+                  import re
+                  lines = [l.strip() for l in text.splitlines() if re.match(r"^\s*E?\s*[-+]\s", l)][:60]
                   print(f"::error title=DIFF {tc.get('name')}::{len(text)} chars, {len(lines)} diff lines")
                   for l in lines:
                       n += 1
