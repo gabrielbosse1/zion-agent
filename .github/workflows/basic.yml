@@ -65,4 +65,7 @@ jobs:
             source_setup_and_sam_cleanup|task_eval|testing_ui|varied|vla"
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_($SLOW)\.py")
-          python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" $files
+          python -m pytest -q -rs --timeout 60 --durations 5 --junitxml=junit-quick.xml -m "not integration and not slow and not ai" $files
+      - name: Annotate test failures
+        if: always()
+        run: python scripts/annotate_junit.py junit-quick.xml
