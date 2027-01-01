@@ -27,7 +27,7 @@ evaluation cases, and validate everything:
 
 ```bash
 python scripts/datasets.py organize \
-  --parts runtime/dataset/parts --parts runtime/targeted/dataset/parts \
+  --parts runtime/dataset/parts runtime/targeted/dataset/parts \
   --out runtime/datasets
 python scripts/datasets.py rtpo --rows runtime/datasets/sft/sft.jsonl --out runtime/datasets/rtpo
 python scripts/datasets.py evaluation --out runtime/datasets/evaluation
