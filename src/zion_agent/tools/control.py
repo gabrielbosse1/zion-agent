@@ -64,7 +64,7 @@ from ..robots.end_effector import (
 )
 from ..robots.system import stop_arms
 from ..sim2real import MODEL_ORIGINS
-from .base import Tool, ToolContext, ToolError, prop, tool_schema
+from .base import Tool, ToolContext, ToolError, prop, raise_robot_error, tool_schema
 
 logger = logging.getLogger(__name__)
 
@@ -80,8 +80,8 @@ ORIENTATION_CONVENTION = (
 )
 
 
-def _raise_robot_error(exc: RobotError) -> None:
-    raise ToolError(exc.code, exc.message, exc.details) from exc
+# Canonical implementation lives in tools.base; the alias keeps existing call sites.
+_raise_robot_error = raise_robot_error
 
 
 def _pct_to_raw(pct: float) -> float:

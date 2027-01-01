@@ -20,6 +20,7 @@ from typing import Any
 
 import numpy as np
 
+from ..harness.contracts import select_cameras
 from ..mathutil import quat_mul
 from .dm_control_env import PREFIX as DM_CONTROL
 from .dm_control_env import SUITE_TASKS, DMControlEnv
@@ -183,8 +184,11 @@ class RobotAgnosticRLEnv:
             if missing:
                 raise ValueError(f"Unknown camera(s) {missing}; available: {all_cams}")
         else:
-            preferred = [c for c in ("overhead_rgb", "wrist_rgb") if c in all_cams]
-            self.camera_names = preferred or all_cams
+            # Dynamic selection (harness contract): overhead/wrist roles when the
+            # setup has them, otherwise every camera it actually has — never an
+            # assumed name, index or required stream.
+            picked = select_cameras(all_cams, prefer_keywords=("overhead", "wrist"), kinds=("overhead", "wrist"))
+            self.camera_names = [view.name for view in picked] or all_cams
         self.observation_space = self._build_observation_space()
 
         # Save original model parameters for domain randomization restore.

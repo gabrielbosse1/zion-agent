@@ -70,7 +70,7 @@ def is_guarded_short_think(text: Any, *, max_chars: int = ALLOWED_THINK_MAX_CHAR
     return bool(_THINK_PREFIX.match(s)) or len(s) <= max_chars
 
 
-def _call_is_valid(call: dict[str, Any]) -> bool:
+def call_is_valid(call: dict[str, Any]) -> bool:
     if not isinstance(call, dict):
         return False
     if str(call.get("parse_error") or "").strip():
@@ -78,6 +78,10 @@ def _call_is_valid(call: dict[str, Any]) -> bool:
     name = str(call.get("name") or "").strip()
     args = call.get("arguments")
     return bool(name) and isinstance(args, dict)
+
+
+# Backwards-compatible alias; ``call_is_valid`` is the canonical name.
+_call_is_valid = call_is_valid
 
 
 def compute_message_loss_masks(

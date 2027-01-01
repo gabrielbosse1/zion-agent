@@ -10,6 +10,7 @@ from .base import (
     ToolRegistry,
     ToolResult,
     prop,
+    raise_robot_error,
     tool_schema,
     validate_schema,
 )
@@ -62,6 +63,7 @@ __all__ = [
     "ToolRegistry",
     "ToolResult",
     "prop",
+    "raise_robot_error",
     "tool_schema",
     "validate_schema",
     "register_builtin_tools",

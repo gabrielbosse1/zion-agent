@@ -1,0 +1,44 @@
+name: Dataset freshness
+# Forces a dataset rebuild after commits to main that change anything a rebuild
+# depends on: the committed stamp (configs/dataset_stamp.json) must match the
+# tree's fingerprints, or this check fails and prints the rebuild commands.
+# The same check runs on every PR in basic.yml (quality job) and locally via
+# .githooks/pre-push. To make it block merges, require the "Dataset freshness"
+# status check in branch protection for main (see docs/datasets.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/zion_agent/tools/**"
+      - "src/zion_agent/robots/**"
+      - "src/zion_agent/sim/**"
+      - "src/zion_agent/sim2real.py"
+      - "src/zion_agent/mathutil.py"
+      - "src/zion_agent/perception/**"
+      - "src/zion_agent/harness/**"
+      - "src/zion_agent/training/**"
+      - "configs/prompts/**"
+      - "configs/dataset_stamp.json"
+      - "trajectories/**"
+      - "scripts/trajectories.py"
+      - "scripts/check_dataset_freshness.py"
+      - ".github/workflows/dataset-freshness.yml"
+      - ".github/workflows/basic.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dataset-freshness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  freshness:
+    name: Dataset freshness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Dataset must be rebuilt and re-stamped after this change
+        run: python scripts/check_dataset_freshness.py

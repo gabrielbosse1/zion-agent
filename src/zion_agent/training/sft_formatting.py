@@ -205,9 +205,10 @@ def _select(value: Any, paths: list[list[str]]) -> Any:
 IMAGE_OBSERVATION_MESSAGE = "Images returned by the tool call(s) above."
 
 
-def scrub_model_text(text: Any) -> str:
-    """Remove local media paths from a model-facing message."""
-    return scrub_media_paths(text)
+# NOTE: this module previously defined its own ``scrub_model_text`` that only stripped media
+# paths. That behaviour is ``agent.model_interface.scrub_media_paths`` (imported above); the
+# sim2real ``scrub_model_text`` is a different, stronger sanitiser and must not be confused
+# with it, so the misleading duplicate name was removed rather than aliased.
 
 
 def compact_tool_result(content: Any) -> str:
@@ -245,7 +246,7 @@ def compact_user_message(content: Any, *, has_images: bool = False) -> str:
     ):
         return IMAGE_OBSERVATION_MESSAGE
     text = text.split("Environment snapshot (JSON):", 1)[0].strip()
-    return scrub_model_text(text).strip()
+    return scrub_media_paths(text).strip()
 
 
 def model_message_for_training(

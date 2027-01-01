@@ -39,7 +39,7 @@ from ..mathutil import (
 )
 from ..robots.base import RobotError
 from ..robots.end_effector import current_config, default_pose_from_effective, effective_pose_from_default
-from .base import CAMERA, Tool, ToolContext, ToolError, prop, tool_schema
+from .base import CAMERA, Tool, ToolContext, ToolError, prop, raise_robot_error, tool_schema
 from .control import (
     _motion_result,
     _preflight_pose,
@@ -49,9 +49,8 @@ from .control import (
 )
 from .perception_tools import SURFACE_Z, _localize_object
 
-
-def _robot_error(exc: RobotError) -> None:
-    raise ToolError(exc.code, exc.message, exc.details) from exc
+# Canonical implementation lives in tools.base; the alias keeps existing call sites.
+_robot_error = raise_robot_error
 
 
 # --------------------------------------------------------------------------- #

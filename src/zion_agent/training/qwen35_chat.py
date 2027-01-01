@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from ..llm.normalize import canonical_schema
-from .contracts import ALLOWED_THINK_MAX_CHARS, TrainingContractError, is_guarded_short_think
+from .contracts import ALLOWED_THINK_MAX_CHARS, TrainingContractError, call_is_valid, is_guarded_short_think
 
 XML_TOOL_CALL_RE = re.compile(
     r"<tool_call>\s*<function=([^>\s]+)>\s*(.*?)</function>\s*</tool_call>",
@@ -410,13 +410,9 @@ class Qwen35MaskResult:
         }
 
 
-def _call_is_valid(call: dict[str, Any]) -> bool:
-    return bool(
-        isinstance(call, dict)
-        and str(call.get("name") or "").strip()
-        and isinstance(call.get("arguments"), dict)
-        and not str(call.get("parse_error") or "").strip()
-    )
+# Canonical implementation in training.contracts (it also checks ``parse_error``, which the
+# old copy here checked too, so behaviour is unchanged).
+_call_is_valid = call_is_valid
 
 
 def _find_assistant_blocks(text: str, assistant_count: int) -> list[tuple[int, int]]:

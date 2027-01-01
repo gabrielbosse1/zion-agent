@@ -56,6 +56,18 @@ class ToolError(Exception):
         return {"code": self.code, "message": self.message, "details": self.details}
 
 
+def raise_robot_error(exc: Any) -> None:
+    """Raise ``exc`` (a robot/camera-style error with ``code``/``message``/``details``) as a ``ToolError``.
+
+    The one canonical conversion used by every tool module; adapters raise their
+    own coded errors and tools re-raise them uniformly. Duck-typed on purpose:
+    importing robot modules here would create a cycle.
+    """
+    raise ToolError(
+        str(getattr(exc, "code", "robot_error")), str(getattr(exc, "message", exc)), getattr(exc, "details", None)
+    )
+
+
 # --------------------------------------------------------------------------- #
 # JSON-Schema subset validation
 # --------------------------------------------------------------------------- #
