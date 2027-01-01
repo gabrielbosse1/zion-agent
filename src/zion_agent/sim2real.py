@@ -403,6 +403,7 @@ def sanitize_model_payload(data: Any, _key: str = "") -> Any:
                     if not isinstance(r, dict) or is_standalone_mask(r):
                         continue
                     ref = sanitize_model_payload(r)
+                    ref.pop("path", None)  # a local file location is never shown to the model
                     if isinstance(ref.get("caption"), str):
                         ref["caption"] = scrub_model_text(ref["caption"])
                     refs.append(ref)

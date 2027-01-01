@@ -278,6 +278,12 @@ def _rewrite_value(obj: Any, mapping: dict[str, str], *, key: str = "") -> Any:
                     if not isinstance(ref, dict):
                         continue
                     p = str(ref.get("path") or "")
+                    if not p:
+                        # The model sees the kind and caption of an image, never its file (images arrive
+                        # as message attachments), so the row keeps the reference without a path.
+                        if not _is_mask_ref(ref):
+                            refs.append({kk: scrub_model_text(ref[kk]) for kk in ("kind", "caption") if kk in ref})
+                        continue
                     if p in mapping and not _is_mask_ref(ref):
                         refs.append(
                             {
