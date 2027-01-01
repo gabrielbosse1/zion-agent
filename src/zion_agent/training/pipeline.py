@@ -82,6 +82,13 @@ def prepare_data(cfg: TrainingConfig, root: str | Path = ".") -> TrainingData:
         seed=cfg.seed,
     )
     cases = build_evaluation_suite(held_out)
+    # Held-out recorded trajectories (never trained on) are the multimodal evidence the suite was missing.
+    heldout_file = dataset / "sft" / "eval_heldout.jsonl"
+    if heldout_file.is_file():
+        from .evaluation import trajectory_eval_cases
+
+        heldout_rows = [json.loads(line) for line in heldout_file.read_text(encoding="utf-8").splitlines() if line]
+        cases = [*cases, *trajectory_eval_cases(heldout_rows, base_dir=dataset)]
     prefs: list[dict[str, Any]] = []
     eval_prefs: list[dict[str, Any]] = []
     prefs_file = Path(root) / cfg.rtpo.preferences_file
@@ -145,7 +152,7 @@ def run_identity(cfg: TrainingConfig, dataset_revision: str) -> dict[str, Any]:
             "linear_attention": model.train_linear_attention,
         },
         "dataset_revision": dataset_revision,
-        "prompt": load_prompt("qwen35").revision,
+        "prompt": load_prompt("agent").revision,
         # ``stages`` only selects which stage this invocation runs; running Stage 2 and then
         # Stage 3 separately must not warn that the same run changed its training config.
         "config": digest({k: v for k, v in cfg.to_dict().items() if k not in ("checkpoint", "output_dir", "stages")}),
@@ -195,7 +202,7 @@ def _baseline(cfg: TrainingConfig, data: TrainingData, loader: Callable[..., Any
         local_files_only=cfg.model.local_files_only,
         gradient_checkpointing=False,
     )
-    generate = make_qwen35_generate_fn(loaded, max_new_tokens=cfg.eval.max_new_tokens)
+    generate = make_qwen35_generate_fn(loaded, max_new_tokens=cfg.eval.max_new_tokens, processor=loaded.processor)
     metrics = evaluate_suite(data.eval_cases, generate, max_cases=cfg.eval.max_cases)
     del loaded, generate
     release_memory()

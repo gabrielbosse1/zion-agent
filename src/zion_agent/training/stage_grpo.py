@@ -16,7 +16,7 @@ import time
 from dataclasses import fields
 from typing import Any, Callable, Generator
 
-from ..agent.model_interface import collect_tool_images
+from ..agent.model_interface import collect_tool_images, image_observation_text
 from ..perception.base import SegmentationProvider, is_sam31_provider
 from ..resources import release_memory
 from ..rng import derive_seed, seed_torch
@@ -34,10 +34,9 @@ from .prompt_variation import PromptVariationStore
 from .qwen35_chat import parse_qwen35_tool_calls_with_errors, render_qwen35_chat
 from .qwen35_collator import Qwen35LossMaskedCollator
 from .qwen35_model import LoadedQwen35, load_qwen35_model
-from .rewards import compute_grpo_rewards, group_advantages, speed_score
+from .rewards import compute_grpo_rewards, group_advantages, repeated_call_streak, speed_score
 from .served import ServedQwen
 from .settings import GRPOConfig
-from .sft_formatting import COMPACT_ROBOTICS_SYSTEM_PROMPT
 from .stage_sft import LOSS_CHUNK
 from .tool_env import ToolTaskEnvironment
 from .trainer_base import StageTrainer, generation_mode, is_oom_error
@@ -215,26 +214,20 @@ EMPTY_UPDATE = {"skipped": True, "loss": 0.0, "kl": 0.0, "entropy": 0.0}
 def _prompt_messages(reset_info: dict[str, Any]) -> list[dict[str, Any]]:
     """The initial model-facing messages, exactly as the production harness builds them.
 
-    The environment's ``reset`` already returns the deployment-matched system prompt
-    (``agent.md`` via ``build_system_prompt_now``) and the production user message
-    (objective + environment snapshot via ``build_observation_message``).  Using them
-    directly gives the RL policy the same prompt it sees at real-life deployment, instead
-    of a compacted training-only re-prompt.  If the env did not supply a system message
-    (e.g. a toy test env), fall back to the production system prompt.
+    The environment's ``reset`` returns the deployment system prompt (``agent.md`` via
+    ``build_system_prompt_now``) and the production user message (objective + environment
+    snapshot via ``build_observation_message``). Training on anything else would teach a prompt
+    the robot never sees, so a missing prompt is an error, never a compact stand-in.
     """
     messages = list(reset_info.get("messages") or [])
-    # A bare objective (no messages at all) still needs a usable system + user pair.
     if not messages:
-        objective = str(reset_info.get("objective") or "")
-        system_prompt = str(reset_info.get("system_prompt") or COMPACT_ROBOTICS_SYSTEM_PROMPT)
-        return [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": f"Objective: {objective}"},
-        ]
-    if not any(str(m.get("role")) == "system" for m in messages):
-        system_prompt = str(reset_info.get("system_prompt") or COMPACT_ROBOTICS_SYSTEM_PROMPT)
-        messages = [{"role": "system", "content": system_prompt}, *messages]
-    return messages
+        raise GRPOTrainingError("no_observation", "The environment returned no production messages.")
+    if any(str(m.get("role")) == "system" for m in messages):
+        return messages
+    system_prompt = str(reset_info.get("system_prompt") or "")
+    if not system_prompt:
+        raise GRPOTrainingError("no_system_prompt", "The environment returned no production system prompt.")
+    return [{"role": "system", "content": system_prompt}, *messages]
 
 
 def _production_tool_content(res: dict[str, Any], tool_name: str) -> str:
@@ -520,6 +513,7 @@ def _play(
     include_images: bool = False,
     processor: Any = None,
     max_images_per_turn: int = 4,
+    max_repeated_calls: int = 4,
     scene_options: dict[str, Any] | None = None,
     reward_weights: dict[str, float] | None = None,
     speed_time_scale_s: float = 60.0,
@@ -551,6 +545,7 @@ def _play(
     segments: list[dict[str, Any]] = []
     generated_texts: list[str] = []
     total_calls = 0
+    collapsed = False
     for turn in range(max(1, int(max_turns))):
         try:
             prompt_text, prompt_ids, messages, prompt_images, prompt_pixels = _render_with_budget(
@@ -641,6 +636,8 @@ def _play(
                 "tool_calls": normalized_calls,
             }
         )
+        turn_images: list[dict[str, Any]] = []
+        captions: list[str] = []
         for i, c in enumerate(normalized_calls):
             res: dict[str, Any] = results[i] or {"ok": False, "error": {"code": "missing_result"}}
             ok = bool(res.get("ok")) if "ok" in res else bool((res.get("error") or {}).get("code") in (None, ""))
@@ -663,21 +660,33 @@ def _play(
                 "name": c["name"],
                 "content": content,
             }
-            # Attach the camera/overlay pixels the tool returned so the RL policy sees them,
-            # mirroring the production agent's vision attach.  Standalone masks are excluded.
-            if include_images:
+            messages.append(tool_msg)
+            # Pictures of a successful call, as AgentSession takes them: the same pictures, the same
+            # cap for the whole turn, and one user message after the turn's tool messages.
+            if include_images and res.get("ok") and len(turn_images) < int(max_images_per_turn):
                 res_data = res.get("data") if isinstance(res.get("data"), dict) else {}
-                for img_dict, path in collect_tool_images(res_data, int(max_images_per_turn)):
+                budget = int(max_images_per_turn) - len(turn_images)
+                for _img, path in collect_tool_images(res_data, budget):
                     try:
                         from PIL import Image
 
-                        tool_msg.setdefault("images", []).append(
-                            {"image": Image.open(path).convert("RGB"), "path": path}
-                        )
+                        turn_images.append({"image": Image.open(path).convert("RGB"), "path": path})
+                        captions.append(f"{c['name']}: {path}")
                     except Exception:
                         continue
-            messages.append(tool_msg)
             total_calls += 1
+        if turn_images:
+            messages.append(
+                {
+                    "role": "user",
+                    "content": image_observation_text(captions),
+                    "images": turn_images,
+                }
+            )
+        # The same call again and again is a collapse, not a plan: stop the attempt (it scores what it did).
+        if repeated_call_streak(tool_trace) >= int(max_repeated_calls):
+            collapsed = True
+            break
         if judge_turns:
             segments[-1]["progress"] = env.progress()
         # A tool error from the environment is useful context; stop if too many calls.
@@ -718,6 +727,7 @@ def _play(
             "classification": verification_bundle.get("classification"),
         },
         "telemetry": telemetry,
+        "collapsed": collapsed,
         "reward": reward["total"],
         "reward_components": reward["rewards"],
         "reward_details": reward["details"],
@@ -737,8 +747,10 @@ def _sequences(segments: list[dict[str, Any]]) -> list[tuple[list[int], list[tup
     """Join the answers of an attempt whose prompts continue each other.
 
     Returns token lists, each with the ``(number of the segment, first token, end)`` of its answers and
-    the prompt pixels of the first segment in the group (or ``None`` for text-only). As the model never
-    sees what comes later, reading them once gives the same values as one pass for each answer.
+    the pixels of the group (or ``None`` for text-only). The pixels are those of the *last* prompt in the
+    group: each prompt repeats the pictures of the earlier turns, so the last one holds every picture the
+    joined tokens contain. Using the first prompt's pixels would leave the later pictures without data.
+    As the model never sees what comes later, reading them once gives the same values as one pass for each answer.
     """
     joined: list[tuple[list[int], list[tuple[int, int, int]], Any]] = []
     for number, segment in enumerate(segments):
@@ -746,9 +758,10 @@ def _sequences(segments: list[dict[str, Any]]) -> list[tuple[list[int], list[tup
         if not prompt or not answer:
             raise GRPOTrainingError("empty_generation", "An answer or its prompt has no tokens.")
         if not joined or prompt[: len(joined[-1][0])] != joined[-1][0]:
-            joined.append(([], [], segment.get("prompt_pixels")))
+            joined.append(([], [], None))
         joined[-1][0][:] = prompt + answer
         joined[-1][1].append((number, len(prompt), len(prompt) + len(answer)))
+        joined[-1] = (joined[-1][0], joined[-1][1], segment.get("prompt_pixels"))
     return joined
 
 
@@ -1106,7 +1119,7 @@ class GRPOTrainer(StageTrainer):
             self.loaded.processor,
             tokenizer=self.loaded.tokenizer,
             max_length=self.config.replay_max_length,
-            include_images=False,
+            include_images=True,
         )
         self.env = self._make_env(variation_store)
         replay = list(replay_samples or [])
@@ -1135,6 +1148,7 @@ class GRPOTrainer(StageTrainer):
                     include_images=bool(self.config.include_images),
                     processor=self.loaded.processor,
                     max_images_per_turn=int(self.config.max_images_per_turn),
+                    max_repeated_calls=int(self.config.max_repeated_calls),
                     scene_options={
                         "randomize_objects": self.config.randomize_objects,
                         "randomization_m": self.config.randomization_m,
@@ -1189,6 +1203,7 @@ class GRPOTrainer(StageTrainer):
                         sum(1 for r in rollouts if (r.get("verification_bundle") or {}).get("success")) / len(rollouts),
                         4,
                     ),
+                    "collapse_rate": round(sum(1 for r in rollouts if r.get("collapsed")) / len(rollouts), 4),
                     "update": update,
                     "elapsed_s": round(time.time() - started, 2),
                 }

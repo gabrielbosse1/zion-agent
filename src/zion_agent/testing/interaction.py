@@ -34,6 +34,7 @@ from ..agent.model_interface import (
     build_system_prompt_now,
     call_from_dict,
     collect_tool_images,
+    image_observation_text,
     result_to_tool_message,
 )
 from ..context import estimate_tokens
@@ -721,10 +722,7 @@ class POVSession:
                 self.messages.append(
                     LLMMessage(
                         role="user",
-                        content=(
-                            "Images returned by the tool call(s) above (masked/annotated overlays show '#index label score', "
-                            "centroid pixel coordinates and a pixel grid): " + "; ".join(image_captions)
-                        ),
+                        content=image_observation_text(image_captions),
                         images=pending_images,
                     )
                 )

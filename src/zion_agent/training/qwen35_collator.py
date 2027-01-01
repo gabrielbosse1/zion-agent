@@ -13,9 +13,12 @@ from .qwen35_chat import (
 )
 
 
-def _load_images_for_sample(
-    sample: dict[str, Any], base_dir: str | Path | None, *, max_images: int | None = None
-) -> dict[int, list[Any]]:
+def _load_images_for_sample(sample: dict[str, Any], base_dir: str | Path | None) -> dict[int, list[Any]]:
+    """Every picture of a sample, at the message it belongs to.
+
+    Nothing is dropped: an earlier picture can be the only evidence of a slip, so a sample
+    with an unusable picture fails loudly instead of being trained without it.
+    """
     by_msg = sample.get("images_by_message")
     if isinstance(by_msg, dict) and by_msg:
         return {int(k): list(v) for k, v in by_msg.items() if v}
@@ -24,9 +27,6 @@ def _load_images_for_sample(
     out: dict[int, list[Any]] = {}
     root = Path(base_dir) if base_dir is not None else None
     refs = [r for r in (sample.get("images") or []) if isinstance(r, dict)]
-    if max_images is not None and int(max_images) > 0:
-        # Prefer the most recent image references when an explicit cap is requested.
-        refs = refs[-int(max_images) :]
     sample_id = str(sample.get("sample_id") or "<sample>")
     for ref in refs:
         raw = str(ref.get("path") or "")

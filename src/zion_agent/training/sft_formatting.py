@@ -25,11 +25,10 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import re
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..agent.prompt_files import load_prompt
+from ..agent.model_interface import IMAGE_OBSERVATION_PREFIX, scrub_media_paths
 from ..robots.contact_skills import CONTACT_SKILLS
 from .contracts import ALLOWED_THINK_MAX_CHARS
 from .physical_reasoning import PHYSICAL_SCHEMA, PHYSICAL_SYSTEM_PROMPT
@@ -37,8 +36,6 @@ from .prompt_variation import PromptVariant, PromptVariationStore, apply_prompt_
 from .qwen35_chat import normalize_tool_list
 
 SFT_SAMPLE_SCHEMA = "zion_agent.qwen35_sft_sample.v1"
-
-COMPACT_ROBOTICS_SYSTEM_PROMPT = load_prompt("qwen35").text
 
 _STATE = ("tcp_pose.position_m", "tcp_pose.euler_rpy_deg", "gripper_open_percent", "joint_positions_deg")
 _MOTION = (
@@ -206,12 +203,11 @@ def _select(value: Any, paths: list[list[str]]) -> Any:
 
 
 IMAGE_OBSERVATION_MESSAGE = "Images returned by the tool call(s) above."
-_MEDIA_PATH_RE = re.compile(r"(?:\S*/)?media/[^\s\"'<>]+")
 
 
 def scrub_model_text(text: Any) -> str:
     """Remove local media paths from a model-facing message."""
-    return _MEDIA_PATH_RE.sub("[image]", str(text or ""))
+    return scrub_media_paths(text)
 
 
 def compact_tool_result(content: Any) -> str:
@@ -268,6 +264,10 @@ def model_message_for_training(
     """
     rec = {k: copy.deepcopy(v) for k, v in message.items() if k not in ("images", "image_data")}
     role = str(rec.get("role") or "")
+    # Rows recorded before the shared builder carry file paths in this text; production now writes
+    # the scrubbed form, so training must show the same words.
+    if role == "user" and str(rec.get("content") or "").startswith(IMAGE_OBSERVATION_PREFIX):
+        rec["content"] = scrub_media_paths(rec["content"])
     if role == "assistant" and max_plan_chars is not None and len(str(rec.get("content") or "")) > int(max_plan_chars):
         rec["content"] = ""
     return rec
@@ -277,9 +277,12 @@ def _collect_image_refs(
     row: dict[str, Any],
     message_indices: set[int],
     base_dir: str | Path | None = None,
-    max_images: int | None = None,
 ) -> tuple[dict[int, list[Any]], list[dict[str, Any]]]:
-    """Load every optional PIL image for selected messages and keep compact refs."""
+    """Load every PIL image of the selected messages and keep compact refs.
+
+    No cap: a dropped picture is missing evidence (a slip seen early, an object found once), so
+    every image the recording holds goes to the model, at the message it belongs to.
+    """
     from PIL import Image
 
     by_msg: dict[int, list[Any]] = {}
@@ -306,9 +309,6 @@ def _collect_image_refs(
                     seen.add(key)
                     candidates.append((mi, img))
     candidates.sort(key=lambda item: item[0])
-    if max_images is not None and int(max_images) > 0:
-        # Prefer the most recent images when an explicit cap is requested.
-        candidates = candidates[-int(max_images) :]
     for mi, ref in candidates:
         raw_path = str(ref.get("path") or "")
         if not raw_path:

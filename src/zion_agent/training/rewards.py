@@ -25,6 +25,7 @@ Prompts, goals and tool responses are never training targets/rewarded text.
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any
 
@@ -57,16 +58,65 @@ _SAFETY_FAIL_CODES = {
 }
 
 
-def call_fault(call: dict[str, Any]) -> float:
-    """1 for a call that was refused or not readable, 0.5 for one that ran without doing what was asked, such as a
-    movement to a place out of reach, and 0 for one that worked."""
+# Codes the environment or its tools produce when they are broken, not when the model asked for
+# something wrong. Charging them would punish the model for a tool defect, so they are not a fault.
+ENVIRONMENT_ERROR_CODES = frozenset(
+    {
+        "camera_unavailable",
+        "cameras_unavailable",
+        "python_unavailable",
+        "vla_unavailable",
+        "telemetry_unavailable",
+        "task_manager_unavailable",
+        "robot_unavailable",
+        "perception_unavailable",
+        "force_unavailable",
+        "internal_error",
+        "capture_failed",
+        "max_iterations",
+    }
+)
+
+
+def _error_code(call: dict[str, Any]) -> str:
     error = call.get("error")
     code = (error or {}).get("code") if isinstance(error, dict) else error
-    if call.get("parse_error") or not (call["ok"] if "ok" in call else code in (None, "")):
+    return str(code or "")
+
+
+def call_fault(call: dict[str, Any]) -> float:
+    """How much a tool call is the model's fault, from 0 to 1.
+
+    1 for a call the model got wrong and the tool refused (bad or unknown arguments, unsupported
+    requests). 0.5 for one that ran without doing what was asked, such as a movement to a place out
+    of reach. 0 for one that worked, and for one that failed because of the environment (a broken
+    camera, a crashed tool), which is a tool defect, not a model mistake.
+    """
+    code = _error_code(call)
+    if code in ENVIRONMENT_ERROR_CODES:
+        return 0.0
+    if call.get("parse_error") or not (call["ok"] if "ok" in call else code in ("", None)):
         return 1.0
     result = call.get("result")
     data = (result.get("data") or {}) if isinstance(result, dict) else {}
     return 0.5 if isinstance(data, dict) and data.get("ok") is False else 0.0
+
+
+def _call_key(call: dict[str, Any]) -> tuple[str, str]:
+    return str(call.get("name") or ""), json.dumps(call.get("arguments") or {}, sort_keys=True, default=str)
+
+
+def repeated_call_streak(tool_trace: list[dict[str, Any]]) -> int:
+    """How many of the latest calls are the same tool with the same arguments, back to back."""
+    if not tool_trace:
+        return 0
+    key = _call_key(tool_trace[-1])
+    streak = 0
+    for call in reversed(tool_trace):
+        if _call_key(call) != key:
+            break
+        streak += 1
+    return streak
 
 
 def _tool_trace_from_args(tool_trace: Any = None, session_record: Any = None) -> list[dict[str, Any]]:

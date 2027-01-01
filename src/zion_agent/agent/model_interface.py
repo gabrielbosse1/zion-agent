@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,27 @@ def is_mask_image_ref(ref: Any) -> bool:
     if kind != "segmentation_overlay" and ("/perception/masks/" in path or path.endswith("_mask.png")):
         return True
     return False
+
+
+IMAGE_OBSERVATION_PREFIX = (
+    "Images returned by the tool call(s) above (masked/annotated overlays show '#index label score', "
+    "centroid pixel coordinates and a pixel grid): "
+)
+_MEDIA_PATH_RE = re.compile(r"(?:\S*/)?media/[^\s\"'<>]+")
+
+
+def scrub_media_paths(text: Any) -> str:
+    """Replace local media file paths with ``[image]``; the model never needs a filename."""
+    return _MEDIA_PATH_RE.sub("[image]", str(text or ""))
+
+
+def image_observation_text(captions: list[str]) -> str:
+    """The text that introduces the pictures of one assistant turn.
+
+    Production (``AgentSession``, the manual POV session) and every training stage build the
+    message with this one function, so the wording and the path handling cannot drift apart.
+    """
+    return scrub_media_paths(IMAGE_OBSERVATION_PREFIX + "; ".join(captions))
 
 
 def collect_tool_images(data: Any, most: int) -> list[tuple[dict[str, str], str]]:

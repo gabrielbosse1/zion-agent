@@ -2137,42 +2137,23 @@ def _recovery_candidates(
         )
         non_recovery = _assistant(content_choice, [_call("move_relative", call_args, "nonrec0")])
     elif prev_name in ("move_relative", "move_to_pose", "move_linear", "solve_ik"):
+        # Same surface form as a real plan (a Plan line with a call): the rejected turn is a small
+        # nudge toward the same target, not a copy of the failed call and not a refusal sentence.
+        # The difference left is the decision, which only the picture can settle.
+        nudge = {axis: 0.25 * float(dict(prev_args).get(axis) or 0.0) for axis in ("dx", "dy", "dz")}
         non_recovery = _assistant(
-            _pick_variant(
-                rng,
-                [
-                    f"I cannot reach the {target} from here.",
-                    f"The {target} is out of reach from this position.",
-                    f"The arm cannot reach the {target} from here.",
-                    f"The {target} is too far to reach from here.",
-                ],
-            ),
-            [],
+            _pick_variant(rng, [f"Plan: Nudge toward the {target}."]),
+            [_call("move_relative", nudge, "nonrec0")],
         )
     elif prev_name in ("grip_by_sight", "grasp_object"):
         non_recovery = _assistant(
-            _pick_variant(
-                rng,
-                [
-                    f"The {target} cannot be grasped from here.",
-                    f"I cannot pick up the {target} from this position.",
-                    f"The {target} is out of reach for the gripper.",
-                    f"The fingers cannot reach the {target} from here.",
-                ],
-            ),
-            [],
+            _pick_variant(rng, [f"Plan: Close the gripper on the {target} now."]),
+            [_call("grip_by_sight", {"object_prompt": target}, "nonrec0")],
         )
     elif prev_name == "press_part":
         non_recovery = _assistant(
-            _pick_variant(
-                rng,
-                [
-                    f"The {target} cannot be pressed from here.",
-                    f"I cannot press the {target} from this position.",
-                    f"The {target} is out of reach for pressing.",
-                ],
-            ),
-            [],
+            _pick_variant(rng, [f"Plan: Press the {target} once more."]),
+            [_call("press_part", {"direction": list(dict(prev_args).get("direction") or [0.0, 0.0, -1.0])}, "nonrec0")],
         )
     if non_recovery is not None and (
         problem.get("ineffective")
