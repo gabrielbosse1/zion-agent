@@ -198,11 +198,15 @@ def test_attempts_that_solve_nothing_are_ranked_by_what_they_did(tmp_path):
     away = ("move_to_pose", {"x": 2.0, "y": 2.0, "z": 2.0})
     pictures = [("get_image", {"camera": "overhead"}), ("inspect_multiview", {})]
     try:
-        attempts = [[away] * 3, [closed] * 3, pictures, [above], [above, closed, down], [above, closed, down, weak]]
+        attempts = [[away] * 3, [closed] * 3, pictures, [above], [above, closed, down]]
         rewards = [play(*attempt)[0] for attempt in attempts]
         assert rewards == sorted(rewards) and len(set(rewards)) == len(rewards), rewards
         solved, progress = play(above, closed, down, strong)
         assert solved > rewards[-1] + 0.5 and progress == sorted(progress)
+        # This arm feels no hand force, so a press is bounded by position, not by the force
+        # asked for: the "weak" press presses the button through exactly like the strong one.
+        weak_solved, _ = play(above, closed, down, weak)
+        assert weak_solved == pytest.approx(solved)
         drawer = ("go", {"x": 0.387, "y": 0.0195, "z": 0.2})
         assert play(drawer)[1][0] < play(above)[1][0]
     finally:
