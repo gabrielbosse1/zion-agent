@@ -63,4 +63,17 @@ jobs:
             source_setup_and_sam_cleanup|task_eval|testing_ui|varied|vla"
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_($SLOW)\.py")
-          python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" $files
+          python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" --junitxml=/tmp/junit.xml $files
+      - name: TEMP diagnostic - failures as annotations
+        if: failure()
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("/tmp/junit.xml").getroot()
+          for tc in root.iter("testcase"):
+              for kind in ("failure", "error"):
+                  node = tc.find(kind)
+                  if node is not None:
+                      msg = (node.get("message") or "")[:300].replace("\n", " ")
+                      print(f"::error title={tc.get('classname')}.{tc.get('name')}::{msg}")
+          PY
