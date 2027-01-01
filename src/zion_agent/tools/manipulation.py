@@ -40,6 +40,10 @@ from .base import CAMERA, Tool, ToolContext, ToolError, prop, raise_robot_error,
 
 # Force below which the fingers are considered not yet touching an object (newtons, total).
 _CONTACT_EPS_N = 0.05
+# A squeeze raises the (estimated) force by at least this much in one closing step, while the
+# free-motion friction bias of a motor-torque estimate sits flat (jitter only) from step to
+# step. Used to tell contact apart from the bias level while closing (see _grasp_object).
+_CONTACT_RISE_EPS_N = 0.15
 
 # How much tighter than the object a gripper without force feedback closes. The motors press that much.
 _WIDTH_SQUEEZE_M = 0.004
@@ -161,9 +165,16 @@ def _grasp_object(
                 raise ToolError("gripper_error", f"Opening the gripper first failed: {res_open.message}")
         eff = robot.get_effort()
         start_open = float(eff.get("opening_percent") or 0.0)
-        # A motor-torque estimate already reads friction in free motion; only the force above the
-        # reading with the gripper held open counts as the fingers pressing an object.
+        # A motor-torque estimate already reads friction in free motion; only the force above
+        # that bias counts as the fingers pressing an object. The reading with the gripper held
+        # open is a poor baseline: settled, it reads near zero, while closing in steps reads a
+        # flat bias near a newton — subtracting the settled value makes the bias itself look
+        # like contact at the first step, and the close then creeps in fine steps until the
+        # deadline. So until contact is seen the baseline tracks the flat free-motion level
+        # step by step (below, at each post-step reading) and freezes when the estimate
+        # actually rises: a squeeze adds far more per step than the bias jitters.
         baseline = float(eff.get("contact_force_n") or 0.0) if open_first else 0.0
+        prev_est: float | None = None  # previous post-step estimate; None until the first step lands
         command = start_open
         samples: list[dict[str, Any]] = []
         reason = "timeout"
@@ -175,8 +186,6 @@ def _grasp_object(
             if getattr(robot, "estop_latched", False):
                 raise ToolError("estop_latched", "Emergency stop is latched during grasp_object.")
             force_now = max(0.0, float(eff.get("contact_force_n") or 0.0) - baseline)
-            if force_now >= _CONTACT_EPS_N:
-                contact_seen = True
             if force_now >= target_force_n:
                 reason = "force_reached"
                 break
@@ -202,11 +211,22 @@ def _grasp_object(
                 err = res.error or {}
                 raise ToolError(err.get("code", "gripper_error"), f"Gripper motion failed during grasp: {res.message}")
             eff = robot.get_effort()
+            est_raw = float(eff.get("contact_force_n") or 0.0)
+            if not contact_seen:
+                if (
+                    prev_est is not None
+                    and est_raw - prev_est >= _CONTACT_RISE_EPS_N
+                    and est_raw - baseline >= _CONTACT_EPS_N
+                ):
+                    contact_seen = True  # the estimate rose like a squeeze, not like bias jitter
+                elif prev_est is None or est_raw - prev_est < _CONTACT_RISE_EPS_N:
+                    baseline = max(baseline, est_raw)
+            prev_est = est_raw
             samples.append(
                 {
                     "commanded_percent": round(command, 2),
                     "opening_percent": round(float(eff.get("opening_percent") or 0.0), 2),
-                    "contact_force_n": round(max(0.0, float(eff.get("contact_force_n") or 0.0) - baseline), 3),
+                    "contact_force_n": round(max(0.0, est_raw - baseline), 3),
                     "width_m": round(float(eff.get("width_m") or 0.0), 4),
                 }
             )
