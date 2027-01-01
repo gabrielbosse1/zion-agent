@@ -224,6 +224,8 @@ def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
     taught = sample["messages"][:-1]
     read = json.loads(rollout["segments"][-1]["prompt_text"])
     same = json.loads(stage_grpo.render_qwen35_chat(taught, _PlainChat(), tools=sample["tools"])[0])
+    json.dump(read[0], open(f"/tmp/tool_read_{task_id}.json", "w"))  # TEMP
+    json.dump(same[0], open(f"/tmp/tool_taught_{task_id}.json", "w"))  # TEMP
     assert read[0] == same[0] and json.dumps(read[0]) == json.dumps(same[0])  # the order of the keys counts too
     assert len(read[1]) == len(same[1])
     for one, other in zip(read[1], same[1], strict=True):

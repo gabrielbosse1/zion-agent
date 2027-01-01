@@ -95,4 +95,20 @@ jobs:
                       if n > 120:
                           break
                       print(f"::error title=d{n}::{l[:300].replace(chr(37),'%25').replace(chr(13),'').replace(chr(10),' ')}")
+          import json, glob
+          for f in sorted(glob.glob("/tmp/tool_read_*.json")):
+              tid = f.split("tool_read_")[1][:-5]
+              try:
+                  read = json.load(open(f)); taught = json.load(open(f"/tmp/tool_taught_{tid}.json"))
+              except Exception as exc:
+                  print(f"::error title=dump {tid}::{exc}"); continue
+              print(f"::error title=dump {tid}::read {len(read)} taught {len(taught)}")
+              for i, (a, b) in enumerate(zip(read, taught)):
+                  if a != b:
+                      na = a.get("function", {}).get("name") if isinstance(a, dict) else a
+                      print(f"::error title=idx {tid} {i} {na}::READ " + json.dumps(a, sort_keys=True)[:250].replace("%", "%25"))
+                      print(f"::error title=idx {tid} {i} {na}::TAUGHT " + json.dumps(b, sort_keys=True)[:250].replace("%", "%25"))
+                      print(f"::error title=idx {tid} {i} {na}::TAUGHT-tail " + json.dumps(b, sort_keys=True)[250:500].replace("%", "%25"))
+                      print(f"::error title=idx {tid} {i} {na}::READ-tail " + json.dumps(a, sort_keys=True)[250:500].replace("%", "%25"))
+                      break
           PY
