@@ -224,8 +224,20 @@ def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
     taught = sample["messages"][:-1]
     read = json.loads(rollout["segments"][-1]["prompt_text"])
     same = json.loads(stage_grpo.render_qwen35_chat(taught, _PlainChat(), tools=sample["tools"])[0])
-    json.dump(read[0], open(f"/tmp/tool_read_{task_id}.json", "w"))  # TEMP
-    json.dump(same[0], open(f"/tmp/tool_taught_{task_id}.json", "w"))  # TEMP
+    print(f"TEMPDIAG {task_id} lens read={len(read[0])} taught={len(same[0])}", flush=True)  # TEMP
+    for i, (a, b) in enumerate(zip(read[0], same[0])):  # TEMP
+        if a != b:
+            ra, rb = json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True)
+            print(
+                f"TEMPDIAG {task_id} idx={i} name={a.get('function', {}).get('name')} lenA={len(ra)} lenB={len(rb)}",
+                flush=True,
+            )
+            for k in range(0, min(len(ra), len(rb)), 280):
+                if ra[k : k + 280] != rb[k : k + 280]:
+                    print(f"TEMPDIAG {task_id} k={k} READ {ra[k : k + 280]}", flush=True)
+                    print(f"TEMPDIAG {task_id} k={k} TAUGHT {rb[k : k + 280]}", flush=True)
+                    break
+            break
     assert read[0] == same[0] and json.dumps(read[0]) == json.dumps(same[0])  # the order of the keys counts too
     assert len(read[1]) == len(same[1])
     for one, other in zip(read[1], same[1], strict=True):
