@@ -339,10 +339,14 @@ def test_list_tools_and_get_tool_schema():
     assert not r3.ok and r3.error["code"] == "unknown_tool"
 
 
-def test_one_robot_needs_no_selector_and_a_number_is_taken_as_its_name(sim_app):
+def test_one_robot_is_named_and_required_and_a_number_is_taken_as_its_name(sim_app):
     registry = sim_app.tool_registry
-    listed = {t.name: t.input_schema["properties"] for t in registry.list()}
-    assert "robot" not in listed["get_joint_positions"] and "dx" in listed["move_relative"]
+    listed = {t.name: t.input_schema for t in registry.list()}
+    # Even a single arm is named in the schema: the model learns to state the arm every time.
+    assert listed["get_joint_positions"]["properties"]["robot"]["enum"] == list(sim_app.robot_system.arm_names)
+    assert "robot" in listed["get_joint_positions"]["required"] and "dx" in listed["move_relative"]["properties"]
+    # A call without the selector still works: the primary arm.
+    assert sim_app.call_tool("get_joint_positions", {}, origin="llm").ok
     assert sim_app.call_tool("get_joint_positions", {"robot": sim_app.robot.robot_id}, origin="llm").ok
     wrong = sim_app.call_tool("get_joint_positions", {"robot": 0}, origin="llm").error
     assert "'0'" in wrong["message"] and "Available" in wrong["message"]

@@ -40,6 +40,7 @@ from .contracts import (
     validate_annotations,
 )
 from .qwen35_chat import deployed_tool_definitions
+from .task_arms import arms_for_task
 
 DATASET_SCHEMA = "zion_agent.chat_dataset.v2"
 ROW_SCHEMA = "zion_agent.chat_trajectory.v2"
@@ -391,7 +392,7 @@ def build_clean_row(ep: dict[str, Any], staging: Path) -> tuple[dict[str, Any], 
     if errs:
         raise DatasetV2Error("invalid_loss_masks", "; ".join(errs))
     # The deployed tool list, the same one every stage offers. A session caches its own copy; the row must not depend on it.
-    tools = deployed_tool_definitions()
+    tools = deployed_tool_definitions(arms_for_task(ep.get("task_id")))
     images: list[dict[str, Any]] = []
     for mi, m in enumerate(messages):
         for im in m.get("images") or []:

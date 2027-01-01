@@ -1,8 +1,8 @@
 # Unified Tool System
 
 All capabilities are exposed as tools registered in `ToolRegistry` (`src/zion_agent/tools/`).
-Observation/control/perception tools also accept an optional `robot` argument to select
-an arm namespace (`main`, `left`, `right` or a full robot id) in multi-robot systems;
+Observation/control/perception tools require a `robot` argument naming the arm
+(`main` for a single arm; `left`, `right` for a dual-arm scene; a full robot id is also accepted);
 system-wide `stop_motion`/`emergency_stop`/`release_emergency_stop` act on every arm.
 The UI tool runner, sandboxed Python, the agent loop and the tests all call the same
 `ToolRegistry.execute(name, arguments, context)`.
@@ -93,7 +93,7 @@ tests: a model or script that calls them gets `unknown_tool`.
 | Tool | Key inputs | Returns |
 |---|---|---|
 | `get_robot_status` | – | robot id/name/kind, connected, e-stop, health, info, joint limits |
-| `get_robot_state` | optional `robot` | joints (deg), velocities, gripper %, TCP pose, e-stop, sim time, `effort` summary, `force_telemetry` |
+| `get_robot_state` | required `robot` | joints (deg), velocities, gripper %, TCP pose, e-stop, sim time, `effort` summary, `force_telemetry` |
 | `get_effort` | – | gripper force/effort feedback: `force_source` (`sim_contact` / `motor_torque` / `none`), `contact_force_n`, left/right forces, torque, opening %, jaw width `width_m`, TCP pose |
 | `inspect_multiview` | `cameras?`, `prompts?`, width/height/quality/max_views?, `auto_relax_threshold?` | capture up to 4 camera views and optional localisations/overlays in one call |
 | `assess_grip_stability` | `regrasp?`, `slip_seen?`, `max_force_n?`, `min_force_n?`, `proposed_increment_n?` | slip/force-margin diagnosis and bounded recommended action (`increase_grip`/`hold`/`back_off`/`release_and_regrasp`/`no_force_feedback`) |

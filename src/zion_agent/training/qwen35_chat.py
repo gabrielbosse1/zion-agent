@@ -99,8 +99,8 @@ def normalize_tool_list(tools: Iterable[dict[str, Any]] | None) -> list[dict[str
     return out
 
 
-def deployed_registry() -> Any:
-    """The built-in registry with the visibility a deployed model gets (VLA off, single arm).
+def deployed_registry(arms: tuple[str, ...] = ("main",)) -> Any:
+    """The built-in registry with the visibility a deployed model gets (VLA off, the scene's arms).
 
     Recorded sessions, RL rollouts and deployment all list tools through ``registry.list()``,
     which hides the VLA category while no policy backend is set. Using the same rule here keeps
@@ -109,13 +109,14 @@ def deployed_registry() -> Any:
     from ..tools import ToolRegistry, register_builtin_tools
 
     registry = register_builtin_tools(ToolRegistry())
-    # A single-arm policy has no arm to choose; match the schemas stored in SFT rows.
-    registry.robot_names = lambda: ("main",)
+    # ``robot`` is required and lists the scene's arms: one arm for a single-arm scene, left and right
+    # for a dual-arm one. Rows, RL and deployment pass the same arms for the same scene.
+    registry.robot_names = lambda: tuple(arms)
     registry.show_category_when("vla", lambda: False)
     return registry
 
 
-def deployed_tool_definitions() -> list[dict[str, Any]]:
+def deployed_tool_definitions(arms: tuple[str, ...] = ("main",)) -> list[dict[str, Any]]:
     """The model-facing definitions of the deployed registry, as a session records them.
 
     Built on every call: the registry's visibility depends on the running app (for example the VLA
@@ -123,12 +124,12 @@ def deployed_tool_definitions() -> list[dict[str, Any]]:
     """
     from ..sim2real import sanitize_tool_definition
 
-    return [sanitize_tool_definition(tool.to_dict()) for tool in deployed_registry().list()]
+    return [sanitize_tool_definition(tool.to_dict()) for tool in deployed_registry(arms).list()]
 
 
-def default_full_tools() -> list[dict[str, Any]]:
-    """The tools a deployed model is offered: every tool of the deployed registry, in full."""
-    return normalize_tool_list(deployed_tool_definitions())
+def default_full_tools(arms: tuple[str, ...] = ("main",)) -> list[dict[str, Any]]:
+    """The tools a deployed model is offered for a scene with these arms: the deployed registry, in full."""
+    return normalize_tool_list(deployed_tool_definitions(arms))
 
 
 def normalize_messages_for_qwen(

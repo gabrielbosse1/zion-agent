@@ -37,47 +37,32 @@ def test_committed_trajectory(record):
     assert "scene_object_" not in said and "/home/" not in said
 
 
-# Calls in the committed demonstrations that do not match the deployed schema, as (tool, problem, argument).
-# They are data defects, found by checking every call against the schema. They are pinned here so that
-# the list can only shrink deliberately: fixing one means removing it, and a new one fails this test.
-KNOWN_SCHEMA_DEFECTS = {
-    ("solve_ik", "extra", "position"): 2,
-    ("localize_object", "extra", "object_prompt"): 3,
-    ("localize_object", "missing", "prompts"): 3,
-    ("solve_ik", "missing", "x"): 2,
-    ("solve_ik", "missing", "y"): 2,
-    ("solve_ik", "missing", "z"): 2,
-    ("grasp_object", "extra", "width"): 1,
-    ("turn_part", "extra", "angle"): 1,
-    ("turn_part", "missing", "angle_deg"): 1,
-    ("move_to_joints", "extra", "joint_positions_deg"): 1,
-    ("move_to_joints", "missing", "positions"): 1,
-    ("move_relative", "missing", "dx"): 1,
-    ("move_relative", "missing", "dy"): 1,
-    ("set_gripper", "extra", "position"): 1,
-    ("set_gripper", "missing", "open_percent"): 1,
-}
+SCENE_ARMS = {"main", "left", "right"}
 
 
-def test_recorded_arguments_match_the_deployed_schema_except_the_known_defects():
-    """Every call is checked against the schema the model is shown.
+def test_every_successful_recorded_call_matches_the_deployed_schema():
+    """A call the runtime accepted must be exactly what the model is shown: same names, all required, no extras.
 
-    ``robot`` is the runtime's arm selector: a one-arm robot has nothing to choose, so the schema does not
-    list it, and the runtime accepts it anyway.
+    ``robot`` is required in the deployed schema (every arm-capable tool), so it is checked like any other argument.
+    Refused calls are recorded mistakes the model learns to recognise. They are not checked against the schema.
     """
-    from collections import Counter
-
     schemas = {t["function"]["name"]: t["function"]["parameters"] for t in default_full_tools()}
-    found: Counter = Counter()
+    problems = []
     for record in RECORDS:
         for turn in record["turns"]:
             for call in turn["calls"]:
+                if "refused" in call:
+                    continue
                 spec = schemas[call["name"]]
-                for key in set(call["arguments"]) - set(spec.get("properties", {})) - {"robot"}:
-                    found[(call["name"], "extra", key)] += 1
-                for key in set(spec.get("required", [])) - set(call["arguments"]):
-                    found[(call["name"], "missing", key)] += 1
-    assert dict(found) == KNOWN_SCHEMA_DEFECTS
+                props = set(spec.get("properties", {}))
+                extra = set(call["arguments"]) - props
+                missing = set(spec.get("required", [])) - set(call["arguments"])
+                # The enum lists the arms of each scene (one for a single arm, two for a dual arm), which the
+                # simulator knows and this test does not load; the arm names used by the scenes are checked here.
+                arm = call["arguments"].get("robot")
+                if extra or missing or (arm is not None and arm not in SCENE_ARMS):
+                    problems.append((record["task_id"], call["name"], sorted(extra), sorted(missing), arm))
+    assert problems == []
 
 
 BASE = dict.fromkeys((*store.TRAJECTORY_KEYS, *store.OBSERVATION_KEYS, *store.SAMPLE_KEYS), "a")

@@ -550,8 +550,9 @@ class TaskRunner:
     def tool_definitions(self) -> list[dict[str, Any]]:
         """Model-facing tool definitions, identical to those a session records."""
         from .qwen35_chat import deployed_tool_definitions
+        from .task_arms import arms_for_task
 
-        return deployed_tool_definitions()
+        return deployed_tool_definitions(arms_for_task(self.task_id))
 
     def _new_session(self, objective: str, seeds: dict[str, Any]) -> Any:
         try:
@@ -565,8 +566,8 @@ class TaskRunner:
         )
 
     def _arm_args(self) -> dict[str, Any]:
-        arm = str(self.task.get("arm") or "main")
-        return {} if arm == "main" else {"robot": arm}
+        # ``robot`` is required in the model-facing schema, so the expert always states the arm.
+        return {"robot": str(self.task.get("arm") or "main")}
 
     def _turn(self, session: Any, calls: list[tuple[str, dict[str, Any]]], text: str) -> list[dict[str, Any]]:
         self._call_seq += 1

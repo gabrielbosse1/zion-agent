@@ -331,11 +331,12 @@ def test_evaluation_suite_and_regression_gate():
         if case.metadata.get("physical_row") is not None:
             return str(case.metadata["physical_row"]["answer"])
         tool = (case.expected or {}).get("tool", "get_robot_state")
-        args = ""
+        # ``robot`` is required for arm-capable tools: a correct call names the arm.
+        args = "<parameter=robot>\nmain\n</parameter>\n"
         if tool == "solve_ik":
-            args = "<parameter=x>\n0.30\n</parameter>\n<parameter=y>\n0.0\n</parameter>\n<parameter=z>\n0.30\n</parameter>\n"
+            args += "<parameter=x>\n0.30\n</parameter>\n<parameter=y>\n0.0\n</parameter>\n<parameter=z>\n0.30\n</parameter>\n"
         elif tool == "set_gripper":
-            args = "<parameter=open_percent>\n100\n</parameter>\n"
+            args += "<parameter=open_percent>\n100\n</parameter>\n"
         return f"<tool_call>\n<function={tool}>\n{args}</function>\n</tool_call>"
 
     metrics = evaluate_suite(cases, generate)
