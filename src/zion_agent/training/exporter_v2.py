@@ -132,15 +132,14 @@ def _strip_images_from_messages(
                 payload = json.loads(rec["content"])
                 data = payload.get("data") if isinstance(payload, dict) else None
                 if isinstance(data, dict):
+                    # Only file locations and image references leave the row. Depth grids, camera
+                    # poses and intrinsics are shown to the deployed model, so training shows them too.
                     for k in (
                         "llm_images",
                         "saved_path",
                         "source_image_path",
                         "overlay_path",
                         "npy_path",
-                        "depth_grid",
-                        "camera_pose",
-                        "intrinsics",
                     ):
                         data.pop(k, None)
                 # The same serialisation the harness uses (insertion order, not sorted): ok, tool, data, error.
