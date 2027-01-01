@@ -220,10 +220,13 @@ def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
         )
     finally:
         env.close()
+    import pathlib  # TEMP
+    pathlib.Path(f"/tmp/diag_{task_id}_rollout.txt").write_text("reached")  # TEMP
     assert rollout["verification"]["outcome"] == "success"
     taught = sample["messages"][:-1]
     read = json.loads(rollout["segments"][-1]["prompt_text"])
     same = json.loads(stage_grpo.render_qwen35_chat(taught, _PlainChat(), tools=sample["tools"])[0])
+    pathlib.Path(f"/tmp/diag_{task_id}.json").write_text(json.dumps({"read": read[0], "taught": same[0]}))  # TEMP
     assert read[0] == same[0] and json.dumps(read[0]) == json.dumps(same[0])  # the order of the keys counts too
     assert len(read[1]) == len(same[1])
     for one, other in zip(read[1], same[1], strict=True):
