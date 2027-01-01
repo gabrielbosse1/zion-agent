@@ -63,42 +63,4 @@ jobs:
             source_setup_and_sam_cleanup|task_eval|testing_ui|varied|vla"
         run: |
           files=$(ls tests/test_*.py | grep -vE "test_($SLOW)\.py")
-          python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" --junitxml=/tmp/junit.xml -p no:cacheprovider $files
-      - name: TEMP upload junit
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: temp-junit
-          path: /tmp/junit.xml
-          if-no-files-found: ignore
-      - name: TEMP diagnostic
-        if: always()
-        run: |
-          python - <<'PY'
-          import xml.etree.ElementTree as ET
-          try:
-              root = ET.parse("/tmp/junit.xml").getroot()
-          except Exception as exc:
-              print(f"::error::no junit: {exc}")
-              raise SystemExit(0)
-          n = 0
-          for tc in root.iter("testcase"):
-              for node in list(tc):
-                  if node.tag not in ("failure", "error"):
-                      continue
-                  text = node.text or ""
-                  import re
-                  lines = [l.strip() for l in text.splitlines() if re.match(r"^\s*E?\s*[-+]\s", l)][:60]
-                  print(f"::error title=DIFF {tc.get('name')}::{len(text)} chars, {len(lines)} diff lines")
-                  for l in lines:
-                      n += 1
-                      if n > 120:
-                          break
-                      print(f"::error title=d{n}::{l[:300].replace(chr(37),'%25').replace(chr(13),'').replace(chr(10),' ')}")
-          import re as _re
-          for tc in root.iter("testcase"):
-              for node in list(tc):
-                  for line in (node.text or "").splitlines():
-                      if "TEMPDIAG" in line:
-                          print("::error title=diag::" + line.replace("%", "%25").replace("\r", "")[:900])
-          PY
+          python -m pytest -q -rs --timeout 60 --durations 5 -m "not integration and not slow and not ai" $files
