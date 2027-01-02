@@ -413,7 +413,7 @@
       "approach_pitch_deg": 150.0,
       "approach_yaw_deg": 0.0,
       "robot": "main",
-      "x": 0.4457,
+      "x": 0.437,
       "y": -0.0261,
       "z": 0.2108
      },
@@ -432,7 +432,7 @@
       "max_step_m": 0.0035,
       "robot": "main",
       "timeout_s": 12.0,
-      "x": 0.4457,
+      "x": 0.437,
       "y": -0.0261,
       "z": 0.1058
      },
@@ -490,19 +490,22 @@
    "calls": [
     {
      "arguments": {
-      "duration_s": 1.2,
-      "keep_orientation": true,
-      "max_step_m": 0.0025,
+      "duration_s": 3.6,
+      "positions": {
+       "elbow_flex": 100.191,
+       "shoulder_lift": 92.544,
+       "shoulder_pan": 4.845,
+       "wrist_flex": -52.636,
+       "wrist_roll": 3.423,
+       "wrist_yaw": 3.423
+      },
       "robot": "main",
-      "timeout_s": 12.0,
-      "x": 0.4457,
-      "y": -0.0261,
-      "z": 0.32
+      "timeout_s": 24.0
      },
-     "name": "move_linear"
+     "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Lift the held green plug straight up clear of the bench before rotating it for the port."
+   "text": "Plan: Lift and turn the held plug toward the green port in one slow joint move so it cannot slip in the gripper."
   },
   {
    "calls": [
@@ -515,9 +518,9 @@
        -0.000870999887847884
       ],
       "robot": "main",
-      "x": 0.43,
+      "x": 0.4714,
       "y": -0.0387,
-      "z": 0.26
+      "z": 0.2128
      },
      "name": "solve_ik"
     }
@@ -528,58 +531,29 @@
    "calls": [
     {
      "arguments": {
-      "duration_s": 1.6,
-      "max_step_m": 0.0025,
-      "position_tolerance_m": 0.0008,
-      "quaternion": [
-       0.865845888511526,
-       0.0014519998130368857,
-       0.5003079355791036,
-       -0.000870999887847884
-      ],
+      "duration_s": 4.3,
+      "positions": {
+       "elbow_flex": 118.796,
+       "shoulder_lift": 112.144,
+       "shoulder_pan": 5.959,
+       "wrist_flex": -66.702,
+       "wrist_roll": 4.967,
+       "wrist_yaw": 2.969
+      },
       "robot": "main",
-      "rotation_tolerance_rad": 0.006,
-      "timeout_s": 12.0,
-      "x": 0.43,
-      "y": -0.0387,
-      "z": 0.26
+      "timeout_s": 28.0
      },
-     "name": "move_linear"
+     "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Rotate the plug to the insertion attitude near the base, where the wrist has margin."
+   "text": "Plan: Swing the plug to the insertion attitude in one slow joint move."
   },
   {
    "calls": [
     {
      "arguments": {
-      "duration_s": 1.0,
-      "max_step_m": 0.002,
-      "position_tolerance_m": 0.0008,
-      "quaternion": [
-       0.865845888511526,
-       0.0014519998130368857,
-       0.5003079355791036,
-       -0.000870999887847884
-      ],
-      "robot": "main",
-      "rotation_tolerance_rad": 0.006,
-      "timeout_s": 12.0,
-      "x": 0.455,
-      "y": -0.0387,
-      "z": 0.24
-     },
-     "name": "move_linear"
-    }
-   ],
-   "text": "Plan: Move in toward the green port mouth along the insertion axis."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "duration_s": 0.9,
-      "max_step_m": 0.002,
+      "duration_s": 1.4,
+      "max_step_m": 0.003,
       "position_tolerance_m": 0.0008,
       "quaternion": [
        0.865845888511526,
@@ -597,7 +571,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Final alignment at the green port mouth before inserting."
+   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
   },
   {
    "calls": [
