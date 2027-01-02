@@ -182,8 +182,8 @@ class _PlainChat:
         text = json.dumps([tools, messages])
         # Wall-clock tracker telemetry jitters between any two runs (the targeted
         # cases scrub the same CLOCK_FIELDS); it is not part of prompt parity.
-        text = re.sub(r'"track_velocity_m_s": \[[^\]]*\]', '"track_velocity_m_s": [0, 0, 0]', text)
-        text = re.sub(r'"last_seen_ts": [0-9.]+', '"last_seen_ts": 0', text)
+        text = re.sub(r'\\?"track_velocity_m_s\\?": \[[^\]]*\]', r"\"track_velocity_m_s\": [0, 0, 0]", text)
+        text = re.sub(r'\\?"last_seen_ts\\?": [0-9.]+', r"\"last_seen_ts\": 0", text)
         return text
 
     def __call__(self, text, add_special_tokens=False):
