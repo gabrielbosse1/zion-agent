@@ -135,3 +135,14 @@ def test_gate_wiring_exists():
     assert "src/zion_agent/tools/control.py" in paths
     assert "src/zion_agent/harness/**" in paths
     assert "configs/dataset_stamp.json" in paths
+
+
+def test_current_fingerprints_requires_a_started_simulation():
+    """Regression (rebuild crash): a missing engine must say so, not 'NoneType' has no attribute 'model'."""
+    from types import SimpleNamespace
+
+    from zion_agent.training.trajectories import current_fingerprints
+
+    app = SimpleNamespace(engine=None, robot_error="probe: no engine")
+    with pytest.raises(RuntimeError, match="simulation did not start: probe: no engine"):
+        current_fingerprints(app, {"task_id": "x"}, [], [])

@@ -285,3 +285,12 @@ def test_engine_renderer_resolution_cache_and_close():
     with pytest.raises(SimError) as exc:
         e.render("overhead_rgb")
     assert exc.value.code == "closed"
+
+
+def test_an_old_mujoco_is_rejected_with_the_remedy(monkeypatch):
+    """pyproject pins mujoco>=4.2; an older install must fail loudly, not per-case downstream."""
+    import mujoco
+
+    monkeypatch.setattr(mujoco, "__version__", "3.3.7")
+    with pytest.raises(SimError, match="too old"):
+        MuJoCoEngine("pick_place")
