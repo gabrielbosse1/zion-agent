@@ -73,6 +73,13 @@ def scene_runner(
     app = HarnessApp(cfg)
     app.start()
     try:
+        if app.engine is None or app.robot_system is None:
+            # start() swallows robot failures so the UI can open anyway; a batch run
+            # must surface the real error here instead of dying later with an
+            # AttributeError on None (observed as "'NoneType' has no attribute 'arm_names'").
+            raise RuntimeError(
+                f"simulation did not start for scene {scene!r}: {getattr(app, 'robot_error', None) or 'no engine/robot system'}"
+            )
         if sam is not None:
             app.perception.use_provider(sam)
         yield TaskRunner(app, scene, task or {}, data_dir)

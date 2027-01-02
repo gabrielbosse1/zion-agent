@@ -352,6 +352,25 @@ def test_portuguese_teacher_templates_cover_plans_and_finals():
     assert localize_assistant(negative, has_calls=False) == negative
 
 
+def test_a_scene_that_cannot_start_fails_with_the_real_error(tmp_path, monkeypatch):
+    """app.start() swallows robot failures for the UI; scene_runner must surface them.
+
+    Regression: batch runs died with "'NoneType' object has no attribute 'arm_names'"
+    whenever simulation startup failed (for example file descriptors or GL contexts
+    exhausted after many cases in one process), hiding the underlying error.
+    """
+    from zion_agent.app import HarnessApp
+    from zion_agent.training.recording import scene_runner
+
+    def broken_start(self) -> None:  # the real start() also just records the error
+        self.robot_error = "probe failure: engine could not be created"
+
+    monkeypatch.setattr(HarnessApp, "start", broken_start)
+    with pytest.raises(RuntimeError, match="simulation did not start for scene 'choose_drawer': probe failure"):
+        with scene_runner("choose_drawer", tmp_path):
+            pass
+
+
 def test_the_families_of_the_request_are_all_there():
     assert list(FAMILIES) == ["grasp", "bin", "drawer", "recover", "sort", "select", "precision", "contact", "negative"]
     assert all(len(makes) >= 2 for makes in FAMILIES.values())
