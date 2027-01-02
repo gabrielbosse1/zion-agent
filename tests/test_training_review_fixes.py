@@ -632,7 +632,9 @@ def test_eval_grades_arguments_not_just_the_tool_name():
     )
     looked = evaluate_suite(
         [single],
-        lambda case: "<tool_call>\n<function=verify_grasp>\n<parameter=robot>\nmain\n</parameter>\n</function>\n</tool_call>",
+        lambda case: (
+            "<tool_call>\n<function=verify_grasp>\n<parameter=robot>\nmain\n</parameter>\n</function>\n</tool_call>"
+        ),
     )
     assert looked["per_case"][0]["correct"] is True
 

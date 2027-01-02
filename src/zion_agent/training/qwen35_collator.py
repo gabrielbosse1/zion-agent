@@ -76,7 +76,7 @@ class Qwen35LossMaskedCollator:
         pad_to_multiple_of: int | None = 8,
         base_dir: str | Path | None = None,
         include_images: bool = True,
-        enable_thinking: bool = False,
+        enable_thinking: bool = True,
         train_tool_call_tags: bool = True,
     ):
         self.processor = processor

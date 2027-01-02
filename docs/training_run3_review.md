@@ -312,6 +312,11 @@ deployment stay at 320×240. Everything else above, plus the trajectory protocol
 1. **Thinking parity** — `LLMConfig.enable_thinking` (default off) is sent by the
    OpenAI-compatible provider as `chat_template_kwargs={"enable_thinking": ...}` to Qwen
    servers only; other servers never see the field. `configs/default.yaml` updated.
+   *(Superseded the next day at the owner's direction: thinking is now **always on** —
+   the recorded `Plan:` text trains as the model's `<think>` content
+   (`reasoning_content`), every stage renders/generates with `enable_thinking=True`,
+   and the agent prompt (v7) says the plan goes in the thinking block. See
+   `tests/test_thinking_always_on.py`.)*
 2. **Sampling-distribution parity** — `_warp_logits` (`training/stage_grpo.py`) applies the
    same temperature → top-k(50) → top-p warping in the PPO logprob recompute and in the
    policy forward as generation uses, threaded through GRPO and tool-RL (`top_p`, `TOP_K`).

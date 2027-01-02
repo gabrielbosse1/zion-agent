@@ -34,7 +34,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 TRAJECTORY_DIR = PROJECT_ROOT / "trajectories"
 TRAJECTORY_SCHEMA = "zion_agent.tool_trajectory.v1"
 # Bump when the layout of generated rows changes.
-SAMPLE_FORMAT_VERSION = 3
+# v4: assistant plan text trains as reasoning_content inside <think> (thinking always on),
+# instead of as plain visible content before the tool calls.
+SAMPLE_FORMAT_VERSION = 4
 
 VALID, NEEDS_REPLAY, STALE, INVALID = "valid", "needs_replay", "stale", "invalid"
 

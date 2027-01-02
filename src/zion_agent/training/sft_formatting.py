@@ -250,7 +250,10 @@ def compact_user_message(content: Any, *, has_images: bool = False) -> str:
 
 
 def model_message_for_training(
-    message: dict[str, Any], *, max_plan_chars: int | None = ALLOWED_THINK_MAX_CHARS
+    message: dict[str, Any],
+    *,
+    max_plan_chars: int | None = ALLOWED_THINK_MAX_CHARS,
+    move_plan_to_reasoning: bool = True,
 ) -> dict[str, Any]:
     """Copy one message preserving the production model-facing content exactly.
 
@@ -262,6 +265,11 @@ def model_message_for_training(
     re-format.  Image payloads are stripped (re-attached separately by the image collector) and
     assistant plan text is truncated to ``max_plan_chars`` (a training design choice, not a
     deployment mismatch: at deployment the model generates its own reasoning).
+
+    Thinking is always on: on a tool-calling turn the recorded plan text becomes the message's
+    ``reasoning_content`` (rendered inside ``<think>`` by the chat template, and the span the
+    collator trains), leaving ``content`` empty.  A closing answer without calls keeps its text
+    as ``content``.
     """
     rec = {k: copy.deepcopy(v) for k, v in message.items() if k not in ("images", "image_data")}
     role = str(rec.get("role") or "")
@@ -269,7 +277,16 @@ def model_message_for_training(
     # the scrubbed form, so training must show the same words.
     if role == "user" and IMAGE_NOTICE_LEAD in str(rec.get("content") or ""):
         rec["content"] = scrub_media_paths(rec["content"])
-    if role == "assistant" and max_plan_chars is not None and len(str(rec.get("content") or "")) > int(max_plan_chars):
+    if role == "assistant" and rec.get("tool_calls") and move_plan_to_reasoning:
+        plan = str(rec.get("content") or "")
+        if max_plan_chars is not None and len(plan) > int(max_plan_chars):
+            plan = ""
+        if plan and not str(rec.get("reasoning_content") or ""):
+            rec["reasoning_content"] = plan
+        rec["content"] = ""
+    elif (
+        role == "assistant" and max_plan_chars is not None and len(str(rec.get("content") or "")) > int(max_plan_chars)
+    ):
         rec["content"] = ""
     return rec
 

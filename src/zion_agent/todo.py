@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-import uuid
+import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -398,7 +398,19 @@ class TodoManager:
                 (parent_id,),
             ).fetchone()
             order = float(row["m"]) + 1.0
-            tid = task_id or f"t{len(self.list_tasks()) + 1}_{uuid.uuid4().hex[:6]}"
+            # Deterministic ids (sequence + content digest): replaying the same calls must
+            # reproduce the same id, or training prompts stop matching deployment prompts.
+            seq = 1 + max(
+                (
+                    int(row_id[1:].split("_", 1)[0])
+                    for row_id in (r[0] for r in self._conn.execute("SELECT id FROM tasks"))
+                    if row_id[1:].split("_", 1)[0].isdigit()
+                ),
+                default=0,
+            )
+            material = f"{title}\n{description or ''}"
+            digest = f"{zlib.crc32(material.encode()) & 0xFFFFFF:06x}"
+            tid = task_id or f"t{seq}_{digest}"
             task = Task(
                 id=tid,
                 title=title,

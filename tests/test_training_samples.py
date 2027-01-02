@@ -91,11 +91,14 @@ def test_a_missing_picture_is_an_error(tmp_path):
 class MergingTokenizer:
     """Like Qwen's: a full stop and the blank line after it are one token."""
 
-    def apply_chat_template(self, messages, tools=None, enable_thinking=False, **_):
+    def apply_chat_template(self, messages, tools=None, enable_thinking=True, **_):
         out = []
         for m in messages:
             calls = "".join(f"<tool_call>{c['function']['name']}</tool_call>" for c in m.get("tool_calls") or [])
-            out.append(f"<|im_start|>{m['role']}\n{m['content']}" + (f"\n\n{calls}" if calls else "") + "<|im_end|>\n")
+            think = f"<think>\n{m['reasoning_content']}\n</think>\n\n" if m.get("reasoning_content") else ""
+            out.append(
+                f"<|im_start|>{m['role']}\n{think}{m['content']}" + (f"\n\n{calls}" if calls else "") + "<|im_end|>\n"
+            )
         return "".join(out)
 
     def __call__(self, text, add_special_tokens=False, return_offsets_mapping=False):
@@ -128,8 +131,10 @@ def test_the_model_learns_to_end_its_turns_and_to_stop():
     (sample,) = build_sft_sample_set([row])["samples"]
     targets = sample["metadata"]["train_assistant_indices"]
     mask = build_qwen35_loss_mask(sample["messages"], MergingTokenizer(), train_assistant_indices=targets)
-    turn = "Plan: look.\n\n<tool_call>get_image</tool_call><|im_end|>"
-    assert [s.text for s in mask.spans if s.kind == "short_plan"] == ["Plan: look.\n\n"] * 2
+    # The plan trains inside <think>; the span runs to the tool call, so it also teaches
+    # closing the think block and the separator the template puts before the call.
+    turn = "Plan: look.\n</think>\n\n\n\n<tool_call>get_image</tool_call><|im_end|>"
+    assert [s.text for s in mask.spans if s.kind == "short_plan"] == ["Plan: look.\n</think>\n\n\n\n"] * 2
     assert "".join(s.text for s in mask.spans) == turn * 2 + "Plan: verified.<|im_end|>"
     assert mask.loss_mask.count(1) == sum(len(MergingTokenizer()(s.text)["input_ids"]) for s in mask.spans)
 
@@ -174,7 +179,12 @@ class _PlainChat:
             for c in m.get("tool_calls") or []:
                 c.pop("id")
             m.pop("tool_call_id", None)
-        return json.dumps([tools, messages])
+        text = json.dumps([tools, messages])
+        # Wall-clock tracker telemetry jitters between any two runs (the targeted
+        # cases scrub the same CLOCK_FIELDS); it is not part of prompt parity.
+        text = re.sub(r'\\?"track_velocity_m_s\\?": \[[^\]]*\]', r"\"track_velocity_m_s\": [0, 0, 0]", text)
+        text = re.sub(r'\\?"last_seen_ts\\?": [0-9.]+', r"\"last_seen_ts\": 0", text)
+        return text
 
     def __call__(self, text, add_special_tokens=False):
         return {"input_ids": [0]}
@@ -183,6 +193,8 @@ class _PlainChat:
 def _as_qwen_writes(message) -> str:
     """The text that the chat template of Qwen3.5 makes of an answer, and that training therefore teaches."""
     text = message["content"]
+    if message.get("reasoning_content"):
+        text = f"<think>\n{message['reasoning_content']}\n</think>\n\n{text}"
     for call in message.get("tool_calls") or []:
         text += f"\n\n<tool_call>\n<function={call['name']}>\n"
         for name, value in call["arguments"].items():
@@ -226,8 +238,14 @@ def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
     same = json.loads(stage_grpo.render_qwen35_chat(taught, _PlainChat(), tools=sample["tools"])[0])
     assert read[0] == same[0] and json.dumps(read[0]) == json.dumps(same[0])  # the order of the keys counts too
     assert len(read[1]) == len(same[1])
-    for one, other in zip(read[1], same[1], strict=True):
-        assert json.dumps(one) == json.dumps(other)
+    for index, (one, other) in enumerate(zip(read[1], same[1], strict=True)):
+        played, taught = json.dumps(one), json.dumps(other)
+        if played != taught:
+            at = next(i for i, (x, y) in enumerate(zip(played, taught)) if x != y)
+            window = slice(max(0, at - 120), at + 200)
+            raise AssertionError(
+                f"message {index} differs at character {at}: played {played[window]!r} != taught {taught[window]!r}"
+            )
 
 
 def test_a_refused_call_is_shown_but_not_taught(tmp_path, monkeypatch):

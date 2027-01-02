@@ -573,7 +573,7 @@ def evaluate_benchmark_model(
                     max_new_tokens=int(getattr(config, "max_new_tokens", 256)),
                     max_prompt_tokens=int(getattr(config, "max_prompt_tokens", 12288)),
                     temperature=0.0,
-                    enable_thinking=bool(getattr(config, "enable_thinking", False)),
+                    enable_thinking=bool(getattr(config, "enable_thinking", True)),
                     scene_options={
                         "randomize_objects": bool(getattr(config, "randomize_objects", False)),
                         "randomization_m": float(getattr(config, "randomization_m", 0.015)),

@@ -12,6 +12,7 @@ clipping, optional Stage-1 replay SFT and periodic evaluation/regression gates.
 from __future__ import annotations
 
 import math
+import re
 import time
 from dataclasses import fields
 from typing import Any, Callable, Generator
@@ -393,6 +394,24 @@ def _render_with_budget(
 UNREADABLE_CALL = "The call was cut off or not readable. Write one short line, then the complete call."
 
 
+def _split_think(text: str) -> tuple[str, str]:
+    """Split a generated answer into (reasoning, rest).
+
+    Thinking is always on: the model's plan arrives inside ``<think>`` and belongs in the
+    history's ``reasoning_content`` — exactly where SFT puts the recorded plan — never in the
+    visible content that later turns are trained on.
+    """
+    match = re.search(r"<think>(.*?)</think>", text, re.DOTALL)
+    if match:
+        return match.group(1).strip(), text[: match.start()] + text[match.end() :]
+    # With thinking on, the generation prompt already opened <think>: the completion then
+    # leads with the reasoning and closes the block.
+    if "</think>" in text:
+        head, tail = text.split("</think>", 1)
+        return head.strip(), tail
+    return "", text
+
+
 def collect_grpo_rollout(
     env: ToolTaskEnvironment,
     loaded: LoadedQwen35 | ServedQwen,
@@ -509,7 +528,7 @@ def _play(
     max_turns: int = 8,
     max_new_tokens: int = 192,
     max_prompt_tokens: int = 4096,
-    enable_thinking: bool = False,
+    enable_thinking: bool = True,
     include_images: bool = False,
     processor: Any = None,
     max_images_per_turn: int = 4,
@@ -589,10 +608,14 @@ def _play(
         # Cut off or misspelt; that is not how the model stops.
         if not calls and (started or len(completion_ids) >= max_new_tokens):
             error = {"code": "unreadable_call", "message": UNREADABLE_CALL}
-            said = text.split("<tool_call>")[0].strip() if started else ""
+            reasoning, rest = _split_think(text)
+            said = rest.split("<tool_call>")[0].strip() if started else ""
             answer = _production_tool_content({"ok": False, "error": error}, "")
+            failed_message: dict[str, Any] = {"role": "assistant", "content": said}
+            if reasoning:
+                failed_message["reasoning_content"] = reasoning
             messages += [
-                {"role": "assistant", "content": said},
+                failed_message,
                 {"role": "tool", "tool_call_id": f"g{turn}_0", "name": "", "content": answer},
             ]
             tool_trace.append(
@@ -625,17 +648,18 @@ def _play(
         done = iter(step_out.get("results") or [])
         unknown = {"ok": False, "data": {}, "error": {"code": "unknown_tool", "message": "There is no such tool."}}
         results = [next(done, None) if c["name"] in offered else unknown for c in normalized_calls]
-        said = text
+        reasoning, said = _split_think(text)
         for c in calls:  # the template writes the calls itself; twice in the history teaches to repeat them
             said = said.replace(c["raw"], "")
         said = said.split("<tool_call>")[0]  # a last one that was cut off
-        messages.append(
-            {
-                "role": "assistant",
-                "content": said.strip(),
-                "tool_calls": normalized_calls,
-            }
-        )
+        assistant_message: dict[str, Any] = {
+            "role": "assistant",
+            "content": said.strip(),
+            "tool_calls": normalized_calls,
+        }
+        if reasoning:
+            assistant_message["reasoning_content"] = reasoning
+        messages.append(assistant_message)
         turn_images: list[dict[str, Any]] = []
         captions: list[str] = []
         for i, c in enumerate(normalized_calls):
@@ -1208,7 +1232,7 @@ class GRPOTrainer(StageTrainer):
                     max_prompt_tokens=self.config.max_prompt_tokens,
                     temperature=self.config.temperature,
                     top_p=self.config.top_p,
-                    enable_thinking=self.config.enable_thinking,
+                    enable_thinking=True,  # always: the model plans inside <think>, as trained
                     include_images=bool(self.config.include_images),
                     processor=self.loaded.processor,
                     max_images_per_turn=int(self.config.max_images_per_turn),

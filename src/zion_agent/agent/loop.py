@@ -178,7 +178,9 @@ class AgentSession:
                     "agent",
                 )
             )
-            assistant_msg = LLMMessage(role="assistant", content=resp.text, tool_calls=resp.tool_calls)
+            assistant_msg = LLMMessage(
+                role="assistant", content=resp.text, reasoning=resp.reasoning or "", tool_calls=resp.tool_calls
+            )
             if resp.tool_calls:
                 messages.append(assistant_msg)
                 pending_images: list[dict[str, str]] = []
