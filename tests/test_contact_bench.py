@@ -132,7 +132,6 @@ def test_layouts_differ_and_none_is_offered_in_the_scene_list():
     "task_id, key, unit",
     [("bench_knob", "turn_deg", 1), ("bench_drawer", "open_m", 100), ("bench_cover", "slide_m", 100)],
 )
-
 def test_the_wording_asks_for_the_amount_that_is_verified(task_id, key, unit, layout):
     task = TASKS_V2[f"{task_id}_{layout}"]
     amount = str(round(task[key] * unit))
@@ -140,6 +139,8 @@ def test_the_wording_asks_for_the_amount_that_is_verified(task_id, key, unit, la
     for text in wordings:
         assert [w for w in text.replace(",", " ").split() if w.isdigit()] == [amount]
     assert task.get("held_out", False) is (layout in HELD_OUT_LAYOUTS)
+
+
 def test_composed_scenes_carry_no_meshdir():
     """Asset files are absolute after composition; a meshdir would corrupt them on Windows.
 
@@ -155,4 +156,3 @@ def test_composed_scenes_carry_no_meshdir():
     for asset in root.iter("mesh"):
         if asset.get("file"):
             assert Path(asset.get("file")).is_absolute(), asset.get("file")
-
