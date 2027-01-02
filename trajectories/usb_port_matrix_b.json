@@ -413,7 +413,7 @@
       "approach_pitch_deg": 150.0,
       "approach_yaw_deg": 0.0,
       "robot": "main",
-      "x": 0.4517,
+      "x": 0.4457,
       "y": -0.0261,
       "z": 0.2108
      },
@@ -432,7 +432,7 @@
       "max_step_m": 0.0035,
       "robot": "main",
       "timeout_s": 12.0,
-      "x": 0.4517,
+      "x": 0.4457,
       "y": -0.0261,
       "z": 0.1058
      },
@@ -455,20 +455,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close on 'yellow plug' to the predicted width at the guarded target force, then look to verify."
+   "text": "Plan: Close on the green USB-C plug to the predicted width at the guarded target force, then confirm the grip."
   },
   {
    "calls": [
     {
      "arguments": {
       "lift_m": 0.0,
-      "object_prompt": "yellow plug",
+      "object_prompt": "green plug",
       "robot": "main"
      },
      "name": "verify_grasp"
     }
    ],
-   "text": "Plan: Verify the 'yellow plug' grip by looking at the held part where it is (no lift) before carrying it anywhere."
+   "text": "Plan: Confirm the 'green plug' grip from force and opening evidence before carrying it anywhere."
   },
   {
    "calls": [
@@ -490,22 +490,19 @@
    "calls": [
     {
      "arguments": {
-      "duration_s": 2.0,
-      "positions": {
-       "elbow_flex": 100.191,
-       "shoulder_lift": 92.544,
-       "shoulder_pan": 4.845,
-       "wrist_flex": -52.636,
-       "wrist_roll": 3.423,
-       "wrist_yaw": 3.423
-      },
+      "duration_s": 1.0,
+      "keep_orientation": true,
+      "max_step_m": 0.003,
       "robot": "main",
-      "timeout_s": 24.0
+      "timeout_s": 12.0,
+      "x": 0.4457,
+      "y": -0.0261,
+      "z": 0.3
      },
-     "name": "move_to_joints"
+     "name": "move_linear"
     }
    ],
-   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
+   "text": "Plan: Lift the held plug straight up clear of the bench before rotating it for the port."
   },
   {
    "calls": [
@@ -531,29 +528,8 @@
    "calls": [
     {
      "arguments": {
-      "duration_s": 2.4,
-      "positions": {
-       "elbow_flex": 118.796,
-       "shoulder_lift": 112.144,
-       "shoulder_pan": 5.959,
-       "wrist_flex": -66.702,
-       "wrist_roll": 4.967,
-       "wrist_yaw": 2.969
-      },
-      "robot": "main",
-      "timeout_s": 28.0
-     },
-     "name": "move_to_joints"
-    }
-   ],
-   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
-  },
-  {
-   "calls": [
-    {
-     "arguments": {
-      "duration_s": 0.7,
-      "max_step_m": 0.003,
+      "duration_s": 1.4,
+      "max_step_m": 0.002,
       "position_tolerance_m": 0.0008,
       "quaternion": [
        0.865845888511526,
@@ -571,7 +547,7 @@
      "name": "move_linear"
     }
    ],
-   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
+   "text": "Plan: Carry the plug in one smooth Cartesian move to the green port mouth, aligned with the insertion axis."
   },
   {
    "calls": [
