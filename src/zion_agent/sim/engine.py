@@ -231,7 +231,9 @@ class MuJoCoEngine:
         if mujoco is None:  # pragma: no cover
             raise SimError(
                 "mujoco_missing",
-                f"MuJoCo is not installed ({_MUJOCO_IMPORT_ERROR}). Install with: pip install mujoco",
+                f"MuJoCo is not installed ({_MUJOCO_IMPORT_ERROR}). Either run inside the uv "
+                "environment (`uv run python ...`, after `uv sync --locked --extra sim`), or install "
+                "into this Python with `bash scripts/setup_training.sh`.",
             )
         _version = str(getattr(mujoco, "__version__", ""))
         _major = int(_version.split(".")[0]) if _version[:1].isdigit() else 0
