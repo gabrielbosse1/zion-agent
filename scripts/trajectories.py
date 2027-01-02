@@ -50,6 +50,26 @@ def _require_current_code() -> None:
         raise SystemExit(2)
 
 
+def _require_mujoco() -> None:
+    """Refuse simulation batches when MuJoCo is not importable in this Python.
+
+    Running the script with a Python outside the synced environment used to
+    fail every case with "'NoneType' object has no attribute 'arm_names'";
+    name the remedy up front instead.
+    """
+    try:
+        import mujoco  # noqa: F401
+    except ImportError:
+        print(
+            "error: this Python has no MuJoCo installed, so no simulation can start. "
+            "Run the batch inside the project environment (`uv run python scripts/trajectories.py ...` "
+            "after `uv sync --locked --extra ai --extra sim`), or install into this Python with "
+            "`bash scripts/setup_training.sh`.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+
 def _annotate(title: str, message: str) -> None:
     """Mirror a failure as a GitHub Actions error annotation (no-op outside Actions).
 
@@ -212,6 +232,7 @@ def main() -> int:
 
     if args.command not in ("list", "merge"):
         _require_current_code()
+        _require_mujoco()
     if args.command == "list":
         recorded = {p.stem for p in (ROOT / "trajectories").glob("*.json")}
         trainable = {t for t, task in TASKS_V2.items() if not task.get("held_out")}
