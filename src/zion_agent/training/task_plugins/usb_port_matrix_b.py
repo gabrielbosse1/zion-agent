@@ -673,6 +673,23 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         }
     )
     ok = bool(seated and calls_ok and safety_ok)
+    # TEMP-DIAGNOSTIC (remove after plug2 diagnosis): plug positions + plug_in outcomes.
+    diag_pos = []
+    try:
+        from zion_agent.sim.cable_scenarios import scene_manifest as _sm
+
+        for cable in _sm(scene).get("cables", []):
+            pose = app.engine.body_pose(cable["plug_body"]) or {}
+            diag_pos.append([round(float(v), 4) for v in pose.get("position_m") or []])
+    except Exception:
+        diag_pos = []
+    diag_plug_in = []
+    for c in reversed(calls):
+        if c.get("name") == "plug_in":
+            d = (c.get("result") or {}).get("data") or {}
+            diag_plug_in.append({k: d.get(k) for k in ("ok", "outcome", "inserted", "depth_m", "moved_m", "state") if k in d})
+        if len(diag_plug_in) >= 2:
+            break
     metrics = {
         "routed_plugs": len(report.get("plugs") or []),
         "all_plugs_ok": seated,
@@ -680,6 +697,8 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         "plug_axis_dots": [p.get("nose_axis_dot_x") for p in report.get("plugs") or []],
         "valid_calls": valid,
         "total_calls": len(calls),
+        "diag_plug_pos_m": diag_pos,
+        "diag_last_plug_in": diag_plug_in,
         "peak_force_n": round(peak, 4),
         "damage": bool(tele.get("damage")),
         "overload": bool(tele.get("overload")),
