@@ -687,7 +687,9 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
     for c in reversed(calls):
         if c.get("name") == "plug_in":
             d = (c.get("result") or {}).get("data") or {}
-            diag_plug_in.append({k: d.get(k) for k in ("ok", "outcome", "inserted", "depth_m", "moved_m", "state") if k in d})
+            diag_plug_in.append(
+                {k: d.get(k) for k in ("ok", "outcome", "inserted", "depth_m", "moved_m", "state") if k in d}
+            )
         if len(diag_plug_in) >= 2:
             break
     metrics = {
