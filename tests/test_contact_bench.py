@@ -139,3 +139,20 @@ def test_the_wording_asks_for_the_amount_that_is_verified(task_id, key, unit, la
     for text in wordings:
         assert [w for w in text.replace(",", " ").split() if w.isdigit()] == [amount]
     assert task.get("held_out", False) is (layout in HELD_OUT_LAYOUTS)
+
+
+def test_composed_scenes_carry_no_meshdir():
+    """Asset files are absolute after composition; a meshdir would corrupt them on Windows.
+
+    Regression: meshdir="/" made MuJoCo prepend "/" to absolute Windows paths
+    ("/C:\\..."), so every mesh load - and every simulation start - failed there
+    while Linux stayed green.
+    """
+    root = prepare_scene_root(get_scene("pick_place"))
+    compiler = root.find("compiler")
+    assert compiler is not None
+    for attr in ("meshdir", "texturedir", "assetdir"):
+        assert compiler.get(attr) is None
+    for asset in root.iter("mesh"):
+        if asset.get("file"):
+            assert Path(asset.get("file")).is_absolute(), asset.get("file")

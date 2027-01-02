@@ -146,8 +146,12 @@ def load_mjcf(path: str | Path, *, drop_root_includes: bool = False) -> ET.Eleme
     if angle not in ("radian", "rad"):
         _convert_degrees_to_radians(root)
     comp.set("angle", "radian")
-    comp.set("meshdir", "/")
-    comp.set("texturedir", "/")
+    # Asset files were rewritten to absolute paths above, so no directory
+    # attribute may remain: meshdir="/" corrupts them on Windows
+    # ("/" + "C:\\..." is not a valid path), which made every mesh load -
+    # and therefore every simulation start - fail there.
+    for attr in ("meshdir", "texturedir", "assetdir"):
+        comp.attrib.pop(attr, None)
     return root
 
 

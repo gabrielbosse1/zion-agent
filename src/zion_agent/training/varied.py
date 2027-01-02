@@ -99,6 +99,10 @@ class Stage:
 
     def __init__(self, runner: TaskRunner):
         self.runner, self.engine = runner, runner.app.engine
+        if self.engine is None:
+            raise RuntimeError(
+                f"simulation did not start: {getattr(runner.app, 'robot_error', None) or 'no engine/robot system'}"
+            )
         self.variation = SceneVariation(self.engine)
         self.case: Case | None = None
         model = self.engine.model
@@ -941,18 +945,34 @@ def make_cases(
         else:
             todo.setdefault(scene_of(name, seed), []).append((name, seed))
     for scene, jobs in todo.items():
-        with tempfile.TemporaryDirectory(prefix="zion_varied_") as work, task_runner(scene, work, sam=sam) as runner:
-            if sam is None and prepare is None:
-                raise ValueError("training rows need SAM 3.1")
-            stage = Stage(runner)
-            if prepare is not None:
-                prepare(stage)
+        try:
+            with (
+                tempfile.TemporaryDirectory(prefix="zion_varied_") as work,
+                task_runner(scene, work, sam=sam) as runner,
+            ):
+                if sam is None and prepare is None:
+                    raise ValueError("training rows need SAM 3.1")
+                stage = Stage(runner)
+                if prepare is not None:
+                    prepare(stage)
+                for name, seed in jobs:
+                    try:
+                        row = write_part(stage, *play(stage, name, seed), parts)
+                        counts["made"] += 1
+                    except (CaseError, DatasetV2Error) as exc:
+                        row = {"case": f"varied_{name}_{seed:05d}", "status": "failed", "reason": str(exc)}
+                        counts["failed"] += 1
+                    log(row)
+        except ValueError:
+            raise
+        except Exception as exc:  # the scene itself would not start: fail its cases, keep going
             for name, seed in jobs:
-                try:
-                    row = write_part(stage, *play(stage, name, seed), parts)
-                    counts["made"] += 1
-                except (CaseError, DatasetV2Error) as exc:
-                    row = {"case": f"varied_{name}_{seed:05d}", "status": "failed", "reason": str(exc)}
-                    counts["failed"] += 1
-                log(row)
+                counts["failed"] += 1
+                log(
+                    {
+                        "case": f"varied_{name}_{seed:05d}",
+                        "status": "failed",
+                        "reason": f"{type(exc).__name__}: {exc}"[:700],
+                    }
+                )
     return counts
