@@ -26,6 +26,30 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
+def _require_current_code() -> None:
+    """Refuse simulation batches on a stale checkout, with the remedy in the message.
+
+    On an old checkout every case used to die with "'NoneType' object has no
+    attribute 'arm_names'"; say plainly that the code must be pulled instead.
+    """
+    import inspect
+
+    from zion_agent.training.recording import scene_runner
+
+    try:
+        current = "robot_error_traceback" in inspect.getsource(scene_runner)
+    except (OSError, TypeError):
+        return
+    if not current:
+        print(
+            "error: this checkout's simulation code is out of date (it predates the "
+            "startup-failure guard). Run `git pull` in this repository and retry; "
+            "if you already pulled, check that no stale copy shadows src/.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+
 def _annotate(title: str, message: str) -> None:
     """Mirror a failure as a GitHub Actions error annotation (no-op outside Actions).
 
@@ -186,6 +210,8 @@ def main() -> int:
 
     from zion_agent.training.tasks_v2 import TASKS_V2
 
+    if args.command not in ("list", "merge"):
+        _require_current_code()
     if args.command == "list":
         recorded = {p.stem for p in (ROOT / "trajectories").glob("*.json")}
         trainable = {t for t, task in TASKS_V2.items() if not task.get("held_out")}

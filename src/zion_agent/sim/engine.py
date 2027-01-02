@@ -233,6 +233,14 @@ class MuJoCoEngine:
                 "mujoco_missing",
                 f"MuJoCo is not installed ({_MUJOCO_IMPORT_ERROR}). Install with: pip install mujoco",
             )
+        _version = str(getattr(mujoco, "__version__", ""))
+        _major = int(_version.split(".")[0]) if _version[:1].isdigit() else 0
+        if _major < 4:
+            raise SimError(
+                "mujoco_version",
+                f"MuJoCo {_version or 'unknown'} is too old: zion-agent requires mujoco>=4.2,<5 "
+                "(pyproject 'sim' extra). Sync the environment, e.g.: uv sync --locked --extra sim",
+            )
         self.scene_spec: SceneSpec = get_scene(scene)
         self.scene = scene
         if not robots:

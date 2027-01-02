@@ -260,6 +260,8 @@ def current_fingerprints(
     """Fingerprint every input that a trajectory, its observations or its row depends on."""
     from ..agent.prompt_files import load_prompt
 
+    if getattr(app, "engine", None) is None:
+        raise RuntimeError(f"simulation did not start: {getattr(app, 'robot_error', None) or 'no engine/robot system'}")
     used = set(used_tools)
     task_id = str(task["task_id"])
     plugins = _SRC / "training" / "task_plugins"
