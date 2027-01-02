@@ -213,7 +213,7 @@ def render_qwen35_chat(
     *,
     tools: list[dict[str, Any]] | None = None,
     add_generation_prompt: bool = False,
-    enable_thinking: bool = False,
+    enable_thinking: bool = True,
     include_images: bool = False,
     images_by_message: dict[int, list[Any]] | None = None,
 ) -> tuple[str, list[Any]]:
@@ -518,13 +518,16 @@ def _extract_target_spans(
                     unlocated.append(f"closing:{mi}")
             continue
         # Train guarded short plan text only on turns that have at least one trainable call.
+        # Thinking is always on: the plan is the message's reasoning_content, rendered inside
+        # <think>; older rows carry it as plain content, which is trained the same way.
+        think_text = str(msg.get("reasoning_content") or "").strip() or content.strip()
         if (
             trainable_calls
             and allow_short_think
-            and content.strip()
-            and is_guarded_short_think(content, max_chars=max_short_think_chars)
+            and think_text
+            and is_guarded_short_think(think_text, max_chars=max_short_think_chars)
         ):
-            target_text = content.strip()
+            target_text = think_text
             # Locate after the template think prefix when present; search whole block.
             pos = block.find(target_text)
             if pos >= 0:
@@ -680,7 +683,7 @@ def build_qwen35_loss_mask(
     max_short_think_chars: int = ALLOWED_THINK_MAX_CHARS,
     auxiliary_target: bool = False,
     train_tool_call_tags: bool = True,
-    enable_thinking: bool = False,
+    enable_thinking: bool = True,
     max_length: int | None = None,
     images_by_message: dict[int, list[Any]] | None = None,
     train_assistant_indices: list[int] | set[int] | None = None,
@@ -750,7 +753,7 @@ def build_qwen35_labels_for_processor_ids(
     max_short_think_chars: int = ALLOWED_THINK_MAX_CHARS,
     auxiliary_target: bool = False,
     train_tool_call_tags: bool = True,
-    enable_thinking: bool = False,
+    enable_thinking: bool = True,
     max_length: int | None = None,
     train_assistant_indices: list[int] | set[int] | None = None,
 ) -> dict[str, Any]:

@@ -161,6 +161,8 @@ def compute_message_loss_masks(
                         train_ids.append(cid)
                     segments.append({"kind": "tool_call", "id": cid, "mask": 1})
             content = str(msg.get("content") or "")
+            # Thinking is always on: a tool turn's plan may already live in reasoning_content.
+            think_text = str(msg.get("reasoning_content") or "").strip() or content.strip()
             train_content = False
             # A turn whose calls are all masked/invalid is a failed turn: its
             # text/thought is masked too (never a training target).
@@ -173,10 +175,10 @@ def compute_message_loss_masks(
                 allow_short_think
                 and calls
                 and trainable_turn
-                and is_guarded_short_think(content, max_chars=max_short_think_chars)
+                and is_guarded_short_think(think_text, max_chars=max_short_think_chars)
             ):
                 train_content = True
-                segments.append({"kind": "short_think", "mask": 1, "chars": len(content.strip())})
+                segments.append({"kind": "short_think", "mask": 1, "chars": len(think_text)})
             elif content.strip():
                 segments.append(
                     {
@@ -274,6 +276,8 @@ def _render_chat(
         clean_msgs = []
         for m in messages:
             item: dict[str, Any] = {"role": m.get("role", "user"), "content": m.get("content", "")}
+            if m.get("reasoning_content"):
+                item["reasoning_content"] = m["reasoning_content"]
             if m.get("tool_calls"):
                 item["tool_calls"] = m["tool_calls"]
             if m.get("tool_call_id"):
@@ -283,13 +287,14 @@ def _render_chat(
             clean_msgs.append(item)
         try:
             return tokenizer.apply_chat_template(
-                clean_msgs, tools=tools or None, tokenize=False, add_generation_prompt=False
+                clean_msgs, tools=tools or None, tokenize=False, add_generation_prompt=False, enable_thinking=True
             )
         except TypeError:
             return tokenizer.apply_chat_template(clean_msgs, tokenize=False, add_generation_prompt=False)
     lines = []
     for m in messages:
-        lines.append(f"<|im_start|>{m.get('role', 'user')}\n{m.get('content', '')}")
+        think = f"<think>\n{m['reasoning_content']}\n</think>\n\n" if m.get("reasoning_content") else ""
+        lines.append(f"<|im_start|>{m.get('role', 'user')}\n{think}{m.get('content', '')}")
         for c in m.get("tool_calls") or []:
             lines.append(
                 "<tool_call>\n"
@@ -447,8 +452,9 @@ def tokenize_with_loss_mask(
             if ann["role"] != "assistant":
                 continue
             content = str(msg.get("content") or "")
+            think_text = str(msg.get("reasoning_content") or "").strip() or content.strip()
             calls = [c for c in (msg.get("tool_calls") or []) if isinstance(c, dict)]
-            if not calls and not (ann.get("train_content") and content):
+            if not calls and not (ann.get("train_content") and think_text):
                 continue
             anchor_candidates: list[str] = []
             for c in calls:
@@ -456,8 +462,8 @@ def tokenize_with_loss_mask(
                     anchor_candidates.append(variant)
                 if c.get("name"):
                     anchor_candidates.append(str(c["name"]))
-            if ann.get("train_content") and content.strip():
-                anchor_candidates.append(content.strip()[:120])
+            if ann.get("train_content") and think_text:
+                anchor_candidates.append(think_text[:120])
             region_start = -1
             for cand in anchor_candidates:
                 if not cand:
@@ -496,11 +502,11 @@ def tokenize_with_loss_mask(
                 for ti, (ta, tb) in enumerate(offsets):
                     if tb > a and ta < b:
                         loss_mask[ti] = 1
-            if ann.get("train_content") and content.strip():
-                cpos = segment.find(content.strip())
+            if ann.get("train_content") and think_text:
+                cpos = segment.find(think_text)
                 if cpos >= 0:
                     a = region_start + cpos
-                    b = a + len(content.strip())
+                    b = a + len(think_text)
                     for ti, (ta, tb) in enumerate(offsets):
                         if tb > a and ta < b:
                             loss_mask[ti] = 1

@@ -686,11 +686,11 @@ class LLMConfig:
     )
     timeout_s: float = setting(60.0, "Longest wait for an answer", "", low=1, high=3600, unit="s")
     enable_thinking: bool = setting(
-        False,
+        True,
         "Thinking",
-        "Chat-template thinking switch, sent to Qwen servers as chat_template_kwargs. The trained "
-        "policy was trained with thinking off, so keep this off for it; the server default decides "
-        "when it is on.",
+        "Chat-template thinking switch, sent to Qwen servers as chat_template_kwargs. Thinking is "
+        "always on: the trained policy plans inside its <think> block, so deployment asks the "
+        "server for the same rendering it was trained with.",
     )
     max_agent_iterations: int = setting(25, "Most turns in one task", "The agent stops after this.", low=1, high=1000)
     max_images_per_turn: int = setting(

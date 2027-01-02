@@ -208,7 +208,7 @@ def main() -> int:
                     max_new_tokens=args.max_new_tokens,
                     max_prompt_tokens=args.max_prompt_tokens,
                     temperature=0.0,
-                    enable_thinking=False,
+                    enable_thinking=True,
                     prompt_cache=cache,
                     scene_options={"randomize_objects": False, "randomization_m": 0.0},
                 )

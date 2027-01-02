@@ -199,7 +199,7 @@ class GRPOConfig(_Settings):
     replay_weight: float = developer(0.1)
     replay_every: int = developer(1)
     replay_max_length: int = developer(40960)
-    enable_thinking: bool = developer(False)
+    enable_thinking: bool = developer(True)  # always on: the plan trains as the model's <think> text
     randomization_m: float = developer(0.015)
     # What differs between episodes, see training/variation.py. Shares of all episodes come first:
     # as recorded, no camera with depth, only some cameras with depth.

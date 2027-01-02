@@ -104,9 +104,15 @@ def pair_sample(record: dict[str, Any], side: str) -> dict[str, Any]:
                 "arguments": dict(call.get("arguments") or {}),
             }
         )
-    assistant: dict[str, Any] = {"role": "assistant", "content": str(message.get("content") or "")}
+    # Thinking is always on: the plan is reasoning_content (inside <think>), not visible content.
+    plan = str(message.get("reasoning_content") or message.get("content") or "")
+    assistant: dict[str, Any] = {"role": "assistant", "content": ""}
     if calls:
         assistant["tool_calls"] = calls
+        if plan:
+            assistant["reasoning_content"] = plan
+    else:
+        assistant["content"] = plan
     messages = [*_compact_prefix_messages(record["messages"]), assistant]
     metadata = {
         "label": "one_shot",
@@ -300,7 +306,7 @@ def _collator_for(
         include_images=include_images,
         pad_to_multiple_of=8,
         base_dir=base_dir,
-        enable_thinking=False,
+        enable_thinking=True,  # always: the plan trains as the model's <think> text
     )
 
 

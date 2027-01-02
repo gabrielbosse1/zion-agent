@@ -477,7 +477,7 @@ def make_qwen35_generate_fn(
     max_new_tokens: int = 96,
     temperature: float = 0.0,
     top_p: float = 0.95,
-    enable_thinking: bool = False,
+    enable_thinking: bool = True,
     processor: Any = None,
 ) -> Callable[[EvalCase], str]:
     """Build a deterministic/real generation callback for evaluation cases.

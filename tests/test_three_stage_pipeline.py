@@ -61,6 +61,8 @@ class FakeQwenXMLTokenizer:
             role = m["role"]
             if role == "assistant":
                 text = str(m.get("content") or "")
+                if m.get("reasoning_content"):
+                    text = f"<think>\n{m['reasoning_content']}\n</think>\n\n{text}"
                 parts.append(f"<|im_start|>assistant\n{text}")
                 for c in m.get("tool_calls") or []:
                     fn = c.get("function") if isinstance(c.get("function"), dict) else c
@@ -439,6 +441,4 @@ def test_default_eval_limits_cover_entire_heldout_and_tool_suite():
 
     metrics = evaluate_suite(cases, generate, max_cases=config.eval.max_cases)
     assert metrics["counts"]["cases"] == len(cases)
-    assert metrics["metric_cases"]["tool_selection_accuracy"] == sum(
-        1 for c in cases if c.category == "tool_selection"
-    )
+    assert metrics["metric_cases"]["tool_selection_accuracy"] == sum(1 for c in cases if c.category == "tool_selection")

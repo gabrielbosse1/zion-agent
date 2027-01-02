@@ -109,7 +109,7 @@ class OpenAICompatibleProvider(LLMProvider):
         self.name = name
         self.model = model
         # Sent as chat_template_kwargs to Qwen servers (see complete()): the trained policy
-        # renders its prompt with thinking off, so deployment must ask the server for the same.
+        # plans inside its <think> block, so deployment must ask the server for the same.
         self.enable_thinking = enable_thinking
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.api_key = api_key or ""
@@ -148,6 +148,8 @@ class OpenAICompatibleProvider(LLMProvider):
         for m in messages:
             if m.role == "assistant":
                 entry: dict[str, Any] = {"role": "assistant", "content": m.content or ""}
+                if m.reasoning:
+                    entry["reasoning_content"] = m.reasoning
                 if m.tool_calls:
                     entry["tool_calls"] = [
                         {
@@ -535,7 +537,7 @@ def create_provider(cfg: Any) -> LLMProvider | None:
             max_tokens=cfg.max_tokens,
             timeout_s=cfg.timeout_s,
             context_window=cfg.context_window,
-            enable_thinking=getattr(cfg, "enable_thinking", False),
+            enable_thinking=getattr(cfg, "enable_thinking", True),
         )
     if name == "anthropic":
         return AnthropicProvider(

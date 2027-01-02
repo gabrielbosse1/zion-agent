@@ -149,6 +149,7 @@ class LLMMessage:
 
     role: str
     content: str = ""
+    reasoning: str = ""  # the model's <think> text on assistant turns; part of the trained history
     tool_calls: list[LLMToolCall] = field(default_factory=list)
     tool_call_id: str | None = None
     name: str | None = None
@@ -156,6 +157,8 @@ class LLMMessage:
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {"role": self.role, "content": self.content}
+        if self.reasoning:
+            d["reasoning_content"] = self.reasoning
         if self.tool_calls:
             d["tool_calls"] = [c.to_dict() for c in self.tool_calls]
         if self.tool_call_id:

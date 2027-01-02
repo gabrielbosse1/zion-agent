@@ -91,11 +91,14 @@ def test_a_missing_picture_is_an_error(tmp_path):
 class MergingTokenizer:
     """Like Qwen's: a full stop and the blank line after it are one token."""
 
-    def apply_chat_template(self, messages, tools=None, enable_thinking=False, **_):
+    def apply_chat_template(self, messages, tools=None, enable_thinking=True, **_):
         out = []
         for m in messages:
             calls = "".join(f"<tool_call>{c['function']['name']}</tool_call>" for c in m.get("tool_calls") or [])
-            out.append(f"<|im_start|>{m['role']}\n{m['content']}" + (f"\n\n{calls}" if calls else "") + "<|im_end|>\n")
+            think = f"<think>\n{m['reasoning_content']}\n</think>\n\n" if m.get("reasoning_content") else ""
+            out.append(
+                f"<|im_start|>{m['role']}\n{think}{m['content']}" + (f"\n\n{calls}" if calls else "") + "<|im_end|>\n"
+            )
         return "".join(out)
 
     def __call__(self, text, add_special_tokens=False, return_offsets_mapping=False):
@@ -128,8 +131,10 @@ def test_the_model_learns_to_end_its_turns_and_to_stop():
     (sample,) = build_sft_sample_set([row])["samples"]
     targets = sample["metadata"]["train_assistant_indices"]
     mask = build_qwen35_loss_mask(sample["messages"], MergingTokenizer(), train_assistant_indices=targets)
-    turn = "Plan: look.\n\n<tool_call>get_image</tool_call><|im_end|>"
-    assert [s.text for s in mask.spans if s.kind == "short_plan"] == ["Plan: look.\n\n"] * 2
+    # The plan trains inside <think>; the span runs to the tool call, so it also teaches
+    # closing the think block and the separator the template puts before the call.
+    turn = "Plan: look.\n</think>\n\n\n\n<tool_call>get_image</tool_call><|im_end|>"
+    assert [s.text for s in mask.spans if s.kind == "short_plan"] == ["Plan: look.\n</think>\n\n\n\n"] * 2
     assert "".join(s.text for s in mask.spans) == turn * 2 + "Plan: verified.<|im_end|>"
     assert mask.loss_mask.count(1) == sum(len(MergingTokenizer()(s.text)["input_ids"]) for s in mask.spans)
 
@@ -183,6 +188,8 @@ class _PlainChat:
 def _as_qwen_writes(message) -> str:
     """The text that the chat template of Qwen3.5 makes of an answer, and that training therefore teaches."""
     text = message["content"]
+    if message.get("reasoning_content"):
+        text = f"<think>\n{message['reasoning_content']}\n</think>\n\n{text}"
     for call in message.get("tool_calls") or []:
         text += f"\n\n<tool_call>\n<function={call['name']}>\n"
         for name, value in call["arguments"].items():
