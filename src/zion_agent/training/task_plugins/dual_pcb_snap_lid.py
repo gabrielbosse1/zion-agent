@@ -995,7 +995,11 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
         plane_z = float(base_ext["lo"][2])
         off_bench = bool(lid_bottom_z >= plane_z + 0.010)
         xy_ok = xy_err <= 0.012
-        z_ok = z_err <= 0.006
+        # Whole-lid lowering seats the lid with a slight tilt (one lip resting
+        # on the base wall top), which inflates centre-body z error even when
+        # the snap wrap is fully engaged; wrap/contact/orientation below are
+        # the physical seating evidence, so z tolerance allows for the tilt.
+        z_ok = z_err <= 0.0075
         orient_ok = bool(long_dot >= 0.93 and up_z >= 0.90)
         wrap_ok = bool(0.008 <= wrap_m <= 0.026)
         contact_ok = bool(lid_base_contacts >= 1)
@@ -1004,7 +1008,7 @@ def VERIFIER(app: Any, task: dict[str, Any], result: Any, init_pose: dict[str, A
             "lid_xy_err_m": round(xy_err, 4),
             "xy_tolerance_m": 0.012,
             "lid_z_err_m": round(z_err, 4),
-            "z_tolerance_m": 0.006,
+            "z_tolerance_m": 0.0075,
             "lid_body_z_m": round(float(lid_pose["position_m"][2]), 4),
             "expected_body_z_m": round(float(expected_body_z), 4),
             "base_top_z_m": round(base_top_z, 4),

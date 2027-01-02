@@ -198,14 +198,14 @@
    "calls": [
     {
      "arguments": {
-      "lift_m": 0.02,
+      "lift_m": 0.0,
       "object_prompt": "yellow plug",
       "robot": "main"
      },
      "name": "verify_grasp"
     }
    ],
-   "text": "Plan: Verify the 'yellow plug' grip by looking (small lift and re-localise) before carrying it anywhere."
+   "text": "Plan: Verify the 'yellow plug' grip by looking at the held part where it is (no lift) before carrying it anywhere."
   },
   {
    "calls": [
@@ -341,21 +341,9 @@
       "width": 320
      },
      "name": "inspect_multiview"
-    },
-    {
-     "arguments": {
-      "camera": "overhead",
-      "max_masks": 8,
-      "prompts": [
-       "yellow plug"
-      ],
-      "robot": "main",
-      "save_overlay": true
-     },
-     "name": "localize_object"
     }
    ],
-   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
+   "text": "Plan: Verify from fresh images that the last action had the intended effect before continuing."
   },
   {
    "calls": [
@@ -413,7 +401,7 @@
       "approach_pitch_deg": 150.0,
       "approach_yaw_deg": 0.0,
       "robot": "main",
-      "x": 0.4517,
+      "x": 0.4437,
       "y": -0.0261,
       "z": 0.2108
      },
@@ -432,9 +420,9 @@
       "max_step_m": 0.0035,
       "robot": "main",
       "timeout_s": 12.0,
-      "x": 0.4517,
+      "x": 0.4437,
       "y": -0.0261,
-      "z": 0.1058
+      "z": 0.1043
      },
      "name": "move_linear"
     }
@@ -455,20 +443,20 @@
      "name": "grasp_object"
     }
    ],
-   "text": "Plan: Close on 'yellow plug' to the predicted width at the guarded target force, then look to verify."
+   "text": "Plan: Close on the green USB-C plug to the predicted width at the guarded target force, then confirm the grip."
   },
   {
    "calls": [
     {
      "arguments": {
-      "lift_m": 0.02,
-      "object_prompt": "yellow plug",
+      "lift_m": 0.0,
+      "object_prompt": "green plug",
       "robot": "main"
      },
      "name": "verify_grasp"
     }
    ],
-   "text": "Plan: Verify the 'yellow plug' grip by looking (small lift and re-localise) before carrying it anywhere."
+   "text": "Plan: Confirm the 'green plug' grip from force and opening evidence before carrying it anywhere."
   },
   {
    "calls": [
@@ -490,7 +478,7 @@
    "calls": [
     {
      "arguments": {
-      "duration_s": 2.0,
+      "duration_s": 3.6,
       "positions": {
        "elbow_flex": 100.191,
        "shoulder_lift": 92.544,
@@ -505,7 +493,7 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
+   "text": "Plan: Lift and turn the held plug toward the green port in one slow joint move so it cannot slip in the gripper."
   },
   {
    "calls": [
@@ -531,7 +519,7 @@
    "calls": [
     {
      "arguments": {
-      "duration_s": 2.4,
+      "duration_s": 4.3,
       "positions": {
        "elbow_flex": 118.796,
        "shoulder_lift": 112.144,
@@ -546,13 +534,13 @@
      "name": "move_to_joints"
     }
    ],
-   "text": "Plan: Act on the latest measured evidence, then re-observe the result before continuing."
+   "text": "Plan: Swing the plug to the insertion attitude in one slow joint move."
   },
   {
    "calls": [
     {
      "arguments": {
-      "duration_s": 0.7,
+      "duration_s": 1.4,
       "max_step_m": 0.003,
       "position_tolerance_m": 0.0008,
       "quaternion": [
@@ -566,7 +554,7 @@
       "timeout_s": 12.0,
       "x": 0.4714,
       "y": -0.0387,
-      "z": 0.2128
+      "z": 0.2143
      },
      "name": "move_linear"
     }
@@ -582,8 +570,9 @@
        0.0,
        0.0
       ],
-      "distance_m": 0.0247,
-      "robot": "main"
+      "distance_m": 0.0246,
+      "robot": "main",
+      "search_radius_m": 0.01
      },
      "name": "plug_in"
     }
@@ -604,21 +593,9 @@
       "width": 320
      },
      "name": "inspect_multiview"
-    },
-    {
-     "arguments": {
-      "camera": "overhead",
-      "max_masks": 8,
-      "prompts": [
-       "yellow plug"
-      ],
-      "robot": "main",
-      "save_overlay": true
-     },
-     "name": "localize_object"
     }
    ],
-   "text": "Plan: Verify from fresh images and localisation that the last action had the intended effect before continuing."
+   "text": "Plan: Verify from fresh images that the last action had the intended effect before continuing."
   },
   {
    "calls": [

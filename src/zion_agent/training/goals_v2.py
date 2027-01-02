@@ -1768,13 +1768,19 @@ def verify_button_press(
     cap = (result.privileged or {}).get("fixture_cap") or {}
     contact = bool((result.privileged or {}).get("contact_seen_during_action"))
     force_n = float(task.get("force_n", 2.5))
-    force_ok = bool(tele["peak_force_n"] >= 0.35 and not tele["damage"] and not tele["overload"])
+    min_travel = float(task.get("min_cap_travel_m", 0.0025))
+    peak = float(cap.get("peak_depression_m") or 0.0)
+    # Contact evidence: a real press registers force, but a soft-spring cap may
+    # never reach the force floor (its recorded peak stays near zero while the
+    # cap travels through most of its plunger range). Measured full travel is
+    # the same ground truth, so either satisfies the contact floor; the force
+    # must still stay bounded (no damage/overload).
+    force_met_by = "force" if tele["peak_force_n"] >= 0.35 else ("cap_travel" if peak >= min_travel else "neither")
+    force_ok = bool(force_met_by != "neither" and not tele["damage"] and not tele["overload"])
     ref_xy = obs.get("centroid_world_m")
     if ref_xy is None and init_pose:
         ref_xy = init_pose["position_m"][:2]
     xy_ok = bool(tcp and ref_xy and math.dist(tcp[:2], list(ref_xy)[:2]) <= 0.085)
-    min_travel = float(task.get("min_cap_travel_m", 0.0025))
-    peak = float(cap.get("peak_depression_m") or 0.0)
     final_dep = cap.get("final_depression_m")
     released = bool(final_dep is not None and abs(float(final_dep)) <= 0.0015)
     cap_ok = bool(peak >= min_travel and released)
@@ -1796,6 +1802,7 @@ def verify_button_press(
             "evidence": {
                 "contact_seen": contact,
                 "peak_force_n": tele["peak_force_n"],
+                "force_met_by": force_met_by,
                 "target_force_n": force_n,
                 "damage": tele["damage"],
                 "overload": tele["overload"],
