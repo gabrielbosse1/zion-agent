@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 import time
@@ -23,6 +24,21 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+
+
+def _annotate(title: str, message: str) -> None:
+    """Mirror a failure as a GitHub Actions error annotation (no-op outside Actions).
+
+    CI's per-task replay jobs only surface their conclusion otherwise; the measured
+    values behind a rejection would be buried in raw logs nobody can read back.
+    """
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+
+    def esc(text: str) -> str:
+        return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+    print(f"::error title={esc(title)}::{esc(message)}", flush=True)
 
 
 def load_sam(args: argparse.Namespace) -> Any:
@@ -61,6 +77,7 @@ def rebuild_dataset(args: argparse.Namespace) -> int:
         except (ReconstructionError, RecordingError, DatasetV2Error) as exc:
             failed += 1
             print(f"FAILED {record['task_id']}: {exc}", file=sys.stderr, flush=True)
+            _annotate(f"rebuild rejected: {record['task_id']}", str(exc))
     sam.release()
     if failed:
         return 1
@@ -205,6 +222,7 @@ def main() -> int:
             except RecordingError as exc:
                 failed += 1
                 print(f"FAILED {exc}", file=sys.stderr)
+                _annotate(f"record rejected: {task_id}", str(exc))
     return 1 if failed else 0
 
 
