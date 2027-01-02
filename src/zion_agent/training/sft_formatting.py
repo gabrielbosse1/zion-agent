@@ -250,7 +250,10 @@ def compact_user_message(content: Any, *, has_images: bool = False) -> str:
 
 
 def model_message_for_training(
-    message: dict[str, Any], *, max_plan_chars: int | None = ALLOWED_THINK_MAX_CHARS
+    message: dict[str, Any],
+    *,
+    max_plan_chars: int | None = ALLOWED_THINK_MAX_CHARS,
+    move_plan_to_reasoning: bool = True,
 ) -> dict[str, Any]:
     """Copy one message preserving the production model-facing content exactly.
 
@@ -274,7 +277,7 @@ def model_message_for_training(
     # the scrubbed form, so training must show the same words.
     if role == "user" and IMAGE_NOTICE_LEAD in str(rec.get("content") or ""):
         rec["content"] = scrub_media_paths(rec["content"])
-    if role == "assistant" and rec.get("tool_calls"):
+    if role == "assistant" and rec.get("tool_calls") and move_plan_to_reasoning:
         plan = str(rec.get("content") or "")
         if max_plan_chars is not None and len(plan) > int(max_plan_chars):
             plan = ""

@@ -233,8 +233,14 @@ def test_a_rollout_reads_what_training_taught(task_id, tmp_path, monkeypatch):
     same = json.loads(stage_grpo.render_qwen35_chat(taught, _PlainChat(), tools=sample["tools"])[0])
     assert read[0] == same[0] and json.dumps(read[0]) == json.dumps(same[0])  # the order of the keys counts too
     assert len(read[1]) == len(same[1])
-    for one, other in zip(read[1], same[1], strict=True):
-        assert json.dumps(one) == json.dumps(other)
+    for index, (one, other) in enumerate(zip(read[1], same[1], strict=True)):
+        played, taught = json.dumps(one), json.dumps(other)
+        if played != taught:
+            at = next(i for i, (x, y) in enumerate(zip(played, taught)) if x != y)
+            window = slice(max(0, at - 120), at + 200)
+            raise AssertionError(
+                f"message {index} differs at character {at}: played {played[window]!r} != taught {taught[window]!r}"
+            )
 
 
 def test_a_refused_call_is_shown_but_not_taught(tmp_path, monkeypatch):

@@ -227,8 +227,9 @@ def _copy_message(message: dict[str, Any]) -> dict[str, Any]:
     # Store the production model-facing content (system prompt, observation message, full
     # tool result) so RTPO preferences train on exactly what the model sees at deployment.
     # Image payloads are stripped (re-attached separately); chosen/rejected assistant prose
-    # is kept verbatim.
-    out = model_message_for_training(message, max_plan_chars=None)
+    # is kept verbatim. Records keep the plan as content (language checks and perturbation
+    # building read it there); pair_sample moves it into reasoning_content for training.
+    out = model_message_for_training(message, max_plan_chars=None, move_plan_to_reasoning=False)
     if "tool_calls" in out:
         out["tool_calls"] = [
             {
