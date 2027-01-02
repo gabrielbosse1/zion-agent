@@ -72,45 +72,14 @@ folder. `snapshot_download` merges with files already on disk and never deletes 
 upstream, so delete stale remote paths before uploading the new tree.
 
 Use a token with write access to the dataset repo from the environment or Colab Secrets. Never
-write it to a file, log or notebook.
+write it to a file, log or notebook. `scripts/publish_dataset.py` does the update end to end:
+it refuses to publish to a public repo, deletes stale remote files, uploads the folder, then
+verifies the remote listing and re-downloads to confirm the manifest revision.
 
 ```bash
-python - <<'PY'
-import json
-import os
-import tempfile
-from pathlib import Path
-from huggingface_hub import CommitOperationDelete, HfApi, snapshot_download
-
-REPO = "gabrielbosse9/zion-agent-datasets"
-folder = Path("runtime/datasets")
-token = os.environ["HF_TOKEN"]
-api = HfApi(token=token)
-assert api.dataset_info(REPO).private, "refusing to publish simulator truth to a public repo"
-
-local = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
-remote = {s.rfilename for s in api.dataset_info(REPO, files_metadata=True).siblings}
-stale = sorted(remote - local - {".gitattributes"})
-for start in range(0, len(stale), 500):
-    api.create_commit(
-        repo_id=REPO,
-        operations=[CommitOperationDelete(path_in_repo=p) for p in stale[start : start + 500]],
-        repo_type="dataset",
-        commit_message="Remove stale dataset files",
-    )
-revision = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["dataset_revision"]
-api.upload_folder(
-    repo_id=REPO,
-    folder_path=str(folder),
-    repo_type="dataset",
-    commit_message=f"Update dataset to {revision}",
-)
-got = {s.rfilename for s in api.dataset_info(REPO, files_metadata=True).siblings}
-assert got - local <= {".gitattributes"} and not (local - got), "upload mismatch"
-with tempfile.TemporaryDirectory() as tmp:
-    snapshot_download(REPO, repo_type="dataset", local_dir=tmp, token=token)
-print("updated", REPO, revision)
-PY
+export HF_TOKEN=hf_...   # or run `hf auth login` once
+python scripts/publish_dataset.py --dry-run   # preview: stale deletions + upload size
+python scripts/publish_dataset.py             # delete stale, upload, verify
 ```
 
 Check the dataset revision printed at the end against `runtime/datasets/manifest.json`.
