@@ -77,9 +77,11 @@ def scene_runner(
             # start() swallows robot failures so the UI can open anyway; a batch run
             # must surface the real error here instead of dying later with an
             # AttributeError on None (observed as "'NoneType' has no attribute 'arm_names'").
-            raise RuntimeError(
-                f"simulation did not start for scene {scene!r}: {getattr(app, 'robot_error', None) or 'no engine/robot system'}"
-            )
+            detail = getattr(app, "robot_error", None) or "no engine/robot system"
+            frames = [ln.strip() for ln in str(getattr(app, "robot_error_traceback", "")).splitlines() if ln.strip()]
+            if frames:
+                detail += " [" + " | ".join(frames[-3:])[-320:] + "]"
+            raise RuntimeError(f"simulation did not start for scene {scene!r}: {detail}")
         if sam is not None:
             app.perception.use_provider(sam)
         yield TaskRunner(app, scene, task or {}, data_dir)

@@ -108,6 +108,11 @@ def register(plan: Layout) -> str:
 def set_up(runner: TaskRunner, plan: Layout) -> Case:
     """Bring a new simulation of the layout into its first state and tell the verifier what counts."""
     engine = runner.app.engine
+    if engine is None:
+        raise RuntimeError(
+            f"simulation did not start for targeted scenario {plan.scenario!r} seed {plan.seed}: "
+            f"{getattr(runner.app, 'robot_error', None) or 'no engine/robot system'}"
+        )
     runner.reset_and_seed(seeds_of(plan.seed))
     cameras = [c["camera_id"] for c in runner.app.cameras.list_cameras()]
     SceneVariation(engine).move_arms(draw(plan.seed, cameras, START))

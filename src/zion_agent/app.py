@@ -18,6 +18,7 @@ import copy
 import logging
 import threading
 import time
+import traceback
 import uuid
 from dataclasses import asdict, replace
 from dataclasses import fields as dc_fields
@@ -139,6 +140,7 @@ class HarnessApp:
         self.robots: dict[str, Any] = {}  # arm_id -> RobotInterface
         self.engine: Any = None
         self.robot_error: str = ""
+        self.robot_error_traceback: str = ""
         self._agent_session: AgentSession | None = None
         self._agent_lock = threading.Lock()  # held while an agent runs: two would fight over the robot
         self.cameras = CameraManager(self.config, self.events, self.session_id)
@@ -222,6 +224,8 @@ class HarnessApp:
             try:
                 self.select_robot(self.config.robot)
             except Exception as exc:  # never let a robot failure prevent the UI from starting
+                self.robot_error_traceback = traceback.format_exc()
+                logger.exception("Robot selection failed during start")
                 self.robot_error = getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}"
                 self.events.publish(
                     self.make_event("robot.error", {"robot_id": self.config.robot, "error": self.robot_error}, "app")
@@ -1044,6 +1048,7 @@ class HarnessApp:
             self.robots = {}
             self.robot = None
             self.robot_error = ""
+            self.robot_error_traceback = ""
             primary_uri = ids[0]
             self.config.robot = primary_uri if len(ids) == 1 else ",".join(ids)
             if ids == ["none"]:  # chosen, so not an error
@@ -1091,6 +1096,8 @@ class HarnessApp:
                     )
                     engine = None
             except Exception as exc:
+                self.robot_error_traceback = traceback.format_exc()
+                logger.exception("Failed to create robot %s", primary_uri)
                 self.robot_error = getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}"
                 self.cameras.attach_robot(None, None)
                 self.events.publish(

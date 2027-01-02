@@ -237,6 +237,8 @@ class SceneVariation:
 
     def move_arms(self, variation: Variation) -> None:
         """Let every arm start a few degrees away from its usual pose."""
+        if self.engine is None:
+            raise RuntimeError("SceneVariation has no simulation engine: the simulation did not start")
         spread = variation.settings.start_noise_deg
         if spread <= 0:
             return

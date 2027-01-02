@@ -364,11 +364,26 @@ def test_a_scene_that_cannot_start_fails_with_the_real_error(tmp_path, monkeypat
 
     def broken_start(self) -> None:  # the real start() also just records the error
         self.robot_error = "probe failure: engine could not be created"
+        self.robot_error_traceback = (
+            "Traceback (most recent call last):\nValueError: probe failure: engine could not be created"
+        )
 
     monkeypatch.setattr(HarnessApp, "start", broken_start)
-    with pytest.raises(RuntimeError, match="simulation did not start for scene 'choose_drawer': probe failure"):
+    with pytest.raises(RuntimeError) as excinfo:
         with scene_runner("choose_drawer", tmp_path):
             pass
+    message = str(excinfo.value)
+    assert message.startswith("simulation did not start for scene 'choose_drawer': probe failure")
+    assert "ValueError: probe failure" in message  # the traceback tail travels with the error
+
+
+def test_scene_variation_without_an_engine_says_so():
+    """The original crash site: move_arms on a missing engine must not be an AttributeError."""
+    from zion_agent.training.variation import SceneVariation, VariationSettings, draw
+
+    change = draw(7, ["overhead"], VariationSettings(start_noise_deg=3.0))
+    with pytest.raises(RuntimeError, match="no simulation engine"):
+        SceneVariation(None).move_arms(change)
 
 
 def test_the_families_of_the_request_are_all_there():

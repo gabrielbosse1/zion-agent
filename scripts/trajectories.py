@@ -74,7 +74,7 @@ def rebuild_dataset(args: argparse.Namespace) -> int:
         try:
             result = rebuild_task(record, parts, sam=sam, check_negatives=args.check_negatives)
             print(json.dumps({**result, "seconds": round(time.time() - started)}), flush=True)
-        except (ReconstructionError, RecordingError, DatasetV2Error) as exc:
+        except (ReconstructionError, RecordingError, DatasetV2Error, RuntimeError) as exc:
             failed += 1
             print(f"FAILED {record['task_id']}: {exc}", file=sys.stderr, flush=True)
             _annotate(f"rebuild rejected: {record['task_id']}", str(exc))
