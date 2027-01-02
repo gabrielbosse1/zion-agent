@@ -97,11 +97,20 @@ def button_run(*, contact=True, travel=0.02, final=0.0, force=2.0, damage=False)
 
 @pytest.mark.parametrize(
     "violation",
-    [{"contact": False}, {"travel": 0.001}, {"final": 0.004}, {"force": 0.0}, {"travel": 0.0, "contact": True}],
+    [
+        {"contact": False},
+        {"travel": 0.001},
+        {"final": 0.004},
+        {"force": 0.0, "travel": 0.001},
+        {"travel": 0.0, "contact": True},
+    ],
 )
 def test_button_press(violation):
     assert judge("table_button_press", Scene(), button_run())["ok"]
     assert not judge("table_button_press", Scene(), button_run(**violation))["ok"]
+    # A soft-spring cap may never register force; full measured travel with
+    # bounded (zero) force is the same ground truth of a press.
+    assert judge("table_button_press", Scene(), button_run(force=0.0))["ok"]
 
 
 def test_an_error_in_a_verifier_is_a_rejection():
