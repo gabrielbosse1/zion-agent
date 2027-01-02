@@ -32,8 +32,14 @@ jobs:
         env:
           TASKS_IN: ${{ inputs.tasks }}
         run: |
-          if [ -n "$TASKS_IN" ]; then echo "tasks=$(python scripts/trajectories.py list --recorded | python3 -c "import json,sys; wanted=set(sys.argv[1].split()); print(json.dumps([t for t in json.load(sys.stdin) if t in wanted]))" "$TASKS_IN")" >> "$GITHUB_OUTPUT"
-          else echo "tasks=$(python scripts/trajectories.py list --recorded)" >> "$GITHUB_OUTPUT"; fi
+          recorded=$(python scripts/trajectories.py list --recorded)
+          sel="$TASKS_IN"
+          if [ -z "$sel" ] && [ -s .rebuild-tasks ]; then sel=$(tr '\n' ' ' < .rebuild-tasks); fi
+          if [ -n "$sel" ]; then
+            echo "tasks=$(printf '%s' "$recorded" | python3 -c "import json,sys; wanted=set(sys.argv[1].split()); print(json.dumps([t for t in json.load(sys.stdin) if t in wanted]))" "$sel")" >> "$GITHUB_OUTPUT"
+          else
+            echo "tasks=$recorded" >> "$GITHUB_OUTPUT"
+          fi
   simulation:
     name: SFT/GRPO end to end (${{ matrix.task }})
     needs: plan
